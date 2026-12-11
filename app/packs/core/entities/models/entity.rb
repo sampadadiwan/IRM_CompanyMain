@@ -316,82 +316,19 @@ class Entity < ApplicationRecord
     currency == "INR" ? "Crores" : "Million"
   end
 
+  # Hard delete: every row the entity owns, in SQL ordered by the schema's foreign keys, then its files
+  # and search entries (EntityPurge). Paranoia's own really_destroy! walked the dependent: :destroy
+  # associations in declaration order, firing every callback, and failed on any real firm (valuations
+  # before the portfolio investments pointing at them, the entity setting before the KYC documents
+  # whose callback re-reads it). Raises EntityPurge::Refused, deleting nothing, when another entity's
+  # rows point at this one (it is an LP elsewhere, its users have access in another firm…).
+  # Dry run first: bin/rails entity:purge ENTITY_ID=<id>
+  def really_destroy!(**)
+    EntityPurge.new(self, execute: true).run!
+  end
+
+  # The old hand-ordered hard delete; now the same purge
   def nuclear_destroy
-    # has_many associations
-    children.each(&:really_destroy!)
-    dashboard_widgets.each(&:really_destroy!)
-    support_client_mappings.each(&:really_destroy!)
-    kpi_reports.each(&:destroy)
-    kpis.each(&:destroy)
-    investor_kpi_mappings.each(&:really_destroy!)
-    deals.each(&:really_destroy!)
-    deal_investors.each(&:really_destroy!)
-    deal_activities.each(&:really_destroy!)
-    secondary_sales.each(&:really_destroy!)
-    interests_shown.each(&:really_destroy!)
-    interests.each(&:really_destroy!)
-    offers.each(&:really_destroy!)
-    valuations.each(&:really_destroy!)
-    investor_notices.each(&:really_destroy!)
-    documents.find_each(&:really_destroy!)
-    # messages.each(&:really_destroy!)
-    tasks.each(&:really_destroy!)
-    form_types.each(&:really_destroy!)
-    approvals.each(&:really_destroy!)
-    approval_responses.each(&:really_destroy!)
-    rm_mappings.each(&:really_destroy!)
-    investor_advisors.each(&:really_destroy!)
-
-    reload
-
-    notes.each(&:really_destroy!)
-    exchange_rates.each(&:really_destroy!)
-    fees.each(&:really_destroy!)
-    import_uploads.each(&:destroy!)
-    investor_accesses.each(&:really_destroy!)
-    access_rights.each(&:really_destroy!)
-    investments.find_each(&:really_destroy!)
-    # Large per-entity tables are batched with find_each (~1000 rows in memory at a
-    # time) instead of loading the whole association; keyset pagination stays valid
-    # while rows are hard-deleted behind the cursor. account_entries is the largest.
-    account_entries.find_each(&:really_destroy!)
-    capital_calls.find_each(&:really_destroy!)
-    call_fees.find_each(&:really_destroy!)
-    capital_commitments.find_each(&:really_destroy!)
-    capital_remittances.find_each(&:really_destroy!)
-    capital_remittance_payments.find_each(&:really_destroy!)
-    capital_distributions.find_each(&:really_destroy!)
-    capital_distribution_payments.find_each(&:really_destroy!)
-    commitment_adjustments.find_each(&:really_destroy!)
-    fund_ratios.find_each(&:really_destroy!)
-    fund_units.find_each(&:really_destroy!)
-    fund_reports.each(&:really_destroy!)
-    fund_formulas.each(&:really_destroy!)
-    funds.each(&:really_destroy!)
-    investment_opportunities.each(&:really_destroy!)
-    expression_of_interests.each(&:really_destroy!)
-    portfolio_investments.each(&:really_destroy!)
-    stock_conversions.each(&:really_destroy!)
-    portfolio_reports.each(&:really_destroy!)
-    investment_instruments.each(&:really_destroy!)
-    portfolio_cashflows.each(&:really_destroy!)
-    aggregate_portfolio_investments.each(&:really_destroy!)
-    ai_rules.each(&:really_destroy!)
-    ai_checks.each(&:really_destroy!)
-    noticed_events.each(&:really_destroy!)
-    # employees.reload.each(&:really_destroy!)
-
-    investor_kycs.each(&:really_destroy!)
-    investors.each(&:really_destroy!)
-    folders.where.not(id: root_folder_id).find_each(&:really_destroy!)
-
-    # belongs_to associations
-    # root_folder&.really_destroy!
-    # parent_entity&.really_destroy!
-
-    # has_one associations
-    entity_setting&.really_destroy!
-
-    destroy!
+    really_destroy!
   end
 end
