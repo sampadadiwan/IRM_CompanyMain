@@ -1,7 +1,11 @@
+<%# CKYC/KRA check FIRST — registry verification must precede document upload.
+    When both CKYC and doc extractor are enabled, show the CKYC initial_form first.
+    After CKYC completes (create redirects to edit), doc_first renders there. %>
 <% form = "form" %>
 <% form = "initial_form" if policy(@investor_kyc).ckyc_or_kra_enabled? %>
 
-<% doc_first = @investor_kyc.entity.entity_setting.kyc_doc_first_wizard? &&
+<% doc_first = form != "initial_form" &&
+               @investor_kyc.entity.entity_setting.kyc_doc_first_wizard? &&
                @investor_kyc.entity.support_agents.kyc_doc_extractor_agent? &&
                !params[:skip_doc_first] %>
 
