@@ -23,7 +23,7 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
       | full_name    | extracted | Acme Corp     | CML        |
       | address      | mismatch  | 123 MG Road   | Address Proof |
     When I visit the KYC edit page as the fund admin
-    Then I should see "Fields pre-filled from your documents"
+    Then I should see "Extraction complete — review needed."
     And the extraction banner should show "1" verified count
     And the extraction banner should show "1" mismatch count
 
@@ -31,7 +31,7 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
   Scenario: No extraction banner when no extraction results exist
     Given there is a KYC for the investor without extraction results
     When I visit the KYC edit page as the fund admin
-    Then I should not see "Fields pre-filled from your documents"
+    Then I should not see "Extraction complete"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 2. Field-level indicators on KYC form
@@ -56,10 +56,10 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
   @kyc_indicators @rack_test
   Scenario: Stale field shows warning indicator badge
     Given there is a KYC for the investor with extraction results:
-      | target_field | status | primary_value | source_doc        | freshness_months | max_age_months |
-      | board_res    | stale  | 2025-01-15    | Board Resolution  | 23               | 6              |
+      | target_field | status | primary_value | source_doc | freshness_months | max_age_months |
+      | PAN          | stale  | ABCDE1234F    | PAN Card   | 23               | 6              |
     When I visit the KYC edit page as the fund admin
-    Then the "board_res" field should have a "stale" extraction indicator
+    Then the "PAN" field should have a "stale" extraction indicator
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 3. Extraction Report Tab on KYC show page
@@ -100,8 +100,9 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
       | target_field | status    | primary_value | source_doc |
       | PAN          | extracted | ABCDE1234F    | PAN Card   |
     And the investor KYC is not verified
-    When I visit the KYC edit page as the fund admin
-    Then I should see a "Re-extract from Documents" button
+    When I visit the KYC show page as the fund admin
+    And I open the KYC Actions dropdown
+    Then I should see "Re-extract from Documents" in the dropdown menu
 
   @kyc_indicators @rack_test
   Scenario: Re-extract button is hidden on verified KYC
@@ -109,8 +110,9 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
       | target_field | status    | primary_value | source_doc |
       | PAN          | extracted | ABCDE1234F    | PAN Card   |
     And the investor KYC is verified
-    When I visit the KYC edit page as the fund admin
-    Then I should not see a "Re-extract from Documents" button
+    When I visit the KYC show page as the fund admin
+    And I open the KYC Actions dropdown
+    Then I should not see "Re-extract from Documents" in the dropdown menu
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 5. Extraction Report tab navigation (badge pills)

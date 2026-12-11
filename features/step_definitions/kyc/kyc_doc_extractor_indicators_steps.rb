@@ -78,15 +78,11 @@ end
 # ── Extraction banner assertions ─────────────────────────────────────────────
 
 Then('the extraction banner should show {string} verified count') do |count|
-  within(".alert, .d-flex.flex-wrap") do
-    expect(page).to have_css(".badge.bg-success", text: /#{count}\s+Verified/)
-  end
+  expect(page).to have_css(".d-flex.flex-wrap .badge.bg-success", text: /#{count}\s+Verified/)
 end
 
 Then('the extraction banner should show {string} mismatch count') do |count|
-  within(".alert-warning, .d-flex.flex-wrap") do
-    expect(page).to have_css(".badge.bg-danger", text: /#{count}\s+Mismatch/)
-  end
+  expect(page).to have_css(".d-flex.flex-wrap .badge.bg-danger", text: /#{count}\s+Mismatch/)
 end
 
 # ── Field indicator assertions ───────────────────────────────────────────────
@@ -139,8 +135,23 @@ Then('the extraction report should show {string} extracted badge count') do |cou
   end
 end
 
-# NOTE: "I should see a {string} button" / "I should not see a {string} button"
-# are defined in portco_kpi_workflow_steps.rb — not duplicated here.
+# ── KYC Actions dropdown ────────────────────────────────────────────────────
+
+When('I open the KYC Actions dropdown') do
+  find("#kyc_actions").click
+end
+
+Then('I should see {string} in the dropdown menu') do |text|
+  within("#kyc_actions + .dropdown-menu") do
+    expect(page).to have_content(text)
+  end
+end
+
+Then('I should not see {string} in the dropdown menu') do |text|
+  within("#kyc_actions + .dropdown-menu") do
+    expect(page).not_to have_content(text)
+  end
+end
 
 # ── Badge pill navigation ────────────────────────────────────────────────────
 
