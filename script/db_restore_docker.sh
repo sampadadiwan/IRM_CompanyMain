@@ -4,19 +4,44 @@ IFS=$'\n\t'
 
 # Description: Restore MySQL XtraBackup from S3 into a Docker container.
 # This script handles version mismatches by allowing you to specify the MySQL version.
+#
+# Every setting comes from the environment; nothing needs editing in this file.
+# IRM_ENV picks the right bucket, region, database and image versions:
+#   IRM_ENV=staging.in AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
+#   CONTAINER_NAME=mysql-staging-restored PORT=33067 \
+#     script/db_restore_docker.sh restore_primary
+# FROM_REPLICA=1 restores from the env's DR-region replica bucket instead.
+# It never replaces an existing container (or one holding PORT) unless
+# REPLACE_CONTAINER=1 — the default name/port are those of the local prod copy.
 
+# Per-environment presets (checked 2026-12-11 against S3 and each env's newest
+# full backup's xtrabackup_info). A value set explicitly in the environment
+# still wins over the preset. The envs differ: IN runs MySQL 8.0, US and
+# staging 8.4 — and the xtrabackup image must match the server's version.
+#              primary bucket (region)                                 DR replica bucket (region)                               db             mysql
+case "${IRM_ENV:-}" in
+  production.in) preset=(docs.caphive.com.production-backup-xtra ap-south-1 docs.caphive.com.production-backup-xtra-ap-south2 ap-south-2 IRM_production 8.0) ;;
+  production.us) preset=(docs.caphive.us.production.us-east-1-backup-xtra us-east-1 docs.caphive.us.production.us-east-2-backup-xtra us-east-2 IRM_production 8.4) ;;
+  staging.in)    preset=(docs.altx.com.staging-backup-xtra ap-south-1 docs.altx.com.staging-replica-backup-xtra ap-south-2 IRM_staging 8.4) ;;
+  "") preset=() ;;
+  *) echo "ERROR: unknown IRM_ENV='${IRM_ENV}' (production.in, production.us, staging.in)" >&2; exit 1 ;;
+esac
+if (( ${#preset[@]} )); then
+  # 1. Bucket + region: the primary, or the DR-region replica with FROM_REPLICA=1
+  if [[ "${FROM_REPLICA:-}" == "1" ]]; then
+    : "${BUCKET:=${preset[2]}}" "${AWS_REGION:=${preset[3]}}"
+  else
+    : "${BUCKET:=${preset[0]}}" "${AWS_REGION:=${preset[1]}}"
+  fi
+  # 2. Database name, and matching MySQL + xtrabackup images
+  : "${DATABASE_NAME:=${preset[4]}}" "${MYSQL_VERSION:=${preset[5]}}"
+  : "${XB_IMAGE:=percona/percona-xtrabackup:${preset[5]}}"
+  echo "→ IRM_ENV=${IRM_ENV}: s3://${BUCKET} (${AWS_REGION}), ${DATABASE_NAME}, MySQL ${MYSQL_VERSION}, ${XB_IMAGE}"
+fi
 
-export BUCKET="docs.caphive.com.production-backup-xtra"
-export AWS_REGION="ap-south-1"
-export AWS_ACCESS_KEY_ID=""
-export AWS_SECRET_ACCESS_KEY=""
-export MYSQL_PASSWORD=""
-export MYSQL_USER="root"
-export DATABASE_NAME="IRM_production"
-
-# Configuration (Inherited from environment or defaults)
-: "${BUCKET:=docs.caphive.us.production.us-east-1-backup-xtra}"
-: "${AWS_REGION:=us-east-1}"
+# Configuration (inherited from the environment / IRM_ENV preset, else these defaults)
+: "${BUCKET:=docs.caphive.com.production-backup-xtra}"
+: "${AWS_REGION:=ap-south-1}"
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
 : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 : "${MYSQL_PASSWORD:=Root1234$}"
@@ -218,6 +243,23 @@ run_docker_mysql() {
   docker exec "$CONTAINER_NAME" mysql -u root -p"$MYSQL_PASSWORD" -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema = '${DATABASE_NAME}';"
 }
 
+# Stops unless REPLACE_CONTAINER=1 when CONTAINER_NAME exists or another
+# container already publishes PORT.
+guard_existing_container() {
+  [[ "${REPLACE_CONTAINER:-}" == "1" ]] && return 0
+  if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
+    echo "ERROR: container '$CONTAINER_NAME' already exists — this restore would delete it." >&2
+    echo "       Use another CONTAINER_NAME/PORT, or REPLACE_CONTAINER=1 to replace it." >&2
+    exit 1
+  fi
+  local holder
+  holder=$(docker ps --filter "publish=${PORT}" --format '{{.Names}}' | head -1)
+  if [[ -n "$holder" ]]; then
+    echo "ERROR: port ${PORT} is already published by container '$holder'. Choose another PORT." >&2
+    exit 1
+  fi
+}
+
 usage() {
   cat <<EOF
 Usage: $(basename "$0") <command> [full_key] [incr_key]
@@ -233,6 +275,13 @@ Environment variables:
   CONTAINER_NAME  Default: mysql-restored
   MYSQL_PASSWORD  Default: Root1234$
   PORT            Default: 33066
+  IRM_ENV         production.in | production.us | staging.in — sets the five below
+  FROM_REPLICA=1  With IRM_ENV: restore from the DR-region replica bucket
+  BUCKET          Default: docs.caphive.com.production-backup-xtra (AWS_REGION ap-south-1)
+  DATABASE_NAME   Default: IRM_production
+  XB_IMAGE        Default: percona/percona-xtrabackup:8.0 (must match the backup's MySQL)
+  AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY   Required
+  REPLACE_CONTAINER=1   Allow replacing an existing CONTAINER_NAME
 EOF
   exit 1
 }
@@ -241,6 +290,10 @@ main() {
   local cmd=${1:-}
   local full_key=${2:-}
   local incr_key=${3:-}
+
+  # Refuse BEFORE downloading anything: run_docker_mysql would `docker rm -f`
+  # CONTAINER_NAME, and the defaults are the local prod copy's name and port.
+  guard_existing_container
 
   start_xb_container
   trap stop_xb_container EXIT
@@ -282,7 +335,8 @@ main() {
 
   final_prepare "$RESTORE_DIR"
   echo "→ Adjusting permissions for Docker..."
-  sudo chown -R 999:999 "$RESTORE_DIR"
+  # The mysql image runs as uid 999; chown via docker so no sudo password is needed
+  docker run --rm --entrypoint chown -v "$(realpath "$RESTORE_DIR")":/d "mysql:${MYSQL_VERSION}" -R 999:999 /d
   run_docker_mysql "$RESTORE_DIR"
   cleanup
 }
