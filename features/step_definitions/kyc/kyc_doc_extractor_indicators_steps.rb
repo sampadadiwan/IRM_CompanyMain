@@ -43,6 +43,98 @@ Given('there is a KYC for the investor without extraction results') do
   )
 end
 
+# ── Shorthand extraction result setup (for inline indicator scenarios) ───────
+
+Given('the KYC has extraction results with PAN status {string}') do |status|
+  @investor_kyc.json_fields ||= {}
+  @investor_kyc.json_fields["extraction_results"] = [{
+    "target_field" => "PAN",
+    "status" => status,
+    "primary_value" => "ABCDE1234F",
+    "primary_doc" => "PAN Card",
+    "extracted_at" => Time.current.iso8601
+  }]
+  @investor_kyc.save!(validate: false)
+end
+
+Given('the KYC has extraction results with PAN freshness_status {string}') do |freshness_status|
+  @investor_kyc.json_fields ||= {}
+  @investor_kyc.json_fields["extraction_results"] = [{
+    "target_field" => "PAN",
+    "status" => "extracted",
+    "primary_value" => "ABCDE1234F",
+    "primary_doc" => "PAN Card",
+    "freshness_status" => freshness_status,
+    "extracted_at" => Time.current.iso8601
+  }]
+  @investor_kyc.save!(validate: false)
+end
+
+Given('the KYC has extraction results with {int} total and {int} mismatch and {int} stale') do |total, mismatches, stale|
+  results = []
+  mismatches.times do |i|
+    results << { "target_field" => "mismatch_field_#{i}", "status" => "mismatch",
+                 "primary_value" => "val", "primary_doc" => "Doc #{i}" }
+  end
+  stale.times do |i|
+    results << { "target_field" => "stale_field_#{i}", "status" => "extracted",
+                 "primary_value" => "val", "primary_doc" => "Stale Doc #{i}",
+                 "freshness_status" => "stale" }
+  end
+  remaining = total - mismatches - stale
+  remaining.times do |i|
+    results << { "target_field" => "ok_field_#{i}", "status" => "verified",
+                 "primary_value" => "val", "primary_doc" => "OK Doc #{i}" }
+  end
+  @investor_kyc.json_fields ||= {}
+  @investor_kyc.json_fields["extraction_results"] = results
+  @investor_kyc.save!(validate: false)
+end
+
+Given('the KYC has extraction results with {int} verified and {int} issues') do |verified, _issues|
+  results = []
+  verified.times do |i|
+    results << { "target_field" => "field_#{i}", "status" => "verified",
+                 "primary_value" => "val_#{i}", "primary_doc" => "Doc #{i}" }
+  end
+  @investor_kyc.json_fields ||= {}
+  @investor_kyc.json_fields["extraction_results"] = results
+  @investor_kyc.save!(validate: false)
+end
+
+Given('the KYC has no extraction results') do
+  @investor_kyc.json_fields ||= {}
+  @investor_kyc.json_fields.delete("extraction_results")
+  @investor_kyc.save!(validate: false)
+end
+
+# ── Visit with doc_first_done param ──────────────────────────────────────────
+
+When('I visit the KYC edit page with doc_first_done param') do
+  steps %(And I am signed in as the current user)
+  visit edit_investor_kyc_path(@investor_kyc, skip_doc_first: true, doc_first_done: true)
+end
+
+# ── Summary banner assertions ───────────────────────────────────────────────
+
+Then('I should see the extraction summary banner') do
+  expect(page).to have_css(".alert.alert-warning", text: /extraction complete/i)
+    .or have_css(".alert.alert-success", text: /extracted successfully/i)
+end
+
+Then('I should see the success extraction summary banner') do
+  expect(page).to have_css(".alert.alert-success", text: /extracted successfully/i)
+end
+
+Then('I should not see the extraction summary banner') do
+  expect(page).not_to have_css(".alert", text: /extraction complete/i)
+  expect(page).not_to have_css(".alert", text: /extracted successfully/i)
+end
+
+Then('I should not see any extraction indicator badges') do
+  expect(page).not_to have_css("[data-controller='extraction-indicator']")
+end
+
 # NOTE: "I visit the KYC edit page as the fund admin" is in kyc_doc_extractor_agent_steps.rb.
 # "the KYC is verified" (without "investor") is in ckyc_kra_errors_steps.rb — uses @ckyc_kra_kyc.
 # These use unique step text to avoid ambiguity with the ckyc step.

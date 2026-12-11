@@ -9,7 +9,7 @@ Feature: Doc-First Upload Page Filtering
     And the user has role "company_admin"
     And there is an existing investor "investor_name=DocFilterInvestor" with "1" users
     And the entity has kyc_doc_first_wizard enabled
-    And there is a KYC form type "InvestorKyc" for the entity with file custom fields:
+    And there is a KYC form type "IndividualKyc" for the entity with file custom fields:
       | label                       | condition_on       | condition_params |
       | PAN Card                    |                    |                  |
       | CML                         |                    |                  |

@@ -312,19 +312,30 @@ def setup_llm_chat_stub
   comparison_stubs = @comparison_stubs || {}
   validation_stubs = @validation_stubs || {}
   uploaded_docs = @uploaded_docs || {}
+  freshness_date_stubs = @freshness_date_stubs || {}
+  freshness_error_docs = @freshness_error_docs || []
 
   fake_chat = double("llm_chat")
   allow(fake_chat).to receive(:ask) do |prompt, **opts|
     doc_url = opts[:with]&.first.to_s
     matched_doc = uploaded_docs.find { |label, _d| doc_url.include?(label.parameterize) }&.first
 
+    # Freshness date call — prompt asks for issue/certification date
+    if prompt.include?("issue date") || prompt.include?("certification date")
+      if matched_doc && freshness_error_docs.include?(matched_doc)
+        raise StandardError, "LLM freshness error for #{matched_doc}"
+      elsif matched_doc && freshness_date_stubs[matched_doc]
+        freshness_date_stubs[matched_doc]
+      else
+        "UNKNOWN"
+      end
+
     # Error stub: raise if this doc is in the error list
-    if matched_doc && error_docs.include?(matched_doc)
+    elsif matched_doc && error_docs.include?(matched_doc)
       raise StandardError, "LLM error for #{matched_doc}"
-    end
 
     # LLM comparison call (no file attachment, prompt asks to compare values)
-    if prompt.include?("Compare these two")
+    elsif prompt.include?("Compare these two")
       if comparison_stubs["_default"]
         comparison_stubs["_default"].to_json
       else
