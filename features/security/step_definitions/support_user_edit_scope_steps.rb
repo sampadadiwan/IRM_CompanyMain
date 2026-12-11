@@ -84,13 +84,14 @@ Then("the page offers no Edit link") do
   expect(page).to have_no_css("a[href='#{ses_current_path}/edit']")
 end
 
-# LA2-H1 — UserDashboard::FORM_ATTRIBUTES_EDIT: no password, roles or firm on the admin edit form
-Then("the admin edit form offers no Password, Roles or Entity field") do
-  # The fields Administrate would draw for them (String, HasMany, BelongsTo)
+# LA2-H1 — UserDashboard::FORM_ATTRIBUTES_EDIT: no password or firm on the admin edit form; roles stay
+Then("the admin edit form offers Roles but no Password or Entity field") do
+  # The fields Administrate would draw for them (String, BelongsTo) are gone
   expect(page).to have_no_field("user_password")
   expect(page).to have_no_field("user_password_confirmation")
-  expect(page).to have_no_css("#user_role_ids")
   expect(page).to have_no_css("#user_entity_id")
+  # Roles (HasMany select) stays for super users — decided 2026-12-11
+  expect(page).to have_css("#user_role_ids")
   # The fields left on the form are still there
   expect(page).to have_field("user_last_name")
   expect(page).to have_field("user_email")

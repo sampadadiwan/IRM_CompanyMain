@@ -127,6 +127,7 @@ Do them in this order: LA1, PE1, LA2, PE2, LA3, SG1, SG2, SG3, PE3.
 **Fix**
 1. Add `UserPolicy#admin_update?` (and `admin_create?`): super users only. Make `Admin::UsersController` authorise `create`, `update`, `destroy` with it; support keeps read-only index and show.
 2. For super users, remove `password`, `password_confirmation` and `roles` from the form unless there is a real need; **ask the user** which of these super users still use before removing. `entity` stays out for everyone (the S3 rule: a user never moves firm from a form).
+   - Decided 2026-12-11: super users keep **Roles** on both the new and edit admin forms (`User#forbid_bad_role` still refuses `super`). Password stays on the new form only.
 3. Check the other admin controllers that change access and apply the same super-only rule where support can edit: `roles`, `access_rights`, `investor_accesses`, `entities` (permissions), `entity_settings`. List what you find before changing them.
 
 **Same example (after)**

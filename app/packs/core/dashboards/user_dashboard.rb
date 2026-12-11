@@ -84,11 +84,12 @@ class UserDashboard < Administrate::BaseDashboard
   # an array of attributes that will be displayed
   # on the model's form (`new` and `edit`) pages.
   #
-  # LA2 — the admin form is super-only (UserPolicy#admin_update?). Editing an existing user never
-  # offers entity (S3: a user never moves firm from a form), password or roles: a password set
-  # here signs someone into the account with no Login as allowlist and no support.signed_in_as
-  # event, and roles are granted from the app's own screens. Administrate picks
-  # FORM_ATTRIBUTES_EDIT for edit / update and FORM_ATTRIBUTES_NEW for new / create.
+  # LA2 — the admin form is super-only (UserPolicy#admin_update? / #admin_create?). Editing an
+  # existing user never offers entity (S3: a user never moves firm from a form) or password: a
+  # password set here signs someone into the account with no Login as allowlist and no
+  # support.signed_in_as event. Roles stay on both forms for super users (decided 2026-12-11);
+  # User#forbid_bad_role still refuses the super role. Administrate picks FORM_ATTRIBUTES_EDIT
+  # for edit / update and FORM_ATTRIBUTES_NEW for new / create.
   FORM_ATTRIBUTES_EDIT = %i[
     first_name
     last_name
@@ -102,13 +103,14 @@ class UserDashboard < Administrate::BaseDashboard
     entity_type
     advisor_entity
     advisor_entity_roles
+    roles
     regions
     primary_region
     permissions
   ].freeze
 
-  # LA2 — a new user still needs a firm and a first password (Devise :validatable); roles come
-  # from User#setup_defaults, not the form.
+  # LA2 — a new user still needs a firm and a first password (Devise :validatable). Roles picked
+  # here are added on top of the default role User#setup_defaults gives for the firm type.
   FORM_ATTRIBUTES_NEW = %i[
     entity
     first_name
@@ -125,6 +127,7 @@ class UserDashboard < Administrate::BaseDashboard
     entity_type
     advisor_entity
     advisor_entity_roles
+    roles
     regions
     primary_region
     permissions

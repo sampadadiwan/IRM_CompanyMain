@@ -4,7 +4,7 @@ Feature: The admin panel's user and access write actions are for super users onl
   user, an investor access or an access right there: a password set from the admin form signed someone
   into a client's account with no Login as allowlist and no support.signed_in_as event, and the Roles
   field granted any role but super. A super user (with a mapping to the firm) still edits users, on a
-  form that no longer offers Password, Roles or Entity (Admin::ApplicationController#authorize_resource,
+  form that no longer offers Password or Entity; Roles stays (Admin::ApplicationController#authorize_resource,
   UserPolicy#admin_update?, InvestorAccessPolicy#admin_create?, UserDashboard::FORM_ATTRIBUTES_EDIT).
   Brief: docs/security/privilege_login_as_signed_links_fixes.md (LA2).
   People and firms: the two-factor cast (features/step_definitions/shared/two_factor_required_steps.rb) —
@@ -48,7 +48,7 @@ Feature: The admin panel's user and access write actions are for super users onl
     Then the direct request is refused with "Access Denied"
     And the pending access is still not approved
 
-  # LA2-H1 — Happy path: a super user mapped to the firm edits the fields left on the admin form; Password, Roles and Entity are gone
+  # LA2-H1 — Happy path: a super user mapped to the firm edits the fields left on the admin form; Password and Entity are gone, Roles stays
   Scenario: LA2-H1 Super user edits a user in the admin panel
     Given "Sam" has set up the authenticator app
     And "Sam" may Login as users of "Sahyadri Capital"
@@ -56,7 +56,7 @@ Feature: The admin panel's user and access write actions are for super users onl
     And "Sam" is signed in on the website with their code
     When I open the admin page of user "Arjun"
     And I press the Edit link on this page
-    Then the admin edit form offers no Password, Roles or Entity field
+    Then the admin edit form offers Roles but no Password or Entity field
     When I save the first name "Arjunan" on the edit form
     Then I should see "User was successfully updated."
     And the first name of "Arjun" is "Arjunan"
