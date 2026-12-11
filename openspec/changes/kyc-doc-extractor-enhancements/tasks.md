@@ -102,6 +102,12 @@
 
 - [x] 7.9 Sort extraction order: non-conditional documents first (D19). In `extract_and_populate`, after grouping rules by `doc_label`, sort `rules_by_doc` so documents without form conditions come before conditional ones. This ensures parent field values (e.g. `nominee` from CML) are populated in memory before conditional documents (e.g. PAN File of Nominee 1) are evaluated. The `total_docs` count is recalculated after extraction of non-conditional docs to include newly-visible conditional docs. Verify: fresh KYC with CML (non-conditional, extracts nominee=2) + nominee PAN files (conditional on nominee >= 1) → all extracted in one pass.
 
+- [x] 7.10 Dynamic total_docs recalculation and progress note (D20). Pass `initial_total` from agent to job progress callback. When extraction enters conditional docs and `total_docs` increases (parent values now populated), show "X more documents detected from extracted data" as a small muted note below the document count. Verify: fresh KYC with CML + nominee PANs → progress shows "5 of 5" initially, then "6 of 7" with note "2 more documents detected from extracted data".
+
+- [x] 7.11 Progress font consistency (D21). Changed "Document X of Y" from `small text-muted` to `fw-semibold` in `render_progress_html` to match the "Processing your documents…" heading style.
+
+- [x] 7.12 Fix "View Extraction Report" link not activating tab (D22). Changed `anchor: "extraction-report-tab"` to `tab: "extraction-report-tab"` in `_extraction_summary_banner.html.erb` so the tabs Stimulus controller activates the Extraction Report tab on the show page. Added `data-turbo-frame="_top"` to ensure full page navigation from the edit page.
+
 - [x] 7.8 Add LLM token usage logging to `KycDocExtractorAgent` for cost estimation across model comparisons. Initialize `ctx[:token_usage]` accumulator in `initialize_agent`. Add `track_token_usage(ctx, response, label)` helper that reads `response.tokens.input` / `response.tokens.output` from ruby_llm responses. Track all 4 LLM call sites: extraction, standalone validation, freshness date, cross-verify comparison. Log per-call and summary totals at end of `extract_and_populate`. Verify: run extraction → `grep "Token usage summary" log/development.log` shows total calls + input/output tokens.
 
 ## 8. Security, Documentation & Final Verification
