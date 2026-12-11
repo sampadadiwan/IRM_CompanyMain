@@ -1,3 +1,6 @@
+// Stimulus controller for single-file upload fields using Uppy.
+// Manages the Uppy lifecycle, displays upload feedback (filename, size, badge),
+// handles file removal, and enforces one-file-per-field.
 import { Controller } from "@hotwired/stimulus"
 import { uppyInstance, uploadedFileData } from 'custom/uppy'
 const { FileInput } = Uppy
@@ -7,13 +10,14 @@ const { ThumbnailGenerator } = Uppy
 
 
 export default class extends Controller {
-  static targets = [ 'input', 'result', 'preview' ]
+  static targets = [ 'input', 'result', 'preview', 'fileInfo', 'fileName', 'fileSize', 'destroyFlag' ]
   static values = { types: Array, server: String }
 
   connect() {
-    console.log("Uppy created");
     this.inputTarget.classList.add('d-none');
     this.previewTarget.classList.add('d-none');
+    // Store whether field was originally required — needed to restore after removal
+    this.originalRequired = this.inputTarget.hasAttribute('required');
     this.uppy = this.createUppy();
   }
 
@@ -22,9 +26,6 @@ export default class extends Controller {
   }
 
   createUppy() {
-
-    console.log(`this.inputTarget.id = ${this.inputTarget.id}`);
-
     const uppy = uppyInstance({
         id: this.inputTarget.id,
         types: this.typesValue,
@@ -47,32 +48,76 @@ export default class extends Controller {
       })
 
     uppy.on('upload-success', (file, response) => {
-      // set hidden field value to the uploaded file data so that it's submitted with the form as the attachment
+      // Set hidden field value to the uploaded file data so that it's submitted with the form
       this.resultTarget.value = uploadedFileData(file, response, this.serverValue)
-      console.log("Upload success", file, response);
       // Remove the required attribute from the input file field to allow the form to submit
       $(this.inputTarget).removeAttr('required');
 
       this.element.dispatchEvent(new CustomEvent("upload:complete", {
         bubbles: true,
         detail: {
-          file: file.data, // Not file.meta, not file.response, not just file
-          uploadId: this.element.id, // lets listeners scoped to one upload field ignore others
-          // Shrine cached-file JSON (same value the hidden field submits) — server-side validators
-          // (e.g. KpiReportsController#validate_upload) open the cached object from this reference.
+          file: file.data,
+          uploadId: this.element.id,
           uploadedData: this.resultTarget.value
         }
       }));
 
-      console.log(`Dispatched upload:complete event with file data`);
+      // Show filename and size in the file info bar
+      if (this.hasFileInfoTarget) {
+        this.fileNameTarget.textContent = file.name;
+        this.fileSizeTarget.textContent = this._formatSize(file.size);
+        this.fileInfoTarget.classList.remove('d-none');
+      }
+
+      // Always hide raw image preview — show filename instead
+      this.previewTarget.classList.add('d-none');
+
+      // Clear destroy flag if re-uploading after a remove on an edit form
+      if (this.hasDestroyFlagTarget) {
+        this.destroyFlagTarget.value = '';
+      }
     })
 
     uppy.on('thumbnail:generated', (file, preview) => {
-      this.previewTarget.src = preview
-      console.log("Thumbnail generated", file, preview);
-      this.previewTarget.classList.remove('d-none');
+      // Intentionally not showing thumbnail — document uploads show filename only
+    })
+
+    uppy.on('file-added', (file) => {
+      // Single file upload — remove any previously added file to enforce one-file-per-field
+      const existing = uppy.getFiles().filter(f => f.id !== file.id);
+      existing.forEach(f => uppy.removeFile(f.id));
     })
 
     return uppy
+  }
+
+  // Called when user clicks the remove cross — clears the uploaded file and resets field state
+  removeFile(event) {
+    event.preventDefault();
+    this.uppy.cancelAll();
+    this.resultTarget.value = '';
+
+    if (this.hasFileInfoTarget) {
+      this.fileInfoTarget.classList.add('d-none');
+    }
+    this.previewTarget.classList.add('d-none');
+
+    // Set _destroy flag if removing an already-persisted document
+    if (this.hasDestroyFlagTarget && this.destroyFlagTarget.dataset.documentId) {
+      this.destroyFlagTarget.value = '1';
+    }
+
+    // Restore required attribute if field was originally required
+    if (this.originalRequired) {
+      this.inputTarget.setAttribute('required', 'required');
+    }
+  }
+
+  // Format bytes into human-readable size (e.g. 245.3 KB)
+  _formatSize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
   }
 }
