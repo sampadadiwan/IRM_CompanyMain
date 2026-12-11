@@ -71,7 +71,8 @@ Then("the New report menu offers {string}") do |items|
   menu = page_doc.at_css(".rb-new-report")
   expect(menu).not_to be_nil, "no New report menu"
   expect(menu.at_css("button").text.strip).to eq("New report")
-  expect(menu.css(".dropdown-item").map { |a| a.text.strip }).to eq(items.split(",").map(&:strip))
+  # Only the Report Builder starts; the "From a list page" items below them are a separate section
+  expect(menu.css(".dropdown-item.rb-builder-start").map { |a| a.text.strip }).to eq(items.split(",").map(&:strip))
 end
 
 Then("the page has no {string}") do |text|

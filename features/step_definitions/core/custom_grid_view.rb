@@ -9,7 +9,11 @@ Given('I am at the reports page') do
 end
 
 When('I create a report and custom grid view for {string}') do |report|
-  select("Portfolio Investments", from: 'url')
+  # List pages are the "From a list page" section of the New report menu
+  within(".rb-new-report") do
+    click_button("New report")
+    click_link("Portfolio Investments")
+  end
   #sleep(0.5)
   find('a[aria-label="Save Report"]').click
   #sleep(0.5)

@@ -5,16 +5,6 @@
         </div>
     </div>
     <div class="col">
-        <%= form_tag(reports_path, method: :get, data: { action: "change->reports#onChange" }) do %>
-            <div class="row">
-                <%= select_tag :url, options_for_select(Report.reports_for),
-                prompt: "New Report",
-                class: "form-control" %>
-            </div>
-        <% end %>
-    </div>
-
-    <div class="col">
         <%= form_tag(reports_path(card: true), method: :get, data: { action: "change->reports#filter" }) do %>
         <div class="row">
             <%= select_tag :category, options_for_select(Report.reports_for.keys.map { |key| [key, key] }, params[:category]),
@@ -24,20 +14,29 @@
         <% end %>
     </div>
 
-    <%# One way to start a Report Builder report (report-builder-starting-points H1) %>
-    <% if policy(Report.new(entity: current_user.entity)).create? %>
+    <%# The one way to start a report (report-builder-starting-points H1): the Report Builder starts first,
+        then the list pages — open a list, filter it, then Save Report (these used to be a second "New Report" select) %>
+    <% can_build = policy(Report.new(entity: current_user.entity)).create? %>
     <div class="col-auto dropdown rb-new-report">
       <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="ti ti-plus me-1"></i>New report
       </button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <li><%= link_to report_builder_templates_path, class: "dropdown-item" do %><i class="ti ti-template me-2"></i>From a template<% end %></li>
-        <li><%= link_to wizard_report_builder_path, class: "dropdown-item" do %><i class="ti ti-wand me-2"></i>Guided setup<% end %></li>
-        <%# report-builder-assistant H1 — a report from a question %>
-        <li><%= link_to report_builder_describe_path, class: "dropdown-item" do %><i class="ti ti-sparkles me-2"></i>Describe it<% end %></li>
-        <%# Name + table on one page, then straight into the report builder %>
-        <li><%= link_to new_report_builder_path, class: "dropdown-item" do %><i class="ti ti-tools me-2"></i>Blank report (builder)<% end %></li>
+      <%# Builder starts + 13 list pages: cap the height so the menu scrolls instead of running off the screen %>
+      <ul class="dropdown-menu dropdown-menu-end overflow-auto" style="max-height: 70vh">
+        <% if can_build %>
+          <li><%= link_to report_builder_templates_path, class: "dropdown-item rb-builder-start" do %><i class="ti ti-template me-2"></i>From a template<% end %></li>
+          <li><%= link_to wizard_report_builder_path, class: "dropdown-item rb-builder-start" do %><i class="ti ti-wand me-2"></i>Guided setup<% end %></li>
+          <%# report-builder-assistant H1 — a report from a question %>
+          <li><%= link_to report_builder_describe_path, class: "dropdown-item rb-builder-start" do %><i class="ti ti-sparkles me-2"></i>Describe it<% end %></li>
+          <%# Name + table on one page, then straight into the report builder %>
+          <li><%= link_to new_report_builder_path, class: "dropdown-item rb-builder-start" do %><i class="ti ti-tools me-2"></i>Blank report (builder)<% end %></li>
+          <li><hr class="dropdown-divider"></li>
+        <% end %>
+        <%# Each list page opens with its filter panel; Save Report there stores the filtered view %>
+        <li><h6 class="dropdown-header">From a list page</h6></li>
+        <% Report.reports_for.each do |label, url| %>
+          <li><%= link_to url, class: "dropdown-item rb-list-start" do %><i class="ti ti-list me-2"></i><%= label %><% end %></li>
+        <% end %>
       </ul>
     </div>
-    <% end %>
 </div>
