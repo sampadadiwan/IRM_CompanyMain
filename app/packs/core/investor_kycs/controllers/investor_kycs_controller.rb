@@ -235,7 +235,22 @@ class InvestorKycsController < ApplicationController
                          alert: "This KYC has already been submitted and cannot be edited."
     end
 
-    # Doc-first wizard for investors: when the entity has kyc_doc_first_wizard enabled,
+    # CKYC/KRA check FIRST — registry verification must precede document upload.
+    # When both CKYC and doc extractor are enabled, the investor completes CKYC (PAN, OTP,
+    # review) before uploading documents. After CKYC assigns data, ckyc_data is present
+    # so this check passes through, and doc_first_wizard_for_edit? renders the upload page.
+    # E1: once they choose "Continue without CKYC/KRA" (remembered for this browser session), they go
+    # straight to doc-first (or the full form) instead of being shown the initial form again on every edit.
+    if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id &&
+       @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank? && !registry_skipped?(@investor_kyc)
+      return render :edit, locals: { form: "initial_form" }
+    end
+    # E14: "Back" on the KRA step re-opens the lookup form for this KYC (design D9)
+    if params[:lookup].present? && @investor_kyc.entity.ckyc_or_kra_enabled?
+      return render :edit, locals: { form: "initial_form" }
+    end
+
+    # Doc-first wizard SECOND: when the entity has kyc_doc_first_wizard enabled,
     # an active KycDocExtractorAgent, the investor has not yet uploaded any documents,
     # and the KYC hasn't been through extraction, show the doc upload form first.
     return render :doc_first_for_edit if doc_first_wizard_for_edit?
@@ -248,17 +263,7 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if @investor_kyc.form_type.nil?
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type)
 
-    @form = "form"
-    # Show CKYC/KRA form if CKYC or KRA is enabled for the entity and the current user is not the owner of the kyc and the kyc does not have any ckyc or kra data
-    # This means the first time around after the investor is sent the KYC for completion they will see the CKYC/KRA form
-    # E1: once they choose "Continue without CKYC/KRA" (remembered for this browser session), they go
-    # straight to the full form instead of being shown the initial form again on every edit.
-    @form = "initial_form" if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id &&
-                              @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank? && !registry_skipped?(@investor_kyc)
-    # E14: "Back" on the KRA step re-opens the lookup form for this KYC (design D9)
-    @form = "initial_form" if params[:lookup].present? && @investor_kyc.entity.ckyc_or_kra_enabled?
-
-    render :edit, locals: { form: @form }
+    render :edit, locals: { form: "form" }
   end
 
   # POST /investor_kycs or /investor_kycs.json
