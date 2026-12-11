@@ -61,7 +61,7 @@ module FundClone
       "integration_sync_runs" => "integrations of A", "devise_api_tokens" => "login tokens",
       "users" => "GP logins are not cloned; LP logins are reused", "roles" => "role grants belong to users",
       "permissions" => "per-user sharing by A's users",
-      "dashboard_widgets" => "entity-level dashboards", "taggings" => "tags live in each row's tag_list column",
+      "taggings" => "tags live in each row's tag_list column",
       "active_storage_attachments" => "files are Shrine attachments, copied per row",
       "stamp_papers" => "stamp papers are bought per real agreement", "rm_mappings" => "relationship managers of A",
       "aml_reports" => "screening results from a provider", "bank_detail_changes" => "bank change approvals of A",
@@ -146,8 +146,13 @@ module FundClone
     #   reports — saved reports and report-builder reports (Reports menu). Their filters name record ids
     #   (?fund_id=, Ransack conditions, report-builder root_filters): each id is rewritten to its copy,
     #   and a report filtering on a record outside the clone (another fund of A) is not copied.
+    #   dashboard_widgets — the widgets of A's dashboards (Fund, Portfolio Company, Landing pages…), one
+    #   layout at a time: a layout (dashboard_name + name) is copied only when B has none of that name, so
+    #   B's own dashboards are never changed. Ids in a widget's metadata ({report_id: 81}) are rewritten
+    #   to the copies; a widget naming a record outside the clone is not copied.
     ENTITY_TABLES = {
-      "reports" => { reuse_by: %w[name model curr_role] }
+      "reports" => { reuse_by: %w[name model curr_role] },
+      "dashboard_widgets" => { copy_if_missing: %w[dashboard_name name] }
     }.freeze
 
     # Columns that point at a GP or LP user. A user of A becomes U; any other user (LP logins,
@@ -221,6 +226,8 @@ module FundClone
     # not hand U, or anyone, LP access in B); any other user is kept.
     TABLE_RULES = {
       "investor_accesses" => { "user_id" => :lp_user },
+      # The import that created A's widget: imports are not copied
+      "dashboard_widgets" => { "import_upload_id" => :null },
       # orignal_id is the live row's own id (WithSnapshot); a self reference, fixed up after insert
       "funds" => { "orignal_id" => [:ref, "funds"], "funding_round_id" => :null },
       "portfolio_investments" => { "orignal_id" => [:ref, "portfolio_investments"], "reference_id" => :keep },

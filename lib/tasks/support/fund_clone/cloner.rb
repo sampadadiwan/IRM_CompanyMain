@@ -14,10 +14,13 @@
 #      rolls it all back. The schema guard (every column classified) runs before anything is copied.
 #   Entity-level tables (Plan::ENTITY_TABLES: saved reports) are copied whole after the fund, with the
 #   record ids in their filters rewritten to the copies; their children (column layouts) follow in 4.
+#   Dashboard widgets come last, once every folder and investor is in: each of A's dashboard layouts
+#   that B lacks is copied, the record ids in its widgets' metadata rewritten to the copies.
 #
 # Catch-up mode (clone_fund_id): the fund was cloned by an earlier run, before reports and grid
 # layouts were part of the plan. Only those are copied, into the clone fund's entity: the reports,
-# and the layouts of B's form types that have none (matched to A's by name and tag).
+# the layouts of B's form types that have none (matched to A's by name and tag), and A's dashboard
+# layouts that B lacks.
 #
 # Rows go in through raw INSERTs built from raw SELECT values: no model is instantiated, so no
 # callback fires — no email, notification, job, audit or derived account entry. JSON and serialized
@@ -80,6 +83,8 @@ module FundClone
       @dropped = Hash.new(0)
       @files = 0
       @file_errors = []
+      # [dashboard_name, layout name] of A's dashboard layouts not copied because B has its own
+      @kept_layouts = Set.new
     end
 
     def conn = ActiveRecord::Base.connection
@@ -115,14 +120,13 @@ module FundClone
         end
         # Entity-level rows (saved reports) — after the fund, so their filters can name its copied records
         copy_entity_tables
-        # 3-4. children of everything created, and deferred references (which may copy more rows,
-        # e.g. folders, whose own children then need pulling) — until neither adds anything
-        loop do
-          pull_children
-          break if @fixups.empty?
-
-          apply_fixups
-        end
+        # 3-4. children of everything created, and deferred references — until neither adds anything
+        settle
+        # Dashboard widgets last: their metadata names folders and investors only the pulls above copy.
+        # Pull again only if a widget's owner brought in a new row (a full re-pull rescans every parent).
+        before = created.values.sum(&:size) - created.fetch("dashboard_widgets", []).size
+        copy_dashboard_widgets
+        settle if @fixups.any? || created.values.sum(&:size) - created.fetch("dashboard_widgets", []).size > before
         refresh_counters
 
         # 5. nothing copied may point at A
@@ -766,6 +770,85 @@ module FundClone
       conn.update("UPDATE reports SET url = #{conn.quote(uri.to_s)} WHERE id = #{new_id.to_i}")
     end
 
+    # Metadata keys of a dashboard widget that name a record, and that record's table
+    # (DashboardWidget metadata_help: {report_id: 1}, {portfolio_report_id: 2}, {fund_id: 456} …).
+    # owner_id is read with the metadata's owner_type (widget_owner_table).
+    WIDGET_ID_KEYS = { "report_id" => "reports", "portfolio_report_id" => "portfolio_reports", "fund_id" => "funds",
+                       "investor_id" => "investors", "folder_id" => "folders" }.freeze
+
+    # A's dashboard layouts that B lacks (Plan::ENTITY_TABLES copy_if_missing): a layout B already has,
+    # under the same dashboard and name, is left exactly as B made it
+    def copy_dashboard_widgets
+      keys = Plan::ENTITY_TABLES.dig("dashboard_widgets", :copy_if_missing)
+      # B's layouts, read once before copying: a layout is copied whole or not at all
+      present = conn.select_rows("SELECT DISTINCT #{keys.map { |k| q(k) }.join(', ')} FROM dashboard_widgets " \
+                                 "WHERE entity_id = #{target_entity_id}").to_set
+      each_row("dashboard_widgets", "entity_id = #{source_entity_id}") do |row|
+        layout = keys.map { |k| row[k] }
+        next @kept_layouts << layout if present.include?(layout)
+
+        copy_widget(row)
+      end
+    end
+
+    def copy_widget(row)
+      copy_row("dashboard_widgets", row.merge("metadata" => remap_widget_metadata(row["metadata"])))
+    rescue DropRow => e
+      @dropped["dashboard_widgets: #{e.message}"] += 1
+      @dropped_rows << ["dashboard_widgets", row["id"].to_i]
+    end
+
+    # A widget's metadata (a Ruby hash literal, read by RubyLiteral exactly as DashboardWidget#metadata_args
+    # reads it) with each record id pointed at the copy. Metadata naming no record keeps its text byte for
+    # byte; text that is not a plain literal is copied as is (the widget ignores it and uses its defaults).
+    def remap_widget_metadata(text)
+      meta = RubyLiteral.parse_hash(text)
+      remapped = meta.to_h { |key, value| [key, remap_widget_value(key.to_s, value, meta)] }
+      # inspect writes a hash literal RubyLiteral reads back ({report_id: 90, title: "Valuations"})
+      remapped == meta ? text : remapped.inspect
+    rescue RubyLiteral::NotLiteral
+      text
+    end
+
+    # One metadata value: the copy's id (or ids), or DropRow when it names a record outside the clone
+    def remap_widget_value(key, value, meta)
+      # An empty value (owner_id: nil, folder_id: []) names nothing, whatever its type says
+      return value if value.blank?
+
+      table = key == "owner_id" ? widget_owner_table(meta) : WIDGET_ID_KEYS[key]
+      return value unless table
+      return value.map { |v| remap_widget_value(key, v, meta) } if value.is_a?(Array)
+      # Blank, or not a number: nothing to rewrite
+      return value unless value.to_s.match?(/\A\d+\z/)
+
+      id = value.to_i
+      new_id = case table
+               when "users" then map_user(id)
+               when "entities" then (target_entity_id if id == source_entity_id)
+               # A report every firm sees (entity_id NULL) is the same record in B
+               when "reports" then map[table][id] || (id if conn.select_value("SELECT 1 FROM reports WHERE id = #{id} AND entity_id IS NULL"))
+               else map[table][id]
+               end
+      raise DropRow, "metadata names a record outside the cloned fund (#{key})" unless new_id
+
+      value.is_a?(Integer) ? new_id.to_i : new_id.to_s
+    end
+
+    # The table a widget's owner_id points into, from its owner_type ('Investor', ['User'], 'Fund' …). Several
+    # types, or none, cannot say which record each id is: such a widget is not copied.
+    def widget_owner_table(meta)
+      # owner_type: 'User' and owner_type: ['User'] mean the same
+      types = Array(meta.find { |k, _| k.to_s == "owner_type" }&.last).map(&:to_s).uniq
+      raise DropRow, "metadata names owners of several types (owner_id)" unless types.one? && types.first.present?
+
+      type = types.first
+
+      return "users" if type == "User"
+      return "entities" if type == "Entity"
+
+      table_for_type(type) || raise(DropRow, "metadata names an owner of an unknown type (owner_id)")
+    end
+
     # Catch-up mode only: layouts for B's form types that an earlier run copied without them. A's form
     # type is matched to B's by name and tag; a B form type with any layout of its own is left alone.
     def backfill_form_type_layouts
@@ -782,6 +865,17 @@ module FundClone
     end
 
     # ---------------------------------------------------------------- finishing
+
+    # Children of everything created, and deferred references (which may copy more rows, e.g. folders,
+    # whose own children then need pulling) — until neither adds anything
+    def settle
+      loop do
+        pull_children
+        break if @fixups.empty?
+
+        apply_fixups
+      end
+    end
 
     # References inserted as NULL (a cycle, or a folder): resolve them now that nothing is mid-copy.
     # Resolving may copy more rows (a folder and its ancestors), which may queue more fixups.
@@ -830,6 +924,7 @@ module FundClone
       log "references cleared (pointed outside the fund): #{@cleared.sort.map { |k, v| "#{k}=#{v}" }.join(', ')}" if @cleared.any?
       log "references repaired: #{@repaired.map { |k, v| "#{k}=#{v}" }.join(', ')}" if @repaired.any?
       log "rows not copied: #{@dropped.map { |k, v| "#{k}=#{v}" }.join(', ')}" if @dropped.any?
+      log "dashboard layouts kept as they are (entity #{target_entity_id} has its own): #{@kept_layouts.map { |d, n| "#{d} / #{n || '(no name)'}" }.sort.join(', ')}" if @kept_layouts.any?
       log "FILES THAT COULD NOT BE COPIED:\n  #{@file_errors.join("\n  ")}" if @file_errors.any?
 
       if problems.any?

@@ -25,7 +25,9 @@
 # entries, portfolio, NAVs, units, formulas, ratios, ledger, statements…), its investors, KYCs, investor
 # accesses, folders, documents (each file copied to a new key), access rights, valuations, notes, the grid
 # column layouts of its form types, and the source entity's saved reports (their filters rewritten to the
-# copied records; a report filtering on another fund of the source is left out, and copies send no emails).
+# copied records; a report filtering on another fund of the source is left out, and copies send no emails),
+# and the source entity's dashboard layouts the target has none of (Fund Dashboard, Portfolio Company
+# Dashboard…: a layout the target already has is left as it is; record ids in widget settings are rewritten).
 # Reused, not copied: LP entities and LP logins (demo data); an investor / form type / instrument the
 # target already holds. Not copied: the source's GP users, imports, audits, notifications, integrations.
 # Nothing is sent: rows are inserted without callbacks. Rules: lib/tasks/support/fund_clone/plan.rb
@@ -63,10 +65,11 @@ namespace :fund_clone do
     abort e.message
   end
 
-  # A fund cloned before saved reports and grid layouts were copied: copy just those into the clone's entity.
+  # A fund cloned before saved reports, grid layouts and dashboards were copied: copy just those into the
+  # clone's entity.
   # Reports reuse by name, so running it twice copies nothing new. Dry run unless EXECUTE=1.
-  desc "Catch up CLONE_FUND_ID (an earlier clone of FUND_ID) with the source entity's saved reports and " \
-       "form-type grid layouts (AS_USER_ID=; dry run unless EXECUTE=1)"
+  desc "Catch up CLONE_FUND_ID (an earlier clone of FUND_ID) with the source entity's saved reports, " \
+       "form-type grid layouts and missing dashboard layouts (AS_USER_ID=; dry run unless EXECUTE=1)"
   task extras: :environment do
     FundClone::Cloner.new(
       fund_id: ENV.fetch("FUND_ID") { abort "FUND_ID is required" },
