@@ -132,7 +132,9 @@
         </div>
 
         <div class="modal-footer px-4">
+          <%# leave-guard off: a step forward - what was typed goes with it to the full form, so no "Leave?" popup %>
           <button type="button" class="btn btn-outline-secondary me-auto" data-action="quick-capture#moreOptions"
+                  data-leave-guard="off"
                   title="<%= t("quick_capture.more_options_hint.#{tab}") %>">
             <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> <%= t("quick_capture.more_options") %>
           </button>

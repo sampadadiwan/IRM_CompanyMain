@@ -413,7 +413,9 @@ When('I save the inline field editor') do
 end
 
 Then('the custom form\'s page row for {string} shows {string}') do |label, text|
-  expect(find("#fcf_row_#{cfe_field(label).id}")).to have_text(text)
+  # normalize_ws: the row lays each label and its value out as separate flex items ("Checks:" | "Max length 5"),
+  # which the browser's visible text separates with a line break, not a space
+  expect(find("#fcf_row_#{cfe_field(label).id}")).to have_text(text, normalize_ws: true)
 end
 
 # ── Names that are already standard fields ─────────────────────────────────────────────────────────────────────
