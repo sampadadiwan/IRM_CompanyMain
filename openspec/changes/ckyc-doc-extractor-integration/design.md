@@ -46,3 +46,15 @@ end
 ```
 
 The CKYC check becomes an early return (like doc-first) instead of setting `@form` and falling through. This avoids running form_type/custom_fields setup when showing the initial_form (which doesn't need them).
+
+### new.html.erb fix
+
+The same ordering issue existed in `new.html.erb`. The view checked `doc_first` before considering whether `form` was already set to `"initial_form"` by the CKYC check. Fix: added `form != "initial_form"` to the `doc_first` condition.
+
+```erb
+<%# Before (broken): doc_first renders even when CKYC should show %>
+<% doc_first = entity.kyc_doc_first_wizard? && entity.agents.kyc_doc_extractor_agent? && !skip %>
+
+<%# After (fixed): CKYC initial_form takes priority %>
+<% doc_first = form != "initial_form" && entity.kyc_doc_first_wizard? && entity.agents.kyc_doc_extractor_agent? && !skip %>
+```
