@@ -59,8 +59,10 @@ module FormTypeHelper
   end
 
   # allowed_types: Uppy allowedFileTypes (extensions like ".xlsx" or MIME types); defaults to any file.
-  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil)
-    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types
+  # D24: added info: keyword so doc-first pages can pass FormCustomField.info through to _file.html.erb's
+  # custom_field_info_icon (line 29), rendering the ℹ️ tooltip next to the label like on the main form.
+  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil, info: nil)
+    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:, info:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types
   end
 
   def display_custom_fields(model, collapsed: false, custom_fields: [], timestamps_and_snapshot: true)
