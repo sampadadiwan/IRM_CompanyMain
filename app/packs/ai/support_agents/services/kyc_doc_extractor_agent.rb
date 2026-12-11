@@ -133,6 +133,7 @@ class KycDocExtractorAgent < SupportAgentService
 
     validation_results = {}
     total_docs         = rules_by_doc.count { |label, _| label.present? && !conditional_field_hidden?(investor_kyc, label) }
+    initial_total      = total_docs
     doc_index          = 0
     completed_docs     = []
     conditional_total_recalculated = false
@@ -154,7 +155,7 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       doc_index += 1
-      progress.call(step: :extracting, doc: doc_label, current: doc_index, total: total_docs, completed: completed_docs.dup)
+      progress.call(step: :extracting, doc: doc_label, current: doc_index, total: total_docs, initial_total: initial_total, completed: completed_docs.dup)
 
       doc = investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }
 
@@ -250,7 +251,7 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       completed_docs << { doc: doc_label, step: :extracted }
-      progress.call(step: :extracted, doc: doc_label, current: doc_index, total: total_docs, completed: completed_docs.dup)
+      progress.call(step: :extracted, doc: doc_label, current: doc_index, total: total_docs, initial_total: initial_total, completed: completed_docs.dup)
     end
 
     # Validate remaining uploaded documents that have no extraction rules.

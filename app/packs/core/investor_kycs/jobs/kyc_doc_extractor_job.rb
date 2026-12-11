@@ -83,8 +83,8 @@ class KycDocExtractorJob < ApplicationJob
   def build_progress_callback(kyc_id)
     stream = "kyc_extraction_#{kyc_id}"
 
-    lambda do |step:, doc: nil, current: nil, total: nil, completed: []|
-      html = render_progress_html(step: step, doc: doc, current: current, total: total, completed: completed)
+    lambda do |step:, doc: nil, current: nil, total: nil, initial_total: nil, completed: []|
+      html = render_progress_html(step: step, doc: doc, current: current, total: total, initial_total: initial_total, completed: completed)
       Turbo::StreamsChannel.broadcast_replace_to(stream, target: "extraction_progress", html: html)
     rescue StandardError => e
       Rails.logger.debug("[KycDocExtractorJob] Progress broadcast error: #{e.message}")
@@ -94,7 +94,7 @@ class KycDocExtractorJob < ApplicationJob
   # Renders the progress HTML fragment for a Turbo Stream replace.
   #
   # @return [String] HTML string for the #extraction_progress div
-  def render_progress_html(step:, doc:, current:, total:, completed:)
+  def render_progress_html(step:, doc:, current:, total:, initial_total: nil, completed:)
     pct = current && total&.positive? ? (current.to_f / total * 100).round : 0
 
     step_labels = {
@@ -104,6 +104,10 @@ class KycDocExtractorJob < ApplicationJob
       checking_freshness: "Checking freshness"
     }
     step_label = step_labels[step] || step.to_s.humanize
+
+    # D19: show note when conditional docs became visible after extraction populated parent values
+    extra_count = initial_total && total && total > initial_total ? total - initial_total : 0
+    extra_note  = extra_count.positive? ? "<div class=\"small text-muted mb-2\">#{extra_count} more #{"document".pluralize(extra_count)} detected from extracted data</div>" : ""
 
     completed_html = completed.map do |entry|
       icon = '<i class="ti ti-check text-success me-1"></i>'
@@ -116,6 +120,7 @@ class KycDocExtractorJob < ApplicationJob
           #{ERB::Util.html_escape(step_label)}: #{ERB::Util.html_escape(doc)}#{"…" if %i[extracting cross_verifying checking_freshness].include?(step)}
         </p>
         #{"<div class=\"fw-semibold mb-2\">Document #{current} of #{total}</div>" if current && total}
+        #{extra_note}
         <div class="progress mb-3" style="height:5px;border-radius:99px;">
           <div class="progress-bar" role="progressbar"
                style="width:#{pct}%;background:linear-gradient(90deg,#2563eb,#7c3aed);transition:width 0.4s ease;"
