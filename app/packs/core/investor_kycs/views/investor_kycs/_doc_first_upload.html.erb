@@ -106,6 +106,8 @@
                 <% file_cfs.each do |cf| %>
                   <div class="form-group mb-3">
                     <%= file_fields(cf.label.presence || cf.name, investor_kyc, form, required: false) %>
+                    <%# D24: show Additional Information tooltip (ℹ️) from FormCustomField.info %>
+                    <%= custom_field_info_icon(cf) %>
                     <% if cf.help_text.present? %>
                       <small class="text-muted"><%= cf.help_text %></small>
                     <% end %>

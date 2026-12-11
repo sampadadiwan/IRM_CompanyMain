@@ -810,6 +810,7 @@ sequenceDiagram
 | D21 | Progress font consistency | "Document X of Y" text uses `fw-semibold` to match the "Processing your documents…" heading style, replacing the previous `small text-muted` styling. |
 | D22 | View Extraction Report uses tab query param | The "View Extraction Report" link in the extraction banner uses `?tab=extraction-report-tab` (query param) instead of `#extraction-report-tab` (URL hash anchor), because the tabs Stimulus controller reads `?tab=` to activate tabs. `data-turbo-frame="_top"` ensures full page navigation from the edit page to the show page. |
 | D23 | Account Type select defaults to blank | Added `include_blank: true` to the `bank_account_type` select in `_form.html.erb` so it defaults to blank when no value is extracted, instead of silently pre-selecting the first option ("Savings Account"). Matches the existing behavior of other optional selects (e.g. nominee fields). |
+| D24 | Info icon tooltip on doc-first upload pages | Added `custom_field_info_icon(cf)` call after each `file_fields` upload slot on both doc-first pages (`_doc_first_upload.html.erb` for new KYC, `doc_first_for_edit.html.erb` for existing KYC). When a FormCustomField has an `info` value set via Form Setup, the ℹ️ icon renders next to the upload field with a Bootstrap tooltip showing the additional information text. Previously this tooltip only appeared on the main KYC form's `_file.html.erb` partial — the doc-first pages were missing it. |
 
 **Changes across 4 files:**
 

@@ -110,6 +110,8 @@
 
 - [x] 7.13 Account Type select defaults to blank (D23). Added `include_blank: true` to the `bank_account_type` select in `_form.html.erb` so the dropdown defaults to blank when no value is extracted, preventing false pre-selection of "Savings Account". Verify: load KYC edit page with no extracted bank_account_type → Account Type select shows blank, not "Savings Account".
 
+- [x] 7.14 Info icon tooltip on doc-first upload pages (D24). Added `<%= custom_field_info_icon(cf) %>` after the `file_fields` call in both `_doc_first_upload.html.erb` (line 108) and `doc_first_for_edit.html.erb` (line 92). When a FormCustomField has an `info` value set via Form Setup, the ℹ️ icon renders next to the upload field with a Bootstrap tooltip. Previously this tooltip was only rendered on the main KYC form via `_file.html.erb` — the doc-first pages were missing it. Verify: set "Additional information" on a File custom field in Form Setup → doc-first upload page shows ℹ️ icon with tooltip text.
+
 - [x] 7.8 Add LLM token usage logging to `KycDocExtractorAgent` for cost estimation across model comparisons. Initialize `ctx[:token_usage]` accumulator in `initialize_agent`. Add `track_token_usage(ctx, response, label)` helper that reads `response.tokens.input` / `response.tokens.output` from ruby_llm responses. Track all 4 LLM call sites: extraction, standalone validation, freshness date, cross-verify comparison. Log per-call and summary totals at end of `extract_and_populate`. Verify: run extraction → `grep "Token usage summary" log/development.log` shows total calls + input/output tokens.
 
 ## 8. Security, Documentation & Final Verification
