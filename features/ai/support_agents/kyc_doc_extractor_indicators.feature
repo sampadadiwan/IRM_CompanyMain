@@ -10,6 +10,7 @@ Feature: KYC Doc Extractor Inline Field Indicators
 
   Background:
     Given there is a user "" for an entity "entity_type=Investment Fund"
+    And the user has role "company_admin"
     And there is an existing investor "investor_name=Test Investor"
     And the entity has an active employee
     And there is an InvestorKyc record for the investor

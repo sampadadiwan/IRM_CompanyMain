@@ -16,7 +16,7 @@ Given('there is a KYC form type {string} for the entity with file custom fields:
   condition_parents = table.hashes.map { |row| row["condition_on"] }.compact.reject(&:empty?).uniq
   condition_parents.each do |parent_name|
     FormCustomField.find_or_create_by!(form_type: @form_type, name: parent_name) do |cf|
-      cf.field_type = "SelectBox"
+      cf.field_type = "Select"
       cf.label = parent_name.humanize.titleize
       cf.meta_data = "Yes,No"
       cf.position = 0
