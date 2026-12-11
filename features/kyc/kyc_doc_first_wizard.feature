@@ -85,6 +85,8 @@ Feature: Doc-First KYC Wizard
     # Below button now only shows on the last page
     # And I should see a "Submit KYC" button
     Then I click on "Next"
+    # D23: Account Type now has include_blank — select a value so step 2 validation passes
+    And I select "Savings Account" from "Account Type"
     Then I click on "Next"
     And I should see a "Submit KYC" button
 

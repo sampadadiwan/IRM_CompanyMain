@@ -93,13 +93,15 @@
 
 <%# Extraction summary banner + re-extract button rendered OUTSIDE the form_with to avoid
     nested <form> issues — button_to inside form_with causes CSRF token conflicts %>
-<div class="row justify-content-md-center">
-  <% if extraction_results.present? %>
+<% if extraction_results.present? %>
+  <div class="row justify-content-md-center">
     <%= render "investor_kycs/extraction_summary_banner",
                extraction_results: extraction_results,
                investor_kyc: investor_kyc %>
-  <% elsif params[:doc_first_done].present? %>
-    <%# Fallback for doc-first redirect when no extraction results were stored %>
+  </div>
+<% elsif params[:doc_first_done].present? %>
+  <%# Fallback for doc-first redirect when no extraction results were stored %>
+  <div class="row justify-content-md-center">
     <div class="col-12 mb-3">
       <div class="col-md-6 mx-auto">
         <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
@@ -111,8 +113,8 @@
         </div>
       </div>
     </div>
-  <% end %>
-</div>
+  </div>
+<% end %>
 
 <%= form_with(model: investor_kyc, validate: is_investor, class: "wizard_form row justify-content-md-center") do |form| %>
   <% if via_signed_id %>
@@ -364,6 +366,7 @@
             <%= form.label :bank_account_type, "Account Type" %>
             <%# Extraction indicator for bank account type %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_type", extraction_results: extraction_results %><% end %>
+            <%# D23: include_blank prevents false pre-selection when extraction doesn't find an account type %>
             <%= form.select :bank_account_type, account_types, { include_blank: true }, class: "form-control", maxlength: 40  %>
           </div>
 

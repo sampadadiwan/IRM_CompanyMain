@@ -80,6 +80,8 @@ Given('I fill the kyc form') do
   fill_in("#{class_name}_bank_branch", with: @temp_kyc.bank_branch)
   fill_in("#{class_name}_bank_account_number", with: @temp_kyc.bank_account_number)
   fill_in("#{class_name}_ifsc_code", with: @temp_kyc.ifsc_code)
+  # D23: Account Type now has include_blank so it must be explicitly selected
+  select("Savings Account", from: "#{class_name}_bank_account_type")
   click_on("Next")
 end
 

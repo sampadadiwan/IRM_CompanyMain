@@ -256,6 +256,8 @@ Given('I create a new InvestorKyc {string} with files {string} for {string}') do
   fill_in("#{class_name}_bank_branch", with: @investor_kyc.bank_account_number)
   fill_in("#{class_name}_bank_account_number", with: @investor_kyc.bank_account_number)
   fill_in("#{class_name}_ifsc_code", with: @investor_kyc.ifsc_code)
+  # D23: Account Type now has include_blank so it must be explicitly selected
+  select("Savings Account", from: "#{class_name}_bank_account_type")
   click_on("Next")
   # sleep(1)
 
