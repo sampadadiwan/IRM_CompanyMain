@@ -49,7 +49,7 @@
 
         <% if local_assigns[:investor_kyc] %>
           <div class="small mb-2">
-            <a href="<%= investor_kyc_path(investor_kyc, signed_id: params[:signed_id], anchor: "extraction-report-tab") %>" class="text-primary">
+            <a href="<%= investor_kyc_path(investor_kyc, signed_id: params[:signed_id], tab: "extraction-report-tab") %>" class="text-primary" data-turbo-frame="_top">
               <i class="ti ti-report me-1"></i>View Extraction Report
             </a>
           </div>
