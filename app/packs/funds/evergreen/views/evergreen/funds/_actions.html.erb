@@ -28,6 +28,7 @@
           <% if current_user.enable_investors %>
             <%= link_to investors_path(owner_id: fund.id, owner_type: "Fund"), class: "dropdown-item" do %><i class="ti ti-users-group"></i>View Stakeholders<% end %>
           <% end %>
+          <%= link_to advisor_kyc_status_fund_path(fund), class: "dropdown-item" do %><i class="ti ti-id-badge-2"></i>Advisor KYC Status<% end %>
         </div>
       </div>
     </div>

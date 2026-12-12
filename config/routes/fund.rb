@@ -365,6 +365,8 @@ resources :funds do
   get 'check_access_rights', on: :member
   delete 'delete_all', on: :member
   get 'dashboard', on: :member
+  get 'advisor_kyc_status', on: :member
+  get 'my_advisor_kyc_status', on: :collection
   get 'analytics', on: :member
   post 'generate_tracking_numbers', on: :member
   get 'change_tracking_currency', on: :member

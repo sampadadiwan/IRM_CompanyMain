@@ -87,3 +87,49 @@ Feature: KYC Doc Extractor Re-extract Robustness
     When I run the KYC doc extractor agent
     Then the extraction_results for "PAN" should have status "mismatch"
     And the extraction_results for "PAN" should have cross_verifications with 2 entries
+
+  # ── R7: a wrong document is replaced — its value is read again and the flag clears ──
+  Scenario: Replacing a wrong document re-reads the value that came from it
+    Given the extractor has a rule for "Address Proof" extracting "address" without cross-verify
+    And the KYC has a stubbed document labeled "Address Proof"
+    And the KYC field "address" is blank
+    And the KycDocExtractorAgent overwrite_mode is "blank_only"
+    And the agent has validate_documents enabled
+    And the LLM will extract "1 Wrong Street" for "address" from "Address Proof"
+    And the LLM validation will return invalid for "Address Proof" with note "This is a bank statement"
+    When I run the KYC doc extractor agent
+    Then the extraction_results for "address" should have status "invalid_doc"
+    Given the LLM validation will return valid for "Address Proof"
+    And the LLM will extract "2 Right Road" for "address" from "Address Proof"
+    When I run the KYC doc extractor agent
+    Then the extraction_results for "address" should have status "extracted"
+    And the KYC field "address" is set to "2 Right Road"
+
+  # ── R8: Edge case — a value a person corrected in between is theirs: never overwritten ──
+  Scenario: Replacing a wrong document keeps a value corrected by hand
+    Given the extractor has a rule for "Address Proof" extracting "address" without cross-verify
+    And the KYC has a stubbed document labeled "Address Proof"
+    And the KYC field "address" is blank
+    And the KycDocExtractorAgent overwrite_mode is "blank_only"
+    And the agent has validate_documents enabled
+    And the LLM will extract "1 Wrong Street" for "address" from "Address Proof"
+    And the LLM validation will return invalid for "Address Proof" with note "This is a bank statement"
+    When I run the KYC doc extractor agent
+    Given the KYC field "address" already has value "3 Typed Lane"
+    And the LLM validation will return valid for "Address Proof"
+    And the LLM will extract "2 Right Road" for "address" from "Address Proof"
+    When I run the KYC doc extractor agent
+    Then the KYC field "address" remains "3 Typed Lane"
+    And the extraction_results for "address" should have status "extracted"
+    And the extraction_results entry for "address" should have primary_value "3 Typed Lane"
+
+  # ── R9: results about whole documents are kept one per document ──
+  Scenario: Two wrong documents without extraction rules are both reported
+    Given the extractor has a rule for "PAN Card" extracting "PAN" without cross-verify
+    And the KYC has a stubbed document labeled "Photo"
+    And the KYC has a stubbed document labeled "Board Resolution"
+    And the agent has validate_documents enabled
+    And the LLM validation will return invalid for "Photo" with note "This is an invoice"
+    And the LLM validation will return invalid for "Board Resolution" with note "This is a photo"
+    When I run the KYC doc extractor agent
+    Then the extraction_results should list "Photo, Board Resolution" as invalid documents

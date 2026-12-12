@@ -29,6 +29,10 @@
 
   selected_entity = gp_entities.find { |e| e.id.to_s == selected_entity_id.to_s }
 
+  # Nothing to pick when the LP's only GP is the one shown (the banner below names it). Kept when the one
+  # shown is not theirs, e.g. they came through another GP's subdomain: it is their way to their own.
+  show_gp_picker = gp_entities.many? || (gp_entities.any? && selected_entity.nil?)
+
   # Build a JS map of entity_id => sub_domain used by the onchange handler below.
   # When the LP picks a GP that has a subdomain configured, the browser is redirected
   # to that subdomain (e.g. http://acme.caphive.com/) so @current_entity resolves
@@ -39,9 +43,9 @@
 %>
 
 <%# Render the GP picker only on the dashboard pages and only when the LP has
-    multiple GPs. The div is rendered hidden here so it has access to Rails
+    a GP to pick (show_gp_picker). The div is rendered hidden here so it has access to Rails
     helpers; gp_switcher_controller#connect moves it into #topbar_gp_dropdown. %>
-<% if (current_page?(root_path) || current_page?(dashboard_entities_path)) && gp_entities.any? %>
+<% if (current_page?(root_path) || current_page?(dashboard_entities_path)) && show_gp_picker %>
   <div id="gp_dropdown_source" class="d-none"
        data-controller="gp-switcher"
        data-gp-switcher-subdomains-value="<%= Rails.env.local? ? {} : gp_subdomain_map.to_json %>"
@@ -55,9 +59,10 @@
     <%= form_with url: dashboard_entities_path, method: :get, data: { turbo_frame: "vc_dashboard_frame", turbo_action: "advance" }, class: "d-inline-block px-2" do |f| %>
       <div class="d-flex align-items-center gap-2">
         <%= f.label :gp_entity_id, "GP:", class: "fw-bold mb-0 text-nowrap text-muted d-none" %>
+        <%# The prompt: without it the first GP's name would show although its data does not %>
         <%= f.select :gp_entity_id,
                      options_from_collection_for_select(gp_entities, :id, :name, selected_entity_id),
-                     {},
+                     { prompt: ("Select Fund Company" if selected_entity.nil?) },
                      {
                        class: "form-control",
                        data: { action: "change->gp-switcher#switch" }

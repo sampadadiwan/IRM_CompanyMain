@@ -26,6 +26,23 @@ class InvestorAdvisorPolicy < ApplicationPolicy
     user.has_cached_role?(:investor_advisor) && record.user_id == user.id
   end
 
+  # The Advisor KYC Status report over all of an advisor's clients: may this grant's client be in it?
+  # Yes only when switching into the client (switch?) would let the advisor see its folios as an
+  # investor, judged without switching:
+  # - an active client other than their own firm. An older account with no firm recorded never counts
+  #   as switched (User#investor_advisor?), so the report is refused to it for one client as well
+  # - the Funds module on for both the client and this grant, as FundPolicy#show? asks after a switch
+  # - a client company they act for as an investor; any other kind gives them a staff role there, and
+  #   the rm role swaps in the relationship manager's rules, so both are left out
+  def kyc_status_all_clients?
+    client = record.entity
+    switch? && client.present? && client.active &&
+      user.advisor_entity_id.present? && client.id != user.advisor_entity_id &&
+      record.permissions.enable_funds? && client.permissions.enable_funds? &&
+      ["Investor", "Investment Advisor", "Family Office"].include?(client.entity_type) &&
+      Array(record.allowed_roles).map(&:to_s).exclude?("rm")
+  end
+
   def new?
     create?
   end

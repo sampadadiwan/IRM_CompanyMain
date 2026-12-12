@@ -27,7 +27,7 @@ This guide is a reference for configuring dashboards and their widgets.
 
 Each dashboard is simply a collection of widgets you arrange on a grid. Every dashboard type (Fund, Investor, Portfolio Company, and so on) can have several **named configurations** — distinct sets of widgets you switch between, such as an operational view, a compliance view, and a presentation view. The configuration called **Default** is shown when no other is chosen.
 
-Widgets are configured on Company menu (house icon, top right) → **Dashboard Widgets**. Until you configure any, each dashboard shows its full built-in widget set (landing pages show the first four built-ins). Once at least one enabled widget exists for a dashboard type and name, that dashboard shows **only** your configured widgets. The quick-jump menu at the top lists the enabled widgets that have **Show Menu** ticked; if none has it ticked, the menu row is not shown (the Reports drop-down and layout selector go with it).
+Widgets are configured on Company menu (house icon, top right) → **Dashboard Widgets**. Until you configure any, each dashboard shows its full built-in widget set (landing pages show the first four built-ins, the LP one the first five). Once at least one enabled widget exists for a dashboard type and name, that dashboard shows **only** your configured widgets. The quick-jump menu at the top lists the enabled widgets that have **Show Menu** ticked; if none has it ticked, the menu row is not shown (the Reports drop-down and layout selector go with it).
 
 ```mermaid
 flowchart LR
@@ -178,7 +178,7 @@ For the Actual vs Budget table add a **Kpis Budget vs Actual** widget (its `cate
 ### Landing Pages
 
 - **FM Landing Page** (home dashboard for fund-entity employees) — FM Menus, FM Stats, Funds, Investment Opportunities.
-- **LP Landing Page** (home dashboard for investor logins) — Funds, Offers, Interests, Deals, Investment Opportunities, Entities.
+- **LP Landing Page** (home dashboard for investor logins) — Funds, Advisor KYC Status, Offers, Interests, Deals, Investment Opportunities, Entities. *Advisor KYC Status* shows only to investor advisors: their clients' KYCs in the fund company picked on the dashboard.
 - **Ops Landing Page** — no built-in widgets today.
 
 The investor-relations widgets belong to the **IR Dashboard** (Sidebar → [**Stakeholders → IR Dashboard**](/dashboard_widgets/dashboard?dashboard_name=Ops%20Dashboard)), not a landing page. Its stored dashboard name is **Ops Dashboard**: that is the name to pick when you add a widget to it.
@@ -365,7 +365,7 @@ Without configuration every user sees the full built-in widget set for a dashboa
 Keep several named versions of the same dashboard (operations, compliance, board presentation) and switch between them with the selector, give individual users a different default, show a widget only for owners or users with matching tags, embed an Excel file as a grid, and add AI-generated Agent Charts.
 
 **What happens if I never set up any widgets?**
-Nothing breaks: each dashboard shows its complete built-in widget set in its default order (landing pages show only the first four). You just cannot trim, reorder or tune it, and there is no dashboard selector.
+Nothing breaks: each dashboard shows its complete built-in widget set in its default order (landing pages show only the first four, the LP one the first five). You just cannot trim, reorder or tune it, and there is no dashboard selector.
 
 **Who typically uses this feature?**
 Company admins and fund operations staff who design what fund managers, IR teams and board members see. Individual users mainly interact with the dashboard selector and their own dashboard preferences.

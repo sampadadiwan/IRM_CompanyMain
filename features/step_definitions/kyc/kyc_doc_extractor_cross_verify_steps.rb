@@ -147,6 +147,17 @@ Given("the LLM validation will return invalid for {string} with note {string}") 
   setup_llm_chat_stub
 end
 
+# The document was replaced by the right one
+Given("the LLM validation will return valid for {string}") do |doc_label|
+  @validation_stubs&.delete(doc_label)
+  setup_llm_chat_stub
+end
+
+Then("the extraction_results should list {string} as invalid documents") do |doc_labels|
+  invalid = @investor_kyc.reload.extraction_results.select { |r| r["document_valid"] == false }.pluck("primary_doc")
+  expect(invalid).to match_array(doc_labels.split(", "))
+end
+
 # ── Extraction results setup (for form-save tests) ──────────────────────────
 
 Given("the KYC has extraction_results with status {string} for field {string}") do |status, field|
@@ -343,7 +354,7 @@ def setup_llm_chat_stub
       end
 
     # Validation-only call (prompt asks "does it match this label", no extraction fields)
-    elsif prompt.include?("does it match this label") && !prompt.include?("Extract the following")
+    elsif prompt.include?("does it match this label") && !prompt.match?(/extract the following/i)
       matched_val_doc = validation_stubs.keys.find { |label| prompt.include?(label) }
       if matched_val_doc
         validation_stubs[matched_val_doc].to_json

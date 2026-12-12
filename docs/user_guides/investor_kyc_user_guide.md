@@ -153,12 +153,12 @@ You can also create a KYC record via bulk import — see [Importing KYC Records]
 
 ### The New KYC dropdown
 
-On Sidebar → [**Funds → KYCs**](/investor_kycs) and on a stakeholder's **KYC** tab, **New KYC** (shown to employees who can create KYCs) offers:
+**New KYC** is shown to employees who can create KYCs. On a stakeholder's **KYC** tab it has only the first two items below: the KYC types and **Send KYC to Stakeholder**. Sidebar → [**Funds → KYCs**](/investor_kycs) has the KYC types and all the other items, which work on your whole company's KYCs:
 
 | Item | What it does |
 |---|---|
 | **Individual** / **Non Individual** | Opens a new KYC of that type. With several KYC form types, one item per form type with its tag, for example **Individual (SEBI)** |
-| **Send KYC to Stakeholder** | Stakeholder's **KYC** tab only: creates a blank Individual KYC and emails it to the stakeholder |
+| **Send KYC to Stakeholder** | Stakeholder's **KYC** tab, not the main KYCs list: creates a blank Individual KYC and emails it to the stakeholder |
 | **Report** | Opens the KYC list with the **Filter** panel, to build your own filtered view |
 | **View All Custom Notifications** | Lists your company's KYC email templates (custom KYC notifications) |
 | **Custom KYC Notification** | Creates a company-wide template for the KYC emails (KYC required, reminder, updates requested, updated, submitted) |
@@ -676,7 +676,7 @@ From the link in the KYC email (valid for 30 days, no password needed), or after
 On the KYC record, open **KYC Actions**: **Fetch CKYC Data** / **View CKYC Data**, **Fetch KRA Data** / **View KRA Data**, **Assign CKYC/KRA Data** (when both are enabled), **Generate AML Report** and **View AML Reports**. Each item only appears when that integration is enabled for your entity. How each works is in [CKYC and KRA](ckyc_kra_user_guide) and [KYC Verification Checks](kyc_verification_checks_user_guide).
 
 **What is in the New KYC dropdown on the KYCs list?**
-The form-type items (**Individual**, **Non Individual**, or one per tagged form type), **Report** (the list with the **Filter** panel), **View All Custom Notifications**, **Custom KYC Notification**, **Custom Agreement Notification**, the **Send Status: …** filters and, when the KYC Onboarding Agent is enabled, **Onboarding Agent: Completed** / **Failed**. On a stakeholder's **KYC** tab it also has **Send KYC to Stakeholder**. See [The New KYC dropdown](#the-new-kyc-dropdown).
+The form-type items (**Individual**, **Non Individual**, or one per tagged form type), **Report** (the list with the **Filter** panel), **View All Custom Notifications**, **Custom KYC Notification**, **Custom Agreement Notification**, the **Send Status: …** filters and, when the KYC Onboarding Agent is enabled, **Onboarding Agent: Completed** / **Failed**. On a stakeholder's **KYC** tab the dropdown has only the form-type items and **Send KYC to Stakeholder**. See [The New KYC dropdown](#the-new-kyc-dropdown).
 
 **Where do I see all custom KYC notifications (KYC email templates)?**
 On Sidebar → [**Funds → KYCs**](/investor_kycs) click **New KYC** → **View All Custom Notifications**; it lists your company's KYC templates with their email, subject, **Enabled** and **Latest**. The list opens for Company Admins. Every template in the company, including agreement templates, is under Profile menu → **My Inbox** → **Custom Notifications**. See [Custom Notifications](custom_notifications_user_guide).

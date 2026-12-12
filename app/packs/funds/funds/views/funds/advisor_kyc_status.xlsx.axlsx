@@ -1,0 +1,47 @@
+# Excel of the Advisor KYC Status report: the page's rows (same filters) and columns
+wb = xlsx_package.workbook
+show_aml = @report.aml_used?
+own_rows_only = @report.own_rows_only?
+heading = wb.styles.add_style(b: true)
+amount = wb.styles.add_style(format_code: "#,##0.00")
+
+columns = [
+  ["Advisor Entity", ->(row) { row.advisor_firm&.name }],
+  ["Advisor Name", ->(row) { row.advisor.full_name }],
+  ["Stakeholder", ->(row) { row.investor.investor_name }],
+  ["Investing Entity", ->(row) { row.kyc&.full_name }],
+  ["Folio", ->(row) { row.commitment&.folio_id }],
+  ["Fund Name", ->(row) { row.fund.name }],
+  # An advisor's funds may be in different currencies: the currency gets its own column (below)
+  [own_rows_only ? "Commitment Amount" : "Commitment Amount (#{@fund.currency})", ->(row) { row.commitment&.committed_amount&.to_f }],
+  ["KYC Status", ->(row) { row.kyc_status_label }],
+  ["KYC Agent Check Status", lambda(&:agent_status)],
+  ["Agent Result", lambda(&:agent_result)],
+  ["KYC Type", ->(row) { row.kyc && InvestorKyc.kyc_types[row.kyc.kyc_type] }],
+  ["KYC Link Sent On", ->(row) { row.kyc&.link_sent_at && l(row.kyc.link_sent_at.to_date) }],
+  ["KYC Submitted On", ->(row) { row.kyc&.submitted_at && l(row.kyc.submitted_at.to_date) }],
+  ["KYC Expiry Date", ->(row) { row.kyc&.expiry_date && l(row.kyc.expiry_date) }],
+  ["Advisor Email", ->(row) { row.advisor.email }]
+]
+# The columns the page shows only sometimes, in the page's places. From the right, so that each
+# insert leaves the positions before it unchanged
+extraction = @report.extraction_used?
+columns.insert(-2, ["AML Status", ->(row) { row.kyc&.aml_status&.titleize }]) if show_aml
+columns.insert(10, ["Access Approved", ->(row) { row.access_approved ? "Yes" : "No" }]) unless own_rows_only
+if extraction
+  columns.insert(10, ["Extraction To Review", ->(row) { row.extraction&.to_review }],
+                 ["Extraction Counts", ->(row) { row.extraction&.counts }],
+                 ["Last Extracted On", ->(row) { row.extraction&.last_extracted_on&.then { |date| l(date) } }])
+  columns.insert(9, ["Document Extraction", ->(row) { row.extraction&.status }])
+end
+columns.insert(6, ["Currency", ->(row) { row.fund.currency }]) if own_rows_only
+columns.insert(5, ["Fund Company", ->(row) { row.fund.entity.name }]) if @report.funds_by_company.many?
+
+# Names and folios are typed by users: kept as text, so one starting with "=" is never run as a formula
+types = columns.map { |label, _| label.start_with?("Commitment Amount") ? :float : :string }
+styles = columns.map { |label, _| label.start_with?("Commitment Amount") ? amount : nil }
+
+wb.add_worksheet(name: "Advisor KYC Status") do |sheet|
+  sheet.add_row(columns.map(&:first), style: heading)
+  @report.rows.each { |row| sheet.add_row(columns.map { |_, value| value.call(row) }, types:, style: styles) }
+end

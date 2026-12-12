@@ -1,0 +1,19 @@
+<%# LP Landing Page widget: the advisor's Advisor KYC Status rows (AdvisorKycStatusReport), for the fund
+    company picked on the dashboard. Only investor advisors switched into a client; nothing for anyone else.
+    Locals: entity_id (the picked company) %>
+<% if policy(Fund).my_advisor_kyc_status? %>
+  <%
+    # The client's own company means no fund company is picked: every company then, as in the Funds widget
+    company_id = entity_id unless entity_id.to_i == current_user.entity_id
+    # The stakeholder filter starts on the client picked in the top bar; Clear or Every stakeholder shows all
+    report = AdvisorKycStatusReport.new(user: current_user, company_id:).start_on_current_client
+  %>
+  <%= render ToggleCard.new(title: "Advisor KYC Status", css_class: "show_advisor_kyc_status") do %>
+    <div class="col-12" id="advisor_kyc_status_widget">
+      <p class="text-muted">
+        The KYCs you handle<%= " in #{Entity.find(company_id).name}" if company_id %>, starting with the client picked in the top bar. Choose Every stakeholder to see all your clients. To open another client's KYC or folio, switch to that client.
+      </p>
+      <%= render "funds/widgets/lp_advisor_kyc_status_list", report: %>
+    </div>
+  <% end %>
+<% end %>

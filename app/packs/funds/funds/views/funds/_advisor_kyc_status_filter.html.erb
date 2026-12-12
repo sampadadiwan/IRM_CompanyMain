@@ -1,0 +1,36 @@
+<%# The dropdowns over an AdvisorKycStatusReport, the same on its page and in the advisor's dashboard widget.
+    Locals: report, path (where Filter goes), frame (the Turbo frame to update; none reloads the page) %>
+<%
+  frame = local_assigns[:frame]
+  own_rows_only = report.own_rows_only?
+  funds_by_company = report.funds_by_company
+  clear_path = report.company_id ? "#{path}?#{{ company_id: report.company_id }.to_query}" : path
+%>
+<%= form_with url: path, method: :get, data: { turbo_frame: frame }, class: "d-flex flex-wrap gap-2 align-items-center mb-3", id: "advisor_kyc_status_filter" do %>
+  <% if own_rows_only %>
+    <%# The widget's fund company, so that filtering keeps to it %>
+    <%= hidden_field_tag :company_id, report.company_id, id: nil if report.company_id %>
+    <%# One company: its funds as a plain list. Several: grouped under each company's name %>
+    <% fund_options = funds_by_company.many? ? grouped_options_for_select(funds_by_company, report.filters[:fund_id]) : options_for_select(funds_by_company.values.flatten(1), report.filters[:fund_id]) %>
+    <%= select_tag :fund_id, safe_join([tag.option("Every fund", value: ""), fund_options]),
+          class: "form-select form-select-sm w-auto", aria: { label: "Fund" } %>
+    <%= select_tag :investor_id, options_for_select([["Every stakeholder", ""]] + report.stakeholders, report.filters[:investor_id]),
+          class: "form-select form-select-sm w-auto", aria: { label: "Stakeholder" } %>
+  <% end %>
+  <% unless own_rows_only %>
+    <%= select_tag :advisor_entity_id, options_for_select([["Every advisor entity", ""]] + report.advisor_firms, report.filters[:advisor_entity_id]),
+          class: "form-select form-select-sm w-auto", aria: { label: "Advisor entity" } %>
+  <% end %>
+  <%= select_tag :kyc_status, options_for_select([["Every KYC status", ""]] + AdvisorKycStatusReport::KYC_STATUS_LABELS.invert.to_a, report.filters[:kyc_status]),
+        class: "form-select form-select-sm w-auto", aria: { label: "KYC status" } %>
+  <%= select_tag :agent_status, options_for_select([["Every agent check", ""]] + AdvisorKycStatusReport::AGENT_STATUSES, report.filters[:agent_status]),
+        class: "form-select form-select-sm w-auto", aria: { label: "KYC agent check status" } %>
+  <% if report.extraction_used? %>
+    <%= select_tag :extraction_status, options_for_select([["Every extraction result", ""]] + KycExtractionSummary::STATUSES, report.filters[:extraction_status]),
+          class: "form-select form-select-sm w-auto", aria: { label: "Document extraction" } %>
+  <% end %>
+  <%= button_tag type: "submit", class: "btn btn-sm btn-outline-primary", name: nil do %><i class="ti ti-filter"></i> Filter<% end %>
+  <% if report.filters.any? %>
+    <%= link_to clear_path, data: { turbo_frame: frame }, class: "btn btn-sm btn-outline-secondary", id: "advisor_kyc_status_clear" do %><i class="ti ti-x"></i> Clear<% end %>
+  <% end %>
+<% end %>

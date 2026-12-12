@@ -24,7 +24,7 @@ The agent has two stages:
 1. **Gets ready to read the documents.** It loads the investor's KYC record and prepares a place to collect the outcome of each field it's about to try to fill in.
 2. **Reads documents and fills in fields.** Based on which KYC form type the investor is using, the agent looks up the extraction rules configured for that form. Rules are grouped by document — so even if several form fields come from the same document, the agent only makes **one AI request per uploaded document**, asking it to pull out everything it needs in one go. For each configured field:
    - If the document the rule expects hasn't been uploaded yet, that field is marked **skipped** ("Document not uploaded").
-   - If overwrite mode is set to **Blank Only** (the default) and the field already has something typed in, it's marked **skipped** ("Field already has a value") — the investor's own typed entry is never overwritten by mistake.
+   - If overwrite mode is set to **Blank Only** (the default) and the field already has something typed in, it's marked **skipped** ("Field already has a value") — the investor's own typed entry is never overwritten by mistake. One exception: if the value was read from a document that failed validation and nobody has changed it since, it is read again, so replacing the wrong document corrects it.
    - Otherwise, the document is sent to AI with a combined extraction prompt; on success, each field's value is written onto the KYC record and marked **extracted**. If the AI's reply leaves a field out, or answers with something that means it couldn't read it (blank, "N/A", "Not visible", "null", "-"), nothing is written and the field is marked **not found**.
    - If the AI's response can't be read, or anything else goes wrong, every field tied to that document is marked **error**.
 3. All extracted values are saved together in a single save at the end. This save deliberately skips the form's normal validation rules, so a partially-filled KYC can still be saved mid-wizard without erroring out on the fields the investor hasn't reached yet.
@@ -149,7 +149,10 @@ Edit the row's text in the form type's card, or click the red **x** at the end o
 **Document Label** must match the upload's name on the KYC exactly, including capitals: for example "Upload PAN / Tax ID" in India, "Upload Tax ID" in the US, or "Upload Address Proof". **Target Field** is a KYC column such as `address`, or the name of a custom KYC field; a misspelt name saves the value where the form never shows it.
 
 **How do I choose between Blank Only and Always?**
-Pick **Overwrite Mode** on the **Edit** page. **Blank Only** (the default) never touches a field that already has a value; **Always** replaces it on every extraction, including manual corrections.
+Pick **Overwrite Mode** on the **Edit** page. **Blank Only** (the default) never touches a value somebody typed; **Always** replaces it on every extraction, including manual corrections.
+
+**What happens to the results when extraction runs again?**
+Each field, and each document without fields, keeps only its latest result; there is no history. If a document marked **Invalid Doc** was replaced by the right one, the value read from the wrong document is read again and the mark clears, even in **Blank Only** mode. A value somebody typed is kept. If the new document cannot be read, the mark stays, because the form still holds the old value.
 
 **What keys and flags does it need?**
 The *KYC Doc Extractor Agent* flag (set by CapHive support), the agent's **Enabled** box ticked, **Enable Document-First KYC Wizard** on the company profile, and an LLM key under [**Agents → LLM Keys**](/support_agents/llm_keys). Every extraction is an AI request.
