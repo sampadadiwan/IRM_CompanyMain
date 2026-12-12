@@ -137,7 +137,7 @@ module DashboardWidgetsHelper
 
     if widgets.empty?
       # Step 5a: If no custom widgets are configured for this dashboard/entity/owner, return the default set
-      # (the first four on landing pages — DashboardWidget.default_widgets_for owns that rule)
+      # (the first few on landing pages — DashboardWidget.default_widgets_for owns that rule)
       DashboardWidget.default_widgets_for(dashboard_name).index_by(&:widget_name)
     else
       # Step 5b: If custom widgets exist, filter and transform them into a hash.

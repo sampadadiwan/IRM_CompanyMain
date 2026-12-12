@@ -158,6 +158,9 @@
                 <%= link_to report_fund_path(@fund, report: "dashboard/onboarding_report", show_docs: true), class: "dropdown-item" do %>
                   <i class="ti ti-user-check"></i>Onboarding Report
                 <% end %>
+                <%= link_to advisor_kyc_status_fund_path(@fund), class: "dropdown-item" do %>
+                  <i class="ti ti-id-badge-2"></i>Advisor KYC Status
+                <% end %>
                 <div class="dropdown-divider"></div>
                 <%= link_to report_fund_path(@fund, report: "generate_reports"), class: "dropdown-item" do %>
                   <i class="ti ti-settings-cog"></i>Generate Reports

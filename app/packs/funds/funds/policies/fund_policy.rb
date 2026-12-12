@@ -12,6 +12,18 @@ class FundPolicy < FundBasePolicy
     show? && permissioned_employee?
   end
 
+  # The fund's Advisor KYC Status report, with every advisor's rows: the fund's own staff
+  def advisor_kyc_status?
+    report?
+  end
+
+  # An investor advisor's own Advisor KYC Status, over all their clients and funds, and its card on
+  # their dashboard: only while switched into a client, where they act as that client's investor.
+  # What it lists is limited by AdvisorKycStatusReport.
+  def my_advisor_kyc_status?
+    user.enable_funds && user.has_cached_role?(:investor_advisor) && user.investor_advisor? && user.curr_role_investor?
+  end
+
   # Cross-folio aggregate data (Account Entries Period Report, fund-level) - employees only,
   # unlike report?/show? which also admit permissioned investors for single-fund views.
   def period_report?

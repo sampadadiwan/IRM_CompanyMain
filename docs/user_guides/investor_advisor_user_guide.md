@@ -199,6 +199,30 @@ Open the fund and use **Import → Import Investor Advisors**, which opens the i
 **Where can I see which funds an advisor can access for an investor?**
 Open the stakeholder → **Users** tab; advisors are marked **Investor Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
 
+**Where do I see how far each advisor has got with their KYCs?**
+Open the fund → **Reports → Advisor KYC Status** (for an evergreen fund, **Actions → Advisor KYC Status**). It has one row per advisor and folio: advisor entity and name, stakeholder, investing entity, folio, commitment amount, **KYC Status** and **KYC Agent Check Status**. Click ▶ on a row for the rest, such as the KYC's sent, submitted and expiry dates. Filter by advisor entity, KYC status or agent check; **Download** gives the same rows in Excel.
+
+**What does Document Extraction mean in Advisor KYC Status?**
+It is the worst result the KYC document extractor found on that KYC: **Invalid Doc**, **Mismatch** (two documents disagree), **Partial Match**, **Stale Doc** (older than allowed), **No Issues**, or **Not Run**. Click ▶ for the fields to review, and click the badge to open the KYC's **Extraction Report** tab. Running the extraction again replaces the earlier result, so each KYC has one. Advisors see the result and the field names, but not the values read from the documents or that tab.
+
+**Why is there no Document Extraction column in Advisor KYC Status?**
+The extractor has not run on any KYC in the report. The column, its filter and its card appear once it has run on at least one.
+
+**Where does an advisor see the status of their clients' KYCs?**
+At the top of their dashboard, in the **Advisor KYC Status** list. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. **View All** opens the full page, where they can also **Download** the rows in Excel. Only advisors see the list, and only while switched into a client.
+
+**Which KYCs does the Advisor KYC Status list on the advisor's dashboard show?**
+Their rows for the fund company picked in the top bar, across all their clients. Picking another company changes the list. If no fund company is picked, it shows every company. **View All** opens the full page, with every company.
+
+**Why does an advisor not see the Advisor KYC Status list on their dashboard?**
+They may not be switched into a client. Otherwise, your company has its own **LP Landing Page** layout, which shows only the widgets you added: add **Advisor KYC Status** on the [**Dashboard Widgets**](/dashboard_widgets) page. Without a layout of your own, the list is there already.
+
+**Why is a client missing from the advisor's Advisor KYC Status?**
+It shows only what the advisor would see by switching to each client in turn. A client is left out if the fund has not approved the advisor for it, or if the advisor has no access to that fund for that client.
+
+**Why can't the advisor open a KYC listed in Advisor KYC Status?**
+The KYC belongs to a client other than the one they are switched into. The "Access Denied" message has a button that switches them to that client and opens the KYC.
+
 **How does an advisor switch into a client's view?**
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
 
@@ -314,6 +338,15 @@ Yes. Add them from a commitment in each fund you want to share; their access exp
 
 **Does the advisor need a separate login for each client?**
 No. They keep one identity and switch personas to move between their own firm and each client organisation that has granted them access.
+
+**Why is an advisor listed on a folio they don't handle in Advisor KYC Status?**
+Advisor access is given per stakeholder and fund, not per folio. If the stakeholder has several folios in the fund, every one of their advisors is listed on every folio.
+
+**Why does Advisor KYC Status say Access Approved: No?**
+The advisor's row on the stakeholder's **Users** tab is not approved, so the advisor cannot open that stakeholder's KYC and their own report is empty. Approve them there.
+
+**Why is someone missing from Advisor KYC Status?**
+The report lists Investor Advisors, who act for a stakeholder. Fund Advisors, who work inside your company, are left out, and so is an advisor who was never given access to this fund.
 
 **Can an advisor see my other investors?**
 No — only the specific investors and funds explicitly shared with them.

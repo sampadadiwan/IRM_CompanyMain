@@ -12,7 +12,10 @@ class FundsController < ApplicationController
   helper PortfolioHelper
   helper FundStatisticsHelper
   helper LpFlowHelper
-  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas_form copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics]
+  helper AdvisorKycStatusHelper
+  # The list inside the advisor's dashboard widget (funds/widgets/_lp_advisor_kyc_status)
+  ADVISOR_KYC_STATUS_FRAME = "advisor_kyc_status_list".freeze
+  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas_form copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics advisor_kyc_status]
 
   # GET /funds/1/analytics
   def analytics
@@ -99,6 +102,28 @@ class FundsController < ApplicationController
 
       render "/funds/#{params[:report]}"
     end
+  end
+
+  # GET /funds/1/advisor_kyc_status — the fund's staff: where each investor advisor's KYCs stand, on
+  # screen or as Excel. set_fund authorises advisor_kyc_status?.
+  def advisor_kyc_status
+    @bread_crumbs["Advisor KYC Status"] = nil
+    render_advisor_kyc_status("#{@fund.name} Advisor KYC Status", fund: @fund)
+  end
+
+  # GET /funds/my_advisor_kyc_status — an investor advisor: the same report with only their own rows,
+  # for all their clients in every fund they have access to.
+  def my_advisor_kyc_status
+    authorize Fund
+    # A filter used in the dashboard widget: only its list, for the fund company it shows. company_id
+    # can only narrow the advisor's own rows.
+    if turbo_frame_request_id == ADVISOR_KYC_STATUS_FRAME
+      report = AdvisorKycStatusReport.new(user: current_user, company_id: params[:company_id], filters: advisor_kyc_status_filters)
+      return render partial: "funds/widgets/lp_advisor_kyc_status_list", locals: { report: }
+    end
+
+    @bread_crumbs = { 'Advisor KYC Status': nil }
+    render_advisor_kyc_status("Advisor KYC Status")
   end
 
   def check_access_rights
@@ -532,6 +557,18 @@ class FundsController < ApplicationController
   end
 
   private
+
+  def advisor_kyc_status_filters
+    params.permit(:advisor_entity_id, :fund_id, :investor_id, :kyc_status, :agent_status, :extraction_status)
+  end
+
+  def render_advisor_kyc_status(filename, fund: nil)
+    @report = AdvisorKycStatusReport.new(user: current_user, fund:, filters: advisor_kyc_status_filters)
+    respond_to do |format|
+      format.html { render "advisor_kyc_status" }
+      format.xlsx { render xlsx: "advisor_kyc_status", filename: "#{filename}.xlsx" }
+    end
+  end
 
   # ---- evergreen-fund-on-create: choose closed-ended or open-ended on New Fund ----
 
