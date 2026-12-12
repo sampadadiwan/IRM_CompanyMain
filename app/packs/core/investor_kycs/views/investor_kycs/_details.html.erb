@@ -19,11 +19,13 @@
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#audit-trail-tab">Audit Trail</a>
     <% end %>
 
-    <%# Extraction Report tab — visible when extraction results exist, or the KYC was sent through Send To Fund
-        (fund-side only) %>
+    <%# Extraction Report tab — visible when extraction results exist, or the KYC was sent through Send To Fund.
+        Shown to fund users and to the investor who owns this KYC (they see the banner link on the edit page). %>
     <% extraction_results = @investor_kyc.json_fields&.dig("extraction_results") || [] %>
     <% kyc_sends = KycVerificationGate.new(@investor_kyc).sends %>
-    <% show_extraction_report = (extraction_results.present? || kyc_sends.any?) && current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
+    <% is_fund_user = current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
+    <% is_kyc_investor = current_user.curr_role_investor? && current_user.entity_id == @investor_kyc.investor&.investor_entity_id %>
+    <% show_extraction_report = (extraction_results.present? || kyc_sends.any?) && (is_fund_user || is_kyc_investor) %>
     <% if show_extraction_report %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#extraction-report-tab"><i class="ti ti-file-analytics me-1"></i>Extraction Report</a>
     <% end %>

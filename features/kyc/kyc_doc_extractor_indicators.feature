@@ -83,12 +83,12 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
     Then I should not see an "Extraction Report" tab
 
   @kyc_indicators @rack_test
-  Scenario: Extraction Report tab is hidden for investor users
+  Scenario: Extraction Report tab is visible for the KYC's own investor
     Given there is a KYC for the investor with extraction results:
       | target_field | status   | primary_value | source_doc |
       | PAN          | verified | ABCDE1234F    | PAN Card   |
     When I visit the KYC show page as the investor
-    Then I should not see an "Extraction Report" tab
+    Then I should see an "Extraction Report" tab
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 4. Re-extract button
