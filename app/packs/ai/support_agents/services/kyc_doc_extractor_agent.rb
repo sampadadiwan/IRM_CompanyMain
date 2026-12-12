@@ -45,6 +45,10 @@
 class KycDocExtractorAgent < SupportAgentService
   DESCRIPTION = "Extracts field values from uploaded KYC documents and pre-populates the form."
 
+  # value_source of a stored result: where its primary_value came from
+  VALUE_READ = "document"    # this agent read it from the document and wrote it on the form
+  VALUE_ON_FORM = "form"     # it was on the form already, so the agent left it alone
+
   # Answers a model gives when it could not find or read a value. Anchored, so a real value that
   # merely contains one of these words (e.g. an address with "None" in it) is still written.
   NOT_FOUND_ANSWER = %r{\A(n/?a|null|nil|none|unknown|not\s+(visible|found|available|provided|applicable|legible|readable)|-+)\.?\z}i
@@ -172,6 +176,9 @@ class KycDocExtractorAgent < SupportAgentService
         next false if overwrite
 
         existing = read_field(investor_kyc, target_field)
+        # Still what we read from a wrong document: read it again, in case the document was replaced
+        next false if value_from_invalid_doc?(investor_kyc, target_field, doc_label, existing)
+
         if existing.present?
           ctx[:results] << { status: :skipped, field: target_field, message: "Field already has a value." }
           true
@@ -495,6 +502,7 @@ class KycDocExtractorAgent < SupportAgentService
         "target_field" => target_field,
         "primary_doc" => data[:primary_doc],
         "primary_value" => data[:value],
+        "value_source" => VALUE_READ, # see VALUE_READ
         "status" => "extracted",
         "extracted_at" => Time.current.iso8601
       }
@@ -597,8 +605,11 @@ class KycDocExtractorAgent < SupportAgentService
     # For skipped fields with XV/freshness results, update the existing entry in-place rather than replacing it.
     investor_kyc.json_fields ||= {}
     existing = investor_kyc.json_fields["extraction_results"] || []
-    existing_by_field = existing.index_by { |r| r["target_field"] }
-    results.each { |r| existing_by_field[r["target_field"]] = r }
+    # A result about a whole document has no field: those are kept one per document. Keyed by the
+    # (blank) field alone, only the last document's result survived, so an invalid one could be lost.
+    result_key = ->(r) { r["target_field"].presence || "doc:#{r['primary_doc']}" }
+    existing_by_field = existing.index_by(&result_key)
+    results.each { |r| existing_by_field[result_key.call(r)] = r }
 
     # Apply XV results to prior-run entries for fields skipped this run (blank_only mode).
     # When no prior entry exists (e.g. extraction_results was cleared), create a stub
@@ -613,6 +624,7 @@ class KycDocExtractorAgent < SupportAgentService
           "target_field" => target_field,
           "primary_doc" => primary_doc,
           "primary_value" => read_field(investor_kyc, target_field).to_s,
+          "value_source" => VALUE_ON_FORM,
           "status" => "extracted",
           "extracted_at" => Time.current.iso8601
         }
@@ -658,26 +670,58 @@ class KycDocExtractorAgent < SupportAgentService
         "target_field" => tf,
         "primary_doc" => rule["doc_label"] || "Unknown",
         "primary_value" => current_value,
+        "value_source" => VALUE_ON_FORM,
         "status" => "extracted",
         "extracted_at" => Time.current.iso8601
       }
     end
 
-    # Apply validation results to stub/XV entries that were created after the initial merge.
-    # This catches skipped-field stubs whose primary_doc was validated (e.g. wrong document uploaded).
+    # Apply this run's validation to every result of the document, including those of fields skipped
+    # this run and of earlier runs: the document may have been replaced since, by a right or a wrong one.
     validation_results.each do |doc_label, vr|
       existing_by_field.each_value do |entry|
-        next unless entry["primary_doc"] == doc_label
-        next if entry.key?("document_valid")
-
-        entry["document_valid"] = vr[:document_valid]
-        entry["validation_note"] = vr[:validation_note]
-        entry["status"] = "invalid_doc" unless vr[:document_valid]
+        apply_validation(investor_kyc, entry, vr) if entry["primary_doc"] == doc_label
       end
     end
 
     investor_kyc.json_fields["extraction_results"] = existing_by_field.values
     investor_kyc.json_fields_will_change!
+  end
+
+  # Updates one stored result with whether its document is the right one.
+  def apply_validation(investor_kyc, entry, validation)
+    unless validation[:document_valid]
+      entry.merge!("document_valid" => false, "validation_note" => validation[:validation_note], "status" => "invalid_doc")
+      return
+    end
+
+    # The right document is there now, but the form still holds the value read from the wrong one
+    # (this run could not read the field). Keep the flag: clearing it would pass a wrong value.
+    current_value = read_field(investor_kyc, entry["target_field"]).to_s if entry["target_field"].present?
+    return if entry["document_valid"] == false && entry["primary_value"].present? &&
+              entry["value_source"] != VALUE_ON_FORM && entry["primary_value"].to_s.strip == current_value.to_s.strip
+
+    was_invalid = entry["status"] == "invalid_doc"
+    entry["document_valid"] = true
+    entry["validation_note"] = validation[:validation_note]
+    return unless was_invalid
+
+    if entry["primary_value"].present?
+      # Somebody has typed the value since, or it was always theirs: the result now shows that value
+      entry.merge!("status" => "extracted", "primary_value" => current_value, "value_source" => VALUE_ON_FORM)
+    else
+      # A result about the document only
+      entry["status"] = "validated"
+    end
+  end
+
+  # Does the form still hold exactly what an earlier run read from a document that failed validation?
+  # Only then may Blank Only mode read the field again: a value a person typed, or changed since, is
+  # theirs. Results stored before value_source existed do not say, so they are never overwritten.
+  def value_from_invalid_doc?(investor_kyc, target_field, doc_label, current_value)
+    previous = investor_kyc.extraction_results.find { |result| result["target_field"] == target_field }
+    previous.present? && previous["document_valid"] == false && previous["primary_doc"] == doc_label &&
+      previous["value_source"] == VALUE_READ && previous["primary_value"].to_s.strip == current_value.to_s.strip
   end
 
   # Returns extraction rules array for the KYC's form_type_id.
