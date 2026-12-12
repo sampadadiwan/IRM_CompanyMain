@@ -57,7 +57,7 @@
       <div class="mb-4">
         <div class="wizard-review-section-label"><i class="ti ti-list-check"></i>Columns</div>
         <% if @gvps.empty? %>
-          <p class="text-muted small mb-0">No columns added yet — you can add some in the report builder.</p>
+          <%= empty_state("No columns added yet — you can add some in the report builder.", icon: "columns", compact: true) %>
         <% else %>
           <div class="d-flex flex-wrap gap-2">
             <% @gvps.each do |gvp| %>

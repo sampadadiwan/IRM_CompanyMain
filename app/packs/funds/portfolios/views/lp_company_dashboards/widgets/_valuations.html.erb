@@ -5,7 +5,7 @@
 <% valuations = LpWidgetData.new(**lp_context).valuations %>
 <%= render(WidgetCardComponent.new(widget:, args:, widget_size: widget.widget_size)) do %>
   <% if valuations.none? %>
-    <div class="text-muted p-3">No valuations shared yet.</div>
+    <%= empty_state("No valuations shared yet.", icon: "chart-line", compact: true) %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered mb-0 lp-valuations">

@@ -15,7 +15,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="side-letter-obligations">
     <% if rows.empty? %>
-      <%= insight_empty_state("No side-letter obligation falls due in the next #{days} days.") %>
+      <%= insight_empty_state("No side-letter obligation falls due in the next #{days} days.", icon: "calendar") %>
     <% else %>
       <%= insight_help_line("Approved, active side-letter obligations#{" for #{investor.investor_name}" if investor} due in the next #{days} days, and any already overdue, earliest first.") %>
       <div class="table-responsive">

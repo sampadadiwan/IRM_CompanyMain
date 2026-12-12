@@ -65,12 +65,11 @@
           </tbody>
         </table>
       <% else %>
-        <p class="text-muted fst-italic">
-          No output templates yet.
-          <% if policy(PortfolioReportTemplate.new(portfolio_report:)).create? %>
-            <%= link_to "Create the first one", new_portfolio_report_portfolio_report_template_path(portfolio_report) %>.
-          <% end %>
-        </p>
+        <%# The hint links to a new template only for users who may create one %>
+        <% template_hint = if policy(PortfolioReportTemplate.new(portfolio_report:)).create?
+                             safe_join([link_to("Create the first one", new_portfolio_report_portfolio_report_template_path(portfolio_report)), "."])
+                           end %>
+        <%= empty_state("No output templates yet.", hint: template_hint, icon: "file-text") %>
       <% end %>
     </div>
 

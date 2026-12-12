@@ -32,7 +32,7 @@
               <%= cmp_icon(:result) %>Open the result
             <% end %>
           <% else %>
-            <p class="text-muted mb-0">No result yet.</p>
+            <%= empty_state("No result yet.", icon: "report-analytics", compact: true) %>
           <% end %>
         </div>
       </div>

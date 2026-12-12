@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // Shows/hides individual agent cards and their wrapping category sections
 // based on a free-text query matched against each card's text content.
 export default class extends Controller {
-  static targets = ["query", "card", "section", "noResults", "clearButton"]
+  static targets = ["query", "card", "section", "noResults", "noResultsText", "clearButton"]
 
   filter() {
     const query = this.queryTarget.value.toLowerCase()
@@ -32,7 +32,9 @@ export default class extends Controller {
     if (this.hasNoResultsTarget) {
       this.noResultsTarget.classList.toggle("d-none", anyVisible || query.length === 0)
       if (query.length > 0 && !anyVisible) {
-        this.noResultsTarget.textContent = `No agents match "${this.queryTarget.value}"`
+        // Only the message line changes, so the icon and card around it stay (older markup had no text target)
+        const line = this.hasNoResultsTextTarget ? this.noResultsTextTarget : this.noResultsTarget
+        line.textContent = `No agents match "${this.queryTarget.value}"`
       }
     }
   }

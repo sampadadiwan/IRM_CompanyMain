@@ -112,9 +112,8 @@
             <% end %>
           <% else %>
             <tr>
-              <td colspan="5" class="text-center py-5 text-muted">
-                <i class="ti ti-trash-off fs-1 d-block mb-2"></i>
-                No deleted records found.
+              <td colspan="5">
+                <%= empty_state("No deleted records found.", icon: "trash", compact: true) %>
               </td>
             </tr>
           <% end %>

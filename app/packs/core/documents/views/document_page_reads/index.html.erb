@@ -3,7 +3,7 @@
     reader's time per page in place. Worked examples H9, E20-E24, E28 %>
 <%= turbo_frame_tag "reading_activity" do %>
   <% if @readers.empty? %>
-    <p class="text-muted small mb-0">No one has opened this document yet.</p>
+    <%= empty_state("No one has opened this document yet.", icon: "eye", compact: true) %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered table-sm align-middle mb-2" id="reading_activity_table">

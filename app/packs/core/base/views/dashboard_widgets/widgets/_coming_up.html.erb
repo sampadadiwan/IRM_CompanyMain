@@ -57,7 +57,7 @@
 
     <%# ② The agenda %>
     <% if items.empty? %>
-      <%= insight_empty_state("Nothing on the calendar in the next #{days} days.") %>
+      <%= insight_empty_state("Nothing on the calendar in the next #{days} days.", icon: "calendar") %>
       <div class="text-center">
         <%# Same popup as the calendar's "Add an event" (event_modal frame in the layout) %>
         <%= link_to new_event_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "event_modal" } do %>

@@ -12,9 +12,8 @@
   <h6 class="text-muted mb-3">Execution History</h6>
 
   <% if logs.empty? %>
-    <div class="alert alert-secondary">
-      <p class="mb-0">No execution history yet. Schedule the agent or click "Run Now" to start.</p>
-    </div>
+    <%= empty_state("No execution history yet.", hint: 'Schedule the agent or click "Run Now" to start.',
+                    icon: "history", compact: true) %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered no_hover_table">

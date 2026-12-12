@@ -15,7 +15,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <% if total_count.zero? %>
     <%# E38 — nothing unpaid %>
-    <%= insight_empty_state("No unpaid remittances in this fund.") %>
+    <%= insight_empty_state("No unpaid remittances in this fund.", icon: "circle-check") %>
   <% else %>
     <%= insight_help_line("Money still owed on this fund's capital calls (Pending or Overdue remittances), grouped by how long ago the call's due date passed.") %>
     <%# Chart styled as the Capital Call History widget (capital_call_dashboard_helper.rb) %>

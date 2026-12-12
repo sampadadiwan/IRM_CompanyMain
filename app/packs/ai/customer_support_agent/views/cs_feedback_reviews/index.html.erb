@@ -84,7 +84,7 @@
           <%= render "feedback_row", feedback: feedback %>
         <% end %>
         <% if @feedbacks.empty? %>
-          <tr><td colspan="8" class="text-center text-muted py-4">No feedback items found.</td></tr>
+          <tr><td colspan="8"><%= empty_state("No feedback items found.", icon: "message-circle", compact: true) %></td></tr>
         <% end %>
       </tbody>
     </table>
@@ -111,7 +111,7 @@
           <%= render "escalation_row", escalation: escalation %>
         <% end %>
         <% if @escalations.empty? %>
-          <tr><td colspan="7" class="text-center text-muted py-4">No escalations found.</td></tr>
+          <tr><td colspan="7"><%= empty_state("No escalations found.", icon: "alert-triangle", compact: true) %></td></tr>
         <% end %>
       </tbody>
     </table>

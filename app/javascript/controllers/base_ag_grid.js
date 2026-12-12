@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { formatLocaleDate } from 'custom/locale_date_format';
 import { localeDateFilterParams, localeDateGridOptions } from 'custom/ag_locale_date_filter';
+import { emptyStateGridOptions } from 'custom/empty_state';
 
 export default class BaseAgGrid extends Controller {
 
@@ -67,6 +68,8 @@ export default class BaseAgGrid extends Controller {
             // Typeable locale-format date filters — must be at grid level, see
             // custom/ag_locale_date_filter.js.
             ...localeDateGridOptions,
+            // The shared empty-state block when the grid has no rows (custom/empty_state.js)
+            ...emptyStateGridOptions,
             getRowId: params => params.data.id,
             defaultExcelExportParams: {
                 columnKeys: this.getExportColumns(),

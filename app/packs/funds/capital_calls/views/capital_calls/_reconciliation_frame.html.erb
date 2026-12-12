@@ -22,6 +22,8 @@
     <%= render "capital_calls/capital_remittance_reconciliation_panel",
         capital_call: capital_call, support_agent: reconciliation_agent, report: remit_report %>
   <% else %>
-    <p class="text-muted">No reconciliation has been run for this call yet. Use <strong>Actions → Run Reconciliation</strong> to upload a bank statement.</p>
+    <%= empty_state("No reconciliation has been run for this call yet.",
+                    hint: safe_join(["Use ", tag.strong("Actions → Run Reconciliation"), " to upload a bank statement."]),
+                    icon: "building-bank") %>
   <% end %>
 <% end %>

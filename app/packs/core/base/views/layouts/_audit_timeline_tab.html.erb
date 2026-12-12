@@ -23,9 +23,8 @@
       <tbody>
         <% if rows.empty? %>
           <tr>
-            <td colspan="6" class="text-center py-5 text-muted">
-              <i class="ti ti-history-off fs-1 d-block mb-2"></i>
-              No audit records found.
+            <td colspan="6">
+              <%= empty_state("No audit records found.", icon: "history", compact: true) %>
             </td>
           </tr>
         <% end %>

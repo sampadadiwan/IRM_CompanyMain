@@ -33,7 +33,7 @@
             <% end %>
           </div>
         <% else %>
-          <p class="text-muted my-4">No Individual KYCs</p>
+          <%= empty_state("No Individual KYCs", icon: "user", compact: true) %>
         <% end %>
       </div>
     </div>
@@ -64,7 +64,7 @@
             <% end %>
           </div>
         <% else %>
-          <p class="text-muted my-4">No Non-Individual KYCs</p>
+          <%= empty_state("No Non-Individual KYCs", icon: "building", compact: true) %>
         <% end %>
       </div>
     </div>
@@ -121,7 +121,7 @@
             </tbody>
           </table>
         <% else %>
-          <p class="text-muted mb-0 p-3">No failures found</p>
+          <%= empty_state("No failures found", icon: "circle-check", compact: true) %>
         <% end %>
       </div>
     </div>

@@ -254,7 +254,7 @@
                 </tr>
               <% end %>
               <% if @fulfillments.none? %>
-                <tr><td colspan="5" class="text-center text-muted py-3">No fulfillments recorded yet.</td></tr>
+                <tr><td colspan="5"><%= empty_state("No fulfillments recorded yet.", icon: "checklist", compact: true) %></td></tr>
               <% end %>
             </tbody>
           </table>
@@ -309,7 +309,7 @@
                 </tr>
               <% end %>
               <% if @reminders.none? %>
-                <tr><td colspan="4" class="text-center text-muted py-3">No alerts sent yet.</td></tr>
+                <tr><td colspan="4"><%= empty_state("No alerts sent yet.", icon: "bell", compact: true) %></td></tr>
               <% end %>
             </tbody>
           </table>

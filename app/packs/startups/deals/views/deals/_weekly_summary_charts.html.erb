@@ -23,9 +23,7 @@
                    data-highcharts-funnel-theme-value="<%= chart_theme_color.to_json %>">
               </div>
             <% else %>
-              <div class="d-flex align-items-center justify-content-center text-muted" style="height:200px;">
-                No activities completed yet
-              </div>
+              <%= empty_state("No activities completed yet", icon: "chart-funnel", compact: true) %>
             <% end %>
           </div>
         </div>

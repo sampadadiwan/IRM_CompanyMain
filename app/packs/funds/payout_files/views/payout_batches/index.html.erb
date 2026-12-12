@@ -18,7 +18,7 @@
       </div>
 
       <% if @payout_batches.empty? %>
-        <div class="text-muted" id="payout_batches_empty">No payout files yet — Actions › Download Payout File.</div>
+        <%= empty_state("No payout files yet — Actions › Download Payout File.", icon: "file-download", compact: true, id: "payout_batches_empty") %>
       <% else %>
         <table class="table table-bordered align-middle" id="payout_batches_table">
           <thead class="table-light">

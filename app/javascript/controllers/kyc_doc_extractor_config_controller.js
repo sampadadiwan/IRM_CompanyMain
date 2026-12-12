@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { emptyStateHtml } from "custom/empty_state"
 
 /**
  * Manages the KycDocExtractorAgent configuration UI with per-document pagination.
@@ -182,7 +183,8 @@ export default class extends Controller {
     if (tbody && tbody.querySelectorAll("tr[data-rule-row]").length === 0) {
       const emptyRow = document.createElement("tr")
       emptyRow.setAttribute("data-empty-row", "")
-      emptyRow.innerHTML = `<td colspan="4" class="text-muted text-center py-3">No rules configured for this document. Click "+ Add Rule" above.</td>`
+      // Same block as the server-rendered row in _kyc_doc_extractor_config.html.erb
+      emptyRow.innerHTML = `<td colspan="4">${emptyStateHtml("No rules configured for this document.", { hint: 'Click "+ Add Rule" above.', icon: "list-check" })}</td>`
       tbody.appendChild(emptyRow)
     }
 

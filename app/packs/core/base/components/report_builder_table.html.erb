@@ -24,8 +24,8 @@
     <tbody>
       <% if rows.empty? %>
         <tr>
-          <td colspan="<%= columns.size %>" class="text-center py-4 text-muted">
-            No data found matching your filters.
+          <td colspan="<%= columns.size %>">
+            <%= helpers.empty_state("No data found matching your filters.", icon: "search", compact: true) %>
           </td>
         </tr>
       <% else %>

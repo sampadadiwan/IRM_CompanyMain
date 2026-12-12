@@ -4,7 +4,7 @@
   <div class="card shadow-sm border-0">
     <div class="card-body">
       <% if calls.empty? %>
-        <p class="text-muted mb-0" id="console_api_calls_empty">No API calls yet.</p>
+        <%= empty_state("No API calls yet.", icon: "api", compact: true, id: "console_api_calls_empty") %>
       <% else %>
         <div class="table-responsive">
           <table class="table align-middle mb-0 small" id="console_api_calls">

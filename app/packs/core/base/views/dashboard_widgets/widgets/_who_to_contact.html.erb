@@ -14,7 +14,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="who-to-contact-next">
     <% if rows.empty? %>
-      <%= insight_empty_state("Every investor has a note from the last #{days} days.") %>
+      <%= insight_empty_state("Every investor has a note from the last #{days} days.", icon: "circle-check") %>
     <% else %>
       <%= insight_help_line("Investors with no note for more than #{days} days, longest silence first. Last contact is when a note was last added for the investor; Never means no note yet.") %>
       <div class="table-responsive">

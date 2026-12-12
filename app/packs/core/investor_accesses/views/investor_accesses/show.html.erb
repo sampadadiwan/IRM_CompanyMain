@@ -163,7 +163,7 @@
                     <% end %>
                   <% else %>
                     <tr>
-                      <td class="text-col" colspan="2">No fund access rights found for this advisor.</td>
+                      <td colspan="2"><%= empty_state("No fund access rights found for this advisor.", icon: "lock", compact: true) %></td>
                     </tr>
                   <% end %>
                 </tbody>

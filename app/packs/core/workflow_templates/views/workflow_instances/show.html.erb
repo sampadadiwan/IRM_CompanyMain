@@ -169,7 +169,7 @@
         <% end %>
       </ul>
     <% else %>
-      <div class="card-body text-muted small">Nothing has happened on this journey yet.</div>
+      <%= empty_state("Nothing has happened on this journey yet.", icon: "route", compact: true) %>
     <% end %>
   </div>
 <% end %>
@@ -256,9 +256,6 @@
       </table>
     </div>
   <% else %>
-    <div class="card-body text-center text-muted py-4">
-      <i class="ti ti-history" style="font-size:2rem; opacity:0.3;"></i>
-      <p class="mt-2 mb-0 small">No state changes recorded yet.</p>
-    </div>
+    <%= empty_state("No state changes recorded yet.", icon: "history", compact: true) %>
   <% end %>
 </div>

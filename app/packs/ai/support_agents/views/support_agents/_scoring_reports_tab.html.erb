@@ -9,9 +9,7 @@
 </div>
 
 <% if scoring_reports.empty? %>
-  <div class="alert alert-secondary">
-    <i class="ti ti-info-circle"></i> No scoring reports yet. Run the agent on a portfolio company to generate a score.
-  </div>
+  <%= empty_state("No scoring reports yet.", hint: "Run the agent on a portfolio company to generate a score.", icon: "report-analytics") %>
 <% else %>
   <div class="table-responsive">
     <table class="table table-bordered table-hover align-middle">

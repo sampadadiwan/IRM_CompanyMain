@@ -74,10 +74,7 @@
           <%= data %>
         </div>
       <% else %>
-        <div class="text-center py-5 text-muted">
-          <i class="ti ti-database-off opacity-50 display-6 d-block mb-3"></i>
-          No data extracted yet.
-        </div>
+        <%= empty_state("No data extracted yet.", icon: "database-off", compact: true) %>
       <% end %>
     </div>
   </div>

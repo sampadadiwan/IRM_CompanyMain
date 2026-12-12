@@ -10,7 +10,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="email-bounces">
     <% if rows.empty? %>
-      <%= insight_empty_state("No emails bounced in the last #{days} days.") %>
+      <%= insight_empty_state("No emails bounced in the last #{days} days.", icon: "mail-check") %>
     <% else %>
       <%= insight_help_line("Emails that bounced or were marked as spam in the last #{days} days. A permanent bounce means that person is not getting your notices: fix the address on their access.") %>
       <div class="table-responsive">

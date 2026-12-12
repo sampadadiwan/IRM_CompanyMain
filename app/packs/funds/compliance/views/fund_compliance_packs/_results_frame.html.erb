@@ -1,7 +1,8 @@
 <%# One pack's latest result per check, loaded lazily into its tab on the fund dashboard %>
 <%= turbo_frame_tag "pack_#{fund_pack.id}_results", target: "_top" do %>
   <% if results.empty? %>
-    <p class="text-muted" id="no_results_<%= fund_pack.id %>">No results yet — checks run tonight at 02:00, or use <strong>Run now</strong>.</p>
+    <%= empty_state(safe_join(["No results yet — checks run tonight at 02:00, or use ", tag.strong("Run now"), "."]),
+                    icon: "report-analytics", id: "no_results_#{fund_pack.id}") %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered dataTable action_table hover" id="results_<%= fund_pack.id %>">

@@ -8,10 +8,8 @@
 <%#    (nil in instance mode), editable (bool).                                  %>
 
 <% if steps.empty? %>
-  <div class="text-center py-5 text-muted">
-    <i class="ti ti-layout-list" style="font-size:2.5rem; opacity:0.3;"></i>
-    <p class="mt-2 mb-0">No steps defined yet.</p>
-  </div>
+  <%# Compact: on the instance page this sits inside the Workflow Steps card %>
+  <%= empty_state("No steps defined yet.", icon: "layout-list", compact: true) %>
 <% else %>
   <div data-controller="workflow-flow-view">
   <%# ── List / Graph switch — same markup, the graph is the `wffd-graph` modifier ── %>

@@ -149,8 +149,8 @@
       </div>
     <% end %>
   <% else %>
-    <div class="col-12 text-center text-muted py-3">
-      No configuration parameters found for this widget.
+    <div class="col-12">
+      <%= empty_state("No configuration parameters found for this widget.", icon: "settings", compact: true) %>
     </div>
   <% end %>
 </div>

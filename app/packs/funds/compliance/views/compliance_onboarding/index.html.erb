@@ -23,7 +23,7 @@
             <td class="text-col"><%= r.next_step ? r.next_step : cmp_badge("Complete", "success", :done) %></td>
             <td class="text-col"><%= l(r.since) %></td></tr>
         <% end %>
-        <% if @rows.empty? %><tr><td colspan="4" class="text-muted">No firm has started Compliance setup yet.</td></tr><% end %>
+        <% if @rows.empty? %><tr><td colspan="4"><%= empty_state("No firm has started Compliance setup yet.", icon: "users", compact: true) %></td></tr><% end %>
       </tbody>
     </table>
   </div>

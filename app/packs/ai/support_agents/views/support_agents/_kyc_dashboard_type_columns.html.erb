@@ -91,7 +91,7 @@
               <% end %>
             </div>
           <% else %>
-            <p class="text-muted text-center my-3">No agent runs yet</p>
+            <%= empty_state("No agent runs yet", icon: "robot", compact: true) %>
           <% end %>
 
         </div>

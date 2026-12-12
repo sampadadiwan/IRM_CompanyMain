@@ -17,13 +17,7 @@
     <% if aml_report_docs.empty? %>
       <%# Reaching this page with nothing visible is a real state, not an error (incident 45847776) %>
       <div class="col-12">
-        <div class="card mb-0">
-          <div class="card-body text-center py-5">
-            <i class="ti ti-shield-search fs-7 text-muted"></i>
-            <p class="mb-1 mt-2">No AML reports found.</p>
-            <p class="text-muted mb-0">Use KYC Actions → Generate AML Report to screen this KYC.</p>
-          </div>
-        </div>
+        <%= empty_state("No AML reports found.", hint: "Use KYC Actions → Generate AML Report to screen this KYC.", icon: "shield-search") %>
       </div>
     <% end %>
     <% aml_report_docs.each do |doc| %>

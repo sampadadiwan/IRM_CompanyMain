@@ -7,7 +7,8 @@
       <div class="card-header bg-white"><h6 class="mb-0">Statement sets</h6></div>
       <div class="card-body">
         <% if financial_statements.empty? %>
-          <p class="text-muted mb-0" id="fs_list_empty">No statements yet. Choose a period and click <strong>Generate statements</strong>.</p>
+          <%= empty_state("No statements yet.", hint: safe_join(["Choose a period and click ", tag.strong("Generate statements"), "."]),
+                          icon: "report-analytics", compact: true, id: "fs_list_empty") %>
         <% else %>
           <table class="table table-bordered dataTable action_table hover" id="financial_statements_table">
             <thead>

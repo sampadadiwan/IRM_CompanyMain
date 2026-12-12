@@ -63,21 +63,19 @@
     </div>
 
   <% elsif agent %>
-    <div class="p-3 text-center text-muted">
-      <i class="ti ti-files" style="font-size:2rem;opacity:0.3;"></i>
-      <p class="mt-2 mb-3 small">No presentation analysis yet. Attach investor updates to KPI reports and run the agent.</p>
-      <% if can_run %>
+    <%= empty_state("No presentation analysis yet.", hint: "Attach investor updates to KPI reports and run the agent.",
+                    icon: "files", compact: true) %>
+    <% if can_run %>
+      <div class="text-center pb-3">
         <button type="button" class="btn btn-sm btn-primary"
                 data-bs-toggle="modal" data-bs-target="#run-presentation-analyst-modal">
           <i class="ti ti-robot"></i> Run Presentation Analyst
         </button>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
 
   <% else %>
-    <div class="p-3 text-center text-muted">
-      <small>No Presentation Analyst configured for this entity.</small>
-    </div>
+    <%= empty_state("No Presentation Analyst configured for this entity.", icon: "robot", compact: true) %>
   <% end %>
 
 <% end %>

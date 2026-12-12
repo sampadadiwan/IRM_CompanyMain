@@ -131,8 +131,9 @@
         <div class="modal-body">
           <!-- Existing Documents -->
           <h6>Uploaded Documents</h6>
-          <div data-ai-portfolio-report-form-target="documentsEmpty" class="text-muted mb-3" style="display: none;">
-            No documents uploaded yet.
+          <%# The wrapper stays: the form controller shows/hides it via style.display %>
+          <div data-ai-portfolio-report-form-target="documentsEmpty" class="mb-3" style="display: none;">
+            <%= empty_state("No documents uploaded yet.", icon: "files", compact: true) %>
           </div>
           <table class="table table-sm table-bordered mb-3" data-ai-portfolio-report-form-target="documentsTable" style="display: none;">
             <thead class="table-light">

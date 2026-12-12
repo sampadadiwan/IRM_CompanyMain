@@ -35,7 +35,7 @@
           </tr>
         <% end %>
         <% if @side_letters.none? %>
-          <tr><td colspan="7" class="text-center text-muted py-4">No side letters yet.</td></tr>
+          <tr><td colspan="7"><%= empty_state("No side letters yet.", icon: "file-text", compact: true) %></td></tr>
         <% end %>
       </tbody>
     </table>

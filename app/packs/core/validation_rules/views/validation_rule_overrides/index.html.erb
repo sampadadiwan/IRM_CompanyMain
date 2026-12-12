@@ -106,7 +106,7 @@
 <% end %>
 
 <% if @rules_by_model.empty? %>
-  <p class="text-muted">No validation rules have been configured yet.</p>
+  <%= empty_state("No validation rules have been configured yet.", icon: "checklist", compact: true) %>
 <% end %>
 
 <% end %>

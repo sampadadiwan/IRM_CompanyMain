@@ -49,6 +49,10 @@
       <% @import_uploads.each do |import_upload| %>
         <%= render import_upload %>
       <% end %>
+      <%# Checked after the loop, on the rows it already loaded: no extra query %>
+      <% if @import_uploads.empty? %>
+        <tr><td colspan="8"><%= empty_state("No import uploads found.", icon: "upload", compact: true) %></td></tr>
+      <% end %>
     </tbody>
   </table>
 

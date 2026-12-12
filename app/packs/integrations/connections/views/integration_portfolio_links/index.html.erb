@@ -43,7 +43,7 @@
   <div class="card shadow-sm border-0">
     <div class="card-body">
       <% if @rows.empty? %>
-        <p class="text-muted mb-0" id="portfolio_empty"><%= @status ? "No companies here." : "No portfolio companies yet." %></p>
+        <%= empty_state(@status ? "No companies here." : "No portfolio companies yet.", icon: "building", compact: true, id: "portfolio_empty") %>
       <% else %>
         <%= form_with url: integration_portfolio_links_path(provider: provider.key), method: :post, data: { turbo: false }, id: "portfolio_links_form" do %>
           <div class="table-responsive">

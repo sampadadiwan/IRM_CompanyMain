@@ -4,7 +4,7 @@
   <div class="col-md-8">
     <%= render FormCard.new(title: "Copy notifications to #{ERB::Util.h(@fund.name)}") do %>
       <% if @sources.empty? %>
-        <p class="text-muted" id="no_copy_sources"><i class="ti ti-info-circle me-1"></i>No other evergreen fund of this entity has notification templates yet.</p>
+        <%= empty_state("No other evergreen fund of this entity has notification templates yet.", icon: "mail", compact: true, id: "no_copy_sources") %>
         <%= link_to fund_path(@fund), class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back<% end %>
       <% else %>
         <%= form_with url: evergreen_notification_copy_path(@fund), method: :post, id: "copy_notifications_form" do |f| %>

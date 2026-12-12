@@ -57,15 +57,16 @@
 </div>
 
 <% if rows.empty? %>
-  <div class="card shadow-sm"><div class="card-body text-muted" id="advisor_kyc_status_empty">
-    <% if filter_params.any? %>
-      <i class="ti ti-filter-off"></i> No rows match these filters.
-    <% elsif own_rows_only %>
-      <i class="ti ti-id-badge-2"></i> No KYCs to show. The fund may not have approved your access for your clients yet.
-    <% else %>
-      <i class="ti ti-id-badge-2"></i> No investor advisors on this fund yet. Open a commitment and use Actions → Add Investor Advisor, or Import → Import Investor Advisors on the fund.
-    <% end %>
-  </div></div>
+  <% if filter_params.any? %>
+    <%= empty_state("No rows match these filters.", icon: "filter-off", id: "advisor_kyc_status_empty") %>
+  <% elsif own_rows_only %>
+    <%= empty_state("No KYCs to show.", hint: "The fund may not have approved your access for your clients yet.",
+                    icon: "id-badge-2", id: "advisor_kyc_status_empty") %>
+  <% else %>
+    <%= empty_state("No investor advisors on this fund yet.",
+                    hint: "Open a commitment and use Actions → Add Investor Advisor, or Import → Import Investor Advisors on the fund.",
+                    icon: "id-badge-2", id: "advisor_kyc_status_empty") %>
+  <% end %>
 <% else %>
   <%= render "funds/advisor_kyc_status_table", report: @report %>
 <% end %>

@@ -15,7 +15,7 @@
   <div data-insight-widget="overdue-tasks-by-assignee">
     <% if rows.empty? %>
       <%# E60 — nothing overdue %>
-      <%= insight_empty_state("No overdue tasks.") %>
+      <%= insight_empty_state("No overdue tasks.", icon: "circle-check") %>
     <% else %>
       <%= insight_help_line("Open tasks past their due date, per person, most first. Click a name to see their overdue tasks. People beyond the top #{top_n} are grouped as Others.") %>
       <% rows.each do |label, count, path| %>

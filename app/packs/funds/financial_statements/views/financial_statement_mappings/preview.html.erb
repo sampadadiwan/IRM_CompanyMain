@@ -31,7 +31,9 @@
             <%# Only the accounts this statement uses, and what feeds them %>
             <h6 class="mt-4 mb-2">Accounts on this statement (<%= account_ids.size %>)</h6>
             <% if account_ids.empty? %>
-              <p class="text-muted small">No accounts are placed on this statement yet. Add them on the <%= link_to "Layout", financial_statement_definitions_path(fund_id: @fund.id, definition_id: statement_data["definition_id"]) %> tab.</p>
+              <%= empty_state("No accounts are placed on this statement yet.",
+                              hint: safe_join(["Add them on the ", link_to("Layout", financial_statement_definitions_path(fund_id: @fund.id, definition_id: statement_data["definition_id"])), " tab."]),
+                              icon: "list-details", compact: true) %>
             <% else %>
               <table class="table table-sm align-middle fs-preview-accounts" data-statement="<%= statement_data["name"] %>">
                 <thead>

@@ -107,7 +107,7 @@
           </tr>
         <% end %>
         <% if grid.funds.empty? %>
-          <tr><td colspan="<%= [grid.packs.size, 1].max + 3 %>" class="text-muted">No funds match — clear the search or filter, or create funds first.</td></tr>
+          <tr><td colspan="<%= [grid.packs.size, 1].max + 3 %>"><%= empty_state("No funds match — clear the search or filter, or create funds first.", icon: "search", compact: true) %></td></tr>
         <% end %>
       </tbody>
     </table>

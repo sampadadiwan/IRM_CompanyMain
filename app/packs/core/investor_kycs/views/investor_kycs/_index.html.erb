@@ -273,9 +273,7 @@
          data-investor-users-view-target="pane" data-view="cards">
       <div class="row">
         <% if investor_kycs.none? %>
-          <p id="investor_kycs_cards_empty" class="col-12 text-muted">
-            <i class="ti ti-id"></i> No KYCs yet. Click New KYC to add one.
-          </p>
+          <%= empty_state("No KYCs yet.", hint: "Click New KYC to add one.", icon: "id", compact: true, id: "investor_kycs_cards_empty") %>
         <% end %>
         <% investor_kycs.each do |investor_kyc| %>
           <%= render "investor_kycs/card", investor_kyc: investor_kyc.decorate, columns: kyc_table.columns %>

@@ -29,6 +29,8 @@ class ApplicationController < ActionController::Base
   # so its helper is declared here rather than relying on include_all_helpers.
   helper TaskFiltersHelper
   helper FlashAlertsHelper
+  # The shared "nothing here" block, used by views in every pack
+  helper EmptyStateHelper
   # layouts/_breadcrumbs renders the Quick menu on every page, whatever the controller
   helper QuickCaptureHelper
 

@@ -1,5 +1,6 @@
 import BaseAgGrid from "controllers/base_ag_grid"
 import { localeDateGridOptions } from "custom/ag_locale_date_filter"
+import { emptyStateGridOptions } from "custom/empty_state"
 import { whenControllerConnected } from "custom/controller_ready"
 import * as bootstrap from "bootstrap"
 // M17 (OWASP 2026-11): investor names, initials, tags and logo URLs come from users; escape them into the cell HTML
@@ -517,6 +518,8 @@ export default class extends BaseAgGrid {
         // has to be re-declared here or date filters fall back to ag-Grid's own
         // calendar-only input.
         ...localeDateGridOptions,
+        // The shared empty-state block when the grid has no rows (custom/empty_state.js)
+        ...emptyStateGridOptions,
         rowSelection: 'multiple',
         suppressRowClickSelection: true,
         suppressCellFocus: true,

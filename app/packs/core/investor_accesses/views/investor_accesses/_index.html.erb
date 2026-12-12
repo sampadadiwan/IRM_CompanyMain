@@ -84,9 +84,8 @@
          data-investor-users-view-target="pane" data-view="cards">
         <%# No users yet: a hint (create.turbo_stream removes it when the first user is added) %>
         <% if investor_accesses.none? %>
-            <p id="investor_users_cards_empty" class="col-12 text-muted">
-                <i class="ti ti-users"></i> No users yet. Click New <%= label %> or Upload <%= label %> to add them.
-            </p>
+            <%= empty_state("No users yet.", hint: "Click New #{label} or Upload #{label} to add them.",
+                            icon: "users", compact: true, id: "investor_users_cards_empty") %>
         <% end %>
         <% investor_accesses.each do |investor_access| %>
             <%= render "/investor_accesses/card", investor_access:, investor_id: investor.id, columns: header.columns %>
@@ -97,9 +96,8 @@
     <div id="investor_users_rows" class="<%= 'd-none' unless users_view == 'rows' %>"
          data-investor-users-view-target="pane" data-view="rows">
         <% if investor_accesses.none? %>
-            <p id="investor_users_rows_empty" class="text-muted">
-                <i class="ti ti-users"></i> No users yet. Click New <%= label %> or Upload <%= label %> to add them.
-            </p>
+            <%= empty_state("No users yet.", hint: "Click New #{label} or Upload #{label} to add them.",
+                            icon: "users", compact: true, id: "investor_users_rows_empty") %>
         <% end %>
         <% investor_accesses.each do |investor_access| %>
             <%= render "/investor_accesses/wide_row", investor_access:, investor_id: investor.id, columns: header.columns %>

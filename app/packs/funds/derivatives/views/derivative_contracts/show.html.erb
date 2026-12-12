@@ -258,7 +258,7 @@
             </table>
           </div>
           <% if ledger_entries.none? %>
-            <p class="text-muted mb-0">No ledger entries posted yet.</p>
+            <%= empty_state("No ledger entries posted yet.", icon: "book", compact: true) %>
           <% end %>
         </div>
       </div>

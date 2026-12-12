@@ -7,10 +7,9 @@
   </div>
   <% list = fund_scenario.assumptions.includes(:portfolio_company, :investment_instrument, :fund).to_a %>
   <% if list.empty? %>
-    <div class="p-3 small">
-      <div class="fw-semibold mb-1"><i class="ti ti-bulb text-warning"></i> No assumptions yet</div>
-      <div class="text-muted">The scenario equals the actuals until you add one. For example: exit a company at 3× cost next year, mark another down 25%, or pay exit proceeds out to investors.</div>
-    </div>
+    <%= empty_state("No assumptions yet",
+                    hint: "The scenario equals the actuals until you add one. For example: exit a company at 3× cost next year, mark another down 25%, or pay exit proceeds out to investors.",
+                    icon: "bulb", compact: true) %>
   <% end %>
   <% list.each_with_index do |a, i| %>
     <div class="fs-assumption <%= 'is-off' unless a.enabled %>" id="<%= dom_id(a) %>">

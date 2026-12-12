@@ -140,9 +140,10 @@
         <%# Right: one field's settings at a time %>
         <div class="col-xl-8">
           <div class="fcf-detail-card border rounded p-3">
-            <div class="text-muted text-center py-5 fcf-js d-none" data-fcf-editor-target="empty">
-              <i class="ti ti-forms fs-1 d-block mb-2"></i>
-              No custom fields yet. Press <b>Add Field</b> to add the first one.
+            <%# The wrapper stays: fcf-editor toggles its d-none, and fcf-js hides it until the editor is ready %>
+            <div class="fcf-js d-none" data-fcf-editor-target="empty">
+              <%= empty_state("No custom fields yet.", hint: safe_join(["Press ", tag.b("Add Field"), " to add the first one."]),
+                              icon: "forms", compact: true) %>
             </div>
             <div id='form_custom_fields'>
               <% shown_fields.each do |fcf| %>

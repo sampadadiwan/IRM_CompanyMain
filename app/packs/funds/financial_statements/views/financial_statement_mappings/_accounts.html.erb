@@ -7,10 +7,10 @@
 <% by_group = @accounts.group_by { |a| fla_group(a, @kinds[a.id]) } %>
 <% balance_groups, pnl_groups = fla_groups.partition { |key, _label| FundLedgerAccountsHelper::FLA_BALANCE_GROUPS.include?(key) } %>
 <% if @accounts.empty? %>
-  <div class="card shadow-sm mb-3" id="fs_accounts">
-    <div class="card-body"><p class="text-muted mb-0">No accounts yet. Add the lines your statements print (e.g. <em class="fst-normal">Professional fees</em>, an expense), or use
-      <strong>Suggest mapping from statements</strong> above.</p></div>
-  </div>
+  <%= empty_state("No accounts yet.",
+                  hint: safe_join(["Add the lines your statements print (e.g. ", tag.em("Professional fees", class: "fst-normal"),
+                                   ", an expense), or use ", tag.strong("Suggest mapping from statements"), " above."]),
+                  icon: "list-details", id: "fs_accounts") %>
 <% else %>
   <div id="fs_accounts" data-controller="tooltip">
     <% [["fs_accounts_balance", "ti-scale", "Balance Sheet", "A value at the end of the period: the opening plus the period's lines", balance_groups],

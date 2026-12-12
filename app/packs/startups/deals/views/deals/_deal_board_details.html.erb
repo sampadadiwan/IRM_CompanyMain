@@ -156,7 +156,8 @@
                 </div>
               </div>
             <% else %>
-              <div class="card-body text-muted small">No report yet — click <strong>Run Now</strong> to analyse this deal.</div>
+              <%= empty_state(safe_join(["No report yet — click ", tag.strong("Run Now"), " to analyse this deal."]),
+                              icon: "report-analytics", compact: true) %>
             <% end %>
           </div>
 

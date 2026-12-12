@@ -52,7 +52,7 @@
             </tbody>
           </table>
         <% else %>
-          <p class="text-muted mb-0 p-3">No failures found</p>
+          <%= empty_state("No failures found", icon: "circle-check", compact: true) %>
         <% end %>
       </div>
     </div>

@@ -166,7 +166,7 @@
                 <% end %>
               </table>
               <% if headline_ratios.empty? %>
-                <p class="text-muted mb-0">No ratios reported yet.</p>
+                <%= empty_state("No ratios reported yet.", icon: "chart-bar", compact: true) %>
               <% end %>
             </div>
           </div>
@@ -190,7 +190,7 @@
             <% recent_docs = capital_commitment.docs_for_investor.order(id: :desc).limit(2).map { |doc| [doc, :folio] } +
                              fund.data_room_folder.documents.order(id: :desc).limit(2).map { |doc| [doc, :fund] } %>
             <% if recent_docs.empty? %>
-              <p class="text-muted mb-0">No documents yet.</p>
+              <%= empty_state("No documents yet.", icon: "files", compact: true) %>
             <% else %>
               <table class="table mb-0" style="table-layout: fixed;">
                 <% recent_docs.each do |doc, source| %>

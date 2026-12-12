@@ -102,7 +102,7 @@
                 </tr>
               </thead>
               <tbody>
-                <% if @orders.empty? %><tr><td colspan="11" class="text-muted"><i class="ti ti-inbox me-1"></i>No requests yet — subscriptions and redemptions on this <%= EvergreenLabels.lower(eg_t(:capital_commitment)) %> appear here.</td></tr><% end %>
+                <% if @orders.empty? %><tr><td colspan="11"><%= empty_state("No requests yet — subscriptions and redemptions on this #{EvergreenLabels.lower(eg_t(:capital_commitment))} appear here.", icon: "inbox", compact: true) %></td></tr><% end %>
                 <% @orders.each do |o| %>
                   <%
                     # What was asked (Amount / Units, the other side ≈ at the latest approved NAV), then what dealing
@@ -158,7 +158,7 @@
             <table class="table table-bordered dataTable action_table hover" id="folio_unit_history">
               <thead><tr><th>Issue date</th><th>Source</th><th class="text-end"><%= eg_t(:Units) %></th><th class="text-end">Price / <%= eg_t(:unit) %></th><th class="text-end">Amount</th><th class="text-end">Balance</th></tr></thead>
               <tbody>
-                <% if @unit_history.empty? %><tr><td colspan="6" class="text-muted"><i class="ti ti-coins me-1"></i>No <%= eg_t(:units) %> yet — <%= eg_t(:units) %> appear once a subscription is <%= EvergreenLabels.lower(eg_t(:dealt)) %> on a <%= EvergreenLabels.lower(eg_t(:subscription_date)) %>.</td></tr><% end %>
+                <% if @unit_history.empty? %><tr><td colspan="6"><%= empty_state("No #{eg_t(:units)} yet — #{eg_t(:units)} appear once a subscription is #{EvergreenLabels.lower(eg_t(:dealt))} on a #{EvergreenLabels.lower(eg_t(:subscription_date))}.", icon: "coins", compact: true) %></td></tr><% end %>
                 <% @unit_history.each do |h| %>
                   <% u = h[:unit]; fill = h[:fill] %>
                   <tr id="unit_movement_<%= u.id %>">
@@ -200,7 +200,7 @@
             <table class="table table-bordered dataTable action_table hover" id="folio_documents">
               <thead><tr><th>Name</th><th>Added</th><th class="action-col" aria-label="Actions">Actions</th></tr></thead>
               <tbody>
-                <% if @documents.empty? %><tr><td colspan="3" class="text-muted"><i class="ti ti-files me-1"></i>No documents yet — <%= EvergreenLabels.lower(eg_t(:contract_note)) %>s and <%= EvergreenLabels.lower(eg_t(:redemption_advice)) %>s for this <%= EvergreenLabels.lower(eg_t(:capital_commitment)) %> appear here once sent.</td></tr><% end %>
+                <% if @documents.empty? %><tr><td colspan="3"><%= empty_state("No documents yet — #{EvergreenLabels.lower(eg_t(:contract_note))}s and #{EvergreenLabels.lower(eg_t(:redemption_advice))}s for this #{EvergreenLabels.lower(eg_t(:capital_commitment))} appear here once sent.", icon: "files", compact: true) %></td></tr><% end %>
                 <% @documents.each do |d| %>
                   <tr id="folio_document_<%= d.id %>">
                     <td><%= link_to d.name, document_path(d), data: { turbo_frame: "_top" } %>

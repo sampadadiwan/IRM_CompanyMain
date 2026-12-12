@@ -23,7 +23,7 @@
       </div>
     </div>
     <% if rows.empty? %>
-      <%= insight_empty_state(everyone ? "No open tasks." : "No open tasks assigned to you.") %>
+      <%= insight_empty_state(everyone ? "No open tasks." : "No open tasks assigned to you.", icon: "checklist") %>
       <div class="text-center"><%= link_to new_task_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-plus"></i> New Task<% end %></div>
     <% else %>
       <div class="table-responsive">

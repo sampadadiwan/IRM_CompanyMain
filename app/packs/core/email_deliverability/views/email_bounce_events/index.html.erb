@@ -42,6 +42,10 @@
       <% @email_bounce_events.each do |email_bounce_event| %>
         <%= render email_bounce_event %>
       <% end %>
+      <%# Checked after the loop, on the rows it already loaded: no extra query %>
+      <% if @email_bounce_events.empty? %>
+        <tr><td colspan="7"><%= empty_state("No email bounces or complaints found.", icon: "mail-check", compact: true) %></td></tr>
+      <% end %>
     </tbody>
   </table>
 

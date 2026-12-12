@@ -46,5 +46,5 @@
 <% end %>
 
 <% unless has_issues %>
-  <p class="text-muted mb-0 small"><i class="ti ti-check text-success me-1"></i>No issues found.</p>
+  <%= empty_state("No issues found.", icon: "circle-check", compact: true) %>
 <% end %>

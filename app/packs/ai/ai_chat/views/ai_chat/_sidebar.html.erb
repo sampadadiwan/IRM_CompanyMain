@@ -33,7 +33,7 @@
   </div>
   <nav class="flex-grow-1 overflow-auto px-2 pb-2" id="<%= ids[:list] %>" data-ai-chat-sidebar-target="list">
     <% if rows.empty? %>
-      <p class="text-body-secondary small px-3 mb-0" data-ai-chat-sidebar-target="empty">No conversations yet.</p>
+      <%= empty_state("No conversations yet.", icon: "messages", compact: true, data: { ai_chat_sidebar_target: "empty" }) %>
     <% else %>
       <%# E21 — newest first, grouped ChatGPT-style by when each conversation last changed. %>
       <% rows.rows.group_by { |row| ai_chat_group(row.updated_at) }.each do |label, group| %>

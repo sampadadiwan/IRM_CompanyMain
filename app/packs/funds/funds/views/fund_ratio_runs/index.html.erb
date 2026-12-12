@@ -71,8 +71,8 @@
         <% end %>
         <% if @runs.empty? %>
           <tr>
-            <td colspan="7" class="text-muted text-center py-4">
-              No ratio runs found. Trigger a template to generate one.
+            <td colspan="7">
+              <%= empty_state("No ratio runs found.", hint: "Trigger a template to generate one.", icon: "report-analytics", compact: true) %>
             </td>
           </tr>
         <% end %>

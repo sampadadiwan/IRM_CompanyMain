@@ -29,8 +29,9 @@ module InsightWidgetsHelper
   end
 
   # The one-sentence empty state every insight widget shows when it has nothing to list
-  def insight_empty_state(message)
-    content_tag(:p, message, class: "text-muted mb-0 py-3 text-center", data: { insight_empty_state: true })
+  # (the shared compact empty state; the widget is the card around it)
+  def insight_empty_state(message, icon: "inbox")
+    empty_state(message, icon: icon, compact: true, data: { insight_empty_state: true })
   end
 
   # The one muted line under a widget's title that says what it lists and how to read it, so the widget

@@ -85,7 +85,7 @@
             <% end %>
           <% else %>
             <tr>
-              <td colspan="6" class="text-center py-4">No ratio formulas found for this fund.</td>
+              <td colspan="6"><%= empty_state("No ratio formulas found for this fund.", icon: "math-function", compact: true) %></td>
             </tr>
           <% end %>
         </tbody>

@@ -43,7 +43,9 @@
           <div class="card shadow-sm border-0 mb-4">
             <div class="card-body">
               <% if @connections.empty? %>
-                <p class="text-muted mb-0" id="integration_connections_empty">No connections yet. Connect a system from Available systems to get started.</p>
+                <%# One message, not message + hint: connections.feature asserts the two sentences as one string %>
+                <%= empty_state("No connections yet. Connect a system from Available systems to get started.",
+                                icon: "plug-connected", compact: true, id: "integration_connections_empty") %>
               <% else %>
                 <div class="table-responsive">
                   <table class="table table-hover align-middle mb-0" id="integration_connections_table">

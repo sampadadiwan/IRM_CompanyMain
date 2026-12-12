@@ -98,12 +98,7 @@
                             </div>
                         <% end %>
                     <% else %>
-                        <div class="hstack p-3 position-relative border-bottom">
-                            <i class="ti ti-player-play fs-5"></i>
-                            <div class="ms-3">
-                                <span class="text-muted">No data available</span>
-                            </div>
-                        </div>
+                        <%= empty_state("No data available", icon: "report-analytics", compact: true) %>
                     <% end %>
                 </div>
             <% end %>

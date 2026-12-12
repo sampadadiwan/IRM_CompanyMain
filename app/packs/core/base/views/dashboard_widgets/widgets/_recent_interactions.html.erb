@@ -9,7 +9,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="recent-interactions">
     <% if rows.empty? %>
-      <%= insight_empty_state("No notes yet.") %>
+      <%= insight_empty_state("No notes yet.", icon: "notes") %>
       <div class="text-center"><%= link_to new_note_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-plus"></i> New Note<% end %></div>
     <% else %>
       <%= insight_help_line("The latest notes logged by your team, newest first. Adding a note moves that investor's last contact to today.") %>

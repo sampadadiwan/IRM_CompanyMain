@@ -146,9 +146,8 @@
               <tbody data-rules-body>
                 <% if doc_rules.empty? %>
                   <tr data-empty-row>
-                    <td colspan="4" class="text-muted text-center py-3">
-                      No rules configured for this document. Click "+ Add Rule" above.
-                    </td>
+                    <%# kyc_doc_extractor_config_controller.js rebuilds this row with the same block (emptyStateHtml) %>
+                    <td colspan="4"><%= empty_state("No rules configured for this document.", hint: 'Click "+ Add Rule" above.', icon: "list-check", compact: true) %></td>
                   </tr>
                 <% end %>
                 <% doc_rules.each_with_index do |rule, rule_idx| %>

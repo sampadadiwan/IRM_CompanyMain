@@ -30,7 +30,12 @@
             <td class="text-col"><%= run.missing_items.map { |m| "#{m['key'].to_s.sub('/', '→')} (#{m['reason']})" }.join(", ") %></td>
           </tr>
         <% end %>
+        <%# Checked after the loop, on the rows it already loaded: no extra query %>
+        <% if @runs.empty? %>
+          <tr><td colspan="6"><%= empty_state("No market data runs yet.", icon: "chart-line", compact: true) %></td></tr>
+        <% end %>
       </tbody>
     </table>
+    <%= raw pagy_bootstrap_nav(@pagy) %>
   </div>
 <% end %>

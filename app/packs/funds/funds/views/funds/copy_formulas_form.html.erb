@@ -5,7 +5,7 @@
   <div class="col-md-8">
     <%= render FormCard.new(title: "Copy formulas to #{ERB::Util.h(@fund.name)}") do %>
       <% if @sources.empty? %>
-        <p class="text-muted" id="no_copy_sources"><i class="ti ti-info-circle me-1"></i>No other fund of this firm has formulas yet.</p>
+        <%= empty_state("No other fund of this firm has formulas yet.", icon: "math-function", compact: true, id: "no_copy_sources") %>
         <%= link_to fund_formulas_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back<% end %>
       <% else %>
         <%= form_with url: copy_formulas_fund_path(@fund), method: :post, id: "copy_formulas_form" do |f| %>

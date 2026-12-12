@@ -7,7 +7,8 @@ module MarketData
       @bread_crumbs = { 'Market Data': market_data_settings_path, 'Run history': nil }
       # Runs have no policy of their own: access is the setting's show? above, rows are the user's entity only
       skip_policy_scope
-      @runs = MarketDataRun.where(entity_id: current_user.entity_id).recent_first.limit(200)
+      # One page at a time (was the newest 200 in one list), with the same pager as the other index pages
+      @pagy, @runs = pagy(MarketDataRun.where(entity_id: current_user.entity_id).recent_first)
     end
   end
 end

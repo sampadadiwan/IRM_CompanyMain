@@ -36,6 +36,10 @@
               <% end %>
             </tr>
           <% end %>
+          <%# Checked after the loop, on the rows it already loaded: no extra query %>
+          <% if holdings.empty? %>
+            <tr><td colspan="<%= own_share ? 7 : 5 %>"><%= empty_state("No holdings in this fund.", icon: "briefcase", compact: true) %></td></tr>
+          <% end %>
         </tbody>
       </table>
     </div>

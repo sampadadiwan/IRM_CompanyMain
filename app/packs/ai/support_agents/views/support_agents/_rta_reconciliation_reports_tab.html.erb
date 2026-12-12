@@ -11,9 +11,8 @@
 </p>
 
 <% if rta_reports.empty? %>
-  <div class="alert alert-secondary">
-    <i class="ti ti-info-circle"></i> No reconciliation reports yet. Run the agent from a Fund page to generate a report.
-  </div>
+  <%= empty_state("No reconciliation reports yet.", hint: "Run the agent from a Fund page to generate a report.",
+                  icon: "report-analytics", compact: true) %>
 <% else %>
   <div class="table-responsive mb-4" data-controller="tooltip">
     <table class="table table-bordered table-hover">

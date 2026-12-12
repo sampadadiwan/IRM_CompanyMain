@@ -88,7 +88,7 @@
   </table>
   <%# An LP with no units yet would otherwise see a bare header row %>
   <% if @pagy.count.zero? && current_user.curr_role == "investor" %>
-    <p class="text-muted text-center mb-0" id="fund_units_empty">No units have been allotted to your folios yet.</p>
+    <%= empty_state("No units have been allotted to your folios yet.", icon: "coin", compact: true, id: "fund_units_empty") %>
   <% end %>
 
   <% if @pagy.count.positive? %>

@@ -73,7 +73,7 @@
         </div>
       <% else %>
         <% if @report_months.empty? %>
-          <p class="text-muted">No KPI reports have been uploaded for this company yet.</p>
+          <%= empty_state("No KPI reports have been uploaded for this company yet.", icon: "report-analytics", compact: true) %>
         <% else %>
           <p class="text-muted">No KPI report found for the specified date. Try any of the dates below</p>
           <%# E13 — the nearest months that do have a report %>

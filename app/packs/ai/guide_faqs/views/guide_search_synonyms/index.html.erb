@@ -27,6 +27,10 @@
           </td>
         </tr>
       <% end %>
+      <%# Checked after the loop, on the rows it already loaded: no extra query %>
+      <% if @synonyms.empty? %>
+        <tr><td colspan="5"><%= empty_state("No synonyms yet.", hint: "Use New synonym to add one.", icon: "language", compact: true) %></td></tr>
+      <% end %>
     </tbody>
   </table>
 </div>

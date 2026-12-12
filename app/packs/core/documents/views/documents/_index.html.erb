@@ -291,26 +291,23 @@
   <%# Say why the list is empty, so an LP doesn't read an empty search as "this fund has no documents" %>
   <% if documents.respond_to?(:none?) && documents.none? %>
     <% if params[:search].present? %>
-      <p class="text-muted text-center mb-0" id="documents_empty">
-        No documents match "<%= params[:search] %>". Try fewer or shorter words, or clear the search.
-      </p>
+      <%= empty_state("No documents match \"#{params[:search]}\".", hint: "Try fewer or shorter words, or clear the search.",
+                      icon: "search", compact: true, id: "documents_empty") %>
     <% elsif params[:latest_first].present? && lp_view %>
-      <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you yet.</p>
+      <%= empty_state("No documents have been shared with you yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% elsif lp_view %>
-      <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you here yet.</p>
+      <%= empty_state("No documents have been shared with you here yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% elsif show_action_buttons %>
       <%# Fund-side user: point at the menu that adds documents %>
-      <p class="text-muted text-center mb-0" id="documents_empty">
-        <i class="ti ti-info-circle"></i>
-        No documents here yet. Use <strong>Actions &rarr; New Document</strong> to add one<%= folder_id.present? ? ", or Bulk Upload to add many" : "" %>.
-      </p>
+      <%= empty_state("No documents here yet.",
+                      hint: safe_join(["Use ", tag.strong("Actions \u2192 New Document"), " to add one",
+                                       (folder_id.present? ? ", or Bulk Upload to add many" : ""), "."]),
+                      icon: "files", compact: true, id: "documents_empty") %>
     <% elsif params[:latest_first].present? %>
       <%# Fund-side tree-wide panel (deal, holding, AML...) - lists only what this user can open %>
-      <p class="text-muted text-center mb-0" id="documents_empty">
-        No documents you can open in this folder or its subfolders yet.
-      </p>
+      <%= empty_state("No documents you can open in this folder or its subfolders yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% else %>
-      <p class="text-muted text-center mb-0" id="documents_empty">No documents you can open here yet.</p>
+      <%= empty_state("No documents you can open here yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% end %>
   <% end %>
 <% end %>
