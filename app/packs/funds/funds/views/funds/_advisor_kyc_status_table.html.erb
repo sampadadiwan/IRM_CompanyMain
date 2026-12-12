@@ -8,11 +8,21 @@
   show_company = report.funds_by_company.many?
   # Staff who have the Stakeholders module; an advisor has no stakeholder page to open
   link_stakeholders = !own_rows_only && current_user.enable_investors
+
+  # DataTables' usual layout (page length and search, table, row count and pages), with the table alone
+  # in a scrolling box, so that the controls stay in view
+  side = ->(content, align) { "<'col-md-auto #{align}'#{content}>" }
+  table_layout = "<'row mt-2 justify-content-between'#{side.call('l', 'me-auto')}#{side.call('f', 'ms-auto')}>" \
+                 "<'table-responsive't>" \
+                 "<'row mt-2 justify-content-between'#{side.call('i', 'me-auto')}#{side.call('p', 'ms-auto')}>"
 %>
 <%# Amounts in full: the dashboard's own unit (Million) would differ from the page's %>
-<%# The asked-for columns first; on a narrower screen the extra ones on the right fold behind ▶ %>
+<%# The asked-for columns first. data-responsive false: every column stays in the row and the table scrolls
+    sideways, rather than folding the last ones behind ▶. Set on the table, as it overrides the datatable
+    controller's options even where the dashboard's own controller sets the table up first. %>
 <div data-controller="datatable">
-  <table class="table table-bordered dataTable jqDataTable" id="advisor_kyc_status_table">
+  <table class="table table-bordered dataTable jqDataTable text-nowrap" id="advisor_kyc_status_table"
+         data-responsive="false" data-dom="<%= table_layout %>">
     <thead>
       <tr>
         <th><%= advisor_kyc_heading("Advisor Entity", "The advisor's own firm") %></th>
@@ -64,7 +74,8 @@
           <td><%= row.agent_result || "—" %></td>
           <% if show_extraction %>
             <% extracted_on = row.extraction&.last_extracted_on %>
-            <td><%= row.extraction&.to_review || "—" %></td>
+            <%# The one long text: it wraps %>
+            <td class="text-wrap" style="min-width: 18rem"><%= row.extraction&.to_review || "—" %></td>
             <td><%= row.extraction&.counts || "—" %></td>
             <td data-order="<%= extracted_on&.iso8601 %>"><%= extracted_on ? l(extracted_on) : "—" %></td>
           <% end %>

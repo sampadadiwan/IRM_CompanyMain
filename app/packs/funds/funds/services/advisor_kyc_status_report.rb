@@ -1,5 +1,6 @@
 # The "Advisor KYC Status" report: one row per investor advisor + folio, with where that folio's KYC
-# stands. Used by its two pages and their Excel downloads (FundsController).
+# stands. Used by its two pages and their Excel downloads (FundsController), and the advisor's dashboard
+# widget (funds/widgets/_lp_advisor_kyc_status).
 #
 # How an advisor reaches a folio: an AccessRight on the fund names the advisor (user_id) and the
 # client they act for (entity_id, the LP's own entity); that client's stakeholder record holds the

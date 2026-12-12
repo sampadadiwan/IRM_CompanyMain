@@ -102,7 +102,9 @@ When('I open Advisor KYC Status from the dashboard') do
   # The switch above reloads the page; wait for it before leaving
   expect(page).to have_content("You have now been switched to the advisor role")
   visit(dashboard_entities_path)
-  step %(I click View All on the Advisor KYC Status widget)
+  # It starts on the client switched into
+  step %(I filter the advisor KYC report by stakeholder "Every stakeholder")
+  expect(page).to have_no_css("#advisor_kyc_status_clear")
 end
 
 When('I open the dashboard as the advisor') do
@@ -119,11 +121,10 @@ Then('the Advisor KYC Status widget shows only folios {string}') do |folio_ids|
   within("#advisor_kyc_status_widget") { step %(the advisor KYC report shows only folios "#{folio_ids}") }
 end
 
-When('I click View All on the Advisor KYC Status widget') do
-  find("#advisor_kyc_status_view_all").click
+When('I visit the page with the KYCs of every fund company') do
+  visit(my_advisor_kyc_status_funds_path)
   # The dashboard has the filter and the table too; the cards are only on the page
   expect(page).to have_css("#advisor_kyc_status_cards")
-  expect(page).to have_css("#advisor_kyc_status_table tbody tr")
 end
 
 Given('the client {string} has its own user {string}') do |client, email|

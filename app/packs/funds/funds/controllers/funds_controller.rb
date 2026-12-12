@@ -118,7 +118,7 @@ class FundsController < ApplicationController
     # A filter used in the dashboard widget: only its list, for the fund company it shows. company_id
     # can only narrow the advisor's own rows.
     if turbo_frame_request_id == ADVISOR_KYC_STATUS_FRAME
-      report = AdvisorKycStatusReport.new(user: current_user, company_id: params[:company_id], filters: advisor_kyc_status_filters)
+      report = AdvisorKycStatusReport.new(user: current_user, company_id: params[:company_id].to_s, filters: advisor_kyc_status_filters)
       return render partial: "funds/widgets/lp_advisor_kyc_status_list", locals: { report: }
     end
 

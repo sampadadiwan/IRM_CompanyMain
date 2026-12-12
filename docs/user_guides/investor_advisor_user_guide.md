@@ -200,19 +200,19 @@ Open the fund and use **Import → Import Investor Advisors**, which opens the i
 Open the stakeholder → **Users** tab; advisors are marked **Investor Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
 
 **Where do I see how far each advisor has got with their KYCs?**
-Open the fund → **Reports → Advisor KYC Status** (for an evergreen fund, **Actions → Advisor KYC Status**). It has one row per advisor and folio: advisor entity and name, stakeholder, investing entity, folio, commitment amount, **KYC Status** and **KYC Agent Check Status**. Click ▶ on a row for the rest, such as the KYC's sent, submitted and expiry dates. Filter by advisor entity, KYC status or agent check; **Download** gives the same rows in Excel.
+Open the fund → **Reports → Advisor KYC Status** (for an evergreen fund, **Actions → Advisor KYC Status**). It has one row per advisor and folio: advisor entity and name, stakeholder, investing entity, folio, commitment amount, **KYC Status** and **KYC Agent Check Status**. Scroll the table sideways for the rest, such as the KYC's sent, submitted and expiry dates. Filter by advisor entity, KYC status or agent check; **Download** gives the same rows in Excel.
 
 **What does Document Extraction mean in Advisor KYC Status?**
-It is the worst result the KYC document extractor found on that KYC: **Invalid Doc**, **Mismatch** (two documents disagree), **Partial Match**, **Stale Doc** (older than allowed), **No Issues**, or **Not Run**. Click ▶ for the fields to review, and click the badge to open the KYC's **Extraction Report** tab. Running the extraction again replaces the earlier result, so each KYC has one. Advisors see the result and the field names, but not the values read from the documents or that tab.
+It is the worst result the KYC document extractor found on that KYC: **Invalid Doc**, **Mismatch** (two documents disagree), **Partial Match**, **Stale Doc** (older than allowed), **No Issues**, or **Not Run**. **Extraction To Review** lists the fields to check. Fund staff can click the badge to open the KYC's **Extraction Report** tab. Running the extraction again replaces the earlier result, so each KYC has one. Advisors see the result and the field names, but not the values read from the documents or that tab.
 
 **Why is there no Document Extraction column in Advisor KYC Status?**
 The extractor has not run on any KYC in the report. The column, its filter and its card appear once it has run on at least one.
 
 **Where does an advisor see the status of their clients' KYCs?**
-At the top of their dashboard, in the **Advisor KYC Status** list. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. **View All** opens the full page, where they can also **Download** the rows in Excel. Only advisors see the list, and only while switched into a client.
+On their dashboard, in the **Advisor KYC Status** list below **Funds**. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. Only advisors see the list, and only while switched into a client.
 
 **Which KYCs does the Advisor KYC Status list on the advisor's dashboard show?**
-Those of the fund company and the client picked in the top bar. Choose **Every stakeholder** and click **Filter** to see all their clients in that company. Picking another company or client changes the list. If no fund company is picked, it shows every company and client. **View All** opens the full page, with every company.
+Those of the fund company and the client picked in the top bar. Choose **Every stakeholder** and click **Filter** to see all their clients in that company. Picking another company or client changes the list. If no fund company is picked, it shows every company and client.
 
 **Why does an advisor not see the Advisor KYC Status list on their dashboard?**
 They may not be switched into a client. Otherwise, your company has its own **LP Landing Page** layout, which shows only the widgets you added: add **Advisor KYC Status** on the [**Dashboard Widgets**](/dashboard_widgets) page. Without a layout of your own, the list is there already.

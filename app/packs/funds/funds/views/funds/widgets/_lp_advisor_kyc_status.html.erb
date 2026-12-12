@@ -8,13 +8,7 @@
     # The stakeholder filter starts on the client picked in the top bar; Clear or Every stakeholder shows all
     report = AdvisorKycStatusReport.new(user: current_user, company_id:).start_on_current_client
   %>
-  <%= render ToggleCard.new(title: "Advisor KYC Status", css_class: "show_advisor_kyc_status") do |card| %>
-    <% card.with_header do %>
-      <%# The page has every fund company, the totals and the Excel download %>
-      <%= link_to my_advisor_kyc_status_funds_path, class: "btn btn-outline-primary me-2", id: "advisor_kyc_status_view_all" do %>
-        <i class="ti ti-list-details"></i> View All
-      <% end %>
-    <% end %>
+  <%= render ToggleCard.new(title: "Advisor KYC Status", css_class: "show_advisor_kyc_status") do %>
     <div class="col-12" id="advisor_kyc_status_widget">
       <p class="text-muted">
         The KYCs you handle<%= " in #{Entity.find(company_id).name}" if company_id %>, starting with the client picked in the top bar. Choose Every stakeholder to see all your clients. To open another client's KYC or folio, switch to that client.

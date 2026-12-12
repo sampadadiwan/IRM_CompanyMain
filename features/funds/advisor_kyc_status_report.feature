@@ -49,7 +49,7 @@ Feature: Advisor KYC Status report
     And I log in with email "asha@meridian.example"
     And I switch to becoming the advisor for "Kaveri Trust"
     When I open Advisor KYC Status from the dashboard
-    Then the advisor KYC report shows only folios "K1,N1,N2,Z9"
+    Then the advisor KYC report shows only folios "K1,N1,N2"
     And the advisor KYC report does not mention "Northstar Advisory"
     When I filter the advisor KYC report by fund "Artha Income"
     Then the advisor KYC report shows only folios "N2"
@@ -68,7 +68,7 @@ Feature: Advisor KYC Status report
     When I open Advisor KYC Status from the dashboard
     Then the advisor KYC report shows only folios "K1,N1,N2"
 
-  # Happy path: the dashboard widget lists only the fund company and client picked in the top bar; View All has every one
+  # Happy path: the dashboard widget lists only the fund company and client picked in the top bar; the report's own page has every one
   Scenario: The advisor's dashboard lists the KYCs of the picked fund company
     Given another fund company has "asha@meridian.example" acting for "Kaveri Trust" on folio "Z9"
     And I log out
@@ -84,7 +84,7 @@ Feature: Advisor KYC Status report
     Then the Advisor KYC Status widget shows only folios "K1"
     When I pick the fund company "Zenith Capital" on the dashboard
     Then the Advisor KYC Status widget shows only folios "Z9"
-    When I click View All on the Advisor KYC Status widget
+    When I visit the page with the KYCs of every fund company
     Then the advisor KYC report shows only folios "K1,N1,Z9"
 
   # Security: the widget is for advisors, not for the client's own users

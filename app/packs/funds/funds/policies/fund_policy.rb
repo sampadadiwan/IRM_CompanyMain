@@ -17,8 +17,8 @@ class FundPolicy < FundBasePolicy
     report?
   end
 
-  # An investor advisor's own Advisor KYC Status, over all their clients and funds, and its card on
-  # their dashboard: only while switched into a client, where they act as that client's investor.
+  # An investor advisor's own Advisor KYC Status, over all their clients and funds, and its widget
+  # on their dashboard: only while switched into a client, where they act as that client's investor.
   # What it lists is limited by AdvisorKycStatusReport.
   def my_advisor_kyc_status?
     user.enable_funds && user.has_cached_role?(:investor_advisor) && user.investor_advisor? && user.curr_role_investor?
