@@ -136,7 +136,7 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.type = @investor_kyc.type_from_kyc_type
 
     @bread_crumbs = { KYCs: investor_kycs_path }
-    @bread_crumbs[@investor_kyc.investor.investor_name.to_s] = investor_path(@investor_kyc.investor) if @investor_kyc.investor.present?
+    add_stakeholder_crumb
     @bread_crumbs[:New] = nil
 
     # If the investor is present, set the full_name to the investor's name
@@ -899,8 +899,16 @@ class InvestorKycsController < ApplicationController
     @investor_kyc ||= InvestorKyc.find(params[:id])
     authorize(@investor_kyc)
     @bread_crumbs = { KYCs: investor_kycs_path }
-    @bread_crumbs[@investor_kyc.investor.investor_name.to_s] = investor_path(@investor_kyc.investor) if @investor_kyc.investor.present?
+    add_stakeholder_crumb
     @bread_crumbs[@investor_kyc.full_name.to_s] = investor_kyc_path(@investor_kyc)
+  end
+
+  # The stakeholder crumb leads to the fund's page for the investor: investors (signed in or from the KYC link)
+  # don't get it
+  def add_stakeholder_crumb
+    return if @investor_kyc.investor.blank? || pundit_user&.curr_role_investor? || params[:signed_id].present?
+
+    @bread_crumbs[@investor_kyc.investor.investor_name.to_s] = investor_path(@investor_kyc.investor)
   end
 
   # Pundit uses this method to determine the authorizing user.

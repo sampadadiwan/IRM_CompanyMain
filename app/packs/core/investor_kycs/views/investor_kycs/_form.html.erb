@@ -260,7 +260,9 @@
               <%= form.label :date_of_birth, label %>
               <%# Extraction indicator for birth_date field %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "birth_date", extraction_results: extraction_results %><% end %>
-              <%= form.date_field :birth_date, class: "form-control" %>
+              <%# Required as the model has it; the date's value goes in a hidden input, which client-side validation
+                  skips, so the wizard checks this box instead (wizard_controller validateFields) %>
+              <%= form.date_field :birth_date, class: "form-control", required: is_investor %>
             </div>
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>

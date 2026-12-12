@@ -311,9 +311,11 @@ export default class extends Controller {
             if (!$(curInputs[i]).hasClass("custom_field") && !$(curInputs[i]).isValid(validators)) {
                 console.log(`Not valid: ${input_id} ${input_type}`);
                 isValid = false;
-            } else if (input_type == "file" || $(curInputs[i]).hasClass("custom_field")) {
+            } else if (input_type == "file" || $(curInputs[i]).hasClass("custom_field") || curInputs[i].dataset.localeDateTarget == "display") {
                 // Special handling for file inputs created by us using _file.html.erb
                 // And for custom fields which are not under client_side_validations perview
+                // And for date boxes (LocaleDateFormBuilder): the value goes in a hidden input client_side_validations
+                // skips, so a blank required date was only refused by the server on save
                 if (!curInputs[i].validity.valid) {
                     console.log(`Not valid: ${input_id} ${input_type}`);
                     isValid = false;
