@@ -120,6 +120,8 @@ class InvestorKycPolicy < ApplicationPolicy
     # edit screen shows them greyed out; InvestorKyc refuses a change from anywhere else). record is the class
     # (no KYC loaded yet) on create
     fields -= %i[kyc_type type form_type_id] if record.is_a?(InvestorKyc) && record.persisted?
+    # An investor can't move their saved KYC to another investor or firm
+    fields -= %i[investor_id entity_id] if record.is_a?(InvestorKyc) && record.persisted? && user&.curr_role_investor?
     fields + [{ documents_attributes: Document::NESTED_ATTRIBUTES, properties: {} }]
   end
 

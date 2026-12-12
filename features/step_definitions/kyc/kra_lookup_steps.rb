@@ -25,14 +25,14 @@ module KraLookupHelpers
 
   # Submits a PUT from the current page with its CSRF token - a direct request that bypasses the screen's
   # buttons - and waits for the response page to load
-  def submit_put_directly(path, fields = {})
-    page.execute_script(<<~JS, path, fields.to_a)
-      const [action, fields] = arguments;
+  def submit_put_directly(path, fields = {}, http_method = "put")
+    page.execute_script(<<~JS, path, fields.to_a, http_method)
+      const [action, fields, httpMethod] = arguments;
       const form = document.createElement("form");
       form.method = "post";
       form.action = action;
       const add = (name, value) => { const i = document.createElement("input"); i.type = "hidden"; i.name = name; i.value = value; form.appendChild(i); };
-      add("_method", "put");
+      if (httpMethod !== "post") add("_method", httpMethod);
       add("authenticity_token", document.querySelector("meta[name=csrf-token]")?.content || "");
       fields.forEach(([name, value]) => add(name, value));
       const marker = document.createElement("div");
@@ -41,7 +41,7 @@ module KraLookupHelpers
       document.body.appendChild(form);
       form.submit();
     JS
-    # the marker disappears once the page answering the PUT has loaded
+    # the marker disappears once the page answering the request has loaded
     expect(page).to have_no_css("#before-direct-request", wait: 15)
   end
 
@@ -470,4 +470,34 @@ end
 Given('KRA says our Digio account has no KRA credentials') do
   fake_kra(json_answer({ code: "CREDENTIALS_NOT_CONFIGURED", message: "Credentials not configured for this Id",
                          details: "EX261202150326435YMC" }, code: 403))
+end
+
+Given("the KYC's name is the investor's name and it has no addresses") do
+  @ckyc_kra_kyc.update_columns(full_name: @investor.investor_name, address: nil, corr_address: nil)
+end
+
+Given('the fund has another investor {string}') do |name|
+  investor_entity = FactoryBot.create(:entity, name:, entity_type: "Family Office")
+  @other_investor = FactoryBot.create(:investor, entity: @entity, investor_name: name, investor_entity:)
+end
+
+When('I open the lookup form for the KYC') do
+  visit(edit_investor_kyc_path(@ckyc_kra_kyc, lookup: 1))
+  expect(page).to have_button("Next")
+end
+
+Then('the lookup form has no investor picker') do
+  expect(page).to have_no_field("investor_kyc[investor_id]", type: "select", disabled: :all)
+  expect(page.html).not_to include(@other_investor.investor_name)
+end
+
+When('the investor sends the lookup form directly with the other investor') do
+  submit_put_directly(compare_kyc_datas_investor_kycs_path,
+                      { "investor_kyc[id]" => @ckyc_kra_kyc.id, "investor_kyc[investor_id]" => @other_investor.id,
+                        "investor_kyc[PAN]" => @ckyc_kra_kyc.PAN, "investor_kyc[birth_date]" => @ckyc_kra_kyc.birth_date.to_s },
+                      "post")
+end
+
+Then('the KYC still belongs to the investor') do
+  expect(@ckyc_kra_kyc.reload.investor_id).to eq(@investor.id)
 end

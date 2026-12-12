@@ -800,8 +800,13 @@ class InvestorKyc < ApplicationRecord
     user&.curr_role_investor? && kyc_data_fields_populated
   end
 
+  # A KYC starts with the investor's own name as its name (InvestorKycsController#new, a KYC the fund sends), so
+  # that name alone is not one the investor filled in: only a different name, or an address, counts
   def kyc_data_fields_populated
-    full_name.present? || address.present? || corr_address.present?
+    normalized_full_name = full_name.to_s.strip.squeeze(" ")
+    investor_name = investor&.investor_name.to_s.strip.squeeze(" ")
+    name_filled = normalized_full_name.present? && normalized_full_name.casecmp(investor_name) != 0
+    name_filled || address.present? || corr_address.present?
   end
 
   def pan=(value)

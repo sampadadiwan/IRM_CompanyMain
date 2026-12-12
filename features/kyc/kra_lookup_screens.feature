@@ -124,6 +124,28 @@ Feature: KRA lookup screens - field review, fix and retry, navigation
     Then I should see the message "already filled in"
     And the KYC's name and addresses are unchanged
 
+  # X7 — Edge case: a KYC carrying only the investor's own name (what it starts with) is not filled in yet
+  @kra @investor
+  Scenario: Investor can take KRA data when the KYC only has their investor name
+    Given the investor has a verified user with KYC permissions
+    And the KYC's name is the investor's name and it has no addresses
+    And I log out
+    When I log in as the investor user
+    And I open the KRA step for the KYC
+    Then the "Use selected" button is enabled
+
+  # Error case: an investor fills their own KYC - no investor picker, and a direct request can't move the KYC
+  @kra @investor
+  Scenario: Investor's lookup form has no investor picker
+    Given the investor has a verified user with KYC permissions
+    And the fund has another investor "Other Fund LP"
+    And I log out
+    When I log in as the investor user
+    And I open the lookup form for the KYC
+    Then the lookup form has no investor picker
+    When the investor sends the lookup form directly with the other investor
+    Then the KYC still belongs to the investor
+
   # E4 — Edge case: browser Back to the new-KYC lookup form and Next again updates the KYC already created
   @kra
   Scenario: Back then Next does not create a second KYC

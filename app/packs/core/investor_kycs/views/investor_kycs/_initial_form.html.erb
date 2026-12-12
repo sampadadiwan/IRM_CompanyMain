@@ -61,14 +61,18 @@
 
   <% if @investor_kyc.persisted? %>
   <%= form.text_field :id, class: "form-control", hidden: true, value: @investor_kyc.id %>
-  <% options = {selected: @investor_kyc.investor.investor_name} %>
+  <% options = {selected: @investor_kyc.investor_id} %>
   <% end %>
-  <% disabled = current_user.curr_role_investor? %>
+  <%# An investor fills their own KYC: no picker, and never the fund's other investors in the page %>
+  <% if current_user.curr_role_investor? %>
+    <%= form.hidden_field :investor_id if @investor_kyc.new_record? %>
+  <% else %>
   <div class="form-group">
     <%= form.label :investor_id %>
-    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", disabled: disabled , required: true,
+    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", required: true,
           data: { placeholder: "Select an investor" } %>
   </div>
+  <% end %>
 
   <div class="form-group">
     <%= form.label :PAN do %>
