@@ -1,0 +1,70 @@
+<%#
+  "Send KYC to Stakeholder" popup - same layout as the "Send KYC Reminders" popup (_send_kyc_reminders_modal).
+  The sender picks the KYC form first: the KYC type and form can't be changed once the KYC is created, so nothing
+  is preselected. Posts to investor_kycs#create_and_send_kyc_to_investor, which checks the choice.
+
+  Locals:
+    investor       - the stakeholder the KYC is created for
+    kyc_form_types - the firm's Individual / Non Individual KYC form types
+%>
+<div class="modal fade" id="sendKycModal" tabindex="-1" aria-labelledby="sendKycModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sendKycModalLabel">
+          <i class="ti ti-mail-forward me-1"></i> Send KYC to Stakeholder
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <%= form_with url: create_and_send_kyc_to_investor_investor_kycs_path, method: :post, data: { turbo: false } do %>
+        <%= hidden_field_tag "investor_kyc[investor_id]", investor.id, id: nil %>
+        <%= hidden_field_tag "investor_kyc[entity_id]", investor.entity_id, id: nil %>
+        <%# Makes InvestorKycCreate email the stakeholder once the KYC is saved %>
+        <%= hidden_field_tag "investor_kyc[send_kyc_form_to_user]", true, id: nil %>
+
+        <div class="modal-body">
+          <div class="mb-4">
+            <%= label_tag :send_kyc_form, "KYC form", class: "form-label" %>
+            <%# The same names as the New KYC menu. required + the blank prompt: Send does nothing until one is picked %>
+            <%= select_tag :kyc_form, options_for_select(kyc_form_options(kyc_form_types)),
+                  prompt: "Choose a form", required: true, class: "form-control", id: "send_kyc_form" %>
+            <small class="form-text text-muted">The form decides what the stakeholder is asked. It can't be changed after the KYC is sent.</small>
+          </div>
+
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Send KYC</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--green">
+              <span class="action-summary__icon"><i class="ti ti-id"></i></span>
+              <div>
+                <div class="action-summary__title">A new blank KYC is created</div>
+                <div class="action-summary__desc">
+                  It uses the form you chose and is added to <%= investor.investor_name %>. Any KYCs they already have stay as they are.
+                </div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--blue">
+              <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+              <div>
+                <div class="action-summary__title">The stakeholder is emailed a link</div>
+                <div class="action-summary__desc">
+                  Their approved users who receive KYC emails get a link to fill in the KYC.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Send KYC", class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -147,7 +147,7 @@ Setup also fills gaps in a journey you already have: when CapHive adds a task to
 5. Fill in the core fields (or leave them for the investor to complete). When CKYC or KRA is enabled, the KYC first opens a short lookup form to pre-fill it from the registries — see [CKYC and KRA](ckyc_kra_user_guide#pre-filling-a-new-kyc-from-ckyckra).
 6. Click **Save**.
 
-To create a blank Individual KYC and email it to the stakeholder in one step, use **New KYC → Send KYC to Stakeholder** on the stakeholder's **KYC** tab.
+To create a blank KYC and email it to the stakeholder in one step, use **New KYC → Send KYC to Stakeholder** on the stakeholder's **KYC** tab, choose the **KYC form** and click **Send KYC**.
 
 You can also create a KYC record via bulk import — see [Importing KYC Records](#importing-kyc-records).
 
@@ -158,7 +158,7 @@ You can also create a KYC record via bulk import — see [Importing KYC Records]
 | Item | What it does |
 |---|---|
 | **Individual** / **Non Individual** | Opens a new KYC of that type. With several KYC form types, one item per form type with its tag, for example **Individual (SEBI)** |
-| **Send KYC to Stakeholder** | Stakeholder's **KYC** tab, not the main KYCs list: creates a blank Individual KYC and emails it to the stakeholder |
+| **Send KYC to Stakeholder** | Stakeholder's **KYC** tab, not the main KYCs list: asks which **KYC form** to send, then creates a blank KYC on it and emails the stakeholder a link |
 | **Report** | Opens the KYC list with the **Filter** panel, to build your own filtered view |
 | **View All Custom Notifications** | Lists your company's KYC email templates (custom KYC notifications) |
 | **Custom KYC Notification** | Creates a company-wide template for the KYC emails (KYC required, reminder, updates requested, updated, submitted) |
@@ -720,7 +720,7 @@ No. Seeing a KYC only lets them open it and get its emails. Editing it, **Reques
 On the stakeholder's **KYC** tab (or on **Funds → KYCs**), click **New KYC** and choose **Individual** or **Non Individual**; if you have several KYC form types, each is listed with its tag, for example **Individual (SEBI)**. Fill in what you have and **Save**. See [Creating a KYC Record](#creating-a-kyc-record).
 
 **How do I create a KYC and send it to the investor in one step?**
-On the stakeholder's **KYC** tab, click **New KYC → Send KYC to Stakeholder** and confirm. CapHive creates a blank Individual KYC and emails the stakeholder's approved users a link to complete it. The option is only on the stakeholder's tab, not on the main KYCs list.
+On the stakeholder's **KYC** tab, click **New KYC → Send KYC to Stakeholder**, choose the **KYC form** (for example **Individual (SEBI)** or **Non Individual**) and click **Send KYC**. CapHive creates a blank KYC on that form and emails the stakeholder's approved users a link to complete it. The form can't be changed afterwards. The option is only on the stakeholder's tab, not on the main KYCs list.
 
 **How do I send (or resend) the KYC form for an existing KYC?**
 Open the KYC and use **KYC Actions → Send KYC Required Notification** for the first request or **KYC Actions → Send KYC Reminder** for a follow-up. If you have custom KYC notifications, each appears as a separate item with its tag in brackets.

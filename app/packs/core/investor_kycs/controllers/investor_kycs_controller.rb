@@ -587,6 +587,10 @@ class InvestorKycsController < ApplicationController
   def create_and_send_kyc_to_investor
     @investor_kyc = InvestorKyc.new(investor_kyc_params)
     authorize(@investor_kyc)
+    # Put the KYC on the form picked in the popup. Refused before anything is saved or emailed: a KYC's type and
+    # form are frozen once it is created
+    return refuse_kyc_form_choice unless apply_sent_kyc_form(@investor_kyc)
+
     # M14 card ① — who saves this KYC and how, for the bank change guard
     tag_bank_change(@investor_kyc)
 
@@ -1122,6 +1126,38 @@ class InvestorKycsController < ApplicationController
     investor_kyc.entity.form_types.where(name: investor_kyc.type).order(:id).to_a
   end
   helper_method :kyc_form_type_choices
+
+  # Sets the KYC type and form of a KYC about to be sent, from the popup's one choice (params[:kyc_form], see
+  # InvestorKycsHelper#kyc_form_options). The KYC type comes from the form, so the two can't disagree.
+  # @return [Boolean] false when nothing usable was chosen: no choice, or a form that is not one of the firm's KYC forms
+  def apply_sent_kyc_form(investor_kyc)
+    choice = params[:kyc_form].presence || investor_kyc.form_type_id
+    # A request from outside the popup that names only a KYC type: the type's Default form, set on save
+    return investor_kyc_params[:kyc_type].present? if choice.blank?
+
+    # A KYC type the firm has no form for: the save picks the older shared form
+    if InvestorKyc.kyc_types.value?(choice)
+      investor_kyc.assign_attributes(kyc_type: choice, form_type: nil)
+      return true
+    end
+
+    # A form type id: only the firm's own Individual / Non Individual KYC forms
+    type_names = InvestorKycsHelper::KYC_FORM_TYPE_NAMES
+    form_type = investor_kyc.entity.form_types.find_by(id: choice, name: type_names.values)
+    return false if form_type.nil?
+
+    investor_kyc.assign_attributes(form_type:, kyc_type: type_names.key(form_type.name))
+    true
+  end
+
+  # Nothing was created or sent: back to the page the popup was on, saying why
+  def refuse_kyc_form_choice
+    message = "KYC not sent. Choose one of your KYC forms and try again."
+    respond_to do |format|
+      format.html { redirect_back_or_to(investor_kycs_path, alert: message) }
+      format.json { render json: { error: message }, status: :unprocessable_entity }
+    end
+  end
 
   # The Form select reloads the page with ?form_type_id= (investor_kycs_controller.js form_type_changed). Applied
   # only for staff (InvestorKycPolicy#change_form_type?) and only when it is one of kyc_form_type_choices - another

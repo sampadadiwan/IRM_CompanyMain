@@ -59,7 +59,8 @@
     <% end %>
     <% entity_id = @investor ? @investor.entity_id : current_user.entity_id %>
     <% investor_kyc = InvestorKyc.new(investor_id: @investor&.id, entity_id: entity_id) %>
-    <% if policy(investor_kyc).new? && current_user.curr_role != "investor" %>
+    <% new_kyc_offered = policy(investor_kyc).new? && current_user.curr_role != "investor" %>
+    <% if new_kyc_offered %>
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
@@ -103,14 +104,9 @@
             <% end %>
             <div class="dropdown-divider"></div>
             <% if @investor.present? %>
-              <%= button_to "Send KYC to Stakeholder", create_and_send_kyc_to_investor_investor_kycs_path(
-                              "investor_kyc[investor_id]": @investor&.id,
-                              "investor_kyc[entity_id]": entity_id,
-                              "investor_kyc[kyc_type]": "Individual",
-                              "investor_kyc[send_kyc_form_to_user]": true),
-                              method: :post,
-                            class: "dropdown-item d-flex align-items-center ti ti-mail-forward",
-                            form_class: "deleteButton" , data: {msg: "This will send a New KYC to Stakeholder for completion. Proceed?", action: "click->confirm#popup" , method: :post} %>
+              <%# Opens the popup that asks which KYC form to send (_send_kyc_modal, rendered below this button row) %>
+              <button type="button" class="dropdown-item d-flex align-items-center ti ti-mail-forward"
+                      data-bs-toggle="modal" data-bs-target="#sendKycModal">Send KYC to Stakeholder</button>
             <% end %>
             <%# A stakeholder page's KYC tab only creates or sends a KYC. The report, notification and status links below
                 open firm-wide lists, not this stakeholder's, so they stay on the KYCs page (and the commitment page's tab) %>
@@ -238,6 +234,10 @@
     <% end %>
   </div>
 </div>
+<%# Outside the button row above: on phones mobile-actions moves that row's children into its own sheet %>
+<% if new_kyc_offered && @investor.present? %>
+  <%= render "investor_kycs/send_kyc_modal", investor: @investor, kyc_form_types: kyc_form_types %>
+<% end %>
 <div class="">
   <%= render "investor_kycs/analytics" %>
   <%

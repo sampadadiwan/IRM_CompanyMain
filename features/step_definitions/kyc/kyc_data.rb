@@ -285,27 +285,25 @@ Given('the investor has a verified user with KYC permissions') do
   @investor_user.save!
 end
 
+# Sends the Individual form: "Individual", or "Individual (Default)" when the firm has several
 Given('I send a KYC request to the investor') do
+  individual_forms = FormType.where(entity_id: @investor.entity_id, name: "IndividualKyc").count
+  step %(I send a KYC request to the investor on the "#{individual_forms > 1 ? 'Individual (Default)' : 'Individual'}" form)
+end
+
+# The stakeholder page's New KYC > Send KYC to Stakeholder popup (investor_kycs/_send_kyc_modal.html.erb)
+Given('I send a KYC request to the investor on the {string} form') do |form_label|
   visit(investor_path(@investor))
   click_tab("KYC") # under the stakeholder page's Investment Details dropdown
   click_on("New KYC")
-  expect(page).to have_text("Send KYC to Stakeholder")
-  expect(page).to have_button("Send KYC to Stakeholder", wait: 5)
-  # find("form.deleteButton button", text: "Send KYC to Stakeholder", visible: :all).click
-  # accept_confirm do
-    # find_button("Send KYC to Stakeholder", visible: :all).click
-  # end
-  # find_button("Send KYC to Stakeholder", visible: :all).click
-  #
-  # button = find("form.deleteButton button", visible: :all)
-  # page.execute_script("arguments[0].click()", button)
-
-  button = find("form.deleteButton button", text: "Send KYC to Stakeholder", visible: :all)
-  page.execute_script("arguments[0].click()", button)
-
-
-  # click_on("Send KYC to Stakeholder")
-  click_on("Proceed")
+  click_on("Send KYC to Stakeholder")
+  within("#sendKycModal") do
+    # Nothing is preselected: the form can't be changed once the KYC is sent
+    expect(page).to have_select("KYC form", selected: "Choose a form")
+    select(form_label, from: "KYC form")
+    click_on("Send KYC")
+  end
+  expect(page).to have_content("Investor KYC will be sent to investor")
 end
 
 When('I log in as the investor user') do

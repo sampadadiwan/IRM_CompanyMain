@@ -139,7 +139,8 @@ When creating a KYC record:
 
 A KYC's Form Type is picked when the KYC is created and can't be changed afterwards, just like its KYC type:
 
-- **On the new KYC screen** — the **New KYC** item you click (for example **Individual (GIFT)**) picks it; with two or more forms for the KYC type, the **Form** select on the new KYC lets you pick another before the first **Save**. A New KYC item without a tag, and **Send KYC to Stakeholder**, use the KYC type's **Default** form.
+- **On the new KYC screen** — the **New KYC** item you click (for example **Individual (GIFT)**) picks it; with two or more forms for the KYC type, the **Form** select on the new KYC lets you pick another before the first **Save**. A New KYC item without a tag uses the KYC type's **Default** form.
+- **When you send a KYC** — **New KYC → Send KYC to Stakeholder** asks for the **KYC form** before anything is created or emailed.
 - **After the first save** — the edit screen shows the **KYC Type** and **Form** greyed out. No one can change them: not from the screen, a link, an import's **Update Only** row (the row fails) or the API.
 - **Older KYCs** created before forms were split into Individual and Non Individual may still be on the older shared form. They stay on it, shown as **Older shared form**.
 
