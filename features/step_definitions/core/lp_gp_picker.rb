@@ -22,6 +22,12 @@ Then('the GP picker should show {string}') do |gp_name|
   end
 end
 
+Then('the GP picker should be hidden') do
+  # The dashboard itself has loaded, so the picker is not just late
+  expect(page).to have_css("#vc_dashboard_frame", text: "You are currently viewing data for", wait: 15)
+  expect(page).to have_no_css("select[name='gp_entity_id']", visible: :all)
+end
+
 Then('the page URL should carry the GP {string}') do |gp_name|
   gp = Entity.find_by!(name: gp_name)
   # turbo_action "advance" writes the frame's URL into the address bar
