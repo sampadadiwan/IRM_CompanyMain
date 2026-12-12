@@ -112,49 +112,53 @@
                             class: "dropdown-item d-flex align-items-center ti ti-mail-forward",
                             form_class: "deleteButton" , data: {msg: "This will send a New KYC to Stakeholder for completion. Proceed?", action: "click->confirm#popup" , method: :post} %>
             <% end %>
-            <%= link_to "Report", investor_kycs_path(filter: true),
-                          class: "dropdown-item d-flex align-items-center ti ti-report" %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "View All Custom Notifications",
-                            custom_notifications_path(q: ransack_query_params("for_type", :eq, "InvestorKyc"), target: "_blank"),
-                            class: "dropdown-item d-flex align-items-center ti ti-eye" %>
-            <%= link_to "Custom KYC Notification", new_custom_notification_path(
-                            "custom_notification[for_type]": "InvestorKyc",
-                            "custom_notification[entity_id]": entity_id),
-                          class: "dropdown-item d-flex align-items-center ti ti-mail-plus"  %>
-            <%= link_to "Custom Agreement Notification", new_custom_notification_path(
-                            "custom_notification[for_type]": "Send Document",
-                            "custom_notification[entity_id]": entity_id),
-                          class: "dropdown-item d-flex align-items-center ti ti-mail-plus" %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "Send Status: Not Sent",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "not_sent")),
-                            class: "dropdown-item d-flex align-items-center ti ti-circle-off" %>
-            <%= link_to "Send Status: Link Sent",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "link_sent")),
-                            class: "dropdown-item d-flex align-items-center ti ti-mail-forward" %>
-            <%= link_to "Send Status: Draft Saved",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "draft_saved")),
-                            class: "dropdown-item d-flex align-items-center ti ti-pencil" %>
-            <%= link_to "Send Status: Completed",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "completed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-circle-check" %>
-            <%= link_to "Send Status: Verified",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
-                            class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
-            <% if Ckyc.v2? && current_user.entity&.permissions&.enable_ckyc? %>
+            <%# A stakeholder page's KYC tab only creates or sends a KYC. The report, notification and status links below
+                open firm-wide lists, not this stakeholder's, so they stay on the KYCs page (and the commitment page's tab) %>
+            <% unless cards_offered %>
+              <%= link_to "Report", investor_kycs_path(filter: true),
+                            class: "dropdown-item d-flex align-items-center ti ti-report" %>
               <div class="dropdown-divider"></div>
-              <%# CKYC 2.0 (H23): verified KYCs whose person isn't in the registry yet %>
-              <%= link_to "CKYC: Not registered", investor_kycs_path(filter: true, q: { ckyc_status_eq: "not_registered" }),
-                            class: "dropdown-item d-flex align-items-center ti ti-id-badge-2" %>
+              <%= link_to "View All Custom Notifications",
+                              custom_notifications_path(q: ransack_query_params("for_type", :eq, "InvestorKyc"), target: "_blank"),
+                              class: "dropdown-item d-flex align-items-center ti ti-eye" %>
+              <%= link_to "Custom KYC Notification", new_custom_notification_path(
+                              "custom_notification[for_type]": "InvestorKyc",
+                              "custom_notification[entity_id]": entity_id),
+                            class: "dropdown-item d-flex align-items-center ti ti-mail-plus"  %>
+              <%= link_to "Custom Agreement Notification", new_custom_notification_path(
+                              "custom_notification[for_type]": "Send Document",
+                              "custom_notification[entity_id]": entity_id),
+                            class: "dropdown-item d-flex align-items-center ti ti-mail-plus" %>
+              <div class="dropdown-divider"></div>
+              <%= link_to "Send Status: Not Sent",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "not_sent")),
+                              class: "dropdown-item d-flex align-items-center ti ti-circle-off" %>
+              <%= link_to "Send Status: Link Sent",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "link_sent")),
+                              class: "dropdown-item d-flex align-items-center ti ti-mail-forward" %>
+              <%= link_to "Send Status: Draft Saved",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "draft_saved")),
+                              class: "dropdown-item d-flex align-items-center ti ti-pencil" %>
+              <%= link_to "Send Status: Completed",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "completed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-circle-check" %>
+              <%= link_to "Send Status: Verified",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
+                              class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
+              <% if Ckyc.v2? && current_user.entity&.permissions&.enable_ckyc? %>
+                <div class="dropdown-divider"></div>
+                <%# CKYC 2.0 (H23): verified KYCs whose person isn't in the registry yet %>
+                <%= link_to "CKYC: Not registered", investor_kycs_path(filter: true, q: { ckyc_status_eq: "not_registered" }),
+                              class: "dropdown-item d-flex align-items-center ti ti-id-badge-2" %>
+              <% end %>
+              <div class="dropdown-divider"></div>
+              <%= link_to "Onboarding Agent: Completed",
+                              investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Completed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
+              <%= link_to "Onboarding Agent: Failed",
+                              investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Failed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
             <% end %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "Onboarding Agent: Completed",
-                            investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Completed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
-            <%= link_to "Onboarding Agent: Failed",
-                            investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Failed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
           </div>
         </div>
       </div>
