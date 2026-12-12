@@ -896,6 +896,7 @@ class KycDocExtractorAgent < SupportAgentService
 
     # Create stub entries for skipped fields (blank_only mode) that have no existing result.
     # Ensures every configured field gets a badge even without XV or freshness results.
+    # Skip when the rule's document is not uploaded or its field is hidden (E1/E2/X1).
     rules.each do |rule|
       tf = rule["target_field"].to_s.strip
       next if tf.blank? || existing_by_field[tf]
@@ -903,9 +904,14 @@ class KycDocExtractorAgent < SupportAgentService
       current_value = read_field(investor_kyc, tf).to_s
       next if current_value.blank?
 
+      # Only credit a document that actually exists on the KYC — same checks as the extraction loop.
+      doc_label = rule["doc_label"].to_s.strip
+      next if doc_label.blank? || conditional_field_hidden?(investor_kyc, doc_label)
+      next if investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }&.file.blank?
+
       existing_by_field[tf] = {
         "target_field" => tf,
-        "primary_doc" => rule["doc_label"] || "Unknown",
+        "primary_doc" => doc_label,
         "primary_value" => current_value,
         "value_source" => VALUE_ON_FORM,
         "status" => "extracted",
