@@ -91,7 +91,7 @@ Feature: CKYC and KRA Verification
     When I save the KYC form
     Then I should be on the KYC details page
     And the page should display the correct KYC details
-    And I select "Assign CKYC/KRA Data" from the KYC actions menu
+    And I select "Select CKYC/KRA Data" from the KYC actions menu
     Then I should be on the CKYC/KRA assign page
     When I click the "Select KRA Data" button
     Then the KYC form should be populated with the KRA data
@@ -124,7 +124,7 @@ Feature: CKYC and KRA Verification
   #   When I save the KYC form
   #   Then I should be on the KYC details page
   #   And the page should display the correct KYC details
-  #   And I select "Assign CKYC/KRA Data" from the KYC actions menu
+  #   And I select "Select CKYC/KRA Data" from the KYC actions menu
   #   Then I should be on the CKYC/KRA assign page
   #   When I click the "Select KRA Data" button
   #   Then the KYC form should be populated with the KRA data

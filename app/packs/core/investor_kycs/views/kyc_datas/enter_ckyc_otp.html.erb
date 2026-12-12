@@ -88,7 +88,7 @@
       <div class="small text-center text-muted">
         <% if ckyc_data.ckyc_v1? %>
           Wrong mobile number?
-          <%= link_to(kyc_link_params.present? ? edit_investor_kyc_path(ckyc_data.investor_kyc_id, lookup: 1, **kyc_link_params) : edit_kyc_data_path(ckyc_data)) do %>
+          <%= link_to(edit_kyc_data_path(ckyc_data, back_to: back_to.presence, **kyc_link_params)) do %>
             <i class="ti ti-edit"></i> Change it
           <% end %>
           ·

@@ -12,7 +12,7 @@
                     path = kyc_datas_path
                     method = :post
                     if kyc_data.persisted?
-                        path = kyc_data_path(kyc_data)
+                        path = kyc_data_path(kyc_data, **kyc_link_params)
                         method = :put
                     end
                 %>
@@ -54,9 +54,13 @@
                     <%= form.text_field :source, class: "form-control", hidden: true  %>
                     <%= form.text_field :turbo_frame_id, value: turbo_frame_id, class: "form-control", hidden: true %>
 
+                    <%# The KYC this data belongs to, shown but never changed here. Plain text, not a select of the
+                        firm's KYCs: that put every investor's name in the page, an investor's own included %>
+                    <%= hidden_field_tag :back_to, params[:back_to] if params[:back_to].present? %>
                     <div class="form-group">
                         <%= form.label :investor_kyc_id %>
-                        <%= form.select :investor_kyc_id, kyc_data.entity.investor_kycs.map{|i| [i.investor_name, i.id]}, {selected: kyc_data.investor_kyc.investor_name}, class: "form-control select2", disabled: true  %>
+                        <%= text_field_tag :investor_kyc_name, kyc_data.investor_kyc&.full_name.presence || kyc_data.investor_kyc&.investor_name,
+                              class: "form-control", disabled: true, id: "kyc_data_investor_kyc_name" %>
                     </div>
 
                     <% if kyc_data.persisted? %>
@@ -112,7 +116,7 @@
                     <%= form.button type: "submit", class: "btn btn-primary" do %>
                         <i class="ti ti-building-bank"></i> Fetch <%= datatype %> data
                     <% end %>
-                    <%= link_to "Cancel", (kyc_data.investor_kyc ? investor_kyc_path(kyc_data.investor_kyc) : kyc_datas_path), class: "btn btn-link", data: { turbo: false } %>
+                    <%= link_to "Cancel", (kyc_data.investor_kyc ? investor_kyc_path(kyc_data.investor_kyc, **kyc_link_params) : kyc_datas_path), class: "btn btn-link", data: { turbo: false } %>
                     </div>
                     <% else %>
                     <div class="form-group">

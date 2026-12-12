@@ -122,23 +122,25 @@ class KycDatasController < ApplicationController
   def update
     authorize(@kyc_data)
 
-    if @kyc_data.update(kyc_data_params)
+    if @kyc_data.update(kyc_data_update_params)
+      carry_pan_to_kyc
       if @kyc_data.kra?
         kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data)
         return kyc_data_api_answer(kra_success ? :ok : :unprocessable_entity, kra_success ? "kra_fetched" : "kra_failed", msg) if api_request?
 
         if kra_success
-          redirect_to kyc_data_url(@kyc_data), notice: "KRA Data was successfully fetched."
+          redirect_to after_fetch_path, notice: "KRA Data was successfully fetched."
         else
-          @kyc_data.errors.add(:base, msg)
-          redirect_to kyc_data_url(@kyc_data), alert: "Failed to Fetch KRA Data"
+          # Refused: back on this form, to correct the details and try again
+          redirect_to edit_kyc_data_path(@kyc_data, back_to: safe_back_to, **kyc_link_params), alert: "Failed to Fetch KRA Data. #{msg}"
         end
       elsif @kyc_data.ckyc?
         # If CKYC, re-trigger OTP flow (performs search if CKYC Number is not set)
         UserAlert.new(message: "Sending OTP", user_id: current_user.id, level: :info).broadcast
         return kyc_data_api_answer(:accepted, "otp_required", nil) if api_request?
 
-        redirect_to send_ckyc_otp_kyc_data_path(id: @kyc_data.id, back_to: kyc_data_path(@kyc_data))
+        # from_form: a refused send comes back to this form (send_ckyc_otp)
+        redirect_to send_ckyc_otp_kyc_data_path(id: @kyc_data.id, back_to: after_fetch_path, from_form: 1, **kyc_link_params)
       end
     else
       return render(json: @kyc_data.errors, status: :unprocessable_entity) if api_request?
@@ -242,6 +244,9 @@ class KycDatasController < ApplicationController
     else
       # Log and redirect on failure
       UserAlert.new(message: msg, user_id: current_user.id, level: :danger).broadcast
+      # Sent from the CKYC data form (a corrected PAN or mobile): back on the form, to correct them again
+      return redirect_to(edit_kyc_data_path(@kyc_data, back_to:, **kyc_link_params), alert: msg) if params[:from_form].present?
+
       redirect_to back_to, alert: msg
     end
   end
@@ -398,11 +403,39 @@ class KycDatasController < ApplicationController
     # destroy?, …), so the KYC-level rules in KycDataPolicy apply before any CKYC/KRA call
     # (C7-2, C7-3, C7-4 — features/security/kyc_data_access.feature)
     authorize(@kyc_data)
-    @bread_crumbs = { KYCs: investor_kycs_path, "#{@kyc_data.investor_kyc.full_name}": investor_kyc_path(@kyc_data.investor_kyc), "#{@kyc_data.source.upcase} Data": kyc_data_path(@kyc_data) }
+    # the KYC data page is a sign-in page: from the email link its crumb is plain text
+    @bread_crumbs = { KYCs: investor_kycs_path, "#{@kyc_data.investor_kyc.full_name}": investor_kyc_path(@kyc_data.investor_kyc, **kyc_link_params),
+                      "#{@kyc_data.source.upcase} Data": (kyc_data_path(@kyc_data) unless @signed_kyc_link) }
   end
 
   def kyc_data_params
     params.require(:kyc_data).permit(:investor_kyc_id, :entity_id, :source, :PAN, :birth_date, :phone)
+  end
+
+  # Saving the form changes what is looked up, never which KYC the data belongs to or its source (the email
+  # link edits this form: a different investor_kyc_id would move the data to another KYC)
+  # A PAN corrected on this form is the KYC's PAN too. The KYC finds its CKYC/KRA data by its own PAN, so the data
+  # then downloaded for the corrected PAN was not found: "No CKYC/KRA Data found" right after a good OTP (staging,
+  # KYC 2056). Saved without the full form's checks, like the lookup step's own save of the PAN
+  def carry_pan_to_kyc
+    investor_kyc = @kyc_data.investor_kyc
+    return unless investor_kyc && @kyc_data.saved_change_to_PAN? && investor_kyc.PAN != @kyc_data.PAN
+
+    investor_kyc.PAN = @kyc_data.PAN
+    investor_kyc.save(validate: false)
+  end
+
+  def kyc_data_update_params
+    params.require(:kyc_data).permit(:PAN, :birth_date, :phone)
+  end
+
+  # After a fetch from the form: where it was opened from (the lookup's "Change it" / "Re-fetch"), else this
+  # data's page, which from the email link (a sign-in page) is the CKYC/KRA review instead
+  def after_fetch_path
+    return safe_back_to if safe_back_to
+    return compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id, **kyc_link_params) if @signed_kyc_link
+
+    kyc_data_path(@kyc_data)
   end
 
   # phase 9 (#22 H33): a bearer-token caller gets the outcome as JSON instead of a 302 to an HTML page;

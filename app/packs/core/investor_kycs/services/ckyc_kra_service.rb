@@ -181,7 +181,9 @@ class CkycKraService
 
     response = KycVerify.new.send_otp(ckyc_data)
 
-    unless response["success"] == true && response["request_id"].present?
+    unless response["success"] == true && response["request_id"].present? && !ckyc_otp_refused?(response)
+      # The refused answer's request id is in the call log: cancel it so it is never taken for a pending OTP
+      cancel_ckyc_otp(ckyc_data) if response["request_id"].present?
       log_ckyc_failure(ckyc_data, response, "Send OTP Failed")
       return [false, ckyc_failure_message(:send_otp, ckyc_data, response), nil]
     end
@@ -283,6 +285,13 @@ class CkycKraService
   def cancel_ckyc_otp(ckyc_data)
     ckyc_data.log_registry_event({ "step" => "otp_cancelled" })
     ckyc_data.persist_call_log!
+  end
+
+  # Digio answers a mobile CKYC doesn't hold with success: true and a request id, saying in its message that the
+  # download failed ("Mobile number does not match that registered in the KYC record", staging KYC 2058): no OTP
+  # was sent, so this is a refusal, not an OTP sent
+  def ckyc_otp_refused?(response)
+    registry_text(response).match?(/download failed|does not match|mismatch|not registered in the kyc record/i)
   end
 
   def registry_text(response)

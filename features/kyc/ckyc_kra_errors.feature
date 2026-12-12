@@ -46,6 +46,33 @@ Feature: CKYC and KRA - edge and error cases
     When I start a CKYC fetch with mobile "+91 98200 12345"
     Then the fetch fails with "••••••2345 isn't the mobile registered with CKYC"
 
+  # Digio's real answer to a mobile CKYC doesn't hold (staging, KYC 2058): success, a request id, and "Download failed"
+  # in the message. It used to open the OTP screen ("An OTP has been sent") under an alert saying the number is wrong
+  @ckyc
+  Scenario: A wrong mobile is not taken for an OTP sent
+    Given the CKYC registry answers the OTP request with success but "Download failed. Mobile number does not match that registered in the KYC record"
+    When I start a CKYC fetch with mobile "+91 98200 12345"
+    Then the fetch fails with "••••••2345 isn't the mobile registered with CKYC"
+    And there is no OTP to enter
+    When I click on "Re-fetch CKYC Data"
+    Then the CKYC data form shows this KYC and no list of KYCs
+    When I fill in kyc data "phone" with "9820088888"
+    And I click the "Save" button
+    Then the fetch fails with "••••••8888 isn't the mobile registered with CKYC"
+    And the CKYC data form shows this KYC and no list of KYCs
+
+  @ckyc
+  Scenario: A PAN corrected on the CKYC data form becomes the KYC's PAN
+    Given CKYC holds only the mobile "9820012345" for the PAN
+    When I start a CKYC fetch with mobile "+91 98200 88888"
+    Then the fetch fails with "••••••8888 isn't the mobile registered with CKYC"
+    When I click on "Re-fetch CKYC Data"
+    And I fill in kyc data "PAN" with "ABCPQ1234Z"
+    And I fill in kyc data "phone" with "9820012345"
+    And I click the "Save" button
+    And I download the CKYC data with OTP "111111"
+    Then the CKYC data for PAN "ABCPQ1234Z" is shown for the KYC
+
   @ckyc
   Scenario Outline: A failed CKYC download is explained
     Given a CKYC fetch has sent an OTP to "9820012345"
@@ -253,7 +280,7 @@ Feature: CKYC and KRA - edge and error cases
   #   And the CKYC registry was asked for 1 OTP
 
   @investor @ckyc @kra
-  Scenario: An investor who skips CKYC/KRA is not shown the lookup form again
+  Scenario: An investor who skips CKYC/KRA is shown the lookup form again on the next visit
     And the investor has a verified user with KYC permissions
     And I send a KYC request to the investor
     Given I log out
@@ -264,5 +291,4 @@ Feature: CKYC and KRA - edge and error cases
     And I click the "Continue without CKYC/KRA" button
     Then I should be on the Investor KYC edit page
     When I open the edit page of the KYC sent to the investor
-    Then I should be on the Investor KYC edit page
-    And I should not see the CKYC/KRA lookup form
+    Then I should be on the KYC edit page for fetching ckyc/kra data

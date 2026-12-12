@@ -84,12 +84,12 @@ Feature: KRA lookup screens - field review, fix and retry, navigation
     And I click the "Back" button
     Then I am on the lookup form for the same KYC
 
-  # E15 — Edge case: with CKYC off, the KYC page menu offers Review KRA data once a KRA answer exists
+  # E15 — Edge case: with CKYC off, the KYC page menu offers Select CKYC/KRA Data once a KRA answer exists
   @kra
-  Scenario: Review KRA data from the KYC page
+  Scenario: Select KRA data from the KYC page
     Given the KYC has a KRA answer
     When I open the KYC's page
-    And I select "Review KRA data" from the KYC actions menu
+    And I select "Select CKYC/KRA Data" from the KYC actions menu
     Then I see the field review with columns "Current KYC, KRA"
 
   # E16 — Edge case: the KRA data form says it fetches, and Cancel goes back to the KYC

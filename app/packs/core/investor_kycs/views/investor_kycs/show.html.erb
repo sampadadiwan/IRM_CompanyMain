@@ -4,6 +4,8 @@
   ckyc_data = ckyc_enabled ? @investor_kyc.ckyc_data : nil
   kra_enabled = @investor_kyc.entity.permissions.enable_kra?
   kra_data = kra_enabled ? @investor_kyc.kra_data : nil
+  # The select page is worth opening once CKYC or KRA returned something, not for a lookup that only started or failed
+  registry_data_ready = ckyc_data&.usable_response? || kra_data&.usable_response?
   show_onboarding_agent = @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) && @investor_kyc.kyc_onboarding_agent_report.present?
   investor_facing = params[:signed_id].present? || current_user&.curr_role_investor?
   kyc_locked = @investor_kyc.submission_completed? || @investor_kyc.submission_verified?
@@ -61,7 +63,7 @@
   <div data-controller="mobile-actions">
     <%# show edit button only if the user can actually edit it %>
     <% if policy(@investor_kyc).update? && !(investor_facing && kyc_locked) %>
-      <%= link_to edit_investor_kyc_path(@investor_kyc), id: "investor_kyc_edit_btn", class: "btn btn-outline-primary", data: { workflow_gate_label: "Edit" } do %>
+      <%= link_to edit_investor_kyc_path(@investor_kyc, **kyc_link_params), id: "investor_kyc_edit_btn", class: "btn btn-outline-primary", data: { workflow_gate_label: "Edit" } do %>
         <i class="ti ti-edit"></i> <%= t_common(:edit) %>
       <% end %>
     <% end %>
@@ -191,12 +193,6 @@
                 <%= link_to kyc_data_path(id: kra_data.id), class: "dropdown-item" do %>
                 <i class="ti ti-eye"></i> View KRA Data
                 <% end %>
-                <%# E15: with CKYC off there is no "Assign CKYC/KRA Data" item - this opens the same field review %>
-                <% unless ckyc_enabled %>
-                  <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), class: "dropdown-item" do %>
-                    <i class="ti ti-checks"></i> Review KRA data
-                  <% end %>
-                <% end %>
               <% else %>
                 <%= link_to new_kyc_data_path("kyc_data[investor_kyc_id]": @investor_kyc.id, "kyc_data[PAN]": @investor_kyc.PAN, "kyc_data[birth_date]": @investor_kyc.birth_date, "kyc_data[source]": "kra"), class: "dropdown-item" do%>
                   <i class="ti ti-file-text"></i> Fetch KRA Data
@@ -204,9 +200,17 @@
               <% end %>
             <% end %>
 
-            <% if ckyc_enabled && kra_enabled %>
-              <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), class: "dropdown-item" do%>
-              <i class="ti ti-file-text"></i> Assign CKYC/KRA Data
+            <%# The lookup investors get (PAN, date of birth, OTP), run again on this KYC %>
+            <% if (ckyc_enabled || kra_enabled) && policy(@investor_kyc).update? %>
+              <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1), id: "investor_kyc_registry_lookup", class: "dropdown-item" do %>
+                <i class="ti ti-search"></i> Fetch from <%= ckyc_enabled ? "CKYC/KRA" : "KRA" %>
+              <% end %>
+            <% end %>
+
+            <%# The select page works with CKYC data, KRA data or both: open it once either was downloaded %>
+            <% if registry_data_ready %>
+              <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), id: "investor_kyc_select_registry_data", class: "dropdown-item" do %>
+                <i class="ti ti-checks"></i> Select CKYC/KRA Data
               <% end %>
             <% end %>
 
@@ -280,51 +284,31 @@
       </div>
     <% end %>
 
-    <% else %>
-
-      <div class="btn-group">
-        <div class="dropdown">
-          <button class="btn btn-outline-success dropdown-toggle" type="button" id="kyc_actions"
-                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="ti ti-settings"></i>KYC Actions
-          </button>
-          <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-
-            <% if ckyc_enabled %>
-              <% if ckyc_data.present? %>
-                <%= link_to kyc_data_path(id: ckyc_data.id), class: "dropdown-item" do %>
-                <i class="ti ti-eye"></i> View CKYC Data
-                <% end %>
-              <% else %>
-                <%= link_to new_kyc_data_path("kyc_data[investor_kyc_id]": @investor_kyc.id, "kyc_data[PAN]": @investor_kyc.PAN, "kyc_data[birth_date]": @investor_kyc.birth_date, "kyc_data[source]": "ckyc"), class: "dropdown-item" do %>
-                  <i class="ti ti-file-text"></i> Fetch CKYC Data
-                <% end %>
-              <% end %>
-            <% end %>
-
-            <% if kra_enabled %>
-              <% if kra_data.present? %>
-                <%= link_to kyc_data_path(id: kra_data.id), class: "dropdown-item" do %>
-                <i class="ti ti-eye"></i> View KRA Data
-                <% end %>
-                <%# E15: with CKYC off there is no "Assign CKYC/KRA Data" item - this opens the same field review %>
-                <% unless ckyc_enabled %>
-                  <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), class: "dropdown-item" do %>
-                    <i class="ti ti-checks"></i> Review KRA data
-                  <% end %>
-                <% end %>
-              <% else %>
-                <%= link_to new_kyc_data_path("kyc_data[investor_kyc_id]": @investor_kyc.id, "kyc_data[PAN]": @investor_kyc.PAN, "kyc_data[birth_date]": @investor_kyc.birth_date, "kyc_data[source]": "kra"), class: "dropdown-item" do%>
-                  <i class="ti ti-file-text"></i> Fetch KRA Data
-                <% end %>
-              <% end %>
-            <% end %>
-
-          </div>
-        </div>
-      </div>
     <% end %>
 
+  <% end %>
+
+  <%# Investors (signed in or on the KYC email link) get their own menu: look the KYC up in CKYC/KRA again, or
+      pick from data already fetched. Not on a submitted KYC, which they can no longer change %>
+  <% if investor_facing && !kyc_locked && @investor_kyc.entity.ckyc_or_kra_enabled? && policy(@investor_kyc).update? %>
+    <div class="btn-group">
+      <div class="dropdown">
+        <button class="btn btn-outline-success dropdown-toggle" type="button" id="investor_kyc_actions"
+                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <i class="ti ti-settings"></i>KYC Actions
+        </button>
+        <div class="dropdown-menu" aria-labelledby="investor_kyc_actions">
+          <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1, **kyc_link_params), id: "investor_kyc_registry_lookup", class: "dropdown-item" do %>
+            <i class="ti ti-search"></i> Fetch from <%= ckyc_enabled ? "CKYC/KRA" : "KRA" %>
+          <% end %>
+          <% if registry_data_ready %>
+            <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id, **kyc_link_params), id: "investor_kyc_select_registry_data", class: "dropdown-item" do %>
+              <i class="ti ti-checks"></i> Select CKYC/KRA Data
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
   <% end %>
   </div>
 

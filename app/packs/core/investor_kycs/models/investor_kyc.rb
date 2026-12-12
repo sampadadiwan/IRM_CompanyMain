@@ -832,6 +832,21 @@ class InvestorKyc < ApplicationRecord
     kyc_datas.kra.where(PAN: KycData.normalize_value_for(:PAN, self.PAN)).last
   end
 
+  # Whether CKYC/KRA actually returned data for this KYC. ckyc_data/kra_data find the lookup's row as soon as
+  # a lookup starts (it is saved before the registry is called), so they are also there for a lookup that
+  # was abandoned at the OTP, found several records, or failed: those don't count as done.
+  def ckyc_downloaded?
+    ckyc_data&.usable_response? || false
+  end
+
+  def kra_downloaded?
+    kra_data&.usable_response? || false
+  end
+
+  def registry_data_downloaded?
+    ckyc_downloaded? || kra_downloaded?
+  end
+
   # An investor can't replace an already-filled name/address with CKYC/KRA data (the fund's team can)
   def registry_fill_locked_for?(user)
     user&.curr_role_investor? && kyc_data_fields_populated

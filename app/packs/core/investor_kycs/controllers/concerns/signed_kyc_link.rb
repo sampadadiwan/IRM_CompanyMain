@@ -11,7 +11,8 @@ module SignedKycLink
   # extract_docs_data) keep resolving the link in set_investor_kyc.
   LINK_ACTIONS = {
     "investor_kycs" => %i[compare_kyc_datas download_kra_data fetch_ckyc_data assign_kyc_data],
-    "kyc_datas" => %i[compare_ckyc_kra send_ckyc_otp download_ckyc_with_otp choose_ckyc_record select_ckyc_record refresh]
+    # edit/update: the CKYC/KRA data form, to correct the PAN, mobile or date of birth and fetch again
+    "kyc_datas" => %i[compare_ckyc_kra send_ckyc_otp download_ckyc_with_otp choose_ckyc_record select_ckyc_record refresh edit update]
   }.freeze
 
   # Where a new-or-existing KYC lookup form puts the KYC id

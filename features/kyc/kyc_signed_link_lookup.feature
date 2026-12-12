@@ -57,6 +57,53 @@ Feature: CKYC/KRA lookup from the KYC email link
     And every link on the page keeps the email link
     And I am still on the email link
 
+  # The investor started CKYC from the link and left before entering the OTP; the fund's reminder link (the
+  # same kind of link) opens the lookup again, and a new OTP downloads the record
+  @ckyc-http @ckyc @kra
+  Scenario: CKYC left at the OTP starts again from the reminder link
+    Given CKYC and KRA are enabled for the entity with a valid FI code
+    And KRA returns the found record
+    And the CKYC registry has one record for the PAN
+    And the investor left a CKYC lookup at the OTP two hours ago
+    And I log out
+    When I open the KYC form from the email link
+    Then I am on the lookup form for the same KYC
+    When I fill in kyc "phone" with "9820012345"
+    And I press Next on the lookup form
+    And I click the "Continue to CKYC" button
+    Then I should be on the OTP entry page
+    When I fill in the OTP "123456" and submit
+    Then the KYC has CKYC data downloaded
+    And I am still on the email link
+
+  # A mobile CKYC doesn't hold sends no OTP. Re-fetch opens the CKYC data form from the link too, a wrong mobile
+  # again keeps the investor on it, and the right one sends the OTP and downloads the record
+  @ckyc-http @ckyc @kra
+  Scenario: Wrong mobile corrected on the CKYC data form from the email link
+    Given CKYC and KRA are enabled for the entity with a valid FI code
+    And KRA returns the found record
+    And CKYC holds only the mobile "9820012345" for the PAN
+    And I log out
+    When I open the lookup form from the email link
+    And I fill in kyc "phone" with "9820099999"
+    And I press Next on the lookup form
+    And I click the "Continue to CKYC" button
+    Then I should see the message "••••••9999 isn't the mobile registered with CKYC"
+    And there is no OTP to enter
+    When I click on "Re-fetch CKYC Data"
+    Then the CKYC data form shows this KYC and no list of KYCs
+    And every link on the page keeps the email link
+    When I fill in kyc data "phone" with "9820088888"
+    And I click the "Save" button
+    Then I should see the message "••••••8888 isn't the mobile registered with CKYC"
+    And the CKYC data form shows this KYC and no list of KYCs
+    When I fill in kyc data "phone" with "9820012345"
+    And I click the "Save" button
+    Then I should be on the OTP entry page
+    When I fill in the OTP "123456" and submit
+    Then the KYC has CKYC data downloaded
+    And I am still on the email link
+
   # X1 — Error case: a tampered or expired link opens no step
   Scenario: Bad link refused on a lookup step
     Given only KRA is enabled for the entity

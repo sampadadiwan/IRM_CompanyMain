@@ -73,9 +73,10 @@
             </span>
           <% end %>
         <% elsif policy(kyc_data).update? %>
-          <%= button_to refresh_kyc_data_path(kyc_data, back_to: back_here, **kyc_link_params), id: "#{label.downcase}_data_refresh_btn", method: :put,
-                class: "btn btn-outline-primary", data: { turbo: false, bs_toggle: "tooltip" }, form: once,
-                title: (label == "CKYC" ? "Searches CKYC again and sends a new OTP to the investor's mobile" : "Asks KRA again with the PAN and date of birth on file") do %>
+          <%# Opens the details the lookup used, to correct them (a wrong PAN, mobile or date of birth) and fetch again %>
+          <%= link_to edit_kyc_data_path(kyc_data, back_to: back_here, **kyc_link_params),
+                id: "#{label.downcase}_data_refresh_btn", class: "btn btn-outline-primary", data: { turbo: false, bs_toggle: "tooltip" },
+                title: "Check the PAN#{label == "CKYC" ? " and mobile" : " and date of birth"} and fetch #{label} again" do %>
             <i class="ti ti-reload"></i> Re-fetch <%= label %> Data
           <% end %>
         <% end %>

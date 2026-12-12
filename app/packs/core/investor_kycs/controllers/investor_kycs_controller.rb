@@ -244,10 +244,10 @@ class InvestorKycsController < ApplicationController
     # When both CKYC and doc extractor are enabled, the investor completes CKYC (PAN, OTP,
     # review) before uploading documents. After CKYC assigns data, ckyc_data is present
     # so this check passes through, and doc_first_wizard_for_edit? renders the upload page.
-    # E1: once they choose "Continue without CKYC/KRA" (remembered for this browser session), they go
-    # straight to doc-first (or the full form) instead of being shown the initial form again on every edit.
+    # Until CKYC/KRA data is downloaded, every visit (the KYC email, a reminder, Edit) starts at the lookup;
+    # "Continue without CKYC/KRA" moves on for this visit only (past_registry_lookup?).
     if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id &&
-       @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank? && !registry_skipped?(@investor_kyc)
+       !@investor_kyc.registry_data_downloaded? && !past_registry_lookup?
       return render :edit, locals: { form: "initial_form" }
     end
     # E14: "Back" on the KRA step re-opens the lookup form for this KYC (design D9)
@@ -403,7 +403,8 @@ class InvestorKycsController < ApplicationController
     @investor_kyc = result.investor_kyc
     remember_lookup_token(@investor_kyc) if result.success?
 
-    if result.success? && @investor_kyc.entity.permissions.enable_ckyc? && !Ckyc.v2?
+    # Not when the lookup is skipped: a CKYC row with nothing downloaded would read as a lookup started
+    if result.success? && !skipping && @investor_kyc.entity.permissions.enable_ckyc? && !Ckyc.v2?
       phone = KycData.normalize_value_for(:phone, investor_kyc_params[:phone]) if investor_kyc_params[:phone].present?
       CkycKraService.new.fetch_ckyc_data(@investor_kyc, phone:, create: true)
     end
@@ -414,10 +415,9 @@ class InvestorKycsController < ApplicationController
     if result.success?
       # Case when user opts to skip CKYC/KRA or PAN is not provided
       if skipping
-        remember_registry_skip(@investor_kyc)
         msg = "CKYC/KRA skipped"
         msg += " as PAN is not provided." if investor_kyc_params[:PAN].blank?
-        redirect_to edit_investor_kyc_path(@investor_kyc, **kyc_link_params), notice: msg
+        redirect_to edit_investor_kyc_path(@investor_kyc, skip_lookup: 1, **kyc_link_params), notice: msg
       else
         # Determine if CKYC or KRA is enabled for this entity
         ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc?
@@ -1045,7 +1045,7 @@ class InvestorKycsController < ApplicationController
     # return to the upload form. exists? queries the DB, so blank entries never saved don't count.
     unless investor_kyc.documents.exists?
       flash[:alert] = "Upload at least one document, or choose Fill Form Manually."
-      return edit_investor_kyc_url(investor_kyc, signed_id:)
+      return edit_investor_kyc_url(investor_kyc, skip_lookup: 1, signed_id:)
     end
 
     if enqueue_doc_extraction_for(investor_kyc, signed_id:)
@@ -1188,9 +1188,10 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.assign_registry_fields(picks, sources, current_user, pan_image_from:)
   end
 
-  # E1: "Continue without CKYC/KRA" is remembered per KYC for this browser session
-  def registry_skip_key(investor_kyc)
-    "ckyc_kra_skipped_#{investor_kyc.id}"
+  # The steps after the lookup in this visit come back to the edit page with one of these: "Continue without
+  # CKYC/KRA" (skip_lookup) and the document upload that follows it (skip_doc_first, doc_first_done)
+  def past_registry_lookup?
+    params[:skip_lookup].present? || params[:skip_doc_first].present? || params[:doc_first_done].present?
   end
 
   # E4/X8 (design D6): one-time token on the new-KYC lookup form -> the KYC it created, kept in the session (no
@@ -1340,14 +1341,6 @@ class InvestorKycsController < ApplicationController
     nil
   end
 
-  def remember_registry_skip(investor_kyc)
-    session[registry_skip_key(investor_kyc)] = true if investor_kyc&.persisted?
-  end
-
-  def registry_skipped?(investor_kyc)
-    session[registry_skip_key(investor_kyc)].present?
-  end
-
   # CKYC 1.0 (restored from before #1980): E6 no 10-digit mobile -> no call; X3 a pending OTP is shown again, not
   # re-sent; H6 several records -> choose one; H2 one record -> OTP screen
   def fetch_ckyc_data_v1(compare_path)
@@ -1362,9 +1355,9 @@ class InvestorKycsController < ApplicationController
     phone = @ckyc_data&.phone
     if !@investor_kyc.non_individual? && (phone.blank? || phone.length != 10)
       no_mobile = "A 10-digit mobile number is needed to send the CKYC OTP."
-      # E7 (D7): the CKYC data edit page is sign-in only, so a link visitor types the mobile on the lookup form again
+      # E7 (D7): the mobile is typed on the CKYC data form (the email link opens it too)
+      return redirect_to(edit_kyc_data_path(@ckyc_data, back_to: compare_path, **kyc_link_params), alert: no_mobile) if @ckyc_data&.persisted?
       return redirect_to(edit_investor_kyc_path(@investor_kyc, lookup: 1, **kyc_link_params), alert: no_mobile) if @signed_kyc_link
-      return redirect_to(edit_kyc_data_path(@ckyc_data), alert: no_mobile) if @ckyc_data&.persisted?
 
       # the comparison opens only with some CKYC/KRA data; without any it would replace this message with its own
       return redirect_to(@investor_kyc.kyc_datas.exists? ? compare_path : edit_investor_kyc_path(@investor_kyc), alert: no_mobile)

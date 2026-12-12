@@ -315,6 +315,40 @@ When('I open the edit page of the KYC sent to the investor') do
   visit(edit_investor_kyc_path(@investor_kyc)) # set by "I follow the KYC link from the email"
 end
 
-Then('I should not see the CKYC\/KRA lookup form') do
-  expect(page).to have_no_button("Continue without CKYC/KRA")
+Given('the CKYC registry answers the OTP request with success but {string}') do |message|
+  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
+  fake_registry(:send_otp, :api_send_otp, json_answer({ success: true, message:, request_id: "76758144",
+                                                        auth_type: "MOBILE_NO", auth_value: "9820012345" }))
+end
+
+Then('there is no OTP to enter') do
+  expect(page).to have_no_field("otp")
+  expect(ckyc_row.reload.pending_otp_request_id).to be_nil
+end
+
+Then('the CKYC data form shows this KYC and no list of KYCs') do
+  kyc = @ckyc_kra_kyc.reload
+  expect(page).to have_field("kyc_data_investor_kyc_name", disabled: true, with: kyc.full_name.presence || kyc.investor_name)
+  expect(page).to have_no_select("kyc_data[investor_kyc_id]", disabled: :all)
+  expect(page).to have_field("kyc_data[phone]")
+end
+
+Given('CKYC holds only the mobile {string} for the PAN') do |mobile|
+  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
+  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success)
+  allow_any_instance_of(KycVerify).to receive(:send_otp).and_call_original
+  allow_any_instance_of(KycVerify).to receive(:api_send_otp) do |_verify, body|
+    typed = body[:auth_values].first[:auth_factor_value]
+    next json_answer(ckyc_v1_otp_answer(mobile:)) if typed == mobile
+
+    json_answer({ success: true, message: "Download failed. Mobile number does not match that registered in the KYC record",
+                  request_id: SecureRandom.hex(4), auth_type: "MOBILE_NO", auth_value: typed })
+  end
+end
+
+Then('the CKYC data for PAN {string} is shown for the KYC') do |pan|
+  expect(page).to have_current_path(compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @ckyc_kra_kyc.id), wait: 30)
+  expect(page).to have_button("Select CKYC Data")
+  expect(page).to have_no_content("No CKYC/KRA Data found")
+  expect(@ckyc_kra_kyc.reload.PAN).to eq(pan)
 end
