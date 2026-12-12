@@ -18,6 +18,10 @@
   # Fix-it buttons: only while there is something to fix and the user may edit the KYC
   show_edit  = !sent && kyc_policy.update? && (missing.any? || %i[issues could_not_run].include?(state))
   show_check = !sent && %i[could_not_run out_of_date pending].include?(state) && kyc_policy.check_again?
+  # Fund staff: the issues in full (each field's saved value, what the document shows, and why) are on the Extraction
+  # Report tab, which only fund staff of this firm see (investor_kycs/_details) — one click instead of opening Edit
+  show_report = !investor_facing && current_user.present? && current_user.entity_id == investor_kyc.entity_id && !current_user.curr_role_investor? &&
+                (gate.issues.any? || notes.any?)
   # The popup this page opens when the run it saved finishes — investor-facing pages only (staff: none)
   auto_popup = investor_facing && can_send ? gate.auto_popup : nil
 %>
@@ -62,6 +66,14 @@
         </div>
 
         <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+          <% if show_report %>
+            <%# ?tab= opens the tab on load (tabs_controller), as the form's extraction banner does %>
+            <%= link_to investor_kyc_path(investor_kyc, tab: "extraction-report-tab"), id: "kyc_verification_details_btn",
+                        class: "btn btn-outline-secondary", data: { turbo_frame: "_top" } do %>
+              <i class="ti ti-file-analytics"></i> View details
+            <% end %>
+          <% end %>
+
           <% if show_edit %>
             <%= link_to edit_investor_kyc_path(investor_kyc, signed_id: signed_id.presence), id: "kyc_verification_edit_btn",
                         class: "btn btn-outline-primary", data: { turbo_frame: "_top" } do %>

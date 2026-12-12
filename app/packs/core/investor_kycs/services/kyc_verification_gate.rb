@@ -145,7 +145,7 @@ class KycVerificationGate
   def notes
     @notes ||= results.select { |r| r["target_field"].present? && r["status"] == "partial_match" }.map do |r|
       { kind: "Partial Match", subject: field_label(r["target_field"]),
-        reason: "only partly matches #{r['cross_verify_doc']}" }
+        reason: "only partly matches #{compared_documents(r)}" }
     end
   end
 
@@ -324,7 +324,7 @@ class KycVerificationGate
     # The KYC's value disagrees with a second document
     if result["target_field"].present? && result["status"] == "mismatch"
       found << { kind: "Mismatch", subject: field_label(result["target_field"]),
-                 reason: "does not match #{result['cross_verify_doc']}" }
+                 reason: "does not match #{compared_documents(result)}" }
     end
 
     # Older than allowed — re-done against today (R7); the stored status is the fallback for old results
@@ -340,5 +340,11 @@ class KycVerificationGate
     result["freshness_status"] == "stale"
   rescue Date::Error
     result["freshness_status"] == "stale"
+  end
+
+  # The documents a field was compared with, each once. Results saved before the extractor de-duplicated them read
+  # "CML, CML" (two rules comparing the same field with the same document)
+  def compared_documents(result)
+    result["cross_verify_doc"].to_s.split(",").map(&:strip).compact_blank.uniq.join(", ")
   end
 end

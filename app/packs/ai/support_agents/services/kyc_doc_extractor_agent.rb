@@ -562,7 +562,8 @@ class KycDocExtractorAgent < SupportAgentService
       cross_verifications = xvs.map { |x| { "doc" => x[:doc], "value" => x[:value], "status" => x[:status], "reason" => x[:reason] }.compact }
       results[tf] = {
         status: worst[:status],
-        cross_verify_doc: xvs.map { |x| x[:doc] }.compact.join(", "),
+        # Each document once: two rules comparing the same field with the same document read "CML, CML"
+        cross_verify_doc: xvs.map { |x| x[:doc] }.compact.uniq.join(", "),
         cross_verify_value: worst[:value],
         match_reason: worst[:reason],
         cross_verifications: cross_verifications

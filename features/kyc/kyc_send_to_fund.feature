@@ -195,3 +195,16 @@ Feature: KYC document check on Submit, and Send To Fund
     Then the document check bar says "no issues"
     And no popup is open
     And the investor kyc submission_status should be "link_sent"
+
+  # VD-1 — Edge case: fund staff see the issues in full from the bar — View details opens the Extraction Report tab
+  # (each field's saved value and what the document shows), with no detour through Edit
+  Scenario: The document check bar's View details opens the Extraction Report
+    Given there is a KYC for the investor with submission_status "link_sent"
+    And the KYC doc extractor checks the PAN against the CML for the KYC
+    And the CML shows the PAN "ZZZZZ9999Z"
+    When I open the KYC edit page as the fund admin
+    Given I fill the kyc form
+    And I click "Save"
+    Then the document check bar says "PAN does not match CML."
+    When I press View details on the document check bar
+    Then the Extraction Report tab is open and shows the CML's PAN "ZZZZZ9999Z"

@@ -146,6 +146,17 @@ Then("the Extraction Report tab lists the earlier send with {string}") do |issue
   end
 end
 
+# VD-1 — the bar's link to the issues in full (fund staff)
+When("I press View details on the document check bar") do
+  find("#kyc_verification_details_btn").click
+end
+
+Then("the Extraction Report tab is open and shows the CML's PAN {string}") do |pan|
+  expect(page).to have_css("#extraction-report-tab.active", wait: 10)
+  expect(page).to have_current_path(/tab=extraction-report-tab/)
+  within("#extraction-report-tab") { expect(page).to have_content(pan) }
+end
+
 Then("the document check bar says {string}") do |text|
   expect(page).to have_css("#kyc_verification_bar", text:, wait: 10)
 end
