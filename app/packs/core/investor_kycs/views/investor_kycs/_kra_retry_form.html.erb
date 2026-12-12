@@ -4,7 +4,7 @@
     rule still decides whether KRA is called.
     locals: investor_kyc %>
 <% dob_label = investor_kyc.non_individual? ? "Date of incorporation" : "Date of birth" %>
-<%= form_with url: compare_kyc_datas_investor_kycs_path, scope: :investor_kyc, method: :post, id: "kra_retry_form",
+<%= form_with url: compare_kyc_datas_investor_kycs_path(**kyc_link_params), scope: :investor_kyc, method: :post, id: "kra_retry_form",
               data: { turbo: false, controller: "submit-once" } do |form| %>
   <%= form.hidden_field :id, value: investor_kyc.id %>
   <div class="row g-3 mt-1">

@@ -5,7 +5,7 @@
 <% sources = [["kra", "KRA", kra_data], ["ckyc", "CKYC", ckyc_data]].select { |_, _, data| data&.full_name.present? } %>
 <% pan_image = ckyc_data&.full_name.present? && ckyc_data.get_image_data.any? { |image| image["image_type"].to_s.casecmp?("pan") } %>
 
-<%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc), method: :put, data: { turbo: false, controller: "submit-once" }, id: "kyc_field_review_form" do %>
+<%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc, **kyc_link_params), method: :put, data: { turbo: false, controller: "submit-once" }, id: "kyc_field_review_form" do %>
   <%= hidden_field_tag "investor_kyc[id]", investor_kyc.id %>
   <% sources.each do |key, _, data| %>
     <%= hidden_field_tag "review[#{key}_id]", data.id %>

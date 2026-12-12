@@ -193,3 +193,21 @@ Feature: KRA lookup screens - field review, fix and retry, navigation
     Then I should see the message "KRA record found"
     And the investor has 1 KYC with PAN "ABCDE1234U"
     And the investor has 1 KYC with PAN "ABCDE1234V"
+
+  # X9 — Error case: a new KYC's lookup skipped without an investor is refused on the form, and no KYC is created
+  # (openspec/changes/kyc-signed-link-registry-lookup/design.md#worked-examples)
+  @kra
+  Scenario: Continue without KRA and no investor
+    Given I note the number of KYCs
+    When I open the blank new individual KYC page
+    And I click the "Continue without KRA" button
+    Then I should see the message "Investor must be chosen"
+    And no new KYC was created
+
+  # X10 — Error case: an API caller posting a new KYC's lookup without an investor gets a 422 naming it, and no KYC
+  @kra
+  Scenario: API lookup without an investor
+    Given I note the number of KYCs
+    When an API caller posts the lookup without an investor
+    Then the lookup is refused naming the investor
+    And no new KYC was created

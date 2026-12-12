@@ -9,17 +9,21 @@ class InvestorKycsController < ApplicationController
   include WithCustomFieldFilter
   include HasWorkflowable
   include WithJourneyPanel # show's journey evaluation and the journey action (investor-kyc-journey)
+  include SignedKycLink # the CKYC/KRA lookup steps from the KYC email link
 
   helper InvestorKycAnalyticsHelper
   after_action :verify_policy_scoped, only: [:index] # add send_reminder_to_all?
 
-  # Allow unauthenticated investors to access their KYC via a signed magic link.
-  skip_before_action :authenticate_user!, only: %i[show edit update extract_docs_data doc_first_upload processing], if: -> { params[:signed_id].present? }
+  # Allow unauthenticated investors to access their KYC via a signed magic link: the KYC pages, and the CKYC/KRA
+  # lookup steps (SignedKycLink, which checks each step acts on the link's KYC)
+  skip_before_action :authenticate_user!, only: %i[show edit update extract_docs_data doc_first_upload processing] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
+                                          if: -> { params[:signed_id].present? }
   # H31: the skip above, combined with only:, skips authentication for these actions on
   # every request (Rails folds only: into the skip's conditions), so a bearer-token caller never got a user.
   # Authenticate API callers here; website sessions and signed magic links are untouched. A separate method
   # name on purpose: re-declaring :authenticate_user! would replace the app-wide callback for every action.
-  before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing], if: :api_request?
+  before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
+                                          if: :api_request?
 
   before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload
                                             ckyc_details update_ckyc_details ckyc_register ckyc_update]
@@ -362,6 +366,10 @@ class InvestorKycsController < ApplicationController
     # Ensure current user is authorized to perform this action
     authorize(@investor_kyc)
 
+    # X9, X10: a new KYC needs an investor. "Continue without CKYC/KRA" skips the browser's required check
+    # (formnovalidate) and API callers have none, so refuse here: saving went on to fail in set_investor_name.
+    return render_investor_required if @investor_kyc.new_record? && @investor_kyc.investor_id.blank?
+
     # params[:commit] rather than commit_param: an API caller may not send one, and that is not a skip
     skipping = params[:commit] == "Continue without CKYC/KRA" || investor_kyc_params[:PAN].blank?
 
@@ -398,21 +406,21 @@ class InvestorKycsController < ApplicationController
         remember_registry_skip(@investor_kyc)
         msg = "CKYC/KRA skipped"
         msg += " as PAN is not provided." if investor_kyc_params[:PAN].blank?
-        redirect_to edit_investor_kyc_path(@investor_kyc), notice: msg
+        redirect_to edit_investor_kyc_path(@investor_kyc, **kyc_link_params), notice: msg
       else
         # Determine if CKYC or KRA is enabled for this entity
         ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc?
         kra_enabled = @investor_kyc.entity.permissions.enable_kra?
 
-        # Redirect to appropriate data fetch flow
-        lookup = { id: @investor_kyc.id, back_to: params[:back_to] }.compact
+        # Redirect to appropriate data fetch flow (H1, H2: a link visitor's next step keeps the link)
+        lookup = { id: @investor_kyc.id, back_to: params[:back_to] }.compact.merge(kyc_link_params)
         if kra_enabled
           redirect_to download_kra_data_investor_kyc_path(**lookup)
         elsif ckyc_enabled
           redirect_to fetch_ckyc_data_investor_kyc_path(**lookup)
         else
           # Neither CKYC nor KRA enabled
-          back_to = params[:back_to] || edit_investor_kyc_path(@investor_kyc)
+          back_to = params[:back_to] || edit_investor_kyc_path(@investor_kyc, **kyc_link_params)
           redirect_to back_to, notice: "CKYC/KRA not enabled for this entity."
         end
       end
@@ -469,8 +477,9 @@ class InvestorKycsController < ApplicationController
   # mobile: it sends the OTP to the contacts on the investor's own record, or downloads straight away when
   # their consent is already on file (H7, H8).
   def fetch_ckyc_data
-    compare_path = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id)
-    return redirect_to(edit_investor_kyc_path(@investor_kyc), alert: "Add a PAN to the KYC first.") if @investor_kyc.PAN.blank?
+    # H3, H4: the CKYC steps' Back / after-download page keeps the link
+    compare_path = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id, **kyc_link_params)
+    return redirect_to(edit_investor_kyc_path(@investor_kyc, **kyc_link_params), alert: "Add a PAN to the KYC first.") if @investor_kyc.PAN.blank?
     return fetch_ckyc_data_v1(compare_path) unless Ckyc.v2?
 
     ActiveRecord::Base.connected_to(role: :writing) do
@@ -612,7 +621,7 @@ class InvestorKycsController < ApplicationController
     # The screens grey out Select / Use selected for an investor whose KYC already has a name and addresses;
     # the same rule here, so a direct request can't overwrite them either
     if (params[:review].present? || kyc_data_id.present?) && @investor_kyc.registry_fill_locked_for?(current_user)
-      return redirect_to edit_investor_kyc_path(@investor_kyc),
+      return redirect_to edit_investor_kyc_path(@investor_kyc, **kyc_link_params),
                          alert: "Your name and addresses are already filled in, so they can't be replaced with CKYC/KRA data. Edit them on the form if they need to change."
     end
 
@@ -636,7 +645,7 @@ class InvestorKycsController < ApplicationController
 
     respond_to do |format|
       if result.success?
-        format.html { redirect_to edit_investor_kyc_path(@investor_kyc), notice: "Investor kyc was successfully updated." }
+        format.html { redirect_to edit_investor_kyc_path(@investor_kyc, **kyc_link_params), notice: "Investor kyc was successfully updated." }
       else
         format.html { render :edit, status: :unprocessable_entity }
       end
@@ -882,25 +891,16 @@ class InvestorKycsController < ApplicationController
 
   # Use callbacks to share common setup or constraints between actions.
   def set_investor_kyc
-    if params[:signed_id].present?
+    # A lookup step's link is already resolved and checked (SignedKycLink#resolve_signed_kyc_link)
+    if params[:signed_id].present? && @signed_id_user.nil?
       find_by_signed_id_for_user(params[:signed_id])
-      unless @investor_kyc
-        render inline: <<~HTML, layout: false, status: :gone
-          <!DOCTYPE html><html><body>
-          <div style="font-family:sans-serif;max-width:600px;margin:4rem auto;padding:1rem">
-            <h4>This link has expired or is invalid</h4>
-            <p>Please contact your fund manager to request a new invitation link.</p>
-          </div>
-          </body></html>
-        HTML
-        return
-      end
+      return render_invalid_signed_link unless @investor_kyc
     end
     @investor_kyc ||= InvestorKyc.find(params[:id])
     authorize(@investor_kyc)
     @bread_crumbs = { KYCs: investor_kycs_path }
     add_stakeholder_crumb
-    @bread_crumbs[@investor_kyc.full_name.to_s] = investor_kyc_path(@investor_kyc)
+    @bread_crumbs[@investor_kyc.full_name.to_s] = investor_kyc_path(@investor_kyc, **kyc_link_params)
   end
 
   # The stakeholder crumb leads to the fund's page for the investor: investors (signed in or from the KYC link)
@@ -909,13 +909,6 @@ class InvestorKycsController < ApplicationController
     return if @investor_kyc.investor.blank? || pundit_user&.curr_role_investor? || params[:signed_id].present?
 
     @bread_crumbs[@investor_kyc.investor.investor_name.to_s] = investor_path(@investor_kyc.investor)
-  end
-
-  # Pundit uses this method to determine the authorizing user.
-  # When a signed magic link is used, @signed_id_user is the investor extracted
-  # from the token — use them instead of current_user (which is nil for unauthenticated requests).
-  def pundit_user
-    @signed_id_user || current_user
   end
 
   # Where to send the user after a doc-first upload. Only go through the processing spinner
@@ -1059,6 +1052,18 @@ class InvestorKycsController < ApplicationController
     params[:lookup_token].to_s.first(64).presence
   end
 
+  # X9, X10 — the lookup form of a new KYC sent without an investor: the form again (HTML) or a 422 naming it (JSON)
+  def render_investor_required
+    respond_to do |format|
+      format.html do
+        @investor_kyc.errors.add(:investor_id, "must be chosen")
+        flash.now[:alert] = "Please correct the highlighted details."
+        render :new, status: :unprocessable_entity, locals: { form: "initial_form" }
+      end
+      format.json { render json: { investor_id: ["must be chosen"] }, status: :unprocessable_entity }
+    end
+  end
+
   def lookup_params_with_token
     kyc_params = investor_kyc_params
     return kyc_params if kyc_params[:id].present? || lookup_token.nil?
@@ -1177,6 +1182,8 @@ class InvestorKycsController < ApplicationController
     phone = @ckyc_data&.phone
     if !@investor_kyc.non_individual? && (phone.blank? || phone.length != 10)
       no_mobile = "A 10-digit mobile number is needed to send the CKYC OTP."
+      # E7 (D7): the CKYC data edit page is sign-in only, so a link visitor types the mobile on the lookup form again
+      return redirect_to(edit_investor_kyc_path(@investor_kyc, lookup: 1, **kyc_link_params), alert: no_mobile) if @signed_kyc_link
       return redirect_to(edit_kyc_data_path(@ckyc_data), alert: no_mobile) if @ckyc_data&.persisted?
 
       # the comparison opens only with some CKYC/KRA data; without any it would replace this message with its own
@@ -1244,9 +1251,5 @@ class InvestorKycsController < ApplicationController
     Date.parse(value.to_s)
   rescue Date::Error
     nil
-  end
-
-  def authenticate_api_caller
-    authenticate_user!
   end
 end

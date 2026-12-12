@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <%= form_tag select_ckyc_record_kyc_data_path(ckyc_data, back_to:), method: :put, data: { turbo: false, controller: "submit-once" } do %>
+    <%= form_tag select_ckyc_record_kyc_data_path(ckyc_data, back_to:, **kyc_link_params), method: :put, data: { turbo: false, controller: "submit-once" } do %>
       <div class="list-group mb-3" data-testid="ckyc-candidates">
         <% candidates.each_with_index do |candidate, index| %>
           <% photo = candidate["photo"].to_s %>

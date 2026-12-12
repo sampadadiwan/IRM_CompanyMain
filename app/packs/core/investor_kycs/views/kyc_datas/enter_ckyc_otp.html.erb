@@ -30,7 +30,7 @@
         </div>
       </div>
 
-      <%= form_tag download_ckyc_with_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to), method: :put, class: "w-100", data: { turbo: false, controller: "submit-once" } do %>
+      <%= form_tag download_ckyc_with_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to, **kyc_link_params), method: :put, class: "w-100", data: { turbo: false, controller: "submit-once" } do %>
         <% if contacts[:mobile] && contacts[:email] %>
           <div class="form-group text-center mb-2" role="radiogroup" aria-label="Where the investor received the OTP">
             <div class="small text-muted mb-1">The investor received the OTP on their</div>
@@ -65,7 +65,7 @@
 
       <!-- Resend OTP: the wait and the attempt limit are enforced on the server too (KycData#otp_block_reason) -->
       <div data-controller="resend-otp" data-resend-otp-wait-time-value="<%= wait_seconds %>" data-resend-otp-blocked-value="<%= attempts_left.zero? %>" class="text-center">
-        <%= form_tag send_ckyc_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to), method: :put, data: { resend_otp_target: "form", action: "submit->resend-otp#handleSubmit" } do %>
+        <%= form_tag send_ckyc_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to, **kyc_link_params), method: :put, data: { resend_otp_target: "form", action: "submit->resend-otp#handleSubmit" } do %>
           <%# Tooltip on a wrapper: a disabled button doesn't fire the events Bootstrap tooltips need %>
           <span class="d-inline-block" data-bs-toggle="tooltip" title="Sends a new OTP to the same <%= ckyc_data.ckyc_v2? ? "contacts" : "mobile" %>. Each OTP is a paid CKYC request.">
             <%= button_tag type: "submit", class: "btn btn-outline-secondary", disabled: true,
@@ -88,12 +88,12 @@
       <div class="small text-center text-muted">
         <% if ckyc_data.ckyc_v1? %>
           Wrong mobile number?
-          <%= link_to edit_kyc_data_path(ckyc_data) do %>
+          <%= link_to(kyc_link_params.present? ? edit_investor_kyc_path(ckyc_data.investor_kyc_id, lookup: 1, **kyc_link_params) : edit_kyc_data_path(ckyc_data)) do %>
             <i class="ti ti-edit"></i> Change it
           <% end %>
           ·
         <% end %>
-        <%= link_to (back_to.presence || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: ckyc_data.investor_kyc_id)), data: { turbo: false } do %>
+        <%= link_to (back_to.presence || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: ckyc_data.investor_kyc_id, **kyc_link_params)), data: { turbo: false } do %>
           <i class="ti ti-arrow-right"></i> Skip for now
         <% end %>
       </div>

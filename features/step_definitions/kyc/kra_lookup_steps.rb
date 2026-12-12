@@ -501,3 +501,34 @@ end
 Then('the KYC still belongs to the investor') do
   expect(@ckyc_kra_kyc.reload.investor_id).to eq(@investor.id)
 end
+
+# ---- A new KYC needs an investor (kyc-signed-link-registry-lookup X9, X10) ----------------------------------
+
+Given('I note the number of KYCs') do
+  @kyc_count_before = InvestorKyc.count
+end
+
+When('I open the blank new individual KYC page') do
+  visit(new_investor_kyc_path('investor_kyc[kyc_type]': "Individual"))
+  expect(page).to have_button("Next")
+end
+
+When('an API caller posts the lookup without an investor') do
+  user = @user
+  token = Devise::Api::Token.create!(resource_owner: user, access_token: Devise::Api::Token.generate_uniq_access_token(user),
+                                     refresh_token: Devise::Api::Token.generate_uniq_refresh_token(user), expires_in: 1.day.to_i)
+  @lookup_api = ApiJsonClient.new
+  @lookup_api.access_token = token.access_token
+  @lookup_api.call(:post, "/investor_kycs/compare_kyc_datas.json",
+                   { investor_kyc: { kyc_type: "individual", entity_id: @entity.id, PAN: "ABCDE1234R" },
+                     commit: "Continue without CKYC/KRA" }.to_json)
+end
+
+Then('the lookup is refused naming the investor') do
+  expect(@lookup_api.last_response.status).to eq(422)
+  expect(@lookup_api.json).to eq("investor_id" => ["must be chosen"])
+end
+
+Then('no new KYC was created') do
+  expect(InvestorKyc.count).to eq(@kyc_count_before)
+end

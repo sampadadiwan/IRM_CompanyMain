@@ -39,7 +39,7 @@
 <% end %>
 
 <%# The lookup guard and Back token apply to both KRA and CKYC flows. %>
-<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path, html: { data: { turbo: false, controller: "submit-once" } }, method: :post) do |form| %>
+<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path(**kyc_link_params), html: { data: { turbo: false, controller: "submit-once" } }, method: :post) do |form| %>
   <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
   <% options = {include_blank: true}%>
 

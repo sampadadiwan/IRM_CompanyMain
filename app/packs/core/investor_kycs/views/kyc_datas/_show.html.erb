@@ -18,7 +18,7 @@
         Investor Kyc
       </td>
       <td>
-        <%= link_to kyc_data.investor_kyc.to_s, kyc_data.investor_kyc %>
+        <%= link_to kyc_data.investor_kyc.to_s, investor_kyc_path(kyc_data.investor_kyc, **kyc_link_params) %>
         <br>
         <% if kyc_data.investor_kyc.verified %>
           <span class="badge bg-success">Verified</span>

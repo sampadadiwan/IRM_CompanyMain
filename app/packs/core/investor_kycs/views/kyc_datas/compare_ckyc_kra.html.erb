@@ -7,7 +7,7 @@
 <% disabled = @investor_kyc.registry_fill_locked_for?(current_user) %>
 <% once = { data: { turbo: false, controller: "submit-once" } } %>
 <% disabled_hint = "Name and addresses are already filled on this KYC." %>
-<% back_here = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) %>
+<% back_here = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id, **kyc_link_params) %>
 
 <%= render NewCard.new(col_md: "col-lg-11 col-xxl-10") do %>
 <%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :review %>
@@ -38,7 +38,7 @@
       <strong>This KYC is verified, so registry data can't be copied into it.</strong>
       <div class="small mt-1">
         You can still review what CKYC/KRA returned. To change the KYC's details, mark it as unverified from the
-        <%= link_to "KYC page", investor_kyc_path(@investor_kyc) %> first.
+        <%= link_to "KYC page", investor_kyc_path(@investor_kyc, **kyc_link_params) %> first.
       </div>
     </div>
   </div>
@@ -66,14 +66,14 @@
           <% if can_assign %>
             <span class="d-inline-block" data-bs-toggle="tooltip"
                   title="<%= disabled ? disabled_hint : "Copies the #{label} name and addresses into the KYC" %>">
-              <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id, "investor_kyc[kyc_data_id]": kyc_data.id),
+              <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id, "investor_kyc[kyc_data_id]": kyc_data.id, **kyc_link_params),
                     method: :put, class: "btn btn-primary", disabled: disabled, form: once do %>
                 <i class="ti ti-checks"></i> Select <%= label %> Data
               <% end %>
             </span>
           <% end %>
         <% elsif policy(kyc_data).update? %>
-          <%= button_to refresh_kyc_data_path(kyc_data, back_to: back_here), id: "#{label.downcase}_data_refresh_btn", method: :put,
+          <%= button_to refresh_kyc_data_path(kyc_data, back_to: back_here, **kyc_link_params), id: "#{label.downcase}_data_refresh_btn", method: :put,
                 class: "btn btn-outline-primary", data: { turbo: false, bs_toggle: "tooltip" }, form: once,
                 title: (label == "CKYC" ? "Searches CKYC again and sends a new OTP to the investor's mobile" : "Asks KRA again with the PAN and date of birth on file") do %>
             <i class="ti ti-reload"></i> Re-fetch <%= label %> Data
@@ -86,7 +86,7 @@
 
 <% if !can_assign %>
   <div class="mt-4 pt-3 border-top">
-    <%= link_to investor_kyc_path(@investor_kyc), class: "btn btn-outline-secondary" do %>
+    <%= link_to investor_kyc_path(@investor_kyc, **kyc_link_params), class: "btn btn-outline-secondary" do %>
       <i class="ti ti-arrow-left"></i> Back to KYC
     <% end %>
   </div>
@@ -94,7 +94,7 @@
 
 <% if can_assign %>
   <div class="mt-4 pt-3 border-top">
-    <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id),
+    <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id, **kyc_link_params),
           method: :put, class: "btn btn-outline-secondary", data: { bs_toggle: "tooltip" }, form: once,
           title: "Go to the full KYC form and fill the details by hand" do %>
       <i class="ti ti-player-skip-forward"></i> Continue without Selecting

@@ -67,11 +67,11 @@
   <div>
     <% if policy(@investor_kyc).update? %>
       <%# E14: back to the lookup form for THIS KYC, never browser history (design D9) %>
-      <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1), class: "btn btn-link px-0" do %>
+      <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1, **kyc_link_params), class: "btn btn-link px-0" do %>
         <i class="ti ti-arrow-left"></i> Back
       <% end %>
     <% else %>
-      <%= link_to investor_kyc_path(@investor_kyc), class: "btn btn-link px-0", data: { bs_toggle: "tooltip" },
+      <%= link_to investor_kyc_path(@investor_kyc, **kyc_link_params), class: "btn btn-link px-0", data: { bs_toggle: "tooltip" },
             title: (@investor_kyc.verified ? "This KYC is verified, so registry data can't be copied into it" : "Back to the KYC") do %>
         <i class="ti ti-arrow-left"></i> Back to KYC
       <% end %>
@@ -80,7 +80,7 @@
 
   <div class="d-flex flex-wrap gap-2">
     <% if can_force %>
-      <%= button_to refresh_kyc_data_path(@kra_data, force: 1, back_to: download_kra_data_investor_kyc_path(@investor_kyc)),
+      <%= button_to refresh_kyc_data_path(@kra_data, force: 1, back_to: download_kra_data_investor_kyc_path(@investor_kyc, **kyc_link_params), **kyc_link_params),
             method: :put, class: "btn btn-outline-warning", form: { data: { turbo: false, controller: "submit-once" } },
             data: { bs_toggle: "tooltip" }, title: "Support only: asks KRA again now, ignoring the reuse window" do %>
         <i class="ti ti-bolt"></i> Force re-fetch
@@ -88,7 +88,7 @@
     <% end %>
 
     <% if can_assign %>
-      <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id),
+      <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id, **kyc_link_params),
             method: :put, class: "btn btn-outline-secondary", form: { data: { turbo: false, controller: "submit-once" } },
             data: { bs_toggle: "tooltip" }, title: "Go to the full KYC form without using KRA data" do %>
         <i class="ti ti-player-skip-forward"></i> <%= skip_label %>
@@ -120,7 +120,7 @@
                       else "Searches CKYC and sends an OTP to the investor's mobile"
                       end %>
       <span class="d-inline-block" data-bs-toggle="tooltip" title="<%= ckyc_title %>">
-        <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get,
+        <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get, params: kyc_link_params,
               class: (@kra_result[:success] && !review_here ? "btn btn-primary" : "btn btn-outline-primary"),
               disabled: ckyc_phone_invalid, form: { data: { turbo: false, controller: "submit-once" } } do %>
           Continue to CKYC <i class="ti ti-arrow-right"></i>
