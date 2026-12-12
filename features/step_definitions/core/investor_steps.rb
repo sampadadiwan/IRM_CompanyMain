@@ -400,7 +400,12 @@ end
 Then('I should see the investor kyc details on the details page') do
   expect(page).to have_content(@investor_kyc.entity.name)
   expect(page).to have_content(@investor_kyc.kyc_type.titleize)
-  expect(page).to have_content(@investor_kyc.investor.investor_name)
+  # The stakeholder is the fund's own record of the investor: fund users see it, investors must not
+  if @user.reload.curr_role_investor?
+    expect(page).to have_no_content(@investor_kyc.investor.investor_name)
+  else
+    expect(page).to have_content(@investor_kyc.investor.investor_name)
+  end
   expect(page).to have_content(@investor_kyc.PAN)
   expect(page).to have_content(@investor_kyc.full_name)
   expect(page).to have_content(I18n.l(@investor_kyc.birth_date, format: :day_month_year)) if @investor_kyc.birth_date
