@@ -10,7 +10,7 @@ const { ThumbnailGenerator } = Uppy
 
 
 export default class extends Controller {
-  static targets = [ 'input', 'result', 'preview', 'fileInfo', 'fileName', 'fileSize', 'destroyFlag' ]
+  static targets = [ 'input', 'result', 'preview', 'fileInfo', 'fileName', 'fileSize', 'destroyFlag', 'messages' ]
   static values = { types: Array, server: String }
 
   connect() {
@@ -36,12 +36,15 @@ export default class extends Controller {
         locale: { strings: { chooseFiles: 'Choose file' } },
       })
       .use(Informer, {
-        target: this.inputTarget.parentNode,
+        // Full-width messages div where the partial has one (form_custom_fields/_file), else next to the input
+        target: this.hasMessagesTarget ? this.messagesTarget : this.inputTarget.parentNode,
       })
       .use(StatusBar, {
         target: `.${this.inputTarget.id}_progress`,
         hideUploadButton: false,
-        hideAfterFinish: false,
+        // The file info row already shows a tick, so "Complete" would only repeat it. Forms without that row
+        // (layouts/_single_upload) keep it: it is their only sign that the upload worked.
+        hideAfterFinish: this.hasFileInfoTarget,
       })
       .use(ThumbnailGenerator, {
         thumbnailWidth: 600,
@@ -65,6 +68,7 @@ export default class extends Controller {
       // Show filename and size in the file info bar
       if (this.hasFileInfoTarget) {
         this.fileNameTarget.textContent = file.name;
+        this.fileNameTarget.title = file.name; // the full name on hover, when the row truncates it
         this.fileSizeTarget.textContent = this._formatSize(file.size);
         this.fileInfoTarget.classList.remove('d-none');
       }
@@ -91,7 +95,7 @@ export default class extends Controller {
     return uppy
   }
 
-  // Called when user clicks the remove cross — clears the uploaded file and resets field state
+  // Called when user clicks the delete icon — clears the uploaded file and resets field state
   removeFile(event) {
     event.preventDefault();
     this.uppy.cancelAll();
