@@ -258,6 +258,7 @@ app/packs/misc/form_custom_fields/views/form_custom_fields/_radio.html.erb | fie
 app/packs/misc/form_custom_fields/views/form_custom_fields/_select.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_text_area.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_text_field.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
+app/packs/misc/form_types/views/form_types/_custom_form_fields.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_types/views/form_types/_custom_field_on_index.html.erb | f.reg_env.html_safe: reg_env is validated against FormCustomField::REGULATORY_ENVS (a fixed list), so it holds no user text.
 app/packs/misc/import_uploads/views/import_uploads/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/misc/incoming_emails/views/incoming_emails/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
