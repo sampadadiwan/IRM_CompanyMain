@@ -39,7 +39,27 @@ class KycDocExtractorJob < ApplicationJob
     Sidekiq.redis { |r| r.call("DEL", redirect_key(kyc_id)) }
   end
 
-  def perform(investor_kyc_id, support_agent_id, redirect_url, user_id = nil)
+  # The DOM ids on the KYC show page that a verify run updates (investor_kycs/_verification_bar)
+  def self.verification_ping_id(kyc_id) = "kyc_verification_ping_#{kyc_id}"
+  def self.verification_progress_id(kyc_id) = "kyc_verification_progress_#{kyc_id}"
+
+  # @param mode [String] "extract" (doc-first upload, Re-extract: fill the form, then the processing page
+  #   redirects) or "verify" (every Save: check what is saved; the show page's status bar follows it)
+  # @param run_id [String, nil] verify only: the run KycVerificationStore.start_run recorded
+  def perform(investor_kyc_id, support_agent_id, redirect_url, user_id = nil, mode = "extract", run_id = nil)
+    # Two methods, not an early return: the extract run's ensure (redirect marker + processing-page broadcast)
+    # must not run for a verify run — an early return would still run it, with no redirect URL
+    if mode.to_s == "verify"
+      perform_verify(investor_kyc_id, support_agent_id, run_id)
+    else
+      perform_extract(investor_kyc_id, support_agent_id, redirect_url, user_id)
+    end
+  end
+
+  private
+
+  # The extract run (doc-first upload, Re-extract): fill the form, then send the processing page on
+  def perform_extract(investor_kyc_id, support_agent_id, redirect_url, user_id)
     investor_kyc = InvestorKyc.find(investor_kyc_id)
     investor_kyc.reload # ensure committed documents are visible
 
@@ -73,7 +93,64 @@ class KycDocExtractorJob < ApplicationJob
     )
   end
 
-  private
+  # A verify run (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md, section 5.1). Its result is
+  # stored, never only broadcast: the show page renders the status bar from the store on every load, so a
+  # page that missed the broadcast, a refresh or a return visit all show the right state (decision 2).
+  def perform_verify(investor_kyc_id, support_agent_id, run_id)
+    investor_kyc = InvestorKyc.find(investor_kyc_id)
+    result = KycDocExtractorAgent.call(support_agent_id:, target: investor_kyc, mode: :verify, run_id:,
+                                       progress_callback: build_verify_progress_callback(investor_kyc))
+    # A pipeline that stopped early (e.g. the agent record is gone) stored no result
+    mark_could_not_run(investor_kyc, run_id, "The check stopped before it finished") if result.failure?
+  rescue StandardError => e
+    Rails.logger.error("[KycDocExtractorJob] Verification failed for KYC #{investor_kyc_id}: #{e.message}")
+    # E8: the page must say the check could not finish, not keep showing "Checking…"
+    mark_could_not_run(investor_kyc || InvestorKyc.find_by(id: investor_kyc_id), run_id, e.message)
+  ensure
+    # Content-free nudge: each open page reloads its own bar with its own login / magic-link token (R2)
+    broadcast_verification_ping(investor_kyc_id)
+  end
+
+  # Records the run as failed — only if it is still the current run (a newer Save owns the bar otherwise)
+  def mark_could_not_run(investor_kyc, run_id, message)
+    return if investor_kyc.nil?
+
+    KycVerificationStore.merge_verification(investor_kyc, { "state" => "could_not_run", "error" => message.to_s.truncate(200) },
+                                            only_for_run: run_id)
+  rescue StandardError => e
+    Rails.logger.error("[KycDocExtractorJob] Could not record the failed run for KYC #{investor_kyc.id}: #{e.message}")
+  end
+
+  # Replaces the show page's hidden ping element; the page's verification-watch controller sees the new
+  # version and reloads the status bar from its own URL. No KYC data goes over the socket.
+  def broadcast_verification_ping(kyc_id)
+    kyc = InvestorKyc.find_by(id: kyc_id)
+    return if kyc.nil?
+
+    ping_id = self.class.verification_ping_id(kyc_id)
+    Turbo::StreamsChannel.broadcast_replace_to(
+      kyc, :verification, target: ping_id,
+                          html: %(<span id="#{ping_id}" hidden data-verification-watch-target="ping" data-version="#{Time.current.to_f}"></span>)
+    )
+  rescue StandardError => e
+    Rails.logger.debug { "[KycDocExtractorJob] Verification ping error: #{e.message}" }
+  end
+
+  # Live progress for the status bar ("Checking your documents — PAN Card (2 of 4)…"). Document names and
+  # counts only. Pages without a socket (magic link after 2 hours, V21) simply see "Checking…" (R8).
+  def build_verify_progress_callback(investor_kyc)
+    target = self.class.verification_progress_id(investor_kyc.id)
+
+    lambda do |step:, doc: nil, current: nil, total: nil, **|
+      label = { validating: "Checking", cross_verifying: "Cross-checking", checking_freshness: "Checking the date of" }[step] || "Checking"
+      count = current && total ? " (#{current} of #{total})" : ""
+      text  = ERB::Util.html_escape("#{label} #{doc}#{count}…")
+      Turbo::StreamsChannel.broadcast_replace_to(investor_kyc, :verification, target:,
+                                                                              html: %(<span id="#{target}">#{text}</span>))
+    rescue StandardError => e
+      Rails.logger.debug { "[KycDocExtractorJob] Verify progress broadcast error: #{e.message}" }
+    end
+  end
 
   # Builds a lambda that broadcasts Turbo Stream progress updates to the
   # processing page. Called by the agent at each document/step boundary.

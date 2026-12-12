@@ -87,6 +87,10 @@ Given("the KYC has a stubbed document labeled {string}") do |doc_label|
   allow(doc).to receive_message_chain(:file, :url).and_return(stub_url)
   allow(doc).to receive_message_chain(:file, :present?).and_return(true)
   allow(doc).to receive_message_chain(:file, :blank?).and_return(false)
+  # The upload's id: the check on Save keeps what it read per file id, so a replaced file is read again
+  @stub_file_ids ||= {}
+  @stub_file_ids[doc_label] = "#{doc_label.parameterize}-v1"
+  allow(doc).to receive_message_chain(:file, :id) { @stub_file_ids[doc_label] }
   @uploaded_docs[doc_label] = doc
 
   allow(@investor_kyc).to receive(:documents).and_return(@uploaded_docs.values)
@@ -147,9 +151,10 @@ Given("the LLM validation will return invalid for {string} with note {string}") 
   setup_llm_chat_stub
 end
 
-# The document was replaced by the right one
+# The document was replaced by the right one: a new upload, so a new file id
 Given("the LLM validation will return valid for {string}") do |doc_label|
   @validation_stubs&.delete(doc_label)
+  @stub_file_ids[doc_label] = @stub_file_ids[doc_label].to_s.sub(/-v(\d+)\z/) { "-v#{Regexp.last_match(1).to_i + 1}" } if @stub_file_ids&.key?(doc_label)
   setup_llm_chat_stub
 end
 
@@ -186,11 +191,14 @@ end
 
 # ── Trigger extraction ──────────────────────────────────────────────────────
 
+# Upload then Save, as the app does it: the extract run fills the form, the verify run (on Save) checks what
+# was saved — validity, cross-verify and freshness (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md)
 When("I run the KYC doc extractor agent") do
-  @extraction_result = KycDocExtractorAgent.call(
-    support_agent_id: @kyc_doc_extractor_agent.id,
-    target: @investor_kyc
-  )
+  @extraction_result = KycDocExtractorAgent.call(support_agent_id: @kyc_doc_extractor_agent.id, target: @investor_kyc)
+  # The verify run reads the values the extract run saved; the stubbed documents survive a reload
+  @investor_kyc.reload
+  @verify_result = KycDocExtractorAgent.call(support_agent_id: @kyc_doc_extractor_agent.id, target: @investor_kyc, mode: :verify)
+  @investor_kyc.reload
 end
 
 # ── Extraction results assertions ────────────────────────────────────────────

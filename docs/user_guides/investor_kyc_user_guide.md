@@ -105,7 +105,7 @@ flowchart LR
 | Set up KYC email | someone clicked **Mark reviewed** on it | the form has already been sent, or the fund filled the KYC in itself | your company's KYC email is created, edited or deleted before the form goes out |
 | Preview the email | someone clicked **Mark reviewed** on it | the form has already been sent, or the fund filled the KYC in itself | as above |
 | Send KYC form | the KYC form link has been emailed to the investor (or the investor has started it) | the fund filled the KYC in itself: it was submitted or verified without a form ever being sent | — |
-| Submit KYC | the investor clicked **Submit KYC**, or a fund user ticked **I confirm all details provided are complete…** and saved | — | **Request Updates**, or a fund user unticks the complete box |
+| Submit KYC | the investor clicked **Submit KYC**, or a fund user ticked **I confirm all details provided are complete…** and saved (with the AI document check on: **Send To Fund** / **Mark as Submitted** on the KYC page — see [Submit KYC, then Send To Fund](#with-the-ai-document-check-submit-kyc-then-send-to-fund)) | — | **Request Updates**, or a fund user unticks the complete box |
 | Upload required documents | a document exists for every required name: your company's required KYC document list for the KYC's type plus the KYC form's required document fields | nothing is required | a document is deleted |
 | Validate documents | **Check documents** found nothing needing attention (or every item was resolved), or someone checked the documents and clicked **Mark reviewed** | — | a document is uploaded or replaced after the task was done |
 | Run AML screening | the KYC has an AML result | AML is not enabled for your company | — |
@@ -331,6 +331,45 @@ When the investor clicks **Submit KYC** and confirms in the **Submit KYC?** dial
 - Bank fields are checked for completeness.
 
 After submission, the status becomes **Completed**, the form is locked for the investor, and everyone who can see the KYC is emailed that it was submitted (see [Who Can See a KYC and Get Its Emails](#who-can-see-a-kyc-and-get-its-emails)).
+
+### With the AI document check: Submit KYC, then Send To Fund
+
+When your firm has the **KYC document-extraction agent** switched on (the entity's AI agent setting **and** an enabled agent with extraction rules), submitting works in two steps, so the investor can fix problems before the fund sees them:
+
+```mermaid
+flowchart LR
+    A[Save Draft] --> B[Saved — no check]
+    C[Submit KYC] --> D[Form validated and saved<br/>documents checked]
+    D --> E{Check result}
+    E -- no issues --> F[Send To Fund popup<br/>tick, then Send]
+    E -- issues --> G[Before you send popup<br/>Edit KYC or Send anyway]
+    G -- Send anyway --> H[Tick + type confirm]
+    F --> I[Completed · fund notified]
+    H --> I
+```
+
+1. **Save Draft** saves the form as before. No document check runs.
+2. **Submit KYC** validates the form and saves it, then checks the documents: each document is the one its label says, the values on the form match the second documents (e.g. the PAN on the form against the CML), and no document is older than allowed. The KYC is **not** sent yet — it stays **Draft Saved**.
+3. The KYC page opens with the result in a bar at the top, and a popup:
+   - **No issues** → the **Send To Fund** popup: what happens next, and the tick *I confirm all details provided are complete to the best of my knowledge.* Send stays disabled until it is ticked.
+   - **Issues** → the **Before you send your KYC** popup lists each issue and where to fix it. **Edit KYC** goes back to the form; **Send anyway…** opens the send popup, which then also asks to type `confirm`.
+4. Sending makes the KYC **Completed**, locks it and emails the fund team, as before. When issues were acknowledged, the fund team sees them on the KYC page (*Sent on … with 1 acknowledged issue: Mismatch: PAN*). When the documents were not checked, or the check could not finish, the page says that too (*The document check could not finish before it was sent*).
+
+**The bar at the top of the KYC page** always shows the latest state, so leaving and coming back is safe:
+
+| Bar says | What to do |
+|---|---|
+| *Checking your documents…* | Wait, or leave — the result will be there when you come back |
+| *Documents checked on … — no issues* | **Send To Fund** |
+| *We found 2 issues on …: PAN does not match CML · …* | Fix them and **Submit KYC** again, or **Send To Fund** anyway |
+| *Your details or documents changed after the last check* | **Submit KYC** from the form, or **Check again** |
+| *We could not finish checking your documents* | **Check again**, or send — the fund team will check them |
+| *Complete the form first — 3 required details missing: …* | **Send To Fund** is greyed out (hover for why) until they are filled in |
+| *Sent to the fund on …* | Nothing — the fund team reviews it |
+
+With the check on, the form has **no** *I confirm…* tick — the confirmation is given in the Send To Fund popup.
+
+**Fund staff** see the same bar and button, labelled **Mark as Submitted**: no popups open by themselves for staff, a staff **Save** also runs the check, and staff may mark an incomplete KYC as submitted (no one is emailed). To let a submitted KYC be edited again, staff use **Re-open KYC** on the KYC page (silent — use **Request Updates** to ask the investor); the earlier send, with any acknowledged issues, stays listed in the **Extraction Report** tab under **Sent to the fund**.
 
 ---
 
@@ -815,6 +854,25 @@ Non-Individual KYCs carry the fields and document checklist for companies, LLPs,
 It shows at a glance which step each new KYC is on — form, documents, validation, AML, review, sign-off, verification — and what to do next, with a button that does it. Manual document checks and AML overrides are recorded against a person, and the page updates live when the investor submits or a job finishes.
 
 ### What happens when I …
+
+**Why does Submit KYC not send my KYC straight to the fund when the AI document check is on?**
+Because the documents are checked first, so you can fix a mismatch or a wrong file before the fund sees it. **Submit KYC** validates and saves the form and checks the documents; the KYC page then opens the **Send To Fund** popup (no issues) or lists the issues. Only **Send** in that popup sends it — until then the KYC stays **Draft Saved**. See [Submit KYC, then Send To Fund](#with-the-ai-document-check-submit-kyc-then-send-to-fund).
+
+**What does the document check compare?**
+The values saved on the KYC against the uploaded documents: each document must be the one its label says, each value with a cross-check rule must match the second document (e.g. the PAN on the form against the CML), and documents with an age limit must not be older than allowed. The rules are set by your administrator on the KYC document-extraction agent, per form.
+
+**What happens when I send a KYC that has issues?**
+The send popup lists the open issues and asks you to tick the confirmation and type `confirm`. The KYC is then **Completed** and the fund team is notified as usual; the KYC page shows it was *sent with* those issues, so the fund team can review them.
+
+**Why is Send To Fund greyed out?**
+Required details are still missing (the bar lists them), or the document check is still running. Hover over the button for the reason. Fill in the details and **Submit KYC** again; fund staff can still **Mark as Submitted** an incomplete KYC.
+
+**What happens when I leave the page while the documents are being checked?**
+Nothing is lost: the check finishes on its own and the result is stored. When you come back, the bar at the top of the KYC page shows it with the next step; the popup opens only on the page you submitted from.
+
+**What happens when a fund user clicks Re-open KYC?**
+The KYC goes back to **Draft Saved** so it can be edited and sent again; nobody is emailed (use **Request Updates** to ask the investor). The earlier send, with who sent it, when and any acknowledged issues, stays listed in the **Extraction Report** tab under **Sent to the fund**.
+
 
 **What happens when I turn on Investor Kyc Read for an employee?**
 From their next page load they see every KYC in your organisation on the KYCs list and can open each one, whatever the fund. From the next KYC that is submitted, saved or flagged with **Updates Required**, they also get those emails for every KYC. Nothing is sent to them about earlier activity. Turn it off to return them to their funds' KYCs only.

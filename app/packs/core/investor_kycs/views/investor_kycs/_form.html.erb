@@ -72,6 +72,9 @@
   kyc_locked         = investor_kyc.submission_completed? || investor_kyc.submission_verified?
   investor_facing    = is_investor || via_signed_id
   show_investor_btns = investor_facing && !kyc_locked
+  # Verify on Save: with the KYC doc extractor on, the confirmation is given in the Send To Fund popup on the KYC
+  # page, so the form has no confirm tick (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md)
+  extractor_active   = KycVerificationGate.extractor_active?(investor_kyc.entity)
 %>
 
 <% if kyc_locked && via_signed_id %>
@@ -472,10 +475,13 @@
             </div>
           <% end %>
 
-          <div class="form-group">
-            <%= form.label :completed_by_investor, "I confirm the all details provided are complete to the best of my knowledge."%>
-            <%= form.check_box :completed_by_investor, class: "form-check-input" %>
-          </div>
+          <%# With the extractor on, the confirmation is given in the Send To Fund popup instead %>
+          <% unless extractor_active %>
+            <div class="form-group">
+              <%= form.label :completed_by_investor, "I confirm all details provided are complete to the best of my knowledge."%>
+              <%= form.check_box :completed_by_investor, class: "form-check-input" %>
+            </div>
+          <% end %>
 
 
           <div class="form-group d-flex gap-2 flex-wrap">
@@ -483,17 +489,8 @@
             <%# Show "Next" if there are extra dynamic steps or a regulatory step after this %>
             <% if extra_step_numbers.any? || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
-            <% elsif show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
             <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
+              <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
             <% end %>
           </div>
 
@@ -520,17 +517,8 @@
             <%# Show "Next" unless this is the last extra step with no regulatory step following %>
             <% if !is_last_extra || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
-            <% elsif show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
             <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
+              <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
             <% end %>
           </div>
 
@@ -560,18 +548,7 @@
 
           <div class="form-group d-flex gap-2 flex-wrap">
             <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
-            <% if show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
-            <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
-            <% end %>
+            <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
           </div>
 
         </div>

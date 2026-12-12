@@ -19,9 +19,11 @@
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#audit-trail-tab">Audit Trail</a>
     <% end %>
 
-    <%# Extraction Report tab — visible when extraction results exist (fund-side only) %>
+    <%# Extraction Report tab — visible when extraction results exist, or the KYC was sent through Send To Fund
+        (fund-side only) %>
     <% extraction_results = @investor_kyc.json_fields&.dig("extraction_results") || [] %>
-    <% show_extraction_report = extraction_results.present? && current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
+    <% kyc_sends = KycVerificationGate.new(@investor_kyc).sends %>
+    <% show_extraction_report = (extraction_results.present? || kyc_sends.any?) && current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
     <% if show_extraction_report %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#extraction-report-tab"><i class="ti ti-file-analytics me-1"></i>Extraction Report</a>
     <% end %>
@@ -84,6 +86,9 @@
                 <span class="text-muted small">Last extracted: <%= Time.parse(last_extracted).strftime("%d %b %Y, %I:%M %p") %></span>
               <% end %>
             </div>
+
+            <%# Who sent the KYC to the fund, when, and what was still open (earlier sends too) %>
+            <%= render "investor_kycs/kyc_sends", sends: kyc_sends, current: @investor_kyc.json_fields&.dig("verification", "confirmed") if kyc_sends.any? %>
 
             <%# Tab-style badges — clicking one shows its section in the panel below; first tab is active by default %>
             <% er_first_tab = true %>

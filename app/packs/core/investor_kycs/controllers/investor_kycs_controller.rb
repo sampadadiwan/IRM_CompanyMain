@@ -14,18 +14,19 @@ class InvestorKycsController < ApplicationController
   helper InvestorKycAnalyticsHelper
   after_action :verify_policy_scoped, only: [:index] # add send_reminder_to_all?
 
-  # Allow unauthenticated investors to access their KYC via a signed magic link: the KYC pages, and the CKYC/KRA
-  # lookup steps (SignedKycLink, which checks each step acts on the link's KYC)
-  skip_before_action :authenticate_user!, only: %i[show edit update extract_docs_data doc_first_upload processing] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
+  # Allow unauthenticated investors to access their KYC via a signed magic link: the KYC pages, the document check's
+  # Send To Fund / Check again / status, and the CKYC/KRA lookup steps (SignedKycLink, which checks each step acts on
+  # the link's KYC)
+  skip_before_action :authenticate_user!, only: %i[show edit update extract_docs_data doc_first_upload processing send_to_fund check_again verification_status] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
                                           if: -> { params[:signed_id].present? }
   # H31: the skip above, combined with only:, skips authentication for these actions on
   # every request (Rails folds only: into the skip's conditions), so a bearer-token caller never got a user.
   # Authenticate API callers here; website sessions and signed magic links are untouched. A separate method
   # name on purpose: re-declaring :authenticate_user! would replace the app-wide callback for every action.
-  before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
+  before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing send_to_fund check_again verification_status] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
                                           if: :api_request?
 
-  before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload
+  before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload send_to_fund check_again reopen verification_status
                                             ckyc_details update_ckyc_details ckyc_register ckyc_update]
   before_action :set_workflowable, only: [:show] # runs after set_investor_kyc so @investor_kyc is available
   after_action :verify_authorized, except: %i[index search generate_all_docs edit_my_kyc investor_pending]
@@ -291,7 +292,14 @@ class InvestorKycsController < ApplicationController
         if doc_first
           format.html { redirect_to doc_first_next_url(@investor_kyc) }
         else
-          format.html { redirect_to investor_kyc_url(@investor_kyc), notice: "Investor kyc was successfully saved." }
+          # Check what was saved, as update does: on the investor's Submit KYC and on every fund staff save, never on
+          # Save Draft (nil when the extractor is off)
+          submit_pressed = params[:submit_action] == "final"
+          run_id = (start_verification_run(@investor_kyc, current_user) if submit_pressed || !investor_user)
+          # No rules for this form: nothing to check, but the investor's Submit still opens Send To Fund
+          unchecked_submit = submit_pressed && investor_user && KycVerificationGate.extractor_active?(@investor_kyc.entity)
+          run_id ||= KycVerificationStore.record_unchecked_submit(@investor_kyc) if unchecked_submit
+          format.html { redirect_to investor_kyc_url(@investor_kyc, verify_run: run_id), notice: "Investor kyc was successfully saved." }
           format.json { render :show, status: :created, location: @investor_kyc }
         end
       else
@@ -670,17 +678,26 @@ class InvestorKycsController < ApplicationController
       return redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]),
                          alert: "This KYC has already been submitted and cannot be edited."
     end
-    status_attrs = resolve_status_transition(params[:submit_action], investor_user:)
+    # With the KYC doc extractor on, the form's Submit KYC validates and saves the KYC and starts the document
+    # check; the KYC is sent afterwards from its page, with Send To Fund (decision 1, D-K). So Submit does not
+    # complete it here, and Save Draft runs no check.
+    extractor_active = KycVerificationGate.extractor_active?(@investor_kyc.entity)
+    submit_pressed = params[:submit_action] == "final"
+    status_attrs = resolve_status_transition(extractor_active ? nil : params[:submit_action], investor_user:)
     # Carried into the operation so its updated_notification step can send the submission
     # notification instead of the generic "KYC updated" one, rather than both firing for the
     # same save. was_already_completed is read before assign_attributes, so a fund admin
     # re-saving an already-submitted KYC does not re-notify.
     submitted = status_attrs[:submission_status] == "completed" && !was_already_completed
 
-    # Preserve extraction_results before assign_attributes overwrites json_fields via properties alias
-    saved_extraction_results = @investor_kyc.json_fields&.dig("extraction_results")
-    @investor_kyc.assign_attributes(investor_kyc_params.merge(status_attrs))
-    @investor_kyc.json_fields["extraction_results"] = saved_extraction_results if saved_extraction_results.present?
+    # Preserve the document check's own keys (results, readings, verification state) before assign_attributes
+    # overwrites json_fields via the properties alias — the form posts custom fields only
+    saved_agent_keys = (@investor_kyc.json_fields || {}).slice(*KycVerificationStore::AGENT_KEYS)
+    attrs = investor_kyc_params.merge(status_attrs)
+    # The staff "I confirm … complete" tick (H9) would submit too: with the extractor on, Send To Fund / Re-open do it
+    attrs = attrs.except(:completed_by_investor) if extractor_active
+    @investor_kyc.assign_attributes(attrs)
+    @investor_kyc.json_fields = (@investor_kyc.json_fields || {}).merge(saved_agent_keys) if saved_agent_keys.any?
     # M14 card ①, D5 — the maker of a bank change: the signed-in user, or the investor behind a magic link (who has
     # no current_user); "api" for a bearer-token / JSON call, else "screen"
     tag_bank_change(@investor_kyc, actor: acting_user)
@@ -696,9 +713,14 @@ class InvestorKycsController < ApplicationController
     respond_to do |format|
       if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user:, validate:, submitted:).success?
         notice = status_attrs[:submission_status] == "completed" ? "KYC submitted. The fund team has been notified." : "Investor kyc was successfully saved."
-        status_attrs[:submission_status]
+        # Check what was saved: on the investor's Submit KYC, and on every fund staff Save (no popups for staff).
+        # The page this redirect opens follows that run (?verify_run=)
+        run_id = (start_verification_run(@investor_kyc, acting_user) if extractor_active && (submit_pressed || !investor_user))
+        # A form with no rules has nothing to check: the investor's Submit still opens Send To Fund on the next page
+        notice = "KYC saved. Your documents are being checked." if run_id && investor_user
+        run_id ||= KycVerificationStore.record_unchecked_submit(@investor_kyc) if extractor_active && submit_pressed && investor_user
         format.html do
-          redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]),
+          redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id], verify_run: run_id),
                       notice: notice
         end
         format.json { render :show, status: :ok, location: @investor_kyc }
@@ -727,6 +749,8 @@ class InvestorKycsController < ApplicationController
     # update_columns skips callbacks: move the journey back to "Submit KYC" explicitly
     # Worked examples E10 — openspec/changes/investor-kyc-journey/design.md#worked-examples
     @investor_kyc.journey_undo_evaluate(note: "Updates requested", started_at:, actor: current_user)
+    # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
+    KycVerificationStore.archive_confirmation(@investor_kyc)
     msg = params[:message].presence
     @investor_kyc.investor.notification_users(with_tag: 'KYC').each do |user|
       InvestorKycNotifier.with(
@@ -738,6 +762,94 @@ class InvestorKycsController < ApplicationController
       ).deliver_later(user)
     end
     redirect_to investor_kyc_url(@investor_kyc), notice: "Update request sent to investor with a fresh link."
+  end
+
+  # POST /investor_kycs/:id/send_to_fund
+  # Sends the KYC to the fund (investor) or marks it submitted (staff) from the show page's popup. The popup's
+  # rules are checked again here from the DB, so a stale page or a hand-made request gets no further
+  # (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md section 5.5, decisions 3 and D-C).
+  def send_to_fund
+    authorize(@investor_kyc)
+    acting_user = current_user || @signed_id_user
+    investor_user = acting_user&.curr_role_investor? || @signed_id_user.present?
+    gate = KycVerificationGate.new(@investor_kyc)
+
+    # 1. Refuse anything the popup would not have allowed
+    refusal = send_to_fund_refusal(gate, investor_user)
+    return redirect_to(investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]), alert: refusal) if refusal
+
+    # 2. What the sender acknowledged, taken before the status changes the gate's answer
+    confirmation = { "at" => Time.current.iso8601, "by_id" => acting_user&.id, "by" => acting_user&.full_name,
+                     "as" => investor_user ? "investor" : "fund", "check_state" => gate.state.to_s,
+                     "issues" => gate.issues.map { |issue| "#{issue[:kind]}: #{issue[:subject]}" } }
+
+    # 3. The status change goes through the usual operation: the investor's send validates the whole form and
+    #    notifies the fund; a staff "Mark as Submitted" may send an incomplete KYC and notifies nobody (D-K)
+    @investor_kyc.assign_attributes(submission_status: "completed", submitted_at: Time.current)
+    tag_bank_change(@investor_kyc, actor: acting_user)
+    if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user:, validate: investor_user, submitted: investor_user).success?
+      # 4. Record the confirmation with the check's own keys (no journey change, no callbacks)
+      KycVerificationStore.merge_verification(@investor_kyc, { "confirmed" => confirmation })
+      notice = investor_user ? "KYC sent to the fund. The fund team has been notified." : "KYC marked as submitted."
+      redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]), notice:
+    else
+      redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]),
+                  alert: "KYC not sent: #{@investor_kyc.errors.full_messages.to_sentence.presence || 'please try again'}"
+    end
+  end
+
+  # POST /investor_kycs/:id/check_again
+  # Runs the document check again on what is saved (the status bar's "Check again", e.g. after "could not run")
+  def check_again
+    authorize(@investor_kyc)
+    gate = KycVerificationGate.new(@investor_kyc)
+    url_opts = { signed_id: params[:signed_id] }
+    # A check under way already covers what is saved: pressing again must not start a second one
+    return redirect_to(investor_kyc_url(@investor_kyc, url_opts), notice: "Your documents are being checked.") if gate.state == :running
+
+    run_id = start_verification_run(@investor_kyc, current_user || @signed_id_user)
+    notice = run_id ? "Checking your documents…" : "There is nothing to check for this KYC."
+    redirect_to investor_kyc_url(@investor_kyc, url_opts.merge(verify_run: run_id)), notice:
+  end
+
+  # POST /investor_kycs/:id/reopen
+  # Staff re-open a sent KYC so it can be edited and sent again. Silent (no email): use Request Updates to
+  # ask the investor. Goes through the operation, so the journey moves back ("Marked incomplete").
+  def reopen
+    authorize(@investor_kyc)
+    @investor_kyc.completed_by_investor = false
+    tag_bank_change(@investor_kyc)
+    if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user: false, validate: false).success?
+      # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
+      KycVerificationStore.archive_confirmation(@investor_kyc)
+      redirect_to investor_kyc_url(@investor_kyc), notice: "KYC re-opened. It can be edited and sent again."
+    else
+      redirect_to investor_kyc_url(@investor_kyc), alert: "KYC not re-opened: #{@investor_kyc.errors.full_messages.to_sentence}"
+    end
+  end
+
+  # GET /investor_kycs/:id/verification_status
+  # The document check's state for the show page's status bar and its popups (and API callers). Names only —
+  # never the values read off the documents (V19).
+  def verification_status
+    authorize(@investor_kyc)
+    gate = KycVerificationGate.new(@investor_kyc)
+    investor_user = (current_user || @signed_id_user)&.curr_role_investor? || @signed_id_user.present?
+    respond_to do |format|
+      # The bar's turbo-frame, for the show page's verification-watch controller
+      format.html do
+        render partial: "investor_kycs/verification_bar",
+               locals: { investor_kyc: @investor_kyc, gate:, investor_facing: investor_user, signed_id: params[:signed_id] }
+      end
+      format.json do
+        render json: { state: gate.state, version: gate.version, run_id: gate.run_id, checked_at: gate.checked_at,
+                       issues: gate.issues, notes: gate.notes, unchecked_documents: gate.unchecked_documents,
+                       form_errors: gate.form_errors, sendable: gate.sendable?(investor: investor_user),
+                       not_sendable_reason: gate.not_sendable_reason(investor: investor_user),
+                       acknowledgement_required: gate.acknowledgement_required?, auto_popup: gate.auto_popup,
+                       confirmation: gate.confirmation }
+      end
+    end
   end
 
   # GET /investor_kycs/investor_pending
@@ -975,6 +1087,30 @@ class InvestorKycsController < ApplicationController
     return ActionController::Parameters.new.permit! if params[param_name].blank?
 
     params.require(param_name).permit(documents_attributes: Document::NESTED_ATTRIBUTES)
+  end
+
+  # Starts the document check after a Save, when the extractor is on and this KYC's form has rules.
+  # The run is recorded as running before the job is queued, so the page the save opens already shows it.
+  # @return [String, nil] the run id (for ?verify_run=), or nil when nothing is checked
+  def start_verification_run(investor_kyc, user)
+    gate = KycVerificationGate.new(investor_kyc)
+    return nil unless gate.extractor_active? && gate.rules.any? && gate.agent
+
+    run_id = KycVerificationStore.start_run(investor_kyc)
+    KycDocExtractorJob.perform_later(investor_kyc.id, gate.agent.id, nil, user&.id, "verify", run_id)
+    run_id
+  end
+
+  # Why Send To Fund is refused, or nil to go ahead: the same rules the popup applies (section 5.5)
+  def send_to_fund_refusal(gate, investor_user)
+    return "Send To Fund is not available for this KYC." unless gate.extractor_active?
+    return "This KYC has already been sent." if gate.sent?
+    return gate.not_sendable_reason(investor: investor_user) unless gate.sendable?(investor: investor_user)
+    return "Tick the confirmation to send the KYC." unless params[:confirm_details] == "1"
+    # Issues, an unfinished check or a check that could not run: the sender types "confirm" to send anyway
+    return %(The documents have open issues: type "confirm" to send anyway.) if gate.acknowledgement_required? && params[:typed_confirm].to_s.strip.casecmp("confirm") != 0
+
+    nil
   end
 
   def resolve_status_transition(submit_action, investor_user:)
