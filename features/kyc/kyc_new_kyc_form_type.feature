@@ -78,12 +78,17 @@ Feature: A new KYC is saved on the form it was started on, whichever screen crea
       | route           | link           | kyc type       | form           |
       | the CKYC lookup | Non Individual | Non Individual | non individual |
 
-  # NF-E3 — Edge case: "Send KYC to Stakeholder" posts no form at all, and the KYC type has two forms - the one
-  # tagged Default is picked (FormType.for_blank_tag), not the last-created GIFT nor the older shared one.
-  Scenario: Send KYC to Stakeholder puts the KYC on the Individual Default form
+  # NF-E3 — Edge case: "Send KYC to Stakeholder" asks which form to send. The KYC goes on that form - not the
+  # Default one - and its KYC type comes from the form, so a Non Individual form makes a Non Individual KYC.
+  Scenario Outline: Send KYC to Stakeholder puts the KYC on the form picked in the popup
     Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
-    When I send a new KYC to the stakeholder
-    Then the new KYC is saved as "Individual" on the "individual" form type
+    When I send a new KYC to the stakeholder on the "<choice>" form
+    Then the new KYC is saved as "<kyc type>" on the "<form>" form type
+
+    Examples:
+      | choice            | kyc type       | form           |
+      | Individual (GIFT) | Individual     | GIFT           |
+      | Non Individual    | Non Individual | non individual |
 
   # NF-E4 — Edge case: a firm that only has the older shared form (from before the Individual / Non Individual
   # split) keeps getting it - the fallback must not leave the KYC with no form and no custom fields.

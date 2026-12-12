@@ -1,0 +1,60 @@
+<%# Re-open KYC popup (staff): a sent KYC goes back to Draft so it can be edited and sent again. Silent — Request
+    Updates is the way to ask the investor. InvestorKycsController#reopen.
+    Locals: investor_kyc %>
+<div class="modal fade" id="reopenKycModal" tabindex="-1" aria-labelledby="reopenKycModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reopenKycModalLabel">Re-open KYC</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: reopen_investor_kyc_path(investor_kyc), method: :post, id: "reopen_kyc_form" do |f| %>
+        <div class="modal-body">
+          <div class="border-start border-4 border-primary ps-3 py-1 mb-3">
+            <div class="fw-bold text-dark small">Immediate Actions</div>
+            <div class="text-muted small">The following will happen immediately when you click <strong>Re-open KYC</strong>:</div>
+          </div>
+
+          <div class="d-flex flex-column gap-2">
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-warning-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-warning"
+                    style="width:36px;height:36px;">
+                <i class="ti ti-lock-open fs-5"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark lh-sm">Status back to <span class="badge bg-warning text-dark">Draft Saved</span></div>
+                <div class="text-muted small mt-1">The KYC can be edited again, and must be sent again with Send To Fund.</div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-primary-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-primary"
+                    style="width:36px;height:36px;">
+                <i class="ti ti-mail-off fs-5"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark lh-sm">No one is emailed</div>
+                <div class="text-muted small mt-1">To ask the investor to make changes, use Request Updates instead — it sends them a fresh link.</div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-success-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-success"
+                    style="width:36px;height:36px;">
+                <i class="ti ti-history fs-5"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark lh-sm">The earlier send is kept</div>
+                <div class="text-muted small mt-1">Who sent it, when, and any issues they acknowledged stay on this page, in the Extraction Report tab.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= f.submit "Re-open KYC", id: "reopen_kyc_submit", class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

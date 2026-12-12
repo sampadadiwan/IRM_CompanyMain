@@ -7,12 +7,25 @@
   show_onboarding_agent = @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) && @investor_kyc.kyc_onboarding_agent_report.present?
   investor_facing = params[:signed_id].present? || current_user&.curr_role_investor?
   kyc_locked = @investor_kyc.submission_completed? || @investor_kyc.submission_verified?
+  verification_gate = KycVerificationGate.new(@investor_kyc)
 %>
 
 <!-- Show the KYC Onboarding Agent details if set -->
 <%= render "/investor_kycs/kyc_onboarding_agent", investor_kyc: @investor_kyc if show_onboarding_agent %>
 
 <div class="container-fluid p-3">
+  <%# Verify on Save — the document check's status bar, Send To Fund and its popups, at the top of the page.
+      verification-watch reloads the bar when a run ends (a content-free ping over this stream) or while it runs
+      (poll), and opens the popup on the page that saved. docs/kyc_doc_extractor/extract_before_form_verify_on_save.md %>
+  <% if verification_gate.extractor_active? %>
+    <div data-controller="verification-watch"
+         data-verification-watch-src-value="<%= verification_status_investor_kyc_path(@investor_kyc, signed_id: params[:signed_id].presence) %>">
+      <%= turbo_stream_from @investor_kyc, :verification %>
+      <span id="<%= KycDocExtractorJob.verification_ping_id(@investor_kyc.id) %>" hidden data-verification-watch-target="ping"></span>
+      <%= render "investor_kycs/verification_bar", investor_kyc: @investor_kyc, gate: verification_gate,
+                 investor_facing:, signed_id: params[:signed_id] %>
+    </div>
+  <% end %>
   <%# KYC journey (step bar + what's needed now) for fund users; nothing renders without one or for investors.
       Worked examples H2, X1 — openspec/changes/investor-kyc-journey/design.md#worked-examples %>
   <% if @journey.present? %>
@@ -71,7 +84,20 @@
         what to do instead; otherwise Verify / UnVerify work as before. The id stays: the journey panel clicks it. %>
     <% verify_policy = policy(@investor_kyc) %>
     <% awaiting_change = @investor_kyc.awaiting_bank_change unless @investor_kyc.verified %>
-    <% if verify_policy.toggle_verified? %>
+    <%# D-K (DK-2) — a KYC with required details missing cannot be verified: greyed out with what is missing. UnVerify
+        is never blocked. The server refuses too (InvestorKycAction#save). %>
+    <% missing_details = @investor_kyc.verified ? [] : @investor_kyc.missing_required_details %>
+    <% if verify_policy.toggle_verified? && missing_details.any? %>
+      <%# A disabled button shows no tooltip itself, so the wrapper carries it %>
+      <span class="d-inline-block" tabindex="0" id="investor_kyc_verify_incomplete" data-controller="scoring-tooltips">
+        <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-container="body"
+              title="<%= InvestorKycAction.incomplete_message(missing_details) %>">
+          <button type="button" class="<%= label_class %>" id="investor_kyc_toggle_verified_btn" disabled>
+            <i class="<%= label_icon %>"></i><%= label %>
+          </button>
+        </span>
+      </span>
+    <% elsif verify_policy.toggle_verified? %>
       <% if awaiting_change %>
         <button type="button" id="investor_kyc_toggle_verified_btn" class="<%= label_class %>" data-workflow-gate-label="<%= label %>"
                 data-bs-toggle="modal" data-bs-target="#verifyBankChangeModal">
@@ -104,6 +130,15 @@
       </button>
 
       <%= render "investor_kycs/request_updates_modal", investor_kyc: @investor_kyc %>
+    <% end %>
+
+    <%# Verify on Save: a sent KYC is re-opened here (the form's confirm tick no longer does it) — silently %>
+    <% if verification_gate.extractor_active? && policy(@investor_kyc).reopen? %>
+      <button type="button" id="investor_kyc_reopen_btn" class="btn btn-outline-warning" data-workflow-gate-label="Re-open KYC"
+              data-bs-toggle="modal" data-bs-target="#reopenKycModal">
+        <i class="ti ti-lock-open"></i> Re-open KYC
+      </button>
+      <%= render "investor_kycs/reopen_kyc_modal", investor_kyc: @investor_kyc %>
     <% end %>
 
     <% if current_user.curr_role != "investor" %>

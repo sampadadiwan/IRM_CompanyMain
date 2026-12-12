@@ -82,9 +82,8 @@ Then("the new KYC is saved as {string} on the {string} form type") do |kyc_type_
                               "expected #{expected.id} (#{expected.name} #{expected.tag})"
 end
 
-# "Send KYC to Stakeholder" (investor_kycs#create_and_send_kyc_to_investor) posts no form type at all
-When("I send a new KYC to the stakeholder") do
+# "Send KYC to Stakeholder" (investor_kycs#create_and_send_kyc_to_investor): the form picked in its popup
+When("I send a new KYC to the stakeholder on the {string} form") do |form_label|
   @kyc_ids_before = InvestorKyc.where(investor_id: @investor.id).pluck(:id)
-  step "I send a KYC request to the investor"
-  expect(page).to have_content("Investor KYC will be sent to investor")
+  step %(I send a KYC request to the investor on the "#{form_label}" form)
 end

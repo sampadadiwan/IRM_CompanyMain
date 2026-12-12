@@ -97,6 +97,8 @@ Given('I fill InvestorKyc details with regulatory fields {string} with files {st
   fill_in("#{class_name}_bank_name", with: @investor_kyc.bank_account_number)
   fill_in("#{class_name}_bank_branch", with: @investor_kyc.bank_account_number)
   fill_in("#{class_name}_bank_account_number", with: @investor_kyc.bank_account_number)
+  # A required detail: without it the KYC cannot be verified (D-K), which regulatory_custom_fields.feature does next
+  select("Savings Account", from: "#{class_name}_bank_account_type")
   fill_in("#{class_name}_ifsc_code", with: @investor_kyc.ifsc_code)
   click_on("Next")
   #sleep(1)

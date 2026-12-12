@@ -236,6 +236,11 @@ resources :investor_kycs do
   get 'edit_reporting_fields', on: :member
   put 'update_reporting_fields', on: :member
   post 'request_updates', on: :member
+  # Verify on Save / Send To Fund (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md)
+  post 'send_to_fund', on: :member
+  post 'check_again', on: :member
+  post 'reopen', on: :member
+  get  'verification_status', on: :member
   get  'investor_pending', on: :collection
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection

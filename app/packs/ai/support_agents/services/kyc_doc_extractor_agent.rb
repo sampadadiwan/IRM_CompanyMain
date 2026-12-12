@@ -49,6 +49,12 @@ class KycDocExtractorAgent < SupportAgentService
   VALUE_READ = "document"    # this agent read it from the document and wrote it on the form
   VALUE_ON_FORM = "form"     # it was on the form already, so the agent left it alone
 
+  # Result statuses that are a cross-verify verdict (cleared when a verify run gives the field none)
+  XV_STATUSES = %w[verified partial_match mismatch].freeze
+
+  # The reason llm_compare_values gives when its own call failed (never cached)
+  COMPARE_FAILED = "Could not determine match level"
+
   # Answers a model gives when it could not find or read a value. Anchored, so a real value that
   # merely contains one of these words (e.g. an address with "None" in it) is still written.
   NOT_FOUND_ANSWER = %r{\A(n/?a|null|nil|none|unknown|not\s+(visible|found|available|provided|applicable|legible|readable)|-+)\.?\z}i
@@ -102,8 +108,14 @@ class KycDocExtractorAgent < SupportAgentService
   def initialize_agent(ctx, target:, **)
     super
     ctx[:investor_kyc] = target
+    # :extract — read documents and fill the form (before the form is shown);
+    # :verify  — check what is saved on the KYC against the documents (on every Save).
+    # docs/kyc_doc_extractor/extract_before_form_verify_on_save.md section 7.2
+    ctx[:mode] = (ctx[:mode].presence || :extract).to_sym
     ctx[:results] = []
     ctx[:extracted_data] = {}
+    # Documents an LLM call failed for during a verify run: the check could not finish for them (E8)
+    ctx[:check_errors] = []
     # Token usage accumulator — tracks input/output tokens per LLM call for cost estimation
     ctx[:token_usage] = { total_input: 0, total_output: 0, calls: 0 }
     true
@@ -118,6 +130,9 @@ class KycDocExtractorAgent < SupportAgentService
   # @param investor_kyc [InvestorKyc] the target KYC record
   # @return [Boolean] true on success
   def extract_and_populate(ctx, investor_kyc:, **)
+    # On Save the agent never fills fields: it checks what is saved (section 7.2)
+    return verify_saved_values(ctx, investor_kyc) if ctx[:mode] == :verify
+
     rules = rules_for(investor_kyc)
 
     if rules.empty?
@@ -136,6 +151,8 @@ class KycDocExtractorAgent < SupportAgentService
     rules_by_doc = rules_by_doc.sort_by { |label, _| has_condition?(investor_kyc, label) ? 1 : 0 }.to_h
 
     validation_results = {}
+    # What the LLM read off each file; extract mode stores the validity answers, the check on Save reuses them (R11)
+    readings           = document_readings(investor_kyc)
     total_docs         = rules_by_doc.count { |label, _| label.present? && !conditional_field_hidden?(investor_kyc, label) }
     initial_total      = total_docs
     doc_index          = 0
@@ -196,6 +213,7 @@ class KycDocExtractorAgent < SupportAgentService
           doc_note  = val_result.delete("validation_note").to_s.presence
           doc_valid = true if doc_valid.nil?
           validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
+          remember_validity(readings, doc, doc_label, doc_valid, doc_note)
           Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
         rescue StandardError => e
           Rails.logger.warn("[KycDocExtractorAgent] Validation error for '#{doc_label}': #{e.message}")
@@ -225,6 +243,7 @@ class KycDocExtractorAgent < SupportAgentService
           # If LLM omits document_valid, treat as valid (graceful degradation)
           doc_valid = true if doc_valid.nil?
           validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
+          remember_validity(readings, doc, doc_label, doc_valid, doc_note)
           Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
         end
 
@@ -261,31 +280,14 @@ class KycDocExtractorAgent < SupportAgentService
       progress.call(step: :extracted, doc: doc_label, current: doc_index, total: total_docs, initial_total: initial_total, completed: completed_docs.dup)
     end
 
-    # Validate remaining uploaded documents that have no extraction rules.
-    # When validate_documents is on, every uploaded document should be checked —
-    # not just those with rules (which get validated in the combined LLM call).
-    if validate_documents
-      validate_remaining_documents(ctx, investor_kyc, rules_by_doc.keys, llm, validation_results)
-    end
+    # Extract mode stops here: cross-verify, freshness and the validity of documents without rules are
+    # checked on Save, against what is saved (verify_saved_values). The validity of the documents read
+    # above is kept, so a wrong file is flagged on the form before the investor reviews it (D-J).
+    store_extraction_results(investor_kyc, ctx[:extracted_data], {}, {}, validation_results, rules)
 
-    # Run cross-verification for rules that have cross_verify_doc configured
-    xv_results = cross_verify_fields(ctx, investor_kyc, rules, llm)
-
-    # Run freshness checks for rules that have check_freshness enabled
-    freshness_results = check_freshness(ctx, investor_kyc, rules, llm)
-
-    # Store merged results in json_fields for the form UI
-    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results, rules)
-
-    # Persist all extracted values in one save. Also save when XV, freshness, validation,
-    # or stub results were stored even if no new fields were extracted (e.g. blank_only re-extract).
-    has_changes = ctx[:results].any? { |r| r[:status] == :extracted } ||
-                  xv_results.present? || freshness_results.present? || validation_results.present? ||
-                  investor_kyc.json_fields_changed?
-    if has_changes
-      investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
-      investor_kyc.save(validate: false)
-    end
+    # Persist the extracted values and the results in one save
+    investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
+    save_extraction(ctx, investor_kyc, readings)
 
     # Log total token usage for cost estimation across model comparisons
     usage = ctx[:token_usage]
@@ -295,6 +297,152 @@ class KycDocExtractorAgent < SupportAgentService
       "total=#{usage[:total_input] + usage[:total_output]}"
     )
     true
+  end
+
+  # Saves an extract run. The LLM calls take minutes and json_fields is one column written whole, so saving the copy
+  # loaded at the start would wipe custom fields somebody saved meanwhile (V25, R14). Read it again under the row's
+  # lock and change only what this run produced: the custom fields it filled, and the check's own keys.
+  #
+  # @param readings [Hash] document readings (reading_for)
+  def save_extraction(ctx, investor_kyc, readings)
+    extracted = investor_kyc.json_fields || {}
+    # The fields this run filled that live in json_fields (the others are columns: Rails saves only changed ones)
+    filled = ctx[:extracted_data].keys - InvestorKyc.column_names
+
+    InvestorKyc.transaction do
+      stored = InvestorKyc.lock.find(investor_kyc.id).json_fields || {}
+      # The fields may have changed: the last check no longer describes this KYC. The confirmation
+      # history is kept; the next Save starts a new check.
+      verification = (stored["verification"] || {}).slice("confirmed", "history").merge("state" => "pending")
+      investor_kyc.json_fields = stored.merge(extracted.slice(*filled, "extraction_results"))
+                                       .merge("document_readings" => readings, "verification" => verification)
+      investor_kyc.json_fields_will_change!
+      investor_kyc.save(validate: false)
+    end
+  end
+
+  # Verify mode (every Save): checks what is SAVED on the KYC against its documents — never fills a field.
+  #
+  # Cross-verify is always against the value in the DB (decision 13, E19): the KYC side of every comparison
+  # is read from this record as the job loaded it, never a freshly extracted or form-posted value. The other
+  # side is what the LLM read off the document. Readings are cached by the file's id, and comparisons by the
+  # pair of values, so a re-save with unchanged files costs no LLM call (section 8).
+  #
+  # @param ctx [Hash] execution context (:run_id, :progress_callback, :llm)
+  # @param investor_kyc [InvestorKyc] the KYC, as loaded by the job
+  # @return [Boolean] true
+  def verify_saved_values(ctx, investor_kyc)
+    rules    = rules_for(investor_kyc)
+    llm      = ctx[:llm]
+    progress = ctx[:progress_callback] || ->(**) {}
+    readings = document_readings(investor_kyc)
+
+    # 1. Snapshot the values compared. The fingerprint is built from this snapshot, not from a later
+    #    re-read, so a change made while the check runs shows as "out of date" (E19)
+    compared  = rules.map { |rule| rule["target_field"].to_s.strip }.compact_blank.uniq
+                     .index_with { |field| read_field(investor_kyc, field).to_s.strip }
+    documents = investor_kyc.documents.to_a
+
+    # 2. Is each uploaded file what its label says? Every document, with or without rules (validate_documents)
+    validation_results = {}
+    if validate_documents?
+      checkable = documents.select do |doc|
+        label = doc.name.to_s.strip
+        label.present? && doc.file.present? && !conditional_field_hidden?(investor_kyc, label)
+      end
+      checkable.each_with_index do |doc, index|
+        label = doc.name.to_s.strip
+        progress.call(step: :validating, doc: label, current: index + 1, total: checkable.size)
+        result = cached_validity(ctx, llm, doc, label, readings)
+        validation_results[label] = result if result
+      end
+    end
+
+    # 3. Cross-verify the saved values against the second documents
+    xv_results = cross_verify_fields(ctx, investor_kyc, rules, llm, readings:, compared:)
+
+    # 4. Freshness against today, from the documents' (cached) dates
+    freshness_results = check_freshness(ctx, investor_kyc, rules, llm, readings:)
+
+    # 5. Merge everything into the per-field results the form badges and report tab read
+    store_extraction_results(investor_kyc, {}, xv_results, freshness_results, validation_results, rules, compared:)
+
+    # 6. Store the result of this run — only if no newer Save has started another run (E14), and only the
+    #    check's own keys, so nothing saved on the KYC meanwhile is overwritten (E18, V25)
+    KycVerificationStore.finish_run(
+      investor_kyc,
+      run_id: ctx[:run_id],
+      extraction_results: investor_kyc.json_fields&.dig("extraction_results") || [],
+      document_readings: readings,
+      result: {
+        "state" => "checked",
+        "checked_at" => Time.current.iso8601,
+        "fields" => compared.keys,
+        "fingerprint" => KycVerificationGate.fingerprint_of(compared, KycVerificationGate.document_ids(documents)),
+        "errors" => ctx[:check_errors].uniq
+      }
+    )
+
+    usage = ctx[:token_usage]
+    Rails.logger.info("[KycDocExtractorAgent] Verify run for KYC ##{investor_kyc.id}: #{usage[:calls]} LLM calls, " \
+                      "input=#{usage[:total_input]}, output=#{usage[:total_output]}")
+    true
+  end
+
+  # Is the "validate_documents" switch on in the agent's configuration?
+  def validate_documents?
+    [true, "true"].include?(@support_agent.json_fields["validate_documents"])
+  end
+
+  # A deep copy of the stored document readings, safe to change before it is written back
+  #
+  # @return [Hash{String => Hash}] document label => reading (see reading_for)
+  def document_readings(investor_kyc)
+    stored = investor_kyc.json_fields&.dig("document_readings")
+    stored.is_a?(Hash) ? stored.deep_dup : {}
+  end
+
+  # The reading kept for this file. A reading belongs to one upload: when the file is replaced (new file
+  # id, V9) the old answers are dropped and the file is read again.
+  #   { "file_id" =>, "valid" =>, "note" =>, "date" =>, "xv" => { field => { "prompt" =>, "value" => } } }
+  #
+  # @return [Hash] the (possibly new) reading, stored in readings when the file has an id
+  def reading_for(readings, doc, doc_label)
+    file_id = doc.file&.id.to_s
+    # No id to tie the answers to: use them for this run only
+    return {} if file_id.blank?
+
+    entry = readings[doc_label]
+    readings[doc_label] = { "file_id" => file_id } unless entry.is_a?(Hash) && entry["file_id"] == file_id
+    readings[doc_label]
+  end
+
+  # Keeps a validity answer for this file, so the check on Save does not ask again (R11)
+  def remember_validity(readings, doc, doc_label, doc_valid, doc_note)
+    reading_for(readings, doc, doc_label).merge!("valid" => doc_valid, "note" => doc_note)
+  end
+
+  # Is this file what its label says? Asked once per file; the answer is kept with the file's id.
+  #
+  # @return [Hash, nil] { document_valid:, validation_note: }, or nil when the LLM call failed
+  def cached_validity(ctx, llm, doc, doc_label, readings)
+    entry = reading_for(readings, doc, doc_label)
+    return { document_valid: entry["valid"], validation_note: entry["note"] } if entry.key?("valid")
+
+    answer    = ask_document_validity(ctx, llm, doc, doc_label)
+    doc_valid = answer["document_valid"]
+    # The model did not say: treat as valid, as the extraction call does (graceful degradation)
+    doc_valid = true if doc_valid.nil?
+    doc_note  = answer["validation_note"].to_s.presence
+    entry["valid"] = doc_valid
+    entry["note"]  = doc_note
+    ctx[:results] << { status: doc_valid ? :validated : :invalid_doc, primary_doc: doc_label, validation_note: doc_note }
+    { document_valid: doc_valid, validation_note: doc_note }
+  rescue StandardError => e
+    # Not cached: the next Save asks again. Until then the check could not finish for this file (E8)
+    ctx[:check_errors] << doc_label
+    Rails.logger.warn("[KycDocExtractorAgent] Validation error for '#{doc_label}': #{e.message}")
+    nil
   end
 
   # True when the extracted value is something worth writing to the KYC.
@@ -315,8 +463,11 @@ class KycDocExtractorAgent < SupportAgentService
   # @param investor_kyc [InvestorKyc] the target KYC record
   # @param rules [Array<Hash>] all extraction rules for this form type
   # @param llm [RubyLLM::Chat] language model instance
+  # @param readings [Hash] document readings (reading_for): what each second document shows is cached per file
+  # @param compared [Hash{String => String}, nil] the DB values to compare (verify mode's snapshot); nil reads
+  #   each field from the record. Either way the KYC side is the saved value, never a freshly extracted one
   # @return [Hash] { target_field => { status:, cross_verify_doc:, cross_verify_value:, cross_verifications: [...] } }
-  def cross_verify_fields(ctx, investor_kyc, rules, llm)
+  def cross_verify_fields(ctx, investor_kyc, rules, llm, readings: {}, compared: nil)
     xv_rules = rules.select { |r| r["cross_verify_doc"].to_s.strip.present? }
     return {} if xv_rules.empty?
 
@@ -347,13 +498,13 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       begin
-        xv_extracted = extract_json_from_document(ctx, llm, xv_doc, field_map)
+        xv_extracted = cross_verify_readings(ctx, llm, xv_doc, xv_doc_label, field_map, readings)
 
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
           xv_value = xv_extracted[tf].to_s.strip
-          primary_value = ctx[:extracted_data].dig(tf, :value).to_s.strip
-          primary_value = read_field(investor_kyc, tf).to_s.strip if primary_value.blank?
+          # The KYC side is the value in the DB — what the fund will receive (decision 13)
+          primary_value = (compared ? compared[tf] : read_field(investor_kyc, tf)).to_s.strip
 
           # Skip XV when primary value is blank — no extracted data to verify
           if primary_value.blank?
@@ -361,11 +512,28 @@ class KycDocExtractorAgent < SupportAgentService
             next
           end
 
+          # XV-1 — the second document could not be read for this field: the check could not finish for it (E8). It is
+          # not a mismatch — that would send the investor to fix a value that may be right — and Check again reads it anew
+          unless usable_value?(xv_value)
+            ctx[:check_errors] << xv_doc_label
+            per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
+            ctx[:results] << { status: :xv_error, field: tf, message: "Could not read #{tf} from '#{xv_doc_label}'." }
+            next
+          end
+
           if normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
             status = "verified"
             match_reason = nil
           else
-            comparison = llm_compare_values(ctx, llm, tf, primary_value, xv_value)
+            comparison = cached_comparison(ctx, llm, tf, primary_value, xv_value, readings)
+            # The call failed, so nobody knows whether the values match: the check could not finish (E8). Calling it
+            # a mismatch would send the investor to fix a value that may be right
+            if comparison[:reason] == COMPARE_FAILED
+              ctx[:check_errors] << xv_doc_label
+              per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: xv_value, reason: nil }
+              ctx[:results] << { status: :xv_error, field: tf, message: "Could not compare with '#{xv_doc_label}'." }
+              next
+            end
             status = comparison[:match_status]
             match_reason = comparison[:reason]
           end
@@ -375,6 +543,8 @@ class KycDocExtractorAgent < SupportAgentService
           Rails.logger.info("[KycDocExtractorAgent] XV #{tf}: primary=#{primary_value.inspect}, xv=#{xv_value.inspect} → #{status}#{match_reason ? " (#{match_reason})" : ""}")
         end
       rescue StandardError => e
+        # The check could not finish for this document (E8); nothing is cached, the next Save asks again
+        ctx[:check_errors] << xv_doc_label
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
           per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
@@ -392,7 +562,8 @@ class KycDocExtractorAgent < SupportAgentService
       cross_verifications = xvs.map { |x| { "doc" => x[:doc], "value" => x[:value], "status" => x[:status], "reason" => x[:reason] }.compact }
       results[tf] = {
         status: worst[:status],
-        cross_verify_doc: xvs.map { |x| x[:doc] }.compact.join(", "),
+        # Each document once: two rules comparing the same field with the same document read "CML, CML"
+        cross_verify_doc: xvs.map { |x| x[:doc] }.compact.uniq.join(", "),
         cross_verify_value: worst[:value],
         match_reason: worst[:reason],
         cross_verifications: cross_verifications
@@ -400,6 +571,47 @@ class KycDocExtractorAgent < SupportAgentService
     end
 
     results
+  end
+
+  # What a second document shows for the cross-verified fields. Read once per file and prompt: a field is
+  # asked again only when the file was replaced or its cross-verify prompt changed.
+  #
+  # @param field_map [Hash{String => String}] target_field => cross-verify prompt
+  # @return [Hash{String => String}] target_field => value read off the document
+  def cross_verify_readings(ctx, llm, xv_doc, xv_doc_label, field_map, readings)
+    entry  = reading_for(readings, xv_doc, xv_doc_label)
+    cached = entry["xv"].is_a?(Hash) ? entry["xv"] : {}
+    # Only the fields not yet read with this exact prompt go to the LLM
+    missing = field_map.reject { |field, prompt| cached.dig(field, "prompt") == prompt }
+
+    if missing.any?
+      fresh = extract_json_from_document(ctx, llm, xv_doc, missing)
+      missing.each do |field, prompt|
+        value = fresh[field].to_s.strip
+        # XV-1 — an answer that is no reading ("", "Not visible", "N/A") is not kept: the file is read again on the next
+        # Save, instead of one blurry pass deciding every later comparison until the file is replaced
+        cached[field] = { "prompt" => prompt, "value" => value } if usable_value?(value)
+      end
+      entry["xv"] = cached
+    end
+    field_map.keys.index_with { |field| cached.dig(field, "value").to_s }
+  end
+
+  # Asks the LLM whether two differing values still match — once per pair of values: the same KYC value
+  # against the same document value gets the same answer on the next Save without a call.
+  #
+  # @return [Hash] { match_status:, reason: }
+  def cached_comparison(ctx, llm, field, value_a, value_b, readings)
+    key   = Digest::SHA256.hexdigest([field, value_a, value_b].to_json)
+    cache = readings["_comparisons"] = readings["_comparisons"].is_a?(Hash) ? readings["_comparisons"] : {}
+    if (hit = cache[key])
+      return { match_status: hit["match_status"], reason: hit["reason"] }
+    end
+
+    comparison = llm_compare_values(ctx, llm, field, value_a, value_b)
+    # llm_compare_values answers "mismatch / Could not determine" when its call failed: not an answer to keep
+    cache[key] = { "match_status" => comparison[:match_status], "reason" => comparison[:reason] } unless comparison[:reason] == COMPARE_FAILED
+    comparison
   end
 
   # Checks document freshness by asking the LLM to extract the document date,
@@ -411,8 +623,9 @@ class KycDocExtractorAgent < SupportAgentService
   # @param investor_kyc [InvestorKyc] the target KYC record
   # @param rules [Array<Hash>] all extraction rules for this form type
   # @param llm [RubyLLM::Chat] language model instance
-  # @return [Hash] { doc_label => { freshness_status:, document_age_months:, max_age_months:, freshness_note: } }
-  def check_freshness(ctx, investor_kyc, rules, llm)
+  # @param readings [Hash] document readings (reading_for): each file's date is asked once and cached
+  # @return [Hash] { doc_label => { freshness_status:, document_age_months:, max_age_months:, freshness_note:, document_date: } }
+  def check_freshness(ctx, investor_kyc, rules, llm, readings: {})
     freshness_truthy = [true, "true"].freeze
     fresh_rules = rules.select { |r| freshness_truthy.include?(r["check_freshness"]) }
     return {} if fresh_rules.empty?
@@ -445,7 +658,7 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       begin
-        document_date = extract_document_date(ctx, llm, doc)
+        document_date = cached_document_date(ctx, llm, doc, doc_label, readings)
 
         if document_date.nil?
           # Fallback to upload date
@@ -457,7 +670,9 @@ class KycDocExtractorAgent < SupportAgentService
             freshness_status: freshness_status,
             document_age_months: age_months,
             max_age_months: max_age,
-            freshness_note: "Date not found on document — using upload date (#{fallback_date})"
+            freshness_note: "Date not found on document — using upload date (#{fallback_date})",
+            # The date the age is counted from, so it can be re-counted against a later day (R7)
+            document_date: fallback_date.iso8601
           }
           ctx[:results] << { status: :"freshness_#{freshness_status}", doc_label: doc_label, age_months: age_months, max_age: max_age, note: "upload date fallback" }
           Rails.logger.info("[KycDocExtractorAgent] Freshness #{doc_label}: date unknown, using upload date #{fallback_date} → #{freshness_status}")
@@ -470,12 +685,15 @@ class KycDocExtractorAgent < SupportAgentService
             freshness_status: freshness_status,
             document_age_months: age_months,
             max_age_months: max_age,
-            freshness_note: nil
+            freshness_note: nil,
+            document_date: document_date.iso8601
           }
           ctx[:results] << { status: :"freshness_#{freshness_status}", doc_label: doc_label, age_months: age_months, max_age: max_age, document_date: document_date.to_s }
           Rails.logger.info("[KycDocExtractorAgent] Freshness #{doc_label}: dated #{document_date}, #{age_months}mo old (max #{max_age}mo) → #{freshness_status}")
         end
       rescue StandardError => e
+        # The check could not finish for this document (E8); the date is not cached, the next Save asks again
+        ctx[:check_errors] << doc_label
         results[doc_label] = { freshness_status: "unknown", document_age_months: nil, max_age_months: max_age, freshness_note: "Error checking freshness: #{e.message}" }
         ctx[:results] << { status: :freshness_error, doc_label: doc_label, message: e.message }
         Rails.logger.warn("[KycDocExtractorAgent] Freshness error for '#{doc_label}': #{e.message}")
@@ -483,6 +701,19 @@ class KycDocExtractorAgent < SupportAgentService
     end
 
     results
+  end
+
+  # The document's own date (issue / certification date), asked once per file. "Not found" is an answer
+  # too and is kept (stored as nil), so an undated document is not re-asked on every Save.
+  #
+  # @return [Date, nil]
+  def cached_document_date(ctx, llm, doc, doc_label, readings)
+    entry = reading_for(readings, doc, doc_label)
+    return (entry["date"].present? ? Date.parse(entry["date"]) : nil) if entry.key?("date")
+
+    date = extract_document_date(ctx, llm, doc)
+    entry["date"] = date&.iso8601
+    date
   end
 
   # Merges extraction, cross-verification, freshness, and validation results
@@ -494,7 +725,9 @@ class KycDocExtractorAgent < SupportAgentService
   # @param xv_results [Hash] from cross_verify_fields
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
   # @param validation_results [Hash] from validation step, keyed by doc_label
-  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {}, rules = [])
+  # @param compared [Hash{String => String}, nil] verify mode: the DB values the check compared. Each result's
+  #   primary_value is brought up to date with them, so the badge tooltip shows what was actually checked
+  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {}, rules = [], compared: nil)
     return if extracted_data.empty? && validation_results.empty? && xv_results.empty? && freshness_results.empty? && rules.empty?
 
     results = extracted_data.map do |target_field, data|
@@ -533,6 +766,7 @@ class KycDocExtractorAgent < SupportAgentService
         entry["document_age_months"] = fr[:document_age_months]
         entry["max_age_months"] = fr[:max_age_months]
         entry["freshness_note"] = fr[:freshness_note]
+        entry["document_date"] = fr[:document_date]
       end
 
       entry
@@ -540,7 +774,7 @@ class KycDocExtractorAgent < SupportAgentService
 
     # Add validation-only entries for documents that had no extraction rules
     # but were validated via standalone validation call
-    docs_with_extraction = extracted_data.values.map { |d| d[:primary_doc] }.uniq
+    docs_with_extraction = documents_with_field_results(investor_kyc, extracted_data, compared)
     validation_results.each do |doc_label, vr|
       next if docs_with_extraction.include?(doc_label)
 
@@ -560,7 +794,7 @@ class KycDocExtractorAgent < SupportAgentService
     # as target_field so the extraction indicator badge appears next to the upload field on the form.
     # When a validation-only entry already exists for this document, merge freshness into it
     # rather than creating a duplicate entry.
-    docs_with_extraction_fields = extracted_data.values.map { |d| d[:primary_doc] }.uniq
+    docs_with_extraction_fields = docs_with_extraction
     freshness_results.each do |doc_label, fr|
       # Skip documents that have extraction fields — their freshness was merged above
       next if docs_with_extraction_fields.include?(doc_label)
@@ -576,7 +810,8 @@ class KycDocExtractorAgent < SupportAgentService
           "freshness_status" => fr[:freshness_status],
           "document_age_months" => fr[:document_age_months],
           "max_age_months" => fr[:max_age_months],
-          "freshness_note" => fr[:freshness_note]
+          "freshness_note" => fr[:freshness_note],
+          "document_date" => fr[:document_date]
         )
         # Update status to reflect freshness when document was valid
         existing_entry["status"] = (fr[:freshness_status] == "stale" ? "stale" : "fresh") if existing_entry["document_valid"] != false
@@ -596,6 +831,7 @@ class KycDocExtractorAgent < SupportAgentService
         "document_age_months" => fr[:document_age_months],
         "max_age_months" => fr[:max_age_months],
         "freshness_note" => fr[:freshness_note],
+        "document_date" => fr[:document_date],
         "extracted_at" => Time.current.iso8601
       }
     end
@@ -652,7 +888,8 @@ class KycDocExtractorAgent < SupportAgentService
           "freshness_status" => fr[:freshness_status],
           "document_age_months" => fr[:document_age_months],
           "max_age_months" => fr[:max_age_months],
-          "freshness_note" => fr[:freshness_note]
+          "freshness_note" => fr[:freshness_note],
+          "document_date" => fr[:document_date]
         )
       end
     end
@@ -676,6 +913,24 @@ class KycDocExtractorAgent < SupportAgentService
       }
     end
 
+    # Verify mode: each result shows the value that was compared — the one in the DB. A value that differs
+    # from what was read off the document was typed or changed by a person since, so it is theirs (VALUE_ON_FORM):
+    # apply_validation below then does not mistake it for a value read from a wrong document.
+    compared&.each do |field, value|
+      entry = existing_by_field[field]
+      next if entry.nil?
+
+      # No cross-verify result this run (the field is blank, or has no second document): the last run's
+      # verdict was about another value, so it must not stand as this run's Mismatch
+      if xv_results[field].nil? && XV_STATUSES.include?(entry["status"])
+        entry.except!("cross_verify_doc", "cross_verify_value", "match_reason", "cross_verifications")
+        entry["status"] = "extracted"
+      end
+      next if entry["primary_value"].to_s.strip == value.to_s
+
+      entry.merge!("primary_value" => value, "value_source" => VALUE_ON_FORM)
+    end
+
     # Apply this run's validation to every result of the document, including those of fields skipped
     # this run and of earlier runs: the document may have been replaced since, by a right or a wrong one.
     validation_results.each do |doc_label, vr|
@@ -686,6 +941,19 @@ class KycDocExtractorAgent < SupportAgentService
 
     investor_kyc.json_fields["extraction_results"] = existing_by_field.values
     investor_kyc.json_fields_will_change!
+  end
+
+  # The documents whose results are about fields. Their validity and freshness are merged into those field
+  # results, so they get no separate whole-document result (that would show the document twice).
+  # Extract mode: the documents read this run. Verify mode reads nothing into fields, so it is the
+  # documents that already have field results from the extract run.
+  def documents_with_field_results(investor_kyc, extracted_data, compared)
+    docs = extracted_data.values.pluck(:primary_doc)
+    if compared
+      stored = Array(investor_kyc.json_fields&.dig("extraction_results")).grep(Hash)
+      docs += stored.select { |r| compared.key?(r["target_field"]) }.pluck("primary_doc")
+    end
+    docs.compact.uniq
   end
 
   # Updates one stored result with whether its document is the right one.
@@ -852,51 +1120,29 @@ class KycDocExtractorAgent < SupportAgentService
     JSON.parse(content)
   end
 
-  # Validates uploaded documents that have no extraction rules configured.
-  # Makes a validation-only LLM call per document to check if it matches its label.
-  # Called when validate_documents is enabled so ALL documents get validated,
-  # not just those with extraction rules (which are validated in the combined call).
+  # Asks the LLM whether one uploaded file matches its label (the verify run's validity question; documents
+  # with extraction rules were usually answered already by the combined extraction call, R11).
   #
-  # @param ctx [Hash] execution context
-  # @param investor_kyc [InvestorKyc] the target KYC record
-  # @param docs_with_rules [Array<String>] doc_labels that already have extraction rules
+  # @param ctx [Hash] execution context (for token tracking)
   # @param llm [RubyLLM::Chat] language model instance
-  # @param validation_results [Hash] mutable hash to store validation outcomes
-  def validate_remaining_documents(ctx, investor_kyc, docs_with_rules, llm, validation_results)
-    investor_kyc.documents.each do |doc|
-      doc_label = doc.name.to_s.strip
-      next if doc_label.blank? || doc.file.blank?
-      next if docs_with_rules.include?(doc_label)
-      next if validation_results.key?(doc_label)
-      next if conditional_field_hidden?(investor_kyc, doc_label)
+  # @param doc [Document] the uploaded document
+  # @param doc_label [String] its label
+  # @return [Hash] { "document_valid" => Boolean, "validation_note" => String }
+  def ask_document_validity(ctx, llm, doc, doc_label)
+    prompt = <<~PROMPT
+      This document is labeled as "#{doc_label}".
+      Based on its contents, does it match this label?
 
-      begin
-        prompt = <<~PROMPT
-          This document is labeled as "#{doc_label}".
-          Based on its contents, does it match this label?
+      Reply strictly in JSON with the format:
+      {"document_valid": true/false, "validation_note": "<short reason>"}
+    PROMPT
 
-          Reply strictly in JSON with the format:
-          {"document_valid": true/false, "validation_note": "<short reason>"}
-        PROMPT
-
-        raw     = llm.ask(prompt, with: [doc.file.url])
-        track_token_usage(ctx, raw, "validate #{doc_label}")
-        content = extract_plain_text(raw)
-        content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
-        result  = JSON.parse(content)
-
-        doc_valid = result["document_valid"]
-        doc_valid = true if doc_valid.nil?
-        doc_note  = result["validation_note"].to_s.presence
-
-        validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
-        ctx[:results] << { status: doc_valid ? :validated : :invalid_doc, primary_doc: doc_label, validation_note: doc_note }
-        Rails.logger.info("[KycDocExtractorAgent] Standalone validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
-      rescue StandardError => e
-        validation_results[doc_label] = { document_valid: true, validation_note: nil }
-        Rails.logger.warn("[KycDocExtractorAgent] Standalone validation error for '#{doc_label}': #{e.message}")
-      end
-    end
+    raw = llm.ask(prompt, with: [doc.file.url])
+    track_token_usage(ctx, raw, "validate #{doc_label}")
+    content = extract_plain_text(raw)
+    content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
+    Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: #{content}")
+    JSON.parse(content)
   end
 
   # Asks the LLM to extract the date from a document. Returns a Date or nil.
@@ -969,7 +1215,7 @@ class KycDocExtractorAgent < SupportAgentService
     { match_status: status, reason: parsed["reason"].to_s.strip }
   rescue JSON::ParserError, StandardError => e
     Rails.logger.warn("[KycDocExtractorAgent] LLM compare error: #{e.message}")
-    { match_status: "mismatch", reason: "Could not determine match level" }
+    { match_status: "mismatch", reason: COMPARE_FAILED }
   end
 
   # Calculates the number of months between two dates.

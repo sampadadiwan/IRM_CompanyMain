@@ -50,6 +50,10 @@ Given('the KYC has a stubbed document labeled {string} uploaded recently') do |d
   allow(doc).to receive_message_chain(:file, :url).and_return(stub_url)
   allow(doc).to receive_message_chain(:file, :present?).and_return(true)
   allow(doc).to receive_message_chain(:file, :blank?).and_return(false)
+  # The upload's id: the check on Save keeps the document's date per file id
+  @stub_file_ids ||= {}
+  @stub_file_ids[doc_label] = "#{doc_label.parameterize}-v1"
+  allow(doc).to receive_message_chain(:file, :id) { @stub_file_ids[doc_label] }
   @uploaded_docs[doc_label] = doc
 
   allow(@investor_kyc).to receive(:documents).and_return(@uploaded_docs.values)

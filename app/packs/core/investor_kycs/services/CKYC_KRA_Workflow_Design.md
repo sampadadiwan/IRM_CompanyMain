@@ -319,7 +319,7 @@ sequenceDiagram
     participant InvestorKycNotifier
 
 
-    User->>UI: Click "Send KYC to Stakeholder"
+    User->>UI: Click "Send KYC to Stakeholder" and choose the KYC form
     UI->>InvestorKycsController: Create and send a Blank KYC with attribute *send_kyc_form_to_user* as true to the StakeHolder for completion
     InvestorKycsController->>InvestorKycNotifier: Triggers Notification Job that send an email to approved user of Stakeholder to complete KYC
     InvestorKycNotifier->>Stakeholder: Complete KYC Details

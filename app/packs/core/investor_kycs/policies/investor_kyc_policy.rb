@@ -367,6 +367,29 @@ class InvestorKycPolicy < ApplicationPolicy
     permissioned_employee?(:investor_kyc_update) && !record.verified
   end
 
+  # Verify on Save / Send To Fund (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md).
+  # Sending is a status change of the KYC: whoever may update it — the investor (login or magic link) or the
+  # fund's staff, who see the same button labelled "Mark as Submitted".
+  def send_to_fund?
+    update?
+  end
+
+  # Running the document check again: whoever may save the KYC, until it is sent. After that there is nothing left
+  # to fix before sending, and each run costs AI calls (a fund staff Save still re-checks a sent KYC, R10)
+  def check_again?
+    update? && !record.submission_completed? && !record.submission_verified?
+  end
+
+  # Re-opening a sent KYC for edits: the fund staff who may request updates, and only once it was sent
+  def reopen?
+    request_updates? && record.submission_completed?
+  end
+
+  # The status bar of the document check: whoever may see the KYC page it sits on
+  def verification_status?
+    show?
+  end
+
   def investor_pending?
     user.curr_role == "investor"
   end

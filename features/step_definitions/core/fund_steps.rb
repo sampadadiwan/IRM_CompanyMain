@@ -22,7 +22,8 @@ Then('I should be able to see my investor kycs') do
     else
       puts "KYC #{kyc.investor.investor_name} Not Visible to #{@user.email}"
       expect(page).not_to have_content(@investor.investor_name)
-      expect(page).not_to have_content(InvestorKyc.kyc_types[kyc.kyc_type])
+      # Not the KYC type: "Individual" is a generic label, and the dashboard this redirects to lists the advisor's own
+      # clients' KYCs (Advisor KYC Status widget, KYC Type column). The checks around this one identify the hidden KYC
       expect(page).not_to have_content(kyc.bank_account_number)
       expect(page).not_to have_content(kyc.full_name) if kyc.full_name.present?
       invisible_kycs << kyc

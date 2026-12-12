@@ -1,0 +1,56 @@
+<%# "Issues found" popup (section 5.5): opened on the saver's page when the check they started finds issues, could
+    not finish, or the form still misses required details. Each point says what is wrong and where to fix it.
+    "Send anyway…" switches to the Send To Fund popup (its acknowledge version), only while sending is allowed.
+    Locals: investor_kyc, gate (KycVerificationGate), signed_id, sendable, missing (required details still missing) %>
+<div class="modal fade" id="verificationIssuesModal" tabindex="-1" aria-labelledby="verificationIssuesModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="verificationIssuesModalLabel">Before you send your KYC</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="border-start border-4 border-warning ps-3 py-1 mb-3">
+          <div class="fw-bold text-dark small">What we found</div>
+          <div class="text-muted small">Fix these on the form and Submit KYC again — your documents are checked again then.</div>
+        </div>
+
+        <ul class="list-unstyled d-flex flex-column gap-2 mb-0" id="verification_issues_list">
+          <%# Missing details first: nothing can be sent until they are filled in (R4) %>
+          <% if missing.any? %>
+            <li class="p-3 rounded-3 border">
+              <div class="fw-semibold text-dark lh-sm"><%= pluralize(missing.size, "required detail") %> missing</div>
+              <div class="text-muted small mt-1"><%= missing.join(" · ") %>. Fill them in on the form and Submit KYC.</div>
+            </li>
+          <% end %>
+
+          <% gate.issues.each do |issue| %>
+            <li class="p-3 rounded-3 border">
+              <div class="fw-semibold text-dark lh-sm"><%= issue[:kind] %> — <%= verification_issue_text(issue) %></div>
+              <div class="text-muted small mt-1"><%= verification_issue_fix(issue) %></div>
+            </li>
+          <% end %>
+
+          <% if gate.state == :could_not_run %>
+            <li class="p-3 rounded-3 border">
+              <div class="fw-semibold text-dark lh-sm">The document check could not finish</div>
+              <div class="text-muted small mt-1">Use Check again on the KYC page, or send it — the fund team will check the documents.</div>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <% if sendable && gate.acknowledgement_required? %>
+          <%# Bootstrap closes this popup and opens the Send To Fund one %>
+          <button type="button" class="btn btn-outline-warning" id="verification_send_anyway_btn"
+                  data-bs-toggle="modal" data-bs-target="#sendToFundModal">Send anyway…</button>
+        <% end %>
+        <%= link_to edit_investor_kyc_path(investor_kyc, signed_id: signed_id.presence), id: "verification_issues_edit_btn",
+                    class: "btn btn-primary", data: { turbo_frame: "_top" } do %>
+          <i class="ti ti-edit"></i> Edit KYC
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

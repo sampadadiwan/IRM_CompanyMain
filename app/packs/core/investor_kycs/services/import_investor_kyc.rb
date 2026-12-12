@@ -101,6 +101,10 @@ class ImportInvestorKyc < ImportUtil
                           "not_sent"
                         end
     completed_by_investor = verified || investor_kyc.completed_by_investor
+    # DK-6 — what a Verified KYC already lacks, before this row: only details the row itself blanks refuse it, so an
+    # older KYC verified before the rule can still be updated
+    was_verified = investor_kyc.persisted? && investor_kyc.submission_verified?
+    missing_before = was_verified ? investor_kyc.missing_required_details : []
 
     investor_kyc.assign_attributes(investor:, PAN: user_data["Pan/Tax Id"],
                                    agreement_committed_amount: user_data["Agreement Committed Amount"],
@@ -137,6 +141,24 @@ class ImportInvestorKyc < ImportUtil
       investor_kyc.bank_change_only_approver = policy.bank_change_only_approver?
     end
 
+    # DK-6 (D-K) — the screen locks a Verified KYC, but an Update Only row assigns every column, blank cells included:
+    # it may not leave a Verified KYC without a required detail it had
+    if was_verified
+      blanked = investor_kyc.missing_required_details - missing_before
+      raise "Skipping: #{investor.investor_name}'s KYC is Verified - this row would leave #{blanked.join(', ')} blank" if blanked.any?
+    end
+
+    # DK-4 (D-K) — Verified = Yes on a KYC with required details missing: the row's details are saved, but the status
+    # stays as it was (a KYC cannot be Submitted or Verified while incomplete); the row says what is missing
+    not_verified_for = []
+    if investor_kyc.submission_status == "verified" && !was_verified
+      not_verified_for = investor_kyc.missing_required_details
+      if not_verified_for.any?
+        investor_kyc.assign_attributes(verified: false, completed_by_investor: investor_kyc.completed_by_investor_in_database || false,
+                                       submission_status: investor_kyc.persisted? ? investor_kyc.submission_status_in_database : "not_sent")
+      end
+    end
+
     # The filled-in custom field values are checked by the save step (InvestorKycAction#save), though the KYC
     # saves without validation - a failing row reports its message below (IMP-X2)
     result = if investor_kyc.new_record?
@@ -149,7 +171,11 @@ class ImportInvestorKyc < ImportUtil
 
     # M14 E40, E41, E63 — the row asked to verify, but a bank change in it (or an earlier one by this importer) left
     # the KYC unverified: the row is saved and says what to do next
-    warn_row("Bank details changed — the KYC was left unverified for another approver to verify") if verified && !investor_kyc.verified
+    if not_verified_for.any?
+      warn_row("Not verified — required details missing: #{not_verified_for.join(', ')}. Fill them in, then verify the KYC")
+    elsif verified && !investor_kyc.verified
+      warn_row("Bank details changed — the KYC was left unverified for another approver to verify")
+    end
 
     result.success?
   end

@@ -655,6 +655,12 @@ ul.vesting_schedule {
   margin-bottom: 3px !important;
 }
 
+// Single-file upload field (form_custom_fields/_file): when the form prints a hint right after it, keep the hint
+// against the button. The usual .form-group gap below is for separating one field from the next.
+.form-group.file-field:has(+ small) {
+  margin-bottom: 0;
+}
+
 
 .docs_uploaded_check {
   margin-top: 2px;

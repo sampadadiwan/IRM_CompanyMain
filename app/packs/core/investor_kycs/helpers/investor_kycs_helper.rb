@@ -10,6 +10,9 @@ module InvestorKycsHelper
   # The URL param the stakeholder page's KYC tab adds to ask for the Cards / Grid switch
   KYC_CARDS_PARAM = :kyc_cards
 
+  # Each KYC type (InvestorKyc.kyc_types value) and the name its form types carry
+  KYC_FORM_TYPE_NAMES = { "Individual" => "IndividualKyc", "Non Individual" => "NonIndividualKyc" }.freeze
+
   # Columns a card does not list: those its header already shows (name, type, and the status badge built from
   # completed + verified), and the stakeholder's name, which is the page's own (every card would repeat it)
   INVESTOR_KYC_HEADER_ATTRIBUTES = %w[full_name kyc_type completed_by_investor verified
@@ -27,6 +30,21 @@ module InvestorKycsHelper
   # @return [Boolean]
   def investor_kyc_cards_offered?(investor)
     params[KYC_CARDS_PARAM].to_s == "true" && investor.present? && !current_user.curr_role_investor?
+  end
+
+  # The Send KYC to Stakeholder popup's choices, named like the New KYC menu: one per form when a KYC type has
+  # several ("Individual (GIFT)"), else just the type. The value is the form type's id - or the KYC type's name
+  # when the firm has no form for that type, and the KYC then gets the older shared form (InvestorKyc#setup_form_type)
+  # @param form_types [Enumerable<FormType>] the firm's Individual / Non Individual KYC form types
+  # @return [Array<Array(String, Object)>] [label, value] pairs
+  def kyc_form_options(form_types)
+    KYC_FORM_TYPE_NAMES.flat_map do |kyc_type, form_name|
+      forms = form_types.select { |form_type| form_type.name == form_name }
+      # None or one: nothing to tell apart, so no tag in the label
+      next [[kyc_type, forms.first&.id || kyc_type]] if forms.size < 2
+
+      forms.map { |form_type| ["#{kyc_type} (#{form_type.tag.presence || form_type.id})", form_type.id] }
+    end
   end
 
   # The view the KYC tab opens on: the one the user last picked in this browser, else Cards
