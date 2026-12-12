@@ -170,6 +170,13 @@ Then('the advisor KYC report has no link to the extraction report') do
   expect(page).to have_no_css("a[href*='extraction-report-tab']", visible: :all)
 end
 
+When('I filter the advisor KYC report by stakeholder {string}') do |stakeholder|
+  within("#advisor_kyc_status_filter") do
+    select(stakeholder, from: "investor_id")
+    click_on("Filter")
+  end
+end
+
 When('I filter the advisor KYC report by fund {string}') do |fund_name|
   within("#advisor_kyc_status_filter") do
     select(fund_name, from: "fund_id")

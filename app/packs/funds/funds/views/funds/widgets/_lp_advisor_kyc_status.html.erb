@@ -5,7 +5,8 @@
   <%
     # The client's own company means no fund company is picked: every company then, as in the Funds widget
     company_id = entity_id unless entity_id.to_i == current_user.entity_id
-    report = AdvisorKycStatusReport.new(user: current_user, company_id:)
+    # The stakeholder filter starts on the client picked in the top bar; Clear or Every stakeholder shows all
+    report = AdvisorKycStatusReport.new(user: current_user, company_id:).start_on_current_client
   %>
   <%= render ToggleCard.new(title: "Advisor KYC Status", css_class: "show_advisor_kyc_status") do |card| %>
     <% card.with_header do %>
@@ -16,7 +17,7 @@
     <% end %>
     <div class="col-12" id="advisor_kyc_status_widget">
       <p class="text-muted">
-        The KYCs you handle for all your clients<%= " in #{Entity.find(company_id).name}" if company_id %>. To open a client's KYC or folio, switch to that client in the top bar.
+        The KYCs you handle<%= " in #{Entity.find(company_id).name}" if company_id %>, starting with the client picked in the top bar. Choose Every stakeholder to see all your clients. To open another client's KYC or folio, switch to that client.
       </p>
       <%= render "funds/widgets/lp_advisor_kyc_status_list", report: %>
     </div>

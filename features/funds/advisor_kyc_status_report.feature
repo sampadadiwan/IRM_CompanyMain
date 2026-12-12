@@ -68,13 +68,16 @@ Feature: Advisor KYC Status report
     When I open Advisor KYC Status from the dashboard
     Then the advisor KYC report shows only folios "K1,N1,N2"
 
-  # Happy path: the dashboard widget lists only the fund company picked in the top bar; View All has every one
+  # Happy path: the dashboard widget lists only the fund company and client picked in the top bar; View All has every one
   Scenario: The advisor's dashboard lists the KYCs of the picked fund company
     Given another fund company has "asha@meridian.example" acting for "Kaveri Trust" on folio "Z9"
     And I log out
     And I log in with email "asha@meridian.example"
     And I switch to becoming the advisor for "Kaveri Trust"
     When I open the dashboard as the advisor
+    # It starts on the client picked in the top bar
+    Then the Advisor KYC Status widget shows only folios "K1"
+    When I filter the advisor KYC report by stakeholder "Every stakeholder"
     Then the Advisor KYC Status widget shows only folios "K1,N1"
     # Filtering redraws the widget in place and keeps to the picked company
     When I filter the advisor KYC report by KYC status "Verified"

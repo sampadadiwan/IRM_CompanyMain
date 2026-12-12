@@ -51,6 +51,15 @@ class AdvisorKycStatusReport
     fund.nil?
   end
 
+  # Starts the report on the client the advisor is switched into (the top bar's choice), as if they had
+  # picked that stakeholder. Only when it is exactly one stakeholder of the report: with none the list
+  # would be empty, and with several (one per fund company) picking one would hide the others.
+  def start_on_current_client
+    current = all_rows.map(&:investor).uniq.select { |investor| investor.investor_entity_id == user.entity_id }
+    filters[:investor_id] = current.first.id if current.one?
+    self
+  end
+
   # The rows after the filters
   def rows
     @rows ||= all_rows.select do |row|

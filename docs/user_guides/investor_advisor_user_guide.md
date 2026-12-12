@@ -212,7 +212,7 @@ The extractor has not run on any KYC in the report. The column, its filter and i
 At the top of their dashboard, in the **Advisor KYC Status** list. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. **View All** opens the full page, where they can also **Download** the rows in Excel. Only advisors see the list, and only while switched into a client.
 
 **Which KYCs does the Advisor KYC Status list on the advisor's dashboard show?**
-Their rows for the fund company picked in the top bar, across all their clients. Picking another company changes the list. If no fund company is picked, it shows every company. **View All** opens the full page, with every company.
+Those of the fund company and the client picked in the top bar. Choose **Every stakeholder** and click **Filter** to see all their clients in that company. Picking another company or client changes the list. If no fund company is picked, it shows every company and client. **View All** opens the full page, with every company.
 
 **Why does an advisor not see the Advisor KYC Status list on their dashboard?**
 They may not be switched into a client. Otherwise, your company has its own **LP Landing Page** layout, which shows only the widgets you added: add **Advisor KYC Status** on the [**Dashboard Widgets**](/dashboard_widgets) page. Without a layout of your own, the list is there already.
