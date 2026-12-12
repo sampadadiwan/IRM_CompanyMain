@@ -10,11 +10,14 @@
   report_path = ->(query = {}) { own_rows_only ? my_advisor_kyc_status_funds_path(query) : advisor_kyc_status_fund_path(@fund, query) }
   show_extraction = @report.extraction_used?
 %>
-<div class="d-sm-flex align-items-center justify-content-between mb-3">
-  <h1 class="h3 mb-0 text-gray-800">Advisor KYC Status</h1>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
+  <h1 class="h3 mb-2 mb-sm-0 text-gray-800 flex-shrink-0">Advisor KYC Status</h1>
+  <%# Filters, then Download (which gives the filtered rows). On a narrower screen only the filters wrap, so
+      Download stays to their right; on a phone everything wraps %>
+  <div class="d-flex flex-wrap flex-sm-nowrap align-items-start gap-2">
+    <%= render "funds/advisor_kyc_status_filter", report: @report, path: report_path.call, css_class: "justify-content-sm-end" %>
     <%= link_to report_path.call(filter_params.merge(format: :xlsx)), id: "advisor_kyc_status_download",
-          class: "btn btn-outline-success d-inline-flex align-items-center", data: { turbo: false } do %>
+          class: "btn btn-sm btn-outline-success d-inline-flex align-items-center flex-shrink-0", data: { turbo: false } do %>
       <i class="ti ti-download"></i> <%= t_common(:download) %>
     <% end %>
   </div>
@@ -52,8 +55,6 @@
                                         text_info: card[:icon], tooltip: card[:tooltip], fs_size: 4)) %>
   <% end %>
 </div>
-
-<%= render "funds/advisor_kyc_status_filter", report: @report, path: report_path.call %>
 
 <% if rows.empty? %>
   <div class="card shadow-sm"><div class="card-body text-muted" id="advisor_kyc_status_empty">

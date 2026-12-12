@@ -1,12 +1,14 @@
 <%# The dropdowns over an AdvisorKycStatusReport, the same on its page and in the advisor's dashboard widget.
-    Locals: report, path (where Filter goes), frame (the Turbo frame to update; none reloads the page) %>
+    Locals: report, path (where Filter goes), frame (the Turbo frame to update; none reloads the page),
+    css_class (the form's place: on its own line above the rows unless told otherwise) %>
 <%
   frame = local_assigns[:frame]
+  css_class = local_assigns.fetch(:css_class, "mb-3")
   own_rows_only = report.own_rows_only?
   funds_by_company = report.funds_by_company
   clear_path = report.company_id ? "#{path}?#{{ company_id: report.company_id }.to_query}" : path
 %>
-<%= form_with url: path, method: :get, data: { turbo_frame: frame }, class: "d-flex flex-wrap gap-2 align-items-center mb-3", id: "advisor_kyc_status_filter" do %>
+<%= form_with url: path, method: :get, data: { turbo_frame: frame }, class: "d-flex flex-wrap gap-2 align-items-center #{css_class}", id: "advisor_kyc_status_filter" do %>
   <% if own_rows_only %>
     <%# The widget's fund company, so that filtering keeps to it %>
     <%= hidden_field_tag :company_id, report.company_id, id: nil if report.company_id %>
