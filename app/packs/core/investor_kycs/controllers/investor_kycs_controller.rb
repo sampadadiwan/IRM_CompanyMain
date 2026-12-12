@@ -274,6 +274,9 @@ class InvestorKycsController < ApplicationController
   # POST /investor_kycs or /investor_kycs.json
   def create
     @investor_kyc = InvestorKyc.new(investor_kyc_params)
+    # The staff "I confirm … complete" tick (H9) would submit the new KYC: with the extractor on, Mark as Submitted on
+    # the KYC page does it (with its popup and the document check), as update already ensures
+    @investor_kyc.completed_by_investor = false if KycVerificationGate.extractor_active?(@investor_kyc.entity)
     authorize(@investor_kyc)
     # M14 card ① — who saves this KYC and how, for the bank change guard
     tag_bank_change(@investor_kyc)
@@ -912,10 +915,15 @@ class InvestorKycsController < ApplicationController
     tag_bank_change(@investor_kyc)
     @investor_kyc.bank_change_only_approver = new_verified && policy(@investor_kyc).bank_change_only_approver?
 
+    result = InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user:)
     respond_to do |format|
-      if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user:).success?
+      if result.success?
         format.html { redirect_to(*verified_redirect(new_verified, status)) }
         format.json { render :show, status: :ok, location: @investor_kyc }
+      elsif result[:missing_required_details].present?
+        # DK-2 — Verify refused for missing details: back to the KYC page, which lists them, not the edit form
+        format.html { redirect_to investor_kyc_url(@investor_kyc), alert: result[:errors] }
+        format.json { render json: { errors: [result[:errors]] }, status: :unprocessable_entity }
       else
         format.html { render :edit, status: :unprocessable_entity }
         format.json { render json: @investor_kyc.errors, status: :unprocessable_entity } # phase 9 (#19 X51): `result` was undefined here (NameError 500)

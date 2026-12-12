@@ -170,27 +170,45 @@ class KycVerificationGate
     end
   end
 
-  # May this user press Send To Fund? Investors only with a complete form and no check under way (R4);
-  # fund staff may mark an incomplete KYC as submitted, as they can today (D-K).
+  # Required details still blank, as saved (names only, no format checks — R5): what blocks fund staff from
+  # marking the KYC submitted or verified (D-K). A fresh copy, so this page's record is not touched.
+  #
+  # @return [Array<String>]
+  def missing_details
+    @missing_details ||= InvestorKyc.find(kyc.id).missing_required_details
+  end
+
+  # What the page lists as still missing — the same list that greys out the send button: for investors every problem
+  # full validation finds (R4), for fund staff only blank required details (D-K)
+  #
+  # @param investor [Boolean] an investor-facing user (investor role or magic link)
+  # @return [Array<String>]
+  def missing_for(investor:)
+    investor ? form_errors : missing_details
+  end
+
+  # May this user press Send To Fund / Mark as Submitted? Investors only with a valid form and no check under way
+  # (R4); fund staff only with every required detail filled in, though old values may break later format rules (D-K).
   #
   # @param investor [Boolean] an investor-facing user (investor role or magic link)
   # @return [Boolean]
   def sendable?(investor:)
     return false if sent?
-    return true unless investor
+    # DK-1 — staff: missing details block, a check under way does not (the typed "confirm" covers it)
+    return missing_details.empty? unless investor
 
     form_errors.empty? && state != :running
   end
 
-  # Why Send To Fund is greyed out — the button's tooltip
+  # Why Send To Fund / Mark as Submitted is greyed out — the button's tooltip
   #
   # @return [String, nil]
   def not_sendable_reason(investor:)
     return nil if sendable?(investor:)
     return "This KYC has already been sent." if sent?
-    return "Available when the document check finishes." if state == :running
+    return "Available when the document check finishes." if investor && state == :running
 
-    count = form_errors.size
+    count = investor ? form_errors.size : missing_details.size
     "Complete the form first — #{count} required #{'detail'.pluralize(count)} #{count == 1 ? 'is' : 'are'} missing."
   end
 
@@ -235,8 +253,7 @@ class KycVerificationGate
 
   # A column's label: an all-capitals column (PAN, CIN) keeps its spelling — human_attribute_name gives "Pan"
   def attribute_label(attribute)
-    name = attribute.to_s
-    name.match?(/\A[A-Z0-9_]+\z/) ? name.tr("_", " ") : InvestorKyc.human_attribute_name(name)
+    InvestorKyc.detail_label(attribute)
   end
 
   private

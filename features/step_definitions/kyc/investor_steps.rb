@@ -179,8 +179,15 @@ Then('when I Send KYC reminder for the kyc') do
   click_on("Proceed")
 end
 
+# D-K (DK-3): Bulk Verify verifies the complete KYCs only; one with required details missing is left unverified. The
+# sample file's rows without a PAN or Investing Entity are such KYCs, so both kinds are checked
 Then('the kycs should be verified') do
-  expect(InvestorKyc.where(verified: false).count).to eq(0)
+  complete, incomplete = InvestorKyc.all.partition { |kyc| kyc.missing_required_details.empty? }
+  expect(complete).to be_present
+  # Not the all() matcher: in a step, all() is Capybara's finder
+  expect(complete.map(&:verified).uniq).to eq([true])
+  expect(incomplete.map(&:verified)).not_to include(true)
+  @bulk_verified_ids = complete.map(&:id)
 end
 
 Then('the kycs should be unverified') do
@@ -189,7 +196,9 @@ end
 
 # Bulk Unverify matches the single UnVerify: back to "completed", not reopened for the investor
 Then('the unverified kycs should be completed') do
-  expect(InvestorKyc.where(submission_status: "completed").count).to eq(InvestorKyc.count)
+  # Only the KYCs Bulk Verify verified (an incomplete one was never verified, so it keeps its own status)
+  unverified = InvestorKyc.where(id: @bulk_verified_ids || InvestorKyc.select(:id))
+  expect(unverified.pluck(:submission_status).uniq).to eq(["completed"])
 end
 
 Then('the kycs users should receive the kyc reminder email') do

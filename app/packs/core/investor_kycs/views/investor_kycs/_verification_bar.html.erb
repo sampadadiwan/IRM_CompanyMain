@@ -12,7 +12,8 @@
   can_send   = !sent && kyc_policy.send_to_fund?
   sendable   = gate.sendable?(investor: investor_facing)
   text       = verification_bar_text(gate, investor_facing:)
-  missing    = sent ? [] : gate.form_errors
+  # The same list the send button's state and tooltip use (staff: blank required details only — D-K)
+  missing    = sent ? [] : gate.missing_for(investor: investor_facing)
   notes      = sent ? [] : gate.notes
   # Fix-it buttons: only while there is something to fix and the user may edit the KYC
   show_edit  = !sent && kyc_policy.update? && (missing.any? || %i[issues could_not_run].include?(state))

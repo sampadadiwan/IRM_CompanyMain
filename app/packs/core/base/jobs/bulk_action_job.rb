@@ -20,8 +20,11 @@ class BulkActionJob < ApplicationJob
 
     if @error_msg.present?
       msg = "#{bulk_action} completed for #{record_ids.count} records, with #{@error_msg.length} errors."
-      send_notification("#{msg} Errors will be sent via email", user_id, :danger)
+      # The email first, then the alert: the alert says the errors "will be sent via email", and it is the job's last
+      # step, as on the success path. A job run inside the request (inline) that mailed after alerting delayed the
+      # redirect past the alert, which then landed on the page being replaced and was lost
       EntityMailer.with(entity_id: User.find(user_id).entity_id, user_id:, error_msg: @error_msg, subject: msg).doc_gen_errors.deliver_now
+      send_notification("#{msg} Errors will be sent via email", user_id, :danger)
     else
       msg = "#{bulk_action} completed for #{record_ids.count} records"
       send_notification(msg, user_id, :success)

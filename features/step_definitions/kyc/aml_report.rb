@@ -150,6 +150,8 @@ Given('I create a new InvestorKyc {string} to trigger aml report generation') do
   fill_in("#{class_name}_bank_name", with: @temp_investor_kyc.bank_account_number)
   fill_in("#{class_name}_bank_branch", with: @temp_investor_kyc.bank_account_number)
   fill_in("#{class_name}_bank_account_number", with: @temp_investor_kyc.bank_account_number)
+  # A required detail: without it the KYC cannot be verified (D-K), which kyc_doc_gen.feature does next
+  select("Savings Account", from: "#{class_name}_bank_account_type")
   fill_in("#{class_name}_ifsc_code", with: @temp_investor_kyc.ifsc_code)
   click_on("Next")
   fill_in("#{class_name}_expiry_date", with: @temp_investor_kyc.expiry_date)

@@ -24,7 +24,7 @@ module KycVerificationHelper
     # bar keeps saying only "Sent on …" (R10)
     message = [message, verification_recheck_line(gate)].compact.join(" · ") if gate.sent? && !investor_facing
     # Missing details come before anything else: nothing can be sent until they are filled in (R4)
-    if gate.form_errors.any? && !gate.sent? && gate.state != :running
+    if gate.missing_for(investor: investor_facing).any? && !gate.sent? && gate.state != :running
       next_step = investor_facing ? "Next step: complete the form and Submit KYC." : "Next step: complete the form and Save."
     end
     { tone:, icon:, message:, next_step: }

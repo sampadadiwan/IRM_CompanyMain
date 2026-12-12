@@ -247,21 +247,58 @@ class InvestorKyc < ApplicationRecord
   # save(validate:false) was originally used. form_type may be nil on new records because setup_form_type
   # is a before_save callback, so we resolve the form type via type_from_kyc_type ourselves.
   def check_required_file_type_custom_fields
+    missing_required_documents.each { |document_name| errors.add(:base, "#{document_name} can't be blank") }
+  end
+
+  # The required File custom fields (documents) this KYC has not uploaded, by document name
+  #
+  # @return [Array<String>]
+  def missing_required_documents
     type_name = respond_to?(:type_from_kyc_type) ? (type_from_kyc_type || self.class.name) : self.class.name
     ft = form_type || entity&.form_types&.where(name: type_name)&.last
-    return if ft.blank?
+    return [] if ft.blank?
 
     # Values the fields' conditions are evaluated against (json_fields + kyc_type)
     condition_values = custom_field_condition_values
-    ft.form_custom_fields.where(field_type: "File", required: true).find_each do |fcf|
+    ft.form_custom_fields.where(field_type: "File", required: true).order(:id).filter_map do |fcf|
       # A conditional File field is required only when its condition is met (the form hides it otherwise)
       next unless custom_field_condition_met?(fcf, condition_values)
 
       document_name = fcf.label.presence || fcf.name.humanize
-      next if documents.any? { |d| d.name == document_name }
-
-      errors.add(:base, "#{document_name} can't be blank")
+      document_name unless documents.any? { |d| d.name == document_name }
     end
+  end
+
+  # The columns the model requires (validates ... presence: true): what a complete KYC must have filled in. Columns
+  # only — belongs_to adds presence validators for investor / entity too, which a saved KYC always has. Read from the
+  # reflections, not column_names, so loading the class needs no database
+  REQUIRED_DETAIL_COLUMNS = validators.grep(ActiveRecord::Validations::PresenceValidator).flat_map(&:attributes).uniq
+                                      .reject { |attribute| reflect_on_association(attribute) }.freeze
+
+  # Required details still blank on this KYC, as the form labels them: the required columns, the required custom
+  # fields shown on its form, and the required documents. Names only — no format checks, so an old value that
+  # breaks a later rule does not count (R5). Read on the record in memory, so a save's own changes count.
+  # A KYC cannot become Submitted or Verified while this is not empty (D-K, InvestorKycAction#save).
+  # Worked examples DK-1..DK-6 — docs/kyc_doc_extractor/extract_before_form_verify_on_save.md section 15
+  #
+  # @return [Array<String>] e.g. ["Address", "PAN", "Cancelled Cheque"]
+  def missing_required_details
+    # 1. The KYC's own required columns
+    missing = REQUIRED_DETAIL_COLUMNS.select { |column| public_send(column).blank? }.map { |column| self.class.detail_label(column) }
+    # 2. Required custom fields shown on its form (File fields are documents: step 3), as check_required_custom_fields
+    if form_type.present?
+      values = json_fields || {}
+      missing += required_fields_for.reject { |fcf| fcf.field_type == "File" }.select { |fcf| values[fcf.name].blank? }.map(&:human_label)
+    end
+    # 3. Required documents not uploaded
+    (missing + missing_required_documents).uniq
+  end
+
+  # A column's label as the form shows it: an all-capitals column (PAN, CIN) keeps its spelling — human_attribute_name
+  # gives "Pan"
+  def self.detail_label(attribute)
+    name = attribute.to_s
+    name.match?(/\A[A-Z0-9_]+\z/) ? name.tr("_", " ") : human_attribute_name(name)
   end
 
   # Lets an InvestorKyc custom field be conditional on the standard KYC Type field (condition_on

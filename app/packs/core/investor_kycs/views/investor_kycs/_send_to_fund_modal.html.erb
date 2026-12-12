@@ -9,8 +9,6 @@
   label      = send_to_fund_label(investor_facing)
   state      = gate.state
   checked_on = gate.checked_at ? l(gate.checked_at.to_date) : nil
-  # Staff may mark an incomplete KYC as submitted (D-K): say so rather than hide it
-  missing    = investor_facing ? [] : gate.form_errors
 %>
 <div class="modal fade" id="sendToFundModal" tabindex="-1" aria-labelledby="sendToFundModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -42,12 +40,6 @@
                   <% end %>
                 </ul>
               <% end %>
-            </div>
-          <% end %>
-
-          <% if missing.any? %>
-            <div class="alert alert-warning mb-3" id="send_to_fund_missing_details">
-              <%= pluralize(missing.size, "required detail") %> still missing: <%= missing.first(5).join(" · ") %><%= " · and #{missing.size - 5} more" if missing.size > 5 %>.
             </div>
           <% end %>
 

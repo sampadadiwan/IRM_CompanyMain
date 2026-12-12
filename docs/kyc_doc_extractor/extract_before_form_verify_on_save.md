@@ -869,7 +869,7 @@ flowchart LR
 |---|----------|----------------|
 | D-I | How do staff re-open a submitted KYC once the checkbox is hidden (R3)? | A staff-only **Re-open KYC** button — silent, like unticking today. Request Updates stays for "ask the investor". |
 | D-J | May the form warn about a wrong document **before** Save (R11), or must every verdict wait for Save? | Warn before Save for *Invalid Doc* only — it stops the investor reviewing values read from the wrong file. Cross-verify and freshness stay on Save. |
-| D-K | **Decided for investors (R4):** missing required details are listed on every Save and grey out Send To Fund. **Still open:** does the same apply to fund staff? Today staff can mark an incomplete KYC as submitted. | Keep today's freedom for staff: show them the list, leave the button enabled. |
+| D-K | **Decided for investors (R4):** missing required details are listed on every Save and grey out Send To Fund. **Decided for staff (2026-12-12):** no KYC becomes Submitted or Verified while required details are missing — by any path. | See section 15. (The earlier recommendation, "keep today's freedom for staff", was rejected: Verify validated nothing, so blocking only Mark as Submitted would have stopped nothing.) |
 
 ---
 
@@ -947,3 +947,71 @@ Regression set run on 2026-12-12 (pcuc, 4 workers): **212 / 212 passed** — the
 
 Not covered by a scenario yet: E14 (two submits in quick succession), E15 (magic link after 2 hours), R1 (journey not
 moved back by a check), R5 (an old custom field does not block a staff send), R7 (a bill that expires after the check).
+
+---
+
+## 15. D-K — complete before Submitted or Verified (decided 2026-12-12)
+
+### 15.1 The rule
+
+- **A KYC cannot become Submitted or Verified while a required detail is missing** — whoever presses the button, and
+  whichever way the status changes.
+- **"Missing"** means blank, never "badly formatted": an old value that breaks a later format rule does not block (R5).
+  - the KYC's required columns (`validates ... presence: true` — Address, Investing Entity, Birth date, PAN, bank details);
+  - the required custom fields shown on its form (a conditional field only when its condition is met);
+  - the required documents (File custom fields) not uploaded.
+- **Not blocked:** saving a draft (staff fill a KYC in over time), UnVerify, Re-open, and KYCs already Submitted or
+  Verified before the rule — it applies from their next status change.
+- **Why:** a Verified KYC is used as-is — evergreen dealing (`verified: true`), payouts (bank details), commitment
+  agreements and statements (PAN, address), CKYC registration. Before this rule, staff could Verify a KYC with the bank
+  name blank, and the gap surfaced later as a broken payout file or an empty field in a signed document.
+
+```mermaid
+flowchart LR
+    subgraph Paths["Every way a KYC reaches Submitted / Verified"]
+        P1["Mark as Submitted<br/>(send_to_fund)"]
+        P2["Form Submit / H9 tick<br/>(update, create)"]
+        P3["Verify button<br/>(toggle_verified)"]
+        P4["Bulk Verify<br/>(InvestorKycsBulkActionJob)"]
+        P5["Import Verified = Yes<br/>(ImportInvestorKyc)"]
+        P6["JSON API verified"]
+    end
+    Paths --> OP["InvestorKycAction#save<br/>entering_submitted_or_verified?"]
+    OP -->|"missing_required_details empty"| OK["Saved: Submitted / Verified"]
+    OP -->|"details missing"| NO["Refused:<br/>Complete the form first — N required details are missing: …"]
+```
+
+### 15.2 Where it is enforced
+
+| Layer | What | Code |
+|---|---|---|
+| Model | `InvestorKyc#missing_required_details` — the list, read on the record in memory (a save's own changes count) | `investor_kycs/models/investor_kyc.rb` |
+| Operation | `InvestorKycAction#save` refuses a save without full validation that moves the status forward (to Verified, or to Submitted from a not-yet-sent status); `handle_errors` reports exactly that list | `investor_kycs/services/investor_kyc_action.rb` |
+| Page | Mark as Submitted and Verify greyed out with the list as the tooltip | `KycVerificationGate#sendable?`, `investor_kycs/show.html.erb` |
+| Bulk | The incomplete KYC stays as it was and is listed in the errors e-mail | `investor_kycs_bulk_action_job.rb` |
+| Import | Verified = Yes on an incomplete KYC: saved, not verified, row warning. Update Only on a Verified KYC: may not blank a detail it had | `import_investor_kyc.rb` |
+
+- One check in the operation, not one per button: all six paths save through it, so none can be missed.
+- Investors keep full validation (format errors too) on Send To Fund; staff are checked for missing details only.
+
+### 15.3 Worked examples (one running KYC: Investor 2, 9 details missing)
+
+| ID | Case | Before | After |
+|---|---|---|---|
+| DK-1 | Staff press Mark as Submitted | Submitted with 9 blanks | Greyed out: "Complete the form first — 9 required details are missing"; a forced post is refused |
+| DK-2 | Staff press Verify | Verified with 9 blanks | Greyed out with the list; a forced PUT is refused and the KYC page shows the list; after filling them in, Verify works |
+| DK-3 | Bulk Verify of a complete and an incomplete KYC | Both Verified | Complete one Verified; incomplete one stays Submitted, listed: "Not verified — Complete the form first — …" |
+| DK-4 | Import a new KYC, Verified = Yes, bank cells blank | Verified with no bank details | Saved as Not sent; row "Success with warnings": "Not verified — required details missing: Bank name, …" |
+| DK-5 | UnVerify a KYC verified before the rule, details missing | UnVerified | UnVerified (never blocked) |
+| DK-6 | Update Only row on a Verified KYC with the Bank Name cell blank | Bank name blanked, KYC stays Verified | Row fails: "…'s KYC is Verified - this row would leave Bank name blank"; a row blanking only a non-required cell imports |
+
+- **DK-4, why not "import as Submitted":** Submitted is blocked by the same rule, so the row keeps the KYC's current
+  status (Not sent for a new one). Nothing in the row is lost; staff verify the KYC once the gaps are filled.
+- **DK-4, consequence:** a form with a required document (File field) makes every new imported KYC "Not verified" until
+  that document is uploaded — the import carries no documents.
+- **DK-6, why only "newly blanked":** a KYC verified before the rule may already lack a detail; an Update Only row that
+  leaves that detail blank (and blanks nothing else) still imports, so such KYCs can be corrected row by row.
+- **Submitted, then edited:** staff may still edit a Submitted (not Verified) KYC and blank a field; Verify then refuses
+  until it is filled. "Submitted" means "was complete when it was submitted".
+
+Tests: `features/kyc/kyc_complete_before_submit.feature` (DK-1..DK-6).

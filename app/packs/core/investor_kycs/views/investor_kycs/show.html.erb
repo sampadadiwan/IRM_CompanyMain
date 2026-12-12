@@ -84,7 +84,20 @@
         what to do instead; otherwise Verify / UnVerify work as before. The id stays: the journey panel clicks it. %>
     <% verify_policy = policy(@investor_kyc) %>
     <% awaiting_change = @investor_kyc.awaiting_bank_change unless @investor_kyc.verified %>
-    <% if verify_policy.toggle_verified? %>
+    <%# D-K (DK-2) — a KYC with required details missing cannot be verified: greyed out with what is missing. UnVerify
+        is never blocked. The server refuses too (InvestorKycAction#save). %>
+    <% missing_details = @investor_kyc.verified ? [] : @investor_kyc.missing_required_details %>
+    <% if verify_policy.toggle_verified? && missing_details.any? %>
+      <%# A disabled button shows no tooltip itself, so the wrapper carries it %>
+      <span class="d-inline-block" tabindex="0" id="investor_kyc_verify_incomplete" data-controller="scoring-tooltips">
+        <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-container="body"
+              title="<%= InvestorKycAction.incomplete_message(missing_details) %>">
+          <button type="button" class="<%= label_class %>" id="investor_kyc_toggle_verified_btn" disabled>
+            <i class="<%= label_icon %>"></i><%= label %>
+          </button>
+        </span>
+      </span>
+    <% elsif verify_policy.toggle_verified? %>
       <% if awaiting_change %>
         <button type="button" id="investor_kyc_toggle_verified_btn" class="<%= label_class %>" data-workflow-gate-label="<%= label %>"
                 data-bs-toggle="modal" data-bs-target="#verifyBankChangeModal">
