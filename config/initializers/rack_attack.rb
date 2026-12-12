@@ -195,6 +195,14 @@ module Rack
     # authenticated browsing isn't rate-limited), but they remain subject to the login and 404
     # throttles below.
     throttle('req/ip', limit: 300, period: 5.minutes) do |req|
+      # Browsers send CSP violation reports without cookies, so a signed-in user's reports look
+      # anonymous here. A few busy pages used up the whole limit, and the user got a 429 on the
+      # home and sign-in pages as soon as they logged out. Reporting is off since 2026-12-12
+      # (content_security_policy.rb), but tabs opened before that still send reports, and this must
+      # hold if it is turned back on. Reports keep their own limit below (csp_reports/ip).
+      next if req.post? && req.path == '/csp_reports'
+
+      # Signed-in users are exempt; everyone else is counted per IP
       req.ip unless logged_in?(req)
     end
 
