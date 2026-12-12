@@ -116,6 +116,24 @@ Feature: KYC document check on Submit, and Send To Fund
     Then I should see "KYC sent to the fund"
     And the document check bar says "The document check could not finish before it was sent"
 
+  # XV-1 — Edge case: the AI cannot read the PAN on the CML ("Not visible"): the check could not finish — it is not a
+  # mismatch — and the answer is not kept, so Check again reads the CML anew and, now readable, finds no issues
+  Scenario: An unreadable second document is not a mismatch, and is read again
+    Given there is a KYC for the investor with submission_status "link_sent"
+    And the KYC doc extractor checks the PAN against the CML for the KYC
+    And the CML shows the PAN "Not visible"
+    When I open the KYC edit page as the investor via a valid signed link
+    Given I fill the kyc form
+    And I click "Submit KYC"
+    Then the "Before you send your KYC" popup is open
+    And I should see "The document check could not finish"
+    And the document check found no mismatch
+    When I press "Close" in the open popup
+    Then no popup is open
+    Given the CML shows the PAN saved on the KYC
+    When I press Check again and the page answers
+    Then the document check bar says "no issues"
+
   # E5 — Edge case: the popup is bypassed (its Send button enabled by hand): the server refuses without the tick,
   # and without the typed word when the documents are not known to be clean
   Scenario: The server refuses a send the popup would not allow

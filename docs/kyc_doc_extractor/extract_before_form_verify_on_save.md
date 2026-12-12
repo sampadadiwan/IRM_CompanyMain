@@ -944,6 +944,7 @@ Regression set run on 2026-12-12 (pcuc, 4 workers): **212 / 212 passed** — the
 | Verify runs listed a document's validity twice; an old mismatch stayed after the value was fixed | Verify appended to the extract results instead of replacing them, and did not reset the cross-verify status | `documents_with_field_results` merges per document; `XV_STATUSES` are reset before each compare |
 | The issue read "Pan does not match CML" | `human_attribute_name` on an all-capitals column | `KycVerificationGate#attribute_label` keeps the column's spelling |
 | Submit on a form with no rules opened no popup | No run id → nothing for the page to auto-open | `record_unchecked_submit` |
+| XV-1: a blurry second document stayed a **Mismatch** until it was re-uploaded (found in review, 2026-12-12) | `cross_verify_readings` cached any answer per file, including "" / "Not visible"; the next Save compared the saved PAN with that and called it a mismatch | Unusable answers (`usable_value?`) are not cached, and count as *could not check* (E8), not a mismatch — Check again reads the file anew. `kyc_send_to_fund.feature` (XV-1) |
 
 Not covered by a scenario yet: E14 (two submits in quick succession), E15 (magic link after 2 hours), R1 (journey not
 moved back by a check), R5 (an old custom field does not block a staff send), R7 (a bill that expires after the check).

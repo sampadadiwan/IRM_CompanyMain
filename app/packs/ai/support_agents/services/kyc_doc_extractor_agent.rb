@@ -512,6 +512,15 @@ class KycDocExtractorAgent < SupportAgentService
             next
           end
 
+          # XV-1 — the second document could not be read for this field: the check could not finish for it (E8). It is
+          # not a mismatch — that would send the investor to fix a value that may be right — and Check again reads it anew
+          unless usable_value?(xv_value)
+            ctx[:check_errors] << xv_doc_label
+            per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
+            ctx[:results] << { status: :xv_error, field: tf, message: "Could not read #{tf} from '#{xv_doc_label}'." }
+            next
+          end
+
           if normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
             status = "verified"
             match_reason = nil
@@ -576,7 +585,12 @@ class KycDocExtractorAgent < SupportAgentService
 
     if missing.any?
       fresh = extract_json_from_document(ctx, llm, xv_doc, missing)
-      missing.each { |field, prompt| cached[field] = { "prompt" => prompt, "value" => fresh[field].to_s.strip } }
+      missing.each do |field, prompt|
+        value = fresh[field].to_s.strip
+        # XV-1 — an answer that is no reading ("", "Not visible", "N/A") is not kept: the file is read again on the next
+        # Save, instead of one blurry pass deciding every later comparison until the file is replaced
+        cached[field] = { "prompt" => prompt, "value" => value } if usable_value?(value)
+      end
       entry["xv"] = cached
     end
     field_map.keys.index_with { |field| cached.dig(field, "value").to_s }

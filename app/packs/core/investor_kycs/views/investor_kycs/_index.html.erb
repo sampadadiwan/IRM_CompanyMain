@@ -2,8 +2,10 @@
   lazy_load_data ||= false
   import_upload_id ||= params[:import_upload_id]
 %>
-<%# The firm's KYC form types, read once for the New KYC and Download menus below (a relation: loaded on first use, then reused) %>
-<% kyc_form_types = FormType.where(entity_id: current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]) %>
+<%# The firm's KYC form types, read once for the New KYC, Send KYC and Download menus below (a relation: loaded on first
+    use, then reused). On a stakeholder's KYC tab, the stakeholder's firm: the firm the KYC is saved in, whose forms the
+    server accepts (apply_sent_kyc_form) — not the user's own, which differs for e.g. support acting in a client firm %>
+<% kyc_form_types = FormType.where(entity_id: @investor ? @investor.entity_id : current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]) %>
 <% data_source ||= investor_kycs_path(params: params.to_unsafe_h, import_upload_id:, format: :json, all: true) %>
 <%# Cards / Grid: only on a stakeholder page's KYC tab (it adds kyc_cards=true to the tab URL); everywhere else a grid %>
 <% cards_offered = investor_kyc_cards_offered?(@investor) %>
