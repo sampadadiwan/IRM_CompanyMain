@@ -96,7 +96,7 @@ xb_run() {
 empty_dir() {
   local dir root
   dir=$(realpath -m "$1") && root=$(realpath -m "$TMPDIR") || return 1
-  # Only ever inside the restore work area — a stray PERSISTENT_DIR must not be wiped
+  # Only ever inside this run's work area — a wrong path must not be wiped
   if [[ "$dir" != "$root"/?* ]]; then
     echo "ERROR: refusing to empty '$dir': it is not inside '$root'" >&2
     return 1
@@ -235,8 +235,15 @@ run_docker_mysql() {
   local data_dir=$1
   echo "→ Starting MySQL $MYSQL_VERSION in Docker container '$CONTAINER_NAME'..."
 
-  docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+  # 1. Replace the old container only now, with the new data ready. Its own data
+  #    is in an earlier run's folder; stop first so MySQL shuts down cleanly.
+  if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
+    echo "→ Removing the old '$CONTAINER_NAME' container (its data folder is kept)"
+    docker stop "$CONTAINER_NAME" >/dev/null || true
+    docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+  fi
 
+  # 2. Start MySQL on the restored data
   docker run -d \
     --name "$CONTAINER_NAME" \
     -e MYSQL_ROOT_PASSWORD="$MYSQL_PASSWORD" \
@@ -268,17 +275,9 @@ run_docker_mysql() {
 # Stops unless REPLACE_CONTAINER=1 when CONTAINER_NAME exists or another
 # container already publishes PORT.
 guard_existing_container() {
-  if [[ "${REPLACE_CONTAINER:-}" == "1" ]]; then
-    # 1. Remove, not just stop: a stopped container can be `docker start`ed while
-    #    the download runs, and MySQL's entrypoint then chowns the half-written files
-    if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
-      echo "→ Removing '$CONTAINER_NAME' (REPLACE_CONTAINER=1) before its data is replaced"
-      # 2. Stop first so MySQL shuts down cleanly
-      docker stop "$CONTAINER_NAME" >/dev/null
-      docker rm "$CONTAINER_NAME" >/dev/null
-    fi
-    return 0
-  fi
+  # Only allows the replacement; run_docker_mysql removes the old container once
+  # the new data is ready, so a failed restore leaves the old one running.
+  [[ "${REPLACE_CONTAINER:-}" == "1" ]] && return 0
   if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
     echo "ERROR: container '$CONTAINER_NAME' already exists — this restore would delete it." >&2
     echo "       Use another CONTAINER_NAME/PORT, or REPLACE_CONTAINER=1 to replace it." >&2
