@@ -119,7 +119,8 @@ class SupportAgentService < Trailblazer::Operation
   def initialize_agent(ctx, **)
     @support_agent = SupportAgent.find(ctx[:support_agent_id])
     ctx[:support_agent] = @support_agent
-    ctx[:llm] = LlmService.ruby_llm_chat(entity: @support_agent.entity, model: @support_agent.effective_model)
+    # The target (e.g. the KYC) owns the run's LLM usage, so its cost can be totalled per record
+    ctx[:llm] = LlmService.ruby_llm_chat(entity: @support_agent.entity, model: @support_agent.effective_model, owner: ctx[:target])
   end
 
   # Verifies all required documents (from form fields and support_agent config)

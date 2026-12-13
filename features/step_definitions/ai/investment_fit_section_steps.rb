@@ -12,7 +12,7 @@ end
 
 When('I generate an investment fit section using template {string}') do |template_name|
   # Mock RubyLLM to avoid real API calls in tests
-  mock_chat = double('chat')
+  mock_chat = double('chat', :usage_recorder= => nil)
   allow(RubyLLM).to receive(:chat).and_return(mock_chat)
 
   mock_llm_response = {

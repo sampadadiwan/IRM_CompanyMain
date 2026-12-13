@@ -73,7 +73,7 @@ Then('the report should have the expected data') do
 end
 
 Given('I generate the insight for the report') do
-  mock_chat = double('chat')
+  mock_chat = double('chat', :usage_recorder= => nil)
   allow(RubyLLM).to receive(:chat).and_return(mock_chat)
 
   mock_response = {
@@ -111,7 +111,7 @@ Given('I generate the insight for the report') do
 end
 
 Then('the report insight should be generated') do
-  mock_chat = double('chat')
+  mock_chat = double('chat', :usage_recorder= => nil)
   allow(RubyLLM).to receive(:chat).and_return(mock_chat)
 
   mock_response = {

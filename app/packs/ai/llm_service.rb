@@ -43,7 +43,9 @@ class LlmService
   end
 
   # This is the new way to do it
-  def self.ruby_llm_chat(entity: nil, model: nil)
+  # @param owner [ApplicationRecord, nil] the record the work is for (e.g. the KYC being read), kept on each
+  #   usage row so its cost can be totalled
+  def self.ruby_llm_chat(entity: nil, model: nil, owner: nil)
     if entity
       custom_context = RubyLLM.context do |config|
         config.openai_api_key = entity.entity_setting.openai_api_key || Rails.application.credentials["OPENAI_API_KEY"]
@@ -55,14 +57,33 @@ class LlmService
       resolved_model = model || entity.entity_setting.default_llm_model || ENV.fetch("DEFAULT_MODEL", nil)
       Rails.logger.info("[LLM] entity=#{entity.name} resolved_model=#{resolved_model} agent_override=#{model.presence || 'none'} entity_default=#{entity.entity_setting.default_llm_model.presence || 'none'}")
 
-      RubyLLM.chat(
+      chat = RubyLLM.chat(
         model: resolved_model,
         context: custom_context
       )
+      # RubyLLM's own usage row says neither which client a call was for nor which API key paid for it
+      chat.usage_recorder = ->(entry) { record_usage(entry, entity:, owner:, config: custom_context.config) }
+      chat
     else
       # Default configuration without entity-specific API keys
       Rails.logger.debug "LlmService: Warning! Using default RubyLLM configuration"
       RubyLLM.chat(model: model || ENV.fetch("DEFAULT_MODEL", nil))
     end
+  end
+
+  # Writes RubyLLM's usage row (tokens, cost) with the client, the key and the owner added.
+  # RubyLLM logs a failed write and carries on, so recording never breaks the call itself.
+  def self.record_usage(entry, entity:, owner:, config:)
+    # The key this call really used: the client's own, or the platform's when the client has none
+    key = config.try("#{entry.provider}_api_key")
+    usage = RubyLLM::ActiveRecord::Usage
+    usage.create_with(entity_id: entity.id, api_key_fingerprint: api_key_fingerprint(key), owner:)
+         .scoping { usage.record(entry) }
+  end
+  private_class_method :record_usage
+
+  # A short one-way hash that tells keys apart in reports without storing the key
+  def self.api_key_fingerprint(key)
+    Digest::SHA256.hexdigest(key).first(12) if key.present?
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -5479,7 +5479,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_170000) do
     t.json "server_tool_use"
     t.string "owner_type"
     t.bigint "owner_id"
+    t.bigint "entity_id"
+    t.string "api_key_fingerprint", limit: 12
     t.index ["chat_type", "chat_id"], name: "index_ruby_llm_usages_on_chat_type_and_chat_id"
+    t.index ["entity_id"], name: "index_ruby_llm_usages_on_entity_id"
     t.index ["message_type", "message_id"], name: "index_ruby_llm_usages_on_message_type_and_message_id"
     t.index ["owner_type", "owner_id"], name: "index_ruby_llm_usages_on_owner"
     t.index ["status"], name: "index_ruby_llm_usages_on_status"
