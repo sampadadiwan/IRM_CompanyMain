@@ -91,12 +91,36 @@ xb_run() {
   docker exec "$XB_CONTAINER" "$@"
 }
 
+# Deletes everything inside <dir>, keeping <dir> itself. Runs as root in a
+# throwaway container: an earlier restore leaves files owned by mysql (uid 999).
+empty_dir() {
+  local dir root
+  dir=$(realpath -m "$1") && root=$(realpath -m "$TMPDIR") || return 1
+  # Only ever inside the restore work area — a stray PERSISTENT_DIR must not be wiped
+  if [[ "$dir" != "$root"/?* ]]; then
+    echo "ERROR: refusing to empty '$dir': it is not inside '$root'" >&2
+    return 1
+  fi
+  mkdir -p "$dir" &&
+    docker run --rm --user 0 --entrypoint find -v "$dir":/d "$XB_IMAGE" /d -mindepth 1 -delete
+}
+
+# One attempt at the xbcloud format. Emptying first matters: xbstream will not
+# overwrite, so a retry over a partial attempt fails with "File exists".
+xbcloud_download_attempt() {
+  local key=$1 dir=$2 xb_args_str
+  xb_args_str=$(printf '%q ' "${XB_ARGS[@]}")
+  empty_dir "$dir" &&
+    docker exec "$XB_CONTAINER" bash -c \
+      "xbcloud ${xb_args_str} get $(printf '%q' "$key") | xbstream -x --decompress --parallel=${PARALLEL} -C $(printf '%q' "$dir")"
+}
+
 # Download a backup key from S3 and extract it — all inside the worker container
 # so xbcloud and xbstream share a single process namespace (no inter-container pipe).
 # --decompress handles .zst inline, eliminating a separate decompress pass.
 download_and_extract() {
   local key=$1 dir=$2
-  local xb_args_str format
+  local format
   # Backups come in two formats (see "Upload format" in lib/tasks/db_backup_xtra.sh);
   # decided per backup, so a chain mixing both restores.
   # || return: stop even where a caller has suspended set -e (if/||) — never guess
@@ -106,9 +130,7 @@ download_and_extract() {
     retry 3 single_download_attempt "$key" "$dir"
     return
   fi
-  xb_args_str=$(printf '%q ' "${XB_ARGS[@]}")
-  retry 3 docker exec "$XB_CONTAINER" bash -c \
-    "xbcloud ${xb_args_str} get $(printf '%q' "$key") | xbstream -x --decompress --parallel=${PARALLEL} -C $(printf '%q' "$dir")"
+  retry 3 xbcloud_download_attempt "$key" "$dir"
 }
 
 # "single" when <key>/backup.xbstream exists, "xbcloud" on a clean 404, error otherwise.
@@ -128,7 +150,7 @@ backup_format_of() {
 # container. Empties <dir> first so a retry never extracts over a partial attempt.
 single_download_attempt() {
   local key=$1 dir=$2
-  rm -rf "$dir" && mkdir -p "$dir" &&
+  empty_dir "$dir" &&
     aws s3 cp "s3://${BUCKET}/${key}/backup.xbstream" - --region "$AWS_REGION" --only-show-errors \
       | docker exec -i "$XB_CONTAINER" xbstream -x --decompress --parallel="${PARALLEL}" -C "$dir"
 }
@@ -246,7 +268,17 @@ run_docker_mysql() {
 # Stops unless REPLACE_CONTAINER=1 when CONTAINER_NAME exists or another
 # container already publishes PORT.
 guard_existing_container() {
-  [[ "${REPLACE_CONTAINER:-}" == "1" ]] && return 0
+  if [[ "${REPLACE_CONTAINER:-}" == "1" ]]; then
+    # 1. Remove, not just stop: a stopped container can be `docker start`ed while
+    #    the download runs, and MySQL's entrypoint then chowns the half-written files
+    if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
+      echo "→ Removing '$CONTAINER_NAME' (REPLACE_CONTAINER=1) before its data is replaced"
+      # 2. Stop first so MySQL shuts down cleanly
+      docker stop "$CONTAINER_NAME" >/dev/null
+      docker rm "$CONTAINER_NAME" >/dev/null
+    fi
+    return 0
+  fi
   if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
     echo "ERROR: container '$CONTAINER_NAME' already exists — this restore would delete it." >&2
     echo "       Use another CONTAINER_NAME/PORT, or REPLACE_CONTAINER=1 to replace it." >&2
