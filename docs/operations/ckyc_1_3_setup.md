@@ -46,7 +46,8 @@ it so secrets never sit in files, email, chat or tickets. Staging and production
 has its own SSM.
 
 **Where the values are.** Not on the laptop and not on the CKYC host: SSM is an AWS service, so the values live
-encrypted in the stack's AWS account (staging `174852986003`, region `ap-south-1`). The laptop only sends them there;
+encrypted in the stack's AWS account (staging `174852986003`, production `825199636520`), **region `ap-south-1`**.
+SSM is per region: a value saved in another region is invisible to the host (see "The region" below). The laptop only sends them there;
 the host only reads them through its AWS role. In the AWS Console: Systems Manager › Parameter Store. The one
 exception is Digio's setup script, which copies some of them in plain text into `.ckyc-deploy-config.json` and
 `config-setup.log` on the host (mode 600, 4.3).
@@ -56,8 +57,11 @@ exception is Digio's setup script, which copies some of them in plain text into 
 and 3, so the two staging services don't overwrite each other):
 - `digio_auth_key`: Digio's auth key (line 15)
 - `db_password`: the service's database password (line 18)
-- `digio_admin_password`: the password of Digio's admin user in its UI (step 5)
+- `digio_admin_username`, `digio_admin_password`: the login of Digio's admin user in its UI (step 5)
 - `api_client_id`, `api_client_secret`: CapHive's API client from Digio's UI (step 5)
+
+So a service has six values, seven when the service and the fund share a name (rounds 2 and 3, where
+`keystore_password` sits in the same folder).
 
 We don't hold the fund's CERSAI portal passwords: its admins do the portal steps themselves (step 3).
 
@@ -89,6 +93,28 @@ aws sts get-caller-identity --query Account --output text   # must print 1748529
 The `unset` only affects this terminal: a profile or session token left over from another login would otherwise win
 over the staging keys. Closing the terminal ends the login. Production: `production.in.yml.enc` and
 `production.in.key`, run by someone with production access.
+
+**The region: run the whole block in every new terminal.** The `export AWS_REGION` line matters as much as the
+keys. A terminal without it uses the laptop's default region from `~/.aws/config` (`us-east-1` on ops laptops), and
+`put-parameter` then succeeds there without a word, where the host never looks. `get-caller-identity` doesn't
+catch this: it prints the right account in any region. On 13 December 2026 (Exponentia, production) a second
+terminal opened for Digio's UI had the keys but not the region, and the four values of step 5 went to
+`us-east-1`. The sign: listing the service's folder shows some of its values and not others.
+
+Check: `aws configure list | grep region` must say `ap-south-1` (type `env`). To move values saved in the wrong
+region (no value is printed; each line must end in `1`):
+```bash
+P=/ckyc/$STACK/$SVC
+for n in digio_admin_username digio_admin_password api_client_id api_client_secret; do   # the names that landed there
+  t=$(aws ssm get-parameter --region us-east-1 --name $P/$n --query Parameter.Type --output text) &&
+  v=$(aws ssm get-parameter --region us-east-1 --with-decryption --name $P/$n --query Parameter.Value --output text) &&
+  echo "$n $(aws ssm put-parameter --region ap-south-1 --type $t --name $P/$n --value "$v" --query Version --output text)"
+  unset v
+done
+```
+Then compare each pair by hash (both regions, `--with-decryption ... | sha256sum`), and only when all match delete
+the stray copies: `aws ssm delete-parameters --region us-east-1 --names $P/...`.
+`aws ssm get-parameters-by-path --region us-east-1 --path /ckyc/ --recursive` must then print nothing.
 
 **Saving a value.** `read -rs` asks for the value without showing it, so it isn't kept in the shell history.
 Paste the value, then press Enter:
@@ -214,6 +240,12 @@ recorded in `config/ckyc/exponentia/hosts.yml`:
 The staging host was set up on 8 December 2026: Docker, the data disk at `/opt/ckyc`, both pinned images pulled,
 `provision_fund.sh` and Digio's 1.0 SQL (`/opt/ckyc/digio-sql-v4.1`, V1 fixed) copied, backup and health jobs
 installed. So lines 3 to 5 and line 18's SQL copy are already done for it. Its ports are all free.
+The production host was made on 13 December 2026 and needed all of that (line 6a).
+
+**Exponentia skipped round 2.** There was no live round from staging, so the live portal gets only the production
+IP, `13.207.139.133`, in round 3. For Exponentia, line 11 in round 3 sends the `.cer` with that IP for the live
+portal (`config/ckyc/exponentia/cersai_instructions.md`), and the round 2 clean-up in "Three rounds per fund" doesn't
+apply.
 
 **Where each line runs.** Every line starts with one of these:
 
@@ -264,6 +296,11 @@ SSH; its security group lets in only the app servers.
    `CKYC` is set in line 3, once the host exists. (`10.0.1.85` is the shared production host, not Exponentia's.)
    Then set the names at the top of this list (`CODE`, `SVC`, `PORT`, `DENV`, `MODE`) in the same terminal.
 
+   **Any other terminal you open later needs this whole block again**, not only `APP` and `CKYC`: line 26's SSH
+   tunnel keeps one terminal busy, and SSM commands typed in a second terminal without the `export AWS_REGION`
+   line go to the wrong region ("The region", near the top). Run `aws` commands only on the laptop, never in the
+   tunnel's terminal or on the CKYC host.
+
 **The host**
 3. **[Laptop]** Start it: `aws ec2 start-instances --instance-ids i-0ff8246a92bd61b80` (R3: `i-0df38ef157ffca0ac`). Wait a
    minute.
@@ -299,6 +336,16 @@ SSH; its security group lets in only the app servers.
 6. **[Laptop → CKYC host]** Log in: `ssh -J ubuntu@$APP ubuntu@$CKYC`. On the CKYC host, `curl -s https://checkip.amazonaws.com` must print
    the same IP. If any of the three differ, stop.
 
+6a. **[Laptop]** **A new host only** (Exponentia's production host, 13 December 2026). `host_setup.sh` gives it
+   Docker, the disk and the images, but not our scripts. Before line 18, do on it what the
+   [checklist](ckyc_setup_checklist.md) does once per stack:
+   - 1.3, if the stack's SSM has no `/ckyc/$STACK/service_access_key_id` yet: the service user's access key
+     (`aws ssm get-parameters-by-path --path /ckyc/$STACK --query 'Parameters[].Name'` shows what is there).
+     Production had only `postgres_password` until 13 December 2026.
+   - 1.4: `provision_fund.sh` and Digio's SQL (from the staging host's `/opt/ckyc/digio-sql-v4.1`, V1 already
+     fixed: 12 files), then the backup and health jobs with `install_jobs.sh`.
+   - `chmod +x` every script you copy: `scp` copies files as they are in git, without the execute bit.
+
 **The key** (round 1 only; R2 reuses it; R3 restores it in line 12)
 
 Never make a second key for a fund that has one: on production, restore the staging key (line 12), even when
@@ -314,7 +361,8 @@ on 9 December 2026; its production host got it by line 12.
 10. **[Laptop]** Back up the keystore (it reads it from the CKYC host over SSH) and check the hashes match (2.6,
     steps 1 and 2).
 11. **[Laptop]** Copy the `.cer` off the CKYC host (2.5) and email it to the fund with the IP: R1 the staging IP for the
-    testbed portal; R2 both IPs for the live portal; R3 nothing to send.
+    testbed portal; R2 both IPs for the live portal; R3 nothing to send (if round 2 was skipped, as for Exponentia:
+    the `.cer` with the production IP, for the live portal).
 12. **[Laptop]** **R3 only:** restore the keystore onto the production host (2.6, "Round 3").
 
 **The fund** (runs alongside the next lines)
@@ -347,7 +395,9 @@ on 9 December 2026; its production host got it by line 12.
     Nothing is printed.
 16. **[Laptop]** Copy the kit to the CKYC host: `ssh -J ubuntu@$APP ubuntu@$CKYC "mkdir -p /opt/ckyc/$SVC/setup"`, then
     `scp -J ubuntu@$APP docs/operations/ckyc_1_3_digio/config-setup.sh ubuntu@$CKYC:/opt/ckyc/$SVC/setup/`
-    (from `~/work/IRM`).
+    (from `~/work/IRM`), then `ssh -J ubuntu@$APP ubuntu@$CKYC "chmod +x /opt/ckyc/$SVC/setup/config-setup.sh"`.
+    Git keeps the script without the execute bit, so without the `chmod` line 20 stops at once with
+    `Permission denied` (exit 126; seen on production, 13 December 2026).
 17. **[Laptop]** Copy CERSAI's certificate: `scp -J ubuntu@$APP docs/operations/ckyc_1_3_digio/Cersai_pub_uat.cer ubuntu@$CKYC:/opt/ckyc/$SVC/setup/cersai_public.cer`
     (R2 and R3: `Cersai_pub_prod.cer`). **[CKYC host]** Its fingerprint must match the one in 4.3.
 
@@ -367,7 +417,10 @@ on 9 December 2026; its production host got it by line 12.
     `generate`.
 21. **[CKYC host]** `chmod 600 .ckyc-deploy-config.json`. It holds every password in plain text.
 22. **[CKYC host]** Unzip `deployment-output/digio-ckyc-api-server.zip` into `/opt/ckyc/$SVC/api-server/` (4.4). Ignore the SFTP
-    zip and the script's "Next Steps".
+    zip and the script's "Next Steps". Then `sha256sum /opt/ckyc/$SVC/api-server/ckyc-keys/*`: `private_key.jks` and the fund's
+    `.cer` must still have the backup's hashes (`bin/rails ckyc:keys:show`; Exponentia `25acdc67…` and
+    `a68b97f0…`). A different `private_key.jks` means the script made a new key (keys answered `generate`):
+    restore the backup before going on.
 23. **[CKYC host]** Go through 4.5: database host, storage folder, UI port `PORT+2800:80`, time zone, keystore volume, and run
     Digio's SQL with the `IF NOT EXISTS` fix.
 24. **[CKYC host › Docker]** Start it (Digio's containers, compose project `ckyc-$SVC`): run line 18's `provision_fund.sh` command again with the same arguments.
@@ -380,19 +433,23 @@ on 9 December 2026; its production host got it by line 12.
       ENV_NAME=staging.in PORT=$PORT EXECUTE=1` (laptop, `~/work/IRM`). It opens `PORT` and `PORT+2800` to your
       public IP and prints the UI's address, `http://<public IP>:<PORT+2800>/digi-ckyc/`.
     - **Through the SSH tunnel:** `ssh -J ubuntu@$APP -L $((PORT+2800)):127.0.0.1:$((PORT+2800)) -L $PORT:127.0.0.1:$PORT ubuntu@$CKYC`,
-      then **[Browser]** `http://localhost:<PORT+2800>/digi-ckyc/`.
-27. **[Browser]** Set Up Institution (5.2): the fund's name, and its FI code as the institution code. Then the admin:
-    a CapHive ops mailbox and a new strong password; **[Laptop]** save it to SSM as `/ckyc/$STACK/$SVC/digio_admin_password`.
+      then **[Browser]** `http://localhost:<PORT+2800>/digi-ckyc/`. The tunnel's terminal is a new one: set `APP`,
+      `CKYC` and `PORT` in it first, or type the IPs and ports out. Leave it open, and use line 2's terminal for
+      every `aws` command that follows.
+27. **[Browser]** Set Up Institution (5.2): the fund's name, and its FI code as the institution code. Then the admin
+    (5.3): a username, a CapHive ops mailbox and a new strong password. **The username is the login**, not the
+    email. **[Laptop]** Save both to SSM as `/ckyc/$STACK/$SVC/digio_admin_username` and `digio_admin_password`.
 28. **[Browser]** Log in as that admin. Cred Management › Add Credential › Confirm. **[Laptop]** Save the client id and secret straight to
     SSM as `/ckyc/$STACK/$SVC/api_client_id` and `/ckyc/$STACK/$SVC/api_client_secret`. The secret is shown once.
+    Then list the folder (5.4, step 7): all the service's values must be there, in `ap-south-1`.
 28a. **[Laptop]** If you opened it over HTTP: close it, `bin/rails ckyc:host:admin_close CLIENT=$CODE ENV_NAME=staging.in EXECUTE=1`,
     then **[CKYC host]** run line 18's `provision_fund.sh` again **without** `ADMIN_HOST`, so the UI is back on localhost.
     `bin/rails ckyc:host:show CLIENT=$CODE ENV_NAME=staging.in` must list only the web-sg rules.
 
 **CapHive** (super user, step 6)
 29. **[Laptop]** Stack settings, once per stack (6.1), in IRM's `.env.<stack>.in`, then deploy: `CKYC_VERSION` not set; `CKYC_ALLOWED_HOSTS` has the host's private IP;
-    staging also `CKYC_ALLOW_UAT=1`. A new host means a new IP in `CKYC_ALLOWED_HOSTS` and a deploy: production has
-    only the shared host's `10.0.1.85` until Exponentia's is added.
+    staging also `CKYC_ALLOW_UAT=1`. A new host means a new IP in `CKYC_ALLOWED_HOSTS` and a deploy: Exponentia's
+    production `10.0.1.111` was added by PR #2038 (merged 13 December 2026).
 30. **[Browser]** Admin › Entity settings › the round's entity: its FI code (6.2).
 31. **[Browser]** Admin › CKYC connections › New (R2: Edit the same connection) (6.3): Environment UAT (R2 and R3: Live);
     Service URL `http://<host private IP>:$PORT`; the API client id and secret from line 28; paste the fund's
@@ -1167,14 +1224,25 @@ There is **no default username or password**: Digio's SQL creates no users. On t
    Click **Create Organization**.
 
 ### 5.3 Create the admin
-3. The **Initial Admin (Institutional Admin)** form: what you enter here *becomes* the UI login.
-   - Email: a CapHive ops mailbox, not a person's: `support@caphive.com`. The same mailbox can be used for every
-     fund and round, since each service has its own database.
-   - Password: a new strong one, different for each service. Save it to SSM straight away as
-     `/ckyc/<stack>/<service>/digio_admin_password` (the "Saving a value" command near the top).
-   - Phone: an ops number.
-   - Click **Create Institution Admin**.
-4. Log in with that email and password. Later logins: the same, with the password from SSM.
+3. The **Init Admin** form (the second tab, after Init Institution): what you enter here *becomes* the UI login.
+   None of it goes to CERSAI: this user exists only in this service's database, so use CapHive's details, not the
+   fund's people. As filled in on Exponentia's production service, 13 December 2026:
+
+   | Field | What to enter |
+   |---|---|
+   | Full name | `Support` (a role, not a person) |
+   | Email | `support@caphive.com`, a CapHive ops mailbox. The same one for every fund and round: each service has its own database |
+   | Phone | An ops number, **10 digits with no space**. A space or a missing digit gives "Enter a valid phone number" |
+   | Designation, Employee code | Any CapHive values, e.g. `Head`, `EMP001`. Optional |
+   | Institution code | Filled in from Init Institution: check it is the round's FI code |
+   | Address | Optional; can stay blank |
+   | Username | **The login.** `support` |
+   | Password | A new strong one, different for each service |
+
+   Save the username and the password to SSM straight away, from line 2's terminal on the laptop (the "Saving a
+   value" command near the top), as `/ckyc/<stack>/<service>/digio_admin_username` (plain: `--type String`) and
+   `/ckyc/<stack>/<service>/digio_admin_password`. Then click **Create Institutional Admin**.
+4. Log in with that **username** and password. Later logins: the same, both from SSM.
 
 ### 5.4 Create CapHive's API client
 5. Profile icon (top right) › **Cred Management** › **Add Credential** › **Confirm**.
@@ -1184,12 +1252,14 @@ There is **no default username or password**: Digio's SQL creates no users. On t
    - **Client Secret** → `/ckyc/<stack>/<service>/api_client_secret`. **It is shown only once.**
    - The **ID** (`CLI…`) is only the credential's record id in Digio's UI: not needed.
    Paste them from the screen straight into the command; don't keep them in an editor tab or file.
-7. Check all five of the service's values are there: `aws ssm get-parameters-by-path --path /ckyc/<stack>/<service>/
-   --query 'Parameters[].Name' --output text` lists `api_client_id`, `api_client_secret`, `db_password`,
-   `digio_admin_password`, `digio_auth_key`.
+7. Check all the service's values are there, in `ap-south-1`: `aws ssm get-parameters-by-path --region ap-south-1
+   --path /ckyc/<stack>/<service>/ --query 'Parameters[].Name' --output text` lists `api_client_id`,
+   `api_client_secret`, `db_password`, `digio_admin_password`, `digio_admin_username`, `digio_auth_key`, and in
+   rounds 2 and 3 also `keystore_password`. If some are missing, they were probably saved in another region: see
+   "The region" near the top.
 8. Region and branch inside Digio's UI are not needed for search and download.
 
-Exponentia round 1 was done on 9 December 2026.
+Exponentia round 1 was done on 9 December 2026, round 3 (production) on 13 December 2026.
 
 ### Rebooting the host
 "System restart required" on login means Ubuntu updates are waiting (on 9 December 2026: `libc6`, `dbus`). A
