@@ -148,7 +148,7 @@ Set a comma-separated list of topic names in the **Notification Topics** field o
 1. Open the stakeholder (investor firm) from **Stakeholders → View Stakeholders**.
 2. Go to the **Users** tab.
 3. Click **Actions → Edit** on the contact's Stakeholder User (Investor Access) row.
-4. Fill in the **Notification Topics (tag_list)** field with the relevant topic names, separated by commas (e.g. `CapitalCall,KYC`).
+4. Click into the **Notification Topics (tag_list)** box. A list of topics opens, each with a line on what it covers. Click each topic the contact should receive (e.g. **CapitalCall**, **KYC**) and it is added to the box. You can also type in the box: the list narrows as you type. To remove a topic, delete it from the box.
 5. Click **Save**.
 
 > **Note:** A topic matches if its name appears anywhere in the field's text, and the match is not case-sensitive. Use the exact names from the table above so topics don't match by accident.
@@ -248,7 +248,7 @@ The tab remembers the last view you picked in this browser (for a year) and open
 The same columns as the grid: the defaults, or the ones your firm chose with the grid's columns icon or **Configure Grids**. Blank values are left off the card. Name, type and approval sit in the card's header.
 
 **Where do I set a contact's Notification Topics?**
-Open the stakeholder → **Users** tab → **Actions → Edit** on the person's row, fill **Notification Topics (tag_list)** and **Save**. The row then shows the topics as badges, or an "all topics" badge when the field is blank. See [Notification Topic Subscriptions](#5-notification-topic-subscriptions-tags).
+Open the stakeholder → **Users** tab → **Actions → Edit** on the person's row, click into **Notification Topics (tag_list)**, pick the topics from the list (or type them) and **Save**. The row then shows the topics as badges, or an "all topics" badge when the field is blank. See [Notification Topic Subscriptions](#5-notification-topic-subscriptions-tags).
 
 ### Creating, updating and managing access
 

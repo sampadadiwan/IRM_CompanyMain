@@ -3,6 +3,9 @@
 <%= render NewCard.new do %>
 <%= render ToggleCard.new(title: @investor_access.user, css_class: "show_ia", state: "show") do %>
 
+  <%# Every field the form and the Users list have. The badge cells come from the list's decorator,
+      so this page and the list read the same. %>
+  <% decorated = @investor_access.decorate %>
   <table class="table table-bordered dataTable">
 
     <tr>
@@ -23,10 +26,42 @@
     </tr>
     <tr>
       <td>
+        Type
+      </td>
+      <td>
+        <%= decorated.access_type %>
+      </td>
+    </tr>
+    <tr>
+      <td>
         Email
       </td>
       <td>
         <%= @investor_access.email %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Cc
+      </td>
+      <td>
+        <%= @investor_access.cc %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Phone
+      </td>
+      <td>
+        <%= decorated.phone_with_code if @investor_access.user&.phone.present? %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Notification Topics
+      </td>
+      <td>
+        <%= decorated.notification_topics %>
       </td>
     </tr>
     <tr>
@@ -37,12 +72,29 @@
         <%= display_boolean @investor_access.email_enabled %>
       </td>
     </tr>
+    <%# WhatsApp goes out only when both are on: the firm's switch for this user, and the user's own %>
+    <tr>
+      <td>
+        WhatsApp Enabled (Entity)
+      </td>
+      <td>
+        <%= display_boolean @investor_access.whatsapp_enabled %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        WhatsApp Enabled (User)
+      </td>
+      <td>
+        <%= display_boolean decorated.user_whatsapp_enabled %>
+      </td>
+    </tr>
     <tr>
       <td>
         Approved
       </td>
       <td>
-        <%= @investor_access.approved ? "Yes" : "No" %>
+        <%= display_boolean @investor_access.approved %>
       </td>
     </tr>
     <tr>

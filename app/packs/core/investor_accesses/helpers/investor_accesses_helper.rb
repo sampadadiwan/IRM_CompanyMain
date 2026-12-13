@@ -2,6 +2,20 @@
 # InvestorAccess::LIST_COLUMNS. One place builds the header so the full table and the single rows that
 # create/update turbo streams render agree on the columns.
 module InvestorAccessesHelper
+  # The topics offered in the Stakeholder User form's Notification Topics list => what each one covers.
+  # These are the with_tag: values the notification senders pass to Investor#notification_users, matched
+  # against InvestorAccess#tag_list (InvestorAccess.subscribed_to). A sender with a new topic adds it here.
+  NOTIFICATION_TOPICS = {
+    "CapitalCall" => "Capital call notices and remittance confirmations",
+    "Distribution" => "Distribution payment notices",
+    "KYC" => "KYC requests and reminders",
+    "Approval" => "Approval requests",
+    "Deal" => "Deal stage updates",
+    "InvestmentOpportunity" => "New investment opportunity alerts",
+    "SecondarySale" => "Secondary sale interest and SPA notices",
+    "Kpi" => "KPI reporting requests and reminders"
+  }.freeze
+
   # @param records [Enumerable<InvestorAccess>] the rows shown, used to find the firm when no entity is given
   # @param entity [Entity, nil] the firm whose saved columns apply
   # @param on_investor_page [Boolean] true on an investor's own page, where the stakeholder column is dropped

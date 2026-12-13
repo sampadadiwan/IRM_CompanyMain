@@ -38,15 +38,17 @@ class InvestorAccessDecorator < ApplicationDecorator
     h.safe_join(parts)
   end
 
-  # Email on/off, with the topics this user is subscribed to (a blank list means every topic)
+  # Email on/off, with the topics this user is subscribed to
   def email_enabled_with_topics
+    h.safe_join([display_boolean(object.email_enabled), h.tag.br, notification_topics])
+  end
+
+  # The topics this user is subscribed to, one badge each (a blank list means every topic)
+  def notification_topics
     tags = object.tag_list.to_s.split(",").map(&:strip).compact_blank
-    badges = if tags.any?
-               h.safe_join(tags.map { |tag| h.tag.span(tag, class: "badge bg-primary-subtle text-primary me-1") })
-             else
-               h.tag.span("all topics", class: "badge bg-secondary-subtle text-secondary")
-             end
-    h.safe_join([display_boolean(object.email_enabled), h.tag.br, badges])
+    return h.tag.span("all topics", class: "badge bg-secondary-subtle text-secondary") if tags.none?
+
+    h.safe_join(tags.map { |tag| h.tag.span(tag, class: "badge bg-primary-subtle text-primary me-1") })
   end
 
   # The user's phone with its calling code, e.g. "(91)9876543210"

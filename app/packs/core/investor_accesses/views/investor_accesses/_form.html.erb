@@ -90,16 +90,34 @@
     </div>
     <% end %>
 
-    <%# Notification Topics | Cc. The full topic list moved from the help line
-        into the label's tooltip — spelled out under the field it wrapped to
-        three lines, the tallest thing on the form. %>
+    <%# Notification Topics | Cc. Clicking into the topics box drops the list of topics under it
+        (tag-combobox): pick from it, or type and edit the box by hand. It stays a plain text
+        field, so what is saved is unchanged. %>
     <div class="row">
-      <div class="col-md-6 form-group">
+      <div class="col-md-6 form-group" data-controller="tag-combobox">
         <%= form.label :tag_list, "Notification Topics (tag_list)" %>
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-           title="Topics this contact subscribes to: CapitalCall, KYC, Approval, Distribution, Deal, InvestmentOpportunity, SecondarySale, Kpi"></i>
-        <%= form.text_field :tag_list, class: "form-control", placeholder: "e.g. CapitalCall,KYC" %>
-        <small class="text-muted">Comma-separated. Leave blank to receive all notifications.</small>
+           title="With topics set, this user gets only the emails for those topics. Blank means every topic."></i>
+        <div class="dropdown">
+          <%# strategy "fixed": the list floats over the popup instead of being clipped by its scrolling body.
+              auto-close "outside": it stays open while several topics are picked. %>
+          <%= form.text_field :tag_list, class: "form-control", placeholder: "All topics", autocomplete: "off",
+                              aria: { expanded: false },
+                              data: { tag_combobox_target: "input", bs_toggle: "dropdown", bs_auto_close: "outside",
+                                      bs_popper_config: { strategy: "fixed" },
+                                      action: "click->tag-combobox#open input->tag-combobox#type keydown.down->tag-combobox#openAndEnter" } %>
+          <ul class="dropdown-menu overflow-auto" style="max-height: 280px" id="notification_topic_list" data-tag-combobox-target="list">
+            <% InvestorAccessesHelper::NOTIFICATION_TOPICS.each do |topic, covers| %>
+              <li>
+                <button type="button" class="dropdown-item text-wrap" data-tag="<%= topic %>"
+                        data-tag-combobox-target="chip" data-action="tag-combobox#add">
+                  <%= topic %><small class="text-muted d-block"><%= covers %></small>
+                </button>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+        <small class="text-muted">Pick from the list or type. Leave blank to receive all.</small>
       </div>
 
       <div class="col-md-6 form-group">
