@@ -20,6 +20,11 @@ module WorkflowChecks
       self.why = "Shows the email with this investor's name and link filled in, so a broken link is caught before it is sent."
       self.effects = "Records who previewed it. No emails are sent."
 
+      # A look at the company's own email, asked again on every KYC: on screen only, never chased by email
+      def remind?(_kyc)
+        false
+      end
+
       def call(kyc)
         # full_name is what InvestorKycMailer's "investor_name" placeholder renders, so the panel
         # names the investor exactly as the previewed email will address them

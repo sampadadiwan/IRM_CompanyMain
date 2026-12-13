@@ -162,7 +162,7 @@ If someone undoes earlier work (unapproves the call, unapproves a notice, regene
 
 ### Reminders
 
-When a task stays current longer than its reminder interval (2 days by default), the person who created the call (or the owner set on the task) gets a daily reminder email naming the task and what is missing. Approvers of an approval step are reminded as they are today. The panel also shows how long the current task has been waiting.
+When a task stays current longer than its reminder interval (2 days by default), the person who created the call (or the owner set on the task) gets a reminder email naming the task and what is missing, at most 3 times for that task. If several records are waiting on the same person, they get one combined email. Approvers of an approval step are reminded as they are today. The panel also shows how long the current task has been waiting.
 
 ---
 

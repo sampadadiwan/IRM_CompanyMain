@@ -30,6 +30,12 @@ module WorkflowChecks
     # Worked examples E2, H5 — openspec/changes/capital-call-journey-fixes/business-rules.md
     class_attribute :reviewable_failures, instance_writer: false, default: false
 
+    # Whether the daily job may email the step's owner while this step is waiting. Override to stay quiet when
+    # there is nothing for staff to chase; the step still shows as waiting on screen.
+    def remind?(_record)
+      true
+    end
+
     # Returns a WorkflowChecks::Result for the record
     def call(_record)
       raise NotImplementedError, "#{self.class.name} must implement #call(record)"

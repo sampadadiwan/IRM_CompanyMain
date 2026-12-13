@@ -22,6 +22,25 @@ class WorkflowMailer < ApplicationMailer
     send_mail(subject: "Needs attention: #{@step[:name]} – #{@workflowable_name}")
   end
 
+  # The daily owner reminder when more than one record is waiting on the same person.
+  # params: user_id, entity_id, items ([{ instance_id:, step_position:, message: }])
+  def owner_digest
+    items = params[:items].map(&:with_indifferent_access)
+    # All instances in one query; a record removed since the job ran is simply left out
+    instances = WorkflowInstance.where(id: items.pluck(:instance_id)).includes(:workflowable).index_by(&:id)
+    @rows = items.filter_map do |item|
+      instance = instances[item[:instance_id]]
+      next unless instance&.workflowable
+
+      step = instance.snapshot_steps.find { |s| s[:position].to_i == item[:step_position].to_i }
+      { name: instance.workflowable.workflow_display_name,
+        url: workflowable_full_url(instance.workflowable) || workflow_instance_url(instance),
+        journey: instance.template_name, step: step&.dig(:name),
+        status: item[:message], since: instance.current_step_since }
+    end
+    send_mail(subject: "Needs attention: #{@rows.size} items are waiting on you") if @rows.any?
+  end
+
   # Sent to the owner of a journey acknowledge step the moment it becomes current ("Mark reviewed").
   # params: user_id, entity_id, instance_id, step_position
   def review_needed

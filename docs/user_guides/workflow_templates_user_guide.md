@@ -376,6 +376,13 @@ If `Reminder interval (days)` is set on the template (or overridden on individua
 
 Setting the step's reminder interval to **0** disables auto-reminders for that step even if the template has a non-zero default.
 
+**Limits that keep the volume down:**
+
+- One person gets at most **3 reminders** about one step of one record. The count starts again if the step becomes current again.
+- A step owner waiting on several records gets **one combined email** per company, not one per record. Approver reminders stay separate, because each carries its own sign-off link.
+- The Investor KYC tasks **Set up KYC email** and **Preview the email** never send reminders.
+- **Submit KYC** sends no reminder while the form is with the investor (sent or saved as a draft).
+
 ---
 
 ## Auto-Assignment Rules
