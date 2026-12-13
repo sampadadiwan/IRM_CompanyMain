@@ -22,7 +22,7 @@ Given("new KYCs go through {string}") do |route|
     step "the entity has kyc_doc_first_wizard enabled"
     step "there is a KycDocExtractorAgent with PAN and address extraction rules for the entity"
     # The upload runs extraction (inline job): answer it without a real LLM call
-    step 'the LLM will extract "ABCDE1234F" from documents'
+    step 'the LLM will read the PAN "ABCDE1234F" and the address "12 MG Road" from the documents'
   else
     raise ArgumentError, "Unknown new KYC route: #{route}"
   end

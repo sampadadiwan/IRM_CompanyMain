@@ -168,7 +168,7 @@
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
                                 <tr>
-                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
                                   <td class="text-muted"><%= entry["primary_doc"] %></td>
@@ -177,7 +177,7 @@
                               <% end %>
                             <% else %>
                               <tr>
-                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
                                 <td class="text-muted"><%= entry["primary_doc"] %></td>
@@ -208,7 +208,7 @@
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
                                 <tr>
-                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
                                   <td class="text-muted"><%= entry["primary_doc"] %></td>
@@ -217,7 +217,7 @@
                               <% end %>
                             <% else %>
                               <tr>
-                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
                                 <td class="text-muted"><%= entry["primary_doc"] %></td>
@@ -262,7 +262,7 @@
                           <% verified.each do |entry| %>
                             <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
                             <tr>
-                              <td><%= entry["target_field"].to_s.humanize.titleize %></td>
+                              <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
                               <td class="text-muted"><%= entry["primary_doc"] %></td>
                               <td class="text-muted"><%= xv_docs&.any? ? xv_docs.join(", ") : entry["cross_verify_doc"] %></td>
@@ -288,7 +288,7 @@
                         <tbody>
                           <% extracted_only.each do |entry| %>
                             <tr>
-                              <td><%= entry["target_field"].to_s.humanize.titleize %></td>
+                              <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
                               <td><%= entry["primary_doc"] %></td>
                             </tr>

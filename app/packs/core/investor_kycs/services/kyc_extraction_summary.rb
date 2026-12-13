@@ -11,6 +11,13 @@ class KycExtractionSummary
   ISSUES = ["Invalid Doc", "Mismatch", "Partial Match", "Stale Doc"].freeze
   STATUSES = [*ISSUES, NO_ISSUES, NOT_RUN].freeze
 
+  # A result's field as these lists and the Extraction Report tab (investor_kycs/_details) name it. A name in capitals
+  # (PAN) stays as it is: humanize makes it "Pan", while the KYC page and its popups say "PAN"
+  def self.field_label(target_field)
+    name = target_field.to_s
+    name.match?(/\A[A-Z0-9_]+\z/) ? name.tr("_", " ") : name.humanize.titleize
+  end
+
   def initialize(kyc)
     @results = Array(kyc.extraction_results).grep(Hash)
   end
@@ -65,7 +72,7 @@ class KycExtractionSummary
   # A result without a target field is about a whole document, not a field
   def fields(status)
     @results.select { |result| result["target_field"].present? && result["status"] == status }
-            .map { |result| result["target_field"].to_s.humanize.titleize }
+            .map { |result| self.class.field_label(result["target_field"]) }
   end
 
   # One document can feed several fields: each is named once

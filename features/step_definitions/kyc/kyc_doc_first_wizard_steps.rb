@@ -6,18 +6,22 @@
 
 # ── Background setup ──────────────────────────────────────────────────────────
 
-# Creates a KycDocExtractorAgent with extraction rules for PAN (from "Upload Tax ID")
-# and address (from "Upload Address Proof"). doc_label must match the document names
-# that the _file.html.erb partial saves when files are uploaded via the browser form
-# (document_name = field.label, which equals the name passed to file_fields).
-# In the default APP_LOCALE "en": sys_t("investor_kyc.tax_id") = "Tax ID",
-# so the upload field is "Upload Tax ID" and the saved document name is "Upload Tax ID".
+# Creates a KycDocExtractorAgent with extraction rules for PAN (from "Upload PAN / Tax ID")
+# and address (from "Upload Address Proof"). Two things must match or the agent silently extracts nothing:
+#   - doc_label: the name the _file.html.erb partial saves the upload under (the field's label; with the default
+#     APP_LOCALE "en" the tax id field is "Upload PAN / Tax ID")
+#   - the form type: rules are read for the KYC's own form (IndividualKyc, NonIndividualKyc, or the older shared
+#     InvestorKyc), so they are set on every KYC form the entity has
 Given('there is a KycDocExtractorAgent with PAN and address extraction rules for the entity') do
-  # Create (or reuse) an InvestorKyc form type so extraction rules have a form_type_id key.
-  @doc_wizard_form_type = FormType.where(entity: @entity, name: "InvestorKyc").first_or_create!(
-    name: "InvestorKyc",
-    tag:  "InvestorKyc"
-  )
+  # The older shared form, for a KYC type with no form of its own
+  FormType.where(entity: @entity, name: "InvestorKyc").first_or_create!(tag: "InvestorKyc")
+  rules = [
+    { "doc_label" => "Upload PAN / Tax ID", "target_field" => "PAN",
+      "prompt" => "Extract the tax identification number (PAN) from this document." },
+    { "doc_label" => "Upload Address Proof", "target_field" => "address",
+      "prompt" => "Extract the full postal address from this document." }
+  ]
+  kyc_form_type_ids = FormType.where(entity: @entity, name: %w[InvestorKyc IndividualKyc NonIndividualKyc]).pluck(:id)
 
   @doc_extractor_agent = @entity.agents.find_or_initialize_by(agent_type: "KycDocExtractorAgent")
   @doc_extractor_agent.assign_attributes(
@@ -26,20 +30,7 @@ Given('there is a KycDocExtractorAgent with PAN and address extraction rules for
     llm_model: "gpt-4o",
     json_fields: {
       "overwrite_mode"   => "blank_only",
-      "extraction_rules" => {
-        @doc_wizard_form_type.id.to_s => [
-          {
-            "doc_label"    => "Upload Tax ID",
-            "prompt"       => "Extract the tax identification number (PAN) from this document.",
-            "target_field" => "PAN"
-          },
-          {
-            "doc_label"    => "Upload Address Proof",
-            "prompt"       => "Extract the full postal address from this document.",
-            "target_field" => "address"
-          }
-        ]
-      }
+      "extraction_rules" => kyc_form_type_ids.to_h { |id| [id.to_s, rules] }
     }
   )
   @doc_extractor_agent.save!
@@ -50,14 +41,22 @@ end
 
 # ── LLM stub ─────────────────────────────────────────────────────────────────
 
-# Stubs LlmService so all LLM extract calls return the same plain string.
-# KycDocExtractorAgent calls extract_plain_text(raw) which falls through to raw.to_s
-# for non-RubyLLM::Message objects, so a plain string double works correctly.
+# Stubs LlmService to answer as the agent asks: JSON with a value for each "field: prompt" line of the prompt
+# (anything but JSON is a parse error, and nothing is extracted).
 # The stub is applied at the class level and is visible across threads (including
 # the Puma server thread that handles the inline job in the test environment).
-Given('the LLM will extract {string} from documents') do |value|
-  fake_chat = double("llm_chat", ask: value)
+Given('the LLM will read the PAN {string} and the address {string} from the documents') do |pan, address|
+  answers = { "PAN" => pan, "address" => address }
+  fake_chat = double("llm_chat")
+  allow(fake_chat).to receive(:ask) do |prompt, **_opts|
+    answers.slice(*prompt.scan(/^(\w+): /).flatten).to_json
+  end
   allow(LlmService).to receive(:ruby_llm_chat).and_return(fake_chat)
+end
+
+# The agent fills blank fields only, and the KYC factory fills everything in
+Given("the KYC's PAN and address are still blank") do
+  @investor_kyc.update_columns(PAN: nil, address: nil)
 end
 
 # ── Navigation (company admin) ────────────────────────────────────────────────
@@ -130,10 +129,10 @@ end
 #   1. KycDocExtractorJob executes → writes redirect URL to Redis (KycDocExtractorJob.redirect_key)
 #   2. Controller redirects to processing_investor_kyc_path
 #   3. Processing action consumes the marker → redirects immediately to edit page with doc_first_done=1
-# The final page shows "Fields pre-filled from your documents".
+# What was extracted is asserted by the steps after it.
 When('I submit the doc-first upload form') do
   click_on 'Continue to Fill Form →'
-  expect(page).to have_content('Fields pre-filled from your documents', wait: 20)
+  expect(page).to have_current_path(/doc_first_done=1/, wait: 20)
   @investor_kyc = InvestorKyc.order(:id).last
 end
 
@@ -150,7 +149,18 @@ end
 # with the signed_id, then redirects through processing to the pre-filled edit page).
 When('I submit the doc-first upload form via magic link') do
   click_on 'Continue to Fill Form →'
-  expect(page).to have_content('Fields pre-filled from your documents', wait: 20)
+  expect(page).to have_current_path(/doc_first_done=1/, wait: 20)
+end
+
+# ── Extraction outcome ────────────────────────────────────────────────────────
+
+# The success banner and the values in the form's own inputs. Not "Fields pre-filled from your documents": the form
+# shows that line only when the extraction stored no results.
+Then('the KYC form is pre-filled with the PAN {string} and the address {string}') do |pan, address|
+  expect(page).to have_content("2 fields extracted successfully.")
+  # The address is on step 2: in the page, but hidden
+  expect(find("[name$='[PAN]']", visible: :all).value).to eq(pan)
+  expect(find("[name$='[address]']", visible: :all).value).to eq(address)
 end
 
 # ── Cleanup ───────────────────────────────────────────────────────────────────

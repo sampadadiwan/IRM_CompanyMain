@@ -48,13 +48,13 @@ Feature: Doc-First KYC Wizard
 
   @doc_wizard
   Scenario: Company admin uploads documents and sees a pre-filled KYC edit form
-    Given the LLM will extract "ABCDE1234F" from documents
+    Given the LLM will read the PAN "ABCDE1234F" and the address "12 MG Road, Bengaluru 560001" from the documents
     When I visit the new investor KYC page
     And I select "DocWizardInvestor" as the investor for the KYC
     And I upload "pan_card.pdf" for the Tax ID document field
     And I upload "address_proof.pdf" for the Address Proof document field
     And I submit the doc-first upload form
-    Then I should see "Fields pre-filled from your documents"
+    Then the KYC form is pre-filled with the PAN "ABCDE1234F" and the address "12 MG Road, Bengaluru 560001"
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 4. Investor magic link: doc-first wizard shows before the KYC form
@@ -75,12 +75,13 @@ Feature: Doc-First KYC Wizard
   @doc_wizard_magic_link
   Scenario: Investor uploads documents via magic link and sees a pre-filled KYC form
     Given there is a KYC for the investor with submission_status "link_sent"
-    And the LLM will extract "ABCDE1234F" from documents
+    And the KYC's PAN and address are still blank
+    And the LLM will read the PAN "ABCDE1234F" and the address "12 MG Road, Bengaluru 560001" from the documents
     When I open the KYC edit page as the investor via a valid signed link
     And I upload "pan_card.pdf" for the Tax ID document field
     And I upload "address_proof.pdf" for the Address Proof document field
     And I submit the doc-first upload form via magic link
-    Then I should see "Fields pre-filled from your documents"
+    Then the KYC form is pre-filled with the PAN "ABCDE1234F" and the address "12 MG Road, Bengaluru 560001"
     And I should see a "Save Draft" button
     # Below button now only shows on the last page
     # And I should see a "Submit KYC" button
