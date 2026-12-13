@@ -134,6 +134,9 @@ class KpiWorkbookReader
     @issues = []
     # Every matched value cell: what we read, what we will store, and how we got there
     @cells = []
+    # Import only: values that ended up as unapproved KPIs (a cell is read before it is saved, so @cells
+    # counts values a failed save never wrote)
+    @cells_staged = 0
     # Every date column found in any sheet: { sheet:, col:, raw:, parsed_period:, period_type:, tag: }
     @periods_found = []
     # Names of hidden sheets we skipped
@@ -891,9 +894,13 @@ class KpiWorkbookReader
 
   # The company's reports, read once per import instead of once per period column. First by id per key, as the
   # first_or_create this replaces picked. A report created here is held in @results.
+  # Sorted in Ruby, not with ORDER BY: MySQL copies each whole row, validation_result included, into its sort
+  # buffer, and one report with a large stored check result fails the sort ("Out of sort memory").
+  # openspec/changes/fix-kpi-import-wide-row-sort/report.md
   def existing_reports
     @existing_reports ||= KpiReport.where(entity_id: @kpi_report.entity_id, portfolio_company_id: @portfolio_company_id)
-                                   .order(:id).each_with_object({}) { |report, found| found[report_key(report.as_of, report.period, report.tag_list)] ||= report }
+                                   .to_a.sort_by(&:id)
+                                   .each_with_object({}) { |report, found| found[report_key(report.as_of, report.period, report.tag_list)] ||= report }
   end
 
   # Period and tag compared without case, as MySQL's collation compared them
@@ -998,10 +1005,15 @@ class KpiWorkbookReader
       notes: "Imported from Document #{@document&.id}, Sheet: #{sheet}, Period: #{period}, Date: #{parsed_period}, Row: #{row_index}, Col: #{col_index + @col_offset.to_i}, Cell: #{col_letter(col_index)}#{row_index}"
     )
 
-    return unless kpi.changed?
+    # An unapproved KPI already holding this value is still staged (a re-import of the same file)
+    unless kpi.changed?
+      @cells_staged += 1 if kpi.persisted?
+      return
+    end
 
     new_kpi = kpi.new_record?
     if kpi.save
+      @cells_staged += 1
       # E2: the same KPI repeated later in the workbook must update this row, as first_or_initialize found it
       maps[:unapproved][map_key] = kpi if new_kpi
     elsif !new_kpi
@@ -1384,7 +1396,7 @@ class KpiWorkbookReader
       'other_periods' => ok_cells.map { |c| [c[:parsed_period], c[:period_type], c[:tag]] }.uniq
                                  .reject { |k| requested_key?(k) }
                                  .sort_by(&:first).map { |as_of, type, tag| period_label(as_of, type, tag) }
-    }
+    }.tap { |s| s['cells_staged'] = @cells_staged unless @dry_run }
   end
 
   def requested_period_summary

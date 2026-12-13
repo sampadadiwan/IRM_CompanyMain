@@ -98,8 +98,14 @@
           <% err_n = Array(verdict['errors']).size; warn_n = Array(verdict['warnings']).size %>
           <span class="badge <%= err_n.positive? ? 'bg-danger' : 'bg-success' %> ms-1"><%= pluralize(err_n, 'error') %></span>
           <span class="badge <%= warn_n.positive? ? 'bg-warning text-dark' : 'bg-light text-dark border' %> ms-1"><%= pluralize(warn_n, 'warning') %></span>
-          <% if verdict.dig('summary', 'cells_ok').present? %>
-            <span class="ms-2"><%= verdict.dig('summary', 'cells_ok') %> values staged<% if verdict.dig('summary', 'cells_changed').to_i.positive? %>, <%= verdict.dig('summary', 'cells_changed') %> differ from approved<% end %></span>
+          <% verdict_summary = verdict['summary'] || {} %>
+          <% if verdict_summary['cells_ok'].present? %>
+            <%# Only an import stages values; older import results predate cells_staged, so they report what was read %>
+            <% values_label = if verdict['source'] != 'import' then "#{pluralize(verdict_summary['cells_ok'], 'value')} checked — not imported yet"
+                              elsif verdict_summary.key?('cells_staged') then "#{pluralize(verdict_summary['cells_staged'], 'value')} staged"
+                              else "#{pluralize(verdict_summary['cells_ok'], 'value')} read"
+                              end %>
+            <span class="ms-2"><%= values_label %><% if verdict_summary['cells_changed'].to_i.positive? %>, <%= verdict_summary['cells_changed'] %> differ from approved<% end %></span>
           <% end %>
           <% if @kpi_report.validated_at.present? %>
             <small class="text-muted ms-2">checked <%= I18n.l(@kpi_report.validated_at, format: :short) %></small>

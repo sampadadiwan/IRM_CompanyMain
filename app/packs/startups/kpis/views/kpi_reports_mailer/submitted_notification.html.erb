@@ -4,7 +4,7 @@
 
 <% summary = @kpi_report.validation_result&.dig('summary') || {} %>
 <% if summary['cells_ok'].present? %>
-  <p>Staged for your review: <strong><%= summary['cells_ok'] %></strong> values across <%= summary['kpis_found'].to_a.size %> KPIs<% if Array(@kpi_report.validation_result['warnings']).any? %>, with <%= Array(@kpi_report.validation_result['warnings']).size %> warning(s) to look at<% end %>.</p>
+  <p>Staged for your review: <strong><%= summary.key?('cells_staged') ? summary['cells_staged'] : summary['cells_ok'] %></strong> values across <%= summary['kpis_found'].to_a.size %> KPIs<% if Array(@kpi_report.validation_result['warnings']).any? %>, with <%= Array(@kpi_report.validation_result['warnings']).size %> warning(s) to look at<% end %>.</p>
 <% end %>
 
 <p>You can review the report by clicking the link below:</p>

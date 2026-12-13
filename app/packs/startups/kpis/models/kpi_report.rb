@@ -146,6 +146,22 @@ class KpiReport < ApplicationRecord
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end
 
+  # Stores a workbook verdict (validation_result) for display. A check never replaces the import's verdict
+  # for the same document, nor for a file that was never saved (no document_id: picked in the uploader,
+  # checked, then abandoned): the import is what actually happened to the attached workbook, and a check
+  # cannot see failures that only happen while saving (it never looks up period reports). The stored
+  # verdict is read under a row lock, so a check and the import finishing together cannot both win.
+  # openspec/changes/fix-kpi-import-wide-row-sort/report.md (Fix B1)
+  def store_verdict!(verdict)
+    self.class.transaction do
+      stored = self.class.lock.where(id:).pick(:validation_result) || {}
+      next if stored["source"] == "import" && verdict["source"] != "import" && stored["document_id"].present? &&
+              (verdict["document_id"].blank? || stored["document_id"].to_s == verdict["document_id"].to_s)
+
+      update_columns(validation_result: verdict, validated_at: Time.current)
+    end
+  end
+
   # Portco has no non-computed KPI mappings — nothing can be imported from any workbook (§2.7).
   # SG1 — whether the recipient of a "Fill KPI Report" link (ApplicationRecord.find_by_signed_id_for_user)
   # may still use it. Every sender (SendPortcoNotification, KpiReportCreateShell,
