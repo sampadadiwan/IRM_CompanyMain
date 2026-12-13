@@ -52,7 +52,8 @@ class KycDocExtractorJob < ApplicationJob
     if mode.to_s == "verify"
       perform_verify(investor_kyc_id, support_agent_id, run_id)
     else
-      perform_extract(investor_kyc_id, support_agent_id, redirect_url, user_id)
+      # Saving the KYC updates its search index, which Chewy refuses to do in a job without a strategy
+      Chewy.strategy(:sidekiq) { perform_extract(investor_kyc_id, support_agent_id, redirect_url, user_id) }
     end
   end
 
