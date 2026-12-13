@@ -9,7 +9,7 @@ CERSAI's testbed first, then go live.
 
 Please send us:
 1. Your **legal name** exactly as registered with CERSAI.
-2. Your **FI code** (the same on the testbed and the live portal).
+2. Your **FI code**, region code and branch code, on the testbed and on the live portal (they differ).
 3. Your **region code** and **branch code**.
 4. The **user ID of your maker** (the Institutional Admin who will submit the upload).
 5. Confirmation that both your **Institutional Admins** (maker and checker) can log in to the **testbed** portal,
@@ -25,29 +25,33 @@ We send you a certificate file, `exponentia_public_key.cer`, and our server's IP
 
 1. Your **maker** logs in to `https://testbed.ckycindia.in` with their DSC.
 2. Go to **User Management › Upload Public Key**.
-3. Tick the **undertaking**. It must be confirmed on every day this page is used; the confirmation is emailed to
-   your Nodal Officer.
+3. Tick the **undertaking** and confirm it. CERSAI emails a copy to your Nodal Officer and Institutional Admins.
 4. Click **Enable** (this turns on API access).
 5. Upload `exponentia_public_key.cer`.
 6. Enter the IP address **`43.204.198.206`**.
 7. Click **Submit**. The request goes to your checker.
 8. Your **checker** logs in, opens the request and clicks **Approve**.
-9. Please tell us once it is approved, and send us one or two **test records** on the testbed (CKYC number or PAN
-   with date of birth) whose registered mobile number we can receive the OTP on.
+9. Please tell us once it is approved, and send us one or two **test records** on the testbed, each with:
+   - the **PAN**
+   - the **date of birth**
+   - the **mobile number on that testbed record**
 
-CERSAI may take a few days to activate it. We test as soon as it is active.
+   CERSAI sends the OTP only when the mobile number we enter matches the one on the record, and sends it to that
+   number. Please keep the phone with someone who can read us the OTP during the test.
+
+Your checker's approval completes the registration. CERSAI might still have to activate it on its side, which might
+take a few days. We test as soon as you tell us it is approved.
 
 ## Step 2: the live portal (after the testbed works)
 
 The same steps on the live portal, `https://www.ckycindia.in`, with **the same certificate file**. This time enter
-**both** IP addresses we send you, **`43.204.198.206`** and **`<production IP>`**, in the same request, so a single
-maker and checker approval covers both. Please tell us once it is approved.
+our production server's IP address, **`13.207.139.133`** (not the testbed one). Please tell us once it is approved.
 
 ## Good to know
 
 - The certificate file is public: it is safe to receive and keep by email. The matching private key stays on our
   server and never leaves it.
-- The certificate is valid for one year, until **`<expiry date>`**. We send you a new one before then, and you
+- The certificate is valid for one year, until **9 December 2027**. We send you a new one before then, and you
   upload it the same way.
 - Every live download is charged by CERSAI to your registration, as when you download directly. Testbed
   downloads are free.

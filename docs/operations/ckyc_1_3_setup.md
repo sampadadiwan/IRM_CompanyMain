@@ -45,11 +45,21 @@ SSM is **AWS Systems Manager Parameter Store**, a service in our AWS account tha
 it so secrets never sit in files, email, chat or tickets. Staging and production are separate AWS accounts, so each
 has its own SSM.
 
-**What goes into SSM for a fund**, under `/ckyc/<stack>/<code>/`:
-- the CKYC portal logins, if the fund gives them to us
-- the keystore password (step 2.2)
-- the API client id and secret from Digio's UI (step 5)
-- the password of Digio's admin user in its UI (step 5)
+**Where the values are.** Not on the laptop and not on the CKYC host: SSM is an AWS service, so the values live
+encrypted in the stack's AWS account (staging `174852986003`, region `ap-south-1`). The laptop only sends them there;
+the host only reads them through its AWS role. In the AWS Console: Systems Manager › Parameter Store. The one
+exception is Digio's setup script, which copies some of them in plain text into `.ckyc-deploy-config.json` and
+`config-setup.log` on the host (mode 600, 4.3).
+
+**What goes into SSM for a fund.** The keystore password is per fund, `/ckyc/<stack>/<code>/keystore_password`
+(step 2.2). Everything else is per service, `/ckyc/<stack>/<service>/` (`<code>_uat` in round 1, `<code>` in rounds 2
+and 3, so the two staging services don't overwrite each other):
+- `digio_auth_key`: Digio's auth key (line 15)
+- `db_password`: the service's database password (line 18)
+- `digio_admin_password`: the password of Digio's admin user in its UI (step 5)
+- `api_client_id`, `api_client_secret`: CapHive's API client from Digio's UI (step 5)
+
+We don't hold the fund's CERSAI portal passwords: its admins do the portal steps themselves (step 3).
 
 Once per stack, not per fund: the shared Postgres password at `/ckyc/<stack>/postgres_password` (see the
 [host runbook](ckyc_host_runbook.md), section 1).
@@ -62,22 +72,41 @@ the secret encrypted in its own database.
 - Ops, with the AWS CLI on a laptop set up for that stack. See "Where commands run" in the
   [checklist](ckyc_setup_checklist.md).
 
+**Logging in to the stack's AWS account from the laptop.** There is no separate AWS login: the stack's AWS keys are
+in IRM's Rails credentials, and this block decrypts them (with `config/credentials/<stack>.in.key`) into the
+environment of the current terminal only. Nothing is printed. Use a fresh terminal on the laptop, not an SSH
+session:
+```bash
+cd ~/work/IRM
+export AWS_REGION=ap-south-1 AWS_DEFAULT_REGION=ap-south-1
+unset AWS_PROFILE AWS_SESSION_TOKEN
+eval "$(bundle exec ruby -rshellwords -ractive_support -ractive_support/encrypted_configuration -e '
+  c = ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials/staging.in.yml.enc",
+        key_path: "config/credentials/staging.in.key", env_key: "NONE", raise_if_missing_key: true).config
+  puts "export AWS_ACCESS_KEY_ID=#{c[:AWS_ACCESS_KEY_ID].to_s.shellescape} AWS_SECRET_ACCESS_KEY=#{c[:AWS_SECRET_ACCESS_KEY].to_s.shellescape}"')"
+aws sts get-caller-identity --query Account --output text   # must print 174852986003 (production: 825199636520)
+```
+The `unset` only affects this terminal: a profile or session token left over from another login would otherwise win
+over the staging keys. Closing the terminal ends the login. Production: `production.in.yml.enc` and
+`production.in.key`, run by someone with production access.
+
 **Saving a value.** `read -rs` asks for the value without showing it, so it isn't kept in the shell history.
 Paste the value, then press Enter:
 ```bash
-read -rs SECRET && aws ssm put-parameter --type SecureString --name /ckyc/staging/<code>/api_client_secret --value "$SECRET"
-unset SECRET
+read -rs SECRET && aws ssm put-parameter --type SecureString --name /ckyc/staging/<service>/api_client_secret --value "$SECRET"; unset SECRET
 ```
-To change a value that is already saved, add `--overwrite`.
+It prints `{"Version": 1, "Tier": "Standard"}`. To change a value that is already saved, add `--overwrite` (the
+version goes up). To check a saved value against one you have without showing either, compare hashes, and remember
+that `--output text` adds a newline: `aws ssm get-parameter ... --output text | tr -d '\n' | sha256sum`.
 
 **Reading a value back**, for example to type it into the CapHive Admin form:
 ```bash
-aws ssm get-parameter --with-decryption --name /ckyc/staging/<code>/api_client_secret --query Parameter.Value --output text
+aws ssm get-parameter --with-decryption --name /ckyc/staging/<service>/api_client_secret --query Parameter.Value --output text
 ```
 
 **Listing what a fund has:**
 ```bash
-aws ssm get-parameters-by-path --path /ckyc/staging/<code>/ --query "Parameters[].Name" --output text
+aws ssm get-parameters-by-path --path /ckyc/staging/<service>/ --query "Parameters[].Name" --output text
 ```
 
 **Secrets** never go into email, chat, tickets or files: only into SSM or the CapHive Admin form.
@@ -95,7 +124,7 @@ CERSAI runs two separate environments, and the fund is registered on each separa
 | What it is | CERSAI's test copy of the registry | The real CKYC registry |
 | Registration | Separate, quick, no documents; uses the live registration's 6-digit reference | The full FI registration with documents |
 | Portal logins | Testbed logins | Live logins |
-| FI code | The fund's FI code | The same FI code |
+| FI code, region, branch | The fund's **testbed** codes: a separate registration, different from live | The fund's live codes |
 | Records | Test records the fund itself uploaded on the testbed, or new ones it registers there | Real investors' records |
 | OTP | Per CERSAI's test sheet | Sent to the investor's real phone |
 | Cost | Free | Every download is charged |
@@ -180,16 +209,29 @@ recorded in `config/ckyc/exponentia/hosts.yml`:
 | Stack | Instance | Private IP (`CKYC`) | Public IP (CERSAI whitelists) |
 |---|---|---|---|
 | Staging (rounds 1 and 2) | `i-0be8ba05ad363ae29` | `10.0.1.162` | **`43.204.198.206`** |
-| Production (round 3) | Not made yet: someone with production access runs the task with `production.in` and `CONFIRM_PRODUCTION=true` before round 2, so the fund whitelists both IPs at once | | |
+| Production (round 3) | `i-00dfbe6dbf8cb63a9` (made 13 December 2026) | `10.0.1.111` | **`13.207.139.133`** |
 
 The staging host was set up on 8 December 2026: Docker, the data disk at `/opt/ckyc`, both pinned images pulled,
 `provision_fund.sh` and Digio's 1.0 SQL (`/opt/ckyc/digio-sql-v4.1`, V1 fixed) copied, backup and health jobs
 installed. So lines 3 to 5 and line 18's SQL copy are already done for it. Its ports are all free.
 
+**Where each line runs.** Every line starts with one of these:
+
+| Tag | Where | How you get there |
+|---|---|---|
+| **[Laptop]** | Your machine, in `~/work/IRM`, in the terminal set up in line 2 | Runs `aws`, `bin/rails`, `ssh`/`scp` |
+| **[CKYC host]** | The fund's CKYC EC2 (Exponentia's own host; `$CKYC` is its private IP) | `ssh -J ubuntu@$APP ubuntu@$CKYC` from the laptop |
+| **[CKYC host › Docker]** | A container on the CKYC host: Java's `keytool` (lines 7, 9) or Digio's service (lines 24, 25) | Started by the command, on the CKYC host |
+| **[Browser]** | Digio's UI (lines 26 to 28) or CapHive's Admin (lines 30 to 34) | Your browser |
+| **[Fund]** | The fund's admins, on CERSAI's portal | Not us |
+
+The app server (`$APP`) is only the SSH jump to the CKYC host: nothing is run on it. The CKYC host has no public
+SSH; its security group lets in only the app servers.
+
 **Before you start**
-1. The fund has done step 1: FI code, region and branch codes, two admins each with a Class 3 DSC, and its
+1. **[Fund]** The fund has done step 1: FI code, region and branch codes, two admins each with a Class 3 DSC, and its
    testbed login (R2 and R3: its live login).
-2. Laptop: set up the terminal. Every later command uses what this sets: the AWS login for the stack (read from
+2. **[Laptop]** Set up the terminal. Every later command uses what this sets: the AWS login for the stack (read from
    IRM's Rails credentials, never printed), the app server you jump through (`APP`), the CKYC server's private IP
    (`CKYC`) and the SSH key. Use a fresh terminal for each round. Staging (rounds 1 and 2):
    ```bash
@@ -205,39 +247,86 @@ installed. So lines 3 to 5 and line 18's SQL copy are already done for it. Its p
    ssh-add ~/.ssh/altxdev.pem
    ssh ubuntu@$APP hostname                                     # must answer
    ```
-   Production (round 3): `STACK=production`, `production.in.yml.enc` and `production.in.key`, account
-   `825199636520`, `APP=15.206.165.118`, `CKYC=10.0.1.85`, `ssh-add ~/.ssh/caphive2.pem`. Production's SSH port
-   is closed from outside; open port 22 on the `web-sg` security group for your IP first, and close it after.
+   Production (round 3, live):
+   ```bash
+   cd ~/work/IRM
+   export STACK=production AWS_REGION=ap-south-1 AWS_DEFAULT_REGION=ap-south-1
+   unset AWS_PROFILE AWS_SESSION_TOKEN
+   eval "$(bundle exec ruby -rshellwords -ractive_support -ractive_support/encrypted_configuration -e '
+     c = ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials/production.in.yml.enc",
+           key_path: "config/credentials/production.in.key", env_key: "NONE", raise_if_missing_key: true).config
+     puts "export AWS_ACCESS_KEY_ID=#{c[:AWS_ACCESS_KEY_ID].to_s.shellescape} AWS_SECRET_ACCESS_KEY=#{c[:AWS_SECRET_ACCESS_KEY].to_s.shellescape}"')"
+   aws sts get-caller-identity --query Account --output text   # must print 825199636520
+   export APP=15.206.165.118                                    # config/deploy/production_in.rb, primary
+   ssh-add ~/.ssh/caphive2.pem
+   ssh ubuntu@$APP hostname                                     # must answer
+   ```
+   `CKYC` is set in line 3, once the host exists. (`10.0.1.85` is the shared production host, not Exponentia's.)
    Then set the names at the top of this list (`CODE`, `SVC`, `PORT`, `DENV`, `MODE`) in the same terminal.
 
-**The host** (laptop)
-3. Start it: `aws ec2 start-instances --instance-ids i-0ff8246a92bd61b80` (R3: `i-0df38ef157ffca0ac`). Wait a
+**The host**
+3. **[Laptop]** Start it: `aws ec2 start-instances --instance-ids i-0ff8246a92bd61b80` (R3: `i-0df38ef157ffca0ac`). Wait a
    minute.
-4. Alarms back on: `aws cloudwatch enable-alarm-actions --alarm-names ckyc-ap-south-1-$STACK-{backups,disk,services-down}`.
-5. Its fixed IP: `aws ec2 describe-addresses --region ap-south-1 --filters Name=instance-id,Values=<instance id> --query 'Addresses[].PublicIp' --output text`.
+   A fund with its own host (Exponentia) on a stack where it doesn't exist yet: make it instead. It comes with
+   Docker, the data disk and Digio's images (`config/ckyc/host_setup.sh`, a few minutes after it starts):
+   ```bash
+   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true            # dry run: read it
+   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true EXECUTE=1
+   export CKYC=$(ruby -ryaml -e "puts YAML.load_file('config/ckyc/$CODE/hosts.yml').dig('production', 'private_ip')")
+   ssh -J ubuntu@$APP ubuntu@$CKYC 'cloud-init status --wait; df -h /opt/ckyc; docker images'   # runs on the CKYC host: done, disk, 2 images
+   ```
+
+   **Production: `Permission denied (publickey)` on that SSH.** The new host trusts only the SSH key of the AWS key
+   pair it was launched with, and `ckyc:host:create` uses the app server's key pair. On production that is `caphive`,
+   whose private key is `~/.ssh/caphive.pem` **on the app server** (fingerprint `SHA256:Pf0ztL…`). Ops laptops have a
+   different key, `~/.ssh/caphive2.pem` (`SHA256:Mq8u57…`), which the app servers also accept because it was added to
+   their `authorized_keys`. So the jump to the app server works, but the CKYC host refuses the laptop. Renaming the
+   laptop's file doesn't help: SSH compares the key, not the file name. Compare fingerprints with
+   `ssh-keygen -lf ~/.ssh/caphive2.pem` (laptop) and `ssh ubuntu@$APP 'ssh-keygen -lf ~/.ssh/caphive.pem'`; they
+   print only the public fingerprint.
+
+   The fix, once per new host (seen on Exponentia's production host, 13 December 2026): add the laptop's **public**
+   key to the CKYC host, logging in that one time with the app server's `caphive.pem`. Only the public half travels;
+   no private key leaves the machine it is on.
+   ```bash
+   ssh-keygen -y -f ~/.ssh/caphive2.pem | ssh ubuntu@$APP 'ssh -i ~/.ssh/caphive.pem -o StrictHostKeyChecking=accept-new ubuntu@'$CKYC' "cat >> ~/.ssh/authorized_keys && echo added"'
+   ```
+   Then run the check above again. A host less than a minute old can also refuse a correct key, because its first
+   boot hasn't installed the key yet: if the fingerprints match, wait a minute and retry instead.
+4. **[Laptop]** Shared host only (a fund's own host has no alarms): alarms back on: `aws cloudwatch enable-alarm-actions --alarm-names ckyc-ap-south-1-$STACK-{backups,disk,services-down}`.
+5. **[Laptop]** Its fixed IP: `aws ec2 describe-addresses --region ap-south-1 --filters Name=instance-id,Values=<instance id> --query 'Addresses[].PublicIp' --output text`.
    It must be the one in the rounds table.
-6. Log in: `ssh -J ubuntu@$APP ubuntu@$CKYC`. On the host, `curl -s https://checkip.amazonaws.com` must print
+6. **[Laptop → CKYC host]** Log in: `ssh -J ubuntu@$APP ubuntu@$CKYC`. On the CKYC host, `curl -s https://checkip.amazonaws.com` must print
    the same IP. If any of the three differ, stop.
 
 **The key** (round 1 only; R2 reuses it; R3 restores it in line 12)
-7. Host: define `keytool` (2.2), then make the keystore in `/opt/ckyc/$CODE/api-server/ckyc-keys/` (2.2). Choose
-   a new strong password when asked.
-8. Laptop: save that password: `read -rs SECRET && aws ssm put-parameter --type SecureString --name /ckyc/$STACK/$CODE/keystore_password --value "$SECRET"; unset SECRET`.
-9. Host: export the `.cer` (2.3) and check it (2.4). Write its expiry date and fingerprint in the checklist.
-10. Laptop: back up the keystore and check the hashes match (2.6, steps 1 and 2).
-11. Laptop: copy the `.cer` off the host (2.5) and email it to the fund with the IP: R1 the staging IP for the
+
+Never make a second key for a fund that has one: on production, restore the staging key (line 12), even when
+production is set up before round 2. One key means one certificate the fund uploads on both portals, both IPs
+in one approval, and one expiry and fingerprint to track. A second key would be a second certificate to upload
+and approve, and a mix-up between them shows only as CERSAI refusing lookups. Exponentia's key was made on staging
+on 9 December 2026; its production host got it by line 12.
+7. **[Laptop]** Make the keystore password straight into SSM (2.2, step 1). Nothing is printed.
+8. **[CKYC host › Docker]** Read it from SSM and make the keystore in `/opt/ckyc/$CODE/api-server/ckyc-keys/` with
+   `keytool`, which runs in a throwaway Java container (2.2, step 2).
+9. **[CKYC host › Docker]** Export the `.cer` with `keytool` (2.3); **[CKYC host]** check it with `openssl` (2.4).
+   Write its expiry date and fingerprint in the checklist.
+10. **[Laptop]** Back up the keystore (it reads it from the CKYC host over SSH) and check the hashes match (2.6,
+    steps 1 and 2).
+11. **[Laptop]** Copy the `.cer` off the CKYC host (2.5) and email it to the fund with the IP: R1 the staging IP for the
     testbed portal; R2 both IPs for the live portal; R3 nothing to send.
-12. **R3 only:** restore the keystore onto the production host (2.6, "Round 3").
+12. **[Laptop]** **R3 only:** restore the keystore onto the production host (2.6, "Round 3").
 
 **The fund** (runs alongside the next lines)
-13. The fund uploads the `.cer` and IP on the portal: undertaking, Enable, maker, then checker (step 3). CERSAI
-    then approves it; that can take days. Lines 14 to 30 don't need to wait, but the test in line 32 does.
+13. **[Fund]** The fund uploads the `.cer` and IP on the portal: undertaking, Enable, maker, then checker (step 3). The
+    checker's approval completes it (CERSAI's manual, 4.2.9); CERSAI might still have to activate it on its side,
+    which might take a few days. Lines 14 to 30 don't need to wait, but the test in line 32 does.
 
-**Inputs** (laptop)
-14. Images: `digiotech/digio-ckyc:digio_ckyc_v4.1.3.014` and `digiotech/digio-ckyc-ui:amd_v1.1.7` (4.1). The
+**Inputs**
+14. **[Laptop]** Images: `digiotech/digio-ckyc:digio_ckyc_v4.1.3.014` and `digiotech/digio-ckyc-ui:amd_v1.1.7` (4.1). The
     database scripts: Digio's "Axon V4 Migrations" folder ("The database schema" in 4.5). Line 18 copies it to
     the host.
-15. Digio's auth key into SSM. It is `Basic ` plus base64 of our live Digio account's client id and secret, the
+15. **[Laptop]** Digio's auth key into SSM. It is `Basic ` plus base64 of our live Digio account's client id and secret, the
     pair KRA uses (`digio_credentials` in `kyc_verify.rb`; "To ask Digio", question 9). Every round uses the live
     account, the UAT round too:
     - R1 and R2 (staging): `DIGIO_CLIENT_ID_PROD` and `DIGIO_SECRET_PROD` from `staging.in` credentials
@@ -256,66 +345,67 @@ installed. So lines 3 to 5 and line 18's SQL copy are already done for it. Its p
     unset KEY
     ```
     Nothing is printed.
-16. Copy the kit to the host: `ssh -J ubuntu@$APP ubuntu@$CKYC "mkdir -p /opt/ckyc/$SVC/setup"`, then
+16. **[Laptop]** Copy the kit to the CKYC host: `ssh -J ubuntu@$APP ubuntu@$CKYC "mkdir -p /opt/ckyc/$SVC/setup"`, then
     `scp -J ubuntu@$APP docs/operations/ckyc_1_3_digio/config-setup.sh ubuntu@$CKYC:/opt/ckyc/$SVC/setup/`
     (from `~/work/IRM`).
-17. Copy CERSAI's certificate: `scp -J ubuntu@$APP docs/operations/ckyc_1_3_digio/Cersai_pub_uat.cer ubuntu@$CKYC:/opt/ckyc/$SVC/setup/cersai_public.cer`
-    (R2 and R3: `Cersai_pub_prod.cer`). On the host, its fingerprint must match the one in 4.3.
+17. **[Laptop]** Copy CERSAI's certificate: `scp -J ubuntu@$APP docs/operations/ckyc_1_3_digio/Cersai_pub_uat.cer ubuntu@$CKYC:/opt/ckyc/$SVC/setup/cersai_public.cer`
+    (R2 and R3: `Cersai_pub_prod.cer`). **[CKYC host]** Its fingerprint must match the one in 4.3.
 
-**The fund's service** (host)
-18. Laptop: the database password into SSM (the host may only read SSM):
+**The fund's service**
+18. **[Laptop]** The database password into SSM (the host may only read SSM):
     `aws ssm put-parameter --type SecureString --name /ckyc/$STACK/$SVC/db_password --value "$(openssl rand -hex 24)"`.
-    Host: `cd /opt/ckyc && STACK=$STACK AWS_REGION=ap-south-1 ADMIN_HOST=<public IP> ./provision_fund.sh $SVC $MODE $PORT`.
+    **[CKYC host]** `cd /opt/ckyc && STACK=$STACK AWS_REGION=ap-south-1 ADMIN_HOST=<public IP> ./provision_fund.sh $SVC $MODE $PORT`.
     It creates the 1.0 database and loads the 12 SQL files (4.2), the queue, and prints the answers. It says
     `tables: 33`. `ADMIN_HOST` is for line 26's HTTP access; leave it out to use the SSH tunnel.
     It skips the database because it exists. Keep its output on screen.
-19. Round 1 only: copy the keystore into the round's folder (4.3):
+19. **[CKYC host]** Round 1 only: copy the keystore into the round's folder (4.3):
     `mkdir -p /opt/ckyc/$SVC/api-server && cp -rp /opt/ckyc/$CODE/api-server/ckyc-keys /opt/ckyc/$SVC/api-server/`.
-20. `cd /opt/ckyc/$SVC/setup && ./config-setup.sh`. Answer as in the 4.3 table. In short: the two image tags;
+20. **[CKYC host]** `cd /opt/ckyc/$SVC/setup && ./config-setup.sh`. Answer as in the 4.3 table. In short: the two image tags;
     environment `$DENV`; the FI code, branch and region codes; the maker user ID and a blank checker ID; the
     database and storage values line 18 printed; the auth key (read it from SSM, line 15); keys **`path`**, the
     keystore from line 7 or 19 with its password from SSM; `public_key.cer` is `cersai_public.cer`; JWT keys
     `generate`.
-21. `chmod 600 .ckyc-deploy-config.json`. It holds every password in plain text.
-22. Unzip `deployment-output/digio-ckyc-api-server.zip` into `/opt/ckyc/$SVC/api-server/` (4.4). Ignore the SFTP
+21. **[CKYC host]** `chmod 600 .ckyc-deploy-config.json`. It holds every password in plain text.
+22. **[CKYC host]** Unzip `deployment-output/digio-ckyc-api-server.zip` into `/opt/ckyc/$SVC/api-server/` (4.4). Ignore the SFTP
     zip and the script's "Next Steps".
-23. Go through 4.5: database host, storage folder, UI port `PORT+2800:80`, time zone, keystore volume, and run
+23. **[CKYC host]** Go through 4.5: database host, storage folder, UI port `PORT+2800:80`, time zone, keystore volume, and run
     Digio's SQL with the `IF NOT EXISTS` fix.
-24. Start it: run line 18's `provision_fund.sh` command again with the same arguments.
-25. Check it: `curl -s http://localhost:$PORT/digio-ckyc/actuator/health` must say `"status":"UP"`. If not:
+24. **[CKYC host › Docker]** Start it (Digio's containers, compose project `ckyc-$SVC`): run line 18's `provision_fund.sh` command again with the same arguments.
+25. **[CKYC host]** Check it: `curl -s http://localhost:$PORT/digio-ckyc/actuator/health` must say `"status":"UP"`. If not:
     `docker compose -p ckyc-$SVC ps` and `docker compose -p ckyc-$SVC logs`.
 
-**Digio's UI** (laptop, step 5)
-26. Open Digio's UI, one of two ways:
+**Digio's UI** (step 5)
+26. **[Laptop]** Open Digio's UI, one of two ways:
     - **Over HTTP, from your IP only** (if line 18 had `ADMIN_HOST`): `bin/rails ckyc:host:admin_open CLIENT=$CODE
       ENV_NAME=staging.in PORT=$PORT EXECUTE=1` (laptop, `~/work/IRM`). It opens `PORT` and `PORT+2800` to your
       public IP and prints the UI's address, `http://<public IP>:<PORT+2800>/digi-ckyc/`.
     - **Through the SSH tunnel:** `ssh -J ubuntu@$APP -L $((PORT+2800)):127.0.0.1:$((PORT+2800)) -L $PORT:127.0.0.1:$PORT ubuntu@$CKYC`,
-      then `http://localhost:<PORT+2800>/digi-ckyc/`.
-27. Set Up Institution: the fund's name, and its FI code as the institution code. Then the admin: a CapHive ops
-    mailbox and a new strong password; save it to SSM as `/ckyc/$STACK/$SVC/digio_admin_password`.
-28. Log in as that admin. Cred Management › Add Credential › Confirm. Save the client id and secret straight to
+      then **[Browser]** `http://localhost:<PORT+2800>/digi-ckyc/`.
+27. **[Browser]** Set Up Institution (5.2): the fund's name, and its FI code as the institution code. Then the admin:
+    a CapHive ops mailbox and a new strong password; **[Laptop]** save it to SSM as `/ckyc/$STACK/$SVC/digio_admin_password`.
+28. **[Browser]** Log in as that admin. Cred Management › Add Credential › Confirm. **[Laptop]** Save the client id and secret straight to
     SSM as `/ckyc/$STACK/$SVC/api_client_id` and `/ckyc/$STACK/$SVC/api_client_secret`. The secret is shown once.
-28a. If you opened it over HTTP: close it, `bin/rails ckyc:host:admin_close CLIENT=$CODE ENV_NAME=staging.in EXECUTE=1`,
-    then on the host run line 18's `provision_fund.sh` again **without** `ADMIN_HOST`, so the UI is back on localhost.
+28a. **[Laptop]** If you opened it over HTTP: close it, `bin/rails ckyc:host:admin_close CLIENT=$CODE ENV_NAME=staging.in EXECUTE=1`,
+    then **[CKYC host]** run line 18's `provision_fund.sh` again **without** `ADMIN_HOST`, so the UI is back on localhost.
     `bin/rails ckyc:host:show CLIENT=$CODE ENV_NAME=staging.in` must list only the web-sg rules.
 
 **CapHive** (super user, step 6)
-29. Stack settings, once per stack (6.1): `CKYC_VERSION` not set; `CKYC_ALLOWED_HOSTS` has the host's private IP;
-    staging also `CKYC_ALLOW_UAT=1`.
-30. Admin › Entity settings › the round's entity: its FI code (6.2).
-31. Admin › CKYC connections › New (R2: Edit the same connection) (6.3): Environment UAT (R2 and R3: Live);
+29. **[Laptop]** Stack settings, once per stack (6.1), in IRM's `.env.<stack>.in`, then deploy: `CKYC_VERSION` not set; `CKYC_ALLOWED_HOSTS` has the host's private IP;
+    staging also `CKYC_ALLOW_UAT=1`. A new host means a new IP in `CKYC_ALLOWED_HOSTS` and a deploy: production has
+    only the shared host's `10.0.1.85` until Exponentia's is added.
+30. **[Browser]** Admin › Entity settings › the round's entity: its FI code (6.2).
+31. **[Browser]** Admin › CKYC connections › New (R2: Edit the same connection) (6.3): Environment UAT (R2 and R3: Live);
     Service URL `http://<host private IP>:$PORT`; the API client id and secret from line 28; paste the fund's
     `.cer` into Signing certificate.
-32. Once CERSAI has approved line 13: **Test connection**. It must say **Connected**. If not, see 6.3's list.
-33. Turn on Enable CKYC for the entity (R2: already on) (6.4).
-34. One real lookup end to end (6.5): R1 a testbed record with a mobile we can read; R2 a staff volunteer; R3 one
+32. **[Browser]** Once the fund's checker has approved line 13 (and CERSAI has activated it, if it has to): **Test connection**. It must say **Connected**. If not, see 6.3's list.
+33. **[Browser]** Turn on Enable CKYC for the entity (R2: already on) (6.4).
+34. **[Browser]** One real lookup end to end (6.5): R1 a testbed record with a mobile we can read; R2 a staff volunteer; R3 one
     agreeing investor.
 
 **After**
-35. Write in the checklist: the image tags, the port, the certificate's expiry and fingerprint, and the date.
-36. R2: delete the fetched KYC data from staging. After R3: the clean-up in "Three rounds per fund".
-37. If the host isn't needed again soon, park it: alarm actions off, then
+35. **[Laptop]** Write in the checklist: the image tags, the port, the certificate's expiry and fingerprint, and the date.
+36. **[Browser]** R2: delete the fetched KYC data from staging. After R3: the clean-up in "Three rounds per fund".
+37. **[Laptop]** If the host isn't needed again soon, park it: alarm actions off, then
     `aws ec2 stop-instances --instance-ids <instance id>`.
 
 ---
@@ -326,9 +416,10 @@ Most funds that already "do CKYC themselves" have done this. Ask which parts are
 
 **Ask the fund for:**
 - its **legal name** as registered with CERSAI (it goes into the certificate)
-- its **FI code** (the same on testbed and live)
+- its **FI code** on live and on the testbed: they differ, each is its own registration
 - whether it has a **working testbed login** (see "Does the fund have a testbed login?" below)
-- the **region and branch codes**
+- the **region and branch codes**, on live and on the testbed. A fund may have several; any one pair under
+  that FI code works, and it must match what is set on that portal
 - the names of its two **Institutional Admins**, and whether each has a **Class 3 DSC** in their own
   name. They can't log in to the portal or approve the certificate upload in step 3 without one (1.2). The DSC
   must match the admin's CKYC username.
@@ -412,42 +503,62 @@ Each fund has **one key**, made in round 1 and used in all three rounds. It is v
 Round 1 only, on the staging CKYC host. The keystore lives in `/opt/ckyc/<code>/api-server/ckyc-keys/`. That is
 the folder the backup (2.6) saves. Round 1's testbed service gets a copy in step 4.3.
 
-`keytool` is Java's standard key tool, not a Digio tool. The CKYC host has Docker but no Java, so run it from a
-throwaway Java container rather than installing Java on the host. Define this once per SSH session, then use the
-commands below as written:
+**What goes into the certificate.** Only the fund's **legal name as registered with CERSAI**, as both the common
+name (CN) and the organisation (O), and the country, `C=IN`. That is why step 1 asks for the legal name first. The
+FI code, region and branch codes and the maker's user ID are not in the certificate: they are answers to Digio's
+setup script (4.3). City and state are optional and were left out for Exponentia: CERSAI checks the signature, not
+those fields.
 
+**1. Laptop: make the password and put it straight into SSM**, before the key exists, so it is never typed or
+shown (stack terminal from line 2):
 ```bash
-keytool() { docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w eclipse-temurin:17-jre keytool "$@"; }
+aws ssm put-parameter --type SecureString --name /ckyc/$STACK/$CODE/keystore_password \
+  --value "$(openssl rand -base64 36 | tr -d '/+=\n' | cut -c1-40)"
 ```
 
-The container sees only the current folder, which is why each command below starts with `cd`.
-
-`keytool` asks for the keystore password, which keeps it out of shell history. Use a strong password, not
-Digio's sample `admin`, and put it in SSM.
-
+**2. Host: make the keystore.** `keytool` is Java's standard key tool, not a Digio tool. The host has Docker but no
+Java, so it runs from a throwaway Java container that sees only the current folder (hence the `cd`). The password
+comes from SSM into an environment variable, and `keytool` reads it with `:env`, so it is never on a command line
+or in shell history:
 ```bash
-mkdir -p /opt/ckyc/<code>/api-server/ckyc-keys && chmod 700 /opt/ckyc/<code>/api-server/ckyc-keys
-cd /opt/ckyc/<code>/api-server
-keytool -genkeypair -alias <code>-ckyc -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 365 \
-  -storetype JKS -keystore ckyc-keys/private_key.jks \
-  -dname "CN=<fund legal name>, O=<fund legal name>, L=<city>, ST=<state>, C=IN"
+CODE=<code>; STACK=<staging|production>
+export KS_PASS=$(aws ssm get-parameter --region ap-south-1 --with-decryption \
+  --name /ckyc/$STACK/$CODE/keystore_password --query Parameter.Value --output text)
+keytool() { docker run --rm -u "$(id -u):$(id -g)" -e KS_PASS -v "$PWD:/w" -w /w eclipse-temurin:17-jre keytool "$@"; }
+
+mkdir -p /opt/ckyc/$CODE/api-server/ckyc-keys && chmod 700 /opt/ckyc/$CODE/api-server/ckyc-keys
+cd /opt/ckyc/$CODE/api-server
+keytool -genkeypair -alias $CODE-ckyc -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 365 \
+  -storetype JKS -keystore ckyc-keys/private_key.jks -storepass:env KS_PASS -keypass:env KS_PASS \
+  -dname "CN=<fund legal name>, O=<fund legal name>, C=IN"
 ```
 
-`-storetype JKS` matters: recent `keytool` writes PKCS12 by default, even when the file is named `.jks`.
+For Exponentia (9 December 2026) the subject was `CN` and `O` both the fund's legal name, then `C=IN`, and the
+alias `exponentia-ckyc`. (There the password went to the host on the SSH session's standard input instead of being read
+from SSM on the host; the result is the same.)
+
+- `-storetype JKS` matters: recent `keytool` writes PKCS12 by default, even when the file is named `.jks`, and
+  DigiCKYC reads JKS. Java then warns that JKS is a proprietary format; ignore it.
+- `-keypass` is the same as the store password: Digio's script asks for only one.
 
 ### 2.3 Export the certificate
+In the same shell:
 ```bash
-cd /opt/ckyc/<code>/api-server
-keytool -exportcert -rfc -alias <code>-ckyc -keystore ckyc-keys/private_key.jks -file ckyc-keys/<code>_public_key.cer
+keytool -exportcert -rfc -alias $CODE-ckyc -keystore ckyc-keys/private_key.jks -storepass:env KS_PASS \
+  -file ckyc-keys/${CODE}_public_key.cer
+keytool -list -keystore ckyc-keys/private_key.jks -storepass:env KS_PASS   # JKS, 1 entry, PrivateKeyEntry
+chmod 600 ckyc-keys/*
+unset KS_PASS
 ```
 
 ### 2.4 Check it
 The subject must be the fund's name, and it must be valid from today for 365 days:
 ```bash
-openssl x509 -in /opt/ckyc/<code>/api-server/ckyc-keys/<code>_public_key.cer -noout -subject -dates -fingerprint -sha256
+openssl x509 -in /opt/ckyc/$CODE/api-server/ckyc-keys/${CODE}_public_key.cer -noout -subject -dates -fingerprint -sha256
 ```
 Note the expiry date and fingerprint in the checklist. The fingerprint lets you confirm later that the
-certificate on the portal matches the keystore.
+certificate on the portal matches the keystore. Also copy the `.cer` into the repo as
+`config/ckyc/<code>/<code>_public_key.cer` (it is public), with `ssh ... 'cat <path>' > config/ckyc/<code>/...`.
 
 ### 2.5 Send it to the fund
 Copy `ckyc-keys/<code>_public_key.cer` off the host (`scp` through the app server). Send **only that file** and the IPs to the fund. They are not secrets, so email is fine.
@@ -457,7 +568,8 @@ Copy `ckyc-keys/<code>_public_key.cer` off the host (`scp` through the app serve
 ### 2.6 Back up the key
 
 **Why:** the keystore exists only on the CKYC host's disk. If that disk is lost, we need a new key. The fund then
-has to upload it on both portals and wait for CERSAI to approve it again, and the fund's CKYC is down until it is.
+has to upload and approve it again on both portals (CERSAI might also have to activate it), and the fund's CKYC is
+down until it is.
 
 **How it is kept:** the same way as 2.0's keys. `bin/rails ckyc:keys:backup` reads the `ckyc-keys` folder as a tar
 stream over SSH, encrypts it with the stack's credentials key (`config/credentials/<stack>.in.key`, the key that
@@ -518,6 +630,15 @@ See "Expiry alerts" near the end.
 
 ### If CERSAI needs a Class 3 certificate
 
+> **Not needed unless CERSAI refuses the self-signed certificate (13 December 2026).** CERSAI's manual says, on the
+> API's own Upload Public Key page (4.2.9, step 3): "A valid Class II or III certificate must be uploaded". Digio
+> reads that as being about portal logins, not the key that signs API requests, and says a self-signed certificate
+> should work ("To ask Digio", question 1). That is Digio's reading; neither CERSAI nor a working lookup has
+> confirmed it yet. So we start self-signed, and everything in this section, the HSM included, applies only if
+> CERSAI refuses it. Once the testbed and live lookups pass with it, delete this section and its sub-sections.
+> The admins' own Class 3 DSCs for logging in to CERSAI's portal (1.2) are required either way.
+
+
 **Self-made or CA-issued.** The certificate `keytool` makes in 2.2 is **self-signed**: CapHive vouches for it, not
 a Certifying Authority (CA), so it has no class at all. A class is the label a licensed Indian CA gives a
 certificate (a DSC) after checking who holds it. India's CA regulator (CCA) stopped issuing Class 2 in 2021, so
@@ -538,14 +659,18 @@ What the sources say:
 Our 2.2 makes the same thing as Digio's guide (a self-signed RSA 2048 certificate for 365 days in a `.jks`), in
 one `keytool` step instead of `openssl` and a conversion.
 
-**Digio's answer (8 December 2026):** a self-signed certificate should work; CERSAI's Class II or III wording is
-about portal logins, not API encryption ("To ask Digio", question 1).
+**Digio's answer (8 December 2026):** a self-signed certificate should work; in Digio's reading, CERSAI's Class II
+or III wording is about portal logins, not API encryption ("To ask Digio", question 1). CERSAI hasn't said so.
 
 **Our plan: self-signed first.** We follow Digio's key guide: every fund starts with the self-made certificate of 2.2,
-and round 1 on the testbed shows whether CERSAI accepts it. Only if CERSAI rejects it (at the upload in step 3, or
-with a certificate or signature error on the first lookup) do we ask the fund for a Class 3 certificate and use
-this section. Test Bank's CKYC 2.0 certificates on staging were also self-made, so CERSAI's verdict on them (step
-2.6 in the [checklist](ckyc_setup_checklist.md)) may answer it even sooner.
+and the fund's first upload shows whether CERSAI accepts it. A refusal can show in three places:
+- **the upload itself** (step 3): the portal rejects the `.cer` as not a Class II or III certificate
+- **activation**: if CERSAI has to activate the registration on its side, it might refuse there
+- **the first lookup** (Test connection, 6.3): a certificate or signature error although the upload was approved
+
+Only then do we ask the fund for a Class 3 certificate and use this section. A new certificate needs no CapHive
+deploy: it is a new keystore on the CKYC host, its backup, the fund's upload, and the connection's Signing
+certificate. (Test Bank's certificates on staging don't answer this: they were CKYC 2.0's, a different upload.)
 
 **What the fund is likely to have.** Every fund registered with CERSAI has Class 3 DSCs: its Institutional Admins
 need one to log in to the CKYC portal (1.2), and its directors usually have one for company filings. Almost all of
@@ -608,6 +733,8 @@ serves all three rounds.
 6. **Renewal** follows the certificate's expiry, not 365 days: see "When a Class 3 certificate expires" below.
 
 #### The CA issues the key only in an HSM
+
+*Not required — confirmation pending: see the note at the top of "If CERSAI needs a Class 3 certificate".*
 
 **What an HSM is.** A hardware security module is a small, tamper-resistant computer whose only job is to make
 and use private keys:
@@ -690,13 +817,15 @@ staging stops working on live.
 
 #### When a Class 3 certificate expires
 
+*Not required — confirmation pending: only for a CA-issued certificate (see the note above).*
+
 A CA-issued certificate runs 1 to 3 years, whatever length the fund bought, not the 365 days of a self-made one.
 When it expires, CERSAI refuses every lookup for the fund, exactly as with a self-made one. Renewing a DSC means
 **a new certificate and, normally, a new key**, so the fund has to upload it on CERSAI again.
 
 **The alert.** Once the CA's `.cer` is in the connection's **Signing certificate** (6.3), CapHive's nightly check
 reads its real expiry date. It emails CapHive support once, 30 days before ("Expiry alerts"). Buying from a CA
-takes a few days and CERSAI's approval can take several more, so 30 days is tight: also put a calendar reminder
+takes a few days, and CERSAI might take several more to activate the new key, so 30 days is tight: also put a calendar reminder
 for 60 days before when the certificate is installed.
 
 **The renewal**, starting at 60 days:
@@ -708,8 +837,8 @@ for 60 days before when the certificate is installed.
 2. **Back up** the new keystore (2.6). With an HSM, CloudHSM's backups cover the new key.
 3. **The fund uploads the new `.cer`** on the live portal (and the testbed, if it is still used), maker then
    checker (step 3). The IPs don't change.
-4. **Switch on approval.** The day CERSAI approves, point the fund's service at the new keystore or key label and
-   restart it. Between CERSAI's approval and this restart, lookups fail, unless CERSAI accepts both keys for a
+4. **Switch on approval.** The day the checker approves (or CERSAI activates it, if it has to), point the fund's
+   service at the new keystore or key label and restart it. Between that and this restart, lookups fail, unless CERSAI accepts both keys for a
    while. Ask Digio ("To ask Digio", question 6), and do the switch the same day either way.
 5. **In CapHive**, paste the new `.cer` into the connection's Signing certificate, save, and click **Test
    connection**. The alert then watches the new date.
@@ -723,8 +852,8 @@ Use the testbed portal in round 1 and the live portal in round 2, with the same 
 
 1. Log in as an Institutional Admin (the maker).
 2. Go to **User Management → Upload Public Key**.
-3. Tick the **undertaking**. It must be confirmed on every day the page is used, and the confirmation is emailed
-   to the nodal officer.
+3. Tick the **undertaking** and confirm it. CERSAI forwards it to the fund's nodal officer and Institutional Admins
+   (User Manual 4.2.9).
 4. Click **Enable** (opt in to API access).
 5. Upload the **`.cer`** that CapHive sent.
 6. Enter the **public IP(s)** that CapHive sent. The portal accepts up to 20 static Indian IPs.
@@ -732,7 +861,9 @@ Use the testbed portal in round 1 and the live portal in round 2, with the same 
 8. The **checker** logs in, opens the request and clicks **Approve**.
 9. The fund tells CapHive it is approved. Until then CERSAI refuses every call with an IP or signature error.
 
-Step 4 doesn't depend on this approval, so it can run while CERSAI approves.
+Per CERSAI's manual (4.2.9), the checker's approval completes the registration: there is no separate CERSAI
+approval step. CERSAI might still have to activate it on its side, which might take a few days; the first Test
+connection (6.3) shows when it works. Step 4 doesn't depend on this, so it can run meanwhile.
 
 ---
 
@@ -888,7 +1019,7 @@ Then run `./config-setup.sh`. Answer with:
 |---|---|
 | Images | The full `repository:tag` names from 4.1 |
 | Host base path, host log path | `/opt/ckyc/<service>/api-server` and `/opt/ckyc/<service>/logs`, not Digio's `/home/ubuntu/digio-ckyc`: the compose file mounts the base path into the container as `/app` |
-| FI code | The fund's FI code (the same in every round) |
+| FI code, branch, region | The round's portal's codes: the **testbed** codes in round 1, the **live** codes in rounds 2 and 3. A wrong code is fixed by editing `fi-code`, `branch-code`, `region-code` in `api-server/ckyc-properties.yml` (and the copies in `setup/`), the institution's code (`organization_unit.code`), then restarting the service |
 | `digio-env` | `UAT` in round 1, `PROD` in rounds 2 and 3 |
 | CKYC keys: `generate` or `path` | **`path`**, never the default `generate`: that makes a new key, valid 5 years, which won't match the certificate the fund uploaded |
 | Path to `private_key.jks`, password, alias | `ckyc-keys/private_key.jks` and the password from step 2 (from SSM). The script reads the alias itself; check it is `<code>-ckyc` |
@@ -899,7 +1030,28 @@ Then run `./config-setup.sh`. Answer with:
 | Storage | The S3 values `provision_fund.sh` printed |
 | CORS allowed origin | The UI address you will open through the SSH tunnel (step 5) |
 
-Answers are saved to `.ckyc-deploy-config.json`. Re-running the script pre-fills them. The script shows what you
+Answers are saved to `.ckyc-deploy-config.json`. Re-running the script pre-fills them.
+
+**Running it unattended (how Exponentia's round 1 was done, 9 December 2026).** Every answer is read from
+`.ckyc-deploy-config.json` when the file exists, and Enter keeps the saved answer. So: write that file on the host
+with `jq`, reading the secrets from SSM there (so none passes through a laptop or a terminal), then press Enter
+through every question. The script also checks for `keytool` on the `PATH`, so give it a wrapper around the Java
+container that can see `/opt/ckyc`:
+```bash
+cd /opt/ckyc/$SVC/setup
+mkdir -p bin && printf '%s\n' '#!/bin/bash' \
+  'exec docker run --rm -u "$(id -u):$(id -g)" -v /opt/ckyc:/opt/ckyc -w "$PWD" eclipse-temurin:17-jre keytool "$@"' > bin/keytool
+chmod +x bin/keytool
+# .ckyc-deploy-config.json: one key per question (the keys are the first argument of each prompt_val /
+# prompt_secret in config-setup.sh), values as in the table above; secrets with
+# "$(aws ssm get-parameter --with-decryption --name ... --query Parameter.Value --output text)". Then:
+chmod 600 .ckyc-deploy-config.json
+yes '' | PATH="$PWD/bin:$PATH" ./config-setup.sh > config-setup.log 2>&1   # exit 141 is only `yes` being cut off
+chmod 600 config-setup.log
+```
+The log shows the first and last four characters of each secret, so it stays on the host like the JSON file. Use
+the absolute path of the keystore (`/opt/ckyc/$SVC/api-server/ckyc-keys/private_key.jks`) and of
+`cersai_public.cer`. The script shows what you
 type, passwords included, and saves every answer, passwords included, **in plain text** in that file. So: run it
 only in the fund's own folder on the host, `chmod 600 .ckyc-deploy-config.json` straight after, and never copy the
 file off the host. The passwords' real home is SSM.
@@ -979,19 +1131,72 @@ The steps to create the database with them are in 4.2, "Create the 1.0 database"
 
 ## Step 5. Create the institution, the admin and CapHive's API login (Digio's UI, each round)
 
-The UI is only reachable through an SSH tunnel:
-`ssh -L <ui port>:127.0.0.1:<ui port> ubuntu@<CKYC host>`, through an app server. Then open
-`http://localhost:<ui port>/digi-ckyc/`.
+**What it is for.** After step 4 the fund's DigiCKYC service runs, but its database has no institution and no
+users, so nothing can call it. This step creates the institution, an admin for Digio's UI, and the API client
+(id and secret) that CapHive uses on every lookup (step 6.3). It doesn't wait for CERSAI: do it while the fund's
+upload (step 3) is being approved.
 
-1. On first open, click **Set Up Institution**. Enter the fund's name, and **use the fund's FI code as the
-   institution code**. Click **Create Organization**.
-2. Fill in **Initial Admin (Institutional Admin)**: a CapHive ops mailbox, a strong password (into SSM), and a
-   phone number. Click **Create Institution Admin**, then log in with that admin.
-3. Click the profile icon (top right), then **Cred Management**, then **Add Credential**, then **Confirm**.
-4. Copy the **Client ID** and **Client Secret** straight into SSM (`/ckyc/<stack>/<service>/api_client_id` and
-   `/ckyc/<stack>/<service>/api_client_secret`, where `<service>` is `<code>_uat` in round 1 and `<code>` in
-   rounds 2 and 3, so the two staging services don't overwrite each other). **The secret is shown only once.**
-5. Region and branch inside Digio's UI are not needed for search and download.
+**Nothing here reaches CERSAI.** The institution, the admin's email, password and phone live only in this
+service's own Postgres database on our host; they are the login to Digio's UI, nothing more. What CERSAI sees on a
+lookup is the FI code and maker user ID (from 4.3), the signature by the fund's key, and the host's IP.
+
+### 5.1 Open the UI through an SSH tunnel
+Digio's UI listens only on the host itself (`127.0.0.1:<PORT+2800>`), and the host takes SSH only from the app
+servers, over its **private** IP: `ssh` to its Elastic IP times out, even from an app server. So tunnel from the
+laptop, through an app server, to the private IP. Staging, Exponentia's round 1:
+```bash
+ssh-add ~/.ssh/altxdev.pem     # -J only offers keys from the agent; without this the app server says "Permission denied (publickey)"
+ssh -J ubuntu@52.66.163.132 -L 4232:127.0.0.1:4232 -L 1432:127.0.0.1:1432 ubuntu@10.0.1.162
+```
+In general: `ssh -J ubuntu@$APP -L $((PORT+2800)):127.0.0.1:$((PORT+2800)) -L $PORT:127.0.0.1:$PORT ubuntu@$CKYC`.
+Both ports are needed: the page loads from the UI port, and its JavaScript calls the API on `PORT`.
+
+Leave that terminal open (nothing needs typing in it) and open `http://localhost:<PORT+2800>/digi-ckyc/`
+(Exponentia R1: `http://localhost:4232/digi-ckyc/`).
+
+**Closing it.** Close the browser tab first, then type `exit`. If it hangs on `logout`, the browser still holds a
+connection through the tunnel: close the tab, or press Enter and type `~.`, or simply close the terminal window,
+or from another terminal `pkill -f "ssh -J ubuntu@$APP -L $((PORT+2800))"`. The service on the host is not
+affected.
+
+### 5.2 Set up the institution
+There is **no default username or password**: Digio's SQL creates no users. On the login page, don't log in:
+1. Click **Set Up Institution**.
+2. Name: the fund's legal name as registered with CERSAI.
+   Institution code: **the round's FI code**, the testbed one in round 1 and the live one in rounds 2 and 3.
+   Click **Create Organization**.
+
+### 5.3 Create the admin
+3. The **Initial Admin (Institutional Admin)** form: what you enter here *becomes* the UI login.
+   - Email: a CapHive ops mailbox, not a person's: `support@caphive.com`. The same mailbox can be used for every
+     fund and round, since each service has its own database.
+   - Password: a new strong one, different for each service. Save it to SSM straight away as
+     `/ckyc/<stack>/<service>/digio_admin_password` (the "Saving a value" command near the top).
+   - Phone: an ops number.
+   - Click **Create Institution Admin**.
+4. Log in with that email and password. Later logins: the same, with the password from SSM.
+
+### 5.4 Create CapHive's API client
+5. Profile icon (top right) › **Cred Management** › **Add Credential** › **Confirm**.
+6. It shows three values. Save two of them to SSM at once, each with its own `read -rs` command, in a terminal
+   logged in to the stack's AWS account (near the top):
+   - **Client ID** → `/ckyc/<stack>/<service>/api_client_id`
+   - **Client Secret** → `/ckyc/<stack>/<service>/api_client_secret`. **It is shown only once.**
+   - The **ID** (`CLI…`) is only the credential's record id in Digio's UI: not needed.
+   Paste them from the screen straight into the command; don't keep them in an editor tab or file.
+7. Check all five of the service's values are there: `aws ssm get-parameters-by-path --path /ckyc/<stack>/<service>/
+   --query 'Parameters[].Name' --output text` lists `api_client_id`, `api_client_secret`, `db_password`,
+   `digio_admin_password`, `digio_auth_key`.
+8. Region and branch inside Digio's UI are not needed for search and download.
+
+Exponentia round 1 was done on 9 December 2026.
+
+### Rebooting the host
+"System restart required" on login means Ubuntu updates are waiting (on 9 December 2026: `libc6`, `dbus`). A
+reboot is safe at a quiet moment: Docker starts at boot, all containers (`ckyc-postgres` and each service's API
+and UI) have `restart: unless-stopped`, and the data disk is mounted from `/etc/fstab`. On the host: `sudo reboot`,
+then after a couple of minutes `curl -s http://localhost:<PORT>/digio-ckyc/actuator/health` must say `"status":"UP"`
+(DigiCKYC takes about 40 seconds after its container starts).
 
 ---
 
@@ -1004,8 +1209,9 @@ The UI is only reachable through an SSH tunnel:
 - Staging only: `CKYC_ALLOW_UAT=1`, so round 1's UAT connection can be used. Production ignores this setting.
 
 ### 6.2 FI code
-Admin › Entity settings › the round's entity › **FI code**: the fund's FI code, the same in every round. A
-connection can't be saved without it.
+Admin › Entity settings › the round's entity › **FI code**: the FI code of the round's portal. CapHive sends it
+with every search, OTP and download, so it must match the service's `fi-code`: the testbed code in round 1, the
+live code in rounds 2 and 3. Round 2 changes it on the same staging entity. A connection can't be saved without it.
 
 ### 6.3 The connection
 Rounds 1 and 3 create it (New). Round 2 **edits** round 1's connection on the same staging entity: Environment
@@ -1022,7 +1228,8 @@ Live, the live service's port, and the live service's API login. Changing these 
    - The **encryption** and **mTLS** certificate fields are for CKYC 2.0. Leave them empty.
 2. Click **Test connection**. It runs one PAN search through the fund's service to CERSAI.
    - **Connected:** done.
-   - "Waiting for CERSAI to approve…" or a signature or IP error: step 3 isn't approved yet, or the uploaded
+   - "Waiting for CERSAI to approve…" or a signature or IP error: step 3 isn't approved by the checker yet, CERSAI
+     hasn't activated it yet, or the uploaded
      `.cer` doesn't match the keystore.
    - "…not responding": the fund's service is down, or the port or IP is wrong.
    - "…login was refused": the client id or secret is wrong. Create a new one (step 5).
@@ -1034,15 +1241,17 @@ Live, the live service's port, and the live service's API login. Changing these 
    up for this fund yet…" until the connection works, and can still use KRA or fill in the KYC by hand.
 
 ### 6.5 Check it end to end
-1. Open an individual investor KYC with a PAN, date of birth and a **10-digit mobile**:
-   - round 1: a testbed record. CERSAI's FAQ: for OTP testing, use records the fund uploaded on the testbed (its
-     MIS dashboard report lists them), or register a new one there, and put a mobile number on it that the tester
-     can read. The OTP goes to that number.
+1. Open an individual investor KYC with a PAN, date of birth and a **10-digit mobile**. The mobile must be the one
+   **on the person's CKYC record**: it is the check for an individual (`auth_factor_type` `MOBILE_NO` in get_otp),
+   and a different number is refused with "Auth Factor does not match that registered in the KYC record".
+   - round 1: a testbed record. The fund sends its PAN, date of birth and the mobile on the record. CERSAI's FAQ:
+     for OTP testing, use records the fund uploaded on the testbed (its MIS dashboard report lists them), or
+     register a new one there, and put a mobile number on it that the tester can read. The OTP goes to that number.
    - round 2: a staff volunteer's own PAN and phone
    - round 3: one real investor who agrees to it
 2. Click **Fetch CKYC / KRA data**. CapHive searches the PAN, then the registry sends an OTP to the mobile
    **on the person's CKYC record**.
-3. Enter the OTP. The CKYC record appears on the compare screen.
+3. Enter the OTP. Only 3 wrong attempts are allowed. The CKYC record appears on the compare screen.
 4. Rounds 2 and 3: every download is charged. Do one or two, not a batch.
 5. After round 2, delete the fetched KYC data from staging. After round 3, do the round 2 clean-up listed under
    "Three rounds per fund".
@@ -1086,7 +1295,7 @@ CKYC versions.
 | Test connection: IP or signature error from CERSAI | Step 3 not approved, the wrong IP whitelisted, or the key expired or was replaced | Check step 3 on the portal with the fund; renew the key |
 | "…not responding" | The fund's service is down, or the host is parked | 2.1 step 1; `docker compose -p <project> ps` / `logs` / `up -d` |
 | "…login was refused" | The API credential was revoked or its secret changed | Step 5 items 3–4, update the connection, then Test |
-| No OTP arrives | The OTP goes to the mobile on the **CKYC record**, not the one in CapHive | Investor updates CKYC, or use KRA or manual entry |
+| No OTP arrives, or "Auth Factor does not match" | The mobile typed in CapHive must match the one on the **CKYC record**; the OTP goes to that number | Use the mobile on the record; if it is old, the investor updates CKYC, or use KRA or manual entry |
 
 ## Changes made in IRM-Infra
 
@@ -1141,7 +1350,7 @@ answers, write each answer under its question and change the steps above to matc
    testbed in round 1.
 6. **Renewing the key.** Each year, is replacing the keystore and restarting the fund's container enough, or must
    the setup script run again? Does CERSAI accept the old and new public keys side by side for a few days, so
-   that lookups keep working between CERSAI's approval and our switch?
+   that lookups keep working between the new key's approval and our switch?
 
    *Answer:* not asked yet
 7. **One certificate for testbed and live, from two servers.** The three rounds use one key and the fund's one FI
@@ -1151,7 +1360,10 @@ answers, write each answer under its question and change the steps above to matc
    - Does the fund's live FI code also work on the testbed, or does the testbed need its own?
    - Is there any issue with the same keystore running in two DigiCKYC services at once, one on each server?
 
-   *Answer:* not asked yet
+   *Answer:* not asked yet. Decided 13 December 2026 for Exponentia: try it. The fund uploads the same `.cer` on
+   both portals (testbed with the staging IP, live with the production IP). If CERSAI refuses it on one portal,
+   we make a second key for the testbed only (step 2 on the staging host) and the live key stays as it is. A new
+   key needs no CapHive deploy: only the host, the backup, the fund's upload and the connection's certificate.
 8. **CERSAI's public certificate.** Your properties sheet says `ckyc-public-key` is the "path to CKYCRR public
    certificate used to encrypt request payload / session keys", with a testbed and a production file (Drive
    links). But `config-setup.sh` sets `ckyc-public-key: /app/ckyc-keys/public_key.cer`, and if we leave its

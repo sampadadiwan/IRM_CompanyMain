@@ -91,18 +91,38 @@ CapHive production entity 8022 "Xponentia Capital" (Investment Fund); the guide 
 Guide sent with the email: `docs/modules/investors/ckyc_2_0_onboarding_exponentia.md`. Test round on staging
 (`15.252.207.43`, a second fund next to `testbank`), Live on production (`13.205.124.121`).
 
+**Since 8 December 2026 Exponentia has its own CKYC host on each stack** (`config/ckyc/exponentia/hosts.yml`):
+staging `43.204.198.206`, production **`13.207.139.133`**. These are the IPs the fund whitelists, not the shared
+hosts' above. One key for all rounds: made on staging on 9 December 2026 (subject the fund's legal name,
+expires 2027-12-09, SHA-256 `C2:31:C9:8A:…:A8:92:EB:D8`), restored onto the production host.
+
+| What | Status | Notes |
+|---|---|---|
+| Own production host | Done 2026-12-13 | `ckyc:host:create CLIENT=exponentia ENV_NAME=production.in`: `i-00dfbe6dbf8cb63a9`, private `10.0.1.111`, Elastic IP `13.207.139.133` (tagged `DoNotRelease`), security group `sg-0ae24b3142572fdcd`. The IP check from AWS printed `13.207.139.133` |
+| Laptop SSH to it | Done 2026-12-13 | First SSH gave `Permission denied (publickey)`: the host has the app server's key pair `caphive` (`SHA256:Pf0ztL…`, only on the app server), laptops have `caphive2.pem` (`SHA256:Mq8u57…`). Fix in the setup guide, line 3: add the laptop's public key through the app server (done; `added`) |
+| First boot checked (Docker, `/opt/ckyc`, images, outbound IP) | Done 2026-12-13 | `cloud-init` done; `/opt/ckyc` 20G; `digio-ckyc:digio_ckyc_v4.1.3.014` and `digio-ckyc-ui:amd_v1.1.7` pulled; `checkip` prints `13.207.139.133` = the Elastic IP |
+| `CKYC_ALLOWED_HOSTS` gets `10.0.1.111` | Committed, **not deployed** | Branch `ckyc-exponentia-prod-host`. Needed before the connection (guide line 31), not for the certificate |
+| Staging key restored onto the production host | Done 2026-12-13 | Hashes on the host match. Guide line 12 (2.6, "Round 3"): production backup `config/ckyc_keys/production.in/exponentia.yml.enc`, hashes `25acdc67…` (keystore) and `a68b97f0…` (certificate) |
+| Keystore password in production SSM | Done 2026-12-13 | Copied from `/ckyc/staging/exponentia/keystore_password` to `/ckyc/production/exponentia/keystore_password` |
+| Certificate and IPs sent to the fund | Pending | `exponentia_public_key.cer`; testbed `43.204.198.206`; live `13.207.139.133` only: no live round from staging (round 2 skipped) (`cersai_instructions.md`) |
+
 | What | Status | Notes |
 |---|---|---|
 | Email and guide sent to Exponentia | Pending | Text drafted 2026-12-03; fill in the secure channel first |
 | Secure channel for their consumer key and secret | **Pending** (CapHive) | Not decided |
-| Legal organisation name (goes into the certificates) | **Waiting** (Exponentia) | With it, both rounds' certificates can be made the same day, before the other codes: pre-generate with Digio's commands, then Digio's script in `path` mode |
+| Legal organisation name (goes into the certificates) | Received 2026-12-09 | Kept out of git: ask CapHive ops |
 | CERSAI CKYC 2.0 registration, test and live | **Waiting** (Exponentia) | |
-| FI code, RE ID, branch and region codes, consumer key and secret (test and live) | **Waiting** (Exponentia) | Into SSM `/ckyc/<stack>/<fund>/` (2.2) |
+| FI code, region and branch codes, maker and checker user IDs | Received 2026-12-09 | Testbed and live codes differ. Kept out of git: ask CapHive ops. No RE ID: that is CKYC 2.0's, and 1.0 doesn't use it |
+| Maker and checker portal logins working | **Waiting** (Exponentia) | Passwords had expired; reset links sent to both 2026-12-09. The fund keeps its passwords: we don't need them |
 | Test PANs from CERSAI | **Waiting** (Exponentia) | |
 | Verifying officers: name, designation, employee code, 14-digit CKYC number | **Waiting** (Exponentia) | Tagged `CkycOfficer` by their company admin |
 | What Digio must provide for Exponentia | **Pending** (ask Digio) | The 3 items in the table below |
-| Certificates made and sent, test and live | Pending | After the legal name |
-| CERSAI approves certificates and both IPs | **Waiting** (Exponentia / CERSAI) | |
+| Certificate made (one key for testbed and live) | Done 2026-12-09 | On the staging host `/opt/ckyc/exponentia/api-server/ckyc-keys/`; subject `CN` and `O` the legal name, `C=IN`; expires **2027-12-09**; SHA-256 `C2:31:C9:8A:61:0B:64:7F:81:71:C0:DF:9B:69:E4:0E:61:96:19:CF:8D:96:3F:05:DB:05:6E:33:A8:92:EB:D8`. Password in SSM `/ckyc/staging/exponentia/keystore_password`; backup `config/ckyc_keys/staging.in/exponentia.yml.enc`; certificate `config/ckyc/exponentia/exponentia_public_key.cer` |
+| Certificate sent to the fund, with the IP `43.204.198.206` | Pending | |
+| Round 1 service `exponentia_uat` on the staging host | Up 2026-12-09 | Port 1432 (UI 127.0.0.1:4232); DB `ckyc_exponentia_uat` (33 tables); queue `ckyc-staging-exponentia_uat`; images `digio_ckyc_v4.1.3.014` / `amd_v1.1.7`; `digio-env` UAT; Digio auth key = live Digio pair (SSM). `config-setup.sh` run unattended from a pre-filled `.ckyc-deploy-config.json` (secrets read from SSM on the host), `keytool` via the `eclipse-temurin:17-jre` container |
+| Round 1: institution, admin and API client in Digio's UI (step 5) | Done 2026-12-09 | Institution code the testbed FI code; admin `support@caphive.com`; SSM `digio_admin_password`, `api_client_id`, `api_client_secret` under `/ckyc/staging/exponentia_uat/` |
+| Round 1: CKYC connection in CapHive Admin, Test connection | Waiting (the fund's checker approval; CERSAI might also have to activate it) | |
+| Fund's checker approves the certificate and IP on each portal | **Waiting** (Exponentia) | The checker's approval completes it (CERSAI manual 4.2.9); CERSAI might still have to activate it |
 
 #### What Digio must do for Exponentia
 
