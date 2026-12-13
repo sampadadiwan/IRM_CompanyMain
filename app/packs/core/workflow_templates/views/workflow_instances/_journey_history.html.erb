@@ -1,0 +1,56 @@
+<%# Steps passing, moving back, sign-offs reset and reminders — written by WorkflowEvaluator.
+    locals: instance, state_changes (chronological, actors preloaded) %>
+<% groups = journey_history_groups(state_changes) %>
+<div class="card shadow-sm mb-4" id="journey_history">
+  <div class="card-header py-2 fw-semibold">
+    <i class="ti ti-route me-1 text-muted"></i>Journey History
+  </div>
+  <% if groups.any? %>
+    <ul class="list-group list-group-flush">
+      <% steps = instance.snapshot_steps.index_by { |st| st[:position].to_i } %>
+      <% groups.each do |events| %>
+        <%# Newest first, so events.first is the latest of a folded run and supplies its status %>
+        <% latest = events.first %>
+        <% label, icon, colour = JourneyHelper::JOURNEY_EVENT_STYLES.fetch(latest.to_state) %>
+        <% names = events.filter_map { |e| e.actor&.full_name }.uniq %>
+        <% step_name = ->(event) { steps[event.step_position]&.dig(:name) || "Step #{event.step_position}" } %>
+        <% reminders = latest.to_state == "owner_reminded" %>
+        <li class="list-group-item d-flex gap-3 py-3">
+          <span class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 bg-<%= colour %>-subtle text-<%= colour %>"
+                style="width: 32px; height: 32px">
+            <i class="ti ti-<%= icon %>"></i>
+          </span>
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="fw-semibold"><%= events.map { |e| step_name.call(e) }.uniq.to_sentence %></span>
+              <span class="badge bg-<%= colour %>-subtle text-<%= colour %>">
+                <% if events.size == 1 %>
+                  <%= label %>
+                <% else %>
+                  <%= reminders ? "#{events.size} reminders sent" : "#{label} #{events.size} times" %>
+                <% end %>
+              </span>
+            </div>
+            <% if latest.note.present? %>
+              <div class="small"><%= latest.note %></div>
+            <% end %>
+            <% if names.any? %>
+              <div class="small text-muted"><i class="ti ti-user me-1"></i><%= names.to_sentence %></div>
+            <% end %>
+            <% if events.size > 1 %>
+              <details class="small text-muted">
+                <summary>Since <%= l(events.last.created_at, format: :abbr_date_time) %> · show each one</summary>
+                <% events.each do |event| %>
+                  <div><%= [l(event.created_at, format: :abbr_date_time), step_name.call(event), event.actor&.full_name].compact.join(" · ") %></div>
+                <% end %>
+              </details>
+            <% end %>
+          </div>
+          <div class="small text-muted text-nowrap"><%= l(latest.created_at, format: :abbr_date_time) %></div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= empty_state("Nothing has happened on this journey yet.", icon: "route", compact: true) %>
+  <% end %>
+</div>

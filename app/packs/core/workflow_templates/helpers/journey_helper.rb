@@ -40,6 +40,34 @@ module JourneyHelper
     "not_yet" => "not started", "na" => "not applicable"
   }.freeze
 
+  # How each Journey History event looks: [label, icon, theme colour]
+  JOURNEY_EVENT_STYLES = {
+    "passed" => %w[Passed check success],
+    "skipped" => ["Not applicable", "player-skip-forward", "secondary"],
+    "regressed" => ["Moved back", "arrow-back-up", "danger"],
+    "invalidated" => %w[Invalidated alert-triangle danger],
+    "rejected_step" => %w[Rejected x danger],
+    "reopened" => %w[Reopened lock-open info],
+    "recomputed" => %w[Recomputed refresh info],
+    "owner_reminded" => ["Reminder sent", "bell", "info"]
+  }.freeze
+
+  # Journey History rows, newest first; each row is an array of events. Repeats are folded so they don't
+  # bury what actually happened: back-to-back reminders about one step, and back-to-back invalidations
+  # for one reason (one email template edit invalidates both email tasks, every time it is saved).
+  def journey_history_groups(state_changes)
+    events = state_changes.select { |c| JOURNEY_EVENT_STYLES.key?(c.to_state) }.reverse
+    events.chunk_while { |a, b| journey_fold_key(a) && journey_fold_key(a) == journey_fold_key(b) }.to_a
+  end
+
+  # What two neighbouring events must share to be one row; nil for events that are never folded
+  def journey_fold_key(event)
+    case event.to_state
+    when "owner_reminded" then [event.to_state, event.step_position]
+    when "invalidated" then [event.to_state, event.note]
+    end
+  end
+
   # Fingerprint of an evaluated journey (WorkflowEvaluator results, or nil): the same results always
   # give the same value, so the page and a fresh /<plural>/:id/journey fetch can be compared without
   # comparing HTML (journey_catch_up_controller.js)
