@@ -766,7 +766,7 @@ GEM
       zeitwerk (>= 2.6.1)
     pagy (9.4.0)
     parallel (2.3.0)
-    parallel_tests (5.8.0)
+    parallel_tests (5.9.0)
       parallel
     paranoia (3.1.0)
       activerecord (>= 7, < 8.2)
