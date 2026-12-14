@@ -55,12 +55,12 @@ Then("the PII scrub is refused with {string}") do |text|
 end
 
 # disable_all only acts in development; the scrub itself also accepts the test database
-When("EntitySetting.disable_all runs in development") do
+When("EntitySetting.disable_all runs in development with PII scrubbing") do
   # Only disable_all's own check is told "development copy"; Rails.env stays test for the rest of the scenario
   allow(EntitySetting).to receive(:development_copy?).and_return(true)
   # It declares its own Chewy strategy, so it also works from a `rails runner` script (no console strategy)
   expect(Chewy).to receive(:strategy).with(:bypass).and_call_original
-  EntitySetting.disable_all
+  EntitySetting.disable_all(scrub_pii: true)
 end
 
 def scrub_kyc(name)

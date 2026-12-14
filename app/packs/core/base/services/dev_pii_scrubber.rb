@@ -2,8 +2,8 @@
 # development, so a lost or compromised laptop no longer exposes real PANs, bank accounts, dates of birth or
 # KYC provider responses.
 #
-# Run automatically by EntitySetting.disable_all (step 4 of docs/operations/prod_restore.md), so every restored
-# dump is scrubbed without a step to remember. docs/security/owasp_2026_11_changes.md › "P1".
+# Run by EntitySetting.disable_all(scrub_pii: true) (step 4 of docs/operations/prod_restore.md); a plain
+# disable_all leaves the data as restored. docs/security/owasp_2026_11_changes.md › "P1".
 #
 # What it does, column by column (COLUMNS below):
 #   - PAN              → a fake PAN in the valid shape (5 letters, 4 digits, 1 letter), keeping the 4th letter
