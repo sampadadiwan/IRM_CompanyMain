@@ -1,5 +1,5 @@
 ---
-title: Grading the support agent | CapHive
+title: "How to tell when your AI support bot is wrong | CapHive"
 description: We put an AI support agent inside our fund platform. Then we built a
   second AI whose only job is to grade the first one — every answer, scored out of
   nine.
@@ -69,7 +69,7 @@ body_extra: |
         <p>Anything scoring below 5 — or receiving a thumbs-down from the person who asked — lands in a human review queue. Our team reads the conversation, fixes the underlying guide, and then replays the exact question side by side to prove the fix actually worked.</p>
         <p>That loop is the product. The agent isn't static: each bad answer improves the next one, and there's a record showing it did.</p>
         <div class="pull"><p>An unscored answer is unknown quality. At one answer a week that's fine. At a thousand it's a liability you can't see.</p></div>
-        <h3>⚙️ Under the hood: unable, not merely instructed</h3>
+        <h3>Under the hood: unable, not merely instructed</h3>
         <p>The agent can query your firm's live data, which is exactly where an AI support tool becomes dangerous rather than useful. Three constraints make it safe enough to leave running.</p>
         <p><strong>Every query is validated before it runs.</strong> Read-only, against an explicit allowlist of tables. A query touching anything outside that list is rejected rather than executed.</p>
         <p><strong>Tenant scope is mandatory.</strong> A query that does not carry your firm's scope is refused. The agent is <em>unable</em> to see another firm's data — that's a property of the query layer, not an instruction in a prompt that a cleverly-worded question might talk it out of.</p>
@@ -80,7 +80,7 @@ body_extra: |
         <p>When the agent escalates, the conversation is marked and lands in the support team's queue, and the person who asked is told plainly that a human now has it. They don't have to start again — the agent stays available for everything else while the escalated question is handled separately.</p>
         <p>Escalation happens for a few reasons: the question is beyond what the agent can ground an answer in, the tool-call cap was reached, or the person asked for a human.</p>
         <p>Every one of those is a better outcome than a confident guess about a capital call setting.</p>
-        <h3>📊 The impact</h3>
+        <h3>The impact</h3>
         <p>Before: a "how do I" question becomes a support ticket, answered next business day, at quarter-end, when the answer was in a guide all along.</p>
         <p>After: seconds instead of a day for the routine questions — and, more importantly, <strong>every single answer audited automatically in the background</strong>, with the bad ones filing their own tickets.</p>
         <p>The measurable claim isn't deflection rate. It's this: <strong>the proportion of answers whose quality anyone actually knows goes from roughly zero to one hundred percent.</strong></p>

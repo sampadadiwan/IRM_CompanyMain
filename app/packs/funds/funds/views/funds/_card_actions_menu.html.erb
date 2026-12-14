@@ -36,6 +36,12 @@
     <%= link_to fund_unit_settings_path(fund_id: fund.id), class: "dropdown-item d-flex align-items-center gap-2" do %>
       <i class="ti ti-settings"></i> Fund Unit Settings
     <% end %>
+    <%# distribution-payout-files ① — only for users who may change the fund (X32) %>
+    <% if PayoutFileFormat.site_enabled? && policy(fund).update? %>
+      <%= link_to edit_fund_payout_file_format_path(fund), class: "dropdown-item d-flex align-items-center gap-2" do %>
+        <i class="ti ti-file-settings"></i> Payout File Format
+      <% end %>
+    <% end %>
     <%= link_to account_entries_path(fund_id: fund.id, fund_accounts_only: true), class: "dropdown-item d-flex align-items-center gap-2" do %>
       <i class="ti ti-book"></i> Fund Account Entries
     <% end %>

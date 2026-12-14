@@ -1,0 +1,27 @@
+<%# Every time this KYC was sent through Send To Fund / Mark as Submitted, newest first — the place the acknowledged
+    issues of an earlier send are kept after a Re-open or Request Updates. Fund staff only (the Extraction Report tab).
+    docs/kyc_doc_extractor/extract_before_form_verify_on_save.md section 7.8
+    Locals: sends (KycVerificationGate#sends), current (the send that still stands, nil after a re-open) %>
+<div class="card border mb-3" id="kyc_sends">
+  <div class="card-header py-2">
+    <strong class="small"><i class="ti ti-send me-1"></i>Sent to the fund</strong>
+    <div class="text-muted small">Who confirmed the KYC, and what the document check said at that moment.</div>
+  </div>
+  <div class="card-body py-2">
+    <table class="table table-sm table-borderless mb-0 small">
+      <thead><tr><th>Sent on</th><th>Sent by</th><th>Document check</th><th>Acknowledged issues</th><th>Status</th></tr></thead>
+      <tbody>
+        <% sends.each do |sent| %>
+          <tr>
+            <td><%= sent["at"].present? ? l(Time.zone.parse(sent["at"])) : "—" %></td>
+            <td><%= sent["by"].presence || "—" %> <span class="text-muted">(<%= sent["as"] == "fund" ? "fund staff" : "investor" %>)</span></td>
+            <td><%= verification_send_check(sent) %></td>
+            <td><%= Array(sent["issues"]).join(" · ").presence || "None" %></td>
+            <%# The first row is the current send only while the KYC is still sent %>
+            <td><%= sent == current ? "Current" : "Earlier — opened again since" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

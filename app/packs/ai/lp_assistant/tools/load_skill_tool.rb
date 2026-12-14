@@ -18,6 +18,21 @@ class LoadSkillTool < RubyLLM::Tool
 
   SKILLS_DIR = Rails.root.join('app/packs/ai/lp_assistant/skills').freeze
 
+  # @param skills_dir [Pathname] where the skill files are: the LP Assistant's by default; the Support
+  #   Assistant passes its own (add-sablon-template-check, card ⑧ — the document templates guide)
+  # @param description [String, nil] what the model is told the tool is for, when not the LP Assistant's
+  #   SQL skills (the Support Assistant's guides are troubleshooting steps, with no list_skills)
+  def initialize(skills_dir: SKILLS_DIR, description: nil)
+    super()
+    @skills_dir = Pathname(skills_dir)
+    @description = description
+  end
+
+  # The caller's description, else the class's
+  def description
+    @description || super
+  end
+
   # @param skill_name [String] name from list_skills output (sanitized to [a-z0-9_]).
   # @return [String] full markdown of the skill file, or an error string.
   def execute(skill_name:)
@@ -26,7 +41,7 @@ class LoadSkillTool < RubyLLM::Tool
     safe_name = skill_name.to_s.gsub(/[^a-z0-9_]/i, '')
     return 'Invalid skill name.' if safe_name.empty?
 
-    path = SKILLS_DIR.join("#{safe_name}.md")
+    path = @skills_dir.join("#{safe_name}.md")
     return "Skill '#{skill_name}' not found." unless File.exist?(path)
 
     content = File.read(path)

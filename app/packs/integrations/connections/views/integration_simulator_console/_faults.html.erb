@@ -1,0 +1,37 @@
+<%# Faults (E10, E11, X5, X7): make the simulated vendor fail like the real one, once or until cleared. %>
+<% fault = IntegrationSimulatorFault.current(connection) %>
+<%= turbo_frame_tag "integration_simulator_console_faults" do %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <% if fault %>
+        <div class="alert alert-danger d-flex justify-content-between align-items-center" id="console_fault_on">
+          <span>Fault on: <%= IntegrationSimulatorFault.describe(fault) %></span>
+          <%= button_to "Clear fault", integration_simulator_console_fault_path(connection), method: :delete,
+                class: "btn btn-outline-danger btn-sm", form: { data: { turbo_stream: true } }, id: "console_clear_fault" %>
+        </div>
+      <% else %>
+        <p class="text-muted" id="console_no_fault">No fault set: the simulated <%= connection.provider_label %> answers normally.</p>
+      <% end %>
+      <%= form_with url: integration_simulator_console_fault_path(connection), method: :post, data: { turbo_stream: true }, id: "console_fault_form" do %>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="console_fault_kind">Fault
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+                 title="Access refused: the vendor rejects CapHive (Needs reconnecting). Too many requests: rate limited. Temporarily down: server error. Field rejected: the vendor rejects one field."></i>
+            </label>
+            <%= select_tag :kind, options_for_select(IntegrationSimulatorFault::KINDS.invert), class: "form-select form-select-sm", id: "console_fault_kind" %>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="console_fault_scope">When</label>
+            <%= select_tag :scope, options_for_select(IntegrationSimulatorFault::SCOPES.invert), class: "form-select form-select-sm", id: "console_fault_scope" %>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="console_fault_field">Field (for Field rejected)</label>
+            <%= text_field_tag :field, nil, class: "form-control form-control-sm", id: "console_fault_field", placeholder: "text" %>
+          </div>
+          <div class="col-auto"><%= submit_tag "Apply", class: "btn btn-outline-primary btn-sm", id: "console_apply_fault" %></div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

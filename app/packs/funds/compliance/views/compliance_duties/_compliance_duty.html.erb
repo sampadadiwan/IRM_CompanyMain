@@ -2,6 +2,10 @@
   <%= render RansackTableRow.new(model: compliance_duty, columns:) %>
   <td class="action-col">
     <% duty = compliance_duty.object %>
+    <% unless duty.done? %>
+      <%= render "events/remind_me_link", fund: duty.fund_compliance_pack.fund, date: duty.due_on, source: "compliance_duty",
+                 title: t("events.deadlines.compliance_duty", name: duty.name) %>
+    <% end %>
     <% if !duty.done? && policy(duty).complete? %>
       <%# E198: the grid's filter travels with Mark done so the cards it refreshes match the grid %>
       <%= link_to "Mark done", mark_done_compliance_duty_path(duty, request.query_parameters.slice("q", "search")), class: "btn btn-outline-success ti ti-circle-check",

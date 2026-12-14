@@ -1,0 +1,74 @@
+<%#
+  Shown once, right after Verify (InvestorKycsController#toggle_verified → flash[:kyc_verified]). A commitment's
+  agreement templates generate only for a verified KYC (CapitalCommitmentPolicy#generate_documentation? →
+  kyc_may_generate?), so this says what just unlocked and links straight to each linked commitment.
+  Example: KYC "Ravi Kumar" linked to folio F-12 in Fund I → "Fund I · Folio F-12  [Open commitment]".
+  Opened by the `modal` Stimulus controller on connect; rendered outside the page cards (see show.html.erb).
+%>
+<%
+  commitments = investor_kyc.capital_commitments.includes(:fund).order(:id).limit(11).to_a
+  more = commitments.size > 10
+  commitments = commitments.first(10)
+%>
+<div class="modal fade" id="kycVerifiedModal" tabindex="-1" aria-labelledby="kycVerifiedModalLabel" aria-hidden="true" data-controller="modal">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="kycVerifiedModalLabel">
+          <i class="ti ti-circle-check me-1 text-success"></i> KYC verified
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--green">
+            <span class="action-summary__icon"><i class="ti ti-user-check"></i></span>
+            <div>
+              <div class="action-summary__title"><%= investor_kyc.full_name %>'s KYC is verified</div>
+              <div class="action-summary__desc">You can now generate commitment agreements for the commitments linked to this KYC.</div>
+            </div>
+          </div>
+
+          <% if commitments.any? %>
+            <% commitments.each do |commitment| %>
+              <div class="action-summary__item action-summary__item--blue">
+                <span class="action-summary__icon"><i class="ti ti-file-certificate"></i></span>
+                <div class="flex-grow-1">
+                  <div class="action-summary__title"><%= commitment.fund.name %> · Folio <%= commitment.folio_id %></div>
+                  <div class="action-summary__desc">
+                    <% if policy(commitment).generate_documentation? %>
+                      Open it and use <strong>Actions → Generate</strong> to create the agreement.
+                    <% elsif commitment.esign_completed %>
+                      Already signed — nothing to generate.
+                    <% else %>
+                      You don't have permission to generate documents for this commitment.
+                    <% end %>
+                  </div>
+                </div>
+                <% if policy(commitment).show? %>
+                  <%= link_to "Open commitment", capital_commitment_path(commitment), class: "btn btn-sm btn-outline-primary ms-2 align-self-center text-nowrap" %>
+                <% end %>
+              </div>
+            <% end %>
+            <% if more %>
+              <div class="text-muted small">Showing the first 10 — see the Commitments tab for all of them.</div>
+            <% end %>
+          <% else %>
+            <div class="action-summary__item action-summary__item--grey">
+              <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+              <div>
+                <div class="action-summary__title">No commitments are linked to this KYC yet</div>
+                <div class="action-summary__desc">Once a commitment is linked to it, its agreement can be generated straight away.</div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" id="kyc_verified_modal_close">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -36,10 +36,11 @@
   <title>CapHive</title>
 </head>
 
-<body>
+<%# leave-guard off: login / sign-up / password / OTP forms hold nothing worth a "Leave this page?" popup (custom/leave_guard.js) %>
+<body data-leave-guard="off">
   <!-- Preloader -->
   <div class="preloader">
-    <img src="/modernize/images/logos/favicon.png" alt="loader" class="lds-ripple img-fluid" />
+    <%= render "/layouts/loading" %>
   </div>
   <div id="main-wrapper">
 

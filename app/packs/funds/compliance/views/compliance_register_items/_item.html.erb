@@ -32,7 +32,7 @@
               <%= cmp_icon(:result) %>Open the result
             <% end %>
           <% else %>
-            <p class="text-muted mb-0">No result yet.</p>
+            <%= empty_state("No result yet.", icon: "report-analytics", compact: true) %>
           <% end %>
         </div>
       </div>
@@ -53,6 +53,8 @@
                 <%# H88: the glossary's words for the item's status (R154) %>
                 <%= cmp_term(item.closed? ? :closed : item.status) if key == "Status" %><%= cmp_term(:fix_by) if key == "Fix by" %></span>
               <span class="fw-bold text-end" id="<%= { 'Assigned to' => 'item_assignee', 'Status' => 'item_status' }[key] %>"><%= value %>
+                <%= render "events/remind_me_link", fund: item.fund, date: item.fix_by, source: "compliance_register_item",
+                           title: t("events.deadlines.register_item", name: item.check_name) if key == "Fix by" && !item.closed? %>
                 <%= cmp_badge("Worsened since approval", "danger", :warning) if key == "Status" && item.reopened_worse %></span>
             </li>
           <% end %>

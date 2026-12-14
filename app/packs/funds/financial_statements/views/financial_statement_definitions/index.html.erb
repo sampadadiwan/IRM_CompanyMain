@@ -1,7 +1,7 @@
 <%# Layout tab (journey step A5): the fund's statements and the rows of the selected one, with a live
     preview beside them. Rows move with ↑ / ↓. %>
 <% can_edit = policy(@definition).update? %>
-<%= render "financial_statements/tabs", fund: @fund, active: "layout" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "setup" } do %>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
   <nav class="nav nav-pills" id="fs_definition_pills">
@@ -73,3 +73,4 @@
     <%= render "financial_statements/statement_table", statement_data: @preview_statement, fund: @fund if @preview_statement %>
   </div>
 </div>
+<% end %>

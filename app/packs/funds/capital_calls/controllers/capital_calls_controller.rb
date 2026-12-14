@@ -3,10 +3,11 @@ class CapitalCallsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
   include ActionView::Helpers::TextHelper # pluralize, for the bulk-confirm flash
 
-  before_action :set_capital_call, only: %i[show journey stats edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees
+  before_action :set_capital_call, only: %i[show journey workflow_tab stats reconciliation allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
-                                            confirm_all_exact_reconciliation_deposits]
+                                            confirm_all_exact_reconciliation_deposits bank_feed_deposit]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
+  helper_method :reconciliation_agent_for # show.html.erb's Actions menu, run modal and Reconciliation tab
 
   # GET /capital_calls or /capital_calls.json
   def index
@@ -32,6 +33,16 @@ class CapitalCallsController < ApplicationController
     redirect_to capital_call_path(@capital_call), notice: "Recompute Call job started."
   end
 
+  # PATCH /capital_calls/1/generate_remittances — Actions › Generate Remittances (and journey step 1's
+  # button): creates the remittances still missing on a generated call, in the background on the serial
+  # queue. CapitalCallJob skips commitments that already have one, so a second click creates nothing (E17).
+  # Authorised by generate_remittances? in set_capital_call (X7 upload call, X13 view-only, X15 other firm).
+  # openspec/changes/capital-call-journey-fixes/business-rules.md
+  def generate_remittances
+    CapitalCallJob.perform_later(@capital_call.id, "Generate", current_user.id)
+    redirect_to capital_call_path(@capital_call), notice: "Generating remittances. You'll be notified when it finishes."
+  end
+
   # GET /capital_calls/1 or /capital_calls/1.json
   # Evaluates the call's journey on every view so the step bar is always current (WithJourneyPanel).
   # Worked examples H3, J2 — openspec/changes/archive/2026-10-02-capital-call-journey/design.md#worked-examples
@@ -48,16 +59,77 @@ class CapitalCallsController < ApplicationController
     render_journey_panel(@capital_call)
   end
 
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (capital_calls/_details)
+  def workflow_tab; end
+
   # GET /capital_calls/:id/stats — just the stats cards frame, fetched by the reload_frame broadcast
   # CapitalRemittancesCountersJob sends once the call's totals are fixed (CapitalCall#broadcast_stats_change)
   def stats
     render partial: "capital_calls/stats_frame", locals: { capital_call: @capital_call }
   end
 
+  # GET /capital_calls/:id/reconciliation — just the Reconciliation tab's results frame, fetched by the
+  # reload_frame broadcast RemittanceReconciliationAgent sends when a run ends
+  # (CapitalCall#broadcast_reconciliation_change), so the results appear without a manual refresh
+  def reconciliation
+    # The same agent lookup the show page uses for the tab itself
+    agent = reconciliation_agent_for(@capital_call)
+    # No usable agent (entity flag off, agent disabled): the tab is not on this viewer's page either
+    return head(:not_found) unless agent
+
+    render partial: "capital_calls/reconciliation_frame", locals: { capital_call: @capital_call, reconciliation_agent: agent }
+  end
+
+  # GET /capital_calls/:id/bank_feed_deposit?deposit_id= — plaid-bank-feed (E44, E45, S6): where a bank feed row came
+  # from — the deposit as Plaid sent it — in the Reconciliation tab's popup. A feed row's "row" is the deposit's id.
+  def bank_feed_deposit
+    # 1. The same agent rule as the tab: no usable agent, no results to explain
+    return head(:not_found) unless reconciliation_agent_for(@capital_call)
+
+    # 2. S6 — only a deposit of this call's fund, however the id was got
+    @deposit = BankFeedDeposit.find_by(id: params[:deposit_id], fund_id: @capital_call.fund_id)
+    return head(:not_found) unless @deposit
+
+    # 3. Its feed as the funds pack sees it (label; none once disconnected)
+    @feed = BankFeedReconcile.feeds_for(@capital_call.fund).find { |feed| feed.connection_id == @deposit.integration_connection_id }
+  end
+
+  # GET /capital_calls/allocation_preview?fund_id=… — the live allocation on the new-call form (step 3).
+  # Read-only: builds an unsaved call from the step's fields and renders the plan in its frame.
+  # openspec/changes/capital-call-excluded-investors design ① (D12). Worked examples H10, X5; refused X6, X7
+  def allocation_preview
+    fund = policy_scope(Fund).find(params[:fund_id])
+    # The fund first: amount_to_be_called is monetized in the fund's currency
+    @capital_call = CapitalCall.new(fund:, entity_id: fund.entity_id)
+    @capital_call.assign_attributes(allocation_preview_params)
+    authorize @capital_call
+    @capital_call.valid?
+    # Only the exclusion rules belong in the preview; the rest of the form has its own messages on save
+    errors = @capital_call.errors.select { |e| e.attribute == :excluded_investors || e.type == :no_participants }.map(&:full_message)
+    plan = nil
+    begin
+      plan = CapitalCallAllocation.call(@capital_call) if errors.empty? && @capital_call.call_basis != "Upload"
+    rescue FxRateResolver::MissingRate => e
+      errors = [e.message]
+    end
+    render partial: "capital_calls/allocation_preview", locals: { capital_call: @capital_call, plan:, errors: }
+  end
+
+  # GET /capital_calls/:id/allocation — the Allocation tab: the stored breakdown for every investor.
+  # All rows in one pluck (seven narrow columns), so the table's DataTables search, sort and paging
+  # cover the whole call, excluded investors included. design ⑦. Worked examples H11, E21; refused X8
+  def allocation
+    rows = @capital_call.capital_remittances.order(computed_amount_cents: :desc, id: :asc)
+                        .pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents,
+                               :percentage, :allocation_breakdown, :id)
+    render partial: "capital_calls/allocation_tab", locals: { capital_call: @capital_call, rows: }
+  end
+
   def generate_docs
     # custom field value can be kyc or folio
     CapitalRemittanceDocJob.perform_later(@capital_call.id, nil, current_user.id)
-    redirect_to capital_call_path(@capital_call), notice: "Documentation generation started, please check back in a few mins. Each remittance will have the customized document attached"
+    job_started_flash("Document generation", detail: "Each remittance will have its customised document attached.")
+    redirect_to capital_call_path(@capital_call)
   end
 
   def allocate_units
@@ -65,7 +137,8 @@ class CapitalCallsController < ApplicationController
     # G18: a bearer-token caller gets 202 JSON (read units_job_finished_at to see it finish); the website keeps its redirect
     return render(json: { id: @capital_call.id, status: "queued" }, status: :accepted) if api_request?
 
-    redirect_to capital_call_path(@capital_call), notice: "Allocation process started, please check back in a few mins."
+    job_started_flash("Allocation")
+    redirect_to capital_call_path(@capital_call)
   end
 
   # GET /capital_calls/new
@@ -103,9 +176,15 @@ class CapitalCallsController < ApplicationController
 
   # PATCH/PUT /capital_calls/1 or /capital_calls/1.json
   def update
-    @capital_call.assign_attributes(capital_call_params)
+    # E18 — exclusions and the shortfall switch are fixed when the call is created (also attr_readonly)
+    permitted = capital_call_params
+    # EV1 — only CapHive support may change the notes of, or delete, a stored formula fee (CapitalCallPolicy). Asked
+    # before assigning, so a refused request changes nothing and fails with the reason instead of being dropped.
+    formula_fees_ok = policy(@capital_call).change_formula_fees?(permitted[:call_fees_attributes] || [])
+    @capital_call.assign_attributes(permitted.except(:excluded_commitment_ids, :cover_shortfall))
+    @capital_call.errors.add(:base, CapitalCallPolicy::FORMULA_FEE_REFUSED) unless formula_fees_ok
     respond_to do |format|
-      if CapitalCallUpdate.call(capital_call: @capital_call, current_user:).success?
+      if formula_fees_ok && CapitalCallUpdate.call(capital_call: @capital_call, current_user:).success?
         notice = "Capital call was successfully updated."
         # H21 (M13) — the change withdrew the call's approval (maker–checker on): say so, and what happens next
         notice += " #{MakerCheckerNotices.withdrawn_sentence}" if @capital_call.approval_withdrawn?
@@ -131,12 +210,19 @@ class CapitalCallsController < ApplicationController
     end
   end
 
+  # Rule messages can name many investors (and entity-defined rules can say anything), but the flash
+  # lives in the 4KB cookie session. Past the limit the redirect raises CookieOverflow — a 500 on a
+  # call that was already approved. The user saw the full messages in the review modal before confirming.
+  # H1 short messages pass unchanged; H2/X1 long warnings, X2 entity wording, X3 escalated blocker are cut.
+  APPROVE_FLASH_LIMIT = 500
+
   def approve
     # Rules, then CapitalCallApprove — the same service the bulk approve uses (P12). Blockers prevent
     # approval entirely; warnings are surfaced in the success notice.
     result = CapitalCallApproval.call(capital_call: @capital_call, user: current_user)
     if result.blocked?
-      redirect_to capital_call_url(@capital_call), alert: result.errors
+      # X3 — an entity-escalated blocker can name every investor
+      redirect_to capital_call_url(@capital_call), alert: result.errors.to_s.truncate(APPROVE_FLASH_LIMIT)
       return
     end
 
@@ -145,10 +231,10 @@ class CapitalCallsController < ApplicationController
       if result.success?
         notice = "Capital call was successfully approved."
         notice += " Warning: #{warnings.map(&:message).join(' ')}" if warnings.any?
-        format.html { redirect_to capital_call_url(@capital_call), notice: notice }
+        format.html { redirect_to capital_call_url(@capital_call), notice: notice.truncate(APPROVE_FLASH_LIMIT) }
         format.json { render :show, status: :created, location: @capital_call }
       else
-        format.html { redirect_to capital_call_url(@capital_call), alert: "Call not approved: #{result[:errors]}" }
+        format.html { redirect_to capital_call_url(@capital_call), alert: "Call not approved: #{result[:errors]}".truncate(APPROVE_FLASH_LIMIT) }
         format.json { render json: @capital_call.errors, status: :unprocessable_entity }
       end
     end
@@ -203,7 +289,8 @@ class CapitalCallsController < ApplicationController
     # whoever pressed this, not only an email. The work itself is queued, so the verdict arrives
     # as a UserAlert broadcast rather than a flash.
     @capital_call.send_notification(current_user.id)
-    redirect_to capital_call_url(@capital_call), notice: "Notification sending process started, please check back in a few mins."
+    job_started_flash("Sending notifications")
+    redirect_to capital_call_url(@capital_call)
   end
 
   # Manually confirms a Probable/Needs review deposit from a RemittanceReconciliationAgent
@@ -397,6 +484,16 @@ class CapitalCallsController < ApplicationController
     end
   end
 
+  # The reconciliation agent counts as usable only when the entity flag is set, the viewer may run
+  # agents on the call, AND the SupportAgent record exists and is enabled. One definition for the
+  # show page (Actions menu item, run modal, Reconciliation tab) and the tab's reload frame.
+  def reconciliation_agent_for(capital_call)
+    # Entity flag and run permission first: both are cheap and rule out the lookup
+    return unless capital_call.entity.support_agents.set?(:capital_remittance_reconciliation_agent) && policy(capital_call).run_agent?
+
+    SupportAgent.find_by(agent_type: "RemittanceReconciliationAgent", entity_id: current_user.entity_id, enabled: true)
+  end
+
   # Every reconciliation action (confirm / confirm all / reassign / undo) lands back on the
   # call with the Reconciliation tab already open — the `tabs` Stimulus controller reads
   # ?tab=<pane id> — so the reviewer never has to re-open it after each row.
@@ -409,10 +506,21 @@ class CapitalCallsController < ApplicationController
     # X8: with no "capital_call" object, fall through to require below (→ 400) rather than NoMethodError
     params["capital_call"]["fund_closes"] = params["capital_call"]["close_percentages"].select { |_, percentage| percentage.to_d.positive? }.keys if params["capital_call"].present? && params["capital_call"]["close_percentages"].present? && params["capital_call"]["fund_closes"].blank?
     if current_user.support?
-      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES_WITH_FORMULA, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [])
+      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, :cover_shortfall, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES_WITH_FORMULA, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [], excluded_commitment_ids: [])
     else
-      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [])
+      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, :cover_shortfall, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [], excluded_commitment_ids: [])
     end
+  end
+
+  # The step-3 fields the allocation preview reads. Never cap_at_undrawn or allocation_summary (X9).
+  def allocation_preview_params
+    return {} if params[:capital_call].blank?
+
+    permitted = params.require(:capital_call).permit(:call_basis, :amount_to_be_called, :call_date, :due_date, :cover_shortfall,
+                                                     fund_closes: [], close_percentages: {}, excluded_commitment_ids: [])
+    # Same rule as capital_call_params: with no closes picked, the closes with a positive percentage apply
+    permitted[:fund_closes] = permitted[:close_percentages].to_h.select { |_, pct| pct.to_d.positive? }.keys if permitted[:fund_closes].blank? && permitted[:close_percentages].present?
+    permitted
   end
 
   # The calls the list (and its bulk actions, WithBulkActions — P12) cover: policy scope, ransack, search,

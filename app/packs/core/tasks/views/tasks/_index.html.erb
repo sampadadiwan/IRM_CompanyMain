@@ -3,6 +3,12 @@
   for_entity ||= nil
   base_query = filter_query
   label = "Tasks"
+  # In a tab the record is already the page the user is on, so the heading stays a
+  # plain "Tasks" rather than repeating the record's name. A tab reaches this partial
+  # either as a lazy turbo-frame load (PI, commitment, stakeholder tabs) or rendered
+  # straight into another controller's page (side letter, obligation, event).
+  in_tab = turbo_frame_request? || controller_name != "tasks"
+
   if params[:owner_type] && params[:owner_id]
     # L14 — any model of the app, as with_owner_access (the help slide-out lists tasks for whatever model
     # its page shows), never an arbitrary constant; a name that is not a model is a 404 (L14-4)
@@ -11,10 +17,10 @@
     # F2 — a record named by the params is the heading only when the user may open it (its own policy's
     # show?): an id from another firm, or of a model with no policy, names nothing (F2-1)
     owner ||= owner_class.find_by(id: params[:owner_id]).then { |found| found if visible_record?(found) }
-    label = owner.to_s if owner
+    label = owner.to_s if owner && !in_tab
   elsif params[:deal_id].present?
     owner ||= Deal.find_by(id: params[:deal_id]).then { |found| found if visible_record?(found) }
-    label = owner.to_s if owner
+    label = owner.to_s if owner && !in_tab
   end
 
   if base_query["category_eq"].present?
@@ -44,7 +50,7 @@
 
   <h1 class="h3 mb-0 text-gray-800"><%= label %></h1>
 
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%# Assignee / stakeholder / contact / tag / category / due date — the same
         bar the board renders, minus whatever this scope has already fixed.
         Search results come from Elasticsearch (TasksController#search) and no

@@ -18,7 +18,7 @@ class FundPortfolioCalcs < FundRatioCalcs
   def total_investment_costs_cents
     ticc = 0
     @fund.aggregate_portfolio_investments.each do |api|
-      api_as_of = api.as_of(@end_date)
+      api_as_of = api.as_of(@end_date, quantity_parts: quantity_parts_for(api))
       ticc += api_as_of.cost_of_remaining_cents
     end
     ticc
@@ -261,7 +261,7 @@ class FundPortfolioCalcs < FundRatioCalcs
       cost_of_remaining = 0
       cash_flows = []
       @fund.aggregate_portfolio_investments.where(portfolio_company_id:).find_each do |api|
-        api_as_of = api.as_of(@end_date)
+        api_as_of = api.as_of(@end_date, quantity_parts: quantity_parts_for(api))
         api_fmv = convert_amount(@fund, api_as_of.fmv_cents, @end_date, use_tracking_currency)
         total_fmv += api_fmv
         api_bought = convert_amount(@fund, api_as_of.bought_amount_cents, @end_date, use_tracking_currency)
@@ -347,7 +347,7 @@ class FundPortfolioCalcs < FundRatioCalcs
     @api_cost_map = {}
 
     @fund.aggregate_portfolio_investments.each do |api|
-      api_as_of = api.as_of(@end_date)
+      api_as_of = api.as_of(@end_date, quantity_parts: quantity_parts_for(api))
       cost_of_remaining = api_as_of.cost_of_remaining.to_f
       fmv = api_as_of.fmv.to_f
       sold_amount = api_as_of.sold_amount.to_f
@@ -375,11 +375,28 @@ class FundPortfolioCalcs < FundRatioCalcs
     total_fmv_on_end_date_cents = 0
     apis = aggregate_portfolio_investment ? [aggregate_portfolio_investment] : @fund.aggregate_portfolio_investments.includes(:fund)
     apis.each do |api|
-      fmv_on_end_date_cents = api.fmv_on_date(@end_date)
+      fmv_on_end_date_cents = holding_fmv_cents(api)
       fmv_on_end_date_cents = (fmv_on_end_date_cents * (1 + (scenarios[api.id.to_s]["percentage_change"].to_f / 100))).round(4) if api && scenarios && scenarios[api.id.to_s].present? && scenarios[api.id.to_s]["percentage_change"].present?
       total_fmv_on_end_date_cents += fmv_on_end_date_cents
     end
     total_fmv_on_end_date_cents
+  end
+
+  # A holding's FMV at @end_date, worked out once per calculation: RVPI, TVPI, XIRR (fund and per company),
+  # the IRR and cost maps all value the same holdings, and nothing they do changes a valuation or a
+  # quantity. Still per holding and only when asked, so a holding with no valuation raises exactly where
+  # it did before.
+  def holding_fmv_cents(api)
+    @holding_fmv_cents ||= {}
+    @holding_fmv_cents.fetch(api.id) { @holding_fmv_cents[api.id] = api.fmv_on_date(@end_date, parts: quantity_parts_for(api)) }
+  end
+
+  # A holding's bought / converted / sold quantities at @end_date (AggregatePortfolioInvestment#net_quantity_parts),
+  # read for all of the fund's holdings in three grouped queries the first time any is asked for. nil for a
+  # holding outside the fund, which then reads its own as before.
+  def quantity_parts_for(api)
+    @quantity_parts ||= AggregatePortfolioInvestment.net_quantity_parts_by_id(@fund.aggregate_portfolio_investments.to_a, @end_date)
+    @quantity_parts[api.id]
   end
 
   def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil)

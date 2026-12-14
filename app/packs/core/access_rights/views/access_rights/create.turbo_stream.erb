@@ -9,3 +9,11 @@
 <% end %>
 
 <%= turbo_stream.replace('new_access_right', partial: "access_rights/blank" ) %>
+
+<%# The toasts above are drawn inside the form, which the line before closes
+    (popup or card), so they vanish at once. Say it in the page's alert area too,
+    as the Task and Stakeholder User popups do. %>
+<% if @access_rights.any? %>
+  <%= turbo_stream.update('user_alert', partial: 'layouts/alerts',
+                          locals: { notice: "Access granted: #{pluralize(@access_rights.size, 'grant')} added." }) %>
+<% end %>

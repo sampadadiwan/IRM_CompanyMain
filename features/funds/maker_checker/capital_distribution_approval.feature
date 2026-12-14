@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds
 Feature: Approving a capital distribution with maker–checker (OWASP review 2026-11 M13 — F4)
   Distributions follow the same rule as calls: with the setting on, whoever prepared one cannot approve it.
   Imported distributions and open-ended redemption settlements keep working exactly as today.

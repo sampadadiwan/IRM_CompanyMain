@@ -1,0 +1,31 @@
+# Xero contract checks (integration-simulated-systems D8): each XeroClient read and Xero's accounting API answer
+# shape (https://developer.xero.com/documentation/api/accounting). Sandbox with integrations.xero.sandbox credentials
+# (a Xero demo company).
+contracts:
+  - name: chart of accounts
+    covers: accounts
+    request:
+      method: GET
+      url: https://api.xero.com/api.xro/2.0/Accounts
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Accept: application/json }
+    expect: { status: 200, body_shape: { Accounts: [{ AccountID: string, Code: "string?", Name: string, Type: string }] } }
+  - name: monthly profit and loss
+    covers: profit_and_loss
+    request:
+      method: GET
+      url: https://api.xero.com/api.xro/2.0/Reports/ProfitAndLoss?fromDate=2026-10-01&toDate=2026-10-31&periods=1&timeframe=MONTH
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Accept: application/json }
+    expect: { status: 200, body_shape: { Reports: [{ ReportID: string, ReportName: string, Rows: [{ RowType: string }] }] } }
+  - name: monthly balance sheet
+    covers: balance_sheet
+    request:
+      method: GET
+      url: https://api.xero.com/api.xro/2.0/Reports/BalanceSheet?date=2026-10-31&periods=1&timeframe=MONTH
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Accept: application/json }
+    expect: { status: 200, body_shape: { Reports: [{ ReportID: string, Rows: array }] } }
+  - name: another organisation's tenant id is refused
+    request:
+      method: GET
+      url: https://api.xero.com/api.xro/2.0/Accounts
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: 00000000-0000-0000-0000-000000000000, Accept: application/json }
+    expect: { status: 403, body_shape: { Title: string, Status: number, Detail: string } }

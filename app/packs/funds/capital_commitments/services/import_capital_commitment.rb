@@ -32,6 +32,9 @@ class ImportCapitalCommitment < ImportUtil
     capital_commitment = CapitalCommitment.where(entity_id: import_upload.entity_id, folio_id:, fund_id: fund.id, investor_id: investor.id).first
 
     if update_only == "Yes"
+      # A blank Folio No only means "assign one" when creating (auto_folio_id funds); an update must name the folio
+      raise "Folio No is required for Update Only rows" if folio_id.blank?
+
       if capital_commitment.present?
         # Update only, and we have a pre-existing capital_commitment
         save_kyc(fund, capital_commitment, import_upload, investor, user_data, custom_field_headers)
@@ -66,8 +69,12 @@ class ImportCapitalCommitment < ImportUtil
 
     # Ensure KYC is set for the capital commitment
     get_kyc(user_data, investor, fund, capital_commitment)
-    # Get the form type for the capital commitment
-    form_type = get_form_type(import_upload, user_data)
+    # Get the form type for the capital commitment. An Update Only row with a blank Form Tag keeps the
+    # commitment's own form (E-FT1); a new one gets the tagged form, else the only / Default one (H-FT1)
+    form_type = get_form_type(import_upload, user_data, current: (capital_commitment.form_type if capital_commitment.persisted?))
+    # Put the commitment on that form. Without this the before_save fallback (WithCustomField#setup_form_type)
+    # picked the entity's LATEST commitment form, so a row read against Default could be saved on e.g. Fund VII
+    capital_commitment.form_type = form_type
     # Setup custom fields
     setup_custom_fields(user_data, capital_commitment, custom_field_headers, form_type:)
     # Setup exchange rate if foreign currency

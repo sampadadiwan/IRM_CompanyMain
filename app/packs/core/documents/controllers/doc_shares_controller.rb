@@ -46,6 +46,8 @@ class DocSharesController < ApplicationController
   end
 
   def new
+    # Every link here passes document_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:document_id)
     @doc_share = DocShare.new(document_id: params[:document_id])
     authorize @doc_share
   end

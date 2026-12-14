@@ -61,7 +61,7 @@
     <% end %>
 
     <% if @api_tokens.empty? %>
-      <p class="mb-0" id="no_api_tokens">No tokens yet.</p>
+      <%= empty_state("No tokens yet.", icon: "key", compact: true, id: "no_api_tokens") %>
     <% else %>
       <div class="table-responsive">
         <table class="table table-bordered" id="api_tokens">

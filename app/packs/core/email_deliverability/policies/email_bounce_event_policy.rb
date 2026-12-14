@@ -16,6 +16,7 @@ class EmailBounceEventPolicy < ApplicationPolicy
   end
 
   def disable_recipient_email?
-    support? || belongs_to_entity?(user, record)
+    # Support only in firms it may act in (SUP-4)
+    support_for?(record) || belongs_to_entity?(user, record)
   end
 end

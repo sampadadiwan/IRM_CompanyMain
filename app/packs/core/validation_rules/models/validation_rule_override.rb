@@ -9,6 +9,12 @@ class ValidationRuleOverride < ApplicationRecord
 
   belongs_to :created_by, class_name: "User", optional: true
 
+  # An override changes which rules are active - drop the evaluator's per-request memo (UnitOfWorkCache)
+  after_save { UnitOfWorkCache.clear(:validation_rules) }
+  after_destroy { UnitOfWorkCache.clear(:validation_rules) }
+  # A rolled-back save must not leave its row cached (it no longer exists)
+  after_rollback { UnitOfWorkCache.clear(:validation_rules) }
+
   # ── Validations ──────────────────────────────────────────────────────────────
 
   # Only one override per (rule, entity) pair

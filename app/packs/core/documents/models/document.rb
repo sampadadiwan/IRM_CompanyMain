@@ -29,6 +29,10 @@ class Document < ApplicationRecord
   has_one :esign_log, dependent: :destroy
   has_many :viewed_bies, as: :owner, dependent: :destroy
   has_many :doc_shares, dependent: :destroy
+  # Document viewer: fund-side review comments (destroy, so their bell notifications go too) and
+  # per-page reading records - both deleted with the document (pdf-viewer-enhancements H13, H18)
+  has_many :document_comments, dependent: :destroy
+  has_many :document_page_reads, dependent: :delete_all
   belongs_to :user
 
   belongs_to :entity
@@ -126,9 +130,21 @@ class Document < ApplicationRecord
   # never moves; the owner it is set to must be in the document's firm
   validate :validate_owner_set_once_in_own_firm, if: -> { will_save_change_to_owner_id? || will_save_change_to_owner_type? }
   before_validation :validate_file_presence_on_update, on: :update
+  # Owner-defined upload limit (opt-in): an owner whose model defines #max_document_size (bytes) caps the size of its
+  # documents' files. Owners that don't define it — every owner before the fund ledger's journals — keep today's
+  # behaviour exactly. openspec/changes/fund-ledger-derived (X14)
+  validate :file_within_owner_limit, if: :will_save_change_to_file_data?
 
   def validate_file_presence_on_update
     errors.add(:file, "can't be blank") if file.blank? && file_data.blank?
+  end
+
+  # X14: refused with the owner's limit, e.g. "File can be up to 10 MB"
+  def file_within_owner_limit
+    limit = owner.try(:max_document_size)
+    return if limit.nil? || file.nil? || file.size.to_i <= limit
+
+    errors.add(:file, "can be up to #{ActiveSupport::NumberHelper.number_to_human_size(limit)}")
   end
 
   # M28: owner_id / owner_type were mass-assignable on documents#update, so a document could be
@@ -156,6 +172,9 @@ class Document < ApplicationRecord
   after_initialize :init
 
   include FileUploader::Attachment(:file)
+  # Word templates are checked against the merge engine's rules on upload/replace (after the file
+  # attachment, so its promotion has run when the result is stored). add-sablon-template-check, card ①.
+  include TemplateCheckable
 
   after_create_commit :after_create_commit_callbacks
 
@@ -224,6 +243,23 @@ class Document < ApplicationRecord
 
   def to_s
     name
+  end
+
+  # Lets a Document custom field be conditional on the Template toggle (condition_on "template",
+  # params "true") -- e.g. document_name_pattern, read by GeneratedDocumentName at generation time.
+  def standard_condition_values
+    { "template" => template?.to_s }
+  end
+
+  # A template's document_name_pattern is checked when it is saved (GeneratedDocumentName.pattern_errors) so a
+  # misspelt or inapplicable token shows on the form instead of silently falling back at generation time. Only
+  # when the pattern or the tag (which decides the tokens) changes, so an unrelated save of an older template
+  # is never blocked.
+  validate :document_name_pattern_valid, if: -> { template? && (will_save_change_to_json_fields? || will_save_change_to_owner_tag?) }
+  def document_name_pattern_valid
+    GeneratedDocumentName.pattern_errors(GeneratedDocumentName.pattern_for(self), GeneratedDocumentName.kind_for(self)).each do |message|
+      errors.add(:base, "Document name pattern: #{message}")
+    end
   end
 
   # Sequence of callbacks is important here
@@ -394,6 +430,9 @@ class Document < ApplicationRecord
   def notification_recipients
     rights = access_rights.to_a
     rights += owner.access_rights.to_a if %w[Fund Deal SecondarySale InvestmentOpportunity].include? owner_type
+    # Each investor right's recipients start from right.investor: load them all in one query instead of one
+    # per right. Preloader on the rights already in hand, so the same rights (saved or not) are used.
+    ActiveRecord::Associations::Preloader.new(records: rights, associations: :investor).call
 
     rights.flat_map(&:notification_recipients)
           .uniq { |user, investor| [user&.id, investor&.id] }
@@ -633,10 +672,25 @@ class Document < ApplicationRecord
     %w[approved_by folder e_signatures capital_commitment investor_kyc]
   end
 
+  # In memory only (no column): the template this one was swapped in for by name - a KYC's own template standing in
+  # for the picked fund statement template (KycDocGenJob#with_kyc_overrides). An override needs no tag, so it is
+  # generated as the template it replaces would be, e.g. as a statement (period in the name, as_of, statement folder)
+  attr_accessor :stands_in_for
+
   def is_soa_template?
+    # An untagged override of a statement template is a statement (CO-H6)
+    return true if stands_in_for&.is_soa_template?
+
     !!((tag_list&.downcase =~ /\b#{Regexp.escape('soa')}\b/) ||
     (owner_tag&.downcase =~ /\b#{Regexp.escape('soa')}\b/) ||
     (tag_list&.downcase =~ /\b#{Regexp.escape('investor statement')}\b/) ||
     (owner_tag&.downcase =~ /\b#{Regexp.escape('investor statement')}\b/))
+  end
+
+  # May documents be generated from this template for this investor KYC? The one rule every doc-gen job and the
+  # commitment Actions menu ask (openspec/changes/archive/2026-11-28-template-kyc-verification-toggle, D2). Reads loaded columns only.
+  # H2 unticked template + unverified KYC generates; X1 no KYC never generates; E3 verified KYC always generates.
+  def allows_generation_for?(investor_kyc)
+    investor_kyc.present? && (investor_kyc.verified || !require_kyc_verified)
   end
 end

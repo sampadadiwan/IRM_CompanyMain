@@ -1,21 +1,30 @@
-<div class="associated_entity" data-controller="tabs">
+<%# mt-0: the gap above the tabs comes from show.html.erb; .associated_entity's 30px would add to it %>
+<div class="associated_entity mt-0" data-controller="tabs">
 
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#payments-tab">Payments</a>
+      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#payments-tab"><i class="ti ti-arrow-up-right me-1"></i>Payments</a>
 
       <% if capital_distribution.portfolio_investments.present? %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#portfolio-investments-tab">
-          <%= t('investor_details_nav.portfolio_investments') %>
+          <i class="ti ti-briefcase me-1"></i><%= t('investor_details_nav.portfolio_investments') %>
         </a>
       <% end %>
 
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab">
-            Notification</a>
+        <i class="ti ti-bell me-1"></i>Notification
+      </a>
 
       <%# The distribution's workflows, including its journey (company admins with workflow templates on).
           UI journey J2.7 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#what-users-see %>
       <% if policy(capital_distribution).assign_workflow? %>
-        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab">Workflow</a>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab"><i class="ti ti-route me-1"></i>Workflow</a>
+      <% end %>
+
+      <%# distribution-payout-files ⑦ — the bank files downloaded for this distribution (US servers; E74 hidden until the
+          fund has a format or the distribution a batch) %>
+      <% show_payout_files = payout_files_tab?(capital_distribution) %>
+      <% if show_payout_files %>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#payout-files-tab" id="payout_files_tab_link"><i class="ti ti-file-dollar me-1"></i>Payout Files</a>
       <% end %>
 
     </nav>
@@ -49,12 +58,30 @@
           </div>
         </div>
 
+        <% if show_payout_files %>
+          <div id="payout-files-tab" class="tab-pane fade">
+            <%# Lazy: fetched when the tab is first shown. Links inside (View, All payout files) stay in this frame;
+                data-list-src is where payout-download returns it after a download (E82) %>
+            <%= turbo_frame_tag "payout_batches_frame", loading: :lazy, src: capital_distribution_payout_batches_path(capital_distribution),
+                                data: { list_src: capital_distribution_payout_batches_path(capital_distribution) } do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
+
         <% if policy(capital_distribution).assign_workflow? %>
           <div id="workflow-tab" class="tab-pane fade">
-            <%= render "workflow_templates/workflow_tab", workflowable: capital_distribution %>
+            <%# Fetched when the tab is first shown (a lazy frame in a hidden pane waits until it is visible), so the
+                page itself runs none of the tab's queries; capital_distributions/workflow_tab answers in this frame %>
+            <%= turbo_frame_tag "distribution_workflow_frame", target: "_top", loading: :lazy, src: workflow_tab_capital_distribution_path(capital_distribution) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
           </div>
         <% end %>
 
     </div>
 
   </div>
+
+<%# distribution-payout-files ⑦ — the Download Payout File preview opens here (Actions menu or the Payout Files tab) %>
+<%= turbo_frame_tag "payout_modal" if PayoutFileFormat.site_enabled? %>

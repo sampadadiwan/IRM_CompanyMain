@@ -1,4 +1,4 @@
-@notification @attachment @rack_test
+@notification @attachment @rack_test @core
 Feature: Email attachment size limit
   As the team running CapHive
   I want every notification that can carry an attachment to be size-checked
@@ -14,7 +14,7 @@ Feature: Email attachment size limit
   # attach_doc and pw_protect_attach_file. These scenarios keep that single point of
   # enforcement honest as mailers are added. Per-notification behaviour (which recipients
   # get skipped, what the operator is told) is covered in
-  # features/fund/fund_commitment_adhoc_notification.feature.
+  # features/funds/commitments/fund_commitment_adhoc_notification.feature.
 
   # The completeness check. Guarding two methods only covers every notification while no
   # mailer assigns attachments[...] directly — this fails the moment one does, naming the

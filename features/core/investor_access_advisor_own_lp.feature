@@ -1,3 +1,4 @@
+@core
 Feature: A GP can add an advisor as a contact of the advisor's own LP record
   The Users-tab form refuses users holding the investor_advisor role, so that client access goes
   through Add Investor Advisor (which also creates the advisor's fund grants). That must not stop a

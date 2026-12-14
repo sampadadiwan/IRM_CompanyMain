@@ -1,4 +1,4 @@
-@security
+@security @core
 Feature: Investment opportunity widgets never run GP-authored markup in an LP's session (L13)
   CiWidget embed code is accepted only as a single https YouTube /embed/ iframe, and the page always
   rebuilds a sandboxed iframe from the parsed player URL instead of echoing the stored HTML. Widget text

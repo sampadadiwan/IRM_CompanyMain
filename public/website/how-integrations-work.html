@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function(){
+  /* Website host -> the app host that receives its demo requests. Mirrors
+     WEBSITE_HOSTS in each deployment's .env file; keep the two in step, because
+     the receiving endpoint only returns CORS headers for origins in that list
+     and a mismatch here fails as a browser-side CORS error with nothing in our
+     logs to explain it. */
+  var ENDPOINTS = {
+    'caphive.com':          'https://app.caphive.com/website_leads',
+    'www.caphive.com':      'https://app.caphive.com/website_leads',
+    'caphive.us':           'https://app.caphive.us/website_leads',
+    'www.caphive.us':       'https://app.caphive.us/website_leads',
+    /* Staging is deliberately not a caphive.* domain. */
+    'altconnects.com':      'https://dev.altconnects.com/website_leads',
+    'www.altconnects.com':  'https://dev.altconnects.com/website_leads',
+    'dev.altconnects.com':  'https://dev.altconnects.com/website_leads'
+  };
+
+  /* Development is the one case the table cannot express. A single Rails process
+     serves BOTH the website (Host: caphive.localhost) and the app (Host:
+     localhost), on whichever port the developer started it on — 3000 and 3001
+     are both in use across this repo's Procfiles and .env.development. So derive
+     the app origin from the page's own port rather than hardcoding one and
+     having it fail on the other. Still cross-origin: the hostname differs, so
+     this exercises the real CORS path rather than quietly bypassing it. */
+  function endpointFor(hostname){
+    if(/(^|\.)localhost$/.test(hostname)){
+      return location.protocol + '//localhost' + (location.port ? ':' + location.port : '') + '/website_leads';
+    }
+    return ENDPOINTS[hostname] || '';
+  }
+
+  window.CAPHIVE = {
+    /* Empty for an unrecognised host — a preview deploy, someone's laptop, an
+       archived copy. The form then falls back to composing an email in the
+       visitor's own mail client rather than posting into a stack that would
+       reject it, so an unlisted host degrades instead of silently losing leads. */
+    formEndpoint: endpointFor(location.hostname),
+
+    /* Where the browser goes after a successful submission. Having its own URL
+       is what makes the conversion measurable. Do not change without updating
+       the conversion trigger in the analytics property. */
+    thankYouUrl: 'thank-you.html',
+
+    /* The public scheduling link. Every booking CTA on the site stays HIDDEN
+       while this is empty, and the header button keeps pointing at the contact
+       form — an advertised booking link that does not book is worse than no
+       booking link at all.
+
+       Availability must be genuinely bookable in US business hours; for an
+       India-based team that means evenings IST. The SAME url belongs in the
+       outbound email signature, which is not wired and must be edited by hand
+       (docs/gtm/prerequisites/C6_outbound_email_template.md §4).
+
+       If this account is ever closed or renamed, blank this line rather than
+       leaving a dead link on the highest-intent button on the site. */
+    bookingUrl: 'https://calendly.com/caphive-support'
+  };
+}());
+</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+
+  // We run no advertising tags, so the ad_* signals are denied permanently and
+  // the banner never grants them. Only analytics_storage is the visitor's call.
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied'
+  });
+
+  // localStorage throws in some privacy modes — a read failure just means we
+  // stay on the denied default, which is the safe direction to fail in.
+  try {
+    if(localStorage.getItem('caphive.consent.v1') === 'granted'){
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch(e){}
+
+  gtag('js', new Date());
+  gtag('config', 'G-JR4ZT29M06');
+
+  // Named entry point for conversion events, so assets/js/caphive.js never
+  // touches gtag directly and stays loadable on any page rendered without this
+  // partial (it stubs caphiveTrack to a no-op when absent).
+  //
+  // Consent is deliberately NOT re-checked here. Consent Mode already suppresses
+  // the cookie while analytics_storage is denied, and a cookieless event is
+  // still the signal we want counted — gating on consent here would undercount
+  // conversions for no privacy gain.
+  //
+  // Never pass PII: the analytics property is not a place to store a lead.
+  window.caphiveTrack = function(name, params){
+    if(typeof gtag === 'function') gtag('event', name, params || {});
+  };
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
+<title>How CapHive integrations work: events out, books in | CapHive</title>
+<meta name="description" content="When a capital call is approved, your other systems should hear it from the record itself. How CapHive sends signed, retried, logged messages out, and brings data in only through the same checks as an upload.">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="canonical" href="https://caphive.com/how-integrations-work.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
+<meta property="og:title" content="How CapHive talks to your other systems">
+<meta property="og:description" content="When a capital call is approved, your other systems should hear it from the record itself. Signed messages out, retries and a full history, and data in only through the same checks as an upload.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://caphive.com/how-integrations-work.html">
+<meta property="og:image" content="https://caphive.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lobster&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/caphive.css?v=3a2cb24c">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://caphive.com/#organization",
+  "name": "CapHive",
+  "url": "https://caphive.com",
+  "logo": "https://caphive.com/assets/img/caphive-logo@3x.png",
+  "email": "hello@caphive.com",
+  "description": "Full-stack intelligent technology platform for powering private capital markets — funds, portfolios, deals & secondaries.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "801, One International Center, Tower 1, Senapati Bapat Marg, Lower Parel",
+    "addressLocality": "Mumbai",
+    "postalCode": "400013",
+    "addressCountry": "IN"
+  },
+  "areaServed": [
+    { "@type": "Country", "name": "India" },
+    { "@type": "Country", "name": "United States" }
+  ],
+  "founder": {
+    "@type": "Person",
+    "name": "Ausang Shukla",
+    "jobTitle": "Founder & CEO",
+    "sameAs": "https://in.linkedin.com/in/ausangshukla"
+  }
+}
+</script>
+</head>
+<body data-page="resources">
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+  <nav class="nav-links" aria-label="Primary">
+    <div class="has-menu">
+      <a class="nav-link" href="products.html" data-nav="products">
+        Products
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="funds.html"><strong>Funds</strong><span>Investor onboarding, capital calls, fund accounting</span></a>
+        <a href="portfolios.html"><strong>Portfolios</strong><span>Company data, performance, LP &amp; GP reporting</span></a>
+        <a href="deals-secondaries.html"><strong>Deals &amp; Secondaries</strong><span>Pipelines, SPVs, multi-party transactions</span></a>
+        <a href="ai-agents.html"><strong>AI Agents</strong><span>Sixteen agents purpose-built for private markets</span></a>
+        <a href="integrations.html"><strong>Data &amp; Integrations</strong><span>ERPs, e-sign, APIs</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="who-we-serve.html" data-nav="solutions">Who We Serve</a>
+    <div class="has-menu">
+      <a class="nav-link" href="resources.html" data-nav="resources">
+        Resources
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="blog.html"><strong>Insights</strong><span>Writing on operations, AI and private markets</span></a>
+        
+        <a href="case-studies.html"><strong>Case Studies</strong><span>What changed for funds running on CapHive</span></a>
+        <a href="security.html"><strong>Security &amp; Trust</strong><span>Controls, hosting, certifications</span></a>
+        <a href="faq.html"><strong>FAQ</strong><span>Implementation, data, pricing, migration</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="about.html" data-nav="about">About</a>
+    <a class="nav-link" href="contact.html" data-nav="contact">Contact</a>
+  </nav>
+  <div class="nav-cta">
+    <div class="has-menu login-menu">
+      <button type="button" class="login nav-link">
+        Login
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="nav-menu">
+        <a href="https://app.caphive.com/">Login — IND</a>
+        <a href="https://app.caphive.us/">Login — USA</a>
+      </div>
+    </div>
+    <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mm-group">
+    <div class="mm-row">
+      <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
+        Login
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmLogin" hidden>
+      <a class="mm-sub" href="https://app.caphive.com/">Login — IND</a>
+      <a class="mm-sub" href="https://app.caphive.us/">Login — USA</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="index.html">Home</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="products.html">Products</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmProducts" aria-label="Show Products pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmProducts" hidden>
+      <a class="mm-sub" href="funds.html">Funds</a>
+      <a class="mm-sub" href="portfolios.html">Portfolios</a>
+      <a class="mm-sub" href="deals-secondaries.html">Deals &amp; Secondaries</a>
+      <a class="mm-sub" href="ai-agents.html">AI Agents</a>
+      <a class="mm-sub" href="integrations.html">Data &amp; Integrations</a>
+    </div>
+  </div>
+
+  <a href="who-we-serve.html">Who We Serve</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="resources.html">Resources</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmResources" aria-label="Show Resources pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmResources" hidden>
+      <a class="mm-sub" href="blog.html">Insights</a>
+      <a class="mm-sub" href="case-studies.html">Case Studies</a>
+      <a class="mm-sub" href="security.html">Security &amp; Trust</a>
+      <a class="mm-sub" href="faq.html">FAQ</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+
+  <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
+</div>
+<script>
+(function(){
+  /* Inline rather than in assets/js/caphive.js because the homepage renders
+     _partials/index_scripts.html and never loads caphive.js — anything put
+     there would leave the accordion dead on the homepage.
+
+     The sub-links are ordinary <a>s, so the existing "close the menu on any
+     link click" handler in both script bundles already covers them. The
+     chevron is a <button>, so it deliberately does not match that selector
+     and expanding never closes the menu. */
+  document.querySelectorAll('#mobileMenu .mm-toggle').forEach(function(btn){
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    if(!panel) return;
+    btn.addEventListener('click', function(){
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open);
+    });
+  });
+})();
+</script>
+
+
+<style>
+/* page-local (kept out of caphive.css to avoid a cache-bust) */
+.ix-map{display:grid;grid-template-columns:1fr 26px 1.05fr 26px 1fr;gap:12px;align-items:center;background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px}
+.ix-col-h{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.ix-box{border:1px solid var(--line);background:var(--cream);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.ix-box:last-child{margin-bottom:0}
+.ix-box strong{display:block;font-size:14px;color:var(--fg);font-weight:600}
+.ix-box span{display:block;font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--mut);margin-top:2px}
+.ix-hub{border:2px solid var(--orange);background:#FFFFFF;border-radius:14px;padding:20px 16px;text-align:center}
+.ix-hub .ix-wm{font-size:20px;font-weight:700;color:var(--fg)}
+.ix-hub .ix-sub{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:4px 0 12px}
+.ix-hub ul{list-style:none;margin:0;padding:0}
+.ix-hub ul li{padding:0;margin:0 0 4px;font-size:13.5px;color:var(--fg)}
+.ix-hub ul li::before{display:none}
+.ix-arrow{text-align:center;color:var(--orange);font-size:20px;line-height:1}
+.ix-cap{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.ix-msg{margin:24px 0}
+.ix-msg pre{background:var(--dark-2);color:#F3F0E9;font-family:var(--mono);font-size:12.5px;line-height:1.65;padding:20px 22px;border-radius:12px;overflow-x:auto;white-space:pre;margin:0}
+.ix-msg figcaption{margin-top:10px;font-size:13px;color:var(--mut)}
+.ix-card{margin:24px 0;border:1px solid var(--line);border-left:3px solid var(--orange);background:#FFFFFF;border-radius:10px;padding:16px 18px}
+.ix-card p{color:var(--fg);font-size:15px;margin:0}
+.ix-card .ix-btn{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.ix-card .ix-from{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.ix-table td{vertical-align:top}
+.ix-soon-group{margin:22px 0 0}
+.ix-soon-group h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:500}
+.ix-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ix-grid .ix-box{margin:0;position:relative;padding-top:34px}
+.ix-tag{position:absolute;top:10px;left:12px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);border:1px solid var(--orange);border-radius:999px;padding:1px 8px;line-height:1.6}
+@media (max-width:760px){
+  .ix-map{grid-template-columns:1fr}
+  .ix-arrow{transform:rotate(90deg)}
+}
+</style>
+
+<article>
+  <header class="page-hero article-hero hero-tinted tint-white">
+    <div class="wrap">
+      <div class="hero-panel">
+        <div class="article-measure">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="index.html">Home</a><span>/</span><a href="blog.html">Insights</a><span>/</span>How integrations work
+          </nav>
+          <span class="chip-label">Data &amp; Integrations</span>
+          <h1 style="margin-top:22px">Your other systems should hear it <em>from the record.</em></h1>
+          <p class="lede">When a capital call is approved, your channel and your own systems need to know. When a portfolio company closes its books, your KPIs do. How <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> tells them: signed messages out, retries and a full history, and data in only through the same checks as an upload.</p>
+          <div class="article-meta">
+            <time datetime="2026-12-05">Dec 5, 2026</time>
+            <span class="dot">·</span>
+            <span>9 min read</span>
+            <span class="dot">·</span>
+            <span>Data &amp; Integrations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="article-body">
+    <div class="wrap">
+      <div class="article-card">
+        <div class="article-measure">
+          <div class="prose">
+        <p>A capital call is approved on a Thursday afternoon. Before the day is out, several more people need to know: the operations channel, the treasury team watching for receipts, and whoever keeps the cash-flow forecast.</p>
+        <p>In most funds, each of them hears about it from a person. Someone types a chat message, copies a figure into a tracker, or forwards an email. Every copy is another chance for the amount or the due date to be wrong, and afterwards nobody can say who was told what, or when.</p>
+        <p>That is the problem integrations should solve. Not "connect everything to everything", but something narrower: <strong>when something happens in the system of record, the systems around it should hear about it from the record itself</strong>, and you should be able to see that they did.</p>
+        <p>This post explains how <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> does that. We start with the idea, follow one capital call from approval to the last investor payment, and then go through the parts: connections, triggers, failures, data coming in, and security.</p>
+
+        <div class="stat-band" style="margin:34px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden"><div><strong>3</strong><span>business events you can subscribe to today</span></div><div><strong>5</strong><span>automatic retries, over about 33 minutes</span></div><div><strong>0</strong><span>investor fields in a webhook message</span></div></div>
+
+        <h2>The idea: one record, told outward</h2>
+        <p><span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> is where the fund's records live: commitments, capital calls, remittances, distributions, portfolio companies and their KPIs. The other systems a firm runs stay where they are. A connection between them does one of two things, and only those two:</p>
+        <ul>
+          <li><strong>It sends a summary out.</strong> When something happens (a capital call is approved, an investor pays in full, a distribution is approved), <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> tells every connection that asked to hear about it. What goes out is a short message with a fixed format: the fund, the record, its key figures and a link back. It is not a copy of the database.</li>
+          <li><strong>It brings data in through the front door.</strong> Data from outside enters by the same path a person would use. A portfolio company's books, for example, go through the KPI import and arrive as <em>unapproved</em> figures that someone reviews. A connection never writes rows straight into the record.</li>
+        </ul>
+
+        <figure style="margin:34px 0">
+          <div class="ix-map" role="img" aria-label="CapHive in the middle as the system of record. On the left, data comes in: a portfolio company's Tally export goes through the KPI import as unapproved KPIs, spreadsheet uploads go through validated import templates, and deals won in HubSpot wait on a Review tab. On the right, data goes out: event messages to a Slack or Microsoft Teams channel, each LP's commitment figures to HubSpot, signed webhook messages to your own HTTPS endpoint, and read-only answers to your AI client over MCP.">
+            <div>
+              <div class="ix-col-h">Comes in</div>
+              <div class="ix-box"><strong>A portfolio company's Tally books</strong><span>uploaded export → KPI import → unapproved KPIs</span></div>
+              <div class="ix-box"><strong>Your spreadsheets</strong><span>import templates → validated on arrival</span></div>
+              <div class="ix-box"><strong>Won deals in HubSpot</strong><span>fetched to a Review tab → nothing created until accepted</span></div>
+            </div>
+            <div class="ix-arrow" aria-hidden="true">→</div>
+            <div class="ix-hub">
+              <div class="ix-wm"><span class="wordmark"><span class="wm-cap">Cap</span>Hive</span></div>
+              <span class="ix-sub">System of record</span>
+              <ul>
+                <li>approves</li>
+                <li>computes</li>
+                <li>controls who sees what</li>
+                <li>keeps the history</li>
+              </ul>
+            </div>
+            <div class="ix-arrow" aria-hidden="true">→</div>
+            <div>
+              <div class="ix-col-h">Goes out</div>
+              <div class="ix-box"><strong>A Slack or Teams channel</strong><span>event messages + &ldquo;Open in CapHive&rdquo;</span></div>
+              <div class="ix-box"><strong>HubSpot</strong><span>each LP's commitment figures</span></div>
+              <div class="ix-box"><strong>Your own systems</strong><span>signed webhook messages over HTTPS</span></div>
+              <div class="ix-box"><strong>Your AI client</strong><span>read-only, over MCP</span></div>
+            </div>
+          </div>
+          <figcaption class="ix-cap">Data comes in through the same checks as an upload. What goes out is a short, signed summary of what happened, with a link back to the record.</figcaption>
+        </figure>
+
+        <div class="pull"><p>A connection should never be a back door. What goes out is a short, defined message. What comes in passes the same checks as an upload.</p></div>
+
+        <h2>One capital call, followed end to end</h2>
+        <p>Take one call at a fictional fund, <strong>Meridian Growth Fund III</strong>. A company admin at the firm has added two connections on the Integrations page:</p>
+        <ul>
+          <li>a <strong>Microsoft Teams</strong> channel, <em>#fund-ops</em>, added by pasting the address that Teams Workflows gives for "post to a channel when a webhook request is received";</li>
+          <li>a <strong>webhook endpoint</strong> on the firm's own treasury tool. It is an in-house system with no ready-made connector, which is exactly the case webhooks are for.</li>
+        </ul>
+        <p>On each connection's Events tab, the admin chose two events, <em>Capital call approved</em> and <em>Investor payment received in full</em>, and limited both connections to this one fund.</p>
+
+        <h3>1. The call is approved</h3>
+        <p>Call 3, for USD 10,000,000 and due on Dec 15, 2026, is approved in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. Once the approval is saved, <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> finds every connection of the firm that subscribes to this event and sends for this fund. It builds the message once and queues one delivery for each connection.</p>
+        <p>Each delivery is written to that connection's <strong>Activity</strong> tab <em>before</em> anything is sent. If the background queue hiccups and a delivery is never picked up, a sweep that runs every five minutes finds anything left queued for more than ten minutes and sends it again. A message can be late, but it is not lost without a trace.</p>
+
+        <h3>2. The channel gets a card</h3>
+        <p>In #fund-ops, a card appears:</p>
+        <div class="ix-card">
+          <span class="ix-from">Microsoft Teams · #fund-ops</span>
+          <p>Capital call <strong>Call 3</strong> approved for <strong>Meridian Growth Fund III</strong>: USD 10,000,000 due on Dec 15, 2026.</p>
+          <span class="ix-btn">Open in CapHive</span>
+        </div>
+        <p>The fund and call names are inserted as plain text, never read as formatting, so a record's name cannot add links or markup to your channel. The button opens the call itself, so whoever needs the detail goes to the record rather than to a copy of it.</p>
+
+        <h3>3. The treasury tool gets a signed message</h3>
+        <p>At the same time, the webhook endpoint receives an HTTPS POST:</p>
+        <figure class="ix-msg">
+<pre>Content-Type: application/json
+X-CapHive-Event: capital_call.approved
+X-CapHive-Delivery: dlv_48213
+X-CapHive-Attempt: 1
+X-CapHive-Signature: t=1796293800,v1=&lt;hex HMAC-SHA256&gt;
+
+{
+  "id": "dlv_48213",
+  "type": "capital_call.approved",
+  "created": "2026-12-03T10:30:00Z",
+  "version": "2026-11",
+  "data": {
+    "fund":    { "id": 12, "name": "Meridian Growth Fund III", "currency": "USD" },
+    "subject": { "type": "CapitalCall", "id": 881, "name": "Call 3" },
+    "url":     "https://…/capital_calls/881",
+    "figures": { "call_amount_cents": "1000000000", "due_date": "2026-12-15" }
+  }
+}</pre>
+          <figcaption>Illustrative ids and timestamps. The connection's Events tab shows an example message for each event, with the exact headers and JSON a receiver gets.</figcaption>
+        </figure>
+        <p>The receiver does three checks before acting on the message:</p>
+        <ol>
+          <li><strong>Is it really from us?</strong> The signature is an HMAC-SHA256 of the timestamp, a dot and the raw body, keyed with the endpoint's secret. The receiver computes the same value and compares.</li>
+          <li><strong>Is it fresh?</strong> The timestamp should be within five minutes of now, so an intercepted message can't be replayed later.</li>
+          <li><strong>Have I seen it before?</strong> The delivery id stays the same on every retry, so the receiver can safely ignore a duplicate.</li>
+        </ol>
+        <p>Two details matter to whoever writes the receiver. Amounts are sent in the smallest currency unit, as a string, so no figure is rounded through a floating-point number on the way. And the message carries <strong>no investor fields at all</strong>: it names the fund and the call, not who owes what.</p>
+
+        <h3>4. The treasury tool is down</h3>
+        <p>Suppose the treasury tool is mid-deployment and answers <code>503</code>. <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> neither drops the message nor gives up at once. It tries again after 1, 2, 5, 10 and 15 minutes, or later if the receiver sends a <code>Retry-After</code> header (honoured up to an hour). Every attempt carries the same delivery id and the attempt number.</p>
+        <p>If every retry fails, the Activity entry is marked <em>Failed</em> with the reason in plain words: "Webhook was unavailable". When the tool is back, an admin can:</p>
+        <ul>
+          <li>click <strong>Retry</strong> on that entry. It is sent again under the same delivery id;</li>
+          <li>click <strong>Retry all failed</strong>, for every failed delivery of the last 7 days (up to 100);</li>
+          <li>use <strong>Replay events</strong> to send everything from a date range again (up to 92 days and 500 events). Each replayed message carries an <code>X-CapHive-Replay: 1</code> header so the receiver knows it was asked for.</li>
+        </ul>
+        <p>If the endpoint keeps failing for 24 hours, the connection's health moves to <em>Sync failing</em> and every company admin gets one email and one in-app alert. If the receiver answers <code>401</code>, <code>403</code> or <code>410</code>, meaning "you are not allowed here", there are no retries, because retrying a refusal never helps. The connection moves straight to <em>Needs reconnecting</em>, with one alert.</p>
+
+        <h3>5. Investors start paying</h3>
+        <p>Over the following weeks, each time an investor's remittance on Call 3 is marked Paid, <em>Investor payment received in full</em> fires:</p>
+        <div class="ix-card">
+          <span class="ix-from">Microsoft Teams · #fund-ops</span>
+          <p>Investor payment received in full on <strong>Call 3</strong> (Meridian Growth Fund III): 14 of 20 investors paid.</p>
+          <span class="ix-btn">Open in CapHive</span>
+        </div>
+        <p>By default this says only how many investors have paid. A company admin can switch on <strong>investor names and amounts</strong> for a chat channel, which adds who paid and how much. That is a deliberate per-channel choice. A webhook message never includes them.</p>
+
+        <figure style="margin:30px 0" class="ix-table"><table><thead><tr><th>Moment</th><th>#fund-ops (Teams)</th><th>Treasury tool (webhook)</th><th>Activity tab</th></tr></thead><tbody>
+          <tr><td>Call approved</td><td>Card with amount, due date and a link</td><td>Signed <code>capital_call.approved</code></td><td>One entry per connection, Delivered</td></tr>
+          <tr><td>Tool down</td><td>Unaffected</td><td>Retried for about 33 minutes, then Failed</td><td>Each attempt; the reason in plain words</td></tr>
+          <tr><td>Tool back</td><td>Unaffected</td><td>Retry or Replay, same delivery id</td><td>A new entry, marked Retry or Replay</td></tr>
+          <tr><td>Each investor pays</td><td>"14 of 20 investors paid"</td><td>The same counts, no names</td><td>One entry per event</td></tr>
+        </tbody></table><figcaption style="margin-top:10px;font-size:13px;color:var(--mut)">One capital call, as each side saw it</figcaption></figure>
+
+        <h2>The parts</h2>
+
+        <h3>What you can connect today</h3>
+        <figure style="margin:20px 0" class="ix-table"><table><thead><tr><th>System</th><th>Direction</th><th>How it connects</th><th>What moves</th></tr></thead><tbody>
+          <tr><td><strong>Microsoft Teams</strong></td><td>Out</td><td>A form: a name and the channel's Workflows address</td><td>A card for each event, with a link to the record</td></tr>
+          <tr><td><strong>Slack</strong></td><td>Out (and in, if switched on)</td><td>Sign in to Slack, approve <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> and pick the channel</td><td>A message for each event, with a link to the record. If you switch it on, a Slack message can be saved as a note, task or calendar event, as the matching <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> user</td></tr>
+          <tr><td><strong>HubSpot</strong></td><td>Both</td><td>Sign in to HubSpot and allow access, then match investors to HubSpot companies</td><td>Out: each matched LP's commitment figures (committed, called, paid, unfunded, distributed) with a link back. In: won deals, to a Review tab, where nothing is created until an admin accepts it. The commitment object needs a HubSpot Enterprise portal</td></tr>
+          <tr><td><strong>Webhook</strong></td><td>Out</td><td>A form: a name and any public HTTPS address</td><td>Signed JSON for each event, to any system you run</td></tr>
+          <tr><td><strong>Tally</strong></td><td>In</td><td>Name the company as it appears in Tally, then upload its XML export</td><td>A portfolio company's monthly figures, as unapproved KPIs</td></tr>
+          <tr><td><strong>Your AI client</strong></td><td>Read</td><td>Sign in over MCP with your own login</td><td>Read-only answers from the record (<a href="fund-data-in-your-ai-client.html">how it works</a>)</td></tr>
+          <tr><td><strong>Spreadsheets</strong></td><td>Both</td><td>Excel and CSV templates, and exports</td><td>Bulk loads in, any list out (<a href="integrations.html">details</a>)</td></tr>
+        </tbody></table></figure>
+        <p>Integrations are switched on for each firm by <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, and each system separately. A system that isn't on for your firm still appears on the Integrations page, with an <strong>Ask to enable</strong> button. If the system you need isn't listed, a webhook covers most "tell my system when this happens" needs, and we build further connections on request.</p>
+
+
+        <h3>Coming soon</h3>
+        <p>These connections are built. Before we switch one on, it needs an app registered with the vendor in your region and a final check against the vendor's live service. Tell us which ones you need first, and we will bring those forward.</p>
+        <div class="ix-soon-group">
+          <h4>CRM</h4>
+          <div class="ix-grid">
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Salesforce</strong><span>LP figures out, won opportunities in for review</span></div>
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Dynamics 365</strong><span>LP figures out, won opportunities in for review</span></div>
+          </div>
+        </div>
+        <div class="ix-soon-group">
+          <h4>Portfolio company books</h4>
+          <div class="ix-grid">
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Xero</strong><span>A company's books in, as unapproved KPIs</span></div>
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>QuickBooks Online</strong><span>A company's books in, as unapproved KPIs</span></div>
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Zoho Books</strong><span>A company's books in, as unapproved KPIs</span></div>
+          </div>
+        </div>
+        <div class="ix-soon-group">
+          <h4>Fund books</h4>
+          <div class="ix-grid">
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Xero &middot; fund books</strong><span>A fund's books both ways, with a reconcile view</span></div>
+          </div>
+        </div>
+        <div class="ix-soon-group">
+          <h4>Document storage</h4>
+          <div class="ix-grid">
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>SharePoint / OneDrive</strong><span>Approved investor documents copied out</span></div>
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Google Drive</strong><span>Approved investor documents copied out</span></div>
+            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Box</strong><span>Approved investor documents copied out</span></div>
+          </div>
+        </div>
+
+        <h3>Connections and their health</h3>
+        <p>A connection is one link from your firm to one channel, address or company. It belongs to the firm, to a fund, or to a portfolio company (as a Tally connection does). Every connection shows one health status:</p>
+        <figure style="margin:20px 0" class="ix-table"><table><thead><tr><th>Health</th><th>What it means</th><th>What runs</th></tr></thead><tbody>
+          <tr><td><strong>Connected</strong></td><td>Working</td><td>Everything</td></tr>
+          <tr><td><strong>Sync failing</strong></td><td>Nothing has worked for 24 hours since the first failure</td><td>Everything, still retrying; the first success puts it back to Connected on its own</td></tr>
+          <tr><td><strong>Needs reconnecting</strong></td><td>The other side refused access</td><td>Nothing, until an admin reconnects</td></tr>
+          <tr><td><strong>Paused</strong></td><td>An admin paused it</td><td>Nothing. Events during the pause are logged as Skipped and not sent later</td></tr>
+          <tr><td><strong>Disconnected</strong></td><td>Someone disconnected it</td><td>Nothing, ever. The history is kept</td></tr>
+        </tbody></table></figure>
+
+        <h3>What starts a sync</h3>
+        <ul>
+          <li><strong>An event.</strong> A capital call approved, an investor's remittance marked Paid, or a distribution approved, sent once the change is saved.</li>
+          <li><strong>An upload.</strong> For Tally, each export uploaded is one run. <strong>Sync now</strong> applies the latest upload again, for example after you change a mapping. Nothing runs on a timer.</li>
+          <li><strong>A test.</strong> <strong>Send test message</strong> sends a signed "ping" to a webhook, or a test message to a Slack or Teams channel, so you can check the far end before any real event.</li>
+        </ul>
+
+        <h3>When something fails</h3>
+        <p>Every failure falls into one of three kinds, and each is handled differently:</p>
+        <ul>
+          <li><strong>Temporary:</strong> a timeout, a server error or "too many requests". Retried automatically, as in step 4.</li>
+          <li><strong>Refused:</strong> the other side has withdrawn access. No retries. The connection needs reconnecting, and the admins are told once.</li>
+          <li><strong>Rejected:</strong> the other side refused this one message, for example because it redirected or its certificate wasn't accepted. That entry fails with the reason in plain words, and the connection itself is left alone.</li>
+        </ul>
+        <p>Alerts go by email and in-app notification to every active company admin, <strong>once per change of state, never once per failure</strong>. A connection that recovers on its own sends no email. The Activity tab keeps every exchange: what was sent, when, the result and, for messages, exactly what the receiver got (the signature header is never shown). Entries are never edited or deleted, and they stay after a connection is disconnected.</p>
+
+        <h3>Data coming in: a portfolio company's books</h3>
+        <p>TallyPrime keeps a company's books on the company's own computer, with no cloud API to connect to. So the Tally connection works from Tally's own XML export instead of a sign-in:</p>
+        <ol>
+          <li><strong>Connect.</strong> An admin names the company as it appears in Tally. Or they send the founder a <strong>connect link</strong>: it can be used once, lasts 7 days, and needs no <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> account. The founder uploads on the link page.</li>
+          <li><strong>Upload.</strong> Two files from TallyPrime: Masters and the Day Book, in XML. An export for a different company, or one containing only this month's vouchers, is refused with a message saying why.</li>
+          <li><strong>Read closed months only.</strong> <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> totals each ledger for every closed month in the export, up to the latest 12, and never the current month. Cancelled and memo vouchers are left out.</li>
+          <li><strong>Map once.</strong> Ledgers appear on the Mapping tab with a suggested KPI from their Tally group (Sales Accounts → Revenue, Purchase Accounts → COGS, Indirect Expenses → Operating expenses, Bank Accounts → Cash). Nothing is saved until you confirm.</li>
+          <li><strong>Review.</strong> The mapped figures go through the KPI import as <em>unapproved</em> KPIs, exactly like an uploaded KPI workbook. Approved KPIs are never changed; a different figure is held beside the approved one for review. Figures that match what <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> already holds aren't sent again.</li>
+        </ol>
+        <p>The founder doesn't fill in a reporting form, and your team still decides what becomes an approved number.</p>
+
+        <h3>Permissions and security</h3>
+        <ul>
+          <li><strong>Company admins only.</strong> Every connection action needs the company admin role in your own firm.</li>
+          <li><strong>Not while support is signed in as you.</strong> Connections can't be made while <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support is signed in as a user, because a grant made then would outlast the support session.</li>
+          <li><strong>Recorded.</strong> Every connect, reconnect and disconnect is recorded in Security Events.</li>
+          <li><strong>Secrets kept secret.</strong> A webhook's signing secret is shown once. A Teams address is itself a credential, so only its host is displayed. Both are stored encrypted and kept out of the audit history.</li>
+          <li><strong>Public HTTPS only.</strong> Webhook addresses must be HTTPS on the public internet. Private, loopback and cloud-metadata addresses are refused. The address is checked when saved and again before every delivery, and the message goes to the exact address that was checked, so DNS can't be re-pointed in between. Redirects are never followed.</li>
+          <li><strong>Rotation without downtime.</strong> <strong>Rotate secret</strong> issues a new secret, and for 24 hours each message is signed with both the old and the new one, so the receiver can switch over without missing a message.</li>
+          <li><strong>Teams addresses are checked.</strong> A Teams connection accepts only a Microsoft Workflows address.</li>
+          <li><strong>Investor data off by default.</strong> No event message names an investor unless an admin has switched on names and amounts for a chat channel. Webhooks never carry them.</li>
+        </ul>
+
+        <h3>Try it before you connect</h3>
+        <p>Every connection can first be tried as a <strong>simulated connection</strong>. The same connector code runs against an imitation of the other system inside <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, and nothing is sent outside. Simulated connections are labelled as such everywhere, so a demo can't be mistaken for the real thing.</p>
+
+        <figure style="margin:30px 0"><table><thead><tr><th></th><th>Told by a person</th><th>Told by the record</th></tr></thead><tbody>
+          <tr><td>Who sends it</td><td>Whoever remembers</td><td>The approval itself</td></tr>
+          <tr><td>What's in it</td><td>Whatever was typed</td><td>A fixed format: fund, record, figures, link</td></tr>
+          <tr><td>If the recipient is down</td><td>Nobody notices</td><td>Retried, then flagged with a Retry button</td></tr>
+          <tr><td>Proof it was sent</td><td>A search through the inbox</td><td>The Activity tab, entry by entry</td></tr>
+          <tr><td>Investor names</td><td>Whatever ended up in the message</td><td>Only where an admin switched them on</td></tr>
+        </tbody></table><figcaption style="margin-top:10px;font-size:13px;color:var(--mut)">Telling other systems by hand vs letting the record tell them</figcaption></figure>
+
+        <h2>What it means for your team</h2>
+        <ul>
+          <li><strong>Fund operations</strong> no longer has to pass the news on. Approve once; the channel and your systems are told, and Activity shows what each one received and when.</li>
+          <li><strong>Finance and the CFO</strong> get portfolio company figures as unapproved KPIs to review, not numbers that changed without anyone looking. The amount in the treasury tool is the amount that was approved.</li>
+          <li><strong>IT and engineering</strong> work against one documented, signed message format, with delivery ids, retries and replay, instead of maintaining a scraper or a nightly export.</li>
+        </ul>
+
+        <h2>What to take from this</h2><div class="callout"><ol><li>Decide which system is the record, and let it tell the others. Copies made by hand are where amounts and dates go wrong.</li><li>Ask what a connection sends, not only where it sends it. A short, fixed message with a link back is easier to govern than a full copy of the data.</li><li>Data coming in should pass the same checks as an upload. If a connection can write straight into your ledger, it is a back door.</li><li>Alert once, then stay quiet. One alert per change of state, a visible history and a Retry button are better than a silent log.</li><li>Sign every message and leave investor data out by default. A receiver should be able to prove a message came from you, and a channel should show only the names someone chose to show.</li></ol></div>
+        <p>Need a system that isn't listed? Tell us what it is and what it should hear about. The <a href="integrations.html">Data &amp; Integrations</a> page covers the other routes in and out, including file templates and exports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+</article>
+
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Where this leads</span>
+      <h2>The system of record, <em>connected.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="integrations.html">
+        <div>
+          <span class="kick">Product</span>
+          <h3>Data &amp; Integrations</h3>
+          <p>Every route into and out of the ledger: file templates, exports, connections and webhooks.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="fund-data-in-your-ai-client.html">
+        <div>
+          <span class="kick">AI</span>
+          <h3>Fund data in your AI client</h3>
+          <p>Read-only tools over MCP, scoped to what the person connecting can already see.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="data-lake-vs-system-of-record.html">
+        <div>
+          <span class="kick">Data strategy</span>
+          <h3>Data lake or not, <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> fits either way</h3>
+          <p>How the record feeds a warehouse when you run one, and stands alone when you don't.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+        
+        <p class="addr">
+          167 Madison Avenue,<br>
+          Suite 205 #4854,<br>
+          New York City, NY 10016,<br>
+          United States
+        </p>
+        <p class="addr">
+          801, One International Center, Tower 1,<br>
+          Senapati Bapat Marg, Lower Parel,<br>
+          Mumbai 400013,<br>
+          India<br>
+          <a class="mailto" href="mailto:hello@caphive.com">hello@CapHive.com</a>
+        </p>
+      </div>
+      <div class="foot-col">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="products.html">Platform overview</a></li>
+          <li><a href="funds.html">Funds</a></li>
+          <li><a href="portfolios.html">Portfolios</a></li>
+          <li><a href="deals-secondaries.html">Deals &amp; Secondaries</a></li>
+          <li><a href="ai-agents.html">AI Agents</a></li>
+          <li><a href="integrations.html">Data &amp; Integrations</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Solutions</h4>
+        <ul>
+          <li><a href="who-we-serve.html">Venture &amp; growth funds</a></li>
+          <li><a href="who-we-serve.html">Private equity</a></li>
+          <li><a href="who-we-serve.html">Family offices</a></li>
+          <li><a href="who-we-serve.html">Fund administrators</a></li>
+          <li><a href="pricing.html">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="resources.html">Insights</a></li>
+          <li><a href="case-studies.html">Case Studies</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Get Started</h4>
+        <ul>
+          <li><a href="contact.html">Setup a Demo</a></li>
+          <li><a href="security.html">Security &amp; Trust</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="https://app.caphive.com/">Login — IND</a></li>
+          <li><a href="https://app.caphive.us/">Login — USA</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <p>© <span data-year>2026</span> <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> Private Limited. All rights reserved.</p>
+            <p class="legal-links">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="cookies.html">Cookies</a>
+        <a href="cookies.html" data-consent-open>Cookie settings</a>
+      </p>
+    </div>
+  </div>
+  <div class="foot-mark" aria-hidden="true">CapHive</div>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+  <p class="consent-text">
+    We use analytics cookies to see which pages are useful. Nothing is set until you accept.
+    <a href="cookies.html">Cookie Policy</a>
+  </p>
+  <div class="consent-actions">
+    <button type="button" class="btn btn-sm btn-outline" data-consent="denied">Decline</button>
+    <button type="button" class="btn btn-sm btn-dark" data-consent="granted">Accept</button>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY = 'caphive.consent.v1';   /* version in the key: bump to re-ask after a policy change */
+  var el = document.getElementById('consent');
+  if(!el) return;
+
+  function read(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function write(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+
+  var hideTimer;
+  function show(){
+    /* cancel a pending hide, or reopening within the fade-out would be undone
+       by that timer firing afterwards */
+    clearTimeout(hideTimer);
+    el.hidden = false;
+    requestAnimationFrame(function(){ el.classList.add('in'); });
+  }
+  function hide(){
+    el.classList.remove('in');
+    /* keep it in the DOM until the transition finishes, then take it out of the
+       tab order entirely */
+    hideTimer = setTimeout(function(){ el.hidden = true; }, 300);
+  }
+
+  function choose(value){
+    write(value);
+    /* gtag is defined in the head partial, which runs before this script. The
+       guard covers the case where an ad blocker stripped it. */
+    if(typeof gtag === 'function'){
+      gtag('consent', 'update', { analytics_storage: value === 'granted' ? 'granted' : 'denied' });
+    }
+    hide();
+  }
+
+  el.querySelectorAll('[data-consent]').forEach(function(b){
+    b.addEventListener('click', function(){ choose(b.dataset.consent); });
+  });
+
+  /* "Cookie settings" in the footer reopens the banner so a choice can be
+     changed or withdrawn later — required, and the only way back once the
+     banner has been dismissed. */
+  document.querySelectorAll('[data-consent-open]').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); show(); });
+  });
+
+  if(!read()) show();
+})();
+</script>
+
+
+<script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "How CapHive talks to your other systems",
+  "description": "When a capital call is approved, your other systems should hear it from the record itself. How CapHive sends signed, retried, logged messages out, and brings data in only through the same checks as an upload.",
+  "datePublished": "2026-12-05",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/how-integrations-work.html",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-12-05"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "How integrations work",
+      "item": "https://caphive.com/how-integrations-work.html"
+    }
+  ]
+}
+</script>
+</body>
+</html>

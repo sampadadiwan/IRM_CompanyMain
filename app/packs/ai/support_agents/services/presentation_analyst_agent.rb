@@ -472,6 +472,32 @@ class PresentationAnalystAgent < SupportAgentService
     flags   = ctx[:cross_period_flags] || {}
     records = ctx[:period_records]
 
+    # Nothing could be read at all: no score, and no "not enough history" either — that would hide
+    # a failed run behind a neutral badge. The blocking "No records extracted" issue already says why,
+    # and the dashboard shows it as a run that found nothing usable.
+    if records.to_a.empty?
+      mark_step_skipped(report, :compute_scores, message: "No presentation could be read") if report
+      ctx[:score] = nil
+      return true
+    end
+
+    # No evidence, no score. With one deck (or a comparison that failed) every flag list is empty,
+    # and empty lists score as neutral/perfect: 83 · B+, counted as High Accountability for a
+    # company nobody could compare. Store no score and say why instead.
+    if records.to_a.size < 2 || !flags.is_a?(Hash) || flags.empty?
+      reason = if records.to_a.size < 2
+                 "Not enough history to score — needs at least 2 periods"
+               else
+                 "Comparison did not complete, so no score was given"
+               end
+      mark_step_skipped(report, :compute_scores, message: reason) if report
+      ctx[:score] = nil
+      # Kept on the report so the dashboard can tell "not scored yet" from a failed run
+      ctx[:score_skipped_reason] = reason
+      ctx[:issues][:analysis_issues] << { type: :info, message: reason, severity: :success }
+      return true
+    end
+
     # Each dimension scorer returns 0–100; the weighted average gives the overall score
     commitment = score_commitments(flags["commitment_tracker"] || [])
     risk       = score_risk(flags["risk_evolution"] || [])
@@ -630,6 +656,8 @@ class PresentationAnalystAgent < SupportAgentService
       "completed_at" => now,
       # Persist which features were active during this run so the UI can hide sections accordingly
       "scoring_enabled" => scoring_enabled?,
+      # Why a run with scoring on still has no score (e.g. a single period) — nil when scored
+      "score_skipped_reason" => ctx[:score_skipped_reason],
       "questions_enabled" => questions_enabled?
     )
 

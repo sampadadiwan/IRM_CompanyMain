@@ -12,6 +12,18 @@ class FundPolicy < FundBasePolicy
     show? && permissioned_employee?
   end
 
+  # The fund's Advisor KYC Status report, with every advisor's rows: the fund's own staff
+  def advisor_kyc_status?
+    report?
+  end
+
+  # An investor advisor's own Advisor KYC Status, over all their clients and funds, and its widget
+  # on their dashboard: only while switched into a client, where they act as that client's investor.
+  # What it lists is limited by AdvisorKycStatusReport.
+  def my_advisor_kyc_status?
+    user.enable_funds && user.has_cached_role?(:investor_advisor) && user.investor_advisor? && user.curr_role_investor?
+  end
+
   # Cross-folio aggregate data (Account Entries Period Report, fund-level) - employees only,
   # unlike report?/show? which also admit permissioned investors for single-fund views.
   def period_report?
@@ -30,14 +42,17 @@ class FundPolicy < FundBasePolicy
     update?
   end
 
-  # Destination-fund gate for copying formulas INTO this fund. Requires update rights on the
-  # destination (any user who may edit this fund). Cross-entity behaviour is enforced separately
-  # on the SOURCE fund in FundsController#copy_formulas via `authorize from_fund, :show?`:
-  #   - regular users can only copy from a fund in their own entity (same-entity), and
-  #   - support users may copy cross-entity (the accepted support fallthrough — see H1/H5).
-  # (Previously this was `update? && support?`, which blocked regular users from copying at all.)
+  # Destination-fund gate for copying formulas INTO this fund: CapHive support who may edit it.
+  # Copying creates fund formulas, and only support may create formulas (FundFormulaPolicy#create?), so the
+  # copy is support-only too (SB1, 2026-12-06). The source is limited to another fund of the same firm
+  # that the user can see (FundsController#copy_formula_sources), and is authorized with :show? as well.
   def copy_formulas?
-    update?
+    update? && support?
+  end
+
+  # The "Copy formulas" screen (choose the fund to copy from)
+  def copy_formulas_form?
+    copy_formulas?
   end
 
   def allocate_form?

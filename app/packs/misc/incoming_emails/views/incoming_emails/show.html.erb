@@ -83,7 +83,7 @@
       </tr>
     <% end %>
   </table>
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@incoming_email).update? %>
       <%= link_to  t_common(:edit), edit_incoming_email_path(@incoming_email), {class: "btn btn-outline-primary"} %>
       <%= button_to t_common(:delete), @incoming_email, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

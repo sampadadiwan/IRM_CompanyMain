@@ -87,7 +87,9 @@ class SupportConsoleTurnJob < ApplicationJob
     request = {
       session_key: session_key,
       entity_id: @entity.id,
-      question: question,
+      # no-pii H17 — the AI gets the question without personal details; the one typed stays on the page
+      question: hide_pii? ? cleaned_question : question_message&.content.to_s,
+      hide_pii: hide_pii?,
       resume_id: resume_id,
       brief: SupportConsoleClientBrief.call(@entity),
       # E30 — the name chosen in the composer, never a raw model id.
@@ -141,6 +143,11 @@ class SupportConsoleTurnJob < ApplicationJob
     case event["type"]
     when "progress"
       @progress << event["text"].to_s
+      @thinking = false
+      broadcast
+    when "thinking"
+      # no-pii E72 — between steps: without this the last step stays on the page as if it were stuck
+      @thinking = true
       broadcast
     when "text"
       @text << event["delta"].to_s
@@ -195,6 +202,7 @@ class SupportConsoleTurnJob < ApplicationJob
   # @param notice [String, nil] text appended to the answer
   def finish(status, notice = nil)
     closed = false
+    names = record_names
     @message.with_lock do
       # E9 — Stop already closed this turn (SupportConsoleController#stop_turn); keep its result.
       next if %w[queued running].exclude?(turn_status)
@@ -210,6 +218,8 @@ class SupportConsoleTurnJob < ApplicationJob
         updates["cost_usd"] = @result["cost_usd"]
         # H10 — summed per conversation in the composer footer
         updates["usage"] = @result["usage"] if @result["usage"].is_a?(Hash)
+        # no-pii H24 — names for the support user's screen, beside the records the answer links to
+        updates["record_names"] = names if names.present?
       end
       @message.update!(content: content.presence || "…", metadata: (@message.metadata || {}).merge(updates))
     end
@@ -221,6 +231,19 @@ class SupportConsoleTurnJob < ApplicationJob
     # X33 — this job has just closed the turn itself, so the Stop guard in broadcast does not apply
     broadcast(final: true)
     broadcast_composer
+  end
+
+  # The people behind the records a finished answer links to. A convenience: a failed lookup is reported
+  # and the answer is kept without them.
+  #
+  # @return [Hash{String => String}]
+  def record_names
+    return {} unless @result && hide_pii?
+
+    SupportConsoleRecordNames.call(@entity, @text)
+  rescue StandardError => e
+    report(e)
+    {}
   end
 
   # Re-enables Ask, hides Stop and refreshes the lag / code-version footer once a turn ends.
@@ -248,7 +271,7 @@ class SupportConsoleTurnJob < ApplicationJob
     return if !final && closed_elsewhere?
 
     # The in-flight text and progress go in as locals: the stored row only changes in finish.
-    metadata = (@message.metadata || {}).merge("progress" => @progress.to_a)
+    metadata = (@message.metadata || {}).merge("progress" => @progress.to_a, "thinking" => @thinking == true)
     safely_broadcast("message") do
       Turbo::StreamsChannel.broadcast_replace_to(
         [@session, :support_console],
@@ -290,9 +313,32 @@ class SupportConsoleTurnJob < ApplicationJob
     "#{@entity.id}:#{@session.id}"
   end
 
-  # @return [String] the user message this turn answers
-  def question
-    @session.agent_chat_messages.where(role: "user").where(id: ...@message.id).order(:id).last&.content.to_s
+  # @return [AgentChatMessage, nil] the user message this turn answers
+  def question_message
+    @question_message ||= @session.agent_chat_messages.where(role: "user").where(id: ...@message.id).order(:id).last
+  end
+
+  # @return [Boolean] whether this conversation hides personal data from the AI
+  def hide_pii?
+    return @hide_pii if defined?(@hide_pii)
+
+    @hide_pii = SupportConsolePersonalFields.hidden?(@session.agent_chat_messages.where(role: "user").order(:id).first)
+  end
+
+  # Cleans the question and shows the support user what was replaced. An error here fails the turn (X13):
+  # the question is never sent as typed instead.
+  #
+  # @return [String] the question to send
+  def cleaned_question
+    result = SupportConsoleQuestionCleaner.call(@entity, question_message&.content.to_s)
+    if result.replacements.any?
+      question_message.update!(metadata: (question_message.metadata || {}).merge("replacements" => result.replacements))
+      safely_broadcast("question") do
+        Turbo::StreamsChannel.broadcast_replace_to([@session, :support_console], target: ActionView::RecordIdentifier.dom_id(question_message),
+                                                                                 partial: "support_console/message", locals: { message: question_message })
+      end
+    end
+    result.text
   end
 
   # H3 — follow-ups resume the Claude Code session of the last turn that started one (X25: a stopped

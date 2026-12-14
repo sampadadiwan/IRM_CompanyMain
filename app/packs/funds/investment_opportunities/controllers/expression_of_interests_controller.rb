@@ -5,7 +5,11 @@ class ExpressionOfInterestsController < ApplicationController
   def index
     @bread_crumbs = { Opportunities: investment_opportunities_path }
     @q = ExpressionOfInterest.ransack(params[:q])
+    # preload :investment_opportunity (each row's money columns take its currency) and :investor_kyc (the
+    # Approve item checks it) - each was one query per row. preload, not includes: the policy scope's
+    # where on investment_opportunities would turn includes into a JOIN and change the list's row order.
     @expression_of_interests = policy_scope(@q.result).includes(:investor, user: [:roles])
+                                                      .preload(:investment_opportunity, :investor_kyc)
     @expression_of_interests = @expression_of_interests.where(investment_opportunity_id: params[:investment_opportunity_id]) if params[:investment_opportunity_id].present?
   end
 
@@ -74,7 +78,8 @@ class ExpressionOfInterestsController < ApplicationController
 
   def generate_documentation
     EoiDocJob.perform_later(@expression_of_interest.id, current_user.id)
-    redirect_to expression_of_interest_url(@expression_of_interest), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to expression_of_interest_url(@expression_of_interest)
   end
 
   def approve

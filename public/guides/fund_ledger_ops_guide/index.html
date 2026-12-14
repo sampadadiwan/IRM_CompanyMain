@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund Ledger for Operations</title>
+<meta name="description" content="How the CapHive fund ledger works, step by step, with one fund's quarter worked through from setup to a locked, balancing statement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================================================================================================
+   The Fund Ledger, explained for operations. A long-form, non-technical guide: what each step is,
+   why it exists and what it results in, with one fund (Alpha Fund I, Q1 2026-27) worked through
+   end to end. Served as a static file (public/guides/fund_ledger_ops_guide/). Same palette as the
+   concepts deck (public/guides/fund_ledger_concepts/), whose screenshots it reuses.
+   Every figure here ties out: the Q1 Balance Sheet in section 7 balances at 550.23.
+   ================================================================================================ */
+:root {
+  color-scheme: light;
+  --primary: #5d87ff;  --primary-soft: #ecf2ff;  --primary-ink: #3a5fd9;
+  --success: #13deb9;  --success-ink: #0b8f77;   --success-soft: #e6fffa;
+  --warning: #ffae1f;  --warning-ink: #a86a00;   --warning-soft: #fef5e5;
+  --danger:  #fa896b;  --danger-ink: #c84a28;    --danger-soft: #fdede8;
+  --ink: #2a3547;      --muted: #5a6a85;         --line: #e5eaef;
+  --page: #f6f9fc;     --card: #ffffff;          --brand: #f37a2b;
+  --code: #f1f4f8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+body { margin: 0; background: var(--page); color: var(--ink); font-size: 16.5px; line-height: 1.62;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--primary-ink); }
+h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; }
+li { margin-bottom: 4px; }
+code { background: var(--code); padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- layout ---------- */
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: 1fr; gap: 32px; }
+@media (min-width: 1100px) { .wrap { grid-template-columns: 250px minmax(0, 1fr); padding: 0 28px; } }
+nav.toc { display: none; }
+@media (min-width: 1100px) {
+  nav.toc { display: block; position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto;
+    padding: 18px 0; font-size: 14px; }
+  nav.toc a { display: block; padding: 5px 12px; border-left: 3px solid transparent; color: var(--muted); text-decoration: none; }
+  nav.toc a.sub { padding-left: 26px; font-size: 13px; }
+  nav.toc a:hover { color: var(--ink); }
+  nav.toc a.on { color: var(--primary-ink); border-left-color: var(--primary); font-weight: 600; }
+  nav.toc .toc-title { font-weight: 700; color: var(--ink); padding: 0 12px 8px; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
+}
+main { min-width: 0; max-width: 900px; padding-bottom: 80px; }
+
+/* ---------- hero ---------- */
+header.hero { background: linear-gradient(135deg, #ecf2ff 0%, #f6f9fc 100%); color: var(--ink); border-bottom: 1px solid var(--line); padding: 44px 16px 40px; }
+header.hero .inner { max-width: 1240px; margin: 0 auto; }
+@media (min-width: 1100px) { header.hero .inner { padding-left: 310px; } }
+header.hero .kicker { color: var(--brand); font-weight: 600; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+header.hero h1 { font-size: clamp(28px, 5vw, 44px); margin: 8px 0 12px; }
+header.hero p { color: var(--muted); max-width: 760px; font-size: 17.5px; }
+header.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+header.hero .meta span { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 4px 12px; font-size: 13.5px; }
+
+/* ---------- sections ---------- */
+section.part { padding-top: 40px; }
+.part-label { color: var(--brand); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+section.part > h2 { font-size: clamp(24px, 3.4vw, 31px); margin: 4px 0 14px; }
+h3 { font-size: 20px; margin: 26px 0 10px; }
+h4 { font-size: 16.5px; margin: 16px 0 6px; }
+.lead { font-size: 18px; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+.grid2 { display: grid; gap: 14px; grid-template-columns: 1fr; }
+.grid4 { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .grid2 { grid-template-columns: 1fr 1fr; } .grid4 { grid-template-columns: 1fr 1fr; } }
+.grid2 .card, .grid4 .card { margin: 0; }
+.src { border-top: 4px solid var(--primary); }
+.src.b { border-top-color: var(--success); } .src.c { border-top-color: var(--warning); } .src.d { border-top-color: var(--brand); }
+.src .tag { font-weight: 700; font-size: 13px; color: var(--muted); }
+.src h4 { margin-top: 2px; }
+
+/* the step card: number, title, What / Why / Result rows */
+.step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 22px 0; overflow: hidden; }
+.step-head { display: flex; gap: 14px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.step-no { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--primary); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.step-head h3 { margin: 0; font-size: 19px; }
+.step-head .when { color: var(--muted); font-size: 13.5px; }
+.step-body { padding: 4px 20px 18px; }
+.wwr { display: grid; grid-template-columns: 1fr; gap: 0; }
+.wwr > div { padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.wwr > div:last-child { border-bottom: 0; }
+@media (min-width: 700px) { .wwr > div { display: grid; grid-template-columns: 130px 1fr; gap: 14px; } }
+.wwr .k { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
+.wwr .k.skip { color: var(--danger-ink); }
+.wwr .k.what { color: var(--primary-ink); } .wwr .k.why { color: var(--warning-ink); } .wwr .k.res { color: var(--success-ink); }
+.wwr .v > :last-child { margin-bottom: 0; }
+
+/* worked example box */
+.ex { background: var(--primary-soft); border-radius: 10px; padding: 16px 18px; margin: 14px 0 4px; }
+.ex .ex-t { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--primary-ink); margin-bottom: 6px; }
+.ex > :last-child { margin-bottom: 0; }
+.note { border-left: 4px solid var(--warning); background: var(--warning-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+.good { border-left: 4px solid var(--success); background: var(--success-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+.bad { border-left: 4px solid var(--danger); background: var(--danger-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+.note > :last-child, .good > :last-child, .bad > :last-child { margin-bottom: 0; }
+
+/* tables */
+.tw { overflow-x: auto; margin: 10px 0 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--card); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; background: var(--page); }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+tr.sub td { font-weight: 600; background: var(--page); }
+.ex table { background: transparent; }
+.ex th { background: transparent; }
+
+/* journal (debit / credit) */
+table.je td:first-child { width: 55%; }
+table.je .cr td:first-child { padding-left: 30px; }
+.plain { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+.up { color: var(--success-ink); font-weight: 600; } .down { color: var(--danger-ink); font-weight: 600; }
+
+/* bank tracker chip */
+.bank { display: inline-flex; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; padding: 3px 12px; font-size: 14px; font-weight: 600; margin-top: 8px; }
+.bank b { color: var(--primary-ink); }
+
+/* flow strip */
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.flow span { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 600; }
+.flow i { color: var(--muted); font-style: normal; }
+
+/* timeline */
+.tl { position: relative; margin: 12px 0; padding-left: 22px; border-left: 3px solid var(--line); }
+.tl div { position: relative; margin-bottom: 10px; }
+.tl div::before { content: ""; position: absolute; left: -30px; top: 7px; width: 13px; height: 13px; border-radius: 50%; background: var(--primary); border: 3px solid var(--page); }
+.tl b { display: inline-block; min-width: 64px; }
+
+/* screenshots */
+figure.shot { margin: 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+figure.shot img { display: block; width: 100%; height: auto; }
+figure.shot figcaption { font-size: 13.5px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+
+/* FAQ */
+details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 8px; }
+details > :last-child { margin-bottom: 0; }
+
+.compare th:nth-child(2) { color: var(--primary-ink); } .compare th:nth-child(3) { color: var(--brand); }
+footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <div class="kicker">CapHive · Fund accounting · For operations teams</div>
+    <h1>The Fund Ledger, step by step</h1>
+    <p>What the fund ledger does, why each step exists, and what you get from it. One fund's first quarter is worked
+      through from setup to a locked statement whose Balance Sheet balances, with every figure explained.</p>
+    <div class="meta"><span>No accounting software knowledge needed</span><span>About 30 minutes</span><span>Amounts in $ millions</span><span>US terms; India terms in Part 13</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="toc-title">Contents</div>
+  <a href="#idea">1. The idea</a>
+  <a href="#fund">2. Meet Alpha Fund I</a>
+  <a href="#sources">3. Where numbers come from</a>
+  <a href="#setup">4. Setting up (once)</a>
+  <a class="sub" href="#s1">Accounts</a>
+  <a class="sub" href="#s2">System accounts</a>
+  <a class="sub" href="#s3">Offset accounts</a>
+  <a class="sub" href="#s4">Start date &amp; bank</a>
+  <a class="sub" href="#s5">Opening balance</a>
+  <a class="sub" href="#s6">Switch on</a>
+  <a href="#quarter">5. The quarter, event by event</a>
+  <a href="#close">6. Closing the quarter</a>
+  <a class="sub" href="#c1">Cash reconciliation</a>
+  <a class="sub" href="#c2">Generate</a>
+  <a class="sub" href="#c3">Checks</a>
+  <a class="sub" href="#c4">Review</a>
+  <a class="sub" href="#c5">Lock</a>
+  <a href="#result">7. The result: Q1 statements</a>
+  <a href="#after">8. After the lock</a>
+  <a href="#variations">9. More worked examples</a>
+  <a href="#not">10. What the ledger does not do</a>
+  <a href="#journey">11. The journey on one page</a>
+  <a href="#faq">12. Questions</a>
+  <a href="#words">13. Words</a>
+</nav>
+
+<main>
+
+<!-- ============================================================ 1 -->
+<section class="part" id="idea">
+  <div class="part-label">Part 1</div>
+  <h2>The idea</h2>
+
+  <h3>Every transaction has two sides</h3>
+  <p>Accounts work on one rule: <strong>what the fund owns = what it owes + what belongs to investors</strong>.
+    To keep that true, every transaction changes <strong>two</strong> things by the same amount. These two sides are
+    called the <strong>debit</strong> and the <strong>credit</strong>.</p>
+  <div class="ex">
+    <div class="ex-t">Example</div>
+    <p>An investor pays $95M against a capital call.</p>
+    <ul>
+      <li>Side one: <strong>Cash</strong> goes up by 95 (the fund owns more cash).</li>
+      <li>Side two: <strong>Capital contributions receivable</strong>, the amount investors still owe, goes down by 95 (they owe less).</li>
+    </ul>
+    <p>The fund is no richer. It has swapped "money owed to us" for "money in the bank".</p>
+  </div>
+
+  <h3>The problem before the ledger</h3>
+  <p>Funds used to upload only <strong>one side</strong> of most things to CapHive: the audit fee, say, but not the
+    fact that the money left the bank. So the Balance Sheet could not balance on its own. Someone had to work out the
+    bank, the payables and the receivables in a spreadsheet outside CapHive, and upload those totals by hand, every
+    quarter.</p>
+
+  <h3>What the ledger does</h3>
+  <p>CapHive already records most of what happens in a fund: calls, payments received, distributions, portfolio investments (buys and sells)
+    and valuations. The ledger uses those records to <strong>fill in the missing side automatically</strong>.
+    With the ledger on:</p>
+  <ul>
+    <li>the Balance Sheet <strong>balances without hand-made totals</strong>;</li>
+    <li>every figure can be <strong>traced back</strong> to the calls, payments, bills and journals behind it, in one click;</li>
+    <li>the cash figure is <strong>checked against the bank statement</strong> every period.</li>
+  </ul>
+
+  <h3>The one thing to understand: the ledger is worked out, not typed in</h3>
+  <p>Think of a spreadsheet cell containing <code>=SUM(B2:B9)</code>. Nobody types the total into it. It always shows
+    the right answer, because it is worked out from the cells it reads. The fund ledger is like that, but for the whole
+    set of books.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>When you record something</h4>
+      <p>CapHive saves <strong>only that record</strong>, as it always has. Nothing is "posted" to the ledger. No journal is
+        created behind the scenes, and no background job runs.</p>
+    </div>
+    <div class="card">
+      <h4>When anyone looks</h4>
+      <p>When anyone opens a statement, the Journal report or a drill-down, CapHive reads the records <strong>as they are now</strong>
+        and works out the debits and credits there and then.</p>
+    </div>
+  </div>
+  <div class="good">
+    <p><strong>Why it is built this way.</strong> A separate copy of the books would have to be updated after every
+      edit, delete and import of every kind of record. Missing even one would quietly put the books wrong. A ledger
+      that is worked out each time can't fall out of step: correct a record, and the ledger is right the next time
+      anyone looks.</p>
+  </div>
+  <p>Figures are <strong>saved</strong> at only two moments, both of them yours to trigger: when you
+    <strong>generate</strong> statements (the period's totals are saved), and when you <strong>lock</strong> them (the totals are
+    frozen, so a signed statement never changes). Both are covered in <a href="#close">Part 6</a>.</p>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="part" id="fund">
+  <div class="part-label">Part 2</div>
+  <h2>Meet the example fund: Alpha Fund I</h2>
+  <p>Every example in this guide uses one fund, so the numbers add up from start to finish.</p>
+  <div class="note"><p><strong>About the screenshots.</strong> They come from the demo fund on the India site, so they show India labels (Bank, Drawdown receivable, JV, ₹, an HDFC account). On US sites the same screens use the labels in this guide: Cash, Capital contributions receivable, JE and so on. See <a href="#words">Part 13</a>.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <h4>The fund</h4>
+      <ul>
+        <li><strong>Alpha Fund I</strong>, fiscal year April to March</li>
+        <li>Ledger starts on <strong>04/01/2026</strong></li>
+        <li>Bank account: <strong>Cash – Operating A/c 0123</strong></li>
+        <li>We follow its first quarter: <strong>Apr 1 to Jun 30, 2026</strong></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>The people</h4>
+      <ul>
+        <li><strong>Meera</strong> (fund accountant) prepares: setup, uploads, journal entries</li>
+        <li><strong>Ravi</strong> (has the Approver role) approves the opening balance and every journal entry</li>
+        <li><strong>CapHive support</strong> switches the feature on for the firm</li>
+      </ul>
+    </div>
+  </div>
+  <h3>What happens in the quarter</h3>
+  <div class="tl">
+    <div><b>Apr 1</b> Capital call of 100</div>
+    <div><b>Apr 15</b> Investors pay 95 of it</div>
+    <div><b>May 2</b> The fund buys shares for 120</div>
+    <div><b>May 20</b> It sells shares that cost 40, for 60</div>
+    <div><b>May 25</b> It pays a distribution: 50 gross, 2 tax withheld, 48 paid out</div>
+    <div><b>Jun 10</b> The manager bills a fee of 4.72, and the fund pays it the same day</div>
+    <div><b>Jun 30</b> Audit fee of 2, paid from the bank</div>
+    <div><b>Jun 30</b> Bank charges of 0.05</div>
+    <div><b>Jun 30</b> Holdings are revalued 5 above cost</div>
+  </div>
+  <p>By the end of this guide, these nine events will have become a Balance Sheet of <strong>550.23</strong> that balances,
+    a profit of <strong>18.23</strong>, and a cash figure of <strong>30.23</strong> that agrees with the bank statement.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="part" id="sources">
+  <div class="part-label">Part 3</div>
+  <h2>Where the ledger's numbers come from</h2>
+  <p class="lead">There are exactly four sources. Anything that is not one of these never reaches the ledger.</p>
+  <div class="grid4">
+    <div class="card src">
+      <div class="tag">Source A</div>
+      <h4>CapHive's own records</h4>
+      <p>Capital calls, payments received, distributions, portfolio investments (buys and sells) and valuations.</p>
+      <p><strong>Who enters them:</strong> nobody extra. You record them as you do today.</p>
+      <p class="plain">Alpha: the call, the payment, the two portfolio investments (a buy and a sell), the distribution, the valuation.</p>
+    </div>
+    <div class="card src b">
+      <div class="tag">Source B</div>
+      <h4>Uploaded fund-level entries</h4>
+      <p>Bills and income CapHive has no record of: audit fee, bank charges, the manager's fee bill, interest.</p>
+      <p><strong>Who enters them:</strong> ops, by uploading account entries as today.</p>
+      <p class="plain">Alpha: the fee bill, the audit fee, the bank charge.</p>
+    </div>
+    <div class="card src c">
+      <div class="tag">Source C</div>
+      <h4>Journal entries</h4>
+      <p>Anything else: paying a bill that was owed, depositing tax, corrections.</p>
+      <p><strong>Who enters them:</strong> one person prepares, a different person approves.</p>
+      <p class="plain">Alpha: journal entry #7, paying the management fee.</p>
+    </div>
+    <div class="card src d">
+      <div class="tag">Source D</div>
+      <h4>The opening balance</h4>
+      <p>Everything that happened before the ledger started, in one journal.</p>
+      <p><strong>Who enters it:</strong> once, from the audited Balance Sheet, and approved.</p>
+      <p class="plain">Alpha: the Mar 31 Balance Sheet.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p><strong>Not a source: the allocation engine.</strong> Each investor's share of fees, expenses, gains and carry
+      is worked out by allocation runs and shown on investor statements. The fund ledger does not read it. See
+      <a href="#not">Part 10</a> for why.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="part" id="setup">
+  <div class="part-label">Part 4</div>
+  <h2>Setting up a fund (once)</h2>
+  <p>Setup is done once per fund, in a six-step wizard (Ledger tab → <strong>Overview</strong> → <strong>Start setup</strong>).
+    Each step saves when you click its main button, so you can stop and come back with <strong>Continue setup</strong>.
+    Before you start, you need three things:</p>
+  <ul>
+    <li>the fund's Financial Statements already set up (accounts, mapping, layout);</li>
+    <li>the fund's <strong>audited Balance Sheet</strong> for the day before the ledger start date;</li>
+    <li>a <strong>second person</strong> with the Approver role, to approve journals.</li>
+  </ul>
+  <div class="flow"><span>0 Permission</span><i>→</i><span>1 Accounts</span><i>→</i><span>2 System accounts</span><i>→</i><span>3 Offset accounts</span><i>→</i><span>4 Start date &amp; bank</span><i>→</i><span>5 Opening balance</span><i>→</i><span>6 Review &amp; switch on</span></div>
+
+  <div class="step" id="s0">
+    <div class="step-head"><div class="step-no">0</div><div><h3>CapHive support switches the feature on</h3><div class="when">Once per firm</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>CapHive support turns on <strong>Fund ledger</strong> for your firm. A <strong>Ledger</strong> tab then appears on
+        each fund's Financial Statements page.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The ledger is an optional add-on. Funds that don't use it carry on exactly as before: their statements
+        are built from uploaded entries only.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>The Ledger tab, with <strong>Start setup</strong> and a 2-minute tour.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>There is no Ledger tab, and statements are built only from what you upload, as before.</p></div></div>
+    </div></div>
+  </div>
+
+  <div class="step" id="s1">
+    <div class="step-head"><div class="step-no">1</div><div><h3>The fund's accounts</h3><div class="when">Wizard step 1</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Choose the fund's list of accounts, its <em>chart of accounts</em>, in one of three ways:</p>
+        <ul><li><strong>Use this template</strong>: VC / PE (US GAAP), or Indian AIF;</li>
+          <li><strong>Copy</strong> another fund of your firm;</li>
+          <li><strong>Continue with these accounts</strong>, if the fund already has them.</li></ul></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The ledger needs a named place to put every amount: the bank, investments, each kind of expense, each
+        kind of capital. And those places should be <strong>your</strong> accounts, in your own words, because they are what
+        appear on the statements.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A complete list of accounts. Accounts the fund already has are kept. Journals are never copied
+        from another fund.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>CapHive has nowhere to put the bank, the receivable or the payables, so the statements can't show them.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I</div>
+      <p>Meera picks the <strong>VC / PE (US GAAP)</strong> template. Alpha now has, among others: Cash – Operating A/c 0123, Capital contributions receivable, Investments – cost, Unrealized appreciation on investments, Accrued expenses, Withholding tax payable, Management fee payable, Partners' capital – contributions, Partners' capital – distributions, Accumulated net increase in partners' capital, Net realized gain on investments, Net change in unrealized appreciation, Management fees, Professional fees, and Bank and custody charges.</p></div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/wizard_head_1.png" alt="Wizard step 1: which accounts will the statements show?" loading="lazy"><figcaption>Wizard step 1: which accounts will the statements show?</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="s2">
+    <div class="step-head"><div class="step-no">2</div><div><h3>System accounts: which account does what</h3><div class="when">Wizard step 2</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Tell CapHive which of your accounts plays each fixed part. There are eleven such parts. The main ones are:</p>
+        <div class="tw"><table>
+          <tr><th>Part</th><th>What CapHive puts there</th><th>Alpha's account</th></tr>
+          <tr><td>Cash</td><td>Every payment in and out</td><td>Cash – Operating A/c 0123</td></tr>
+          <tr><td>Capital contributions receivable</td><td>What investors still owe on capital calls</td><td>Capital contributions receivable</td></tr>
+          <tr><td>Contributions</td><td>Capital investors have been called for</td><td>Partners' capital – contributions</td></tr>
+          <tr><td>Distributions</td><td>What has been paid back to investors</td><td>Partners' capital – distributions</td></tr>
+          <tr><td>Withholding tax payable</td><td>Tax withheld from distributions, until paid over</td><td>Withholding tax payable</td></tr>
+          <tr><td>Fee payable</td><td>Fees owed to the manager, and other distribution deductions</td><td>Management fee payable</td></tr>
+          <tr><td>Investments at cost / Unrealized appreciation on investments</td><td>Holdings at cost, and their value above cost</td><td>Investments – cost / Unrealized appreciation on investments</td></tr>
+          <tr><td>Net realized gain / Net change in unrealized appreciation</td><td>Profit on sales / change in paper profit</td><td>Net realized gain on investments / Net change in unrealized appreciation</td></tr>
+        </table></div>
+        <p>Each row comes with a suggestion and a badge (<em>same name</em>, <em>similar name</em>, <em>only one – check</em>).
+          Change any suggestion that's wrong, or create a new account.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The fixed rules need to know where to post. "A payment received raises Cash" only works once
+        CapHive knows that, for this fund, Cash means <em>Cash – Operating A/c 0123</em>.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>CapHive <strong>fills these accounts by itself</strong> from then on, from its records and journals.
+        Nobody uploads a cash figure, a receivable or a withholding tax payable again. You can rename a system account later (for
+        example, add the account number) without breaking anything.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>CapHive knows a payment came in but not which account to raise, so calls, payments, portfolio investments and distributions can't reach the statements. Switch on stays disabled.</p></div></div>
+    </div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/wizard_2.png" alt="Wizard step 2: Bank is HDFC Current A/c 0123, Drawdown receivable, Contributions, Distributions, each set" loading="lazy"><figcaption>Alpha's system accounts in wizard step 2</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="s3">
+    <div class="step-head"><div class="step-no">3</div><div><h3>Offset accounts: where the other side of a bill goes</h3><div class="when">Wizard step 3</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>For each expense and income account, choose one of two answers:</p>
+        <ul><li><strong>Paid from the bank</strong>: the bill was paid straight away; or</li>
+          <li><strong>Owed</strong>: the bill is still to be paid, so pick the payable account that holds it.</li></ul>
+        <p>The <strong>All paid from the bank</strong> button sets every row to the bank in one click.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>An uploaded "Audit fee 2" tells CapHive what the cost was, but not whether it was paid or is still
+        owed. You answer that once per account, and every future bill on that account gets its other side automatically.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>Every uploaded bill or income becomes a full, balanced transaction. An account with no answer
+        gives a <strong>single-sided entry</strong>, and the Balance Sheet won't balance. <a href="#v4">Part 9</a> shows what that looks like.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>The audit fee shows as a cost, but Cash never goes down. Cash is overstated, and the Balance Sheet is out by the amount of every such bill.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I</div>
+      <div class="tw"><table>
+        <tr><th>Account</th><th>Meera's answer</th><th>So an uploaded bill of 2 gives</th></tr>
+        <tr><td>Professional fees (audit)</td><td>Paid from the bank</td><td>Professional fees <span class="up">+2</span> · Cash <span class="down">−2</span></td></tr>
+        <tr><td>Bank and custody charges</td><td>Paid from the bank</td><td>Bank and custody charges <span class="up">+2</span> · Cash <span class="down">−2</span></td></tr>
+        <tr><td>Management fees</td><td>Owed → Management fee payable</td><td>Management fees <span class="up">+2</span> · Management fee payable <span class="up">+2</span></td></tr>
+      </table></div>
+      <p>The management fee stays owed until it is paid with a journal entry. You'll see that on Jun 10 in Part 5.</p></div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/wizard_3.png" alt="Wizard step 3: Bank and custody charges and Professional fees paid from the bank; Management fee owed to Management fee payable" loading="lazy"><figcaption>Wizard step 3: two accounts paid from the bank, one owed</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="s4">
+    <div class="step-head"><div class="step-no">4</div><div><h3>Start date, fees on calls, and the bank check</h3><div class="when">Wizard step 4</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Three answers.</p>
+        <ol><li>The <strong>ledger start date</strong>, which must be the first day of one of the fund's fiscal years.</li>
+          <li><strong>Fees called with capital</strong>: are they part of investors' capital, or collected for the manager?</li>
+          <li>Which uploaded entry is the <strong>bank statement balance</strong> (or <em>skip for now</em>).</li></ol></div></div>
+      <div><div class="k why">Why</div><div class="v">
+        <ol><li>The ledger needs a clean starting line. It doesn't replay history: everything before the start date is
+          covered by the audited opening balance (step 5).</li>
+          <li>The same call amount means different things in different funds. <a href="#v1">Part 9</a> works through both answers.</li>
+          <li>Comparing CapHive's cash figure with the real bank is the best single test that nothing is missing.</li></ol></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A start date that can't change while the ledger is on, the right treatment of call fees, and a
+        <strong>Cash reconciliation</strong> check on every statement.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>With no start date, there's no line between "use the audited balances" and "work it out from records". A wrong fee answer misstates investors' capital on every call. With no bank balance, a missing payment goes unnoticed until audit.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I</div>
+      <p>Start date <strong>04/01/2026</strong>. Fees on calls: part of investors' capital. Bank statement balance: the
+        uploaded entry <strong>Cash per bank statement</strong>, which Alpha already uploads each quarter from the bank statement.</p></div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/wizard_4.png" alt="Wizard step 4: ledger start date 01/04/2026, fees called with capital, bank reconciliation entry Cash In Hand" loading="lazy"><figcaption>Wizard step 4 for Alpha</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="s5">
+    <div class="step-head"><div class="step-no">5</div><div><h3>The opening balance</h3><div class="when">Wizard step 5 · needs approval</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Enter the fund's <strong>audited Balance Sheet on the day before the start date</strong>. The screen is laid
+        out like a Balance Sheet: what the fund owns on one side, what it owes plus investors' capital on the other.
+        Click <strong>Send for approval and continue</strong>.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The ledger starts from figures the auditor has already signed off. Records dated before the start date
+        are <strong>never read</strong>, because their effect is already inside those balances. Counting them again would double them.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>An approved <strong>opening journal</strong>, dated the day before the start date. Every later figure builds on it.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>Every account starts at zero, so Alpha's bank would show −19.77 instead of 30.23, and investments 80 instead of 480. Nothing would match the bank or the auditor.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I · opening balance on 03/31/2026</div>
+      <div class="tw"><table class="je">
+        <tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+        <tr><td>Cash – Operating A/c 0123</td><td class="r">50.00</td><td class="r"></td></tr>
+        <tr><td>Investments – cost</td><td class="r">400.00</td><td class="r"></td></tr>
+        <tr><td>Unrealized appreciation on investments</td><td class="r">30.00</td><td class="r"></td></tr>
+        <tr class="cr"><td>Accrued expenses (bills owed)</td><td class="r"></td><td class="r">5.00</td></tr>
+        <tr class="cr"><td>Partners' capital – contributions</td><td class="r"></td><td class="r">450.00</td></tr>
+        <tr class="cr"><td>Accumulated net increase in partners' capital</td><td class="r"></td><td class="r">25.00</td></tr>
+        <tr class="total"><td>Total</td><td class="r">480.00</td><td class="r">480.00</td></tr>
+      </table></div>
+      <p>What the fund owns (480) equals what it owes plus investors' capital (5 + 450 + 25 = 480), so the line on the
+        screen turns green. Meera sends it. Ravi, tagged <em>Fund accounting</em>, is told, opens it, and approves it.</p>
+      <span class="bank">Cash so far <b>50.00</b></span></div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/wizard_head_5.png" alt="Step 5: where did the fund stand on the day before?" loading="lazy"><figcaption>Wizard step 5: where did the fund stand on the day before?</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="s6">
+    <div class="step-head"><div class="step-no">6</div><div><h3>Review and switch on</h3><div class="when">Wizard step 6</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Check your answers (each has a <strong>Change</strong> link), fix anything flagged (each has a <strong>Fix</strong>
+        link), and click <strong>Switch on the ledger</strong>.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>CapHive won't let you switch on while something would make the figures wrong:</p>
+        <ul><li><strong>Opening balance not approved</strong>: there would be no starting point.</li>
+          <li><strong>Conflicts</strong>: an uploaded entry is mapped to an account the ledger now fills itself, such as Cash.
+            It would be counted twice.</li>
+          <li><strong>Accounts without an offset account</strong>: their bills would have only one side.</li>
+          <li><strong>Locked statements after the start date</strong>: switching on would change figures that are already
+            signed. Unlock them first.</li></ul></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>The ledger is on. Draft statements you regenerate from now on include the worked-out figures.
+        Everyone tagged <em>Fund accounting</em> gets an email and an alert.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>Nothing is worked out. Statements stay exactly as they were before the ledger.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I</div>
+      <p>Meera's first attempt is refused with a <strong>conflict</strong>: the entry <em>Cash per bank statement</em> is mapped to
+        Cash. If it stayed, the cash figure would count the bank statement balance <em>and</em> every payment
+        CapHive works out, which is double.</p>
+      <p>She clicks <strong>Use as bank statement balance</strong>. Cash per bank statement is now used only to <em>check</em> the
+        bank, not counted as cash. She switches on again, and it works.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="part" id="quarter">
+  <div class="part-label">Part 5</div>
+  <h2>The quarter, event by event</h2>
+  <p>Now the fund runs. For each event below you'll see three things: <strong>what you do in CapHive</strong> (almost
+    always just what you already do), <strong>what the ledger shows</strong> (debits first, credits indented), and
+    the <strong>bank</strong> after it.</p>
+  <div class="note"><p><strong>Reading the tables.</strong> A <em>debit</em> raises what the fund owns (an asset), or
+    is an expense. A <em>credit</em> raises what the fund owes or what belongs to investors, or is income. Every table
+    has equal debits and credits. That is why the Balance Sheet always balances.</p></div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">Apr 1</div><div><h3>Capital call of 100</h3><div class="when">Source A · CapHive record</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Issue the call as usual. Nothing extra.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Once called, investors <em>owe</em> the fund 100, and that 100 is now their committed capital in the fund.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Capital contributions receivable</td><td class="r">100.00</td><td></td></tr>
+          <tr class="cr"><td>Partners' capital – contributions</td><td></td><td class="r">100.00</td></tr></table></div>
+        <p class="plain">In words: investors owe 100 more; investors' capital is up 100. Dated on the call's <strong>due date</strong>.</p>
+        <span class="bank">Cash <b>50.00</b> (no cash has moved yet)</span></div></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">Apr 15</div><div><h3>Investors pay 95</h3><div class="when">Source A · CapHive record</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Record the remittance payments as usual. One investor hasn't paid yet.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Cash arrives, and what investors owe goes down by the same amount. The 5 still unpaid stays as Capital contributions receivable.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Cash – Operating A/c 0123</td><td class="r">95.00</td><td></td></tr>
+          <tr class="cr"><td>Capital contributions receivable</td><td></td><td class="r">95.00</td></tr></table></div>
+        <p class="plain">Dated on the <strong>payment date</strong>. Capital contributions receivable is now 100 − 95 = 5.</p>
+        <span class="bank">Cash 50 + 95 = <b>145.00</b></span></div></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">May 2</div><div><h3>Buy shares for 120</h3><div class="when">Source A · CapHive record</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Record the portfolio investment (a buy, positive quantity) as usual.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Cash becomes an investment. The fund is no richer or poorer, its money has just changed form.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Investments – cost</td><td class="r">120.00</td><td></td></tr>
+          <tr class="cr"><td>Cash – Operating A/c 0123</td><td></td><td class="r">120.00</td></tr></table></div>
+        <span class="bank">Cash 145 − 120 = <b>25.00</b></span></div></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">May 20</div><div><h3>Sell shares that cost 40, for 60</h3><div class="when">Source A · CapHive record</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Record the sale as a portfolio investment with a negative quantity, as usual.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Three things happen at once: cash comes in (60), the holding at cost goes out (40), and the
+        difference (20) is profit. CapHive already knows the cost of what was sold, so it can split the proceeds correctly.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Cash – Operating A/c 0123</td><td class="r">60.00</td><td></td></tr>
+          <tr class="cr"><td>Investments – cost</td><td></td><td class="r">40.00</td></tr>
+          <tr class="cr"><td>Net realized gain on investments</td><td></td><td class="r">20.00</td></tr></table></div>
+        <p class="plain">Investments at cost are now 400 + 120 − 40 = 480.</p>
+        <span class="bank">Cash 25 + 60 = <b>85.00</b></span></div></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">May 25</div><div><h3>Distribution: 50 gross, 2 tax withheld, 48 paid</h3><div class="when">Source A · CapHive record</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Create the distribution and mark its payments <strong>completed</strong>, as usual. Only completed payments count.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Investors are given back 50. Only 48 leaves the bank, because 2 of tax was withheld. That 2 is
+        now owed to the tax authority until the fund deposits it.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Partners' capital – distributions (gross)</td><td class="r">50.00</td><td></td></tr>
+          <tr class="cr"><td>Cash – Operating A/c 0123 (net paid)</td><td></td><td class="r">48.00</td></tr>
+          <tr class="cr"><td>Withholding tax payable (tax withheld)</td><td></td><td class="r">2.00</td></tr></table></div>
+        <p class="plain">If you correct the tax to 3 tomorrow, the ledger simply shows Cash −47, Withholding tax payable +3 next time. Nothing to re-sync.</p>
+        <span class="bank">Cash 85 − 48 = <b>37.00</b></span></div></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">Jun 10</div><div><h3>Manager bills a fee of 4.72, and it is paid</h3><div class="when">Source B (the bill) + Source C (the payment)</div></div></div>
+    <div class="step-body">
+      <p style="margin-top:12px">This one takes <strong>two</strong> steps, because CapHive has no record of either the bill or the payment.</p>
+      <h4>Step A: upload the bill</h4>
+      <div class="wwr">
+        <div><div class="k what">You do</div><div class="v"><p>Upload a fund-level account entry: type Expense, name Management fees, 4.72, dated Jun 10.</p></div></div>
+        <div><div class="k why">Why</div><div class="v"><p>The cost belongs in this quarter's P&amp;L. The offset account for Management fees is <em>Owed → Management fee payable</em> (setup step 3), so CapHive knows the other side.</p></div></div>
+        <div><div class="k res">Ledger shows</div><div class="v">
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+            <tr><td>Management fees (expense)</td><td class="r">4.72</td><td></td></tr>
+            <tr class="cr"><td>Management fee payable</td><td></td><td class="r">4.72</td></tr></table></div>
+          <span class="bank">Cash <b>37.00</b> (owed, not paid yet)</span></div></div>
+      </div>
+      <h4>Step B: record the payment with a journal entry</h4>
+      <div class="wwr">
+        <div><div class="k what">You do</div><div class="v"><p>Meera opens <strong>Journal entries → New journal entry</strong>, clicks <strong>Quick fill: Management fee paid</strong>,
+          types 4.72 and clicks <strong>Submit for approval</strong>. Ravi is told, checks it against the bank statement and approves it.</p></div></div>
+        <div><div class="k why">Why</div><div class="v"><p>Nothing in CapHive records that the fee left the bank, so a person has to say so. A journal can move
+          any amount between any accounts, so a <strong>second person</strong> must approve it. Meera can't approve her own.</p></div></div>
+        <div><div class="k res">Ledger shows</div><div class="v">
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+            <tr><td>Management fee payable</td><td class="r">4.72</td><td></td></tr>
+            <tr class="cr"><td>Cash – Operating A/c 0123</td><td></td><td class="r">4.72</td></tr></table></div>
+          <p class="plain">Management fee payable: +4.72 − 4.72 = 0, so nothing is owed any more. While the voucher is still a draft or waiting for approval, it <strong>does not count</strong>.</p>
+          <span class="bank">Cash 37 − 4.72 = <b>32.28</b></span></div></div>
+      </div>
+      <figure class="shot"><img src="../fund_ledger_concepts/screens/journal_fee.png" alt="JV #7: management fee paid, approved, lines balanced, prepared by Meera Iyer and approved by Ravi Menon" loading="lazy"><figcaption>Journal voucher #7: prepared by Meera, approved by Ravi</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">Jun 30</div><div><h3>Audit fee 2, and bank charges 0.05</h3><div class="when">Source B · uploaded entries</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Upload two expense entries, as you do today: <em>Audit fees</em> 2 and <em>Bank charges</em> 0.05.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>Both accounts are <em>Paid from the bank</em> (setup step 3), so each upload becomes a complete
+        transaction. No journal is needed.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Professional fees</td><td class="r">2.00</td><td></td></tr>
+          <tr class="cr"><td>Cash – Operating A/c 0123</td><td></td><td class="r">2.00</td></tr>
+          <tr><td>Bank and custody charges</td><td class="r">0.05</td><td></td></tr>
+          <tr class="cr"><td>Cash – Operating A/c 0123</td><td></td><td class="r">0.05</td></tr></table></div>
+        <span class="bank">Cash 32.28 − 2 − 0.05 = <b>30.23</b></span></div></div>
+    </div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/entry.png" alt="The Audit Fees account entry: fund Alpha AIF I, reporting date 30/06/2026, entry type Non Deal Expense, amount ₹2,00,000" loading="lazy"><figcaption>The uploaded audit fee: an ordinary account entry</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">Jun 30</div><div><h3>Holdings revalued 5 above cost</h3><div class="when">Source A · valuations</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">You do</div><div class="v"><p>Record the valuations as usual.</p></div></div>
+      <div><div class="k why">Why it matters</div><div class="v"><p>On Mar 31 the holdings were worth 30 above cost. Now they are worth 35 above cost, so they rose
+        5. That is a paper profit: nothing was sold, and no cash moved.</p></div></div>
+      <div><div class="k res">Ledger shows</div><div class="v">
+        <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+          <tr><td>Unrealized appreciation on investments</td><td class="r">5.00</td><td></td></tr>
+          <tr class="cr"><td>Net change in unrealized appreciation</td><td></td><td class="r">5.00</td></tr></table></div>
+        <p class="plain">Valuations show as one line per period, the net change, rather than one per valuation.</p>
+        <span class="bank">Cash <b>30.23</b> (no cash moved)</span></div></div>
+    </div></div>
+  </div>
+
+  <div class="good"><p><strong>Notice what you did not have to do.</strong> For seven of the nine events, Meera did
+    nothing beyond her usual work. The only extra step in the whole quarter was <strong>one journal entry</strong>,
+    for the fee payment that CapHive could not otherwise know about.</p></div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="part" id="close">
+  <div class="part-label">Part 6</div>
+  <h2>Closing the quarter</h2>
+  <p>The Overview's <strong>This period</strong> card walks you through the close and ticks each step off.</p>
+  <div class="flow"><span>1 Cash reconciliation</span><i>→</i><span>2 Journal entries approved</span><i>→</i><span>3 Statements generated</span><i>→</i><span>4 Checks</span><i>→</i><span>5 Locked</span></div>
+
+  <div class="step" id="c1">
+    <div class="step-head"><div class="step-no">C1</div><div><h3>Cash reconciliation</h3><div class="when">Early July</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Upload the bank statement balance at Jun 30 as the <em>Cash per bank statement</em> entry. Then make sure no journal
+        voucher is left waiting for approval.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>If CapHive's cash figure and the real bank disagree, something is missing or wrong: a payment not
+        recorded, a bill not uploaded, a journal not approved, or a wrong date. It is the best single test of the whole quarter.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A <strong>Passed</strong>, <strong>Warning</strong> or <strong>Skipped</strong> result on the statement. On a warning, click the cash figure
+        to list every line behind it and compare them with the bank statement.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>A missing payment, bill or journal only comes to light when the auditor asks, after the statement is signed.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Alpha Fund I · how CapHive arrives at the bank</div>
+      <div class="tw"><table>
+        <tr><th>Date</th><th>Line</th><th>Source</th><th class="r">Amount</th><th class="r">Balance</th></tr>
+        <tr><td>Mar 31</td><td>Opening balance</td><td>D</td><td class="r">+50.00</td><td class="r">50.00</td></tr>
+        <tr><td>Apr 15</td><td>Investors pay the call</td><td>A</td><td class="r">+95.00</td><td class="r">145.00</td></tr>
+        <tr><td>May 2</td><td>Shares bought</td><td>A</td><td class="r">−120.00</td><td class="r">25.00</td></tr>
+        <tr><td>May 20</td><td>Shares sold</td><td>A</td><td class="r">+60.00</td><td class="r">85.00</td></tr>
+        <tr><td>May 25</td><td>Distribution paid (net)</td><td>A</td><td class="r">−48.00</td><td class="r">37.00</td></tr>
+        <tr><td>Jun 10</td><td>Management fee paid (JE #7)</td><td>C</td><td class="r">−4.72</td><td class="r">32.28</td></tr>
+        <tr><td>Jun 30</td><td>Audit fee</td><td>B</td><td class="r">−2.00</td><td class="r">30.28</td></tr>
+        <tr><td>Jun 30</td><td>Bank charges</td><td>B</td><td class="r">−0.05</td><td class="r">30.23</td></tr>
+        <tr class="total"><td colspan="4">CapHive's cash on Jun 30</td><td class="r">30.23</td></tr>
+      </table></div>
+      <p>The bank statement also says <strong>30.23</strong>, so the check is <strong>Passed</strong>.</p>
+      <p><strong>If Ravi had not approved JE #7</strong>, CapHive would show 34.95, which is 4.72 more cash than the bank
+        has. The warning would say so, and the list above would show the fee payment missing.</p></div>
+    </div>
+  </div>
+
+  <div class="step" id="c2">
+    <div class="step-head"><div class="step-no">C2</div><div><h3>Generate the statements</h3><div class="when">Statements tab</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>On the Statements tab, generate the set for 04/01/2026 – 06/30/2026. Regenerate whenever you
+        upload something new or approve a journal.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>This is the moment CapHive works out every account's totals and <strong>saves</strong> them. From then on, the
+        statement, its PDF, its Excel and its checks all show exactly the same numbers.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A <strong>draft</strong> set of statements with a Balance Sheet that balances (<a href="#result">Part 7</a>). The saved
+        totals are only as fresh as the last generate, so a journal approved afterwards shows only once you regenerate.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>There are no statements to check or lock. Previews work, but nothing is saved for the PDF, the Excel or the lock.</p></div></div>
+    </div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/statements_list.png" alt="Statements tab: Generate statements form and the list of statement sets" loading="lazy"><figcaption>The Statements tab, where you generate a set</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="c3">
+    <div class="step-head"><div class="step-no">C3</div><div><h3>Read the checks and warnings</h3><div class="when">Checks panel on the statement</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Open the statement's Checks panel and deal with anything that isn't green.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The ledger can't get everything right on its own. The checks tell you exactly where to look.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A <strong>failed</strong> check keeps Lock switched off. A <strong>warning</strong> lets you lock, but asks you for a
+        reason, which is kept with the signed statement.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>Known problems, like carry lumped into fees or portfolio income left out, would be signed without anyone noticing.</p></div></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Check or warning</th><th>What it means</th><th>What to do</th><th>Alpha Q1</th></tr>
+      <tr><td><strong>Balance</strong></td><td>Assets = liabilities + capital</td><td>If it fails, look for an account with no offset account</td><td>Passed</td></tr>
+      <tr><td><strong>Cash reconciliation</strong></td><td>CapHive's cash vs the bank statement</td><td>Compare the cash figure's lines with the bank statement</td><td>Passed</td></tr>
+      <tr><td><strong>Continuity</strong></td><td>This period's opening = last period's locked closing</td><td>See <a href="#after">Part 8</a></td><td>Skipped (first period)</td></tr>
+      <tr><td><strong>Distribution deductions</strong></td><td>Money held back from distributions that nothing explains is lumped into Fee payable</td><td>Set it up as a fee on the distribution, or add a split</td><td>None</td></tr>
+      <tr><td><strong>Splits that didn't fit</strong></td><td>A split asked to move more than its line had</td><td>Check the split's values</td><td>None</td></tr>
+      <tr><td><strong>Portfolio income</strong></td><td>The ledger doesn't read dividends or interest from portfolio companies</td><td>Make sure each is uploaded or in a journal</td><td>None</td></tr>
+    </table></div>
+    </div>
+  </div>
+
+  <div class="step" id="c4">
+    <div class="step-head"><div class="step-no">C4</div><div><h3>Review: follow any number to its source</h3><div class="when">Drill-down, Journal report, Trial balance</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><ul>
+        <li><strong>Drill-down:</strong> click any figure on the statement. You get every transaction behind it, each linked to its call, payment, bill or journal, with the other side named.</li>
+        <li><strong>Journal report:</strong> every transaction of the period with both sides, filterable by source and account. Click an account to see its ledger with a running balance.</li>
+        <li><strong>Trial balance:</strong> in the statements Excel, every account's opening, debits, credits and closing.</li></ul></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>An auditor, trustee or reviewer will ask "where does this number come from?". The answer is always one
+        click away, without anyone keeping separate working papers.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>A complete audit trail. For example, clicking Alpha's Cash figure of 30.23 lists exactly the eight lines in the C1 table.</p></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>Every auditor question means rebuilding the number in a spreadsheet.</p></div></div>
+    </div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/transactions.png" alt="Day book rows: opening balance, capital call, collection and purchase, each with debit and credit lines" loading="lazy"><figcaption>The Day book: the opening balance, the call, the collection and the purchase, each with both sides</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="c5">
+    <div class="step-head"><div class="step-no">C5</div><div><h3>Lock</h3><div class="when">Statement page · Jul 5</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>Click <strong>Lock</strong> on the statement. If there are warnings, write a reason (10–500 characters).</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>A signed statement must never change, even if someone corrects an old record next month.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><ul>
+        <li>The figures are <strong>frozen</strong>.</li>
+        <li>An <strong>Close package as locked</strong> Excel is filed with the statement. It holds the statements, the checks
+          and any lock reason, the trial balance, every figure's lines and every transaction since the start date, all as they
+          stood that day. It never changes.</li>
+        <li>Journal entries dated inside the locked quarter can't be approved until it is unlocked.</li></ul></div></div>
+      <div><div class="k skip">Without it</div><div class="v"><p>Any later correction would quietly change a statement that was already sent to investors, the trustee or the regulator.</p></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="part" id="result">
+  <div class="part-label">Part 7</div>
+  <h2>The result: Alpha's Q1 statements</h2>
+  <p>Here is what the nine events, one journal and the opening balance add up to. Each row shows where its number
+    comes from, so you can follow it back to Part 5.</p>
+
+  <h3>Profit and loss, Apr 1 – Jun 30, 2026</h3>
+  <div class="tw"><table>
+    <tr><th>Line</th><th>Comes from</th><th class="r">Amount</th></tr>
+    <tr><td>Net realized gain on investments</td><td>May 20 sale: 60 − 40</td><td class="r">20.00</td></tr>
+    <tr><td>Net change in unrealized appreciation</td><td>Jun 30 revaluation</td><td class="r">5.00</td></tr>
+    <tr class="sub"><td>Income</td><td></td><td class="r">25.00</td></tr>
+    <tr><td>Management fees</td><td>Jun 10 bill (uploaded)</td><td class="r">(4.72)</td></tr>
+    <tr><td>Professional fees</td><td>Jun 30 audit fee (uploaded)</td><td class="r">(2.00)</td></tr>
+    <tr><td>Bank and custody charges</td><td>Jun 30 (uploaded)</td><td class="r">(0.05)</td></tr>
+    <tr class="sub"><td>Expenses</td><td></td><td class="r">(6.77)</td></tr>
+    <tr class="total"><td>Profit for the quarter</td><td></td><td class="r">18.23</td></tr>
+  </table></div>
+
+  <h3>Balance Sheet at Jun 30, 2026</h3>
+  <div class="grid2">
+    <div class="tw" style="margin:0"><table>
+      <tr><th>What the fund owns</th><th class="r">Amount</th></tr>
+      <tr><td>Cash – Operating A/c 0123<div class="plain">see the C1 table</div></td><td class="r">30.23</td></tr>
+      <tr><td>Capital contributions receivable<div class="plain">called 100 − paid 95</div></td><td class="r">5.00</td></tr>
+      <tr><td>Investments – cost<div class="plain">400 + 120 − 40</div></td><td class="r">480.00</td></tr>
+      <tr><td>Unrealized appreciation on investments<div class="plain">30 + 5</div></td><td class="r">35.00</td></tr>
+      <tr class="total"><td>Total</td><td class="r">550.23</td></tr>
+    </table></div>
+    <div class="tw" style="margin:0"><table>
+      <tr><th>What it owes + investors' capital</th><th class="r">Amount</th></tr>
+      <tr><td>Accrued expenses<div class="plain">opening, unchanged</div></td><td class="r">5.00</td></tr>
+      <tr><td>Withholding tax payable<div class="plain">withheld May 25, not yet deposited</div></td><td class="r">2.00</td></tr>
+      <tr><td>Management fee payable<div class="plain">billed 4.72, paid 4.72</div></td><td class="r">0.00</td></tr>
+      <tr><td>Partners' capital – contributions<div class="plain">opening 450 + Apr 1 call 100</div></td><td class="r">550.00</td></tr>
+      <tr><td>Partners' capital – distributions<div class="plain">May 25, gross</div></td><td class="r">(50.00)</td></tr>
+      <tr><td>Accumulated net increase in partners' capital<div class="plain">opening 25 + Q1 profit 18.23</div></td><td class="r">43.23</td></tr>
+      <tr class="total"><td>Total</td><td class="r">550.23</td></tr>
+    </table></div>
+  </div>
+  <div class="good"><p><strong>550.23 = 550.23.</strong> It balances without anyone working out the bank, the
+    receivable, Withholding tax payable or fee payable by hand. CapHive filled all four from its records and one journal.</p></div>
+  <div class="note"><p><strong>What's still open:</strong> Withholding tax payable of 2 is owed to the tax authority. When the fund
+    deposits it in July, Meera enters a <strong>Quick fill: Withholding tax paid over</strong> journal (Withholding tax payable debit 2 · Cash credit 2),
+    Ravi approves it, and it shows in Q2.</p></div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="part" id="after">
+  <div class="part-label">Part 8</div>
+  <h2>After the lock: when a signed period changes underneath</h2>
+
+  <div class="step">
+    <div class="step-head"><div class="step-no">!</div><div><h3>A forgotten bill turns up</h3><div class="when">August</div></div></div>
+    <div class="step-body">
+      <div class="ex"><div class="ex-t">What happens</div>
+        <p>In August a courier bill of <strong>0.10</strong>, dated Jun 28, turns up. Meera uploads it. It maps to Bank and
+          custody charges, which is paid from the bank.</p>
+        <div class="tw"><table>
+          <tr><th>Figure</th><th class="r">Locked on Jul 5</th><th class="r">From today's records</th><th>Changed?</th></tr>
+          <tr><td>Bank and custody charges</td><td class="r">0.05</td><td class="r">0.15</td><td>Yes, +0.10</td></tr>
+          <tr><td>Cash – Operating A/c 0123</td><td class="r">30.23</td><td class="r">30.13</td><td>Yes, −0.10</td></tr>
+        </table></div>
+      </div>
+      <div class="wwr">
+        <div><div class="k what">You see</div><div class="v"><ul>
+          <li>Q1 keeps its signed numbers but shows a <strong>"Changed since locked"</strong> banner listing the figures that moved.</li>
+          <li>Q2's <strong>Continuity</strong> check fails: Q2 opens with a bank of 30.13, but Q1 closed (signed) at 30.23. Q2 can't be locked until this is resolved.</li></ul></div></div>
+        <div><div class="k why">Why</div><div class="v"><p>The books under a signed period have moved. CapHive won't quietly change a signed number, and it
+          won't decide for you which period the difference belongs to.</p></div></div>
+        <div><div class="k res">You choose</div><div class="v">
+          <p><strong>Option 1: re-sign Q1.</strong> Unlock Q1, regenerate it (the bank becomes 30.13, charges 0.15), lock
+            it again, and file a new close package Excel. Q2's continuity then passes. Use this when Q1 hasn't gone out yet, or
+            when the auditor agrees to re-issue it.</p>
+          <p><strong>Option 2: keep Q1 as signed and book it in Q2.</strong> Take the courier bill out of Q1 (remove the
+            Jun 28 upload) so Q1's records match what was signed, and record the cost in Q2 instead with an adjustment journal
+            dated in Q2: Bank and custody charges debit 0.10 · Cash credit 0.10. Use this when Q1 has already been sent out.</p></div></div>
+      </div>
+      <figure class="shot"><img src="../fund_ledger_concepts/screens/statement_top.png" alt="Locked Q1 statement with the Changed since locked banner, the figures that changed, when they were compared, and Check now" loading="lazy"><figcaption>A locked Q1 showing "Changed since locked"</figcaption></figure>
+    </div>
+  </div>
+
+  <h3>Switching the ledger off</h3>
+  <p>Draft statements go back to uploaded entries only. Locked statements keep their frozen figures. Settings, rules
+    and journals are all kept, so switching back on restores everything. Nothing is deleted.</p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="part" id="variations">
+  <div class="part-label">Part 9</div>
+  <h2>More worked examples</h2>
+  <p>Situations Alpha's quarter didn't cover, each worked through on its own small example.</p>
+
+  <div class="step" id="v1">
+    <div class="step-head"><div class="step-no">9.1</div><div><h3>Fees called with capital: the two answers</h3><div class="when">Setup step 4</div></div></div>
+    <div class="step-body">
+      <p style="margin-top:12px">A call of <strong>100</strong> that includes a fee of <strong>2</strong>. The same call means different things in different funds:</p>
+      <div class="grid2">
+        <div class="ex"><div class="ex-t">"Part of investors' capital"</div>
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Dr</th><th class="r">Cr</th></tr>
+            <tr><td>Capital contributions receivable</td><td class="r">100</td><td></td></tr>
+            <tr class="cr"><td>Partners' capital – contributions</td><td></td><td class="r">100</td></tr></table></div>
+          <p>All 100 counts as the investors' money in the fund.</p></div>
+        <div class="ex"><div class="ex-t">"Collected for the manager"</div>
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Dr</th><th class="r">Cr</th></tr>
+            <tr><td>Capital contributions receivable</td><td class="r">100</td><td></td></tr>
+            <tr class="cr"><td>Partners' capital – contributions</td><td></td><td class="r">98</td></tr>
+            <tr class="cr"><td>Fee payable</td><td></td><td class="r">2</td></tr></table></div>
+          <p>98 is investors' capital, and 2 is owed onward to the manager until paid.</p></div>
+      </div>
+      <p><strong>Other Fees charged on top of a call</strong> (stamp duty, set-up fees, default interest) are separate.
+        They go to <em>Other fees collected</em>, because the fund is passing them on rather than earning them. If one of
+        them is the fund's own income (default interest, say), use a split (9.2) to send it to an income account.</p>
+    </div>
+  </div>
+
+  <div class="step" id="v2">
+    <div class="step-head"><div class="step-no">9.2</div><div><h3>Splits: showing carry separately</h3><div class="when">Overview → Posting rules → Split</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>A split moves part of a line the fixed rules write to an account you choose. You set it up once, and
+        it applies to every later event of that kind.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>The fixed rules put every distribution deduction into one Fee payable. Some funds need to see carry,
+        or a return of capital, on its own line.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>More detailed statements. The transaction still balances, and the bank doesn't change.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Example: a distribution of 50 with 1 of carry held back, 2 tax, 47 paid</div>
+      <p>The carry is recorded on the distribution as an Expense fee named <em>Carry Paid in distribution</em>.</p>
+      <div class="grid2">
+        <div><h4>Without a split</h4>
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Dr</th><th class="r">Cr</th></tr>
+            <tr><td>Partners' capital – distributions</td><td class="r">50</td><td></td></tr>
+            <tr class="cr"><td>Cash</td><td></td><td class="r">47</td></tr>
+            <tr class="cr"><td>Withholding tax payable</td><td></td><td class="r">2</td></tr>
+            <tr class="cr"><td>Fee payable</td><td></td><td class="r">1</td></tr></table></div>
+          <p class="plain">The carry is mixed in with the manager's fees.</p></div>
+        <div><h4>With a split: Other deductions, fee "Carry Paid in distribution" → Carry payable</h4>
+          <div class="tw"><table class="je"><tr><th>Account</th><th class="r">Dr</th><th class="r">Cr</th></tr>
+            <tr><td>Partners' capital – distributions</td><td class="r">50</td><td></td></tr>
+            <tr class="cr"><td>Cash</td><td></td><td class="r">47</td></tr>
+            <tr class="cr"><td>Withholding tax payable</td><td></td><td class="r">2</td></tr>
+            <tr class="cr"><td>Carry payable</td><td></td><td class="r">1</td></tr></table></div>
+          <p class="plain">Carry payable shows what is owed to the GP.</p></div>
+      </div>
+      <p>When the carry is paid to the GP, a journal entry clears it: Carry payable debit 1 · Cash credit 1.</p></div>
+    <figure class="shot"><img src="../fund_ledger_concepts/screens/split_row.png" alt="Distribution row with a split: Carry payable goes up, split from Expense fee Carry Paid in distribution" loading="lazy"><figcaption>The distribution's posting rule with the carry split</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="step" id="v3">
+    <div class="step-head"><div class="step-no">9.3</div><div><h3>A journal entry was approved with the wrong amount</h3><div class="when">Journal entries → Reverse</div></div></div>
+    <div class="step-body"><div class="wwr">
+      <div><div class="k what">What</div><div class="v"><p>An approved journal is <strong>never edited</strong>. Click <strong>Reverse</strong>, which creates a new draft with every
+        line the other way round. Get it approved, then enter the correct journal.</p></div></div>
+      <div><div class="k why">Why</div><div class="v"><p>Editing would erase the trail of what was booked and who approved it. Reversing keeps the full history.</p></div></div>
+      <div><div class="k res">What you get</div><div class="v"><p>Correct figures, with the mistake, its correction and both approvals all visible in the Journal report.</p></div></div>
+    </div>
+    <div class="ex"><div class="ex-t">Example: Withholding tax of 2 paid over in July, booked as 2.50 by mistake</div>
+      <div class="tw"><table>
+        <tr><th>Journal entry</th><th>Lines</th><th class="r">Withholding tax payable after</th><th class="r">Cash effect</th></tr>
+        <tr><td>JE #8 (approved, wrong)</td><td>Withholding tax payable Dr 2.50 · Cash Cr 2.50</td><td class="r">−0.50</td><td class="r">−2.50</td></tr>
+        <tr><td>JE #9 = Reverse of #8 (approved)</td><td>Cash Dr 2.50 · Withholding tax payable Cr 2.50</td><td class="r">2.00</td><td class="r">+2.50</td></tr>
+        <tr><td>JE #10 (approved, correct)</td><td>Withholding tax payable Dr 2.00 · Cash Cr 2.00</td><td class="r">0.00</td><td class="r">−2.00</td></tr>
+      </table></div>
+      <p>The net effect is exactly the correct deposit: Withholding tax payable 0, bank down 2.</p></div>
+    </div>
+  </div>
+
+  <div class="step" id="v4">
+    <div class="step-head"><div class="step-no">9.4</div><div><h3>An account with no offset account (single-sided entry)</h3><div class="when">What goes wrong if setup step 3 is skipped</div></div></div>
+    <div class="step-body">
+      <div class="ex"><div class="ex-t">Example: Professional fees left without an answer</div>
+        <p>The Jun 30 audit fee of 2 gives only <strong>Professional fees +2</strong>, with no other side.</p>
+        <ul>
+          <li><strong>Cash</strong> stays at 32.23, which is 2 more than the bank statement's 30.23. Cash reconciliation: <strong>Warning</strong>.</li>
+          <li>The <strong>Balance Sheet</strong> is out by 2: the expense lowers investors' capital, but no asset went down. Balance check: <strong>Failed</strong>, listing Professional fees.</li>
+          <li>The Journal report marks the card <strong>Single-sided entry</strong>, and its totals show the 2 difference.</li>
+        </ul>
+        <p><strong>Fix:</strong> set Professional fees to <em>Paid from the bank</em> (Mapping → Edit → Ledger box), then regenerate.</p></div>
+    </div>
+  </div>
+
+  <div class="step" id="v5">
+    <div class="step-head"><div class="step-no">9.5</div><div><h3>A period that straddles the start date</h3><div class="when">Generate refuses</div></div></div>
+    <div class="step-body">
+      <div class="ex"><div class="ex-t">Example</div>
+        <p>Asking for Mar 1 – May 31, 2026 is refused. Before Apr 1, Alpha's figures come from uploaded entries only.
+          From Apr 1, they come from the ledger, which starts with the opening balance. One statement can't mix the two.</p>
+        <p><strong>Instead:</strong> generate Mar 1 – Mar 31 (statements only) and Apr 1 – May 31 (with the ledger) separately.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="part" id="not">
+  <div class="part-label">Part 10</div>
+  <h2>What the ledger does not do</h2>
+  <p class="lead">These are the most common misunderstandings.</p>
+
+  <h3>It does not post or "push" anything</h3>
+  <p>No event, upload or allocation run creates journal entries in the background. The ledger reads records when someone
+    looks (<a href="#idea">Part 1</a>). <strong>The only journal entries are the ones people enter and approve.</strong></p>
+
+  <h3>It does not read the allocation engine's investor entries</h3>
+  <p>The <strong>allocation engine</strong> works out each investor's share of the fund's amounts: their share of the
+    management fee, set-up fees, expenses, gains and carry. Those amounts appear on <strong>investor and capital account
+    statements</strong>. The fund ledger does <strong>not</strong> read them.</p>
+  <div class="ex"><div class="ex-t">Why: Alpha's management fee of 4.72</div>
+    <div class="tw"><table class="compare">
+      <tr><th></th><th>Fund ledger</th><th>Allocation engine</th></tr>
+      <tr><td><strong>Question it answers</strong></td><td>What does the <strong>fund</strong> own, owe and earn?</td><td>What is <strong>each investor's</strong> share?</td></tr>
+      <tr><td><strong>The 4.72 fee</strong></td><td>One line: Management fees 4.72 · Management fee payable 4.72</td><td>Investor A 2.36 (50%) · Investor B 1.416 (30%) · Investor C 0.944 (20%), adding up to 4.72</td></tr>
+      <tr><td><strong>Where it comes from</strong></td><td>The uploaded fund-level bill, plus JE #7 for the payment</td><td>The allocation run's formulas</td></tr>
+      <tr><td><strong>Where it shows</strong></td><td>Fund Balance Sheet, P&amp;L, Journal report</td><td>Investor statements, capital account statements</td></tr>
+    </table></div>
+    <p>If the ledger read the fund's 4.72 <em>and</em> the three investor shares, the fee would be counted twice, at
+      9.44. The investor shares are the <strong>same money, split</strong>, not new money.</p></div>
+
+  <h3>Capital calls and distributions don't come from the allocation engine either</h3>
+  <p>Calls, payments and distributions are read <strong>straight from their own records</strong> (source A). They don't
+    pass through account entries or allocation runs.</p>
+
+  <h3>The link runs the other way</h3>
+  <p>An allocation run can <strong>read approved journal entries</strong>. For example, a professional fee entered only as a
+    journal can be split across investors with the <em>Allocate GL Account</em> rule. So the flow is
+    <strong>ledger → allocation</strong>, never allocation → ledger.</p>
+
+  <h3>It does not read dividends or interest from portfolio companies</h3>
+  <p>Upload them as account entries or enter a journal. The <strong>Portfolio income</strong> warning reminds you.</p>
+
+  <h3>It does not change history</h3>
+  <p>Records dated before the start date are never read. Locked statements never change: they show "Changed since locked" instead.</p>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="part" id="journey">
+  <div class="part-label">Part 11</div>
+  <h2>The whole journey on one page</h2>
+  <div class="tw"><table>
+    <tr><th>Step</th><th>What you do</th><th>Why</th><th>What you get</th></tr>
+    <tr class="sub"><td colspan="4">Once per fund</td></tr>
+    <tr><td>0 Permission</td><td>Support switches on Fund ledger</td><td>It's an optional add-on</td><td>Ledger tab</td></tr>
+    <tr><td>1 Accounts</td><td>Pick a template or keep yours</td><td>A named place for every amount</td><td>Chart of accounts</td></tr>
+    <tr><td>2 System accounts</td><td>Say which account is Cash, the receivable …</td><td>The fixed rules need to know where to post</td><td>CapHive fills them itself</td></tr>
+    <tr><td>3 Offset accounts</td><td>Paid from the bank, or owed, per expense/income</td><td>A bill doesn't say whether it was paid</td><td>Every upload is a full transaction</td></tr>
+    <tr><td>4 Start date &amp; bank</td><td>Start of a year; fee rule; bank balance entry</td><td>A clean start; correct call fees; a cash test</td><td>Cash reconciliation check</td></tr>
+    <tr><td>5 Opening balance</td><td>Enter the audited Balance Sheet; get it approved</td><td>Start from signed-off figures</td><td>The base every figure builds on</td></tr>
+    <tr><td>6 Switch on</td><td>Resolve conflicts; switch on</td><td>Prevents double counting and unbalanced books</td><td>Ledger on</td></tr>
+    <tr class="sub"><td colspan="4">Every period</td></tr>
+    <tr><td>Record events</td><td>As usual</td><td>They are the main source</td><td>Shows when anyone looks</td></tr>
+    <tr><td>Upload bills</td><td>As usual</td><td>CapHive can't otherwise know</td><td>Balanced transactions</td></tr>
+    <tr><td>Journal entries</td><td>Enter; someone else approves</td><td>Covers what CapHive can't see, with a second check</td><td>Counts once approved</td></tr>
+    <tr><td>Cash reconciliation</td><td>Upload the bank balance</td><td>Best test that nothing is missing</td><td>Passed / Warning</td></tr>
+    <tr><td>Generate</td><td>Generate / regenerate</td><td>One consistent, saved set of totals</td><td>Draft statements that balance</td></tr>
+    <tr><td>Checks</td><td>Read and resolve</td><td>Shows where the ledger needs help</td><td>Failed → no lock; warning → reason</td></tr>
+    <tr><td>Review</td><td>Click through figures; Journal report; trial balance</td><td>Answers "where does this come from?"</td><td>Audit trail</td></tr>
+    <tr><td>Lock</td><td>Lock</td><td>Signed numbers must never change</td><td>Frozen figures + close package Excel</td></tr>
+    <tr class="sub"><td colspan="4">Afterwards</td></tr>
+    <tr><td>Changed since locked</td><td>Re-sign the old period, or book the difference in the current one</td><td>The books moved under a signed period</td><td>Continuity passes again</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="part" id="faq">
+  <div class="part-label">Part 12</div>
+  <h2>Questions ops people ask</h2>
+  <details><summary>Do I need to do anything extra when I record a call or a distribution?</summary>
+    <p>No. Record it as usual. The ledger reads it the next time anyone opens a statement or the Journal report. There is no
+      posting step and no job to wait for. For saved statements, regenerate the draft to pick it up.</p></details>
+  <details><summary>Why doesn't my journal entry show on the statement?</summary>
+    <p>Only <strong>approved</strong> journals count. Check that it was submitted, and approved by someone other than the
+      person who prepared it. Then <strong>regenerate</strong> the statements, because saved totals are only as fresh as the
+      last generate. A journal dated inside a locked period can't be approved until that period is unlocked.</p></details>
+  <details><summary>Why doesn't the Balance Sheet balance?</summary>
+    <p>Almost always, an expense or income account has <strong>no offset account</strong>, so its uploads have only one
+      side (see <a href="#v4">9.4</a>). The Balance check lists the accounts. Set their offset account, then regenerate.</p></details>
+  <details><summary>Why is CapHive's cash different from the bank statement?</summary>
+    <p>Something is missing or wrong: a payment not recorded, a distribution not marked completed, a bill not uploaded,
+      a journal not approved, or a wrong date. Click the cash figure. Every line behind it is listed and linked, so you
+      can tick it off against the bank statement line by line.</p></details>
+  <details><summary>Are the management fees, set-up fees and carry worked out by the allocation engine posted to the ledger?</summary>
+    <p>No. The allocation engine works out each investor's <strong>share</strong>, which shows on investor statements. The
+      ledger holds the <strong>fund's</strong> amount, from the uploaded fund-level bill (and a journal when it is paid).
+      Reading both would count the fee twice. See <a href="#not">Part 10</a>.</p></details>
+  <details><summary>Can I edit an approved journal?</summary>
+    <p>No. Click <strong>Reverse</strong>, get the reversal approved, and enter the correct journal (see <a href="#v3">9.3</a>).
+      This keeps a full trail of what was changed and by whom.</p></details>
+  <details><summary>Someone corrected a record in last quarter, which is locked. What now?</summary>
+    <p>The signed statement doesn't change. It shows <strong>"Changed since locked"</strong>, and this quarter's Continuity
+      check fails. Either re-sign last quarter, or book the difference in this quarter (see <a href="#after">Part 8</a>).</p></details>
+  <details><summary>What about events before the ledger start date?</summary>
+    <p>They are never read. Their effect is already inside the audited opening balance, so reading them would count them twice.</p></details>
+  <details><summary>What happens if we switch the ledger off?</summary>
+    <p>Draft statements go back to uploaded entries only, and locked statements keep their frozen figures. Nothing is
+      deleted, so switching back on restores everything.</p></details>
+  <details><summary>Who can do what?</summary>
+    <div class="tw"><table>
+      <tr><th>Action</th><th>Read access</th><th>Update access</th><th>Update + Approver</th></tr>
+      <tr><td>See the Ledger tab, Journal report, journals; download Excel</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Change settings, system accounts, rules, splits; switch on/off</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Create, edit and submit journal entries</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Approve, reject, reverse journal entries</td><td>—</td><td>—</td><td>✓ (not your own)</td></tr>
+    </table></div></details>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="part" id="words">
+  <div class="part-label">Part 13</div>
+  <h2>Words used in this guide</h2>
+  <div class="tw"><table>
+    <tr><th>Word</th><th>Meaning</th><th>On India sites</th></tr>
+    <tr><td><strong>Debit / credit</strong></td><td>The two sides of every transaction, always equal. A debit raises an asset or is an expense; a credit raises a liability, capital or income</td><td>same</td></tr>
+    <tr><td><strong>Ledger start date</strong></td><td>The first day the ledger counts; before it, the opening balance stands in</td><td>same</td></tr>
+    <tr><td><strong>Opening balance</strong></td><td>The audited Balance Sheet on the day before the start date, entered once as a journal entry</td><td>same</td></tr>
+    <tr><td><strong>System account</strong></td><td>One of your accounts that CapHive fills itself (Cash, Capital contributions receivable, Withholding tax payable …)</td><td>Cash → <em>Bank</em>; Capital contributions receivable → <em>Drawdown receivable</em>; Withholding tax payable → <em>TDS payable</em>; Unrealized appreciation on investments → <em>Fair value adjustment</em></td></tr>
+    <tr><td><strong>Offset account</strong></td><td>Where the other side of an uploaded bill or income goes: Cash, or a payable</td><td>same</td></tr>
+    <tr><td><strong>Posting rules</strong></td><td>The fixed rule for what each kind of event writes, shown on the Overview in your account names</td><td>same</td></tr>
+    <tr><td><strong>Journal entry (JE)</strong></td><td>Balanced lines entered by one person and approved by another</td><td><em>Journal voucher (JV)</em></td></tr>
+    <tr><td><strong>Split</strong></td><td>Your rule moving part of one posting-rule line to another account</td><td>same</td></tr>
+    <tr><td><strong>Journal report</strong></td><td>Every transaction the ledger counts, with both sides. One account's lines with a running balance are its <strong>Account transactions</strong></td><td><em>Day book</em> / <em>Account ledger</em></td></tr>
+    <tr><td><strong>Cash reconciliation</strong></td><td>CapHive's cash figure compared with the bank statement balance</td><td><em>Bank reconciliation</em></td></tr>
+    <tr><td><strong>Single-sided entry</strong></td><td>An uploaded entry whose account has no offset account, so it has no other side</td><td>same</td></tr>
+    <tr><td><strong>Generate</strong></td><td>Work out and save the period's totals</td><td>same</td></tr>
+    <tr><td><strong>Lock</strong></td><td>Freeze the totals and file the <strong>Close package as locked</strong> Excel</td><td><em>Audit support as locked</em></td></tr>
+    <tr><td><strong>Changed since locked</strong></td><td>Records under a locked period have moved since it was signed</td><td>same</td></tr>
+    <tr><td><strong>Allocation engine</strong></td><td>Works out each investor's share of the fund's amounts. It does not feed the fund ledger</td><td>same</td></tr>
+  </table></div>
+
+  <footer>
+    <p>Screens and buttons, step by step: the <strong>Fund Ledger User Guide</strong> in CapHive's help. The concepts, one per slide:
+      <a href="../fund_ledger_concepts/index.html">Statements and Ledger Concepts</a>. The example is the demo fund (Alpha AIF I on the India demo site), shown here in US terms.</p>
+  </footer>
+</section>
+
+</main>
+</div>
+
+<script>
+// Highlight the contents entry for the section in view (desktop sidebar only).
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.remove('on'); });
+      var a = byId[e.target.id];
+      if (a) a.classList.add('on');
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+})();
+</script>
+</body>
+</html>

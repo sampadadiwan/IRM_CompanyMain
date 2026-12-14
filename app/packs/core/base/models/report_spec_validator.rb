@@ -12,11 +12,15 @@
 class ReportSpecValidator
   # ["<name>: <problem>", …] — empty when the spec is valid
   def self.errors_for(spec, entity:, name:)
-    new(spec).errors.map { |problem| "#{name}: #{problem}" }
+    new(spec, entity: entity).errors.map { |problem| "#{name}: #{problem}" }
   end
 
-  def initialize(spec)
-    @spec = spec.deep_stringify_keys
+  # entity / custom_fields — the firm whose custom fields the spec may use (report-builder-custom-fields
+  # H8, X4); the pruner passes one ReportBuilderCustomFields for all its candidate checks
+  def initialize(spec, entity: nil, custom_fields: nil)
+    @spec          = spec.deep_stringify_keys
+    @entity        = entity
+    @custom_fields = custom_fields
   end
 
   def errors
@@ -46,7 +50,8 @@ class ReportSpecValidator
 
   # Just enough of a template for the column-type rules (root + related data)
   def config
-    @config ||= ReportBuilderConfig.new("root_model" => @root.name, "joins" => joins.map { |j| { "relation" => j["relation"] } })
+    @config ||= ReportBuilderConfig.new({ "root_model" => @root.name, "joins" => joins.map { |j| { "relation" => j["relation"] } } },
+                                        entity: @entity, custom_fields: @custom_fields)
   end
 
   def column_type
@@ -86,7 +91,8 @@ class ReportSpecValidator
 
   def catalog_column_problems(col)
     key = col["key"].to_s.split(";").first.to_s.strip
-    relation = key.include?(".") ? column_type.relation_for(key) : nil
+    # A root custom field ("custom_fields.x") has a dot but is the row's own column (D5)
+    relation = column_type.root_key?(key) ? nil : column_type.relation_for(key)
     field = relation ? key.delete_prefix("#{relation}.") : key
     return ["#{key} isn't a column of #{table_label(relation)}"] unless catalog_column?(relation, field)
 
@@ -100,11 +106,14 @@ class ReportSpecValidator
   end
 
   # Own columns must be readable on the row; related ones stored (they are totalled in SQL)
+  # Custom fields: the firm's own, and on related data only one per row (H8; X4 — any other is refused)
   def catalog_column?(relation, field)
-    return ReportBuilderColumnCatalog.columns_for(@root).any? { |c| c[:key] == field } unless relation
+    return ReportBuilderColumnCatalog.columns_for(@root, custom_fields: config.custom_fields).any? { |c| c[:key] == field } unless relation
 
     klass = ReportBuilderColumnCatalog.related_class(@root, relation)
-    klass && ReportBuilderColumnCatalog.related_columns_for(klass).any? { |c| c[:key] == field }
+    klass && ReportBuilderColumnCatalog.related_columns_for(
+      klass, custom_fields: config.custom_fields, one_per_row: column_type.strategy_for(relation) == :anchored_one
+    ).any? { |c| c[:key] == field }
   end
 
   def filter_problems

@@ -1,0 +1,12 @@
+<%# Sent once per fetch that adds records to a connection's review list (salesforce-connector H13). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  <%= @count %> won <%= @connection.deal_word.pluralize(@count) %> <%= @count == 1 ? "is" : "are" %> waiting in
+  <%= @entity.name %>'s <%= @connection.provider_label %> review list. Nothing is created in CapHive until
+  someone accepts <%= @count == 1 ? "it" : "them" %>.
+</p>
+
+<p><%= link_to "Review them", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

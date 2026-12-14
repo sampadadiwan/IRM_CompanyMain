@@ -1,0 +1,33 @@
+# Ontology for DealActivity (a deal's steps) as exposed over MCP (add-support-assistant-coverage, card ④).
+---
+entity: deal_activity
+label: Deal Step
+model: DealActivity
+area: deals
+description: >-
+  The steps of a deal's pipeline. For one investor's row they show which steps are done, skipped or
+  still open, and their due dates.
+
+tools:
+  list_deal_steps:
+    kind: detail
+    summary: >-
+      Use it for "what is left for this investor on this deal" questions. Without deal_investor_id it
+      lists the deal's step plan.
+    params:
+      deal_id:
+        type: integer
+        description: The deal's ID, from list_deals.
+        required: true
+      deal_investor_id:
+        type: integer
+        description: The pipeline row's ID, from list_deal_pipeline.
+      limit:
+        type: integer
+        description: At most this many steps (default 50, at most 100).
+    returns:
+      title: The step.
+      status: Incomplete, Complete or Skip (Template for the plan's own steps).
+      due_date: When the step is due.
+      sequence: Its order in the pipeline.
+      days: Days the step is planned to take.

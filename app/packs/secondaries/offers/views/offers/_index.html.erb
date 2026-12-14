@@ -6,7 +6,7 @@
         Offers:
         <%= link_to @secondary_sale.name, secondary_sale_path(@secondary_sale) if @secondary_sale %>
     </h1>
-    <span>
+    <span data-controller="mobile-actions">
         <%= link_to t("secondaries_actions.view_all_offers"), offers_secondary_sale_path(@secondary_sale),
                                  class: "btn btn-outline-primary ti ti-list" if @secondary_sale && policy(@secondary_sale).owner? %>
 

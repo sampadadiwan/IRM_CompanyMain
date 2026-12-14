@@ -28,16 +28,34 @@ class DevPiiScrubber
 
   # table => { column => kind }
   COLUMNS = {
-    "investor_kycs" => { "PAN" => :pan, "bank_account_number" => :digits, "birth_date" => :date },
+    "investor_kycs" => { "PAN" => :pan, "bank_account_number" => :digits, "birth_date" => :date, "ckyc_details" => :empty },
+    # CKYC 2.0 (ckyc-2-0-digio, Security item 21): the person's PAN, what was sent to the registry, the other
+    # people's records CKYC offered as possible duplicates, and the redacted call log
+    "ckyc_identities" => { "pan" => :pan },
+    "ckyc_submissions" => { "request_snapshot" => :empty, "response_log" => :empty, "matches" => :empty },
+    "ckyc_connections" => { "api_client_secret" => :empty },
     "offers" => { "PAN" => :pan, "bank_account_number" => :digits, "pan_card_data" => :empty, "address_proof_data" => :empty },
     "interests" => { "PAN" => :pan, "bank_account_number" => :digits },
     "fees" => { "bank_account_number" => :digits },
-    "kyc_data" => { "PAN" => :pan, "birth_date" => :date, "response" => :empty, "response_data" => :empty },
+    "kyc_data" => { "PAN" => :pan, "birth_date" => :date, "phone" => :digits, "response" => :empty, "response_data" => :empty },
     "aml_reports" => { "PAN" => :pan, "birth_date" => :date, "response_data" => :empty },
     "esign_logs" => { "response_data" => :empty },
     "investors" => { "pan" => :pan },
     "entities" => { "pan" => :pan },
-    "capital_commitments" => { "virtual_bank_account" => :digits }
+    "capital_commitments" => { "virtual_bank_account" => :digits },
+    # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
+    "integration_connections" => { "credentials" => :empty },
+    # A fund's own bank account on its payout file format (distribution-payout-files, Security item 21)
+    "payout_file_formats" => { "offset_account_number" => :empty },
+    # Simulated vendor data and API logs can hold typed names / mirrored emails (integration-simulated-systems)
+    "integration_simulated_records" => { "fields" => :empty_json },
+    "integration_simulated_api_calls" => { "request_body" => :empty, "response_body" => :empty },
+    # Pulled CRM records (names, amounts, owners) waiting for review (salesforce-connector)
+    "integration_review_items" => { "fields" => :empty_json },
+    # Founders' email addresses on connect links (xero-connector)
+    "integration_connect_links" => { "email" => :empty },
+    # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
+    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers
@@ -51,7 +69,7 @@ class DevPiiScrubber
   AUDITED_TYPES = %w[InvestorKyc IndividualKyc NonIndividualKyc Offer Interest Fee KycData AmlReport Investor Entity
                      CapitalCommitment].freeze
   AUDITED_KEYS = %w[PAN pan bank_account_number birth_date virtual_bank_account pan_card_data address_proof_data
-                    response response_data].freeze
+                    response response_data phone].freeze
 
   BATCH = 1_000
 
@@ -119,6 +137,11 @@ class DevPiiScrubber
       if kind == :empty
         # One statement per batch: empty the whole column for these rows
         changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = NULL WHERE id IN (#{ids.join(',')})")
+        next
+      end
+      if kind == :empty_json
+        # A NOT NULL json column: an empty object instead of NULL
+        changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = '{}' WHERE id IN (#{ids.join(',')})")
         next
       end
 

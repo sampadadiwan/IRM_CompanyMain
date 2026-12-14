@@ -172,9 +172,13 @@ class PortfolioInvestmentAsOfReport
       fmv += @bank.exchange_with(api.fmv, @currency)
       cost_of_remaining += @bank.exchange_with(api.cost_of_remaining, @currency)
       avg_cost += @bank.exchange_with(api.avg_cost, @currency)
-      cost_of_sold += api.cost_of_sold
-      gain += api.gain
-      unrealized_gain += api.unrealized_gain
+      # The company's APIs can sit in funds of different currencies (e.g. an INR fund and a USD
+      # fund). Every amount must go through the entity's rates (@bank) before it is summed: a bare
+      # `+=` of two Money values in different currencies makes the Money gem convert with its
+      # global default bank, which holds no rates, and the job dies with Money::Bank::UnknownRate.
+      cost_of_sold += @bank.exchange_with(api.cost_of_sold, @currency)
+      gain += @bank.exchange_with(api.gain, @currency)
+      unrealized_gain += @bank.exchange_with(api.unrealized_gain, @currency)
     end
 
     cf_values = get_custom_values(company, form_type, custom_fields)
@@ -182,7 +186,9 @@ class PortfolioInvestmentAsOfReport
     [
       fund, company.investor_name, bought_quantity, bought_amount.to_d, avg_cost.to_d,
       transfer_quantity, transfer_amount.to_d, sold_quantity, sold_amount.to_d,
-      cost_of_sold.to_d, gain.to_d, quantity, fund.currency.to_s,
+      # Every amount above was converted into the report currency, so label the row with it -
+      # not with the currency of whichever fund happened to come last in the loop.
+      cost_of_sold.to_d, gain.to_d, quantity, @currency.to_s,
       cost_of_remaining.to_d, fmv.to_d, unrealized_gain.to_d
     ] + cf_values
   end

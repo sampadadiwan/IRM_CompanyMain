@@ -1,0 +1,45 @@
+<%# "Immediate Actions" summary for deleting an event - in the details popup (a pane the
+    event-modal controller swaps in) and in the show page's delete modal. %>
+<% task_count = event.tasks.count %>
+<% attendee_count = event.attendees.count %>
+<div class="action-summary__intro">
+  <div class="fw-bold text-dark"><%= t("events.delete.immediate") %></div>
+  <div class="text-muted"><%= t("events.delete.intro_html") %></div>
+</div>
+
+<div class="action-summary__list">
+  <div class="action-summary__item action-summary__item--red">
+    <span class="action-summary__icon"><i class="ti ti-calendar-x"></i></span>
+    <div>
+      <div class="action-summary__title"><%= t("events.delete.removed") %></div>
+      <div class="action-summary__desc"><%= t("events.delete.removed_desc", count: attendee_count) %></div>
+    </div>
+  </div>
+
+  <% if task_count.positive? %>
+    <div class="action-summary__item action-summary__item--red">
+      <span class="action-summary__icon"><i class="ti ti-checklist"></i></span>
+      <div>
+        <div class="action-summary__title"><%= t("events.delete.tasks", count: task_count) %></div>
+        <div class="action-summary__desc"><%= t("events.delete.tasks_desc") %></div>
+      </div>
+    </div>
+  <% else %>
+    <div class="action-summary__item action-summary__item--grey">
+      <span class="action-summary__icon"><i class="ti ti-checklist"></i></span>
+      <div>
+        <div class="action-summary__title"><%= t("events.delete.no_tasks") %></div>
+        <div class="action-summary__desc"><%= t("events.delete.no_tasks_desc") %></div>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="action-summary__item action-summary__item--grey">
+    <span class="action-summary__icon"><i class="ti ti-mail-off"></i></span>
+    <div>
+      <div class="action-summary__title"><%= t("events.delete.no_email") %></div>
+      <div class="action-summary__desc"><%= t("events.delete.no_email_desc") %></div>
+    </div>
+  </div>
+</div>
+<div class="small text-danger mt-2"><i class="ti ti-alert-triangle me-1"></i><%= t("events.delete.irreversible") %></div>

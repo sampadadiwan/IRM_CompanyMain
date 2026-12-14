@@ -1,3 +1,4 @@
+@ai @notification
 Feature: CP/CS Extraction Agent
   As a fund manager and counsel
   I want the CP/CS agent to extract obligations from portfolio investment documents
@@ -113,6 +114,21 @@ Feature: CP/CS Extraction Agent
     Then the CP/CS obligation should be armed
     When the CP/CS obligation is fired with a due date 10 days out
     Then exactly 1 task should exist for the CP/CS obligation
+
+  # ── 9a. Due-date alerts for an approved CP item ──────────────────────────
+  # CPCS-A1 — Edge case: a CP/CS item has no side letter, so it has no commitment investor. The daily
+  # alert pass used to read obligation.investor.investor_name and fail on the first CP/CS item; the
+  # alert now names the portfolio company the item hangs off.
+
+  @cp_cs @alerts
+  Scenario: CPCS-A1 A due CP item is alerted, naming its portfolio company
+    Given the portfolio investment has a document tagged "SHA"
+    And the CP/CS agent has already run for the portfolio investment
+    And the "Board approval before closing" CP/CS obligation is approved
+    And the task for "Board approval before closing" is due today
+    When the enforcement run executes
+    Then exactly 1 obligation alert email should be sent to me
+    And the obligation alert email should name "Acme Corp"
 
   # ── 10. Obligation show page — no nil crashes for portfolio obligations ───
 

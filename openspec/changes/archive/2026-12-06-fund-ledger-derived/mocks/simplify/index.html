@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified: mocks v2</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style> body { background: var(--bs-tertiary-bg); } </style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+  <h1 class="h3 mb-1">Fund ledger, simplified: mocks v2</h1>
+  <p class="text-muted small mb-3">Hand-made mocks, rebuilt after the critique. Nothing is built. New elements are outlined in dashed green; dashed blue boxes
+    are mock notes showing US-site wording. Key changes, decisions and the full coverage table: <a href="README.md">README.md</a>. Data: the showcase fund.</p>
+
+  <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb fs-5"></i>
+    <div><strong>v2 in one line:</strong> 4 tabs; finished things collapse; one lines component everywhere; one label per site (Tally words in India, Xero words in
+      the US); the account page opens on its ledger; every feature today's screens have is still somewhere, listed in the table below.</div></div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-layout-list"></i> The mocks</h6></div>
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle small">
+        <thead><tr><th>Mock</th><th>What users see</th><th>Replaces today</th></tr></thead>
+        <tbody>
+          <tr><td><a href="01_close.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-checklist"></i> Close the period</a></td><td>Home page. Done steps are one line; open steps say what to do. Bank reconciliation in the "as per books / as per bank" layout. Periods list with Check now, Audit support, Unlock. State B: a continuity break, with both choices</td><td>Overview's This period card; statement Checks panel and Lock</td></tr>
+          <tr><td><a href="02_accounts.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-list-details"></i> Accounts</a></td><td>The same page for every fund. Sections by Tally group, Type and Behaviour, Filled by as icons, Other side, Dr/Cr. Suggest mapping, Preview statements, Upload rules with For review / Placed / Excluded</td><td>Mapping tab; System accounts card; Offset column; Conflicts card</td></tr>
+          <tr><td><a href="03_account.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-book"></i> One account</a></td><td>Opens on its Ledger (the shared lines component). Tabs: How it's filled · Settings</td><td>Account form; drill-down; per-account parts of Mapping and posting rules</td></tr>
+          <tr><td><a href="04_events.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-building-bank"></i> How CapHive records events</a></td><td>One Fixed card per event, adjustments under the line they change, Adjust form with the three kinds</td><td>Posting rules table and split form</td></tr>
+          <tr><td><a href="05_journals.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-notebook"></i> Journal vouchers</a></td><td>Opens on your own work (role-aware). Search and filters. A flat "What happened?" list with voucher types, Contra included. Narration. Debit/Credit with now → after. Approve popup</td><td>Journal list; Debit/Credit grid with Quick fill</td></tr>
+          <tr><td><a href="06_statement.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-file-spreadsheet"></i> Statements</a></td><td>Every action kept. Checks as one line. Click a figure: Tally's drill path and the lines component with subtotals by source</td><td>Statement page; drill-down modal</td></tr>
+          <tr><td><a href="07_setup.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-settings"></i> Setup</a></td><td>Four questions while off (answered ones collapse); one settings list once on</td><td>Six-step wizard; Layout and both Settings tabs; Overview status card</td></tr>
+          <tr><td><a href="08_daybook.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-arrows-exchange"></i> All transactions</a></td><td>The Day book as a pill under Accounts, with the same columns as a ledger</td><td>Day book tab</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="row g-3 small">
+    <div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-layout-navbar"></i> Today: 9 places</h6></div>
+      <div class="card-body">Statements · Mapping · Layout · Settings · Ledger → Overview · Day book · Journal vouchers · Settings</div></div></div>
+    <div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-layout-navbar"></i> v2: 4 tabs + a Setup button</h6></div>
+      <div class="card-body"><strong>Close the period</strong> · Statements · Journal vouchers · Accounts (Accounts · Upload rules · How CapHive records events · All transactions) · <i class="ti ti-settings"></i> Setup
+        <div class="text-muted mt-1">Funds without the ledger: Statements · Accounts · Setup, on the same pages.</div></div></div></div>
+  </div>
+</div>
+</body>
+</html>

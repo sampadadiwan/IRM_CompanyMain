@@ -11,6 +11,11 @@ module DocumentGeneratorBase
   # Portfolio report gen needs this to combine all portfolio reports into one
   attr_reader :generated_document
 
+  # Ids of the same-named documents #upload destroyed to make way for generated_document
+  def replaced_document_ids
+    @replaced_document_ids || []
+  end
+
   # soffice --headless locks a single shared user profile (~/.config/libreoffice by
   # default); concurrent conversions racing for that lock silently fail for the
   # loser (non-zero exit, no output, no error message). Sidekiq/Puma run multiple
@@ -28,7 +33,80 @@ module DocumentGeneratorBase
     end
   end
 
+  # How long one LibreOffice conversion may run before it is stopped. Normal conversions take
+  # 3–45 s. Without a limit a hung soffice (LibreOffice 24.2.7.2 on commitment template 126711,
+  # Dec 2026) ran for hours, holding a Sidekiq thread and a whole CPU until someone killed it.
+  # LIBREOFFICE_TIMEOUT_SECONDS overrides it (ops, and the Cucumber scenarios that make it hang).
+  LIBREOFFICE_TIMEOUT_SECONDS = 300
+
+  # Raised when a conversion runs past the limit; DocGenJob puts the message in the toast and email
+  class LibreofficeTimeout < StandardError; end
+
+  # Read on every call, not at load, so a changed ENV value applies to the next conversion
+  def self.libreoffice_timeout_seconds
+    Integer(ENV.fetch("LIBREOFFICE_TIMEOUT_SECONDS", LIBREOFFICE_TIMEOUT_SECONDS))
+  rescue ArgumentError, TypeError
+    LIBREOFFICE_TIMEOUT_SECONDS
+  end
+
+  # Runs one soffice command with a time limit; returns [stdout, stderr, status] like Open3.capture3.
+  # LOT-E1 — past the limit, every process it started is stopped and LibreofficeTimeout is raised.
+  def self.run_libreoffice(cmd, label:, timeout: libreoffice_timeout_seconds)
+    # pgroup: true puts soffice in its own process group. `soffice` is only a launcher for
+    # soffice.bin, so stopping the launcher's pid alone would leave soffice.bin spinning, which
+    # is exactly what had to be killed by hand in prod.
+    Open3.popen3(*cmd, pgroup: true) do |stdin, stdout, stderr, wait_thr|
+      stdin.close
+      # Drain both pipes while waiting, so a chatty soffice never blocks on a full pipe
+      out_reader = Thread.new { stdout.read }
+      err_reader = Thread.new { stderr.read }
+      [out_reader, err_reader].each { |t| t.report_on_exception = false }
+
+      # join returns nil when the limit passes with soffice still running
+      if wait_thr.join(timeout).nil?
+        stop_process_group(wait_thr)
+        # LOT-E2 — the stopped soffice may have left this thread's profile locked or half-written;
+        # the next conversion on this thread starts from a fresh one
+        discard_libreoffice_profile
+        raise LibreofficeTimeout, "LibreOffice did not finish converting #{label} to PDF within #{timeout} seconds " \
+                                  "and was stopped. Try again; if it keeps happening, switch this template's " \
+                                  "PDF conversion engine to M365."
+      end
+
+      # Finished in time: the pipes close with the process, so the readers end promptly
+      [out_reader.value, err_reader.value, wait_thr.value]
+    end
+  end
+
+  # TERM to the whole group, then KILL to whatever is still alive after a short grace period
+  def self.stop_process_group(wait_thr)
+    pgid = wait_thr.pid # with pgroup: true the group id is the launcher's pid
+    Process.kill("TERM", -pgid)
+    # Signal 0 only checks: raises ESRCH once no process is left in the group
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+      Process.kill(0, -pgid)
+      sleep 0.2
+    end
+    Process.kill("KILL", -pgid)
+  rescue Errno::ESRCH
+    nil # the group is already gone
+  ensure
+    # Reap the launcher so it does not linger as a zombie
+    wait_thr.join(5)
+  end
+
+  # Forget this thread's profile and delete it; libreoffice_profile_dir makes a new one on next use
+  def self.discard_libreoffice_profile
+    dir = Thread.current[:libreoffice_profile_dir]
+    Thread.current[:libreoffice_profile_dir] = nil
+    FileUtils.rm_rf(dir) if dir
+  end
+
   def convert(template, context, file_name, to_pdf: true, template_name: nil, doc_template: nil)
+    # E31 — a template whose check stops generation is refused before the merge
+    template_check_guard!(doc_template)
+
     # Mail Merge
     file_path = File.expand_path("#{file_name}.docx")
     Rails.logger.debug { "#{self.class} Generating document at #{file_path}" }
@@ -307,14 +385,20 @@ module DocumentGeneratorBase
     UserAlert.new(user_id:, message:, level:).broadcast
   end
 
-  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil)
+  # name_tokens: raw values for the template's document_name_pattern (see GeneratedDocumentName),
+  # e.g. start_date:/end_date: as Dates -- start_date/end_date above are already display strings.
+  # name_pattern: false keeps the generator's own name whatever the template's pattern says
+  # (GeneratedDocumentName::KINDS pattern: false - evergreen notes, secondaries documents).
+  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil,
+             name_tokens: {}, name_pattern: true)
     file_name = "#{generated_file_name(model)}.#{file_extension}"
     Rails.logger.debug { "Uploading generated file #{file_name} to #{model} " }
 
     # Clone some attributes of the template
     generated_document = Document.new(doc_template.attributes.slice("entity_id", "name", "orignal", "download", "printing", "user_id", "display_on_page", "force_esign_order"))
 
-    generated_document.name = generated_document_name ||
+    generated_document.name = (name_pattern && pattern_document_name(doc_template, model, name_tokens.merge(as_of:), user_id)) ||
+                              generated_document_name ||
                               if start_date && end_date
                                 "#{doc_template.name} #{start_date} to #{end_date} - #{model}"
                               else
@@ -322,12 +406,14 @@ module DocumentGeneratorBase
                               end
 
     # Destroy existing docs with the same name for the model
-    # except for signed ones
-    model.documents.where(name: generated_document.name).where.not(owner_tag: "signed").find_each(&:destroy)
+    # except for signed ones. Their ids are kept so the "document generated" alert can take their
+    # rows off a Documents list already open on the page (DocumentGeneratedAlert)
+    replaced = model.documents.where(name: generated_document.name).where.not(owner_tag: "signed")
+    @replaced_document_ids = replaced.pluck(:id)
+    replaced.find_each(&:destroy)
 
     # Upload the generated file
     generated_document.file = File.open(file_name, "rb")
-    model.reload # Reload to get latest lock_version (destroying docs above touches the owner, incrementing lock_version)
     generated_document.from_template = doc_template
     generated_document.owner = model
     generated_document.owner_tag = "Generated"
@@ -353,10 +439,53 @@ module DocumentGeneratorBase
     @generated_document = generated_document
   end
 
+  # The name from the template's document_name_pattern custom field, or nil when it has none.
+  # An invalid pattern falls back to the default name (nil here) and tells the user why,
+  # rather than failing generation.
+  def pattern_document_name(doc_template, model, tokens, user_id)
+    namer = GeneratedDocumentName.new(doc_template, model, tokens)
+    name = namer.resolve
+    if namer.error
+      Rails.logger.warn { "[DocumentGeneratorBase] #{namer.error}; using the default document name" }
+      warning = "#{namer.error}. The default document name was used for the documents generated from it."
+      send_notification(warning, user_id, "warning") if user_id.present? && first_pattern_warning?(doc_template, user_id, namer.error)
+    end
+    name
+  end
+
+  # Each generated document gets its own generator, so a bulk run (500 call notices) would otherwise
+  # warn the user 500 times about the same pattern. Once per user, template and message in a window
+  # covering a run; unless_exist makes the write the check. Rails.cache is solid_cache in production.
+  PATTERN_WARNING_WINDOW = 30.minutes
+  def first_pattern_warning?(doc_template, user_id, message)
+    key = "doc-name-pattern-warning/#{user_id}/#{doc_template.id}/#{Digest::SHA256.hexdigest(message)}"
+    Rails.cache.write(key, true, expires_in: PATTERN_WARNING_WINDOW, unless_exist: true)
+  end
+
   # doc_template: the source Document (template: true) this file was generated from, if
   # known. Its pdf_conversion_engine picks the conversion path below -- every existing
   # caller that doesn't pass it (or a template that hasn't opted in) gets the unchanged
   # LibreOffice path. See docs/modules/documents/m365_graph_pdf_conversion.md.
+  # Raises TemplateCheck::Stopped for a template whose check stops generation (add-sablon-template-check,
+  # design D5). A DocGenJob run already decided for its templates (and never calls this for a stopped one),
+  # so its decision is reused with no query; other callers (evergreen orders, investing-entity statements)
+  # read the stored check, checking it first when there is none.
+  def template_check_guard!(doc_template)
+    return unless doc_template.is_a?(Document) && doc_template.template? && doc_template.word_document?
+    return if ActiveSupport::IsolatedExecutionState[DocGenJob::TEMPLATE_CHECK_GATES]&.key?(doc_template.id)
+
+    check = TemplateCheck.current_or_check!(doc_template, source: "generation")
+    # E34 — a file the check could not read (too large, not a Word zip) is left to the engine, as DocGenJob does
+    return if check.nil? || check.status == "unreadable"
+
+    raise TemplateCheck::Stopped, check.generation_stop_message(doc_template.name) if check.stops_generation?
+  rescue TemplateCheck::Stopped
+    raise
+  rescue StandardError => e
+    # E34 — the check itself failing never blocks generation
+    Rails.logger.warn { "[DocumentGeneratorBase] Template Check skipped for template #{doc_template&.id}: #{e.class}: #{e.message}" }
+  end
+
   def convert_to_accessible_pdf(file_name, template_name = nil, doc_template: nil)
     docx_path = "#{file_name}.docx"
     pdf_path  = "#{file_name}.pdf"
@@ -443,7 +572,8 @@ module DocumentGeneratorBase
       docx_path
     ]
 
-    stdout, stderr, status = Open3.capture3(*cmd)
+    # Time-limited (LOT-E1): a hung conversion is stopped and raises LibreofficeTimeout
+    stdout, stderr, status = DocumentGeneratorBase.run_libreoffice(cmd, label: File.basename(docx_path))
 
     raise "LibreOffice PDF conversion failed\nSTDOUT: #{stdout}\nSTDERR: #{stderr}" unless status.success?
 

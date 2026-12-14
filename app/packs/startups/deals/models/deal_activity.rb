@@ -20,6 +20,14 @@ class DealActivity < ApplicationRecord
   # Cascade destroy so deleting a template removes all investor copies.
   has_many :derived_activities, class_name: "DealActivity", foreign_key: :template_id, dependent: :destroy
 
+  # { template_id => number of investor steps derived from it } for a list of templates, in ONE
+  # grouped query — the template list shows this count in each row's delete popup, and asking each
+  # row's derived_activities.count was an N+1 (one COUNT per template).
+  def self.derived_counts_for(templates)
+    # unscope(:order): the default scope's ORDER BY sequence is invalid next to GROUP BY on MySQL
+    unscope(:order).where(template_id: templates.map(&:id)).group(:template_id).count
+  end
+
   delegate :investor_name, to: :deal_investor, allow_nil: true
   delegate :name, to: :entity, prefix: :entity
   delegate :name, to: :deal, prefix: :deal

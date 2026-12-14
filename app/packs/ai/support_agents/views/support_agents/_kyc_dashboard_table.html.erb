@@ -30,8 +30,8 @@
       <div class="col-md-2">
         <label class="form-label small mb-0">Status</label>
         <%= select_tag :status,
-              options_for_select([["All", ""], ["Pending", "pending"], ["Successful", "successful"],
-                                  ["Failed", "failed"], ["Partially Failed", "partial"], ["Expired", "expired"]], params[:status]),
+              options_for_select([["All", ""], ["Complete", "validated"], ["Pending agent run", "pending"],
+                                  ["All checks passed", "successful"], ["Needs attention", "needs_attention"]], params[:status]),
               class: "form-select form-select-sm" %>
       </div>
 
@@ -78,7 +78,8 @@
     <tbody>
       <% if records.any? %>
         <% records.each do |kyc| %>
-          <% report = kyc.support_agent_report %>
+          <%# The onboarding report, matching the status filter above (not a doc-extractor report) %>
+          <% report = kyc.kyc_onboarding_agent_report %>
           <% status = kyc_agent_status(kyc, report) %>
           <tr data-kyc-id="<%= kyc.id %>">
             <%# KYC Name — hyperlinked to KYC detail page (replaced ID column per product feedback) %>

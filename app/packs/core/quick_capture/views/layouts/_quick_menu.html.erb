@@ -1,0 +1,73 @@
+<%# The "+" Quick menu on the breadcrumb bar, for fund-side users on every page with breadcrumbs
+    (openspec/changes/quick-capture-notes-tasks-events/design.md card ①, D6). It replaces the
+    breadcrumb events button: its "Coming up" list and "View calendar" live in the Quick view sidebar
+    (Upcoming section), and "Add an event" is the popup's Event tab.
+    locals: event_owner - { owner_type:, owner_id: } of this page's record, or nil
+    The data-quick-capture-*-url attributes are what app_palette_controller.js opens on the T / N / E keys. %>
+<% quick_view_url = quick_capture_quick_view_url %>
+<%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries "Add task" %>
+<div class="dropdown d-inline-block breadcrumb-wide" id="quick-capture-menu"
+     data-quick-capture-task-url="<%= quick_capture_url('task') %>"
+     data-quick-capture-note-url="<%= quick_capture_url('note') %>"
+     data-quick-capture-event-url="<%= quick_capture_url('event') %>"
+     data-quick-capture-quick-view-url="<%= quick_view_url %>">
+  <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
+          data-bs-toggle="dropdown" aria-expanded="false" aria-label="<%= t('quick_capture.menu.button') %>"
+          title="<%= t('quick_capture.menu.tooltip') %>">
+    <i class="ti ti-plus"></i>
+  </button>
+  <%# events-breadcrumb-menu: the events menu's width and item styles (custom/events.scss) %>
+  <ul class="dropdown-menu dropdown-menu-end events-breadcrumb-menu quick-capture-menu">
+    <%# The fund's coming-up events and deadlines are in Quick view (Upcoming section) %>
+    <%# Add: each entry names its key, so the mouse path teaches the keyboard path (US-7) %>
+    <li>
+      <%= link_to quick_capture_url("task"), class: "dropdown-item d-flex align-items-center gap-2",
+                  aria: { label: t("quick_capture.menu.add_task"), keyshortcuts: "t" },
+                  data: { turbo_frame: "event_modal" } do %>
+        <i class="ti ti-checkbox"></i><%= t("quick_capture.menu.add_task") %><%= quick_capture_key_badge("task", extra: "ms-auto") %>
+      <% end %>
+    </li>
+    <li>
+      <%= link_to quick_capture_url("note"), class: "dropdown-item d-flex align-items-center gap-2",
+                  aria: { label: t("quick_capture.menu.add_note"), keyshortcuts: "n" },
+                  data: { turbo_frame: "event_modal" } do %>
+        <i class="ti ti-notes"></i><%= t("quick_capture.menu.add_note") %><%= quick_capture_key_badge("note", extra: "ms-auto") %>
+      <% end %>
+    </li>
+    <li>
+      <%# The Event tab; its "More options" opens the full "New event" popup (attendees, reminders).
+          With no record on the page the event goes on the firm-wide calendar %>
+      <%= link_to quick_capture_url("event"), class: "dropdown-item d-flex align-items-center gap-2",
+                  aria: { label: t("quick_capture.menu.add_event"), keyshortcuts: "e" },
+                  data: { turbo_frame: "event_modal" } do %>
+        <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %><%= quick_capture_key_badge("event", extra: "ms-auto") %>
+      <% end %>
+    </li>
+
+    <%# H36 — the Support Assistant, about this page (S); only for users who have it, as the layout draws
+        its window only for them %>
+    <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent %>
+      <li><hr class="dropdown-divider"></li>
+      <li>
+        <button type="button" class="dropdown-item d-flex align-items-center gap-2" id="support-assistant-menu-item"
+                data-controller="support-assistant-open" data-action="support-assistant-open#open"
+                aria-label="<%= t('support_assistant.menu.ask') %>" aria-keyshortcuts="s">
+          <i class="ti ti-message-chatbot"></i><%= t("support_assistant.menu.ask") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">S</span>
+        </button>
+      </li>
+    <% end %>
+
+    <%# Quick view: one entry for the record's latest tasks, notes and upcoming events, in a sidebar
+        loaded only when opened (layout's quick_view frame) - it replaces separate View tasks / notes /
+        calendar links, and costs the breadcrumb no queries (design.md Performance, H15) %>
+    <% if quick_view_url %>
+      <li><hr class="dropdown-divider"></li>
+      <li>
+        <%= link_to quick_view_url, class: "dropdown-item d-flex align-items-center gap-2",
+                    aria: { label: t("quick_capture.menu.quick_view"), keyshortcuts: "q" }, data: { turbo_frame: "quick_view" } do %>
+          <i class="ti ti-layout-sidebar-right"></i><%= t("quick_capture.menu.quick_view") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">Q</span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

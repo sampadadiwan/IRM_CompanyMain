@@ -1,0 +1,188 @@
+<%# "How CapHive fills your accounts" (Ledger tab, H28): a slideshow that follows one fund through a quarter, for people who
+    aren't accountants. Each slide tells what happens, shows the accounts it changes (up / down, how much, why — signed as
+    the statements show it) and who records it, and ends with the fund's Balance Sheet after that event, so you can watch
+    it stay in balance. The last two slides sum up what is fixed and what is yours, and the quarter's routine.
+    The story is FundLedgerHelper#fl_ledger_story; the fund's own account names are used throughout.
+    Locals: names — { system account kind => the fund account's name (or the system account's label when not set) },
+            fee_to_manager — the drawdown fee treatment is "collected for the manager" %>
+<% pill = ->(text) { tag.span(text, class: "fl-chip") } %>
+<% slides = fl_ledger_story(names) %>
+<%# The running Balance Sheet after each slide: what the fund owns / owes / what belongs to investors (profit included) %>
+<% owns = owes = investors = 0.to_d %>
+<% strips = slides.map do |slide|
+     slide[:effects].each do |_account, amount, type, _why|
+       case type
+       when :asset then owns += amount
+       when :liability then owes += amount
+       when :capital, :income then investors += amount
+       when :expense then investors -= amount
+       end
+     end
+     [owns, owes, investors]
+   end %>
+<style>
+  /* This popup only */
+  #fl_how_modal .fl-chip { display: inline-block; padding: .05rem .5rem; border: 1px solid var(--bs-border-color);
+                           border-radius: 50rem; background: var(--bs-tertiary-bg); white-space: nowrap; }
+  #fl_how_modal .fl-effects { display: grid; grid-template-columns: 1.25rem auto auto; column-gap: .75rem; row-gap: .1rem;
+                              align-items: baseline; justify-content: start; }
+  #fl_how_modal .fl-effect { display: contents; }
+  #fl_how_modal .fl-amount { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  #fl_how_modal .fl-why { grid-column: 2 / 4; margin-bottom: .45rem; }
+  #fl_how_modal .fl-slide { min-height: 26rem; }
+  #fl_how_modal .fl-dots button { width: .6rem; height: .6rem; border-radius: 50%; border: 0; padding: 0; margin: 0 .2rem;
+                                  background: var(--bs-secondary-bg); }
+  #fl_how_modal .fl-dots button.active { background: var(--bs-primary); }
+</style>
+<div class="modal fade" id="fl_how_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-bulb"></i> How CapHive fills your accounts — one quarter, step by step</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+
+    <div id="fl_story" class="carousel slide" data-bs-interval="false" data-bs-wrap="false" data-bs-touch="true">
+      <div class="carousel-inner">
+        <% slides.each_with_index do |slide, i| %>
+          <div class="carousel-item <%= 'active' if i.zero? %>" id="fl_story_<%= slide[:key] %>">
+            <div class="modal-body fl-slide small">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <%= fl_icon_square(slide[:icon], slide[:tint]) %>
+                <div><div class="text-muted">Step <%= i + 1 %> of <%= slides.size %></div><h5 class="mb-0"><%= slide[:title] %></h5></div>
+              </div>
+
+              <% if slide[:key] == "fixed_yours" %>
+                <%# Slide 12: what is fixed and what is yours %>
+                <div class="row g-3 mt-1">
+                  <div class="col-lg-6" id="fl_how_fixed">
+                    <h6><i class="ti ti-lock text-secondary"></i> Filled by CapHive — the system accounts</h6>
+                    <p class="text-muted">Eleven accounts CapHive fills itself from what it already records. The rules are fixed. You choose which of your
+                      accounts is each one, and what it's called — <strong>Change</strong> and <strong>Rename</strong> on the System accounts card.</p>
+                    <ul class="list-unstyled mb-0">
+                      <li class="mb-1"><%= pill.(names["bank"]) %> <span class="text-muted">collections, distributions paid, purchases and sales, and every bill or income that settles against it</span></li>
+                      <li class="mb-1"><%= pill.(names["drawdown_receivable"]) %> <span class="text-muted">capital called and not yet paid</span></li>
+                      <li class="mb-1"><%= pill.(names["contributions"]) %> <span class="text-muted">capital called from investors</span></li>
+                      <li class="mb-1"><%= pill.(names["distributions"]) %> <span class="text-muted">money given back to investors</span></li>
+                      <li class="mb-1"><%= pill.(names["investments_cost"]) %> · <%= pill.(names["fv_adjustment"]) %> <span class="text-muted">the holdings, at cost and their value above it</span></li>
+                      <li class="mb-1"><%= pill.(names["realised_gain"]) %> · <%= pill.(names["unrealised_gain"]) %> <span class="text-muted">profit on sales, and on paper</span></li>
+                      <li class="mb-1"><%= pill.(names["tds_payable"]) %> · <%= pill.(names["fee_payable"]) %> <span class="text-muted">tax kept back; fees and deductions owed</span></li>
+                      <li class="mb-1"><%= pill.(names["other_fees"]) %> <span class="text-muted">fees charged on top of a call (stamp duty, setup fees), until paid onward</span></li>
+                    </ul>
+                    <% if fee_to_manager %>
+                      <p class="text-muted mt-2 mb-0"><i class="ti ti-info-circle"></i> In this fund the manager's fee inside a capital call goes to <%= pill.(names["fee_payable"]) %>, not to <%= pill.(names["contributions"]) %>.</p>
+                    <% end %>
+                  </div>
+                  <div class="col-lg-6" id="fl_how_yours">
+                    <h6><i class="ti ti-user text-primary"></i> Yours — every other account</h6>
+                    <p class="text-muted">Everything CapHive has no record of: audit and legal fees, interest and dividends, bills still owed, last year's profit.
+                      Add, rename, place on the statements or remove them on the <strong>Mapping</strong> tab.</p>
+                    <ul class="list-unstyled mb-0">
+                      <li class="mb-2"><i class="ti ti-file-upload text-info"></i> <strong>Uploads</strong> <span class="text-muted">— a mapping rule sends each account entry to one of your accounts, and that account's
+                        <em><%= fl_t(:offset_account).downcase %></em> gives the other side (the bank if paid at once, a payable if owed).</span></li>
+                      <li class="mb-2"><i class="ti ti-notebook text-secondary"></i> <strong><%= fl_t(:journals) %></strong> <span class="text-muted">— both sides typed in or imported from Excel, approved by someone else.</span></li>
+                      <li class="mb-2" id="fl_how_splits"><i class="ti ti-arrows-split text-primary"></i> <strong>Splits</strong> <span class="text-muted">— move part of a line CapHive fills into one of
+                        your accounts, e.g. carry kept back from a distribution to Carry payable instead of <%= names["fee_payable"] %>. Set them under
+                        <strong>How each event is recorded</strong> on this tab.</span></li>
+                      <li><i class="ti ti-eye text-success"></i> <strong>Then</strong> <span class="text-muted">— they show on the statements, the Transactions page and the Excel, and any figure can be
+                        clicked to see what's behind it, like the system accounts.</span></li>
+                    </ul>
+                  </div>
+                </div>
+
+              <% elsif slide[:key] == "quarter" %>
+                <%# Slide 13: the routine, and where to check %>
+                <div class="row g-3 mt-1">
+                  <div class="col-lg-6">
+                    <h6>Each quarter</h6>
+                    <ol class="ps-3 mb-0">
+                      <li class="mb-1">Upload the account entries: bills, income and the bank statement balance.</li>
+                      <li class="mb-1">Enter or import <%= fl_t(:journals).downcase %> for payments CapHive has no record of — fees paid, tax withheld deposited.</li>
+                      <li class="mb-1">Have someone else approve them.</li>
+                      <li class="mb-1">Generate the statements.</li>
+                      <li class="mb-1">Check them (right), then lock.</li>
+                    </ol>
+                  </div>
+                  <div class="col-lg-6">
+                    <h6>How to check</h6>
+                    <ul class="list-unstyled mb-0">
+                      <li class="mb-2"><i class="ti ti-scale text-success"></i> <strong>Balance check</strong> <span class="text-muted">— owns = owes + investors' share. An account named here is missing its settles-against rule.</span></li>
+                      <li class="mb-2"><i class="ti ti-building-bank text-info"></i> <strong><%= fl_t(:bank_rec) %></strong> <span class="text-muted">— CapHive's bank against your bank statement. In this story the bank ends at
+                        <%= fs_amount_rupees(30_28_000) %>; a different statement balance means something is missing or doubled.</span></li>
+                      <li class="mb-2"><i class="ti ti-list-search text-secondary"></i> <strong>Click any figure</strong> <span class="text-muted">— every transaction behind it, and its other side.</span></li>
+                      <li><i class="ti ti-arrows-exchange text-primary"></i> <strong>Transactions</strong> <span class="text-muted">— the whole quarter, both sides of everything, and its Excel.</span></li>
+                    </ul>
+                  </div>
+                </div>
+
+              <% else %>
+                <%# A story slide: what happens, what it changes, who records it %>
+                <div class="row g-4">
+                  <div class="<%= slide[:effects].any? ? 'col-lg-6' : 'col-12' %>">
+                    <% slide[:story].each_with_index do |paragraph, p_index| %>
+                      <p class="mb-2"><%= paragraph %></p>
+                      <% if slide[:callout] && p_index == 1 %>
+                        <%# The one idea everything else follows from, right after the sentence that introduces it %>
+                        <div class="border border-primary-subtle rounded p-3 my-3 text-center fs-6 bg-primary-subtle" id="fl_story_equation">
+                          <i class="ti ti-scale"></i> <%= slide[:callout] %>
+                        </div>
+                      <% end %>
+                    <% end %>
+                    <% if slide[:who] %>
+                      <div class="border rounded p-2 mt-3 bg-body-tertiary"><i class="ti <%= slide[:who][0] %>"></i> <%= slide[:who][1] %></div>
+                    <% end %>
+                  </div>
+                  <% if slide[:effects].any? %>
+                    <div class="col-lg-6">
+                      <div class="text-muted mb-2">What changes <span class="ms-2"><i class="ti ti-arrow-up text-success"></i> up · <i class="ti ti-arrow-down text-danger"></i> down</span></div>
+                      <div class="fl-effects">
+                        <% slide[:effects].each do |account, amount, _type, why| %>
+                          <div class="fl-effect">
+                            <i class="ti <%= amount.negative? ? 'ti-arrow-down text-danger' : 'ti-arrow-up text-success' %>"></i>
+                            <span><%= pill.(account) %></span>
+                            <span class="fl-amount <%= 'text-danger' if amount.negative? %>"><%= amount.negative? ? "−" : "+" %><%= fs_amount_rupees(amount.abs) %></span>
+                            <span class="fl-why text-muted"><%= why %></span>
+                          </div>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+
+              <%# The fund's Balance Sheet after this event (from the opening balance on) %>
+              <% if i.positive? %>
+                <% owns_now, owes_now, investors_now = strips[i] %>
+                <div class="border rounded p-2 mt-3 d-flex flex-wrap align-items-center gap-3" data-balance-strip>
+                  <span class="text-muted"><%= slide[:effects].any? ? "Balance Sheet now:" : "Balance Sheet at the end of the quarter:" %></span>
+                  <span>What the fund owns <strong><%= fs_amount(owns_now * 100, @fund) %></strong></span>
+                  <span class="text-muted">=</span>
+                  <span>what it owes <strong><%= fs_amount(owes_now * 100, @fund) %></strong></span>
+                  <span class="text-muted">+</span>
+                  <span>what belongs to investors <strong><%= fs_amount(investors_now * 100, @fund) %></strong></span>
+                  <% if (owns_now - owes_now - investors_now).abs < 1 %><span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span><% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <%# Previous · the steps as dots · Next %>
+      <div class="modal-footer d-flex justify-content-between align-items-center">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-target="#fl_story" data-bs-slide="prev"><i class="ti ti-arrow-left"></i> Previous</button>
+        <div class="carousel-indicators fl-dots position-static m-0">
+          <% slides.each_with_index do |slide, i| %>
+            <button type="button" data-bs-target="#fl_story" data-bs-slide-to="<%= i %>" class="<%= 'active' if i.zero? %>"
+                    aria-label="<%= slide[:title] %>" title="<%= i + 1 %>. <%= slide[:title] %>" <%= 'aria-current="true"'.html_safe if i.zero? %>></button>
+          <% end %>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-target="#fl_story" data-bs-slide="next">Next <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <div class="modal-footer justify-content-start border-top">
+      <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", target: "_top" do %><i class="ti ti-arrows-split"></i> Your accounts and rules (Mapping)<% end %>
+      <% if fund.fund_ledger_setting&.active? %>
+        <%= link_to fund_ledger_transactions_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", target: "_top" do %><i class="ti ti-arrows-exchange"></i> See it on real transactions<% end %>
+      <% end %>
+    </div>
+  </div></div>
+</div>

@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @auth @notification
 Feature: Changing an existing mobile number needs a code emailed to the user
   As a platform operator
   I want an existing mobile number to change only after the user confirms an emailed code

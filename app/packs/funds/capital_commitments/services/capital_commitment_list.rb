@@ -18,8 +18,8 @@ class CapitalCommitmentList < BaseList
     @capital_commitments = @capital_commitments.where(id: search_ids) if @params.dig(:search, :value).present?
     @capital_commitments = @capital_commitments.where(id: @params[:capital_commitment_ids]) if @params[:capital_commitment_ids].present?
 
-    # Apply standard filters
-    @capital_commitments = filter_params(@capital_commitments, :fund_id, :investor_id, :import_upload_id, :onboarding_completed)
+    # Apply standard filters (investor_kyc_id: the KYC page's Commitments tab)
+    @capital_commitments = filter_params(@capital_commitments, :fund_id, :investor_id, :investor_kyc_id, :import_upload_id, :onboarding_completed)
 
     # Grouped DataFrame response (adhoc pivot or aggregation)
     build_data_frame_result

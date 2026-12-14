@@ -13,21 +13,29 @@
           <div class="border-bottom">
             <div class="row">
               <%
-                favorites = current_user.favorites.order(id: :desc).limit(10).to_a
-                favorites_per_column = [(favorites.length / 2.0).ceil, 1].max
-                favorite_columns = favorites.each_slice(favorites_per_column).to_a
+                # entity-level-favorites ⑥: what the policy lets this user see in this firm - pinned for everyone
+                # first, then mine, the latest 10 of each so pins never push mine out (E14). Links go through open
+                # (D6), so this cached menu never holds a stale report link.
+                visible = policy_scope(Favorite).order(id: :desc)
+                favorite_groups = { "Pinned for everyone" => visible.where(level: "entity").limit(10).to_a,
+                                    "Mine" => visible.where(level: "user").limit(10).to_a }.select { |_, group| group.any? }
 
                 colors = ["info", "primary", "success", "warning", "danger", "secondary"]
               %>
 
-              <% favorite_columns.each do |favorite_column| %>
-                <div class="col">
+              <% favorite_groups.each do |group_title, favorite_column| %>
+                <%# Each group spans the full width and lays its favorites out in 3 columns, so a long list
+                    reads across instead of running down the page. %>
+                <div class="col-12" data-favorites-group="<%= group_title %>">
                   <div class="position-relative">
+                    <h6 class="text-muted text-uppercase fs-2 fw-semibold mb-3"><%= group_title %></h6>
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 pe-4">
                     <% favorite_column.each_with_index do |favorite, index| %>
                       <% color = colors[index % colors.length] %>
 
-                      <%= link_to favorite.url,
-                        class: "d-flex align-items-center pb-9 position-relative text-decoration-none" do %>
+                      <div class="col">
+                      <%= link_to open_favorite_path(favorite),
+                        class: "d-flex align-items-center pb-7 position-relative text-decoration-none" do %>
 
                         <div class="p-6 bg-<%= color %>-subtle rounded me-6 d-flex align-items-center justify-content-center">
                           <i class="ti ti-bookmark text-<%= color %> fs-6"></i>
@@ -39,7 +47,9 @@
                           </h6>
                         </div>
                       <% end %>
+                      </div>
                     <% end %>
+                    </div>
                   </div>
                 </div>
               <% end %>

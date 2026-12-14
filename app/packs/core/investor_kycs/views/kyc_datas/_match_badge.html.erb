@@ -1,0 +1,19 @@
+<%# Tri-state badge for a KycData match helper: true = same as the KYC, false = different, nil = can't tell.
+    locals: match (true/false/nil), what (e.g. "name"), registry (e.g. "KRA") %>
+<% registry ||= "registry" %>
+<% if match.nil? %>
+  <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" data-bs-toggle="tooltip"
+        title="<%= "#{registry} did not return a #{what} to compare, or the KYC has none yet." %>">
+    <i class="ti ti-minus"></i> Not compared
+  </span>
+<% elsif match %>
+  <span class="badge bg-success-subtle text-success-emphasis ms-1" data-bs-toggle="tooltip"
+        title="<%= "The #{what} returned by #{registry} is the same as the one on this KYC." %>">
+    <i class="ti ti-circle-check"></i> Match
+  </span>
+<% else %>
+  <span class="badge bg-warning-subtle text-warning-emphasis ms-1" data-bs-toggle="tooltip"
+        title="<%= "The #{what} returned by #{registry} differs from the one on this KYC. Check it before selecting this data." %>">
+    <i class="ti ti-alert-triangle"></i> No Match
+  </span>
+<% end %>

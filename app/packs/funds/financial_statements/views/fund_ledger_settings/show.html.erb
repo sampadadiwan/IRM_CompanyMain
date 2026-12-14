@@ -1,0 +1,42 @@
+<%# Close the period (fund-ledger-simplify K1 / K2, mocks/simplify/01_close.html) — the ledger's home while it is on. The six
+    steps of closing one statement set since the ledger start date: done steps are one line, the ones that need someone
+    are open with "What to do"; "Why" is a tooltip on each title. Every set since go-live is on the right. Worked out by
+    FundLedgerClose from what is stored (nothing is recalculated here). %>
+<% can_edit = policy(@setting).update? %>
+<% statement = @statement %>
+<% steps = @close.steps.index_by(&:key) %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "close" } do %>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="fl_close_header">
+  <h5 class="mb-0 me-1"><%= statement ? statement.period_label : "No statements yet" %></h5>
+  <% if statement %>
+    <%= fs_state_badge(statement, drifted: statement.locked? && statement.drifted?) %>
+    <span class="badge bg-secondary-subtle text-secondary" id="fl_close_progress"><%= @close.done_count %> of 6 steps done</span>
+  <% end %>
+  <span class="ms-auto d-flex align-items-center gap-2" data-controller="mobile-actions">
+    <% if (guide = current_user_guide_path) %>
+      <%= link_to guide, class: "btn btn-sm btn-outline-secondary", target: "_blank", rel: "noopener" do %><i class="ti ti-book-2"></i> User guide<% end %>
+    <% end %>
+    <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#fl_how_modal" id="fl_tour_btn"><i class="ti ti-player-play"></i> 2-minute tour</button>
+  </span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8" id="fl_close_steps">
+    <%= render "fund_ledger_settings/close/recorded", close: @close, fund: @fund, step: steps["recorded"] %>
+    <%= render "fund_ledger_settings/close/journals", close: @close, fund: @fund, step: steps["journals"] %>
+    <%= render "fund_ledger_settings/close/bank", close: @close, fund: @fund, setting: @setting, step: steps["bank"] %>
+    <%= render "fund_ledger_settings/close/generated", close: @close, fund: @fund, step: steps["generated"], can_edit: %>
+    <%= render "fund_ledger_settings/close/checks", close: @close, fund: @fund, step: steps["checks"] %>
+    <%= render "fund_ledger_settings/close/lock", close: @close, fund: @fund, step: steps["locked"], can_edit: %>
+  </div>
+  <div class="col-lg-4">
+    <%= render "fund_ledger_settings/close/periods", fund: @fund, statements: @statements, current: statement, opening: @opening,
+                                                     locked_runs: @locked_runs, setting: @setting %>
+  </div>
+</div>
+
+<%# "How checks work" (step 5's tooltips link here) and the 2-minute tour, in this fund's own account names %>
+<%= render "financial_statements/checks_help", ledger: true %>
+<% names = FundLedgerSystemAccount::KINDS.keys.index_with { |kind| @system_accounts[kind]&.account&.name || FundLedgerSystemAccount.label(kind) } %>
+<%= render "fund_ledger_settings/how_it_works", fund: @fund, fee_to_manager: @setting.drawdown_fee_treatment == "manager", names: %>
+<% end %>

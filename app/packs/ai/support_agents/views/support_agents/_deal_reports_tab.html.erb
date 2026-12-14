@@ -18,9 +18,7 @@
 %>
 
 <% if deal_reports.empty? %>
-  <div class="alert alert-secondary">
-    <i class="ti ti-info-circle"></i> No deal reports yet. Run the agent to generate reports.
-  </div>
+  <%= empty_state("No deal reports yet.", hint: "Run the agent to generate reports.", icon: "report-analytics", compact: true) %>
 <% elsif is_deal_mgmt %>
   <%# DealManagementAgent — shows issues summary, extracted terms, score leaderboard %>
   <div class="table-responsive mb-4">

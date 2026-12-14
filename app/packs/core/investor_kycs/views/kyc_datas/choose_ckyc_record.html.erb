@@ -1,0 +1,58 @@
+<%# E7 (CKYC 2.0; E8 in 1.0): CKYC's search found several records for this PAN; the user picks the investor's before an OTP is sent.
+    locals: ckyc_data, candidates (from KycData#ckyc_search_candidates), back_to %>
+<%= render NewCard.new(col_md: "col-md-8") do %>
+  <%= render "/kyc_datas/lookup_steps", investor_kyc: ckyc_data.investor_kyc, current: :otp %>
+  <%= render FormCard.new(title: "<i class='ti ti-list-search me-1'></i> Choose the investor's CKYC record") do %>
+    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+      <i class="ti ti-info-circle fs-5"></i>
+      <div>
+        CKYC has <strong><%= candidates.size %> records</strong> for PAN <strong><%= ckyc_data.PAN %></strong>.
+        <% if ckyc_data.ckyc_business? %>
+        Pick the one that belongs to this company. Its record is downloaded and checked against the date of incorporation; no OTP is sent.
+        <% else %>
+        Pick the one that belongs to this investor — the OTP is sent to the <%= ckyc_data.ckyc_v2? ? "contacts" : "mobile" %> registered on that record.
+        <% end %>
+        <div class="small text-muted mt-1">Check the name, father's or spouse's name and age with the investor if you're not sure.</div>
+      </div>
+    </div>
+
+    <%= form_tag select_ckyc_record_kyc_data_path(ckyc_data, back_to:, **kyc_link_params), method: :put, data: { turbo: false, controller: "submit-once" } do %>
+      <div class="list-group mb-3" data-testid="ckyc-candidates">
+        <% candidates.each_with_index do |candidate, index| %>
+          <% photo = candidate["photo"].to_s %>
+          <% photo_ok = photo.length > 100 && photo.match?(/\A[A-Za-z0-9+\/=\s]+\z/) %>
+          <label class="list-group-item d-flex gap-3 align-items-center" for="ckyc_reference_id_<%= index %>">
+            <%= radio_button_tag :ckyc_reference_id, candidate["ckyc_reference_id"], candidates.size == 1, id: "ckyc_reference_id_#{index}", class: "form-check-input mt-0", required: true %>
+            <% if photo_ok %>
+              <img src="data:image/<%= candidate['image_type'].presence || 'jpeg' %>;base64,<%= photo.gsub(/\s/, '') %>" alt="" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
+            <% else %>
+              <span class="rounded border bg-light d-inline-flex align-items-center justify-content-center text-muted" style="width: 48px; height: 48px;"><i class="ti ti-user fs-4"></i></span>
+            <% end %>
+            <span class="flex-grow-1">
+              <strong><%= candidate["name"].to_s.squish.titleize.presence || "Name not returned" %></strong>
+              <span class="d-block small text-muted">
+                <% if candidate["fathers_name"].present? %>Father / spouse: <%= candidate["fathers_name"].to_s.squish.titleize %> · <% end %>
+                <% if candidate["age"].present? %>Age <%= candidate["age"] %> · <% end %>
+                <% number = (candidate["masked_ckyc_no"].presence || candidate["ckyc_number"]).to_s %>
+                <% if number.present? %>CKYC no. ••••<%= number.last(4) %> · <% end %>
+                <% contacts = [("Mobile ••••#{candidate['mobile_number'].to_s.last(4)}" if candidate["mobile_number"].present?),
+                               ("Email #{KycData.mask_contact(candidate['email'])}" if candidate["email"].present?)].compact %>
+                <%= contacts.presence&.join(" · ") || (ckyc_data.ckyc_v2? ? "No mobile or email on record" : "No mobile on record") %>
+                <% if candidate["kyc_date"].present? %> · KYC on <%= candidate["kyc_date"] %><% end %>
+              </span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <%= button_tag type: "submit", class: "btn btn-primary" do %>
+          <i class="ti ti-device-mobile-message"></i> <%= ckyc_data.ckyc_v2? || ckyc_data.ckyc_business? ? "Use this record" : "Send OTP to this record" %>
+        <% end %>
+        <%= link_to back_to, class: "btn btn-outline-secondary", data: { turbo: false } do %>
+          <i class="ti ti-arrow-right"></i> Skip for now
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

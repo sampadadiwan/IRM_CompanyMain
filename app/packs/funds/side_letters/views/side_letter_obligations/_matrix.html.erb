@@ -5,9 +5,17 @@
       side_letter          — optional; pre-scopes the Add Obligation button
       show_legal_category  — optional (default true); when false the Legal Category
                              column is hidden (e.g. when the page is already scoped
-                             to a single legal category group via context param) %>
+                             to a single legal category group via context param)
+      heading              — optional (default "Obligations"); e.g. "CP/CS Obligations" on
+                             the portfolio investment's CP/CS tab
+      guide_tooltip        — optional tooltip for the user guide icon
+      new_obligation_path  — optional; where Add Obligation goes (the CP/CS tab pre-fills its
+                             portfolio investment). Defaults to the side-letter-scoped form %>
 <% side_letter = local_assigns[:side_letter] %>
 <% show_legal_category = local_assigns.fetch(:show_legal_category, true) %>
+<% heading = local_assigns[:heading] || "Obligations" %>
+<% guide_tooltip = local_assigns[:guide_tooltip] || "How side letter obligations work" %>
+<% new_obligation_path = local_assigns[:new_obligation_path] || new_side_letter_obligation_path(side_letter_id: side_letter&.id) %>
 <%# data-controller="tooltip" activates the title= tooltips on badges/buttons below.
     data-controller="datatable" connects the Stimulus controller that initialises
     jQuery DataTables on the .jqDataTable table inside — enables column sorting,
@@ -16,14 +24,14 @@
 <%# Header bar mirrors the tasks grid: label left, actions right %>
 <div class="d-sm-flex align-items-center justify-content-between mb-3">
   <div class="d-flex align-items-center gap-2">
-    <h5 class="mb-0">Obligations</h5>
-    <%= user_guide_icon_for(:side_letter_obligations, tooltip: "How side letter obligations work") %>
+    <h5 class="mb-0"><%= heading %></h5>
+    <%= user_guide_icon_for(:side_letter_obligations, tooltip: guide_tooltip) %>
   </div>
   <% if policy(SideLetterObligation.new(entity_id: current_user.entity_id)).new? %>
-    <%= link_to new_side_letter_obligation_path(side_letter_id: side_letter&.id),
+    <%= link_to new_obligation_path,
                 class: "btn btn-outline-primary d-inline-flex align-items-center",
-                title: "Manually record an obligation from a side letter — it joins the same counsel review queue as AI-extracted ones",
-                data: { turbo: false, bs_toggle: "tooltip" } do %>
+                title: "Manually record an obligation from a side letter or investment agreement — it joins the same counsel review queue as AI-extracted ones",
+                data: {  bs_toggle: "tooltip" } do %>
       <i class="ti ti-plus"></i> Add Obligation
     <% end %>
   <% end %>

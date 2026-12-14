@@ -4,6 +4,13 @@ class InvestorAccessPolicy < ApplicationPolicy
     # !user.investor_advisor?
   end
 
+  # The search action had no policy method, so every visit was a NoMethodError 500. Nothing links to
+  # it and its query branch discards the hits, so it was never a working feature: refuse it cleanly
+  # (deny_access) instead of switching on an unfinished search.
+  def search?
+    false
+  end
+
   def show?
     user.has_cached_role?(:company_admin) &&
       (belongs_to_entity?(user, record) || user.entity_id == record.investor.investor_entity_id)
@@ -42,5 +49,23 @@ class InvestorAccessPolicy < ApplicationPolicy
 
   def destroy?
     create?
+  end
+
+  # LA2 — in the /admin panel, granting, changing or removing access is for super users only;
+  # support keeps the read-only pages there and grants access from the app itself when switched
+  # into the firm. The app's own rules still apply on top (create? / update? / destroy?).
+  # Admin::ApplicationController#authorize_resource picks these for the write actions.
+  def admin_create?
+    super_user? && create?
+  end
+
+  # LA2 — see admin_create?
+  def admin_update?
+    super_user? && update?
+  end
+
+  # LA2 — see admin_create?
+  def admin_destroy?
+    super_user? && destroy?
   end
 end

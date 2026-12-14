@@ -1,6 +1,6 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Support Agents</h1>
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
     <% if policy(:support_agent).llm_keys? %>
       <%= link_to llm_keys_support_agents_path, class: "btn btn-outline-secondary" do %>
@@ -64,7 +64,8 @@
               <% end %>
             </ul>
           <% else %>
-            <p class="text-muted mb-0">All agents are already configured. Running setup again is safe and makes no changes.</p>
+            <%= empty_state("All agents are already configured.", hint: "Running setup again is safe and makes no changes.",
+                            icon: "circle-check", compact: true) %>
           <% end %>
         </div>
 
@@ -171,8 +172,13 @@
   <% end %>
 
   <%# ── No results message ────────────────────────────────────────── %>
-  <div data-filter-agents-target="noResults" class="d-none text-center py-5">
-    <i class="ti ti-search-off" style="font-size: 2.5rem; color: #94a3b8;"></i>
-    <p class="mt-3 text-secondary fs-5">No agents match your filter</p>
+  <%# The shared empty-state block; filter_agents_controller.js rewrites only its message <p> (noResultsText) %>
+  <div data-filter-agents-target="noResults" class="d-none">
+    <div class="card mb-0">
+      <div class="card-body text-center py-5">
+        <i class="ti ti-search-off fs-7 text-muted" aria-hidden="true"></i>
+        <p class="mb-1 mt-2" data-filter-agents-target="noResultsText">No agents match your filter</p>
+      </div>
+    </div>
   </div>
 </div>

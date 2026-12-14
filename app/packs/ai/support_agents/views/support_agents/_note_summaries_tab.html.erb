@@ -1,7 +1,6 @@
 <% if note_summaries.empty? %>
-  <div class="alert alert-secondary">
-    <i class="ti ti-info-circle"></i> No summaries yet. Run the agent to generate note summaries for your investors.
-  </div>
+  <%= empty_state("No summaries yet.", hint: "Run the agent to generate note summaries for your investors.",
+                  icon: "notes", compact: true) %>
 <% else %>
 
   <div class="table-responsive mb-4">

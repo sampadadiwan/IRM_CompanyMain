@@ -38,6 +38,8 @@ DocumentsController#signature_progress: 'Provider webhook: authenticated by its 
 GrafanaAlertsController#alert: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 GridViewPreferencesController#update_column_sequence: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 IncomingEmailsController#sendgrid: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
+IntegrationInboundController#create: 'Slack inbound (ActionController::API): no cookies or session, so no CSRF surface; authenticated by the Slack request signature (SlackProvider#verify_inbound!).'
+IntegrationPushController#create: 'Instant-sync push (ActionController::API): no cookies or session, so no CSRF surface; authenticated by the connection''s push token (IntegrationPush.valid?).'
 KanbanCardsController#move_kanban_card: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 KanbanCardsController#update_sequence: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 KanbanColumnsController#delete_column: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
@@ -49,6 +51,7 @@ NdaAcceptancesController#create: 'Baseline 2026-11-05: present when this guard w
 NdaAcceptancesController#decline: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 OauthMetadataController#protected_resource: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
 OauthMetadataController#show: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
+PlaidWebhooksController#create: 'Plaid bank-feed webhook (ActionController::API): no cookies or session, so no CSRF surface; authenticated by Plaid''s signed JWT (PlaidWebhookVerifier, plaid_feed.feature X6–X8).'
 SesNotificationsController#create: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 Users::PasswordsController#create: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
 Users::TokensController#info: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'

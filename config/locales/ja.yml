@@ -26,6 +26,9 @@ ja:
     update: アクセス権が更新されました
   activerecord:
     attributes:
+      # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
+      payout_batch:
+        cancel_reason: 理由
       fund_unit_setting:
         name: クラス / シリーズ / ユニットタイプ
       investor_kyc:
@@ -152,7 +155,13 @@ ja:
       cash_flows: キャッシュフロー
       manage: 管理
       notifications: 通知
+      financials: 財務
+      statements: 財務諸表
+      units: ユニット
       hints:
+        ratios: 算出されたパフォーマンス指標
+        statements: 会計仕訳から作成する貸借対照表と損益計算書
+        units: このファンドで投資家ごとに割り当てられたユニット
         access: このファンドを閲覧できるユーザー
         calls: キャピタルコールと回収額
         distributions: 投資家への分配
@@ -183,23 +192,40 @@ ja:
     create: 投資家アクセス権が付与されました
     destroy: 投資家アクセス権が削除されました
     update: 投資家アクセス権が更新されました
+  investor_access_help:
+    employee_access:
+      title: "社内アクセス — %{name} を閲覧できるチームメンバー"
+      summary: "会社管理者とステークホルダー閲覧権限を持つ従業員は、すべてのステークホルダーを閲覧できます。それ以外のメンバーは、ここに登録されている場合のみ %{name} を閲覧できます。"
+      points:
+        - "「アクセス付与」から従業員または投資アドバイザーを追加し、このステークホルダーに対する権限を選択します。"
+        - "ここでは社内メンバーのアクセスを管理します。%{name} が閲覧できる内容は変わりません（投資家アクセスタブで管理します）。"
+    investor_access:
+      title: "投資家アクセス — %{name} が閲覧できる項目"
+      summary: "%{name} に共有しているファンド、案件、書類などの一覧です。ステークホルダーユーザーはログイン時にここにある項目をすべて閲覧できます。"
+      points:
+        - "アクセスは各項目（ファンドや案件のアクセスタブなど）から、%{name} 個別またはカテゴリ全体（例：すべてのLP）に付与します。カテゴリ単位の付与もここに表示されます。"
+        - "取り消したアクセスも履歴として表示されます。"
+        - "アクセスは会社単位で管理されます。%{name} のログインユーザーはステークホルダーユーザータブで管理します。"
   investor_details_nav_hints:
+    deals: このステークホルダーが参加しているディールと各ディールの進捗ステップ
     notes: このステークホルダーのノート
     kyc: このステークホルダーのKYC記録
     commitments: 各ファンドへのコミットメント
     units: 割り当てられたファンドユニット
     investments: 行った投資
     tasks: このステークホルダーのタスク
+    calendar: このステークホルダーとの会議・通話・イベント
     emails: このステークホルダーのメール
-    employee_access: アクセス権のあるチームメンバー
+    employee_access: このステークホルダーを閲覧できる社内メンバー
     instruments: 保有している金融商品
-    investor_access: 付与されたアクセス
+    investor_access: このステークホルダーに共有している項目
     kpi_mapping: 報告名と自社KPIの対応
     kpis: 受け取ったKPIレポート
     portfolio_income: 受け取った収益
     stock_adjustments: 保有数を調整する株式分割
     users: ログインするユーザー
   investor_details_nav:
+    deals: ディール
     activity: アクティビティ
     notes: ノート
     investment_details: 投資詳細
@@ -208,6 +234,7 @@ ja:
     access_rights: アクセス権
     corporate_actions: コーポレートアクション
     commitments: コミットメント
+    calendar: カレンダー
     emails: Eメール
     employee_access: 従業員アクセス
     instruments: 金融商品
@@ -341,42 +368,80 @@ ja:
     transaction_documents: 取引ドキュメント
   sidebar:
     admin: 管理者
+    agent_charts: "エージェントチャート"
+    agent_charts_hint: "AIエージェントが作成したチャート"
     ai: AI
     all_stakeholder_access: 全ステークホルダーアクセス
+    all_stakeholder_access_hint: "どのファンド・ディール・書類を誰が閲覧できるか"
     all_tasks: 全タスク
+    allocation_run_templates: "配分実行テンプレート"
+    allocation_run_templates_hint: "クローズを一度定義し（ファンドは実行順）、任意の期間を一回の操作で実行します"
     approvals: 承認
+    approvals_hint: "ステークホルダーへの承認依頼とその回答"
     blazer_reports: レポート (Blazer)
     boards: ボード
+    category_tasks: "%{category}タスク"
     commitments: コミットメント
+    cs_reviews: "CSレビュー"
     dashboard: ダッシュボード
+    deal_tasks: "ディールタスク"
+    deal_tasks_hint: "すべてのディールのタスクを一覧表示"
     deals: ディール
     documents: ドキュメント
     events: イベント
+    events_hint: "会議、期限、リマインダーのカレンダー"
+    faq_manager: "FAQ管理"
+    faqs: "よくある質問"
+    find_in_menu: "メニューを検索  ( / )"
     funds: ファンド
     interests: 関心
     investments: 投資
+    investor_investments_hint: "投資先エンティティ全体でのあなたの投資"
     ir_dashboard: IRダッシュボード
+    ir_dashboard_hint: "IRダッシュボード：次に連絡すべき投資家、今後のミーティング、フォローアップ、LPの回答待ちの承認"
     key_metrics: 主要指標
     kpis: KPI
+    kpis_hint: "投資先企業が提出したKPIレポート"
     kycs: KYC
+    kycs_hint: "投資家のKYC記録と確認状況"
+    onboard_stakeholder: ステークホルダーのオンボーディング
+    onboard_stakeholder_hint: "ステークホルダー、ユーザー、KYC、コミットメント、アドバイザーの作成とKYCの送付を一度に"
     my_tasks: マイタスク
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
+    no_menu_matches: "一致するメニューはありません"
     notes: ノート
+    notes_hint: "ステークホルダーとのやり取りの記録"
     offers: オファー
     opportunities: 機会
+    opportunities_hint: "投資家に提示している投資機会"
     pending_access: 保留中のアクセス
+    pending_access_hint: "承認待ちのアクセス申請"
     quick_links: クイックリンク
     quick_links_funds: ファンド (クイックリンク)
     quick_links_stakeholders: ステークホルダー (クイックリンク)
+    ratio_runs: "レシオ実行"
+    ratio_runs_hint: "すべてのレシオ実行の履歴"
+    ratio_templates: "レシオテンプレート"
+    ratio_templates_hint: "保存済みのレシオ実行設定 — 日付またはタグで実行"
     reports: レポート
+    scenario_studio: "シナリオスタジオ"
+    scenario_studio_hint: "ファンドのWhat-ifシナリオ：イグジット、再評価、追加投資、分配を実績と比較"
     secondary_sales: セカンダリーセールス
+    section_funds: "ファンド"
+    section_help: "ヘルプ"
+    section_internal: "社内"
+    section_portfolio: "ポートフォリオ"
+    section_work: "業務"
+    section_workspace: "ワークスペース"
     shareholding: 株式保有
+    shareholding_hint: "現在の株式保有状況（資本政策表）"
     stakeholders: ステークホルダー
     support_mapping: サポートマッピング
     support_tasks: サポートタスク
     tasks: タスク
     valuations: 評価
+    valuations_hint: "記録された評価額の推移"
     view_stakeholders: ステークホルダー表示
   time:
     formats:
@@ -413,7 +478,7 @@ ja:
     imports: インポート
     light_theme: ライト
     log_out: ログアウト
-    manage_dashboard_widgets: Manage and customize dashboard widgets
+    manage_dashboard_widgets: Customize dashboard widgets
     manage_exchange_rates: 為替レートの管理
     messages_notifications: メッセージと通知
     my_inbox: 受信トレイ
@@ -433,6 +498,9 @@ ja:
     user: ユーザー
     user_profile: ユーザープロフィール
     view_bounce_report: View bounce & complaint report
+    company_menu: "会社メニュー"
+    profile_menu: "プロフィールメニュー"
+    notifications_menu: "通知"
   user:
     create: ユーザーが作成されました
     destroy: ユーザーが削除されました
@@ -444,3 +512,35 @@ ja:
       next: "&rsaquo;"
       previous: "&lsaquo;"
       truncate: "&hellip;"
+  palette:
+    open: "ページと操作を検索"
+    open_hint: "ページ、レコード、操作を検索"
+    search: "ショートカット"
+    placeholder: "ページ、レコード、操作を入力…"
+    close: "閉じる"
+    footer_move: "移動"
+    footer_open: "開く"
+    shortcuts: "キーボードショートカット"
+    notifications: "通知"
+    help_general: "全般"
+    help_find_menu: "サイドバーのメニューを検索"
+    help_this: "この一覧を表示"
+    help_close: "ポップアップを閉じる"
+    help_go_to: "移動 — g を押してからキーを押す"
+    help_note: "入力欄に入力中はショートカットは動作しません。アクセス権のないセクションにはショートカットがありません。"
+    js:
+      no_results: "一致するものはありません"
+      group_page: "このページ"
+      group_recent: "最近表示した項目"
+      group_go: "移動"
+      group_general: "全般"
+      audit_trail: "監査証跡"
+      compliance_checks: "コンプライアンスチェック"
+      calendar: "カレンダー"
+      filter: "この一覧を絞り込む"
+      category_reports: "%{category}レポート"
+      notifications: "通知"
+      uploads: "アップロード"
+      shortcuts: "キーボードショートカット"
+      theme: "レイアウトとテーマ"
+      logout: "ログアウト"

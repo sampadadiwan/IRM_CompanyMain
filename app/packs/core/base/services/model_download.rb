@@ -31,6 +31,14 @@ class ModelDownload < Trailblazer::Operation
       policy_class.new(user, relation).resolve
     end
 
+    # A list service may refuse the request outright (AccountEntryList: AEF-D3, a blank fund in a job
+    # queued before the controller checked). Stop with its message — the job sends it to the user —
+    # instead of rendering nil records. Duck-typed: list services without an error field are unaffected.
+    if result.respond_to?(:error) && result.error.present?
+      ctx[:errors] = result.error
+      return false
+    end
+
     records_attr = model_class.name.underscore.pluralize.to_sym
     ctx[:records] = result.send(records_attr)
 
@@ -43,7 +51,9 @@ class ModelDownload < Trailblazer::Operation
     # For non-pivot exports, enforce the same 50,000-row cap on the records relation
     if ctx[:pivot].blank? && ctx[:records].respond_to?(:count)
       max_rows = 50_000
-      total = ctx[:records].count
+      # A list service may count its own records more cheaply (AccountEntryList: same number, without
+      # the SELECT DISTINCT subquery); every other model counts exactly as before
+      total = list_class.respond_to?(:count_records) ? list_class.count_records(ctx[:records]) : ctx[:records].count
       if total > max_rows
         Rails.logger.warn("[ModelDownload] Truncating non-pivot export to #{max_rows} rows (total: #{total})")
         ctx[:records] = ctx[:records].limit(max_rows)

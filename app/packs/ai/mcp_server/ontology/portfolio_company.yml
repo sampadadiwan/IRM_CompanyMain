@@ -3,6 +3,7 @@
 entity: portfolio_company
 label: Portfolio Company
 model: Investor
+area: funds
 description: >-
   A company the funds have invested in. Stored as an Investor row, which is why its name
   attribute is investor_name rather than name.

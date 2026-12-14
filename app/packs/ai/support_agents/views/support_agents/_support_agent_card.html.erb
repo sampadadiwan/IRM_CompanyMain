@@ -24,7 +24,7 @@
       <%
         agent_class        = support_agent.agent_type.constantize rescue nil
         short_description  = (agent_class.const_get(:DESCRIPTION)      if agent_class&.const_defined?(:DESCRIPTION))      || support_agent.description
-        long_description   = (agent_class.const_get(:LONG_DESCRIPTION) if agent_class&.const_defined?(:LONG_DESCRIPTION))
+        long_description   = support_agent.long_description
       %>
       <p class="description">
         <%= short_description %>

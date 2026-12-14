@@ -1,8 +1,12 @@
-<%= render "financial_statements/tabs", fund: @fund, active: "statements" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "statements" } do %>
 
 <% if @setting.nil? %>
   <%= render "financial_statements/setup", fund: @fund %>
 <% else %>
+  <%# xero-statements-funds H1 — with the ledger off, Xero · fund books connects here (statements mode); a ledger fund's is on the Ledger tab %>
+  <% if defined?(XeroLedgerProvider) && FundLedgerSetting.find_by(fund_id: @fund.id)&.active? != true %>
+    <%= render "xero_ledger/statements_card", fund: @fund %>
+  <% end %>
   <div class="row">
     <% if policy(FinancialStatement.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
       <div class="col-lg-4 mb-4">
@@ -13,4 +17,5 @@
       <%= render "financial_statements/list", fund: @fund, financial_statements: @financial_statements %>
     </div>
   </div>
+<% end %>
 <% end %>

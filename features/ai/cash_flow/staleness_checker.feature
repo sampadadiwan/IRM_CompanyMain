@@ -1,3 +1,4 @@
+@ai
 Feature: Cash Flow Staleness Checker
   As a fund manager
   I want the system to detect stale cash flow data before running analysis

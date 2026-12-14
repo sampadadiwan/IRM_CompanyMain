@@ -220,8 +220,14 @@ Company admins see and manage every task of the company. Other employees see tas
 **How do I create a task?**
 Click **New Task** on [**All Tasks**](/tasks) or on a record's **Tasks** tab, then fill in **Details**, **Due Date** (defaults to one week out), **Category**, **Assigned to**, **Tags** and, on a record tab, **For** (the owner). **Save**. Created from a record's tab, the owner is pre-filled and locked to that record.
 
+**How do I add a task without leaving the page I'm on?**
+Press **T** on any page (when you are not typing in a box), or use the **+** (**Quick add**) button at the top right → **Add task**. A small window opens linked to the record you are looking at; type the task, optionally pick **Today**, **Tomorrow** or **Next week** and an assignee, and press **Ctrl+Enter**. See [Quick Capture](quick_capture_user_guide).
+
 **How do I assign a task to a team member?**
-Choose the person in **Assigned to** on the task form; the list offers your company's employees. They get an in-app notification and an email as soon as the task is saved.
+Choose the person in **Assigned to** on the task form; the list offers your company's employees and its Fund Advisors (people from another firm you added under Company menu → **Advisors** with the employee, approver or company admin role), who are marked **(Fund Advisor)**. They get an in-app notification and an email as soon as the task is saved, even when an advisor is working in another company at that moment. The **Assignee Email** column of a task import accepts the same people.
+
+**Why does a Fund Advisor's task email arrive while they work for another client, but the link asks them to switch?**
+The email goes to them because they are part of your team through their advisor grant. Opening the task still uses the company they are in at that moment, so the page shows **Switch to** *your company*; one click takes them to the task. They get the same task emails as your employees.
 
 **How do I edit a task?**
 Click **Edit** on the task's row or page, or click the card's title on the board to edit it inline. You need the same rights as for creating it. Editing a task also sends the notification again to the assignee (see "What happens when I save or edit a task?").
@@ -334,3 +340,4 @@ No. It runs every Friday (11:30 UTC by default) only for fund companies with **S
 - [Workflow Templates](workflow_templates_user_guide) — structured multi-step review flows when a single task is not enough.
 - [User Roles](user_role_management_user_guide) — why company admins see every task and employees see fewer.
 - [Custom Fields](custom_fields_user_guide) — adding custom fields to the task form.
+- [Quick Capture](quick_capture_user_guide) — add a task, note or event from any page with T, N or E.

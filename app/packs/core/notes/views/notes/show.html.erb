@@ -1,3 +1,6 @@
+<%# Same centred column as the New/Edit note form (NewCard, col-md-6): a note is a few short rows,
+    so a full-width table left the values far from their labels %>
+<%= render NewCard.new do %>
 <% owner_name = @note.to_s %>
 <%= render ToggleCard.new(title: "Note: #{owner_name}", css_class: "show_note") do %>
   <table class="table table-bordered dataTable ">
@@ -84,7 +87,8 @@
     </tr>
   </table>
 <% end %>
-<div>
+<div data-controller="mobile-actions">
   <%= link_to  t_common(:edit), edit_note_path(@note), {class: "btn btn-outline-primary ti ti-edit"} if policy(@note).update? %>
   <%= button_to t_common(:delete), @note, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} %>
 </div>
+<% end %>

@@ -46,6 +46,20 @@ class InvestmentOpportunity < ApplicationRecord
     "Last Date" => "last_date",
     "Currency" => "currency"
   }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Lock Allocations" => "lock_allocations",
+    "Lock EOI" => "lock_eoi",
+    "Shareable" => "shareable"
+  }.freeze
+
+  # Grid-only: the money readers of the filterable valuation_cents / eoi_amount_cents, kept out of the report
+  # builder (which reads STANDARD/ADDITIONAL as queryable columns)
+  GRID_COLUMNS = {
+    "Valuation" => "valuation",
+    "EOI Amount" => "eoi_amount"
+  }.freeze
   LIST_COLUMNS = STANDARD_COLUMNS
 
   monetize :fund_raise_amount_cents, :valuation_cents,

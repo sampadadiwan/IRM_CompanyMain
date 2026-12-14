@@ -1,4 +1,5 @@
-<%= render FormCard.new(title: "Investor Advisor : #{investor_advisor.email.presence || 'New'}") do %>
+<%# A grant added here works inside this company: a Fund Advisor; an existing grant is titled by its kind %>
+<%= render FormCard.new(title: "#{investor_advisor.persisted? ? investor_advisor.kind_label : 'Fund Advisor'} : #{investor_advisor.email.presence || 'New'}") do %>
   <%= form_with(model: investor_advisor) do |form| %>
     <% if investor_advisor.errors.any? %>
       <div class="alert alert-danger">

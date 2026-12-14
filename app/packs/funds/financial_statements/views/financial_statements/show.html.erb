@@ -3,14 +3,16 @@
 <% statement = @financial_statement %>
 <% state = statement.state %>
 <% can_edit = policy(statement).update? %>
-<%= render "financial_statements/tabs", fund: @fund, active: "statements" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "statements" } do %>
 
 <%= turbo_frame_tag "financial_statement_body" do %>
 <div data-controller="auto-refresh" data-auto-refresh-url-value="<%= financial_statement_path(statement, definition_id: @definition_id) %>"
      data-auto-refresh-active-value="<%= state == 'generating' %>">
 
-  <div class="card shadow-sm mb-3">
-    <div class="card-body d-sm-flex align-items-center justify-content-between">
+  <%# Header card, two rows so each thing has one place: what this set is + its main actions and downloads on top;
+      below the rule, how its figures check out + where to look further %>
+  <div class="card shadow-sm mb-3" data-controller="tooltip">
+    <div class="card-body d-lg-flex align-items-center justify-content-between gap-4">
       <div>
         <h4 class="mb-1" id="fs_period"><%= statement.period_label %> <%= fs_state_badge(statement, drifted: statement.locked? && statement.drifted?) %></h4>
         <div class="text-muted small">
@@ -19,9 +21,18 @@
           <% end %>
           <% if statement.statements_allocation_run_id %> · Statements run #<%= statement.statements_allocation_run_id %><% end %>
           <% if statement.locked? %> · <span id="fs_locked_by">Locked on <%= l(statement.locked_at.to_date) %> by <%= statement.locked_by&.name %></span><% end %>
+          <% if statement.locked? && statement.lock_reason.present? %> · <span id="fs_lock_reason"><i class="ti ti-message"></i> Reason: <%= statement.lock_reason %></span><% end %>
         </div>
       </div>
-      <div class="d-flex gap-2 mt-2 mt-sm-0">
+      <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0 flex-lg-shrink-0" data-controller="mobile-actions">
+        <%# Review A3 / E90: the Excel as it stood when locked — statements, trial balance, every transaction %>
+        <% if statement.locked? && @ledger && policy(statement).support? %>
+          <% support = FundLedgerLockSupportJob.document_for(statement) %>
+          <span data-bs-toggle="tooltip" data-bs-title="<%= support ? 'The Excel as it stood when these statements were locked: statements, checks, trial balance, the ledger lines behind every figure and every transaction since go-live. It never changes, even if records are corrected later.' : 'Being prepared after the lock — refresh in a minute.' %>">
+            <%= link_to support_financial_statement_path(statement), class: "btn btn-outline-secondary #{'disabled' unless support}", id: "fs_support_btn",
+                        target: "_blank", rel: "noopener" do %><i class="ti ti-file-certificate"></i> <%= fl_t(:audit_support) %><% end %>
+          </span>
+        <% end %>
         <% if can_edit && statement.draft? %>
           <%= button_to regenerate_financial_statement_path(statement, definition_id: @definition_id), class: "btn btn-outline-secondary", id: "fs_regenerate_btn",
                         data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Regenerate statements?",
@@ -29,7 +40,10 @@
             <i class="ti ti-refresh"></i> Regenerate
           <% end %>
           <% lockable, reason = statement.lockable_with_reason %>
-          <% if lockable %>
+          <% if lockable && statement.reason_required? %>
+            <%# Fund ledger D11 / Q3: a cash difference or a ledger warning — Lock opens a popup that asks why (fs_lock_reason_modal below) %>
+            <button type="button" class="btn btn-outline-success" id="fs_lock_btn" data-bs-toggle="modal" data-bs-target="#fs_lock_reason_modal"><i class="ti ti-lock"></i> Lock</button>
+          <% elsif lockable %>
             <%= button_to lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, class: "btn btn-outline-success", id: "fs_lock_btn",
                           data: { action: "click->confirm#popup", turbo: false, method: :patch, title: "Lock these statements?",
                                   msg: fs_lock_action_summary(statement) } do %>
@@ -51,6 +65,81 @@
         <% end %>
       </div>
     </div>
+    <% if %w[ready locked].include?(state) %>
+      <%# Mini cards (Scenario Studio's .fs-starter): each says one thing about these figures and opens where to look further %>
+      <div class="card-body border-top">
+        <div class="row g-3" id="fs_status_cards">
+          <%# fund-ledger-simplify K2 / loss L3: with the ledger, the checks are summed up here — the detail opens below, and the
+              full close (what to do about each) is on Close the period. Funds without the ledger keep the Checks panel
+              beside the statements, as before %>
+          <% if @ledger %>
+            <% compared = statement.checks_list.reject { |c| c["status"] == "warning" || c["key"] == "cash" } %>
+            <% agree = compared.count { |c| c["status"] == "passed" } %>
+            <% apart = compared.count { |c| c["status"] == "failed" } %>
+            <% warn_count = statement.warning_checks.count { |c| c["key"] != "cash" } %>
+            <% notes = [("#{apart} apart" if apart.positive?), (pluralize(warn_count, "warning") if warn_count.positive?)].compact %>
+            <div class="col-sm-6 col-xl-3">
+              <button type="button" class="fs-starter w-100 h-100 text-start" data-bs-toggle="collapse" data-bs-target="#fs_checks_collapse"
+                      aria-expanded="false" aria-controls="fs_checks_collapse" id="fs_checks_show">
+                <span class="fs-chip <%= apart.positive? ? 'fs-chip--bad' : (warn_count.positive? ? 'fs-chip--warn' : 'fs-chip--ok') %>"><i class="ti ti-equal"></i> Checks</span>
+                <span class="fs-starter__q"><%= agree %> of <%= compared.size %> checks agree<%= " · #{notes.join(' · ')}" if notes.any? %></span>
+                <span class="fs-starter__foot">Show checks <i class="ti ti-chevron-down fs-starter__go" aria-hidden="true"></i></span>
+              </button>
+            </div>
+
+            <% cash = statement.cash_check %>
+            <% cash_tone, cash_text =
+                 case cash && cash["status"]
+                 when "passed" then ["fs-chip--ok", "#{fl_t(:bank_rec)} agrees"]
+                 when "warning" then ["fs-chip--bad", "#{fl_t(:bank_rec)}: #{fs_amount(cash['diff'].to_d.abs, @fund)} apart#{', explained at lock' if statement.locked? && statement.lock_reason.present?}"]
+                 else ["fs-chip--draft", "#{fl_t(:bank_rec)} not compared"]
+                 end %>
+            <div class="col-sm-6 col-xl-3">
+              <%= link_to fund_ledger_setting_path(fund_id: @fund.id, statement_id: statement.id), class: "fs-starter h-100", target: "_top", id: "fs_checks_close_link" do %>
+                <span class="fs-chip <%= cash_tone %>"><i class="ti ti-building-bank"></i> Bank</span>
+                <span class="fs-starter__q"><%= cash_text %></span>
+                <span class="fs-starter__foot">Close the period <i class="ti ti-arrow-right fs-starter__go" aria-hidden="true"></i></span>
+              <% end %>
+            </div>
+          <% end %>
+
+          <%# "Unchanged since locked" (E9, E10): the result FinancialStatementDriftJob stored — nightly, or on Check now. Said
+              once, here, for every fund; a drift ("Changed since locked") has the title badge and the warning banner below %>
+          <% if statement.locked? && !statement.drifted? %>
+            <% checked = statement.drift_checked_at %>
+            <div class="col-sm-6 col-xl-3">
+              <div class="fs-starter is-static h-100" id="fs_drift_status">
+                <span class="fs-chip <%= checked ? 'fs-chip--ok' : 'fs-chip--draft' %>" tabindex="0" data-bs-toggle="tooltip"
+                      data-bs-title="CapHive compares every locked statement with today's records every night."><i class="ti ti-lock-check"></i> Since locked</span>
+                <span class="fs-starter__q"><%= checked ? "Today's records still give these figures" : "Not compared with today's records yet" %></span>
+                <span class="fs-starter__foot"><%= checked ? "Compared #{l(checked)}" : "Compared every night" %>
+                  <% if policy(statement).check_drift? %><span class="ms-auto"><%= fs_check_drift_button(statement, definition_id: @definition_id) %></span><% end %></span>
+              </div>
+            </div>
+          <% end %>
+
+          <%# Where the statement lines live as account entries, and why their names carry "FS · " %>
+          <% if statement.statements_allocation_run_id %>
+            <% prefix = FinancialStatementCalculator::FS_NAME_PREFIX %>
+            <div class="col-sm-6 col-xl-3">
+              <%= link_to account_entries_path(fund_id: @fund.id, filter: true,
+                                               q: ransack_query_params_multiple([["allocation_run_id", :eq, statement.statements_allocation_run_id],
+                                                                                 # ISO: a ransack filter value, not display text
+                                                                                 ["reporting_date", :eq, statement.end_date.to_fs(:db)],
+                                                                                 [:entry_type, :eq, FinancialStatementCalculator::FS_ENTRY_TYPE]])),
+                          class: "fs-starter h-100", target: "_top", id: "fs_view_lines",
+                          data: { bs_toggle: "tooltip",
+                                  bs_title: "Each line is also saved as a #{FinancialStatementCalculator::FS_ENTRY_TYPE} account entry. " \
+                                            "Use that name in document templates." } do %>
+                <span class="fs-chip fs-chip--pub"><i class="ti ti-list-details"></i> Account entries</span>
+                <span class="fs-starter__q">Saved for templates, e.g. "<%= prefix %>Professional fees"</span>
+                <span class="fs-starter__foot">View statement lines <i class="ti ti-arrow-right fs-starter__go" aria-hidden="true"></i></span>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </div>
 
   <%# ---- Banners ---- %>
@@ -72,41 +161,42 @@
     </div>
   <% end %>
 
+  <%# "Changed since locked" (E9, E10): the result FinancialStatementDriftJob stored — nightly, or on Check now. The page
+      never recalculates; it says when the comparison was made. Unchanged is a mini card in the header above %>
   <% if statement.locked? && statement.drifted? %>
+    <% checked = statement.drift_checked_at %>
+    <% check_now = policy(statement).check_drift? ? fs_check_drift_button(statement, definition_id: @definition_id) : nil %>
     <div class="alert alert-warning" id="fs_drift_banner">
-      <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
-      The account entries behind these statements were edited after they were locked. The statements and downloads
-      still show the locked figures; current figures differ for:
-      <ul class="mb-0 mt-1">
-        <% statement.drift.each do |d| %>
-          <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
-        <% end %>
-      </ul>
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div>
+          <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
+          Records behind these statements changed after they were locked. The statements and downloads still show the
+          locked figures; today's records give:
+          <ul class="mb-1 mt-1">
+            <% statement.drift.each do |d| %>
+              <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
+            <% end %>
+          </ul>
+          <div class="small" id="fs_drift_status">Compared with today's records on <%= l(checked) %>.</div>
+        </div>
+        <%= check_now %>
+      </div>
     </div>
   <% end %>
 
   <% if %w[ready locked].include?(state) %>
-    <%# Where the statement lines live as account entries, and why their names carry "FS · " %>
-    <% prefix = FinancialStatementCalculator::FS_NAME_PREFIX %>
-    <div class="alert alert-light border small d-flex justify-content-between align-items-center" id="fs_entries_note">
-      <span>
-        <i class="ti ti-info-circle"></i>
-        These figures are also saved as account entries of type <strong><%= FinancialStatementCalculator::FS_ENTRY_TYPE %></strong>, named
-        <strong>"<%= prefix %><em>line</em>"</strong> (e.g. "<%= prefix %>Professional fees", "<%= prefix %>YTD Professional fees") so they never clash
-        with the fund's own entries. The statements, Excel and PDF show the plain line names. Use the <%= prefix.strip %> names in document templates.
-      </span>
-      <% if statement.statements_allocation_run_id %>
-        <%= link_to "View statement lines",
-                    account_entries_path(fund_id: @fund.id, filter: true,
-                                         q: ransack_query_params_multiple([["allocation_run_id", :eq, statement.statements_allocation_run_id],
-                                                                           # ISO: a ransack filter value, not display text
-                                                                           ["reporting_date", :eq, statement.end_date.to_fs(:db)],
-                                                                           [:entry_type, :eq, FinancialStatementCalculator::FS_ENTRY_TYPE]])),
-                    class: "btn btn-sm btn-outline-secondary ms-2 text-nowrap", target: "_top", id: "fs_view_lines" %>
-      <% end %>
-    </div>
+    <% bank_id = @ledger&.system_account_id("bank") %>
+    <% checks_panel = capture do %>
+      <%# Ledger: the cash check's "See Bank's lines" opens the Bank's drill-down (polish mock B) %>
+      <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund, ledger: @ledger.present?,
+                 cash_drill_path: (bank_id && legs_financial_statement_path(statement, account_id: bank_id, column: "balance")) %>
+    <% end %>
+    <%# Ledger: the checks open from the Checks mini card in the header (loss L3: the detail is one click away) %>
+    <% if @ledger %>
+      <div class="collapse mb-3" id="fs_checks_collapse"><div class="row"><div class="col-lg-5"><%= checks_panel %></div></div></div>
+    <% end %>
     <div class="row">
-      <div class="col-lg-9 mb-3">
+      <div class="<%= @ledger ? 'col-12' : 'col-lg-9' %> mb-3">
         <%# ---- Statement switcher ---- %>
         <%# Same tab bar as the fund details page: justified, equal-width pills %>
         <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" id="fs_switcher">
@@ -115,12 +205,46 @@
                         class: "nav-link #{'active' if s['definition_id'].to_i == @current['definition_id'].to_i}" %>
           <% end %>
         </nav>
-        <%= render "financial_statements/statement_table", statement_data: @current, fund: @fund %>
+        <%= render "financial_statements/statement_table", statement_data: @current, fund: @fund, drill_statement: (@ledger ? statement : nil) %>
+        <%# Fund ledger: income by tax type (AIF pass-through) %>
+        <%= render "financial_statements/tax_summary", statement:, fund: @fund if @ledger %>
       </div>
-      <div class="col-lg-3 mb-3">
-        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund %>
-      </div>
+      <% unless @ledger %>
+        <div class="col-lg-3 mb-3"><%= checks_panel %></div>
+      <% end %>
     </div>
   <% end %>
 </div>
+<% end %>
+
+<%# Fund ledger drill-down (H18): a figure's legs load into this frame as a popup (the remote_modal pattern of
+    kpi_reports — the response's modal opens itself through the modal controller) %>
+<%= turbo_frame_tag "fl_legs_frame" if @ledger %>
+
+<%# Fund ledger D11 / H17 / X18 / Q3: Lock with a cash difference or a ledger warning asks for a reason, kept with the frozen copy %>
+<% if statement.draft? && statement.reason_required? && can_edit %>
+  <% only_cash = statement.reason_warnings.all? { |c| c["key"] == "cash" } %>
+  <div class="modal fade" id="fs_lock_reason_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <%= form_with url: lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, data: { turbo: false } do %>
+        <div class="modal-header"><h5 class="modal-title mb-0">Lock these statements?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <%= fs_lock_action_summary(statement) %>
+          <%# Each warning that asks for a reason, in its own words %>
+          <% statement.reason_warnings.each do |warning| %>
+            <div class="alert alert-warning small" id="fs_lock_reason_<%= warning['key'] %>">
+              <i class="ti <%= warning['key'] == 'cash' ? 'ti-building-bank' : 'ti-alert-triangle' %>"></i>
+              <% unless warning["key"] == "cash" %><strong><%= fs_check_label(warning) %>:</strong><% end %> <%= warning["note"] %>
+            </div>
+          <% end %>
+          <%= label_tag :lock_reason, only_cash ? "Why lock with a cash difference?" : "Why lock with these warnings?", class: "form-label" %>
+          <%= text_area_tag :lock_reason, nil, class: "form-control", rows: 2, maxlength: 500, minlength: 10, required: true, id: "fs_lock_reason_input" %>
+          <div class="form-text">10–500 characters. Shown on the locked statement and kept with its frozen figures.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Lock", class: "btn btn-outline-success", id: "fs_lock_reason_confirm" %></div>
+      <% end %>
+    </div></div>
+  </div>
+<% end %>
 <% end %>

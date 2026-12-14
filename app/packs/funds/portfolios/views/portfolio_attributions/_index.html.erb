@@ -1,47 +1,119 @@
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Attribution</h1>
+<%#
+  Attribution tab on a portfolio investment.
 
-</div>
+  A Sell lists the buy lots it was matched against (portfolio_attributions, keyed on
+  sold_pi_id). A Buy lists the sells that drew on it (buys_portfolio_attributions, keyed
+  on bought_pi_id) — rendering the sell-side association for a Buy would always be empty.
 
-<div class="table-responsive" data-controller="datatable">
-  <table id="portfolio_investments" class="table table-bordered dataTable jqDataTable">
-    <thead>
-      <tr>
-        <th>
-          Fund
-        </th>
-        <th>
-          Sell
-        </th>
-        <th>
-          Buy
-        </th>
-        <th>
-          Quantity
-        </th>
-        <th>
-          Cost of Sold
-        </th>
-        <th>
-          Gain/Loss
-        </th>        
-      </tr>
-    </thead>
-    <tbody>
-      <% portfolio_attributions.each do |portfolio_attribution| %>
-        <tr>
-            <td><%= portfolio_attribution.fund.name %></td>
-            <td><%= link_to portfolio_attribution.sold_pi, portfolio_investment_path(id: portfolio_attribution.sold_pi_id, debug: true) %></td>
-            <td><%= link_to portfolio_attribution.bought_pi, portfolio_investment_path(id: portfolio_attribution.bought_pi_id, debug: true) %></td>
-            <td><%= portfolio_attribution.quantity %></td>
-            <td>
-              <%= money_to_currency portfolio_attribution.cost_of_sold, params %>
-              <br>
-              <%= portfolio_attribution.quantity %> x <%= portfolio_attribution.bought_pi.cost %>
-            </td>
-            <td><%= money_to_currency portfolio_attribution.gain, params %></td>
-        </tr>
+  Attribution quantities are stored negative (the sell side), and cost_of_sold follows
+  that sign, so quantities and cost/sale amounts are shown as absolute values. Gain keeps
+  its sign: it is computed off quantity.abs and a negative value is a real loss.
+
+  Per-share prices are derived from the amounts stored on the attribution (cost_of_sold /
+  quantity, sale_amount / quantity), not read live off the buy and sell: compute_amounts
+  only runs when the attribution is saved, so a buy edited afterwards would otherwise show
+  a Cost / Share that no longer multiplies out to the Cost of Sold beside it.
+
+  Attributions are keyed on live investment ids, so a snapshot has none of its own - it
+  says so and links to the live investment rather than claiming nothing was matched.
+%>
+<% pi = portfolio_investment %>
+<% if pi.snapshot %>
+  <% live_pi = PortfolioInvestment.find_by(id: pi.orignal_id) %>
+  <div class="card shadow-sm border-0 mb-4" id="portfolio_attributions_card">
+    <div class="card-body text-center text-muted py-5" id="attribution_snapshot_state">
+      <i class="ti ti-info-circle fs-6 d-block mb-2"></i>
+      Attribution is not kept in snapshots.
+      <% if live_pi %>
+        See the <%= link_to "current investment", portfolio_investment_path(live_pi), class: "text-primary" %> for how it is matched today.
       <% end %>
-    </tbody>
-  </table>
+    </div>
+  </div>
+<% else %>
+<% fund = pi.fund %>
+<% currency = fund.currency %>
+<% sell_view = pi.sell? %>
+<% counterpart = sell_view ? :bought_pi : :sold_pi %>
+<% attributions = (sell_view ? pi.portfolio_attributions : pi.buys_portfolio_attributions).includes(counterpart, :fund).order(:id).to_a %>
+<% fmt_qty = ->(q) { number_with_precision(q.abs, precision: 8, strip_insignificant_zeros: true, delimiter: ",") } %>
+<%# Stored amount / quantity, falling back to the live price on a zero-quantity row %>
+<% per_share = ->(amount_cents, qty, fallback_cents) { Money.new(qty.to_d.zero? ? fallback_cents : (amount_cents.to_d.abs / qty.to_d.abs), currency) } %>
+<% cost_method = { "FIFO" => "First in, first out (FIFO)", "WTD_AVG" => "Weighted average" }[fund.portfolio_cost_type] %>
+
+<div class="card shadow-sm border-0 mb-4" id="portfolio_attributions_card">
+  <div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h6 class="mb-0 fw-bold d-flex align-items-center">
+      <i class="ti ti-arrows-split-2 me-2 text-primary"></i>
+      <%= sell_view ? "Buy lots matched to this sale" : "Sales drawn from this purchase" %>
+    </h6>
+    <% if cost_method %>
+      <span class="badge bg-light-primary text-primary" id="attribution_cost_method" title="The fund's portfolio cost method decides which buy lots a sale is matched against">
+        Cost method: <%= cost_method %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if attributions.empty? %>
+    <div class="card-body text-center text-muted py-5" id="attribution_empty_state">
+      <i class="ti ti-info-circle fs-6 d-block mb-2"></i>
+      <% if sell_view %>
+        No buy lots have been matched to this sale. Matching runs when the sale is saved, against
+        buys of the same company and instrument in this fund that still have shares remaining —
+        if none had shares left at that time, nothing is matched.
+      <% else %>
+        No sales have drawn on this purchase yet. All <%= fmt_qty.call(pi.quantity) %> shares bought are still held
+        (less any transfers or conversions).
+      <% end %>
+    </div>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="portfolio_attributions_table">
+        <thead>
+          <tr>
+            <th><%= sell_view ? "Bought On" : "Sold On" %></th>
+            <th class="text-end">Quantity</th>
+            <th class="text-end">Cost / Share</th>
+            <th class="text-end">Sale Price / Share</th>
+            <th class="text-end">Cost of Sold</th>
+            <th class="text-end">Sale Amount</th>
+            <th class="text-end">Gain / Loss</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% attributions.each do |pa| %>
+            <% other = pa.public_send(counterpart) %>
+            <% buy = sell_view ? other : pi %>
+            <% sell = sell_view ? pi : other %>
+            <tr>
+              <td>
+                <%= link_to l(other.investment_date), portfolio_investment_path(other), class: "text-decoration-none fw-bold text-primary" %>
+                <div class="small text-muted">
+                  <%= sell_view ? "Bought" : "Sold" %> <%= fmt_qty.call(other.quantity) %>
+                </div>
+              </td>
+              <td class="text-end"><%= fmt_qty.call(pa.quantity) %></td>
+              <td class="text-end"><%= money_to_currency per_share.call(pa.cost_of_sold_cents, pa.quantity, buy.price_per_share_cents), params %></td>
+              <td class="text-end"><%= money_to_currency per_share.call(pa.sale_amount_cents, pa.quantity, sell.price_per_share_cents), params %></td>
+              <td class="text-end"><%= money_to_currency pa.cost_of_sold.abs, params %></td>
+              <td class="text-end"><%= money_to_currency pa.sale_amount.abs, params %></td>
+              <td class="text-end fw-bold <%= pa.gain_cents.negative? ? 'text-danger' : 'text-success' %>"><%= money_to_currency pa.gain, params %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot>
+          <% total_gain_cents = attributions.sum(&:gain_cents) %>
+          <tr class="fw-bold">
+            <td>Total</td>
+            <td class="text-end"><%= fmt_qty.call(attributions.sum(&:quantity)) %></td>
+            <td></td>
+            <td></td>
+            <td class="text-end"><%= money_to_currency Money.new(attributions.sum(&:cost_of_sold_cents).abs, currency), params %></td>
+            <td class="text-end"><%= money_to_currency Money.new(attributions.sum(&:sale_amount_cents).abs, currency), params %></td>
+            <td class="text-end <%= total_gain_cents.negative? ? 'text-danger' : 'text-success' %>"><%= money_to_currency Money.new(total_gain_cents, currency), params %></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  <% end %>
 </div>
+<% end %>

@@ -1,0 +1,80 @@
+<%# distribution-payout-files ⑥ ⑦ — the batch card: who downloaded it, the file, each payment as it was written
+    (last 4 of the account only) with whether it is completed now, and — [P3] — Mark Completed and Cancel Batch.
+    Redrawn alone (turbo_stream replace) after a cancel or a completion; the popups stay outside it.
+    Mock: openspec/changes/distribution-payout-files/mocks/payout-files-tab.html (3b)
+    Worked examples H17, H20, H21, H25, H26, E64, E65, E67, E80 — business-rules.md § 6, § 8 %>
+<% batch_policy = policy(batch) %>
+<%# E97 — just after Mark Completed: the job is running, so the actions wait for a refresh %>
+<% completing = local_assigns[:completing] %>
+<div class="card shadow-sm border-0 mb-4" id="payout_batch_card">
+  <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 fw-bold"><i class="ti ti-file-dollar me-2 text-info"></i><%= batch %> · <%= batch.kind_label %> · effective <%= l(batch.effective_date) %></h5>
+    <span><%= payout_batch_status_badge(batch) %></span>
+  </div>
+  <div class="card-body">
+    <% if notice %>
+      <div class="alert alert-success py-2" id="payout_batch_notice"><i class="ti ti-circle-check me-1"></i><%= notice %></div>
+    <% end %>
+    <%= payout_batch_cancel_note(batch) %>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <%= link_to capital_distribution_payout_batches_path(batch.capital_distribution_id), class: "btn btn-outline-secondary", id: "payout_batches_back" do %>
+        <i class="ti ti-arrow-left me-1"></i>All payout files
+      <% end %>
+      <%# H20 — the stored file, byte for byte; data-turbo=false so the browser saves it %>
+      <%= link_to download_payout_batch_path(batch), class: "btn btn-outline-primary", id: "download_payout_batch_again",
+                  data: { turbo: false, bs_toggle: "tooltip" }, title: "The exact file that was downloaded, whatever has changed since" do %>
+        <i class="ti ti-download me-1"></i>Download again
+      <% end %>
+      <%# H25, H26 — only while something is left to complete; X35 never on a cancelled batch %>
+      <% if !completing && batch_policy.complete? %>
+        <button type="button" class="btn btn-outline-success" id="mark_payout_batch_completed" data-bs-toggle="modal" data-bs-target="#payoutCompleteModal">
+          <i class="ti ti-checks me-1"></i>Mark Completed
+        </button>
+      <% end %>
+      <%# H21 — X28 not on a closed batch, X29 not twice %>
+      <% if !completing && batch_policy.offer_cancel? %>
+        <button type="button" class="btn btn-outline-danger" id="cancel_payout_batch" data-bs-toggle="modal" data-bs-target="#payoutCancelModal">
+          <i class="ti ti-ban me-1"></i>Cancel Batch
+        </button>
+      <% end %>
+      <span class="ms-auto small text-muted align-self-center" id="payout_batch_downloaded_by">
+        Downloaded by <%= batch.created_by.full_name %> on <%= l(batch.created_at, format: :abbr_date_time) %> · <%= batch.file_name %>
+      </span>
+    </div>
+
+    <table class="table table-bordered align-middle" id="payout_batch_items">
+      <thead class="table-light">
+        <tr>
+          <th>Investor</th>
+          <% if batch.kind == "nacha" %><th>Routing</th><% end %>
+          <th>Account <%= payout_help("Only the last 4 digits are shown. The full number is in the file.") %></th>
+          <th class="text-end">Amount</th><th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @items.each do |item| %>
+          <% payment = @payments[item.capital_distribution_payment_id] %>
+          <tr>
+            <td><%= item.investor_kyc_id ? link_to(item.investor_name, investor_kyc_path(item.investor_kyc_id), data: { turbo_frame: "_top" }) : item.investor_name %></td>
+            <% if batch.kind == "nacha" %><td class="font-monospace"><%= item.routing_number %></td><% end %>
+            <td class="font-monospace"><%= payout_masked_account(item.account_last4) %></td>
+            <td class="text-end"><%= money_to_currency(Money.new(item.amount_cents, batch.currency)) %></td>
+            <td>
+              <% if payment.nil? %>
+                <%# E64 %>
+                <span class="badge bg-warning-subtle text-warning">Payment deleted</span>
+              <% elsif payment.completed %>
+                <span class="badge bg-success-subtle text-success"><i class="ti ti-check me-1"></i>Yes<%= " · #{l(payment.payment_date)}" if payment.payment_date %></span>
+              <% else %>
+                <span class="badge bg-secondary-subtle text-secondary">No</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold"><td colspan="<%= batch.kind == 'nacha' ? 3 : 2 %>">Total</td><td class="text-end"><%= money_to_currency(batch.total) %></td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>

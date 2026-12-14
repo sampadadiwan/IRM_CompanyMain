@@ -32,7 +32,7 @@ Acting as a **consumer** of an external enterprise identity provider — letting
 
 *Do you support outbound webhooks or event-driven notifications for state changes (e.g., investor onboarded, compliance filing completed, document signed)?*
 
-**Response:** No, only inbound API calls are supported at the moment.
+**Response:** Yes. A company admin adds a webhook endpoint (Settings › Integrations › Webhook › Add endpoint) with any public HTTPS address and chooses which events it receives: capital call approved, investor payment received in full and distribution approved. Each event is POSTed as JSON signed with HMAC-SHA256 (a per-endpoint secret, shown once, rotatable with a 24-hour overlap), with a delivery id that stays the same across retries. Failed deliveries are retried with back-off; an endpoint that refuses (401, 403, 410) is paused as Needs reconnecting with one alert to the firm's admins; and every delivery is listed in the endpoint's Activity log. Messages carry fund-level totals only, never investor data. CapHive also has built-in connectors for Slack, Salesforce and Xero. Receiver guide: `docs/modules/integrations/webhook_receiver.md`.
 
 ### 1.4 Machine-to-Machine Authentication
 

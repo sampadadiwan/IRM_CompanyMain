@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function(){
+  /* Website host -> the app host that receives its demo requests. Mirrors
+     WEBSITE_HOSTS in each deployment's .env file; keep the two in step, because
+     the receiving endpoint only returns CORS headers for origins in that list
+     and a mismatch here fails as a browser-side CORS error with nothing in our
+     logs to explain it. */
+  var ENDPOINTS = {
+    'caphive.com':          'https://app.caphive.com/website_leads',
+    'www.caphive.com':      'https://app.caphive.com/website_leads',
+    'caphive.us':           'https://app.caphive.us/website_leads',
+    'www.caphive.us':       'https://app.caphive.us/website_leads',
+    /* Staging is deliberately not a caphive.* domain. */
+    'altconnects.com':      'https://dev.altconnects.com/website_leads',
+    'www.altconnects.com':  'https://dev.altconnects.com/website_leads',
+    'dev.altconnects.com':  'https://dev.altconnects.com/website_leads'
+  };
+
+  /* Development is the one case the table cannot express. A single Rails process
+     serves BOTH the website (Host: caphive.localhost) and the app (Host:
+     localhost), on whichever port the developer started it on — 3000 and 3001
+     are both in use across this repo's Procfiles and .env.development. So derive
+     the app origin from the page's own port rather than hardcoding one and
+     having it fail on the other. Still cross-origin: the hostname differs, so
+     this exercises the real CORS path rather than quietly bypassing it. */
+  function endpointFor(hostname){
+    if(/(^|\.)localhost$/.test(hostname)){
+      return location.protocol + '//localhost' + (location.port ? ':' + location.port : '') + '/website_leads';
+    }
+    return ENDPOINTS[hostname] || '';
+  }
+
+  window.CAPHIVE = {
+    /* Empty for an unrecognised host — a preview deploy, someone's laptop, an
+       archived copy. The form then falls back to composing an email in the
+       visitor's own mail client rather than posting into a stack that would
+       reject it, so an unlisted host degrades instead of silently losing leads. */
+    formEndpoint: endpointFor(location.hostname),
+
+    /* Where the browser goes after a successful submission. Having its own URL
+       is what makes the conversion measurable. Do not change without updating
+       the conversion trigger in the analytics property. */
+    thankYouUrl: 'thank-you.html',
+
+    /* The public scheduling link. Every booking CTA on the site stays HIDDEN
+       while this is empty, and the header button keeps pointing at the contact
+       form — an advertised booking link that does not book is worse than no
+       booking link at all.
+
+       Availability must be genuinely bookable in US business hours; for an
+       India-based team that means evenings IST. The SAME url belongs in the
+       outbound email signature, which is not wired and must be edited by hand
+       (docs/gtm/prerequisites/C6_outbound_email_template.md §4).
+
+       If this account is ever closed or renamed, blank this line rather than
+       leaving a dead link on the highest-intent button on the site. */
+    bookingUrl: 'https://calendly.com/caphive-support'
+  };
+}());
+</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+
+  // We run no advertising tags, so the ad_* signals are denied permanently and
+  // the banner never grants them. Only analytics_storage is the visitor's call.
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied'
+  });
+
+  // localStorage throws in some privacy modes — a read failure just means we
+  // stay on the denied default, which is the safe direction to fail in.
+  try {
+    if(localStorage.getItem('caphive.consent.v1') === 'granted'){
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch(e){}
+
+  gtag('js', new Date());
+  gtag('config', 'G-JR4ZT29M06');
+
+  // Named entry point for conversion events, so assets/js/caphive.js never
+  // touches gtag directly and stays loadable on any page rendered without this
+  // partial (it stubs caphiveTrack to a no-op when absent).
+  //
+  // Consent is deliberately NOT re-checked here. Consent Mode already suppresses
+  // the cookie while analytics_storage is denied, and a cookieless event is
+  // still the signal we want counted — gating on consent here would undercount
+  // conversions for no privacy gain.
+  //
+  // Never pass PII: the analytics property is not a place to store a lead.
+  window.caphiveTrack = function(name, params){
+    if(typeof gtag === 'function') gtag('event', name, params || {});
+  };
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
+<title>Portfolio Assistant &mdash; Chat With Your Portfolio Data | CapHive</title>
+<meta name="description" content="A chat assistant that answers questions about your portfolio companies from the records already in CapHive: valuations, investment transactions, cap tables, KPIs, performance ratios and documents, with tables, charts and links back to each record.">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="canonical" href="https://caphive.com/agent-portfolio-assistant.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
+<meta property="og:title" content="Portfolio Assistant | CapHive">
+<meta property="og:description" content="Ask about one portfolio company or your whole portfolio in plain language, and get answers built from your own records.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://caphive.com/agent-portfolio-assistant.html">
+<meta property="og:image" content="https://caphive.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lobster&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/caphive.css?v=3a2cb24c">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://caphive.com/#organization",
+  "name": "CapHive",
+  "url": "https://caphive.com",
+  "logo": "https://caphive.com/assets/img/caphive-logo@3x.png",
+  "email": "hello@caphive.com",
+  "description": "Full-stack intelligent technology platform for powering private capital markets — funds, portfolios, deals & secondaries.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "801, One International Center, Tower 1, Senapati Bapat Marg, Lower Parel",
+    "addressLocality": "Mumbai",
+    "postalCode": "400013",
+    "addressCountry": "IN"
+  },
+  "areaServed": [
+    { "@type": "Country", "name": "India" },
+    { "@type": "Country", "name": "United States" }
+  ],
+  "founder": {
+    "@type": "Person",
+    "name": "Ausang Shukla",
+    "jobTitle": "Founder & CEO",
+    "sameAs": "https://in.linkedin.com/in/ausangshukla"
+  }
+}
+</script>
+</head>
+<body data-page="ai-agents">
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+  <nav class="nav-links" aria-label="Primary">
+    <div class="has-menu">
+      <a class="nav-link" href="products.html" data-nav="products">
+        Products
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="funds.html"><strong>Funds</strong><span>Investor onboarding, capital calls, fund accounting</span></a>
+        <a href="portfolios.html"><strong>Portfolios</strong><span>Company data, performance, LP &amp; GP reporting</span></a>
+        <a href="deals-secondaries.html"><strong>Deals &amp; Secondaries</strong><span>Pipelines, SPVs, multi-party transactions</span></a>
+        <a href="ai-agents.html"><strong>AI Agents</strong><span>Sixteen agents purpose-built for private markets</span></a>
+        <a href="integrations.html"><strong>Data &amp; Integrations</strong><span>ERPs, e-sign, APIs</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="who-we-serve.html" data-nav="solutions">Who We Serve</a>
+    <div class="has-menu">
+      <a class="nav-link" href="resources.html" data-nav="resources">
+        Resources
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="blog.html"><strong>Insights</strong><span>Writing on operations, AI and private markets</span></a>
+        
+        <a href="case-studies.html"><strong>Case Studies</strong><span>What changed for funds running on CapHive</span></a>
+        <a href="security.html"><strong>Security &amp; Trust</strong><span>Controls, hosting, certifications</span></a>
+        <a href="faq.html"><strong>FAQ</strong><span>Implementation, data, pricing, migration</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="about.html" data-nav="about">About</a>
+    <a class="nav-link" href="contact.html" data-nav="contact">Contact</a>
+  </nav>
+  <div class="nav-cta">
+    <div class="has-menu login-menu">
+      <button type="button" class="login nav-link">
+        Login
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="nav-menu">
+        <a href="https://app.caphive.com/">Login — IND</a>
+        <a href="https://app.caphive.us/">Login — USA</a>
+      </div>
+    </div>
+    <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mm-group">
+    <div class="mm-row">
+      <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
+        Login
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmLogin" hidden>
+      <a class="mm-sub" href="https://app.caphive.com/">Login — IND</a>
+      <a class="mm-sub" href="https://app.caphive.us/">Login — USA</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="index.html">Home</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="products.html">Products</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmProducts" aria-label="Show Products pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmProducts" hidden>
+      <a class="mm-sub" href="funds.html">Funds</a>
+      <a class="mm-sub" href="portfolios.html">Portfolios</a>
+      <a class="mm-sub" href="deals-secondaries.html">Deals &amp; Secondaries</a>
+      <a class="mm-sub" href="ai-agents.html">AI Agents</a>
+      <a class="mm-sub" href="integrations.html">Data &amp; Integrations</a>
+    </div>
+  </div>
+
+  <a href="who-we-serve.html">Who We Serve</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="resources.html">Resources</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmResources" aria-label="Show Resources pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmResources" hidden>
+      <a class="mm-sub" href="blog.html">Insights</a>
+      <a class="mm-sub" href="case-studies.html">Case Studies</a>
+      <a class="mm-sub" href="security.html">Security &amp; Trust</a>
+      <a class="mm-sub" href="faq.html">FAQ</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+
+  <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
+</div>
+<script>
+(function(){
+  /* Inline rather than in assets/js/caphive.js because the homepage renders
+     _partials/index_scripts.html and never loads caphive.js — anything put
+     there would leave the accordion dead on the homepage.
+
+     The sub-links are ordinary <a>s, so the existing "close the menu on any
+     link click" handler in both script bundles already covers them. The
+     chevron is a <button>, so it deliberately does not match that selector
+     and expanding never closes the menu. */
+  document.querySelectorAll('#mobileMenu .mm-toggle').forEach(function(btn){
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    if(!panel) return;
+    btn.addEventListener('click', function(){
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open);
+    });
+  });
+})();
+</script>
+
+
+<section class="page-hero hero-tinted tint-white">
+  <div class="wrap">
+    <div class="hero-panel">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span>/</span><a href="ai-agents.html">AI Agents</a><span>/</span>Portfolio Assistant
+      </nav>
+      <span class="chip-label">Portfolio &middot; Agent</span>
+      <h1 style="margin-top:22px">Ask about your portfolio, <em>answered from your own records.</em></h1>
+      <p class="lede">
+        The Portfolio Assistant is a chat window that answers questions about your portfolio companies from the records already in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. It covers valuations, investment transactions, cap tables, KPIs, performance ratios and documents. On a portfolio company&rsquo;s page it answers about that company alone. On the portfolio-wide pages it answers across every portfolio company you are allowed to see, with tables, charts and links back to the underlying records.
+      </p>
+      <dl class="agent-facts">
+        <div class="agent-fact"><dt>Runs against</dt><dd>One portfolio company or your whole portfolio, depending on the page you open it from</dd></div>
+        <div class="agent-fact"><dt>Uses AI</dt><dd>Yes &mdash; on every question, using the model set on the agent</dd></div>
+        <div class="agent-fact"><dt>Output</dt><dd>Chat answers with tables, charts and record links; it never changes your data</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<div class="article-body">
+  <div class="wrap">
+    <div class="article-card">
+      <div class="article-measure">
+        <div class="prose">
+          <h2 id="what-it-does">What it does</h2>
+          <p>
+            Most agents run a set of checks and produce a report. The Portfolio Assistant only answers
+            questions. You open it, type a question in plain language, and it looks up the answer in your
+            portfolio records before it writes a reply. It does not answer from memory: each answer comes
+            from the records it looks up for that question.
+          </p>
+          <p>Where you open it decides what it covers:</p>
+          <ul>
+            <li><strong>Single-company mode.</strong> On a portfolio company&rsquo;s stakeholder page or its Portfolio Company Dashboard, the assistant is fixed to that one company. You do not need to name it. A question such as &ldquo;what is the latest valuation?&rdquo; means this company&rsquo;s latest valuation.</li>
+            <li><strong>Portfolio-wide mode.</strong> On the Stakeholders list (when it is filtered to portfolio companies), the Portfolio Dashboard, the Portfolio Agent Run page and the agent&rsquo;s own page, the assistant covers every portfolio company you can see. Name a company to narrow the question, or ask for comparisons across companies.</li>
+          </ul>
+          <p>In either mode it can look up:</p>
+          <ul>
+            <li><strong>Company details:</strong> name, category, city, tags, primary email, amount invested and last interaction date.</li>
+            <li><strong>A one-call snapshot</strong> of a company: total invested, current fair market value, the most recent valuation, and the latest TVPI and RVPI. If a company&rsquo;s investments are held in more than one currency, the fair market value is shown per currency rather than added into one misleading total.</li>
+            <li><strong>Valuations:</strong> valuation date, per-share value, currency and instrument.</li>
+            <li><strong>Your investment transactions:</strong> buys, sells and conversions by fund and instrument, with amounts, quantities, cost, fair market value, and realised and unrealised gains.</li>
+            <li><strong>Cap tables:</strong> ownership of a company across its funding rounds, grouped by investor, plus the individual cap table entries behind it.</li>
+            <li><strong>KPIs</strong> from the companies&rsquo; KPI reports, such as revenue or EBITDA, with period and change against the previous period.</li>
+            <li><strong>Performance ratios</strong> already calculated in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, such as TVPI and RVPI.</li>
+            <li><strong>Documents</strong> attached to a portfolio company or to its KPI reports. It can list them, and it can read one or more of them to answer a question about what they say.</li>
+          </ul>
+          <p>
+            For totals and breakdowns, such as &ldquo;total invested by company&rdquo;, the assistant is
+            instructed to have the database do the adding up rather than fetching every row and doing
+            the maths itself. When you ask for a chart, it draws an interactive chart inside the answer.
+          </p>
+          <div class="pull">
+            <p>Everything the assistant does is a lookup. It has no way to create, edit or delete a record.</p>
+          </div>
+
+          <h2 id="what-it-needs">What it needs</h2>
+          <h3>Configuration fields</h3>
+          <p>
+            This agent has no configuration fields of its own: no thresholds, toggles or schedule
+            settings. Its Edit page has only the standard settings every agent has:
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Setting</th><th>What it controls</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Name</td><td>Shown on the chat bubble (&ldquo;Need help? Ask &lt;name&gt;&rdquo;) and in the chat window&rsquo;s header. Up to 30 characters.</td></tr>
+                <tr><td>Description, Category</td><td>How the agent is listed on the Agents page.</td></tr>
+                <tr><td>Enabled</td><td>The chat bubble only appears while this is ticked.</td></tr>
+                <tr><td>Enable Chat Assistant</td><td>Turns the chat window on. Without it, no bubble appears anywhere, even when the agent is enabled.</td></tr>
+                <tr><td>AI Model</td><td>The model that answers your questions. The list only offers models from AI providers your organisation has a key for. Drawing a chart and reading a document&rsquo;s contents use your organisation&rsquo;s default model, set on the LLM Keys page, instead.</td></tr>
+                <tr><td>Enable on Demand Run</td><td>Present on every agent, but it has no effect here because this agent has no run.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Setup warnings</h3>
+          <p>
+            None. Some agents show a yellow warning banner on their General tab when their setup would
+            break a run. The Portfolio Assistant has no checks of that kind, so the banner never appears
+            for it. Setup gaps instead show up as a missing chat bubble. See
+            <a href="#where-it-can-fail">Where it can fail</a>.
+          </p>
+
+          <h3>Other data inputs</h3>
+          <p>
+            You do not upload anything to the assistant. It works only from records already in
+            <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>:
+          </p>
+          <ul>
+            <li><strong>Stakeholders in the &ldquo;Portfolio Company&rdquo; category.</strong> A company recorded under any other category is invisible to the assistant.</li>
+            <li><strong>Valuations</strong> recorded against those companies.</li>
+            <li><strong>Portfolio investments</strong>, your funds&rsquo; buy, sell and conversion transactions in each company.</li>
+            <li><strong>Cap table entries</strong> for each company, by funding round.</li>
+            <li><strong>KPI reports</strong> and the KPIs in them.</li>
+            <li><strong>Performance ratios</strong> that <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> has already calculated. The assistant reads these figures and does not calculate them itself.</li>
+            <li><strong>Documents</strong> held on the company or on its KPI reports.</li>
+          </ul>
+          <p>
+            <strong>Access is always the user&rsquo;s own.</strong> Every lookup runs as the person asking,
+            so it only reaches the portfolio companies, and the records under them, that the person can
+            already see in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. Two colleagues
+            with different access can get different answers to the same question.
+          </p>
+
+          <h2 id="turning-it-on">Turning it on</h2>
+          <ol>
+            <li><strong><span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> enables the Portfolio Assistant for your organisation.</strong> Agents are licensed per organisation, and only <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support can switch this one on.</li>
+            <li><strong><span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> creates the agent for your organisation.</strong> <strong>Setup All Agents</strong> on the Agents page does not create it, so ask <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support to add it.</li>
+            <li><strong>Add an AI provider key.</strong> On the Agents page (Company menu &rarr; Agents), click <strong>LLM Keys</strong> and save a key for at least one provider. The agent&rsquo;s AI Model list stays empty until a key is saved.</li>
+            <li><strong>Switch the chat on.</strong> A Company Admin opens the agent from Company menu &rarr; Agents, clicks <strong>Edit</strong>, ticks <strong>Enabled</strong> and <strong>Enable Chat Assistant</strong>, picks an <strong>AI Model</strong> and saves.</li>
+          </ol>
+          <p>
+            Only a Company Admin can configure the agent. The chat itself is not limited to admins: anyone
+            in your organisation who can open a page where the bubble appears can use it. To take the chat
+            off your portfolio pages again, untick <strong>Enable Chat Assistant</strong> on the Edit page.
+          </p>
+
+          <h2 id="running-it">Running it</h2>
+          <p>
+            There is nothing to run. The assistant does no background work and has no report or batch
+            run. You use it by asking questions in the chat window, so its page has no Run Now button.
+          </p>
+
+          <h3>Where the chat bubble appears</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Page</th><th>What the chat covers</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>A portfolio company&rsquo;s stakeholder page</td><td>That company only</td></tr>
+                <tr><td>A portfolio company&rsquo;s Portfolio Company Dashboard</td><td>That company only</td></tr>
+                <tr><td>The Stakeholders list, filtered to the &ldquo;Portfolio Company&rdquo; category</td><td>Every portfolio company you can see</td></tr>
+                <tr><td>Portfolio Dashboard (when it has companies to show)</td><td>Every portfolio company you can see</td></tr>
+                <tr><td>Portfolio Agent Run</td><td>Every portfolio company you can see</td></tr>
+                <tr><td>The agent&rsquo;s own page under Company menu &rarr; Agents</td><td>Every portfolio company you can see</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            On the portfolio-wide pages, the chat ignores the page&rsquo;s own filters. Narrowing the
+            Portfolio Dashboard to a sector or tag, or selecting a few companies on Portfolio Agent Run,
+            does not narrow the chat. To limit an answer to certain companies, name them in the question.
+          </p>
+
+          <h3>Opening and using it</h3>
+          <ol>
+            <li>Click the floating bubble in the bottom-right corner. It reads &ldquo;Need help? Ask&rdquo; followed by the agent&rsquo;s name.</li>
+            <li>A new conversation shows three suggested questions: <strong>Show recent valuations</strong>, <strong>Plot KPIs over time</strong> and <strong>Summarize portfolio performance</strong>. Click a question to put it in the box so you can edit it first, or click its <strong>Ask</strong> button to send it as it is.</li>
+            <li>Type your own question and press Enter. A placeholder answer appears while the assistant looks up the records, and the full answer replaces it when ready.</li>
+            <li>Use the header buttons to work the window. <strong>Conversations</strong> lists your earlier chats on this page. <strong>New chat</strong> starts a fresh conversation. <strong>Maximise</strong> enlarges the window, with the conversation list kept beside the chat. <strong>Close</strong> hides the window. You can also drag the window by its header.</li>
+          </ol>
+          <p>
+            Within a conversation the assistant remembers what has already been said, so follow-ups such
+            as &ldquo;now plot that&rdquo; or &ldquo;only the last two years&rdquo; work. A conversation
+            left idle for more than 30 minutes is not continued automatically: the next time you open the
+            window you start fresh. You can still reopen an older conversation from the Conversations list
+            and carry on.
+          </p>
+
+          <h3>Questions it can answer</h3>
+          <p>On a portfolio company&rsquo;s page:</p>
+          <ul>
+            <li>&ldquo;Give me a snapshot of this company: total invested, current FMV, latest valuation and TVPI.&rdquo;</li>
+            <li>&ldquo;List the valuation history and plot per-share value over time.&rdquo;</li>
+            <li>&ldquo;List all our investment transactions in this company, with dates, amounts and whether each was a buy or a sell.&rdquo;</li>
+            <li>&ldquo;Show the current cap table grouped by investor.&rdquo;</li>
+            <li>&ldquo;Show monthly revenue and EBITDA for the last 12 months.&rdquo;</li>
+            <li>&ldquo;Read the latest board pack and list the risks it mentions.&rdquo;</li>
+          </ul>
+          <p>On a portfolio-wide page:</p>
+          <ul>
+            <li>&ldquo;Show total invested and current FMV by portfolio company, largest first.&rdquo;</li>
+            <li>&ldquo;List the most recent valuation for every portfolio company.&rdquo;</li>
+            <li>&ldquo;Plot a bar chart of total invested by portfolio company.&rdquo;</li>
+            <li>&ldquo;Show current TVPI and RVPI for every portfolio company, sorted by TVPI.&rdquo;</li>
+            <li>&ldquo;Plot monthly revenue for our fintech companies since inception.&rdquo;</li>
+            <li>&ldquo;List documents uploaded across the portfolio in the last 30 days.&rdquo;</li>
+          </ul>
+          <p>
+            It is not a general-purpose chatbot. It has no tools for capital calls, commitments,
+            distributions or investor records, and no access to the internet. Questions outside its
+            portfolio records are ones it cannot answer from your data.
+          </p>
+
+          <h3>The full-page Portfolio Assistant</h3>
+          <p>
+            The same licence also adds a <strong>Portfolio Assistant</strong> item to the
+            <strong>Agents</strong> menu on the Stakeholders list. It opens the same portfolio-wide
+            assistant as a full page, with your earlier conversations listed down the side. The full page
+            adds a hold-to-speak microphone for spoken questions and an <strong>Export</strong> menu that
+            turns a conversation into AI Slides or a PowerPoint file. The full page does not use the chat
+            window&rsquo;s switch, and its conversations are kept separately from those in the floating
+            window.
+          </p>
+
+          <h2 id="scheduling">Scheduling</h2>
+          <p>
+            Not applicable. The assistant has no background run, so there is nothing for a schedule to
+            start. It only works when someone asks it a question. For recurring portfolio monitoring, use
+            the <a href="agent-portfolio-company.html">Portfolio Company Agent</a>, which can run on a
+            schedule.
+          </p>
+
+          <h2 id="output">Where the output goes</h2>
+          <ul>
+            <li><strong>Into the chat window, and nowhere else.</strong> No email is sent, no report is saved on the agent&rsquo;s page, and nothing is written back to any record.</li>
+            <li>
+              <strong>Answers follow one layout</strong>, drawn as cards:
+              <ul>
+                <li>a <strong>Summary</strong> of the answer in two or three sentences;</li>
+                <li><strong>Key figures</strong> as stat cards;</li>
+                <li><strong>Details</strong>, with tables for row-level data and any chart;</li>
+                <li><strong>Follow-ups</strong>, two or three likely next questions shown as buttons above the question box.</li>
+              </ul>
+              Sections with nothing to say are left out.
+            </li>
+            <li><strong>Links to the records.</strong> Company names, valuations, investments, KPIs, ratios and documents in an answer link to that record&rsquo;s page, opening in a new tab, so you can check a figure at its source.</li>
+            <li><strong>Charts</strong> are interactive and are drawn inside the answer, with a short written summary of what they show.</li>
+            <li><strong>Conversations are saved</strong> and listed under Conversations on the page where they took place. They are private: you see only your own conversations, never a colleague&rsquo;s. Conversations on a company&rsquo;s page are kept apart from your portfolio-wide ones.</li>
+          </ul>
+
+          <h2 id="where-it-can-fail">Where it can fail</h2>
+          <div class="callout">
+            <p>
+              The assistant only knows what is in your records and what you can see. If a company is not in
+              the &ldquo;Portfolio Company&rdquo; category, has no KPI reports, or has no calculated ratios,
+              the assistant has nothing to read, and it is instructed to say so rather than guess.
+            </p>
+          </div>
+          <ul>
+            <li><strong>No chat bubble at all.</strong> The bubble needs all four of the following: the licence enabled for your organisation, the agent created, the agent ticked as Enabled, and Enable Chat Assistant ticked. If any one is missing, the bubble does not appear and no error is shown.</li>
+            <li><strong>No bubble on the Stakeholders list.</strong> It only appears when the list is filtered to the &ldquo;Portfolio Company&rdquo; category. On an individual stakeholder&rsquo;s page it only appears when that stakeholder is a portfolio company.</li>
+            <li><strong>The chat ignores page filters.</strong> On the Portfolio Dashboard and Portfolio Agent Run, the chat covers every portfolio company you can see, whatever the page is filtered to. Name the companies you mean.</li>
+            <li><strong>KPIs default to the last 12 months.</strong> Unless you ask for a longer range, KPI lookups cover only the past year, and monthly actuals are tried first. Ask for &ldquo;since inception&rdquo;, &ldquo;all time&rdquo; or a specific date range to get the longer history.</li>
+            <li><strong>KPI names must match.</strong> If you ask for a KPI under a name your companies do not report, the assistant is instructed to say so and list the KPI names that are available, rather than try variations.</li>
+            <li><strong>Long lists are capped at 500 rows per lookup.</strong> Totals and breakdowns are calculated in the database and are not affected. A request for every individual row across a large portfolio can be cut short, so ask for a summary, a date range or specific companies instead.</li>
+            <li><strong>Documents found by name.</strong> When you refer to a document by name, the assistant takes the first document you can see whose name contains what you typed. That search is not limited to the company page you are on. With similarly named documents, such as several &ldquo;Q2 Board Pack&rdquo; files across companies, it can pick the wrong one. Use the exact file name, or ask it to list the company&rsquo;s documents first.</li>
+            <li><strong>Reading a document sends it to the AI provider.</strong> To answer a question about a document&rsquo;s contents, the file itself is passed to your configured AI provider.</li>
+            <li><strong>Conversations reset after 30 idle minutes.</strong> A follow-up typed into a fresh conversation has none of the earlier context. Reopen the older conversation from the Conversations list to continue it.</li>
+            <li><strong>Very long conversations.</strong> The whole conversation is sent with each new question, so a long thread gets slower to answer. Use <strong>New chat</strong> when you change topic.</li>
+            <li><strong>The AI provider cannot be reached.</strong> The answer is marked as not answered, with the message &ldquo;AI service is temporarily unreachable (network/DNS). Please try again shortly.&rdquo; Your question goes back into the box so you can resend it. Other failures show &ldquo;I&rsquo;m sorry, I encountered an error processing your request. Please try again.&rdquo;</li>
+            <li><strong>Browser only.</strong> The assistant works in the web app. It is not available over WhatsApp.</li>
+          </ul>
+
+          <h2 id="faq">Questions we get asked</h2>
+          <div class="faq">
+            <details>
+              <summary>I can&rsquo;t see the chat bubble on the Stakeholders list. Why?</summary>
+              <div>
+                <p>On that list the bubble only appears when the list is filtered to the &ldquo;Portfolio Company&rdquo; category. If it is missing everywhere, ask your Company Admin to check that the agent is Enabled and that Enable Chat Assistant is ticked on its Edit page. If the agent is not listed under Company menu &rarr; Agents at all, ask <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support to enable and create it.</p>
+              </div>
+            </details>
+            <details>
+              <summary>On a company&rsquo;s page, does it only talk about that company?</summary>
+              <div>
+                <p>Yes, for that company&rsquo;s figures. On a portfolio company&rsquo;s stakeholder page or dashboard, valuations, investments, KPIs, cap table, ratios and the document list are all limited to that company. For comparisons across companies, open it from a portfolio-wide page such as the Portfolio Dashboard.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can it show someone data they can&rsquo;t otherwise see?</summary>
+              <div>
+                <p>No. Every lookup runs with the asking user&rsquo;s own access, so the assistant only reaches portfolio companies and records that person could already open in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+              </div>
+            </details>
+            <details>
+              <summary>I asked for a three-year revenue trend and only got one year. What happened?</summary>
+              <div>
+                <p>KPI lookups default to the last 12 months. Ask again with &ldquo;since inception&rdquo;, &ldquo;all time&rdquo; or explicit dates, and the assistant will fetch the longer history.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can my colleagues read my conversations?</summary>
+              <div>
+                <p>No. Each user sees only their own conversations, listed per page. A colleague opening the same company page sees their own history, not yours.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can it update a valuation or add a KPI for me?</summary>
+              <div>
+                <p>No. The assistant can only read. It has no way to create, change or delete records, so any correction it points you to has to be made on the record&rsquo;s own page. Every answer links to those pages.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can we schedule it, or have its answers emailed?</summary>
+              <div>
+                <p>No. It has no schedule, no saved reports and no email output. Answers appear only in the chat window. For recurring checks and reminders across your portfolio, use the <a href="agent-portfolio-company.html">Portfolio Company Agent</a>.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Other agents</span>
+      <h2>The rest of the <em>bench.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="agent-portfolio-company.html">
+        <div>
+          <span class="kick">Portfolio</span>
+          <h3>Portfolio Company Agent</h3>
+          <p>Data health for every portfolio company &mdash; KPI reports, documents and valuations.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-portfolio-report.html">
+        <div>
+          <span class="kick">Portfolio</span>
+          <h3>Portfolio Report Agent</h3>
+          <p>Investment-grade evaluation reports built section by section from a company&rsquo;s pitch materials.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-portfolio-scoring.html">
+        <div>
+          <span class="kick">Portfolio</span>
+          <h3>Portfolio Scoring Agent</h3>
+          <p>A 0&ndash;100 investment score per company, graded against a sector-specific scoring guide.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+        
+        <p class="addr">
+          167 Madison Avenue,<br>
+          Suite 205 #4854,<br>
+          New York City, NY 10016,<br>
+          United States
+        </p>
+        <p class="addr">
+          801, One International Center, Tower 1,<br>
+          Senapati Bapat Marg, Lower Parel,<br>
+          Mumbai 400013,<br>
+          India<br>
+          <a class="mailto" href="mailto:hello@caphive.com">hello@CapHive.com</a>
+        </p>
+      </div>
+      <div class="foot-col">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="products.html">Platform overview</a></li>
+          <li><a href="funds.html">Funds</a></li>
+          <li><a href="portfolios.html">Portfolios</a></li>
+          <li><a href="deals-secondaries.html">Deals &amp; Secondaries</a></li>
+          <li><a href="ai-agents.html">AI Agents</a></li>
+          <li><a href="integrations.html">Data &amp; Integrations</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Solutions</h4>
+        <ul>
+          <li><a href="who-we-serve.html">Venture &amp; growth funds</a></li>
+          <li><a href="who-we-serve.html">Private equity</a></li>
+          <li><a href="who-we-serve.html">Family offices</a></li>
+          <li><a href="who-we-serve.html">Fund administrators</a></li>
+          <li><a href="pricing.html">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="resources.html">Insights</a></li>
+          <li><a href="case-studies.html">Case Studies</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Get Started</h4>
+        <ul>
+          <li><a href="contact.html">Setup a Demo</a></li>
+          <li><a href="security.html">Security &amp; Trust</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="https://app.caphive.com/">Login — IND</a></li>
+          <li><a href="https://app.caphive.us/">Login — USA</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <p>© <span data-year>2026</span> <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> Private Limited. All rights reserved.</p>
+            <p class="legal-links">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="cookies.html">Cookies</a>
+        <a href="cookies.html" data-consent-open>Cookie settings</a>
+      </p>
+    </div>
+  </div>
+  <div class="foot-mark" aria-hidden="true">CapHive</div>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+  <p class="consent-text">
+    We use analytics cookies to see which pages are useful. Nothing is set until you accept.
+    <a href="cookies.html">Cookie Policy</a>
+  </p>
+  <div class="consent-actions">
+    <button type="button" class="btn btn-sm btn-outline" data-consent="denied">Decline</button>
+    <button type="button" class="btn btn-sm btn-dark" data-consent="granted">Accept</button>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY = 'caphive.consent.v1';   /* version in the key: bump to re-ask after a policy change */
+  var el = document.getElementById('consent');
+  if(!el) return;
+
+  function read(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function write(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+
+  var hideTimer;
+  function show(){
+    /* cancel a pending hide, or reopening within the fade-out would be undone
+       by that timer firing afterwards */
+    clearTimeout(hideTimer);
+    el.hidden = false;
+    requestAnimationFrame(function(){ el.classList.add('in'); });
+  }
+  function hide(){
+    el.classList.remove('in');
+    /* keep it in the DOM until the transition finishes, then take it out of the
+       tab order entirely */
+    hideTimer = setTimeout(function(){ el.hidden = true; }, 300);
+  }
+
+  function choose(value){
+    write(value);
+    /* gtag is defined in the head partial, which runs before this script. The
+       guard covers the case where an ad blocker stripped it. */
+    if(typeof gtag === 'function'){
+      gtag('consent', 'update', { analytics_storage: value === 'granted' ? 'granted' : 'denied' });
+    }
+    hide();
+  }
+
+  el.querySelectorAll('[data-consent]').forEach(function(b){
+    b.addEventListener('click', function(){ choose(b.dataset.consent); });
+  });
+
+  /* "Cookie settings" in the footer reopens the banner so a choice can be
+     changed or withdrawn later — required, and the only way back once the
+     banner has been dismissed. */
+  document.querySelectorAll('[data-consent-open]').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); show(); });
+  });
+
+  if(!read()) show();
+})();
+</script>
+
+
+<script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "AI Agents",
+      "item": "https://caphive.com/ai-agents.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Portfolio Assistant",
+      "item": "https://caphive.com/agent-portfolio-assistant.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "I can’t see the chat bubble on the Stakeholders list. Why?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On that list the bubble only appears when the list is filtered to the “Portfolio Company” category. If it is missing everywhere, ask your Company Admin to check that the agent is Enabled and that Enable Chat Assistant is ticked on its Edit page. If the agent is not listed under Company menu → Agents at all, ask CapHive support to enable and create it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "On a company’s page, does it only talk about that company?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, for that company’s figures. On a portfolio company’s stakeholder page or dashboard, valuations, investments, KPIs, cap table, ratios and the document list are all limited to that company. For comparisons across companies, open it from a portfolio-wide page such as the Portfolio Dashboard."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it show someone data they can’t otherwise see?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every lookup runs with the asking user’s own access, so the assistant only reaches portfolio companies and records that person could already open in CapHive."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I asked for a three-year revenue trend and only got one year. What happened?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "KPI lookups default to the last 12 months. Ask again with “since inception”, “all time” or explicit dates, and the assistant will fetch the longer history."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can my colleagues read my conversations?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Each user sees only their own conversations, listed per page. A colleague opening the same company page sees their own history, not yours."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it update a valuation or add a KPI for me?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The assistant can only read. It has no way to create, change or delete records, so any correction it points you to has to be made on the record’s own page. Every answer links to those pages."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can we schedule it, or have its answers emailed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It has no schedule, no saved reports and no email output. Answers appear only in the chat window. For recurring checks and reminders across your portfolio, use the Portfolio Company Agent."
+      }
+    }
+  ]
+}
+</script>
+</body>
+</html>

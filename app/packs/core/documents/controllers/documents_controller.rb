@@ -3,7 +3,7 @@ class DocumentsController < ApplicationController
   include DocumentHelper
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, :set_current_entity, only: %i[signature_progress]
-  before_action :set_document, only: %w[show row_actions update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
+  before_action :set_document, only: %w[show row_actions list_row update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
   # Changed: Added NDA gate for LP folder access.
   # Why: Module 2 — LPs must accept an NDA before viewing NDA-protected folder contents.
   before_action :ensure_nda_accepted, only: [:folder]
@@ -66,7 +66,7 @@ class DocumentsController < ApplicationController
   DOCUMENT_OWNER_TYPES = %w[AggregatePortfolioInvestment Allocation AmlReport Approval ApprovalResponse
                             CapitalCall CapitalCommitment CapitalDistribution CapitalDistributionPayment
                             CapitalRemittance CustomNotification Deal DealActivity DealInvestor Entity
-                            ExchangeRate ExpressionOfInterest Fund FundRatio IncomingEmail Interest
+                            ExchangeRate ExpressionOfInterest Fund FundLedgerJournal FundRatio IncomingEmail Interest
                             IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport
                             NonIndividualKyc Offer OptionPool
                             PortfolioCashflow PortfolioInvestment PortfolioReport PortfolioReportTemplate
@@ -102,6 +102,8 @@ class DocumentsController < ApplicationController
                      @documents.joins(:folder).merge(Folder.descendants_of(params[:folder_id]))
                      # @documents = @documents.or(Document.where(folder_id: params[:folder_id]))
                    end
+      # The panel lists only what the user could open (DocumentPolicy#show?) - nothing else
+      @documents = only_documents_user_can_open(@documents)
       # Newest docs first
       @documents = @documents.includes(:folder)
       @documents = if params[:documents_as_tags].present?
@@ -137,6 +139,8 @@ class DocumentsController < ApplicationController
   end
 
   def investor
+    # Every link here passes entity_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:entity_id)
     if params[:entity_id].present?
       @entity = Entity.find(params[:entity_id])
       @documents = Document.for_investor(current_user, @entity)
@@ -296,7 +300,8 @@ class DocumentsController < ApplicationController
     # Approves only inside the user's firm; the job re-checks the folder's firm (H1-4)
     DocumentApprovalJob.perform_later(current_user.entity_id, params[:start_date], params[:end_date], options)
 
-    redirect_to documents_path, notice: "Document approval started, please check back in a few mins."
+    job_started_flash("Document approval")
+    redirect_to documents_path
   end
 
   # GET /documents/new
@@ -316,6 +321,25 @@ class DocumentsController < ApplicationController
   # instead of while rendering the list keeps every row of the list free of permission queries.
   def row_actions
     render partial: "documents/row_actions", locals: { document: @document }
+  end
+
+  # GET /documents/name_pattern_help - the Template section's document naming panel
+  # (documents/_name_pattern_help) for the "Document For" tag just picked on the form, so the token list
+  # follows the tag without a reload. Read-only: an unsaved Document carrying the tag, owner type and the
+  # pattern typed so far, which the panel re-renders into its input.
+  def name_pattern_help
+    authorize(Document, :index?)
+    document = Document.new(entity_id: current_user.entity_id, template: true,
+                            owner_tag: params[:owner_tag].presence, owner_type: params[:owner_type].presence,
+                            json_fields: { GeneratedDocumentName::PATTERN_FIELD => params[:pattern].to_s })
+    render partial: "documents/name_pattern_help", locals: { document: }
+  end
+
+  # GET /documents/1/list_row - this document's row of a Documents list (documents/_document), as the
+  # current user sees it. The "document generated" toast (DocumentGeneratedAlert) fetches it to put a
+  # job's new document at the top of the list already on the page, so the user need not refresh.
+  def list_row
+    render partial: "documents/document", locals: { document: @document, lp_view: current_user.curr_role == "investor" }
   end
 
   # GET /documents/1/edit
@@ -630,6 +654,30 @@ class DocumentsController < ApplicationController
     @documents
   end
 
+  # Narrows a folder panel's list to the documents DocumentPolicy#show? lets current_user open.
+  # The base lists are wider than show?: fund-side staff get every document of the firm, and an
+  # LP's for_investor list includes generated documents still awaiting approval.
+  def only_documents_user_can_open(documents)
+    user = current_user
+    if @folder.entity_id == user.entity_id
+      # A company admin opens every document of their own firm
+      return documents if user.enable_documents && user.has_cached_role?(:company_admin)
+
+      # show? restated in SQL over the whole list (a folder tree can hold thousands of documents);
+      # only the owners are checked in Ruby, once each
+      DocumentPolicy.openable_by_firm_staff(user, documents)
+    elsif user.investor_advisor?
+      # for_investor already filtered a switched advisor's list through show?
+      documents
+    elsif user.enable_documents
+      # The list is for_investor, so show? reduces to: public (opens regardless of approval), or
+      # show_investor? (for_investor + not pending approval)
+      documents.where(public_visibility: true).or(documents.not_pending_approval)
+    else
+      Document.where(id: DocumentPolicy.ids_user_can_open(user, documents))
+    end
+  end
+
   # The Documents list's own visibility rule: a company admin sees every firm document, anyone else
   # only the ones they uploaded. Shared by the list (fetch_rows) and the global search.
   def own_uploads_unless_admin(documents)
@@ -676,7 +724,7 @@ class DocumentsController < ApplicationController
   end
 
   def document_params
-    params.require(:document).permit(:name, :text, :entity_id, :video, :form_type_id, :tag_list, :template, :template_docs_to_append,
+    params.require(:document).permit(:name, :text, :entity_id, :video, :form_type_id, :tag_list, :template, :template_docs_to_append, :require_kyc_verified,
                                      :pdf_conversion_engine,
                                      :signature_enabled, :public_visibility, :send_email, :display_on_page, :embed,
                                      :download, :printing, :orignal, :owner_id, :owner_type, :owner_tag, :approved, :approved_by_id,

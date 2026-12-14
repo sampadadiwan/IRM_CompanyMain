@@ -26,6 +26,22 @@ class CallFee < ApplicationRecord
   # Parsed with the locals calculate_formula's binding carries.
   FORMULA_LOCALS = %i[capital_call capital_commitment capital_remittance e].freeze
   validate :notes_sandboxed, if: -> { formula && notes.present? }
+  # SB1 — a new or edited fee formula must pass the allowlist in every mode (FormulaSandbox.validate_new_or_edited);
+  # an edit is refused only for what it adds, so a stored fee keeps saving. Turning formula on for stored notes counts
+  # as an edit with nothing grandfathered.
+  validate :notes_sandboxed_when_new_or_edited,
+           if: -> { formula && notes.present? && (new_record? || will_save_change_to_notes? || will_save_change_to_formula?) }
+  def notes_sandboxed_when_new_or_edited
+    FormulaSandbox.validate_new_or_edited(
+      self, :notes, profile: "call_fee", locals: FORMULA_LOCALS,
+                    stored_violations: lambda {
+                      next [] if new_record? || !formula_in_database || notes_in_database.blank?
+
+                      FormulaSandbox.safe_violations(notes_in_database, profile: "call_fee", locals: FORMULA_LOCALS)
+                    }
+    )
+  end
+
   def notes_sandboxed
     FormulaSandbox.validate_attribute(self, :notes, profile: "call_fee", locals: FORMULA_LOCALS)
   end

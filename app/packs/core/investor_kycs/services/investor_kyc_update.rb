@@ -9,17 +9,11 @@ class InvestorKycUpdate < InvestorKycAction
   step :update_kyc_data
   step :journey_hook
 
-  def update_kyc_data(_ctx, investor_kyc:, **)
-    return true if investor_kyc.destroyed?
-    return true if investor_kyc.kyc_datas.blank?
-
-    # Update KYC data with the latest information from investor_kyc
-    investor_kyc.kyc_datas.where(PAN: investor_kyc.PAN).includes(:entity).find_each do |kyc_data|
-      kyc_data.update(
-        PAN: investor_kyc.PAN,
-        birth_date: investor_kyc.birth_date
-      )
-    end
+  # Kept as a step so the pipeline is unchanged, but it no longer copies the KYC's PAN/DOB onto its
+  # CKYC/KRA rows: a row records what was actually sent to the registry, and rewriting its DOB made a
+  # KRA answer look like it verified a DOB it never saw. CkycKraService#fetch_kra_data brings the DOB up
+  # to date (and drops the stale answer) when the next fetch is made.
+  def update_kyc_data(_ctx, **)
     true
   end
 

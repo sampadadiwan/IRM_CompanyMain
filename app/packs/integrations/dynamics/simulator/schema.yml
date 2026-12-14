@@ -1,0 +1,73 @@
+# Dataverse's record rules for the simulated Dynamics 365 org (crm-connectors-hubspot-dynamics ⑥). Record types are
+# table logical names; entity_set is the Web API collection; fields are column logical names. A lookup column is
+# stored by its logical name (parentaccountid) holding the target's id, and read through the Web API as
+# _parentaccountid_value, or expanded through its navigation property. money: true marks a Money column. The row id
+# (<table>id), createdon and modifiedon are the record's id and times, not stored fields.
+record_types:
+  account:
+    label: Accounts
+    entity_set: accounts
+    id_format: guid
+    display: [name, accountnumber]
+    fields:
+      name: { type: string, required: true, max_length: 160, help: "Account name" }
+      accountnumber: { type: string, max_length: 20 }
+      emailaddress1: { type: string, max_length: 100 }
+      cap_pan: { type: string, max_length: 20, help: "The investor's tax id as the fund keeps it (field mapping: match key)" }
+      cap_taxid: { type: string, max_length: 20, help: "A US-style tax id (EIN/SSN) as the fund keeps it" }
+      cap_caphiveinvestorid: { type: string, max_length: 40, external_id: true, help: "CapHive's investor id (alternate key; match key)" }
+      merged: { type: boolean, help: "Set when this account was merged into another (Dataverse deactivates it; CapHive's read back unmatches it)" }
+  contact:
+    label: Contacts
+    entity_set: contacts
+    id_format: guid
+    display: [lastname, emailaddress1]
+    fields:
+      firstname: { type: string, max_length: 50 }
+      lastname: { type: string, required: true, max_length: 50 }
+      emailaddress1: { type: string, max_length: 100 }
+      parentcustomerid: { type: string, max_length: 36, reference_to: account, help: "The account's id (a GUID)" }
+  opportunity:
+    label: Opportunities
+    entity_set: opportunities
+    id_format: guid
+    display: [name, statecode]
+    console_partial: integration_crm_simulator/won_tools
+    fields:
+      name: { type: string, required: true, max_length: 300 }
+      parentaccountid: { type: string, max_length: 36, reference_to: account, help: "The account's id (a GUID)" }
+      estimatedvalue: { type: decimal, money: true, help: "In major units, e.g. 20000000" }
+      actualvalue: { type: decimal, money: true, help: "Set when the opportunity is closed" }
+      cap_commitmentamount: { type: decimal, money: true, help: "A fund's own commitment amount column (field mapping: inbound)" }
+      estimatedclosedate: { type: date, help: "YYYY-MM-DD" }
+      actualclosedate: { type: date, help: "YYYY-MM-DD" }
+      statecode: { type: picklist, required: true, values: ["0", "1", "2"], labels: [Open, Won, Lost], help: "0 Open, 1 Won, 2 Lost" }
+      statuscode: { type: picklist, values: ["1", "2", "3", "4", "5"], labels: [In Progress, On Hold, Won, Canceled, Out-Sold] }
+      stepname: { type: string, max_length: 200, help: "The sales stage" }
+      owninguser: { type: string, max_length: 36, reference_to: systemuser, help: "The owner's id (Users tab)" }
+  cap_commitment:
+    label: CapHive commitments
+    entity_set: cap_commitments
+    id_format: guid
+    display: [cap_fund, cap_paid]
+    fields:
+      cap_caphiveid: { type: string, required: true, max_length: 40, external_id: true, help: "Alternate key: CH-<commitment id>" }
+      cap_accountid: { type: string, max_length: 36, reference_to: account, help: "The LP's account (a lookup)" }
+      cap_fund: { type: string, max_length: 255 }
+      cap_folio: { type: string, max_length: 80 }
+      cap_currency: { type: string, max_length: 3 }
+      cap_committed: { type: decimal, money: true }
+      cap_called: { type: decimal, money: true }
+      cap_paid: { type: decimal, money: true }
+      cap_unfunded: { type: decimal, money: true }
+      cap_distributed: { type: decimal, money: true }
+      cap_caphiveurl: { type: string, max_length: 255 }
+      cap_note: { type: string, max_length: 255, help: "A text column, to show a wrong-type mapping being refused" }
+  systemuser:
+    label: Users
+    entity_set: systemusers
+    id_format: guid
+    display: [fullname, internalemailaddress]
+    fields:
+      fullname: { type: string, required: true, max_length: 200 }
+      internalemailaddress: { type: string, max_length: 100 }

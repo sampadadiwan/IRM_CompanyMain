@@ -1,16 +1,19 @@
 class FormTypesController < ApplicationController
-  before_action :set_form_type, only: %i[show edit update destroy clone rename_fcf configure_grids add_regulatory_fields generate_upload_xlsx edit_step_labels update_step_labels]
+  before_action :set_form_type, only: %i[show edit update destroy clone rename_fcf configure_grids add_regulatory_fields generate_upload_xlsx edit_step_labels update_step_labels field_pane]
 
   # GET /form_types or /form_types.json
   def index
     authorize(FormType)
     @form_types = policy_scope(FormType)
+    # Fields column: every form type's custom field count in one grouped query, not one COUNT per row
+    @field_counts = FormCustomField.where(form_type_id: @form_types.select(:id)).group(:form_type_id).count
     @bread_crumbs = { 'Custom Forms': nil }
   end
 
   # GET /form_types/1 or /form_types/1.json
   def show
-    @bread_crumbs = { 'Custom Forms': form_types_path, "#{@form_type.name} #{@form_type.tag}": nil }
+    # Readable record type, as the page heading shows it ("Capital Commitment Default")
+    @bread_crumbs = { 'Custom Forms': form_types_path, "#{helpers.form_type_display_name(@form_type)} #{@form_type.tag}": nil }
   end
 
   def generate_upload_xlsx
@@ -18,6 +21,32 @@ class FormTypesController < ApplicationController
       format.xlsx do
         response.headers['Content-Disposition'] = "attachment; filename=\"#{@form_type}.xlsx\""
       end
+    end
+  end
+
+  # POST /form_types/setup_document_name_pattern - the document form's "Set up document naming" link:
+  # adds the document_name_pattern field (and the Document custom form if the firm has none) so the
+  # admin need not know its name or condition, then swaps the Template section's help panel for the
+  # pattern input and token list in place - the template form being filled in is not reloaded.
+  def setup_document_name_pattern
+    form_type = GeneratedDocumentName.form_type_for(current_user.entity_id)
+    if form_type
+      authorize(form_type, :update?)
+    else
+      authorize(FormType.new(entity_id: current_user.entity_id, name: GeneratedDocumentName::FORM_TYPE_NAME), :create?)
+    end
+
+    GeneratedDocumentName.setup_pattern_field!(current_user.entity_id)
+
+    # The template's tag / owner type pick the tokens the panel lists (GeneratedDocumentName.kind_for)
+    document = Document.new(entity_id: current_user.entity_id, template: true,
+                            owner_tag: params[:owner_tag].presence, owner_type: params[:owner_type].presence)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace("document_name_pattern_help",
+                                                  partial: "documents/name_pattern_help", locals: { document: })
+      end
+      format.html { redirect_back_or_to form_types_path, notice: "Document naming is set up." }
     end
   end
 
@@ -46,6 +75,20 @@ class FormTypesController < ApplicationController
   # GET /form_types/1/edit
   def edit
     @bread_crumbs = { 'Custom Forms': form_types_path, "#{@form_type.name} #{@form_type.tag}": form_type_path(@form_type), Edit: nil }
+  end
+
+  # GET /form_types/1/field_pane/:field_id — one field's settings for the custom form editor, fetched when the field is
+  # opened. The edit page ships only the list and each field's position and step: rendering every field's settings up
+  # front made large KYC forms (236+ fields) take ~25 s to open. The inputs are named exactly as the edit page names
+  # them (child index = the field's id), so Save submits the same params as before.
+  def field_pane
+    # From the form type's loaded fields (set_form_type), so the field's form_type is the same object: no extra query
+    @form_custom_field = @form_type.form_custom_fields.detect { |fcf| fcf.id == params[:field_id].to_i }
+    raise ActiveRecord::RecordNotFound unless @form_custom_field
+
+    # LP-X1 — Calculation / GridColumns settings are CapHive support's only, as in the editor's list
+    authorize(@form_custom_field, :editor_pane?)
+    render partial: "form_types/field_pane", locals: { form_type: @form_type, fcf: @form_custom_field }
   end
 
   # POST /form_types or /form_types.json
@@ -172,9 +215,15 @@ class FormTypesController < ApplicationController
     fcf = @form_type.form_custom_fields.where(name: old_name).last
     if fcf
       fcf.name = new_name
-      fcf.save
-      fcf.change_name(old_name)
-      notice = "Field name and data successfully changed."
+      # Move the stored values only once the new name is saved: a refused name (e.g. a standard column's,
+      # FormCustomField#name_not_a_column) would otherwise move every record's value to a key no field reads
+      if fcf.save
+        fcf.change_name(old_name)
+        notice = "Field name and data successfully changed."
+      else
+        return redirect_to(edit_form_type_url(@form_type, debug: 1, rename: old_name, anchor: "rename_fcf"),
+                           alert: "Field not renamed: #{fcf.errors.full_messages.to_sentence}")
+      end
     else
       notice = "Field name #{old_name} not found."
     end
@@ -200,8 +249,8 @@ class FormTypesController < ApplicationController
 
   # Use callbacks to share common setup or constraints between actions.
   def set_form_type
-    # This is to ensure that the form_custom_fields are loaded with all rich text fields to avoid n+1 queries
-    @form_type = FormType.includes(form_custom_fields: :rich_text_info).find(params[:id])
+    # Load the fields with the form type: the editor and show page list every one
+    @form_type = FormType.includes(:form_custom_fields).find(params[:id])
     authorize(@form_type)
   end
 

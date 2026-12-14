@@ -104,12 +104,13 @@ class KpiUploadValidate < Trailblazer::Operation
     ctx[:tempfile]&.close!
   end
 
-  # Store the verdict for display (panel on reload, fund dashboard). update_columns: no callbacks,
-  # no after_commit import trigger, no updated_at churn.
+  # Store the verdict for display (panel on reload, fund dashboard). store_verdict! writes with update_columns
+  # (no callbacks, no after_commit import trigger, no updated_at churn) and keeps an import's verdict for the
+  # same document. The caller still gets this check's verdict in ctx[:verdict].
   def persist_verdict(_ctx, kpi_report:, verdict:, **)
     return true unless kpi_report.persisted?
 
-    kpi_report.update_columns(validation_result: verdict, validated_at: Time.current)
+    kpi_report.store_verdict!(verdict)
     true
   end
 end

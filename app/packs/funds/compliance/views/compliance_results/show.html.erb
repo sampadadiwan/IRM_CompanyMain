@@ -92,7 +92,7 @@
 
   <%# Actions row (capital_calls/show): primary button, then the Actions dropdown %>
   <% item = ComplianceRegisterItem.where(fund_compliance_pack_id: fp.id, check_key: @result.check_key).order(id: :desc).first %>
-  <div class="d-flex flex-wrap gap-2" id="result_actions">
+  <div class="d-flex flex-wrap gap-2" id="result_actions" data-controller="mobile-actions">
     <% if item && policy(item).show? %>
       <%= link_to compliance_register_item_path(item), class: "btn btn-outline-primary", id: "result_register_item_btn",
                   data: { bs_toggle: "tooltip", bs_title: "The breach episode for this check: assign it or request an explanation" } do %>

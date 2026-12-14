@@ -24,7 +24,10 @@ module AiChatAnswerLayout
     nothing to say. Do not write HTML yourself; a chart or HTML a tool returns goes in Details exactly as
     returned.
     ## Summary — the conclusion in two or three sentences.
-    ## Key figures — the numbers that matter, one bullet each as "- **Label:** value".
+    ## Key figures — only when the answer turns on 2 to 4 headline numbers (a total, a balance, a count, a
+    rate). One bullet each as "- **Label:** value", the value being the number or amount alone — no
+    sentence, no explanation. Leave it out otherwise; never for a list of records or a finding per record
+    (put those in a Details table).
     ## Details — the working: explanation, tables for row-level data, and any chart.
     ## Follow-ups — 2 or 3 questions the user is likely to ask next, written as the user would
     ask them, one bullet each. If you need something from the user, write it as a follow-up
@@ -52,6 +55,9 @@ module AiChatAnswerLayout
     - "List Fund I's capital calls." → Summary only (no Checks, even with a total row).
     - "Why is TSTF2 marked Overpaid?" → Summary, Verdict, Checks.
     - "How do I correct the commitment's exchange rate?" → Summary, What to do.
+    - "Why weren't notices sent for these calls?" → Summary, Details with a table of the calls and why each
+      was not sent (no Key figures: one finding per call is a table, not figures).
+    - "What is Fund I's unfunded commitment?" → Summary, Key figures (Committed, Called, Unfunded).
   TEXT
 
   # The sections a rendered answer can have, by heading (for logging which ones an answer used).

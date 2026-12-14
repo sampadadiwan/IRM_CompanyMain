@@ -184,17 +184,11 @@
   %>
 
   <% if aggregate_ratios.nil? || aggregate_ratios.empty? %>
-    <div class="card shadow-sm mb-3">
-      <div class="card-body text-center py-4">
-        <p class="text-muted mb-1 fw-semibold">No aggregate ratio computations found.</p>
-        <p class="text-muted small mb-3">
-          <% if investor_ids.present? %>
-            Run a <strong>cross-fund</strong> computation for the selected funds &amp; companies.
-          <% else %>
-            Run a <strong>cross-fund</strong> computation for the selected funds.
-          <% end %>
-        </p>
-      </div>
+    <% agg_scope = investor_ids.present? ? " computation for the selected funds & companies." : " computation for the selected funds." %>
+    <div class="mb-3">
+      <%= empty_state("No aggregate ratio computations found.",
+                      hint: safe_join(["Run a ", tag.strong("cross-fund"), agg_scope]),
+                      icon: "chart-bar") %>
     </div>
   <% else %>
     <%
@@ -302,13 +296,10 @@
   %>
 
   <% if company_ratios.nil? || company_ratios.empty? %>
-    <div class="card shadow-sm mb-3">
-      <div class="card-body text-center py-4">
-        <p class="text-muted mb-1 fw-semibold">No per-company ratio computations found.</p>
-        <p class="text-muted small mb-3">
-          Run a <strong>cross-portfolio</strong> computation for the selected funds &amp; companies.
-        </p>
-      </div>
+    <div class="mb-3">
+      <%= empty_state("No per-company ratio computations found.",
+                      hint: safe_join(["Run a ", tag.strong("cross-portfolio"), " computation for the selected funds & companies."]),
+                      icon: "chart-bar") %>
     </div>
   <% else %>
     <%

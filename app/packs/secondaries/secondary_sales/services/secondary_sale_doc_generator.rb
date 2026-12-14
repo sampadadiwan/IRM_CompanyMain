@@ -12,7 +12,7 @@ class SecondarySaleDocGenerator
       create_working_dir(secondary_sale)
       generate(secondary_sale, template, template_path)
       generated_document_name = "#{template.name} #{secondary_sale.name}"
-      upload(template, secondary_sale, nil, nil, nil, generated_document_name, user_id: user_id)
+      upload(template, secondary_sale, nil, nil, nil, generated_document_name, user_id: user_id, name_pattern: false)
     ensure
       cleanup
     end

@@ -16,7 +16,7 @@
   <div data-insight-widget="monitoring-status">
     <% if report.nil? %>
       <%# E13 — the agent has not checked this company yet %>
-      <%= insight_empty_state("Not checked yet. The portfolio company agent checks each company once a period.") %>
+      <%= insight_empty_state("Not checked yet. The portfolio company agent checks each company once a period.", icon: "clock") %>
     <% else %>
       <% areas = monitoring_areas(report) %>
       <% open_issues = monitoring_open_issues(report) %>

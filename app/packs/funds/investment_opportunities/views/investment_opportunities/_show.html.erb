@@ -135,7 +135,7 @@
 
 <% end %>
 
-  <div>
+  <div data-controller="mobile-actions">
     <% if policy(investment_opportunity).update? %>
 
     <%= link_to  t_common(:edit) , edit_investment_opportunity_path(investment_opportunity), {class: "btn btn-outline-primary" } %>

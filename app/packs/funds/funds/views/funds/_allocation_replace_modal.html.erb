@@ -1,0 +1,53 @@
+<%#
+  The Allocate screen's "replace the existing account entries?" popup. FundsController#allocate renders the
+  form again with this open when a formula run would first delete generated entries for its period
+  (AllocationRunReplacement). It resubmits the user's exact choices; the run starts only when the
+  "I understand" box is ticked — its value (confirm_replace_entries=1) is what the server checks, and
+  allocation_replace_controller.js keeps "Delete and re-run" disabled until then. Cancel starts nothing.
+  Same cards and "I understand" pattern as the allocation run Unlock popup (confirm_controller.js).
+  data-turbo-temporary: Turbo drops it before caching the page, so Back never reopens it.
+  Locals: fund, replacement (AllocationRunReplacement)
+%>
+<div class="modal fade" id="allocationReplaceModal" tabindex="-1" aria-labelledby="allocationReplaceModalTitle" aria-hidden="true"
+     data-controller="allocation-replace" data-bs-backdrop="static" data-turbo-temporary>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="allocationReplaceModalTitle">Replace the existing account entries for <%= allocation_run_replace_period(replacement) %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: allocate_fund_path(fund), method: :patch, id: "allocation_replace_form" do %>
+        <div class="modal-body">
+          <%= allocation_run_replace_action_summary(replacement) %>
+
+          <%# The choices the user just submitted, sent again unchanged %>
+          <% %w[start_date end_date run_allocations explain sample rule_for fund_ratios generate_soa statement_for template_id].each do |key| %>
+            <%= hidden_field_tag key, params[key], id: nil if params.key?(key) %>
+          <% end %>
+          <% Array(params[:tag_list]).each do |tag| %>
+            <%= hidden_field_tag "tag_list[]", tag, id: nil %>
+          <% end %>
+
+          <%# Named, so the server proceeds only when it was ticked %>
+          <%# Box and text side by side with a gap, laid out as on the Unlock popup (layouts/_confirm) %>
+          <div class="d-flex align-items-start gap-3 pt-3 border-top">
+            <%= check_box_tag :confirm_replace_entries, "1", false, id: "allocation_replace_acknowledge", class: "form-check-input m-0 flex-shrink-0", autocomplete: "off",
+                              data: { action: "change->allocation-replace#toggle", allocation_replace_target: "acknowledge" } %>
+            <div>
+              <%= label_tag "allocation_replace_acknowledge", allocation_run_replace_acknowledgement(replacement), class: "form-check-label" %>
+              <%# Sign-off, as on the allocation run Unlock popup: who, and — once ticked — when (display only) %>
+              <div id="allocation_replace_signoff" class="text-muted mt-2 pt-2 border-top">
+                Signed off by <%= current_user.full_name %><span data-allocation-replace-target="signedAt"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <button type="submit" id="allocation_replace_submit" class="btn btn-outline-success" disabled
+                  data-allocation-replace-target="submit">Delete and re-run</button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { setupAccessiblePagination } from "controllers/datatable_accessibility"
+import { emptyStateDataTableLanguage } from "custom/empty_state"
 
 // DataTables Responsive decides which columns to collapse by summing each column's
 // minimum width (read via offsetWidth, i.e. rounded to whole px) and comparing that to the
@@ -83,6 +84,8 @@ export default class extends Controller {
               [10, 25, 50, 'All'],
             ],
             language: {
+              // The shared empty-state block for an empty table or a search with no match (custom/empty_state.js)
+              ...emptyStateDataTableLanguage,
               search: '',
               searchPlaceholder: "Search...",
               paginate: {

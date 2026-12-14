@@ -1,6 +1,9 @@
 class KycOnboardingAgent < SupportAgentService
   DESCRIPTION = "Orchestrates a multi-step verification pipeline for InvestorKYC records, validating fields and documents.".freeze
 
+  # The pattern AmlApiResponseService accepts a PAN in; any other PAN is screened as "no PAN"
+  AML_PAN_FORMAT = /\A[A-Z]{5}\d{4}[A-Z]\z/
+
   LONG_DESCRIPTION = <<~DESC.freeze
     Orchestrates a complete KYC verification pipeline for each InvestorKYC record in the entity.
     Targets completed KYC records and runs a fixed sequence of validation steps.
@@ -12,7 +15,10 @@ class KycOnboardingAgent < SupportAgentService
     • Field-to-Document Consistency — ensures field values match the uploaded document data.
     • Expiry Status — flags documents approaching or past their expiry date.
     • Send Reminders — notifies investors about missing or expiring items.
-    • Trigger AML — automatically initiates AML screening once all checks pass.
+    • Trigger AML — automatically initiates AML screening once all checks pass. Each KYC is screened
+      once: it is screened again only when its name, PAN, birth year or additional AML names change,
+      never when its AML status was set manually. Setting "aml_recheck_days" (e.g. 365) also
+      re-screens results older than that many days.
 
     Supports both scheduled (daily/weekly) and event-driven runs (on new InvestorKyc, document
     upload, or field update). Results are saved as SupportAgentReports with per-step issue tracking.
@@ -31,7 +37,8 @@ class KycOnboardingAgent < SupportAgentService
     • Field-to-Document Consistency — ensures field values match the uploaded documents.
     • Expiry Status — flags documents approaching or past their expiry date.
     • Send Reminders — notifies this investor about missing or expiring items.
-    • Trigger AML — initiates AML screening once all checks pass.
+    • Trigger AML — initiates AML screening once all checks pass, unless this KYC was already
+      screened with the same details (or its AML status was set manually).
   DESC
 
   STEP_LABELS = {
@@ -123,10 +130,14 @@ class KycOnboardingAgent < SupportAgentService
     issues
   end
 
-  # Normalized name patterns that identify PAN or Tax ID documents.
-  # Used by pan_or_tax_id_document? to filter which documents get
-  # AI label validation (product decision: only PAN/Tax ID for now).
-  PAN_TAX_ID_PATTERNS = (%w[pan tax_id taxid] + ["tax id"]).freeze
+  # Generic prompt used by check_document_validity when no custom
+  # validation_prompt is configured for a document in the setup table.
+  DEFAULT_VALIDITY_PROMPT = <<~PROMPT.freeze
+    The document is labeled as "%{label}".
+    Based on its contents, does it match this label?
+    Reply strictly in JSON with the format:
+    {"matches": true/false, "explanation": "<short reason>"}
+  PROMPT
 
   private
 
@@ -251,10 +262,11 @@ class KycOnboardingAgent < SupportAgentService
     true
   end
 
-  # Uses LLM to validate PAN/Tax ID documents against their labels.
-  # Non-PAN/Tax ID documents are skipped (product decision: reduces
-  # AI cost and avoids false positives on ambiguous document types).
-  # Records mismatched or unparsable responses as issues.
+  # Uses LLM to validate uploaded documents against their expected labels.
+  # Iterates over documents configured in doc_verification_rules where
+  # validate: true (or validate key absent, for backward compatibility).
+  # Uses the custom validation_prompt if configured, otherwise falls back
+  # to the generic "does this match its label?" prompt.
   # Returns true in all branches so Trailblazer continues to the next step.
   def check_document_validity(ctx, investor_kyc:, **)
     report = ctx[:support_agent_report]
@@ -262,62 +274,31 @@ class KycOnboardingAgent < SupportAgentService
 
     if enabled?("validate_documents")
       llm = ctx[:llm]
+      docs_to_validate = validity_rules_from_setup
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] Rules from setup: #{docs_to_validate.map { |r| r[:doc_label] }.join(', ')}" }
 
-      investor_kyc.documents.each do |doc|
-        unless pan_or_tax_id_document?(doc)
-          Rails.logger.debug { "[KycOnboardingAgent] Skipping document validity for non-PAN/Tax ID document: #{doc.name}" }
-          next
-        end
-        Rails.logger.debug { "[KycOnboardingAgent] Starting document #{doc.name} consistency check for InvestorKyc ID=#{investor_kyc.id}" }
-
-        label = doc.name
-        prompt = <<~PROMPT
-          The document is labeled as "#{label}".
-          Based on its contents, does it match this label?
-          Reply strictly in JSON with the format:
-          {"matches": true/false, "explanation": "<short reason>"}
-        PROMPT
-
-        begin
-          raw = llm.ask(prompt, with: [doc.file.url])
-          content = if raw.is_a?(RubyLLM::Message)
-                      raw.content
-                    else
-                      raw.to_s
-                    end
-
-          content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
-          result = JSON.parse(content)
-          if result["matches"]
-            ctx[:issues][:document_issues] << { type: :info, name: doc.name, message: "Valid #{label}", severity: :success, step: :document_validity }
-            Rails.logger.debug { "[KycOnboardingAgent] Document validated successfully: #{label}" }
-          else
-            ctx[:issues][:document_issues] << { type: :mismatched_document, name: doc.name, message: "Invalid #{label}", severity: :blocking, explanation: result["explanation"], step: :document_validity }
-            Rails.logger.debug { "[KycOnboardingAgent] Document mismatch detected: #{label}, explanation=#{result['explanation']}" }
-          end
-        rescue JSON::ParserError
-          ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning, raw: raw, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
-        rescue Faraday::ResourceNotFound, Faraday::Error => e
-          ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] Document file unavailable for #{label}: #{e.message.lines.first.chomp}")
-        rescue Errno::ENOENT => e
-          # doc.file.url returns a web-relative path (/uploads/...) in local/test storage.
-          # RubyLLM treats it as an absolute filesystem path and raises ENOENT when the
-          # file doesn't exist there (the file lives at Rails.root/public/uploads/...).
-          # Log a warning and skip validity checking rather than crashing the pipeline.
-          ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible locally (#{e.class})", severity: :warning, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] Document file not found on filesystem for #{label}: #{e.message.lines.first.chomp}")
-        end
+      if docs_to_validate.empty?
+        Rails.logger.debug { "[KycOnboardingAgent] No documents configured for validity check." }
+        mark_step_success(report, :check_document_validity, message: "No documents configured") if report
+        return true
       end
 
-      Rails.logger.debug { "[KycOnboardingAgent] Document label consistency check finished. Issues found: #{ctx[:issues][:document_issues].count}" }
+      docs_to_validate.each do |rule|
+        doc = investor_kyc.documents.find { |d| d.name.to_s.downcase == rule[:doc_label].downcase }
+        unless doc
+          Rails.logger.debug { "[KycOnboardingAgent] Document '#{rule[:doc_label]}' not found on KYC ID=#{investor_kyc.id}, skipping validity check" }
+          next
+        end
+
+        Rails.logger.debug { "[KycOnboardingAgent] Starting document validity check for #{doc.name} on InvestorKyc ID=#{investor_kyc.id}" }
+        validate_single_document(ctx, llm, doc, rule[:validation_prompt])
+      end
+
+      Rails.logger.debug { "[KycOnboardingAgent] Document validity check finished. Issues found: #{ctx[:issues][:document_issues].count}" }
     else
       Rails.logger.debug { "[KycOnboardingAgent] Document validation is disabled, skipping check." }
       mark_step_skipped(report, :check_document_validity, message: "Disabled") if report
     end
-    # Explicit true so Trailblazer does not route to the failure track.
-    # Document issues are collected above; the step itself always succeeds.
     mark_step_success(report, :check_document_validity, message: "Document validity checked") if report
     true
   end
@@ -554,9 +535,11 @@ class KycOnboardingAgent < SupportAgentService
 
     Rails.logger.debug { "[KycOnboardingAgent] Checking AML trigger condition for InvestorKyc ID=#{investor_kyc.id} for #{support_agent.id}" }
 
-    # Guard: entity must have at least one active employee to act as the AML requestor.
+    # The AML requestor gets the job's progress alerts: the person who started this run, or — for a
+    # scheduled run, which has no such person — the firm's first active employee.
     # entity is eager-loaded via targets; employees.active is a filtered query.
-    employee = investor_kyc.entity&.employees&.active&.first
+    employee = User.find_by(id: ctx[:user_id]) if ctx[:user_id].present?
+    employee ||= investor_kyc.entity&.employees&.active&.first
     if employee.nil?
       Rails.logger.warn { "[KycOnboardingAgent] No active employee found for entity — skipping AML trigger for InvestorKyc ID=#{investor_kyc.id}" }
       report.json_fields["aml_report"] << { message: "Not triggered - no active entity employee found", type: "skipped" }
@@ -566,6 +549,16 @@ class KycOnboardingAgent < SupportAgentService
     end
 
     if ctx[:issues][:field_issues].none? { |i| i[:severity] == :blocking } && ctx[:issues][:document_issues].none? { |i| i[:severity] == :blocking }
+      # Each AML call is paid: skip it when this KYC was already screened with the same details
+      skip_reason = aml_skip_reason(investor_kyc)
+      if skip_reason
+        Rails.logger.info { "[KycOnboardingAgent] AML not re-run for InvestorKyc ID=#{investor_kyc.id}: #{skip_reason}" }
+        report.json_fields["aml_report"] << { message: skip_reason, type: "skipped" }
+        report.save
+        mark_step_skipped(report, :trigger_aml_if_complete, message: skip_reason) if report
+        return true
+      end
+
       Rails.logger.info { "[KycOnboardingAgent] KYC complete with no blocking issues, triggering AML check for InvestorKyc ID=#{investor_kyc.id}" }
       GenerateAmlReportJob.perform_later(investor_kyc.id, employee.id)
       # "aml_report" uses a string key to match generate_progress_reports, which stringifies
@@ -583,16 +576,139 @@ class KycOnboardingAgent < SupportAgentService
     true
   end
 
-  # Checks whether a document is a PAN or Tax ID type by normalizing
-  # the name (stripping common upload prefixes) and matching against
-  # known patterns. Used to filter which documents get AI label validation.
+  # Collects document labels that should be validated from the setup table.
+  # Reads doc_verification_rules across all form types (and the "standard"
+  # section), returning entries where validate is true or absent (default on).
   #
-  # @param doc [Document] the document record to check
-  # @return [Boolean] true if the document is a PAN or Tax ID type
-  def pan_or_tax_id_document?(doc)
-    normalized = doc.name.to_s
-                    .sub(/\A(Upload|Attach your|Attach)\s*/i, "")
-                    .downcase.strip
-    PAN_TAX_ID_PATTERNS.any? { |pattern| normalized.include?(pattern) }
+  # @return [Array<Hash>] [{ doc_label:, validation_prompt: }]
+  def validity_rules_from_setup
+    rules = @support_agent.json_fields["doc_verification_rules"]
+    return [] unless rules.is_a?(Hash)
+
+    rules.each_value.flat_map do |entries|
+      next [] unless entries.is_a?(Array)
+
+      entries.filter_map do |entry|
+        doc_label = entry["doc_label"].to_s.strip
+        next if doc_label.blank?
+
+        validate = entry.fetch("validate", true)
+        next unless [true, "true"].include?(validate)
+
+        { doc_label: doc_label, validation_prompt: entry["validation_prompt"].to_s.strip.presence }
+      end
+    end.uniq { |r| r[:doc_label] }
+  end
+
+  # Sends a single document to the LLM for label validation.
+  # Uses the custom validation_prompt if provided, otherwise the generic prompt.
+  #
+  # @param ctx [Hash] execution context with :issues
+  # @param llm [RubyLLM::Client] language model instance
+  # @param doc [Document] the uploaded document to validate
+  # @param custom_prompt [String, nil] optional custom validation prompt from setup
+  def validate_single_document(ctx, llm, doc, custom_prompt)
+    label = doc.name
+    prompt = if custom_prompt
+               <<~PROMPT
+                 The document is labeled as "#{label}".
+                 #{custom_prompt}
+                 Reply strictly in JSON with the format:
+                 {"matches": true/false, "explanation": "<short reason>"}
+               PROMPT
+             else
+               format(DEFAULT_VALIDITY_PROMPT, label: label)
+             end
+
+    file_url = doc.file.url
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] Sending to LLM — doc=#{label}, file_url=#{file_url}" }
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] Prompt:\n#{prompt}" }
+
+    raw = llm.ask(prompt, with: [file_url])
+    content = raw.is_a?(RubyLLM::Message) ? raw.content : raw.to_s
+
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] LLM response for #{label}: #{content}" }
+
+    content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
+    result = JSON.parse(content)
+
+    if result["matches"]
+      ctx[:issues][:document_issues] << { type: :info, name: doc.name, message: "Valid #{label}", severity: :success, step: :document_validity }
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] PASS — #{label}" }
+    else
+      ctx[:issues][:document_issues] << { type: :mismatched_document, name: doc.name, message: "Invalid #{label}", severity: :blocking, explanation: result["explanation"], step: :document_validity }
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] FAIL — #{label}, explanation=#{result['explanation']}" }
+    end
+  rescue JSON::ParserError
+    # Keep the reply's text, not the RubyLLM::Message: that object's to_json recurses without end,
+    # so saving the report raised SystemStackError and the whole run died without a report
+    ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning,
+                                        raw: content.to_s.truncate(500), step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
+  rescue Faraday::ResourceNotFound, Faraday::Error => e
+    ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] Document file unavailable for #{label}: #{e.message.lines.first.chomp}")
+  rescue Errno::ENOENT => e
+    ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible locally (#{e.class})", severity: :warning, step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] Document file not found on filesystem for #{label}: #{e.message.lines.first.chomp}")
+  end
+
+  # Why the AML check must not run again for this KYC, or nil when it must run. It runs when:
+  # never screened; the screened name, PAN or birth year differ from the KYC's today; an
+  # additional AML name has no report; or the last screening is older than aml_recheck_days.
+  # A manual AML decision is never overridden.
+  #
+  # Example: screened as "Rajesh Kumar" on Aug 19, 2026 → today "AML already run on 19/08/2026 —
+  # status: No Match"; after the name is corrected to "Rajesh K Kumar" → nil (screen again).
+  #
+  # @param investor_kyc [InvestorKyc]
+  # @return [String, nil]
+  def aml_skip_reason(investor_kyc)
+    # A person decided the AML status: never replace it automatically
+    return "AML status was set manually" if investor_kyc.aml_manual_override
+
+    # The KYC's own screening (additional names are stored with a custom_name)
+    main = investor_kyc.aml_reports.where(custom_name: [nil, ""]).order(:id).last
+    return nil if main.nil? || main.request_data.blank? || !main.request_data.is_a?(Hash)
+
+    # What was sent the last time (request_data is keyed by the time of each request)
+    screened_at_key, last_body = main.request_data.max_by { |time, _| Time.zone.parse(time.to_s) || Time.zone.at(0) }
+    # Stored bodies are JSON strings (the request is serialised before it is recorded); a body
+    # that cannot be read means "unknown", so screen again rather than guess
+    # (one level on MySQL; the SQLite JSON column wraps it once more), so unwrap until it is a Hash
+    begin
+      3.times { last_body = JSON.parse(last_body) if last_body.is_a?(String) }
+    rescue JSON::ParserError
+      last_body = nil
+    end
+    return nil unless last_body.is_a?(Hash)
+
+    filters = last_body.dig("data", "filters").to_h
+
+    # Name changed since then
+    return nil unless last_body.dig("data", "search_term").to_s.strip.casecmp?(investor_kyc.full_name.to_s.strip)
+
+    # PAN changed (a PAN in the wrong format is screened as no PAN, exactly as the service does)
+    pan = investor_kyc.PAN.to_s
+    pan = "" unless AML_PAN_FORMAT.match?(pan.upcase)
+    return nil unless filters["pan_number"].to_s.casecmp?(pan)
+
+    # Birth year changed (the service sends "1900" when there is no birth date)
+    birth_year = investor_kyc.birth_date.present? ? investor_kyc.birth_date.year.to_s : "1900"
+    return nil if filters.key?("birth_year") && filters["birth_year"].to_s != birth_year
+
+    # An additional AML name (custom field "Name:PAN:DOB, ...") that was never screened
+    additional_names = investor_kyc.custom_fields&.[]("additional_aml_report_attributes").to_s.split(",")
+                                   .map { |entry| entry.split(":").first.to_s.strip.squeeze(" ") }.compact_blank
+    # (array difference, so duplicate rows do not matter)
+    screened_names = investor_kyc.aml_reports.where(custom_name: additional_names).pluck(:custom_name)
+    return nil if (additional_names - screened_names).any?
+
+    # Optional periodic re-screen: agent setting aml_recheck_days (blank = never)
+    screened_at = Time.zone.parse(screened_at_key.to_s) || main.updated_at
+    recheck_days = @support_agent.json_fields["aml_recheck_days"].to_s.strip
+    return nil if recheck_days.match?(/\A\d+\z/) && recheck_days.to_i.positive? && screened_at < recheck_days.to_i.days.ago
+
+    "AML already run on #{I18n.l(screened_at.to_date)} — status: #{investor_kyc.aml_status.presence&.humanize || 'Pending'}"
   end
 end

@@ -1,0 +1,4 @@
+<%= render layout: "integration_connect_links/card" do %>
+  <h4 class="mb-3"><i class="ti ti-alert-triangle me-1 text-danger"></i>Not connected</h4>
+  <p id="connect_link_failed"><%= @message || "Xero didn't accept the sign-in. Please open the link again." %></p>
+<% end %>

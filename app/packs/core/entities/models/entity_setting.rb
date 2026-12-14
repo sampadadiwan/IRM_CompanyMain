@@ -2,6 +2,10 @@
 # This enables us to make the Entity small as its used in every request,
 # while moving other attributes to EntitySetting
 class EntitySetting < ApplicationRecord
+  # KpiDateUtils memoizes the fiscal-year offset for a request / job
+  after_save { UnitOfWorkCache.clear(:fy_month_offset) }
+  after_rollback { UnitOfWorkCache.clear(:fy_month_offset) }
+
   # M3 (OWASP 2026-11): each firm's own third-party credentials, encrypted at rest with the app's Active Record
   # encryption keys (existing rows converted by migration 20261109130000). Read and written as plain strings through
   # the model, so every caller (WhatsApp, Digio, the LLM clients) is unchanged.
@@ -15,8 +19,17 @@ class EntitySetting < ApplicationRecord
 
   belongs_to :entity
   extend Enumerize
+  # F3 (support-assistant security fixes, X66) — the dev-restore reset (root users, password reset) lives in its own
+  # file so the Support Assistant's code copy can leave it out; EntitySetting.disable_all is unchanged.
+  extend EntitySettingDevPasswordReset
 
   enumerize :db_dumps_frequency, in: %i[daily weekly monthly interval custom_days adhoc], default: :daily
+
+  # The KRA agency Digio fetches this entity's KRA records through, sent as service_provider on every lookup.
+  # Digio's KRA spec accepts exactly these values.
+  KRA_SERVICE_PROVIDERS = %w[NDML CDSL CAMS].freeze
+  normalizes :kra_service_provider, with: ->(value) { value.to_s.strip.upcase.presence }
+  validates :kra_service_provider, inclusion: { in: KRA_SERVICE_PROVIDERS, message: "must be NDML, CDSL or CAMS" }, allow_blank: true
 
   validates :from_email, length: { maximum: 100 }
   validates :mailbox, length: { maximum: 30 }
@@ -40,6 +53,17 @@ class EntitySetting < ApplicationRecord
   validate :expense_filter_sandboxed, if: -> { portflio_expense_account_entry_filter.present? && will_save_change_to_portflio_expense_account_entry_filter? }
   def expense_filter_sandboxed
     FormulaSandbox.validate_attribute(self, :portflio_expense_account_entry_filter, profile: "expense_filter", locals: %i[expense_fields total])
+    # SB1 — a new or edited filter must pass the allowlist in every mode; an edit is refused only for what it adds
+    # (none is stored in production as of 2026-12-06)
+    FormulaSandbox.validate_new_or_edited(
+      self, :portflio_expense_account_entry_filter, profile: "expense_filter", locals: %i[expense_fields total],
+                                                    stored_violations: lambda {
+                                                      stored = portflio_expense_account_entry_filter_in_database
+                                                      next [] if new_record? || stored.blank?
+
+                                                      FormulaSandbox.safe_violations(stored, profile: "expense_filter", locals: %i[expense_fields total])
+                                                    }
+    )
   end
   before_validation :compact_evergreen_labels
   after_commit :clear_evergreen_labels_cache, if: -> { saved_change_to_evergreen_labels? }
@@ -171,55 +195,6 @@ class EntitySetting < ApplicationRecord
     Base64.strict_encode64("#{digio_client_id}:#{digio_client_secret}") if digio_client_id.present? && digio_client_secret.present?
   end
 
-  # Run after restoring a production dump for development (docs/operations/prod_restore.md, step 4): sandbox mode,
-  # 2FA and WhatsApp off, root passwords reset, and — P1, OWASP review 2026-11 — every investor's personal data
-  # (PAN, bank account, date of birth, KYC provider responses, identity custom fields, and the same values in
-  # history) replaced by DevPiiScrubber, so no restored copy keeps real values on a developer's machine.
-  #
-  # Runs under Chewy.strategy(:bypass): saving the root users below fires Chewy's search-index callbacks, and Chewy
-  # refuses with Chewy::UndefinedUpdateStrategy unless a strategy is declared. The Rails console declares one, a
-  # `rails runner` script doesn't (that is how the 2026-11-09 run on the 33066 copy failed). :bypass skips
-  # re-indexing, which is right for a restored copy: its Elasticsearch isn't production's and may not be running.
-  # The PII scrub is unaffected either way (raw SQL, no callbacks).
-  def self.disable_all(reset: false)
-    return unless development_copy?
-
-    Chewy.strategy(:bypass) do
-      EntitySetting.update_all(sandbox: true)
-      # update_all skips TwoFactorAuthenticatable#clear_two_factor_method_when_disabled, so
-      # forget the method explicitly or a dev user re-enabling 2FA lands on a code screen
-      # with no secret.
-      User.update_all(whatsapp_enabled: false, two_factor_enabled: false,
-                      two_factor_mode: nil, otp_secret: nil, consumed_timestep: nil)
-
-      root_emails = ["admin@altx.com", "admin@caphive.us"]
-
-      root_emails.each do |email|
-        root = User.find_by email: email
-        if root.present?
-          root.password = "password"
-          root.save
-        end
-      end
-
-      if reset
-        User.find_each do |u|
-          u.password = "password"
-          u.save
-        end
-      end
-
-      # P1 — scrub investors' personal data in this restored copy (guards itself: local development DB only)
-      DevPiiScrubber.new.call
-    end
-  end
-
-  # Whether this process runs against a development copy (disable_all acts only then). Its own method so tests can
-  # say "this is a development copy" without stubbing Rails.env for the whole scenario.
-  def self.development_copy?
-    Rails.env.development?
-  end
-
   # --- MCP (AI Client Integration) Settings ---
 
   # @return [Boolean] whether MCP is enabled for this entity
@@ -249,24 +224,6 @@ class EntitySetting < ApplicationRecord
   # @param clients [Array<String>] client names to allow
   def mcp_allowed_clients_list=(clients)
     self.mcp_allowed_clients = Array(clients).compact_blank.to_json
-  end
-
-  # --- CS Agent Judge Settings ---
-
-  # @return [Boolean] whether LLM-as-judge is enabled for CS agent responses
-  def cs_judge_enabled?
-    cs_judge_enabled == true
-  end
-
-  # Resolves the LLM model for CS agent response judging.
-  # Fallback: cs_judge_model → CS_JUDGE_MODEL env → entity default → DEFAULT_MODEL env → gpt-4o-mini
-  #
-  # @return [String] the resolved model name
-  def cs_judge_model_name
-    cs_judge_model.presence ||
-      ENV.fetch("CS_JUDGE_MODEL", nil) ||
-      default_llm_model.presence ||
-      ENV.fetch("DEFAULT_MODEL", "gpt-4o-mini")
   end
 
   # rubocop : enable Rails/SkipsModelValidations

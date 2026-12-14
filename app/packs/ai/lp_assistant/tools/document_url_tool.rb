@@ -73,6 +73,17 @@ class DocumentUrlTool < RubyLLM::Tool
 
   SUPPORTED_OWNER_TYPES = %w[CapitalCommitment CapitalCall CapitalDistribution Fund].freeze
 
+  # E21 (whatsapp-assistant-trust) — the document behind a link in an answer, when this LP may open it: the same
+  # checks execute makes (owner scope, DocumentPolicy#show?, never a template). WhatsApp asks before it attaches
+  # the file itself, because the document id it has comes from the answer text, not from this tool.
+  # @param document_id [Integer]
+  # @return [Document, nil]
+  def accessible_document(document_id)
+    return nil if @user.nil? || @accessible_fund_ids.empty? || @entity_ids.empty?
+
+    find_scoped_document(document_id.to_i)
+  end
+
   private
 
   # @param id [Integer]

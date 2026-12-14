@@ -132,6 +132,6 @@ not silently "due".
 - **Numbers checked against real (test-copy) data:** every card equals its table's total as displayed —
   9 LP × fund combinations, 30 commitments (remittances and distributions), 40 commitments (units).
 - **Screens checked** as an LP and as a fund-team user, section by section.
-- **Automated tests written but not yet run:** `features/fund/lp_fund_stats.feature` (S1–S29),
-  `features/core/fund_documents_panel.feature`, `features/core/lp_gp_picker.feature`, plus the regression
+- **Automated tests written but not yet run:** `features/funds/lp_fund_stats.feature` (S1–S29),
+  `features/documents/fund_documents_panel.feature`, `features/core/lp_gp_picker.feature`, plus the regression
   list in PR #1815. These should be run before release.

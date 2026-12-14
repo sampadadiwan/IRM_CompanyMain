@@ -14,7 +14,7 @@ class DocumentPolicy < ApplicationPolicy
     record.public_visibility ||
       (
         user.enable_documents && belongs_to_entity?(user, record) &&
-        (user.has_cached_role?(:company_admin) || (record.owner.present? && owner_policy.show? && !record.folder.private))
+        (user.has_cached_role?(:company_admin) || (owner_visible? && !record.folder.private))
       ) ||
       # Cheap checks first: show_investor? runs a multi-join query that is discarded for a
       # switched-in advisor anyway.
@@ -46,23 +46,89 @@ class DocumentPolicy < ApplicationPolicy
   # construction. Runs only for switched advisors; the candidate set is one client's documents.
   # Worked examples B3-1, B3-H — openspec/changes/fix-tenant-isolation-batch2/report.md#verification
   def self.ids_a_switched_advisor_can_open(user, relation)
+    ids_user_can_open(user, relation)
+  end
+
+  # The ids, out of `relation`, that show? lets `user` open - the list then shows exactly what a
+  # click would open, by construction. Loads and checks every document, so it is only for small
+  # candidate sets: a switched advisor's view of one client (above), and an LP without document
+  # access (DocumentsController#only_documents_user_can_open). Fund staff, whose candidates are a
+  # whole folder tree, go through openable_by_firm_staff instead.
+  # Each owner is checked once per call (owner_visibility memo), not once per document.
+  def self.ids_user_can_open(user, relation)
     candidate_ids = relation.unscope(:order, :select).select("documents.id")
     # Memoised on the user object (current_user lives for one request): a folder page builds this
     # list more than once (the folder gate, then the documents).
-    cache = user.instance_variable_get(:@switched_advisor_document_ids) ||
-            user.instance_variable_set(:@switched_advisor_document_ids, {})
+    cache = user.instance_variable_get(:@openable_document_ids) ||
+            user.instance_variable_set(:@openable_document_ids, {})
     cache_key = [user.entity_id, candidate_ids.to_sql]
     return cache[cache_key] if cache.key?(cache_key)
 
     owner_visibility = {}
     # Full rows: Document's after_initialize reads columns beyond what show? needs, so a narrowed
-    # select raises MissingAttributeError. The set is one client's shared documents, in batches.
+    # select raises MissingAttributeError. Fine for the small sets this is used for, in batches.
     cache[cache_key] = Document.where(id: candidate_ids)
                                .includes(:folder, :owner).find_each.filter_map do |document|
       policy = new(user, document)
       policy.owner_visibility = owner_visibility
       document.id if policy.show?
     end
+  end
+
+  # show?, restated in SQL for a whole list: the documents of `relation` that `user` can open, as a
+  # relation. For fund-side staff who are not company admins, whose folder panel spans a whole
+  # folder tree of their own firm - thousands of documents - so loading each one through show?
+  # (ids_user_can_open) is too heavy. Only the owners are checked in Ruby, once each, through the
+  # same owner policy show? uses. Clause by clause, against show?:
+  #   import archive  - not openable outside the user's firms (support excepted)
+  #   1 public_visibility                                     -> public
+  #   2 enable_documents, user's firm, owner visible, folder not private (non-admin staff)
+  #   3 enable_documents, not an advisor, show_investor?      -> for_investor + not_pending_approval
+  #   4 owner visible, folder not private, not pending approval
+  def self.openable_by_firm_staff(user, relation)
+    base = relation.unscope(:order, :select, :includes)
+    firm_ids = [user.entity_id]
+    firm_ids += user.entity.child_ids if user.entity_type == "Group Company"
+    non_private = Folder.where(private: [false, nil]).select(:id)
+
+    openable = base.where(public_visibility: true)
+
+    owned = visible_owners_condition(user, base)
+    if owned
+      owned_in_open_folder = base.where(owned).where(folder_id: non_private)
+      openable = openable.or(owned_in_open_folder.not_pending_approval)
+      openable = openable.or(owned_in_open_folder.where(entity_id: firm_ids)) if user.enable_documents
+    end
+
+    if user.enable_documents && !user.investor_advisor?
+      base.distinct.pluck(:entity_id).each do |entity_id|
+        shared = Document.for_investor(user, entity_id).not_pending_approval.select("documents.id")
+        openable = openable.or(base.where(id: shared))
+      end
+    end
+
+    openable = openable.where(entity_id: firm_ids).or(openable.not_import_archive) unless user.support?
+    openable
+  end
+
+  # SQL condition matching the documents of `base` whose owner `user` can see (owner_policy.show?,
+  # as owner_visible? asks it), or nil when there are none. One policy check per distinct owner.
+  def self.visible_owners_condition(user, base)
+    visible = base.where.not(owner_id: nil).distinct.pluck(:owner_type, :owner_id)
+                  .group_by(&:first).filter_map do |owner_type, pairs|
+      klass = owner_type.safe_constantize
+      next unless klass
+
+      ids = []
+      klass.where(id: pairs.map(&:last)).find_each { |owner| ids << owner.id if Pundit.policy(user, owner).show? }
+      [owner_type, ids] if ids.any?
+    end
+    return nil if visible.empty?
+
+    clauses = visible.map do |owner_type, ids|
+      Document.sanitize_sql_array(["(documents.owner_type = ? AND documents.owner_id IN (?))", owner_type, ids])
+    end
+    "(#{clauses.join(' OR ')})"
   end
 
   def not_generated_or_approved
@@ -171,8 +237,42 @@ class DocumentPolicy < ApplicationPolicy
   def destroy?
     (permissioned_employee?(:destroy) &&
     !record.signed? && # cannot delete signed documents
-    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) || support?
+    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) ||
+      support_for?(record) # support only in firms it may act in (SUP-4)
   end
+
+  # The owning firm's staff reading their own document: an employee of the document's firm (or of its
+  # parent group company) who can open it. The ONE rule behind review comments, the reading notice
+  # and the Viewed By tab (pdf-viewer-enhancements D1). Cheap tests first, so an LP costs no queries.
+  # Worked examples E29, E33, E47, X8, X10 - openspec/changes/pdf-viewer-enhancements/business-rules.md
+  def fund_side?
+    user.present? && user.curr_role_employee? && belongs_to_entity?(user, record) && show?
+  end
+
+  # A document that belongs to ONE stakeholder's own record (their commitment, a remittance or distribution
+  # payment of it, their KYC) is shared only with that stakeholder, whatever access right reaches it. Folder
+  # grants cascade onto every document below the folder (FolderAccessJob, Folder#set_parent_permissions,
+  # Document#setup_access_rights), so a grant on a fund's own folder also landed on every other LP's
+  # commitment documents. Fund-wide documents (owner Fund, CapitalCall, Folder, none, ...) are not affected.
+  # Worked example DOCUMENTS-COV-1/2 — features/security/fund_root_folder_grant.feature
+  LP_OWNED_DOCUMENT_TABLES = {
+    "CapitalCommitment" => "capital_commitments",
+    "CapitalRemittance" => "capital_remittances",
+    "CapitalDistributionPayment" => "capital_distribution_payments",
+    # KYC owner_type is the STI base class; the subclasses cover legacy rows
+    "InvestorKyc" => "investor_kycs", "IndividualKyc" => "investor_kycs", "NonIndividualKyc" => "investor_kycs"
+  }.freeze
+
+  # SQL for Document.for_investor: keep a document unless it is LP-owned and its owner's investor is not the
+  # viewer's stakeholder row (the `investors` row for_investor joins). One primary-key lookup per LP-owned row.
+  LP_OWNED_DOCUMENT_CONDITION = begin
+    types = LP_OWNED_DOCUMENT_TABLES.keys.map { |t| "'#{t}'" }.join(", ")
+    own = LP_OWNED_DOCUMENT_TABLES.map do |type, table|
+      "(documents.owner_type = '#{type}' AND EXISTS (SELECT 1 FROM #{table} lp_owner " \
+        "WHERE lp_owner.id = documents.owner_id AND lp_owner.investor_id = investors.id))"
+    end
+    "(documents.owner_type IS NULL OR documents.owner_type NOT IN (#{types}) OR #{own.join(' OR ')})"
+  end.freeze
 
   def show_investor?
     not_generated_or_approved && Document.for_investor(user, record.entity)
@@ -186,6 +286,11 @@ class DocumentPolicy < ApplicationPolicy
   # The list row's Actions menu (DocumentsController#row_actions): opening it needs only show?;
   # the items in it are each gated on their own rule (update?, destroy?)
   def row_actions?
+    show?
+  end
+
+  # One Documents-list row (DocumentsController#list_row), fetched by the "document generated" toast
+  def list_row?
     show?
   end
 
@@ -205,6 +310,12 @@ class DocumentPolicy < ApplicationPolicy
   # set_document).
   def run_fix?
     update? && record.template? && user.has_cached_role?(:company_admin)
+  end
+
+  # Template check card's "Check now": anyone who may edit the template (X5, X7). Seeing the card
+  # needs only show? (add-sablon-template-check, card ⑤ Access).
+  def check_template?
+    update? && record.template?
   end
 
   private

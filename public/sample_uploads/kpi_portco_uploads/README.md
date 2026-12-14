@@ -25,4 +25,4 @@ Also worth trying on the same shell:
 - Upload 05, then Save Draft, then reload → panel shows the stored verdict for the attached file; *Re-check file* button.
 - After a clean submit → report page shows *Workbook import: Imported*, staged counts, *Workbook check details*, and *Reopen & ask to re-upload*.
 
-These outcomes are pinned by `features/startup/kpi_upload_sample_files.feature` (run with `bundle exec cucumber features/startup/kpi_upload_sample_files.feature`).
+These outcomes are pinned by `features/startups/kpi_upload_sample_files.feature` (run with `bundle exec cucumber features/startups/kpi_upload_sample_files.feature`).

@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function(){
+  /* Website host -> the app host that receives its demo requests. Mirrors
+     WEBSITE_HOSTS in each deployment's .env file; keep the two in step, because
+     the receiving endpoint only returns CORS headers for origins in that list
+     and a mismatch here fails as a browser-side CORS error with nothing in our
+     logs to explain it. */
+  var ENDPOINTS = {
+    'caphive.com':          'https://app.caphive.com/website_leads',
+    'www.caphive.com':      'https://app.caphive.com/website_leads',
+    'caphive.us':           'https://app.caphive.us/website_leads',
+    'www.caphive.us':       'https://app.caphive.us/website_leads',
+    /* Staging is deliberately not a caphive.* domain. */
+    'altconnects.com':      'https://dev.altconnects.com/website_leads',
+    'www.altconnects.com':  'https://dev.altconnects.com/website_leads',
+    'dev.altconnects.com':  'https://dev.altconnects.com/website_leads'
+  };
+
+  /* Development is the one case the table cannot express. A single Rails process
+     serves BOTH the website (Host: caphive.localhost) and the app (Host:
+     localhost), on whichever port the developer started it on — 3000 and 3001
+     are both in use across this repo's Procfiles and .env.development. So derive
+     the app origin from the page's own port rather than hardcoding one and
+     having it fail on the other. Still cross-origin: the hostname differs, so
+     this exercises the real CORS path rather than quietly bypassing it. */
+  function endpointFor(hostname){
+    if(/(^|\.)localhost$/.test(hostname)){
+      return location.protocol + '//localhost' + (location.port ? ':' + location.port : '') + '/website_leads';
+    }
+    return ENDPOINTS[hostname] || '';
+  }
+
+  window.CAPHIVE = {
+    /* Empty for an unrecognised host — a preview deploy, someone's laptop, an
+       archived copy. The form then falls back to composing an email in the
+       visitor's own mail client rather than posting into a stack that would
+       reject it, so an unlisted host degrades instead of silently losing leads. */
+    formEndpoint: endpointFor(location.hostname),
+
+    /* Where the browser goes after a successful submission. Having its own URL
+       is what makes the conversion measurable. Do not change without updating
+       the conversion trigger in the analytics property. */
+    thankYouUrl: 'thank-you.html',
+
+    /* The public scheduling link. Every booking CTA on the site stays HIDDEN
+       while this is empty, and the header button keeps pointing at the contact
+       form — an advertised booking link that does not book is worse than no
+       booking link at all.
+
+       Availability must be genuinely bookable in US business hours; for an
+       India-based team that means evenings IST. The SAME url belongs in the
+       outbound email signature, which is not wired and must be edited by hand
+       (docs/gtm/prerequisites/C6_outbound_email_template.md §4).
+
+       If this account is ever closed or renamed, blank this line rather than
+       leaving a dead link on the highest-intent button on the site. */
+    bookingUrl: 'https://calendly.com/caphive-support'
+  };
+}());
+</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+
+  // We run no advertising tags, so the ad_* signals are denied permanently and
+  // the banner never grants them. Only analytics_storage is the visitor's call.
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied'
+  });
+
+  // localStorage throws in some privacy modes — a read failure just means we
+  // stay on the denied default, which is the safe direction to fail in.
+  try {
+    if(localStorage.getItem('caphive.consent.v1') === 'granted'){
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch(e){}
+
+  gtag('js', new Date());
+  gtag('config', 'G-JR4ZT29M06');
+
+  // Named entry point for conversion events, so assets/js/caphive.js never
+  // touches gtag directly and stays loadable on any page rendered without this
+  // partial (it stubs caphiveTrack to a no-op when absent).
+  //
+  // Consent is deliberately NOT re-checked here. Consent Mode already suppresses
+  // the cookie while analytics_storage is denied, and a cookieless event is
+  // still the signal we want counted — gating on consent here would undercount
+  // conversions for no privacy gain.
+  //
+  // Never pass PII: the analytics property is not a place to store a lead.
+  window.caphiveTrack = function(name, params){
+    if(typeof gtag === 'function') gtag('event', name, params || {});
+  };
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
+<title>LP Assistant &mdash; Investor Self-Service Chat | CapHive</title>
+<meta name="description" content="A chat window on your investors' CapHive dashboard. Investors ask about their commitments, capital calls, distributions, fund performance, portfolio and documents in plain language, and get answers built only from their own records.">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="canonical" href="https://caphive.com/agent-lp-assistant.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
+<meta property="og:title" content="LP Assistant | CapHive">
+<meta property="og:description" content="Investors ask about their own fund data in plain language and get answers built only from their own records with your firm.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://caphive.com/agent-lp-assistant.html">
+<meta property="og:image" content="https://caphive.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lobster&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/caphive.css?v=3a2cb24c">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://caphive.com/#organization",
+  "name": "CapHive",
+  "url": "https://caphive.com",
+  "logo": "https://caphive.com/assets/img/caphive-logo@3x.png",
+  "email": "hello@caphive.com",
+  "description": "Full-stack intelligent technology platform for powering private capital markets — funds, portfolios, deals & secondaries.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "801, One International Center, Tower 1, Senapati Bapat Marg, Lower Parel",
+    "addressLocality": "Mumbai",
+    "postalCode": "400013",
+    "addressCountry": "IN"
+  },
+  "areaServed": [
+    { "@type": "Country", "name": "India" },
+    { "@type": "Country", "name": "United States" }
+  ],
+  "founder": {
+    "@type": "Person",
+    "name": "Ausang Shukla",
+    "jobTitle": "Founder & CEO",
+    "sameAs": "https://in.linkedin.com/in/ausangshukla"
+  }
+}
+</script>
+</head>
+<body data-page="ai-agents">
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+  <nav class="nav-links" aria-label="Primary">
+    <div class="has-menu">
+      <a class="nav-link" href="products.html" data-nav="products">
+        Products
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="funds.html"><strong>Funds</strong><span>Investor onboarding, capital calls, fund accounting</span></a>
+        <a href="portfolios.html"><strong>Portfolios</strong><span>Company data, performance, LP &amp; GP reporting</span></a>
+        <a href="deals-secondaries.html"><strong>Deals &amp; Secondaries</strong><span>Pipelines, SPVs, multi-party transactions</span></a>
+        <a href="ai-agents.html"><strong>AI Agents</strong><span>Sixteen agents purpose-built for private markets</span></a>
+        <a href="integrations.html"><strong>Data &amp; Integrations</strong><span>ERPs, e-sign, APIs</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="who-we-serve.html" data-nav="solutions">Who We Serve</a>
+    <div class="has-menu">
+      <a class="nav-link" href="resources.html" data-nav="resources">
+        Resources
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="nav-menu">
+        <a href="blog.html"><strong>Insights</strong><span>Writing on operations, AI and private markets</span></a>
+        
+        <a href="case-studies.html"><strong>Case Studies</strong><span>What changed for funds running on CapHive</span></a>
+        <a href="security.html"><strong>Security &amp; Trust</strong><span>Controls, hosting, certifications</span></a>
+        <a href="faq.html"><strong>FAQ</strong><span>Implementation, data, pricing, migration</span></a>
+      </div>
+    </div>
+    <a class="nav-link" href="about.html" data-nav="about">About</a>
+    <a class="nav-link" href="contact.html" data-nav="contact">Contact</a>
+  </nav>
+  <div class="nav-cta">
+    <div class="has-menu login-menu">
+      <button type="button" class="login nav-link">
+        Login
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="nav-menu">
+        <a href="https://app.caphive.com/">Login — IND</a>
+        <a href="https://app.caphive.us/">Login — USA</a>
+      </div>
+    </div>
+    <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mm-group">
+    <div class="mm-row">
+      <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
+        Login
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmLogin" hidden>
+      <a class="mm-sub" href="https://app.caphive.com/">Login — IND</a>
+      <a class="mm-sub" href="https://app.caphive.us/">Login — USA</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="index.html">Home</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="products.html">Products</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmProducts" aria-label="Show Products pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmProducts" hidden>
+      <a class="mm-sub" href="funds.html">Funds</a>
+      <a class="mm-sub" href="portfolios.html">Portfolios</a>
+      <a class="mm-sub" href="deals-secondaries.html">Deals &amp; Secondaries</a>
+      <a class="mm-sub" href="ai-agents.html">AI Agents</a>
+      <a class="mm-sub" href="integrations.html">Data &amp; Integrations</a>
+    </div>
+  </div>
+
+  <a href="who-we-serve.html">Who We Serve</a>
+
+  <div class="mm-group">
+    <div class="mm-row">
+      <a href="resources.html">Resources</a>
+      <button type="button" class="mm-toggle" aria-expanded="false" aria-controls="mmResources" aria-label="Show Resources pages">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="mm-panel" id="mmResources" hidden>
+      <a class="mm-sub" href="blog.html">Insights</a>
+      <a class="mm-sub" href="case-studies.html">Case Studies</a>
+      <a class="mm-sub" href="security.html">Security &amp; Trust</a>
+      <a class="mm-sub" href="faq.html">FAQ</a>
+    </div>
+  </div>
+
+  <hr class="mm-divider">
+
+  <a href="about.html">About</a>
+  <a href="contact.html">Contact</a>
+
+  <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
+</div>
+<script>
+(function(){
+  /* Inline rather than in assets/js/caphive.js because the homepage renders
+     _partials/index_scripts.html and never loads caphive.js — anything put
+     there would leave the accordion dead on the homepage.
+
+     The sub-links are ordinary <a>s, so the existing "close the menu on any
+     link click" handler in both script bundles already covers them. The
+     chevron is a <button>, so it deliberately does not match that selector
+     and expanding never closes the menu. */
+  document.querySelectorAll('#mobileMenu .mm-toggle').forEach(function(btn){
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    if(!panel) return;
+    btn.addEventListener('click', function(){
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open);
+    });
+  });
+})();
+</script>
+
+
+<section class="page-hero hero-tinted tint-white">
+  <div class="wrap">
+    <div class="hero-panel">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span>/</span><a href="ai-agents.html">AI Agents</a><span>/</span>LP Assistant
+      </nav>
+      <span class="chip-label">Finance &middot; Agent</span>
+      <h1 style="margin-top:22px">Investors ask in plain language. <em>The answer comes from their own records.</em></h1>
+      <p class="lede">
+        The LP Assistant is a chat window on your investors' <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> dashboard that answers questions about their own investment with your firm. An investor can ask what they have committed, called and paid, when the next capital call is due, what they have received in distributions, how the fund is performing, what it holds, or where their latest statement is &mdash; and every answer is built only from that investor's records, with download links for the documents they are allowed to open.
+      </p>
+      <dl class="agent-facts">
+        <div class="agent-fact"><dt>Runs against</dt><dd>The signed-in investor's own funds with one fund manager</dd></div>
+        <div class="agent-fact"><dt>Uses AI</dt><dd>Yes &mdash; every answer is written by the AI model set on the agent</dd></div>
+        <div class="agent-fact"><dt>Output</dt><dd>Chat answers with tables, charts on request and document download links</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<div class="article-body">
+  <div class="wrap">
+    <div class="article-card">
+      <div class="article-measure">
+        <div class="prose">
+          <h2 id="what-it-does">What it does</h2>
+          <p>
+            The assistant is a conversation, not a report. Nothing runs until an investor asks a question.
+            Each question is handled like this:
+          </p>
+          <ol>
+            <li>
+              <strong>Works out who is asking.</strong> Before the AI sees the question, <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>
+              builds the investor's scope from their login: the fund manager whose dashboard they are on, the
+              funds with that manager they have been given access to, and their organisation's own investor
+              records in that manager's books. The AI is told the fund names and currencies, nothing more.
+            </li>
+            <li>
+              <strong>Picks a topic.</strong> The assistant chooses one of six topics &mdash; commitments,
+              capital calls, distributions, fund performance, portfolio, or documents &mdash; and reads that
+              topic's guide, which describes the records it can look at and how to read them.
+            </li>
+            <li>
+              <strong>Looks the answer up.</strong> The AI writes a read-only lookup. <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>
+              checks it first &mdash; reading only, a single lookup, only the permitted kinds of record &mdash;
+              and then runs it against versions of those records that already hold only this investor's rows.
+              However the lookup is written, it cannot reach another investor's data. Each lookup returns at
+              most 100 rows.
+            </li>
+            <li>
+              <strong>Writes the answer.</strong> On the web, answers come as a short summary, key figures,
+              a details section with tables, and two or three suggested follow-up questions the investor can
+              click. Ask for a chart &mdash; &ldquo;plot my IRR over time&rdquo; &mdash; and it draws one.
+            </li>
+            <li>
+              <strong>Hands over documents.</strong> When the answer involves a document, the assistant asks
+              for a download link. <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> checks again, on its own, that this
+              investor may open that document &mdash; the same rule as the investor's documents screen &mdash;
+              and only then returns a short-lived link.
+            </li>
+          </ol>
+          <p>
+            The assistant only reads. It cannot change a record, send a notice or start any process, and it
+            declines questions that have nothing to do with the investor's data.
+          </p>
+
+          <h2 id="what-it-can-see">What an investor can and cannot see</h2>
+          <p>This is the part GPs ask about first, so here it is exactly.</p>
+          <h3>Can see</h3>
+          <ul>
+            <li><strong>Their funds with this manager</strong> &mdash; only the funds they have been given access to.</li>
+            <li><strong>Their own commitments</strong> &mdash; committed, called, collected, distributed and in-arrears amounts, folio amounts and currency, units held, their percentage of the fund and the close they came in at.</li>
+            <li><strong>Capital calls in their funds</strong> &mdash; each call's name, call date, due date, basis and notes, plus their own share of the call and the payments recorded against it.</li>
+            <li><strong>Distributions in their funds</strong> &mdash; each distribution's title, date and notes, plus their own payments: gross, net, income, cost of investment, reinvestment and units.</li>
+            <li><strong>Fund performance</strong> &mdash; the fund-level ratios held for their funds, such as NAV, IRR, TVPI, DPI and MOIC, and any ratios held on their own commitments.</li>
+            <li><strong>The portfolio</strong>, following each fund's investor portfolio view: every holding when the fund shows the whole portfolio, only the holdings allocated to their folio when it shows an allocated view, and nothing when the portfolio is hidden from investors. Valuations are limited to the companies they can see.</li>
+            <li><strong>Their documents</strong> &mdash; the documents their own documents screen lists: statements of account, call and distribution notices, data room files and fund reports.</li>
+          </ul>
+          <h3>Cannot see</h3>
+          <ul>
+            <li><strong>Other investors.</strong> Other investors' commitments, call shares, payments and statements are not in the investor's view at all &mdash; not hidden by the AI's instructions, but missing from the data the lookup runs against.</li>
+            <li><strong>Fund-wide money totals for calls and distributions.</strong> The total called or distributed across all investors is not available; only the investor's own share is.</li>
+            <li><strong>Other fund managers.</strong> Each chat covers one manager. An investor who also invests with another firm on <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> cannot reach that firm's data from your chat.</li>
+            <li><strong>Funds they have no access to</strong>, even with the same manager.</li>
+            <li><strong>Sensitive identity fields.</strong> Of an investor record the assistant can read only the name, category, sector and city &mdash; not tax IDs, custom fields or other identity details.</li>
+            <li><strong>Document templates</strong>, unapproved generated drafts, files in private folders and anything the investor's documents screen would refuse to open.</li>
+          </ul>
+          <div class="pull">
+            <p>The AI writes the lookup, but it cannot widen it: the records it runs against already hold only this investor's rows.</p>
+          </div>
+
+          <h2 id="what-it-needs">What it needs</h2>
+          <h3>Configuration fields</h3>
+          <p>
+            None. The assistant has no settings of its own beyond the standard ones on the agent's Edit page:
+            Name, Description, Category, Enabled, Enable Chat Assistant and AI Model. The name matters a
+            little more than usual &mdash; investors see it on the chat button as &ldquo;Need help? Ask
+            &lt;name&gt;&rdquo; and at the top of the chat window. Names are limited to 30 characters.
+          </p>
+
+          <h3>Setup warnings</h3>
+          <p>There are no setup warnings for this agent. The General tab shows no warning banner for it, whatever its settings.</p>
+
+          <h3>Other data inputs</h3>
+          <ul>
+            <li><strong>Approved investor access.</strong> The investor's login needs approved access to your firm. Without it the chat does not appear at all.</li>
+            <li><strong>Fund access.</strong> The investor sees only the funds they have been given access to.</li>
+            <li><strong>The investor's records in your books.</strong> Commitments, call shares and distribution payments are matched to the investor's organisation. If that organisation has no investor record with your firm, these questions come back with a message to contact the fund manager.</li>
+            <li><strong>Performance ratios you have already calculated.</strong> The assistant reads the ratios held in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>; it does not calculate IRR or TVPI itself. A fund with no ratios has no performance answer.</li>
+            <li><strong>Each fund's investor portfolio view</strong>, which decides which holdings the investor can ask about.</li>
+            <li><strong>Documents</strong> already shared with the investor through <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</li>
+          </ul>
+
+          <h2 id="turning-it-on">Turning it on</h2>
+          <p>
+            The LP Assistant is not one of the agents that <strong>Setup All Agents</strong> creates, so ask
+            <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> to add it for your firm. Once it is there, a company administrator
+            manages it under AI &rarr; Support Agents like any other agent. For investors to see the chat,
+            two boxes on the agent's Edit page must be ticked:
+          </p>
+          <ol>
+            <li><strong>Enabled</strong></li>
+            <li><strong>Enable Chat Assistant</strong></li>
+          </ol>
+          <p>
+            Choose the AI Model on the same page. The model list comes from the AI provider keys your firm
+            has configured under AI &rarr; Support Agents &rarr; LLM Keys; with none configured, the form shows
+            a red warning instead of the list. A WhatsApp conversation is only offered when your firm has an AI
+            provider key configured.
+          </p>
+          <p>
+            Turning the assistant off is just as simple: untick Enabled or Enable Chat Assistant and the chat
+            button disappears from investors' dashboards.
+          </p>
+
+          <h2 id="running-it">Running it</h2>
+          <h3>On the web</h3>
+          <ol>
+            <li>The investor signs in and opens their dashboard. If they invest with more than one firm on <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, they pick yours from the manager drop-down at the top of the page.</li>
+            <li>A <strong>Need help? Ask &lt;name&gt;</strong> button appears at the bottom of the dashboard. Clicking it opens the chat window.</li>
+            <li>A new conversation shows three suggested questions the investor can click: <em>What's my current IRR?</em>, <em>Show my SOA</em> and <em>When is the next capital call?</em> Or they type their own.</li>
+            <li>The window can be moved, maximised and closed. The header has <strong>Conversations</strong>, to reopen an earlier chat, and <strong>New chat</strong>, to start fresh.</li>
+          </ol>
+          <p>
+            A conversation left idle for 30 minutes is not continued: the next question starts a new one. The
+            earlier conversation stays in the Conversations list and continues if the investor reopens it.
+            The chat appears only on the dashboard, not on other investor pages.
+          </p>
+
+          <h3>Questions it can answer</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Topic</th><th>Example questions</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Commitments</td><td>&ldquo;How much have I committed across my funds, and how much is still uncalled?&rdquo; &middot; &ldquo;What have I paid in so far on Growth Fund?&rdquo;</td></tr>
+                <tr><td>Capital calls</td><td>&ldquo;When is the next capital call due?&rdquo; &middot; &ldquo;What is still outstanding on my last call?&rdquo;</td></tr>
+                <tr><td>Distributions</td><td>&ldquo;How much have I received in distributions this year?&rdquo; &middot; &ldquo;Split my last distribution into income and return of capital.&rdquo;</td></tr>
+                <tr><td>Fund performance</td><td>&ldquo;What's my current IRR?&rdquo; &middot; &ldquo;Show TVPI and DPI for each of my funds.&rdquo; &middot; &ldquo;Plot NAV over the last eight quarters.&rdquo;</td></tr>
+                <tr><td>Portfolio</td><td>&ldquo;Which companies does the fund hold, and at what value?&rdquo; &middot; &ldquo;What's the gain on each holding?&rdquo;</td></tr>
+                <tr><td>Documents</td><td>&ldquo;Show my SOA.&rdquo; &middot; &ldquo;Where's the LPA?&rdquo; &middot; &ldquo;What documents have I received recently?&rdquo;</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>On WhatsApp</h3>
+          <p>
+            Where WhatsApp has been turned on for your firm, investors can also reach the assistant by
+            sending a WhatsApp message from the mobile number registered on their login. They choose <strong>Investment queries</strong>, then a fund, and ask away. Answers are plain
+            text with no charts, and document links are sent as plain links. Typing <strong>menu</strong> starts
+            over; a conversation idle for 30 minutes starts afresh. The same data rules apply as on the web.
+          </p>
+
+          <h2 id="scheduling">Scheduling</h2>
+          <p>
+            Not applicable. The assistant has no runs, no schedule and no Run Now button &mdash; it only
+            answers when an investor asks a question.
+          </p>
+
+          <h2 id="output">Where the output goes</h2>
+          <ul>
+            <li><strong>The chat window.</strong> Every answer appears in the conversation, on the web as a summary with key figures, details, tables, charts on request and clickable follow-up questions.</li>
+            <li><strong>Saved conversations.</strong> Each conversation is saved against the investor's login and your firm's assistant, so the investor can reopen it from the Conversations list. An investor only ever sees their own conversations.</li>
+            <li><strong>Document links.</strong> Short-lived download links, created only after the access check.</li>
+          </ul>
+          <p>
+            <strong>Nothing else is produced.</strong> No report is saved, no email is sent and no record is
+            changed. There is no screen in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> for your team to browse investors' conversations.
+          </p>
+
+          <h2 id="where-it-can-fail">Where it can fail</h2>
+          <div class="callout">
+            <p>
+              The figures come from your records, but the AI writes each lookup and words each answer. It
+              cannot step outside the investor's data, but it can misread a question within it &mdash; the wrong
+              fund, the wrong period. For anything an investor will act on, their statement remains the record.
+            </p>
+          </div>
+          <ul>
+            <li><strong>The chat button does not appear.</strong> Check, in order: the investor's access to your firm is approved; the agent is Enabled; Enable Chat Assistant is ticked; and, for investors with more than one manager, your firm is the one picked in the dashboard's manager drop-down.</li>
+            <li><strong>&ldquo;Please contact your fund manager.&rdquo;</strong> The investor's organisation has no investor record in your books, so there are no commitments, calls or distributions to report. Fund-level answers, such as performance ratios, may still work.</li>
+            <li><strong>No performance answer.</strong> The assistant reads ratios already calculated in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. If none have been calculated for a fund, it says it has no data.</li>
+            <li><strong>Some documents can be listed but not linked.</strong> Download links work only for documents attached to a fund, a commitment, a capital call or a distribution. Notices <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> generates for each investor's individual share of a call, and advices attached to an individual distribution payment, cannot be handed out from the chat &mdash; the investor opens those from their documents screen as usual.</li>
+            <li><strong>Statements of account filed somewhere unusual.</strong> The statement lookup looks for generated, approved statements in the investor statements folder. A statement uploaded by hand elsewhere may not be found by &ldquo;show my SOA&rdquo;.</li>
+            <li><strong>Long lists are cut at 100 rows</strong> per lookup, and a lookup that takes longer than five seconds is stopped. Narrowing the question &mdash; one fund, one year &mdash; helps.</li>
+            <li><strong>The AI service fails or cannot be reached.</strong> Depending on where it fails, the investor sees either &ldquo;I'm sorry, I encountered an error processing your request. Please try again.&rdquo; as the reply, or &ldquo;AI service is temporarily unreachable (network/DNS). Please try again shortly.&rdquo; with their question put back in the box. Either way, asking again is safe &mdash; nothing was changed.</li>
+            <li><strong>Off-topic questions are declined.</strong> General knowledge, market commentary and anything outside the investor's data get a polite refusal.</li>
+            <li><strong>WhatsApp with several managers.</strong> If an investor's other managers also run the assistant, WhatsApp offers one Investment queries choice and connects to one of them; the web dashboard is the way to choose a specific manager. The fund picked at the start of a WhatsApp chat does not narrow the answers &mdash; they cover all the investor's funds with that manager, so naming the fund in the question is the way to focus it.</li>
+          </ul>
+
+          <h2 id="faq">Questions we get asked</h2>
+          <div class="faq">
+            <details>
+              <summary>Could an investor coax the assistant into showing another investor's numbers?</summary>
+              <div>
+                <p>No. The protection does not rely on the AI following instructions. Before any lookup runs, every kind of record it can name is replaced by a version holding only this investor's rows &mdash; their own commitments, call shares and payments, in their own funds with your firm. A lookup that tries to name anything else is refused before it runs. Document links are checked a second time against the same rule as the investor's documents screen.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can it change anything, or send anything to investors?</summary>
+              <div>
+                <p>No. Every lookup runs read-only. The assistant has no way to edit a record, generate a document, send a notice or start a process.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Does it calculate IRR or TVPI itself?</summary>
+              <div>
+                <p>No. It reads the performance ratios you have already calculated in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, so an investor sees the same figure as on their fund pages and statements. If a ratio has not been calculated, it says so rather than working one out.</p>
+              </div>
+            </details>
+            <details>
+              <summary>An investor is with two managers on <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. Whose assistant do they get?</summary>
+              <div>
+                <p>Each manager's own, one at a time. On the web the chat follows the manager picked in the dashboard drop-down, and each manager's assistant sees only that manager's data. If the other manager has not turned the assistant on, the investor sees no chat while viewing that manager.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Will a portfolio company we hide from investors show up in the chat?</summary>
+              <div>
+                <p>No. Portfolio answers follow each fund's investor portfolio view: the whole portfolio, only the holdings allocated to the investor's folio, or nothing if the portfolio is hidden from investors.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can our team read what investors ask?</summary>
+              <div>
+                <p>Conversations are saved against the investor's login so they can pick them up later, but there is no screen in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> for your team to browse them.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Can investors use it on their phones?</summary>
+              <div>
+                <p>Yes, on WhatsApp, where WhatsApp has been turned on for your firm. The investor messages from the mobile number registered on their <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> login, chooses Investment queries, and gets plain-text answers under the same data rules as the web.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Other agents</span>
+      <h2>The rest of the <em>bench.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="agent-call-notice.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>Call Notice Agent</h3>
+          <p>Checks a capital call has cleared KYC, documents, approvals and notification setup before notices go out.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-distribution-readiness.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>Distribution Readiness Agent</h3>
+          <p>Checks KYC, payable amounts, notices, approvals and bank details before a distribution is paid.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-cash-flow-assistant.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>Cash Flow Assistant Agent</h3>
+          <p>Calculates each fund's cash position, runway and recommended capital call, then emails a consolidated report.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
+        
+        <p class="addr">
+          167 Madison Avenue,<br>
+          Suite 205 #4854,<br>
+          New York City, NY 10016,<br>
+          United States
+        </p>
+        <p class="addr">
+          801, One International Center, Tower 1,<br>
+          Senapati Bapat Marg, Lower Parel,<br>
+          Mumbai 400013,<br>
+          India<br>
+          <a class="mailto" href="mailto:hello@caphive.com">hello@CapHive.com</a>
+        </p>
+      </div>
+      <div class="foot-col">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="products.html">Platform overview</a></li>
+          <li><a href="funds.html">Funds</a></li>
+          <li><a href="portfolios.html">Portfolios</a></li>
+          <li><a href="deals-secondaries.html">Deals &amp; Secondaries</a></li>
+          <li><a href="ai-agents.html">AI Agents</a></li>
+          <li><a href="integrations.html">Data &amp; Integrations</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Solutions</h4>
+        <ul>
+          <li><a href="who-we-serve.html">Venture &amp; growth funds</a></li>
+          <li><a href="who-we-serve.html">Private equity</a></li>
+          <li><a href="who-we-serve.html">Family offices</a></li>
+          <li><a href="who-we-serve.html">Fund administrators</a></li>
+          <li><a href="pricing.html">Pricing</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="resources.html">Insights</a></li>
+          <li><a href="case-studies.html">Case Studies</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Get Started</h4>
+        <ul>
+          <li><a href="contact.html">Setup a Demo</a></li>
+          <li><a href="security.html">Security &amp; Trust</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+                    <li><a href="https://app.caphive.com/">Login — IND</a></li>
+          <li><a href="https://app.caphive.us/">Login — USA</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <p>© <span data-year>2026</span> <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> Private Limited. All rights reserved.</p>
+            <p class="legal-links">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="cookies.html">Cookies</a>
+        <a href="cookies.html" data-consent-open>Cookie settings</a>
+      </p>
+    </div>
+  </div>
+  <div class="foot-mark" aria-hidden="true">CapHive</div>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+  <p class="consent-text">
+    We use analytics cookies to see which pages are useful. Nothing is set until you accept.
+    <a href="cookies.html">Cookie Policy</a>
+  </p>
+  <div class="consent-actions">
+    <button type="button" class="btn btn-sm btn-outline" data-consent="denied">Decline</button>
+    <button type="button" class="btn btn-sm btn-dark" data-consent="granted">Accept</button>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY = 'caphive.consent.v1';   /* version in the key: bump to re-ask after a policy change */
+  var el = document.getElementById('consent');
+  if(!el) return;
+
+  function read(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function write(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+
+  var hideTimer;
+  function show(){
+    /* cancel a pending hide, or reopening within the fade-out would be undone
+       by that timer firing afterwards */
+    clearTimeout(hideTimer);
+    el.hidden = false;
+    requestAnimationFrame(function(){ el.classList.add('in'); });
+  }
+  function hide(){
+    el.classList.remove('in');
+    /* keep it in the DOM until the transition finishes, then take it out of the
+       tab order entirely */
+    hideTimer = setTimeout(function(){ el.hidden = true; }, 300);
+  }
+
+  function choose(value){
+    write(value);
+    /* gtag is defined in the head partial, which runs before this script. The
+       guard covers the case where an ad blocker stripped it. */
+    if(typeof gtag === 'function'){
+      gtag('consent', 'update', { analytics_storage: value === 'granted' ? 'granted' : 'denied' });
+    }
+    hide();
+  }
+
+  el.querySelectorAll('[data-consent]').forEach(function(b){
+    b.addEventListener('click', function(){ choose(b.dataset.consent); });
+  });
+
+  /* "Cookie settings" in the footer reopens the banner so a choice can be
+     changed or withdrawn later — required, and the only way back once the
+     banner has been dismissed. */
+  document.querySelectorAll('[data-consent-open]').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); show(); });
+  });
+
+  if(!read()) show();
+})();
+</script>
+
+
+<script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "AI Agents",
+      "item": "https://caphive.com/ai-agents.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "LP Assistant",
+      "item": "https://caphive.com/agent-lp-assistant.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Could an investor coax the assistant into showing another investor's numbers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The protection does not rely on the AI following instructions. Before any lookup runs, every kind of record it can name is replaced by a version holding only this investor's rows — their own commitments, call shares and payments, in their own funds with your firm. A lookup that tries to name anything else is refused before it runs. Document links are checked a second time against the same rule as the investor's documents screen."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it change anything, or send anything to investors?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every lookup runs read-only. The assistant has no way to edit a record, generate a document, send a notice or start a process."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it calculate IRR or TVPI itself?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It reads the performance ratios you have already calculated in CapHive, so an investor sees the same figure as on their fund pages and statements. If a ratio has not been calculated, it says so rather than working one out."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "An investor is with two managers on CapHive. Whose assistant do they get?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each manager's own, one at a time. On the web the chat follows the manager picked in the dashboard drop-down, and each manager's assistant sees only that manager's data. If the other manager has not turned the assistant on, the investor sees no chat while viewing that manager."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will a portfolio company we hide from investors show up in the chat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Portfolio answers follow each fund's investor portfolio view: the whole portfolio, only the holdings allocated to the investor's folio, or nothing if the portfolio is hidden from investors."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can our team read what investors ask?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Conversations are saved against the investor's login so they can pick them up later, but there is no screen in CapHive for your team to browse them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can investors use it on their phones?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, on WhatsApp, where WhatsApp has been turned on for your firm. The investor messages from the mobile number registered on their CapHive login, chooses Investment queries, and gets plain-text answers under the same data rules as the web."
+      }
+    }
+  ]
+}
+</script>
+</body>
+</html>

@@ -22,6 +22,23 @@ class CapitalDistributionPayment < ApplicationRecord
                        "Payment Date; date-col" => "payment_date; date-col",
                        "Completed; text-col" => "completed; text-col" }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Stakeholder; text-col" => "investor_name; text-col",
+    "Income; num-col" => "income; num-col",
+    "Income With Fees; num-col" => "income_with_fees; num-col",
+    "Cost Of Investment; num-col" => "cost_of_investment; num-col",
+    "Cost Of Investment With Fees; num-col" => "cost_of_investment_with_fees; num-col",
+    "Reinvestment; num-col" => "reinvestment; num-col",
+    "Reinvestment With Fees; num-col" => "reinvestment_with_fees; num-col",
+    "Units Quantity; num-col" => "units_quantity; num-col",
+    "Percentage; num-col" => "percentage; num-col",
+    "Folio Amount; num-col" => "folio_amount; num-col",
+    "Gross Of Account Entries; num-col" => "gross_of_account_entries; num-col",
+    "Net Of Account Entries; num-col" => "net_of_account_entries; num-col",
+    "Tracking Net Payable; num-col" => "tracking_net_payable; num-col"
+  }.freeze
+
   INVESTOR_STANDARD_COLUMNS = { "Distribution Name; text-col" => "distribution_name; text-col",
                                 "Folio No; text-col" => "folio_id; text-col",
                                 "Gross Payable; num-col" => "gross_payable; num-col",
@@ -55,6 +72,15 @@ class CapitalDistributionPayment < ApplicationRecord
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)
   belongs_to :entity
   belongs_to :capital_distribution, touch: true
+  # H10 — a payment stays on the distribution and folio it was made for, both in the payment's fund. Moving it
+  # would move its amounts with it (counter_culture), even into another firm's distribution. attr_readonly alone
+  # is not enough: it drops the column from the UPDATE but still reports a saved change, so the counters would
+  # move anyway; the validations refuse the save. ensure_commitment re-derives the commitment from investor_id +
+  # folio_id before validation, so changing either of those is refused as a commitment change.
+  # Worked examples DIST-COV-7/8/9 — features/api/distribution_payment_move_api.feature
+  attr_readonly :capital_distribution_id, :capital_commitment_id
+  validate { validate_parent_in_own_fund(:capital_distribution) }
+  validate { validate_parent_in_own_fund(:capital_commitment) }
   has_many :fund_units, as: :owner, dependent: :destroy
 
   belongs_to :investor
@@ -137,7 +163,22 @@ class CapitalDistributionPayment < ApplicationRecord
   # paise (Money formatter trims the decimals), so each row is truncated the same way before adding.
   # Plucks 4 columns of one LP's rows in one fund, so it stays small.
   def self.lp_totals(scope)
-    rows = scope.pluck(:id, :net_payable_cents, :completed, :payment_date)
+    lp_totals_for_rows(scope.pluck(*LP_TOTALS_COLUMNS))
+  end
+
+  # The columns lp_totals reads, in the order lp_totals_for_rows expects them
+  LP_TOTALS_COLUMNS = %i[id net_payable_cents completed payment_date].freeze
+
+  # lp_totals for many folios in one query: { capital_commitment_id => the same totals } (a folio with no
+  # payments is left out; callers use lp_totals_for_rows([]) for it)
+  def self.lp_totals_by_commitment(scope)
+    scope.pluck(:capital_commitment_id, *LP_TOTALS_COLUMNS)
+         .group_by(&:first)
+         .transform_values { |rows| lp_totals_for_rows(rows.map { |row| row.drop(1) }) }
+  end
+
+  # lp_totals' working, over rows already read: [id, net_payable_cents, completed, payment_date]
+  def self.lp_totals_for_rows(rows)
     received = rows.select { |_, _, completed, _| completed }.sum { |_, net, _, _| net.truncate }
     pending = rows.reject { |_, _, completed, _| completed }.sum { |_, net, _, _| net.truncate }
     # Only completed rows with a Payment Date - the grid shows no date for the others

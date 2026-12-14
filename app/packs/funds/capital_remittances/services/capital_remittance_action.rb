@@ -26,8 +26,16 @@ class CapitalRemittanceAction < Trailblazer::Operation
     true
   end
 
-  def touch_investor(_ctx, capital_remittance:, **)
-    capital_remittance.touch_investor
+  def touch_investor(ctx, capital_remittance:, **)
+    # A bulk creator (CapitalCallJob, defer_entity_touch: true) touches the fund manager's entity once
+    # after its loop instead of once per remittance - the same row, updated 500 times on a 500-LP call.
+    # The LP's own entity is still touched here, so each investor's dashboards refresh as before.
+    if ctx[:defer_entity_touch]
+      capital_remittance.investor.investor_entity&.touch
+      true
+    else
+      capital_remittance.touch_investor
+    end
   end
 
   def set_payment_date(_ctx, capital_remittance:, **)

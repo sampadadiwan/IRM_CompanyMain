@@ -1,0 +1,33 @@
+<%# ① Bank template settings (mocks/payout-format.html 1c): the bank's sample file, the row with its column names,
+    and what fills each column. Choosing a file or changing the header row lists the columns without a reload
+    (payout-format#refreshMapping → template_columns); nothing is stored until Save.
+    Worked examples H5, H6, E11–E16, X9–X16 — business-rules.md § 1 %>
+<% stored = format.template %>
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <%= form.label :template, class: "form-label" do %>
+      Bank template <%= payout_help("Your bank's sample bulk-payment file. Rows down to the header row are copied into every file as they are; the payments go below.") %>
+    <% end %>
+    <%# A save that fails keeps the file just chosen (Shrine's cached copy) so it needn't be chosen again %>
+    <%= form.hidden_field :template, value: format.cached_template_data, id: nil %>
+    <%= form.file_field :template, accept: ".xlsx,.csv", class: "form-control", id: "payout_file_format_template",
+                        data: { action: "change->payout-format#refreshMapping" } %>
+    <small class="form-text text-muted" id="payout_template_stored">
+      <% if stored %>
+        <i class="ti ti-file-spreadsheet me-1"></i><%= stored.original_filename %>
+        <% if format.persisted? && !format.template_attacher.changed? %>· <%= link_to "Download", template_fund_payout_file_format_path(format.fund_id), data: { turbo: false } %><% end %>
+        · choose a file only to replace it.
+      <% end %>
+      .xlsx or .csv, up to 2 MB
+    </small>
+  </div>
+  <div class="col-md-2">
+    <%= form.label :header_row, class: "form-label" do %>
+      Header row <%= payout_help("The row with the column names. Rows above it are copied into every file.") %>
+    <% end %>
+    <%= form.number_field :header_row, min: 1, max: TemplateColumnReader::MAX_ROWS, class: "form-control",
+                          data: { action: "change->payout-format#refreshMapping" } %>
+  </div>
+</div>
+
+<%= render "payout_file_formats/mapping_table", format:, columns: format.template_columns || [], error: nil %>

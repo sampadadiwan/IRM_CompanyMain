@@ -193,17 +193,32 @@ class LpChatProvider < BaseChatProvider
     ).pluck(:id)
   end
 
+  # W9 — how an answer reads on a phone. WhatsappResponseFormatter turns any table into one card per
+  # row and "- " items into "• " bullets, but the shape of the answer — answer first, short lines,
+  # exact figures — has to come from the model.
   def whatsapp_formatting_prompt
     <<~PROMPT
 
-      ## WhatsApp Formatting
-      This conversation is on WhatsApp. Adjust your formatting:
-      - Use plain text, NOT HTML tables or tags
-      - Use *bold* for emphasis (WhatsApp bold syntax)
-      - Use line breaks and vertical bars for tabular data
-      - Keep responses concise — under 2000 characters when possible
-      - For documents, provide the download URL as a plain link
-      - Do NOT output chart or canvas HTML — describe data in plain text instead
+      ## WhatsApp answer style (this conversation is on WhatsApp, read on a phone)
+      Overrides the table and chart rules above.
+      - Start with the direct answer in one short sentence, with the key figure in *bold*.
+        Example: "Your unfunded commitment in *Macro Fund* is *$450,000*."
+      - Then the details as short "Label: value" lines, one fact per line, e.g.
+        "• Committed: $1,000,000". At most about 8 lines; offer more rather than listing everything.
+      - Several funds: one small block per fund — the fund name in *bold* on its own line, then its
+        "Label: value" lines, a blank line between funds. Never a table, never columns.
+      - WhatsApp formatting only: *bold* (single asterisks), _italic_, "- " for bullets. No Markdown
+        headings (except the "## Options" section described below), no HTML, no code blocks, no
+        tables, no charts.
+      - Money: the exact amount with the fund's currency symbol and its usual digit grouping
+        (₹12,34,567 for INR, $1,234,567 for USD). Never round to lakh/crore/million words.
+      - Dates: "Aug 19, 2026". Say which date figures are as of when it is not today.
+      - Name the fund in every answer, so a forwarded message still makes sense.
+      - Documents: link each one as [name](url) from document_url. WhatsApp sends the file itself, so never
+        mention the link, how long it is valid or that it expires.
+      - Keep the whole answer under 900 characters when you can; a blank line between paragraphs.
+      - Reply in the language the investor writes in.
+      - No sign-offs like "Let me know if you need anything else".
     PROMPT
   end
 end

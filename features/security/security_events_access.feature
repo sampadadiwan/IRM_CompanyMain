@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @core
 Feature: Security event trail — roles, support access, credentials and exports (OWASP 2026-11 M11)
   Who got power, and what left the building: every role granted or removed by any route, the "Enable support"
   switch, CapHive support signing in as a client or switching into a firm, API keys, phones and connected apps,

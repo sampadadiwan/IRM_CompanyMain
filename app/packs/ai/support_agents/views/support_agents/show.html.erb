@@ -66,6 +66,12 @@
           KYC Dashboard
         </a>
       <% end %>
+      <%# whatsapp-assistant-trust card ⑥ — company admins only, for an LP Assistant (X2) %>
+      <% if policy(@support_agent).whatsapp_conversations? %>
+        <a class="nav-link <%= 'active' if active_tab == 'whatsapp_conversations' %>" data-bs-toggle="pill" href="#whatsapp-conversations-tab">
+          WhatsApp Conversations
+        </a>
+      <% end %>
 
     </nav>
 
@@ -75,6 +81,16 @@
       <div id="general-tab" class="tab-pane fade in <%= 'show active' if active_tab == 'general' %>">
         <%= render 'general_tab', support_agent: @support_agent %>
       </div>
+
+      <%# WhatsApp Conversations Tab — loaded when first shown (lazy turbo frame) %>
+      <% if policy(@support_agent).whatsapp_conversations? %>
+        <div id="whatsapp-conversations-tab" class="tab-pane fade in <%= 'show active' if active_tab == 'whatsapp_conversations' %>">
+          <%= turbo_frame_tag "whatsapp_conversations", loading: :lazy,
+                              src: support_agent_whatsapp_conversations_path(@support_agent) do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
+      <% end %>
 
       <%# Schedule Tab %>
       <div id="schedule-tab" class="tab-pane fade in <%= 'show active' if active_tab == 'schedule' %>">

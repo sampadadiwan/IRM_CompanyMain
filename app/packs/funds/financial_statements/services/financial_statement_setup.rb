@@ -40,7 +40,8 @@ class FinancialStatementSetup
     ActiveRecord::Base.transaction do
       # Each piece is found first, so a second call creates nothing
       setting = FinancialStatementSetting.find_by(fund_id: @fund.id) || self.class.default_setting(@fund).tap(&:save!)
-      FinancialStatementDefinition::CORE_DEFAULTS.each_key { |kind| ensure_core_definition(kind) }
+      # The fund's statements in one query; the missing core ones are created together and seeded
+      create_missing_core_definitions.each { |definition| seed_layout(definition) }
       ensure_formula
     end
     setting
@@ -63,20 +64,37 @@ class FinancialStatementSetup
 
   private
 
-  def ensure_core_definition(kind)
-    definition = FinancialStatementDefinition.find_by(fund_id: @fund.id, kind:)
-    # Already there (possibly renamed): leave it and its layout alone
-    return definition if definition
+  # Core statements the fund doesn't have yet, created in one insert. A core statement that is already there (possibly
+  # renamed) is left with its layout alone. The model's checks are done here in memory first — one of each core kind
+  # (only missing kinds are added) and a unique name (refused, as create! did) — so no query runs per statement.
+  def create_missing_core_definitions
+    definitions = FinancialStatementDefinition.where(fund_id: @fund.id).to_a
+    have = definitions.select(&:core?).to_set(&:kind)
+    names = definitions.to_set(&:name)
+    now = Time.current
+    rows = FinancialStatementDefinition::CORE_DEFAULTS.filter_map do |kind, defaults|
+      next if have.include?(kind)
 
-    defaults = FinancialStatementDefinition::CORE_DEFAULTS[kind]
-    definition = FinancialStatementDefinition.create!(fund: @fund, entity_id: @fund.entity_id, kind:, name: defaults[:name],
-                                                      column_style: defaults[:column_style], position: defaults[:position])
-    seed_layout(definition)
-    definition
+      name = defaults[:name]
+      if names.include?(name)
+        definition = FinancialStatementDefinition.new(fund: @fund, name:)
+        definition.errors.add(:name, :taken)
+        raise ActiveRecord::RecordInvalid, definition
+      end
+      { fund_id: @fund.id, entity_id: @fund.entity_id, kind:, name:, column_style: defaults[:column_style],
+        position: defaults[:position], created_at: now, updated_at: now }
+    end
+    return [] if rows.empty?
+
+    FinancialStatementDefinition.insert_all!(rows)
+    FinancialStatementDefinition.where(fund_id: @fund.id, kind: rows.pluck(:kind)).to_a
   end
 
   # Starter layouts. Subtotals over a heading add up that heading's section.
   def seed_layout(definition)
+    # A new statement has no rows: mark the (empty) association loaded without asking the database, so each new row is
+    # appended in memory and the row validations read it (no query per row or per statement)
+    definition.association(:layout_rows).loaded!
     case definition.kind
     when "balance_sheet"
       assets = add_row(definition, "heading", label: "Assets")
@@ -106,9 +124,9 @@ class FinancialStatementSetup
   end
 
   def add_row(definition, row_type, label: nil, subtotal_of: nil)
-    # Appended after the statement's last row
-    position = (definition.layout_rows.maximum(:position) || 0) + 1
-    definition.layout_rows.create!(fund: @fund, entity_id: @fund.entity_id, row_type:, label:, subtotal_of:, position:)
+    # Appended after the statement's last row (from the loaded rows when they are in memory)
+    last = definition.layout_rows.loaded? ? definition.layout_rows.map(&:position).max : definition.layout_rows.maximum(:position)
+    definition.layout_rows.create!(fund: @fund, entity: @fund.entity, row_type:, label:, subtotal_of:, position: (last || 0) + 1)
   end
 
   def ensure_formula

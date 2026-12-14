@@ -1,0 +1,18 @@
+<%# Mark reviewed on a system step whose failure may be accepted (e.g. "11 of 12 remittances created" when an
+    investor is deliberately left out of the call). A reason is required; it shows on the step's hover and in
+    its history. Posts to WorkflowInstancesController#acknowledge inside the journey frame, like the acknowledge
+    step's Mark reviewed button; the panel's "Mark reviewed" toggle opens it (Bootstrap collapse).
+    Locals: instance, current (the current step's result), frame_id.
+    Worked examples H1, X1, X2, X4 — openspec/changes/capital-call-journey-fixes/business-rules.md %>
+<div class="collapse px-3 pb-3" id="journey_review_form">
+  <%= form_with url: acknowledge_workflow_instance_path(instance), method: :post,
+                data: { turbo_frame: frame_id }, class: "d-flex gap-2 align-items-start" do |form| %>
+    <%= hidden_field_tag :step_position, current[:position], id: "journey_review_step_position" %>
+    <%= text_area_tag :note, nil, rows: 1, required: true, maxlength: WorkflowAcknowledge::REASON_MAX,
+                      id: "journey_review_reason", class: "form-control form-control-sm",
+                      placeholder: "Reason (required), e.g. this investor is not in this call",
+                      aria: { label: "Reason" },
+                      data: { bs_toggle: "tooltip", bs_title: "Why the step is acceptable as it is (max #{WorkflowAcknowledge::REASON_MAX} characters). Shown on the step and in its history." } %>
+    <%= form.submit "Save", class: "btn btn-sm btn-primary px-3", id: "journey_review_save" %>
+  <% end %>
+</div>

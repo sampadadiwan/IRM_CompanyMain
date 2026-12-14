@@ -327,7 +327,8 @@ class TemplateFixAgent < SupportAgentService
     write_draft_notes!(draft, summary: ctx[:agent_summary], changes: changes, content_check: workspace.content_check)
 
     write_report(report, summary: ctx[:agent_summary], changes: changes, result_document_id: draft.id,
-                          page_count: preview[:page_count], content_check: workspace.content_check)
+                         page_count: preview[:page_count], content_check: workspace.content_check,
+                         template_check: workspace.draft_template_check)
     mark_step_success(report, :finalize_fix, message: "Draft ready: #{draft.name}") if report
     finalize_report(report, status: ctx[:agent_error] ? "blocked" : "ready") if report
     true
@@ -396,7 +397,8 @@ class TemplateFixAgent < SupportAgentService
     draft.save!
   end
 
-  def write_report(report, summary:, changes:, result_document_id: nil, page_count: nil, render_error: nil, content_check: nil)
+  def write_report(report, summary:, changes:, result_document_id: nil, page_count: nil, render_error: nil, content_check: nil,
+                   template_check: nil)
     return unless report
 
     report.json_fields = (report.json_fields || {}).merge(
@@ -405,7 +407,11 @@ class TemplateFixAgent < SupportAgentService
       "result_document_id" => result_document_id,
       "page_count" => page_count,
       "render_error" => render_error,
-      "content_check" => content_check
+      "content_check" => content_check,
+      # E60 — the draft's Template Check (add-sablon-template-check), shown in the Fix Me result panel
+      "template_check" => template_check && { "status" => template_check.status,
+                                              "problem_count" => template_check.problem_count,
+                                              "problems" => template_check.problems.first(20).map(&:as_json) }
     )
     report.json_fields_will_change!
     report.save

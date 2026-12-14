@@ -1,0 +1,4 @@
+<%# The commitment page's Workflow tab, fetched by its lazy frame when the tab is opened (capital_commitments/_manager_details) %>
+<%= turbo_frame_tag "commitment_workflow_frame", target: "_top" do %>
+  <%= render "workflow_templates/workflow_tab", workflowable: @capital_commitment %>
+<% end %>

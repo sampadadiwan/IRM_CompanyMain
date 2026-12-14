@@ -2,6 +2,10 @@
    own_document = @document.entity_id == current_user&.entity_id
    # Download link: the file as stored, when there is no in-page viewer or originals are allowed
    show_download = @document.orignal || ENV['PDF_TRON'] == 'false'
+   # Shown in the PDF viewer (the same test as #document_viewer below) with Download allowed: the
+   # header button drives the viewer's own download, so users need not find it in the viewer's menu
+   viewer_download = !show_download && @document.download && ENV['PDF_TRON'] == 'true' &&
+                     @document.file.present? && !@document.video? && !@document.embed
 %>
 <div class="container-fluid mb-0">
 
@@ -28,7 +32,24 @@
             <% end %>
          </div>
 
-         <div class="d-flex flex-wrap align-items-center gap-2" id="document_actions">
+         <div class="d-flex flex-wrap align-items-center gap-2" id="document_actions" data-controller="mobile-actions">
+            <%# Download leads the actions as the page's one filled button - users could not find it as one
+                more outline button, or (for documents in the viewer) inside the viewer's menu %>
+            <% if show_download %>
+               <%= link_to @document.file.url(response_content_disposition: @document.inline_disposition),
+                           class: "btn btn-primary fw-semibold shadow-sm px-4", target: "_blank", id: "document_download_btn",
+                           data: { bs_title: "Download the file exactly as uploaded" } do %>
+                  <i class="ti ti-download"></i> Download
+               <% end %>
+            <% elsif viewer_download %>
+               <%# Disabled until the viewer has loaded the document; pdf_controller enables it and wires the click %>
+               <button type="button" class="btn btn-primary fw-semibold shadow-sm px-4" id="document_download_btn" disabled
+                       data-bs-title="Download a PDF copy of this document">
+                  <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                  <i class="ti ti-download d-none"></i> Download
+               </button>
+            <% end %>
+
             <% if current_user %>
                <% if policy(@document).update? %>
                   <%= link_to edit_document_path(@document), class: "btn btn-outline-primary" do %>
@@ -46,9 +67,9 @@
 
                <% unless current_user.curr_role == "investor" %>
                   <div class="dropdown">
-                     <button class="btn btn-outline-primary dropdown-toggle" type="button" id="sendDocumentDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-                             data-bs-title="Email this document to the people who can see it, using one of your Send Document notifications">
-                        <i class="ti ti-send"></i> Send Document
+                     <button class="btn btn-outline-primary dropdown-toggle" type="button" id="sendDocumentDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <%# Tooltip on an inner span: Bootstrap keeps one component per element, and the button is the dropdown %>
+                        <span data-bs-title="Email this document to the people who can see it, using one of your Send Document notifications"><i class="ti ti-send"></i> Send Document</span>
                      </button>
                      <div class="dropdown-menu" aria-labelledby="sendDocumentDropdown">
                         <% query_params = ransack_query_params_multiple([
@@ -86,13 +107,6 @@
                         <% end %>
                      </div>
                   </div>
-               <% end %>
-            <% end %>
-
-            <% if show_download %>
-               <%= link_to @document.file.url(response_content_disposition: @document.inline_disposition), class: "btn btn-outline-primary", target: "_blank",
-                           data: { bs_title: "Download the file" } do %>
-                  <i class="ti ti-download"></i> Download
                <% end %>
             <% end %>
 
@@ -222,6 +236,17 @@
                      </div>
                   <% end %>
 
+                  <% if @document.template %>
+                     <%# template-kyc-verification-toggle H1, E1 %>
+                     <div class="col-md-6" id="document_require_kyc_verified">
+                        <label class="text-muted text-uppercase fw-bold fs-1 mb-1">
+                           KYC verification required
+                           <i class="ti ti-info-circle" data-bs-title="Whether documents from this template are generated only for investors whose KYC is verified"></i>
+                        </label>
+                        <div class="fs-4 fw-medium"><%= @document.require_kyc_verified ? "Yes" : "No" %></div>
+                     </div>
+                  <% end %>
+
                   <% if @document.template_docs_to_append.present? %>
                      <div class="col-md-6">
                         <label class="text-muted text-uppercase fw-bold fs-1 mb-1">
@@ -247,6 +272,11 @@
                <% end %>
             </div>
          </div>
+         <% end %>
+
+         <%# Word templates: the stored Template Check result (add-sablon-template-check, card ⑤) %>
+         <% if own_document && @document.template? && @document.word_document? %>
+            <%= render "documents/template_check_card", document: @document %>
          <% end %>
 
          <% if @document.text.present? %>

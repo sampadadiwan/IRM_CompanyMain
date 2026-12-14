@@ -1,5 +1,6 @@
 # Worked examples H3, H4, H5, H6, E3, E7, E8 — openspec/changes/archive/2026-11-07-dashboard-widget-inline-settings/design.md#worked-examples
 # (the panel itself: features/core/dashboard_widget_inline_settings.feature)
+@core
 Feature: Widget settings in place — reloading only that widget
   After Save only the changed widget reloads, through the page's own address so its context (the fund, the
   company, the filters) stays right; the first save on a dashboard showing its defaults refreshes the page once.
@@ -41,11 +42,11 @@ Feature: Widget settings in place — reloading only that widget
   # H5 — Happy path: the first save on the Ops Dashboard (showing its defaults) saves them all, then refreshes the page
   Scenario: First save on a dashboard showing its defaults
     When I open the Ops Dashboard for the ops insight widgets
-    And I open the settings of the "My Tasks" widget
+    And I open the settings of the "My LP Follow-ups" widget
     And I set "Size" to "Large" in the settings popup
     And I click "Save" in the settings popup
     Then the "Ops Dashboard" should have its default widgets saved once, in order
-    And the saved size of the "My Tasks" widget on the "Ops Dashboard" should be "Large"
+    And the saved size of the "My LP Follow-ups" widget on the "Ops Dashboard" should be "Large"
     And every widget on the page should have a settings icon
 
   # H6 — Happy path: on the Aggregated dashboard filtered to Zeta Foods, the reloaded widget keeps the filter

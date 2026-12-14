@@ -1,0 +1,28 @@
+<%# Simulated consent page (integration-simulated-systems D4): a CapHive copy of the vendor's
+    "allow this app" screen for simulated connections. Never asks for a password. H1, E9. %>
+<div class="container py-5" style="max-width: 560px;" id="simulated_consent">
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
+      <h5 class="mb-0 fw-bold"><i class="ti ti-plug-connected me-2 text-primary"></i><%= @provider.label %></h5>
+      <span class="badge bg-warning-subtle text-warning" id="simulated_consent_ribbon"
+            data-bs-toggle="tooltip" title="This is a CapHive simulation of <%= @provider.label %>'s sign-in page. Nothing is sent to <%= @provider.label %>.">Simulated</span>
+    </div>
+    <div class="card-body">
+      <% consent = @provider.simulated_consent_text %>
+      <p class="mb-1"><%= consent[:request] %></p>
+      <p class="text-muted small"><%= consent[:detail] %></p>
+      <%= form_with url: integration_simulated_consent_path(@provider.key), method: :post, local: true, id: "simulated_consent_form" do |form| %>
+        <%= hidden_field_tag :state, @state %>
+        <div class="mb-3">
+          <%= label_tag :channel_id, consent[:prompt], class: "form-label" %>
+          <%= select_tag :channel_id, options_for_select(@choices.map { |c| [c["label"], c["value"]] }),
+                class: "form-select", id: "simulated_consent_channel" %>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <%= button_tag "Cancel", type: :submit, name: :decision, value: "cancel", class: "btn btn-outline-secondary", id: "simulated_consent_cancel" %>
+          <%= button_tag "Allow", type: :submit, name: :decision, value: "allow", class: "btn btn-outline-primary", id: "simulated_consent_allow" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

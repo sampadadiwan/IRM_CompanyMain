@@ -48,11 +48,16 @@ export default class extends Controller {
     this.rulesBodyTargets.forEach(tbody => {
       const formTypeId = tbody.dataset.formTypeId
       const rows = tbody.querySelectorAll("tr[data-rule-row]")
-      const entries = Array.from(rows).map(row => ({
-        doc_label:    row.querySelector('[data-field="doc_label"]')?.value?.trim()    || "",
-        prompt:       row.querySelector('[data-field="prompt"]')?.value?.trim()       || "",
-        target_field: row.querySelector('[data-field="target_field"]')?.value?.trim() || ""
-      })).filter(r => r.doc_label)
+      const entries = Array.from(rows).map(row => {
+        const validateCheckbox = row.querySelector('[data-field="validate"]')
+        return {
+          doc_label:         row.querySelector('[data-field="doc_label"]')?.value?.trim()         || "",
+          prompt:            row.querySelector('[data-field="prompt"]')?.value?.trim()            || "",
+          target_field:      row.querySelector('[data-field="target_field"]')?.value?.trim()      || "",
+          validate:          validateCheckbox ? validateCheckbox.checked : true,
+          validation_prompt: row.querySelector('[data-field="validation_prompt"]')?.value?.trim() || ""
+        }
+      }).filter(r => r.doc_label)
 
       if (entries.length > 0) rules[formTypeId] = entries
     })

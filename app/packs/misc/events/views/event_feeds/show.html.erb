@@ -1,0 +1,55 @@
+<% if turbo_frame_request? %>
+  <%= render layout: "events/modal" do %>
+    <div data-event-modal-target="details">
+      <div class="modal-header align-items-start">
+        <div>
+          <h5 class="modal-title mb-1"><i class="ti ti-calendar-share me-1" aria-hidden="true"></i><%= t("events.feed.title") %></h5>
+          <div class="event-modal__sub small"><%= t("events.feed.subtitle") %></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "event_feeds/body", feed_url: @feed_url, reset: @reset %>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-link link-danger btn-sm px-0 text-decoration-none" data-action="event-modal#confirmDelete"
+                title="<%= t('events.feed.reset_hint') %>" data-bs-toggle="tooltip" data-bs-trigger="hover">
+          <i class="ti ti-refresh" aria-hidden="true"></i> <%= t("events.feed.reset") %>
+        </button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal"><%= t("events.feed.done") %></button>
+      </div>
+    </div>
+
+    <div class="d-none" data-event-modal-target="confirm">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-refresh me-1" aria-hidden="true"></i><%= t("events.feed.reset_confirm.title") %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "event_feeds/reset_confirm" %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-action="event-modal#cancelDelete"><%= t_common(:cancel) %></button>
+        <%= button_to calendar_feed_path, method: :patch, class: "btn btn-danger", form_class: "d-inline",
+                      form: { data: { event_modal_keep_open: true } } do %>
+          <i class="ti ti-refresh" aria-hidden="true"></i> <%= t("events.feed.reset_confirm.confirm") %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <div class="row justify-content-md-center">
+    <div class="col-lg-8">
+      <div class="card shadow mb-4 event-modal">
+        <div class="card-header py-3"><h5 class="mb-0"><i class="ti ti-calendar-share me-1"></i><%= t("events.feed.title") %></h5></div>
+        <div class="card-body"><%= render "event_feeds/body", feed_url: @feed_url, reset: @reset %></div>
+        <div class="card-footer">
+          <%= button_to calendar_feed_path, method: :patch, class: "btn btn-outline-danger btn-sm",
+                        data: { turbo_confirm: t("events.feed.reset_hint") } do %>
+            <i class="ti ti-refresh" aria-hidden="true"></i> <%= t("events.feed.reset") %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

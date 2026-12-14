@@ -94,7 +94,7 @@
   </tr>
 </table>
 
-<div class="associated_entity">
+<div class="associated_entity" data-controller="mobile-actions">
   <%= link_to t_common(:edit), edit_fund_ratio_formula_path(@fund, @ratio_formula), {class: "btn btn-outline-primary"} if policy(@ratio_formula).update? %>
   <%= button_to t_common(:delete), fund_ratio_formula_path(@fund, @ratio_formula), method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} if policy(@ratio_formula).destroy? %>
   <%= link_to t_common(:back), fund_ratio_formulas_path(@fund), class: "btn btn-outline-secondary" %>

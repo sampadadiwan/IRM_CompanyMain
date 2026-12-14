@@ -1,0 +1,40 @@
+<%# Delete confirmation. Rendered on the scenario page (default id) and once per row on the index, where the
+    published-ratio count comes in precomputed so the list doesn't count per row. Keep outside any other form. %>
+<% modal_id = local_assigns.fetch(:modal_id, "deleteFundScenarioModal") %>
+<div class="modal fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>Label" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="<%= modal_id %>Label"><i class="ti ti-trash me-1"></i> Delete "<%= fund_scenario.name %>"</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Delete</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-trash"></i></span>
+            <div>
+              <div class="action-summary__title">Deletes the scenario and its <%= pluralize(fund_scenario.assumptions.size, "assumption") %></div>
+              <div class="action-summary__desc">This can't be undone. Duplicate it first if you may need it again.</div>
+            </div>
+          </div>
+          <% ratio_count = local_assigns.fetch(:ratio_count) { fund_scenario.fund_ratios.count } %>
+          <div class="action-summary__item <%= ratio_count.positive? ? 'action-summary__item--red' : 'action-summary__item--grey' %>">
+            <span class="action-summary__icon"><i class="ti ti-chart-line"></i></span>
+            <div>
+              <div class="action-summary__title"><%= ratio_count.positive? ? "Deletes the #{ratio_count} ratios it published" : "It has no published ratios" %></div>
+              <div class="action-summary__desc">The fund's reported ratios are not affected.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to t_common(:delete), fund_scenario_path(fund_scenario), method: :delete, class: "btn btn-danger", id: local_assigns.fetch(:confirm_id, "confirm_delete_fund_scenario") %>
+      </div>
+    </div>
+  </div>
+</div>

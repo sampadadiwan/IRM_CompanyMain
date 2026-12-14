@@ -1,3 +1,4 @@
+@ai
 Feature: Support agent configuration health checks (all agents)
   As a fund manager
   I want every support agent to surface broken or missing configuration
@@ -126,6 +127,28 @@ Feature: Support agent configuration health checks (all agents)
       {"send_report":"Yes","check_pending_requests":"No","tolerance_units":"0.01","tolerance_pct":"0.1"}
       """
     Then the agent config issues should include "'send_report' is enabled but 'notify_email' is blank"
+
+  # ── RemittanceReconciliationAgent ────────────────────────────────────────
+  # RR-W1 — Edge case: the two warnings its user guide promises — a Yes report with no recipient, and an
+  # auto-apply toggle that was never set (it reads as No, so Matched deposits wait for a manual Confirm)
+
+  Scenario: RR-W1 Remittance reconciliation flags a blank notify email and an unset auto-apply
+    Given there is a support agent "agent_type=RemittanceReconciliationAgent;name=Remittance Recon;enabled=true"
+    And the agent json fields are:
+      """
+      {"send_report":"Yes","tolerance_amount":"500","tolerance_pct":"0"}
+      """
+    Then the agent config issues should include "'send_report' is enabled but 'notify_email' is blank"
+    And the agent config issues should include "'auto_apply_exact' is not set"
+
+  # RR-W2 — Happy path: a fully set agent shows no warnings
+  Scenario: RR-W2 A fully configured remittance reconciliation agent has no warnings
+    Given there is a support agent "agent_type=RemittanceReconciliationAgent;name=Remittance Recon;enabled=true"
+    And the agent json fields are:
+      """
+      {"send_report":"Yes","notify_email":"ops@fund.test","auto_apply_exact":"No","tolerance_amount":"500","tolerance_pct":"0"}
+      """
+    Then the agent config issues should be empty
 
   # ── EsignMonitorAgent ────────────────────────────────────────────────────
 

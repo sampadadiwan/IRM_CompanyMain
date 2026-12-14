@@ -31,13 +31,28 @@
   <%= render ToggleCard.new(title: "Filter", css_class: css_class, controller: "filter", state: state,
     data: { "filter-attribute-types-value": filter_attribute_types.to_json }) do |card| %>
 
+    <%# Favorites heart beside the collapse button, so it shows even when the panel is collapsed. A filter inside a
+        Turbo frame (a tab on another page) has none: that page's own heart covers it. The layout renders after this
+        view, so @favorite_heart_in_filter tells the breadcrumbs to leave theirs out - one heart per page
+        (entity-level-favorites D9, E1). %>
+    <% show_heart = current_user.present? && !turbo_frame_request? %>
+    <% @favorite_heart_in_filter = true if show_heart %>
+
     <%# Badge in the card header, so a collapsed panel still shows that filters are on %>
-    <% if applied_filter_count.positive? %>
+    <% if applied_filter_count.positive? || show_heart %>
       <% card.with_header do %>
-        <span class="filter-active-badge">
-          <i class="ti ti-filter-check"></i>
-          <%= pluralize(applied_filter_count, "filter") %> applied
-        </span>
+        <% if applied_filter_count.positive? %>
+          <span class="filter-active-badge">
+            <i class="ti ti-filter-check"></i>
+            <%= pluralize(applied_filter_count, "filter") %> applied
+          </span>
+        <% end %>
+        <% if show_heart %>
+          <span class="ms-2 me-2 d-inline-flex">
+            <%= render "favorites/button", url: favorite_url, title: favorite_title,
+                                           report: favorite_target_report(favorite_url), style: :filter %>
+          </span>
+        <% end %>
       <% end %>
     <% end %>
 

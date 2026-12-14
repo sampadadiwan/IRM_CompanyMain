@@ -10,6 +10,13 @@ class SupportAgentsController < ApplicationController
   # N8-X — a target_type that is not one of SupportAgent::RUN_TARGET_TYPES (or not a model at all)
   class UnknownTargetType < StandardError; end
 
+  # The fixed element on each host page that a manual run's live progress panel replaces (#run's
+  # turbo_stream response). Agents not listed here use the PI show page's cp_cs_progress_wrapper.
+  PROGRESS_WRAPPER_IDS = {
+    "SideLetterObligationAgent" => "slo_progress_wrapper", # capital commitment page
+    "RemittanceReconciliationAgent" => "progress_panel_new" # capital call page, Reconciliation tab
+  }.freeze
+
   before_action :set_support_agent, only: %i[show edit update destroy]
 
   # N8-X — answered as a 404 rather than the 500 `constantize` used to raise. Raised before the
@@ -134,6 +141,25 @@ class SupportAgentsController < ApplicationController
     render partial: "support_agents/kyc_run_output_panel", locals: { report: @report }
   end
 
+  # What one run produced, for its Execution History row: the reports the run saved, each shown
+  # with the agent's own result view (support_agents/_run_output). Loaded into the row's lazy
+  # Turbo Frame when the row is opened, so the history list itself stays one query.
+  #
+  # @return [void]
+  def execution_report
+    @support_agent = SupportAgent.find(params[:id])
+    authorize @support_agent, :show?
+
+    # Only this agent's own runs (tenant isolation, as in #kyc_run_output)
+    log = AgentExecutionLog.find_by!(id: params[:log_id], support_agent_id: @support_agent.id)
+    # Agents with a results tab: pick the run's reports through that tab's own query, so the
+    # tab shows exactly the rows it would list
+    results_tab = AgentReportsQuery.results_tab(@support_agent.agent_type)
+    scope = AgentReportsQuery.new(@support_agent).public_send(results_tab[:query]) if results_tab
+    render partial: "support_agents/execution_report",
+           locals: { log: log, support_agent: @support_agent, run_reports: log.run_reports(scope: scope), results_tab: results_tab }
+  end
+
   # Initializes a new support agent for creation.
   #
   # @return [void]
@@ -155,6 +181,7 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.new(support_agent_params)
     @support_agent.entity_id = current_user.entity_id
     merge_chat_config
+    merge_judge_config
     authorize @support_agent
     if @support_agent.save
       redirect_to @support_agent, notice: "Support agent was successfully created."
@@ -169,6 +196,7 @@ class SupportAgentsController < ApplicationController
   def update
     @support_agent.assign_attributes(support_agent_params)
     merge_chat_config
+    merge_judge_config
     if @support_agent.save
       redirect_to @support_agent, notice: "Support agent was successfully updated.", status: :see_other
     else
@@ -280,7 +308,10 @@ class SupportAgentsController < ApplicationController
     # RemittanceReconciliationAgent: save the uploaded bank statement xlsx as a Document now
     # (before the async job runs), same pattern as the RTA PDF above.
     bank_statement_document_id = nil
-    if params[:agent_type] == "RemittanceReconciliationAgent" && params[:bank_statement].present?
+    # plaid-bank-feed ⑦ (H10, X12) — "Use the bank feed": no file; the agent reads the fund's kept deposits (and reports
+    # "This fund has no bank feed" itself when there is none)
+    bank_feed = params[:agent_type] == "RemittanceReconciliationAgent" && params[:source] == "bank_feed"
+    if params[:agent_type] == "RemittanceReconciliationAgent" && !bank_feed && params[:bank_statement].present?
       doc = Document.new(
         name: "Bank Statement",
         entity: current_user.entity,
@@ -298,7 +329,7 @@ class SupportAgentsController < ApplicationController
       steps = @support_agent.agent.step_definitions.map do |s|
         { "step" => s[:step], "id" => s[:id], "label" => s[:label], "short_label" => s[:short_label], "status" => "pending" }
       end
-      @report = SupportAgentReport.find_or_initialize_by(owner: target, support_agent: @support_agent)
+      @report = @support_agent.agent.new.progress_report_for(target, @support_agent)
       @report.assign_attributes(
         status: :pending,
         json_fields: { "steps" => steps, "final_status" => "running", "triggered_by" => "manual",
@@ -318,7 +349,8 @@ class SupportAgentsController < ApplicationController
       execution_mode: target.present? ? :single_company_with_steps : :adhoc_batch,
       rta_pdf_document_id: rta_pdf_document_id,
       bank_statement_document_id: bank_statement_document_id,
-      estimated_closing_date: params[:estimated_closing_date].presence
+      estimated_closing_date: params[:estimated_closing_date].presence,
+      bank_feed:
     )
 
     respond_to do |format|
@@ -328,9 +360,11 @@ class SupportAgentsController < ApplicationController
           # Replace the report panel by its ID, and also the host page's
           # fixed wrapper so the first run and re-runs both land in a
           # single, predictable target. CP/CS uses cp_cs_progress_wrapper
-          # (PI show page); SLO uses slo_progress_wrapper (commitment page).
+          # (PI show page); SLO uses slo_progress_wrapper (commitment page);
+          # remittance reconciliation uses the Reconciliation tab's
+          # progress_panel_new (capital call page, _reconciliation_frame).
           panel_locals = { report: @report, support_agent: @support_agent, target: target }
-          wrapper_id = @support_agent.agent_type == "SideLetterObligationAgent" ? "slo_progress_wrapper" : "cp_cs_progress_wrapper"
+          wrapper_id = PROGRESS_WRAPPER_IDS.fetch(@support_agent.agent_type, "cp_cs_progress_wrapper")
           streams = [
             turbo_stream.replace("progress_panel_#{@report.id}",
                                  partial: "support_agents/progress_panel",
@@ -602,7 +636,9 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.find(params[:id])
     authorize @support_agent
 
-    report = SupportAgentReport.find(params[:report_id])
+    # Only this agent's own reports: the agent is authorized above, so scoping the lookup through it
+    # stops a report id from another firm being cancelled
+    report = SupportAgentReport.find_by!(id: params[:report_id], support_agent_id: @support_agent.id)
 
     return render json: { status: "error", message: "Agent is not running" }, status: :unprocessable_entity unless report.running?
 
@@ -722,6 +758,19 @@ class SupportAgentsController < ApplicationController
 
     existing = (@support_agent.json_fields || {}).deep_dup # deep_dup so Rails detects the change
     existing["chat_config"] = (existing["chat_config"] || {}).merge(chat_cfg)
+    @support_agent.json_fields = existing
+  end
+
+  # Merges judge configuration params into json_fields["judge_config"]
+  # (same pattern as merge_chat_config — moved from entity-level settings)
+  def merge_judge_config
+    return if params[:judge_config].blank?
+
+    judge_cfg = params[:judge_config].permit(:enabled, :model).to_h
+    judge_cfg["enabled"] = judge_cfg["enabled"] == "true"
+
+    existing = (@support_agent.json_fields || {}).deep_dup
+    existing["judge_config"] = (existing["judge_config"] || {}).merge(judge_cfg)
     @support_agent.json_fields = existing
   end
 

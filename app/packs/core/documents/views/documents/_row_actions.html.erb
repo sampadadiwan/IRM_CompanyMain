@@ -6,7 +6,7 @@
   <% can_delete = policy(document).destroy? %>
 
   <% if can_edit %>
-    <%= link_to edit_document_path(document), class: "dropdown-item d-flex align-items-center", data: { turbo: false } do %>
+    <%= link_to edit_document_path(document), class: "dropdown-item d-flex align-items-center" do %>
       <i class="ti ti-edit"></i> <%= t_common(:edit) %>
     <% end %>
   <% end %>

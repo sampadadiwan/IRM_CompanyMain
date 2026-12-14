@@ -41,7 +41,9 @@
     <% if folder_page %>
     <p class="text-muted small mb-0" id="docs_folder_explainer"><i class="ti ti-info-circle"></i> The documents in this folder (not its sub-folders).</p>
     <% else %>
-    <h5 class="mb-0 d-none d-sm-block" id="docs_folder_path">
+    <%# Same heading as the "Documents" title in the branch below (h1.h3 text-gray-800); its links take the heading's
+        weight and colour (custom/documents_list.scss) instead of the theme's bold link style %>
+    <h1 class="h3 mb-0 text-gray-800 d-none d-sm-block" id="docs_folder_path">
       <i class="ti ti-folders text-muted"></i>
       <% if custom_title.present? %><%= custom_title %>:<% end %>
       <% if own_folder %>
@@ -53,13 +55,15 @@
       <% else %>
         <%= @folder.name %>
       <% end %>
-    </h5>
+    </h1>
     <% end %>
   <% else %>
     <div class="d-none d-sm-block">
-      <h4 class="mb-0 text-gray-800">
+      <%# Same heading as every other list page (h1.h3 mb-0 text-gray-800, e.g. capital_calls/_index): an h4 here was 21px, a
+          notch smaller than the 22.4px title on those pages %>
+      <h1 class="h3 mb-0 text-gray-800">
         <%= title %>
-      </h4>
+      </h1>
       <%# Say what a tree-wide list holds, so an LP knows they are not looking at one folder %>
       <% if params[:search].present? %>
         <% if action_name == "index" %>
@@ -68,14 +72,19 @@
           <small class="text-muted">Matches across all of this fund's folders. Clear the search to see the latest documents.</small>
         <% end %>
       <% elsif params[:latest_first].present? %>
-        <small class="text-muted">Everything shared with you, newest first. Pick a folder on the left to browse it.</small>
+        <%# latest_first is the LP fund panel and the fund-side holding panel - only an LP sees a "shared with you" list %>
+        <% if current_user.curr_role == "investor" %>
+          <small class="text-muted">Everything shared with you, newest first. Pick a folder on the left to browse it.</small>
+        <% else %>
+          <small class="text-muted">Everything in this folder and its subfolders, newest first. Pick a folder on the left to browse it.</small>
+        <% end %>
       <% end %>
     </div>
   <% end %>
 
   <% if show_action_buttons %>
     <input type="text" id="selected_folder_id" value="<%=folder_id%>" hidden>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
@@ -230,11 +239,23 @@
   </div>
 <% else %>
   <% lp_view = current_user.curr_role == "investor" %>
+  <%# Lets a "Document generated" toast (generated_document_controller.js) find this owner's list and put
+      the new document at the top. Only on the first page; list_folder_id is set when the list shows one
+      folder (documents/_tree_view), so a document filed elsewhere is not added to it. %>
+  <% list_owner = owner && params[:page].to_i <= 1 ? "#{owner.class.polymorphic_name}-#{owner.id}" : nil %>
   <div class="table-responsive">
-    <table id="documents" class="table table-bordered  dataTable jqDataTable">
+    <table id="documents" class="table table-bordered  dataTable jqDataTable"
+           data-documents-owner="<%= list_owner %>" data-documents-folder-id="<%= local_assigns[:list_folder_id] %>">
       <thead>
         <tr>
-          <th class="text-col">
+          <%# File-type icon column. Not sortable (an icon has nothing to sort on), so no sort arrows.
+              Priorities set here because datatable_controller.js gives priority 1 to the *first* header
+              when none is set - that must stay Name, so it never folds away on a phone; the icon is
+              next (2), so it stays beside the name rather than folding first. %>
+          <th class="icon-col" data-orderable="false" data-priority="2">
+            <span class="visually-hidden">Type</span>
+          </th>
+          <th class="text-col" data-priority="1">
             Name
           </th>
           <% unless lp_view %>
@@ -270,19 +291,23 @@
   <%# Say why the list is empty, so an LP doesn't read an empty search as "this fund has no documents" %>
   <% if documents.respond_to?(:none?) && documents.none? %>
     <% if params[:search].present? %>
-      <p class="text-muted text-center mb-0" id="documents_empty">
-        No documents match "<%= params[:search] %>". Try fewer or shorter words, or clear the search.
-      </p>
-    <% elsif params[:latest_first].present? %>
-      <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you yet.</p>
+      <%= empty_state("No documents match \"#{params[:search]}\".", hint: "Try fewer or shorter words, or clear the search.",
+                      icon: "search", compact: true, id: "documents_empty") %>
+    <% elsif params[:latest_first].present? && lp_view %>
+      <%= empty_state("No documents have been shared with you yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% elsif lp_view %>
-      <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you here yet.</p>
+      <%= empty_state("No documents have been shared with you here yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% elsif show_action_buttons %>
       <%# Fund-side user: point at the menu that adds documents %>
-      <p class="text-muted text-center mb-0" id="documents_empty">
-        <i class="ti ti-info-circle"></i>
-        No documents here yet. Use <strong>Actions &rarr; New Document</strong> to add one<%= folder_id.present? ? ", or Bulk Upload to add many" : "" %>.
-      </p>
+      <%= empty_state("No documents here yet.",
+                      hint: safe_join(["Use ", tag.strong("Actions \u2192 New Document"), " to add one",
+                                       (folder_id.present? ? ", or Bulk Upload to add many" : ""), "."]),
+                      icon: "files", compact: true, id: "documents_empty") %>
+    <% elsif params[:latest_first].present? %>
+      <%# Fund-side tree-wide panel (deal, holding, AML...) - lists only what this user can open %>
+      <%= empty_state("No documents you can open in this folder or its subfolders yet.", icon: "files", compact: true, id: "documents_empty") %>
+    <% else %>
+      <%= empty_state("No documents you can open here yet.", icon: "files", compact: true, id: "documents_empty") %>
     <% end %>
   <% end %>
 <% end %>

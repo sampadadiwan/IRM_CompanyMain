@@ -14,9 +14,11 @@
   %>
   <%# Same border-top stat cards as every other list page (NumberStatsComponent): the colour
       drives the top border, label and icon; raw_amount keeps the count-up animation %>
+  <%# All six counts in one query (InvestorKycStatsHelper), not one per card %>
+  <% counts = kyc_stat_counts(records) %>
   <div class="row">
     <% kyc_types.each do |type, data| %>
-      <% count = records.send(type).count %>
+      <% count = counts.fetch(type) %>
       <%= render(NumberStatsComponent.new(
                   path: data[:path],
                   amount: count,

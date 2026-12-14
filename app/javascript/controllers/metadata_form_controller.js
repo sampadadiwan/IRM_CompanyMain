@@ -8,6 +8,21 @@ export default class extends Controller {
     this.syncFromMetadata()
     // Initial update to ensure hidden field is populated if fields exist
     this.debounceUpdate()
+    // A Save clicked within the debounce window would submit the metadata from before the last change (removing
+    // the only Fields chip and saving at once kept the old Fields). Write it out before the form is serialised:
+    // capture phase on document, so this runs ahead of Turbo's own submit listener.
+    this.flushOnSubmit = (event) => {
+      if (!this.hasMetadataInputTarget || event.target !== this.metadataInputTarget.form) return
+      if (this.updateTimer) clearTimeout(this.updateTimer)
+      this.updateTimer = null
+      this.updateMetadata()
+    }
+    document.addEventListener("submit", this.flushOnSubmit, true)
+  }
+
+  disconnect() {
+    if (this.updateTimer) clearTimeout(this.updateTimer)
+    document.removeEventListener("submit", this.flushOnSubmit, true)
   }
 
   fieldTargetConnected(field) {
@@ -20,7 +35,7 @@ export default class extends Controller {
   // the turbo:load / turbo:frame-load hooks, so initialise here. select2 fires jQuery change events, which a
   // data-action never hears, so listen through jQuery.
   connectMultiple(field) {
-    if (!field.classList.contains("select2-hidden-accessible")) initSelect2(field.parentElement)
+    if (!$(field).data("select2")) initSelect2(field.parentElement)
     $(field).off("change.metadataForm").on("change.metadataForm", () => this.debounceUpdate())
   }
 

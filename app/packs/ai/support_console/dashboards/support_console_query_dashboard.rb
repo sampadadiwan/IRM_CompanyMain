@@ -13,6 +13,8 @@ class SupportConsoleQueryDashboard < Administrate::BaseDashboard
     outcome: Field::String,
     reason: Field::String,
     flagged: Field::BooleanEmoji,
+    hide_pii: Field::BooleanEmoji,
+    masked_count: Field::Number,
     row_count: Field::Number,
     duration_ms: Field::Number,
     lag_seconds: Field::Number,
@@ -20,10 +22,10 @@ class SupportConsoleQueryDashboard < Administrate::BaseDashboard
     sql_text: Field::Text
   }.freeze
 
-  COLLECTION_ATTRIBUTES = %i[created_at user entity outcome flagged row_count duration_ms].freeze
+  COLLECTION_ATTRIBUTES = %i[created_at user entity outcome flagged hide_pii masked_count row_count duration_ms].freeze
 
   SHOW_PAGE_ATTRIBUTES = %i[
-    created_at user entity agent_chat_session_id outcome reason flagged row_count duration_ms lag_seconds code_rev sql_text
+    created_at user entity agent_chat_session_id outcome reason flagged hide_pii masked_count row_count duration_ms lag_seconds code_rev sql_text
   ].freeze
 
   FORM_ATTRIBUTES = [].freeze

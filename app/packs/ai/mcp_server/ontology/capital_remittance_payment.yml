@@ -3,6 +3,7 @@
 entity: capital_remittance_payment
 label: Capital Remittance Payment
 model: CapitalRemittancePayment
+area: funds
 description: >-
   An individual payment received against a capital remittance. One remittance can be settled
   by several payments, so these are the bank-level records behind a remittance's

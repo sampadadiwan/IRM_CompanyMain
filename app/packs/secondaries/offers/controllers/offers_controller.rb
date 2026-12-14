@@ -167,7 +167,8 @@ class OffersController < ApplicationController
 
   def generate_docs
     OfferSpaJob.perform_later(@offer.secondary_sale_id, @offer.id, current_user.id, template_id: params[:template_id])
-    redirect_to offer_path(@offer), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to offer_path(@offer)
   end
 
   private

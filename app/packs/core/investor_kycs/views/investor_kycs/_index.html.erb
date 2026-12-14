@@ -2,10 +2,35 @@
   lazy_load_data ||= false
   import_upload_id ||= params[:import_upload_id]
 %>
+<%# The firm's KYC form types, read once for the New KYC, Send KYC and Download menus below (a relation: loaded on first
+    use, then reused). On a stakeholder's KYC tab, the stakeholder's firm: the firm the KYC is saved in, whose forms the
+    server accepts (apply_sent_kyc_form) — not the user's own, which differs for e.g. support acting in a client firm %>
+<% kyc_form_types = FormType.where(entity_id: @investor ? @investor.entity_id : current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]) %>
 <% data_source ||= investor_kycs_path(params: params.to_unsafe_h, import_upload_id:, format: :json, all: true) %>
+<%# Cards / Grid: only on a stakeholder page's KYC tab (it adds kyc_cards=true to the tab URL); everywhere else a grid %>
+<% cards_offered = investor_kyc_cards_offered?(@investor) %>
+<% kycs_view = cards_offered ? investor_kycs_view : "grid" %>
+<%# The same Stimulus controller as the Users tab switches the panes and remembers the choice in its own cookie %>
+<div <% if cards_offered %>data-controller="investor-users-view"
+     data-investor-users-view-cookie-value="<%= InvestorKycsHelper::INVESTOR_KYCS_VIEW_COOKIE %>"<% end %>>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">KYCs</h1>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <% if cards_offered %>
+      <%# Cards / Grid: switches in the page (investor_users_view_controller.js) and is remembered %>
+      <div class="btn-group" role="group" aria-label="Choose how KYCs are shown">
+        <% { "cards" => ["ti-layout-grid", "Card view"],
+             "grid" => ["ti-table", "Grid view (choose your columns)"] }.each do |view, (icon, tip)| %>
+          <button type="button" id="investor_kycs_<%= view %>_view"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center <%= 'active' if kycs_view == view %>"
+                  title="<%= tip %>" aria-label="<%= tip %>" aria-pressed="<%= kycs_view == view %>"
+                  data-bs-toggle="tooltip" data-view="<%= view %>"
+                  data-investor-users-view-target="button" data-action="investor-users-view#show">
+            <i class="ti <%= icon %>"></i>
+          </button>
+        <% end %>
+      </div>
+    <% end %>
     <% unless current_user.curr_role_investor? %>
       <% if policy(InvestorKyc).investor_pending? %>
         <%= link_to investor_pending_investor_kycs_path,
@@ -36,7 +61,8 @@
     <% end %>
     <% entity_id = @investor ? @investor.entity_id : current_user.entity_id %>
     <% investor_kyc = InvestorKyc.new(investor_id: @investor&.id, entity_id: entity_id) %>
-    <% if policy(investor_kyc).new? && current_user.curr_role != "investor" %>
+    <% new_kyc_offered = policy(investor_kyc).new? && current_user.curr_role != "investor" %>
+    <% if new_kyc_offered %>
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
@@ -44,8 +70,8 @@
             <i class="ti ti-id"></i> New KYC
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-            <% individual_kyc_form_types = current_user.entity.form_types.where(name: "IndividualKyc") %>
-            <% if individual_kyc_form_types.count > 1 %>
+            <% individual_kyc_form_types = kyc_form_types.select { |form_type| form_type.name == "IndividualKyc" } %>
+            <% if individual_kyc_form_types.size > 1 %>
               <% individual_kyc_form_types.each do |form_type| %>
                 <%= link_to "Individual (#{form_type.tag.presence || form_type.id})", new_investor_kyc_path(
                                 "investor_kyc[investor_id]": @investor&.id,
@@ -61,8 +87,8 @@
                               "investor_kyc[kyc_type]": "Individual"),
                             class: "dropdown-item d-flex align-items-center ti ti-user" %>
             <% end %>
-            <% non_individual_kyc_form_types = current_user.entity.form_types.where(name: "NonIndividualKyc") %>
-            <% if non_individual_kyc_form_types.count > 1 %>
+            <% non_individual_kyc_form_types = kyc_form_types.select { |form_type| form_type.name == "NonIndividualKyc" } %>
+            <% if non_individual_kyc_form_types.size > 1 %>
               <% non_individual_kyc_form_types.each do |form_type| %>
                 <%= link_to "Non Individual (#{form_type.tag.presence || form_type.id})", new_investor_kyc_path(
                                 "investor_kyc[investor_id]": @investor&.id,
@@ -80,52 +106,57 @@
             <% end %>
             <div class="dropdown-divider"></div>
             <% if @investor.present? %>
-              <%= button_to "Send KYC to Stakeholder", create_and_send_kyc_to_investor_investor_kycs_path(
-                              "investor_kyc[investor_id]": @investor&.id,
-                              "investor_kyc[entity_id]": entity_id,
-                              "investor_kyc[kyc_type]": "Individual",
-                              "investor_kyc[send_kyc_form_to_user]": true),
-                              method: :post,
-                            class: "dropdown-item d-flex align-items-center ti ti-mail-forward",
-                            form_class: "deleteButton" , data: {msg: "This will send a New KYC to Stakeholder for completion. Proceed?", action: "click->confirm#popup" , method: :post} %>
+              <%# Opens the popup that asks which KYC form to send (_send_kyc_modal, rendered below this button row) %>
+              <button type="button" class="dropdown-item d-flex align-items-center ti ti-mail-forward"
+                      data-bs-toggle="modal" data-bs-target="#sendKycModal">Send KYC to Stakeholder</button>
             <% end %>
-            <%= link_to "Report", investor_kycs_path(filter: true),
-                          class: "dropdown-item d-flex align-items-center ti ti-report" %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "View All Custom Notifications",
-                            custom_notifications_path(q: ransack_query_params("for_type", :eq, "InvestorKyc"), target: "_blank"),
-                            class: "dropdown-item d-flex align-items-center ti ti-eye" %>
-            <%= link_to "Custom KYC Notification", new_custom_notification_path(
-                            "custom_notification[for_type]": "InvestorKyc",
-                            "custom_notification[entity_id]": entity_id),
-                          class: "dropdown-item d-flex align-items-center ti ti-mail-plus"  %>
-            <%= link_to "Custom Agreement Notification", new_custom_notification_path(
-                            "custom_notification[for_type]": "Send Document",
-                            "custom_notification[entity_id]": entity_id),
-                          class: "dropdown-item d-flex align-items-center ti ti-mail-plus" %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "Send Status: Not Sent",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "not_sent")),
-                            class: "dropdown-item d-flex align-items-center ti ti-circle-off" %>
-            <%= link_to "Send Status: Link Sent",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "link_sent")),
-                            class: "dropdown-item d-flex align-items-center ti ti-mail-forward" %>
-            <%= link_to "Send Status: Draft Saved",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "draft_saved")),
-                            class: "dropdown-item d-flex align-items-center ti ti-pencil" %>
-            <%= link_to "Send Status: Completed",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "completed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-circle-check" %>
-            <%= link_to "Send Status: Verified",
-                            investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
-                            class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
-            <div class="dropdown-divider"></div>
-            <%= link_to "Onboarding Agent: Completed",
-                            investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Completed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
-            <%= link_to "Onboarding Agent: Failed",
-                            investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Failed")),
-                            class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
+            <%# A stakeholder page's KYC tab only creates or sends a KYC. The report, notification and status links below
+                open firm-wide lists, not this stakeholder's, so they stay on the KYCs page (and the commitment page's tab) %>
+            <% unless cards_offered %>
+              <%= link_to "Report", investor_kycs_path(filter: true),
+                            class: "dropdown-item d-flex align-items-center ti ti-report" %>
+              <div class="dropdown-divider"></div>
+              <%= link_to "View All Custom Notifications",
+                              custom_notifications_path(q: ransack_query_params("for_type", :eq, "InvestorKyc"), target: "_blank"),
+                              class: "dropdown-item d-flex align-items-center ti ti-eye" %>
+              <%= link_to "Custom KYC Notification", new_custom_notification_path(
+                              "custom_notification[for_type]": "InvestorKyc",
+                              "custom_notification[entity_id]": entity_id),
+                            class: "dropdown-item d-flex align-items-center ti ti-mail-plus"  %>
+              <%= link_to "Custom Agreement Notification", new_custom_notification_path(
+                              "custom_notification[for_type]": "Send Document",
+                              "custom_notification[entity_id]": entity_id),
+                            class: "dropdown-item d-flex align-items-center ti ti-mail-plus" %>
+              <div class="dropdown-divider"></div>
+              <%= link_to "Send Status: Not Sent",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "not_sent")),
+                              class: "dropdown-item d-flex align-items-center ti ti-circle-off" %>
+              <%= link_to "Send Status: Link Sent",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "link_sent")),
+                              class: "dropdown-item d-flex align-items-center ti ti-mail-forward" %>
+              <%= link_to "Send Status: Draft Saved",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "draft_saved")),
+                              class: "dropdown-item d-flex align-items-center ti ti-pencil" %>
+              <%= link_to "Send Status: Completed",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "completed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-circle-check" %>
+              <%= link_to "Send Status: Verified",
+                              investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
+                              class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
+              <% if Ckyc.v2? && current_user.entity&.permissions&.enable_ckyc? %>
+                <div class="dropdown-divider"></div>
+                <%# CKYC 2.0 (H23): verified KYCs whose person isn't in the registry yet %>
+                <%= link_to "CKYC: Not registered", investor_kycs_path(filter: true, q: { ckyc_status_eq: "not_registered" }),
+                              class: "dropdown-item d-flex align-items-center ti ti-id-badge-2" %>
+              <% end %>
+              <div class="dropdown-divider"></div>
+              <%= link_to "Onboarding Agent: Completed",
+                              investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Completed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
+              <%= link_to "Onboarding Agent: Failed",
+                              investor_kycs_path(filter: true, support_agent_report: true, q: ransack_query_params("support_agent_report_status", :eq, "Failed")),
+                              class: "dropdown-item d-flex align-items-center ti ti-robot" if current_user.entity.support_agents.set?(:kyc_onboarding_agent) %>
+            <% end %>
           </div>
         </div>
       </div>
@@ -180,7 +211,7 @@
             <i class="ti ti-upload"></i> <%= t_common(:upload) %>/Download
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-            <% FormType.where(entity_id: current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]).each do |form_type| %>
+            <% kyc_form_types.each do |form_type| %>
               <%= link_to investor_kycs_path(params: params.to_unsafe_h.merge("form_type_name": form_type.name, "form_type_id": form_type.id), format: :xlsx),
                             class: "dropdown-item d-flex align-items-center" do %>
                 <i class="ti ti-file-description"></i> <%= t_common(:download) + ": #{form_type.name} #{form_type.tag}" %>
@@ -205,6 +236,10 @@
     <% end %>
   </div>
 </div>
+<%# Outside the button row above: on phones mobile-actions moves that row's children into its own sheet %>
+<% if new_kyc_offered && @investor.present? %>
+  <%= render "investor_kycs/send_kyc_modal", investor: @investor, kyc_form_types: kyc_form_types %>
+<% end %>
 <div class="">
   <%= render "investor_kycs/analytics" %>
   <%
@@ -222,7 +257,50 @@
               InvestorKyc::STANDARD_COLUMNS
             end
           end
+          # CKYC 2.0 column (H27) for funds with CKYC
+          if Ckyc.v2? && current_user.curr_role != "investor" && current_user.entity&.permissions&.enable_ckyc?
+            default_columns_map = default_columns_map.merge("CKYC; text-col" => "ckyc_status_label; text-col")
+          end
         %>
   <%=render SearchComponent.new(data_source: investor_kycs_path( params: params.except(:q).to_unsafe_h, import_upload_id:, q: params[:q].to_json), turbo_frame: investor_kycs_frame) %>
-  <%= render RansackTable.new(InvestorKyc, q: @q, default_columns_map:, current_user: current_user, records: investor_kycs, report_id: params["report_id"], turbo_frame: investor_kycs_frame, referrer: request.referrer, pagy: @pagy) %>
+  <% kyc_table = RansackTable.new(InvestorKyc, q: @q, default_columns_map:, current_user: current_user, records: investor_kycs, report_id: params["report_id"], turbo_frame: investor_kycs_frame, referrer: request.referrer, pagy: @pagy) %>
+  <% if cards_offered %>
+    <%# Load this page of KYCs once: the cards and the grid iterate the same records %>
+    <% investor_kycs = investor_kycs.load %>
+
+    <%# Cards: 3 per row, one _card each (id card_investor_kyc_<id>), listing the grid's own columns %>
+    <div id="investor_kycs_cards" class="<%= 'd-none' unless kycs_view == 'cards' %>"
+         data-investor-users-view-target="pane" data-view="cards">
+      <div class="row">
+        <% if investor_kycs.none? %>
+          <%= empty_state("No KYCs yet.", hint: "Click New KYC to add one.", icon: "id", compact: true, id: "investor_kycs_cards_empty") %>
+        <% end %>
+        <% investor_kycs.each do |investor_kyc| %>
+          <%= render "investor_kycs/card", investor_kyc: investor_kyc.decorate, columns: kyc_table.columns %>
+        <% end %>
+      </div>
+      <%# The grid's pages, so cards page through the same KYCs (links reload this frame, which keeps the view) %>
+      <% if investor_kycs.any? && @pagy %>
+        <div class="d-flex justify-content-between align-items-center">
+          <% pager_frame = %(data-turbo-frame="#{investor_kycs_frame}" data-remote="true") %>
+          <% if @pagy.is_a?(Pagy::Countless) %>
+            <span>Page <%= @pagy.page %></span>
+            <%= raw pagy_bootstrap_nav(@pagy, size: 0, anchor_string: pager_frame) %>
+          <% else %>
+            <%= raw pagy_info(@pagy) %>
+            <%= raw pagy_bootstrap_nav(@pagy, anchor_string: pager_frame) %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Grid: today's table %>
+    <div id="investor_kycs_grid" class="<%= 'd-none' unless kycs_view == 'grid' %>"
+         data-investor-users-view-target="pane" data-view="grid">
+      <%= render kyc_table %>
+    </div>
+  <% else %>
+    <%= render kyc_table %>
+  <% end %>
+</div>
 </div>

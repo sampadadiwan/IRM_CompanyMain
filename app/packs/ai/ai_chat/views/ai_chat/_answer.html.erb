@@ -5,16 +5,17 @@
   #   ask_buttons  Boolean, optional — Ask on Questions-card items (defaults by mode)
   #   feedback     SafeBuffer, optional — a rating row under the answer (Customer Support agent)
   running = item.running?
-  steps = item.progress
+  steps = item.progress.map { |step| ai_chat_step(step) }
   # Ended turns other than a normal answer get a status badge (theme colours only); a running
   # turn shows its progress line instead.
   badge = (AiChatHelper::AI_CHAT_STATUS_BADGES[item.status.to_s] unless running)
   answer_text = item.text
-  html_options = local_assigns.key?(:ask_buttons) ? { mode: mode, ask_buttons: ask_buttons } : { mode: mode }
+  html_options = { mode: mode, record_names: item.record_names }
+  html_options[:ask_buttons] = ask_buttons if local_assigns.key?(:ask_buttons)
 %>
 <div id="<%= item.dom_id %>" class="aic-message aic-answer mb-4" data-turn-status="<%= item.turn_status %>" data-ai-chat-answer>
   <% if running %>
-    <%= render "ai_chat/pending", text: steps.last %>
+    <%= render "ai_chat/pending", text: (steps.last unless item.thinking) %>
   <% elsif badge %>
     <span class="badge bg-<%= badge[0] %>-subtle text-<%= badge[0] %> mb-2"><i class="ti <%= badge[1] %> me-1"></i><%= badge[2] %></span>
   <% end %>
@@ -36,6 +37,7 @@
                     when /\AReading/ then "ti-file-code"
                     when /\AChecking columns/ then "ti-table"
                     when /\ALooking up/ then "ti-database"
+                    when /\AThinking:/ then "ti-bulb"
                     else "ti-point"
                     end %>
           <li class="d-flex gap-2 mb-1"><i class="ti <%= icon %> mt-1"></i><span class="text-break"><%= step %></span></li>

@@ -26,7 +26,7 @@ module Dr
     ARMED_MARKER = "/etc/db_backup_enabled"
 
     # The schedule, line for line as config/deploy/templates/packer/db_redis_es.ami.pkr.hcl bakes
-    # it (features/misc/dr_backup_schedule.feature H4 fails if the two drift apart). PATH is
+    # it (features/ops/dr_backup_schedule.feature H4 fails if the two drift apart). PATH is
     # explicit because the script's aws CLI lives in /usr/local/bin, outside cron's default PATH.
     CRON_LINES = [
       "SHELL=/bin/bash",

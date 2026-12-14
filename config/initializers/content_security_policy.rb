@@ -5,9 +5,9 @@
 # Two headers go out on every response:
 #
 #   1. Content-Security-Policy-Report-Only — the full policy below, built by Rails. It blocks
-#      nothing; browsers POST what it WOULD have blocked to /csp_reports (CspReportsController),
-#      so the inline scripts and handlers in ~40 views and any CDN missing from the allowlist
-#      show up before the policy is ever enforced (L5-H, L5-1).
+#      nothing, and since 2026-12-12 browsers no longer send reports about it either (see the
+#      note where report_uri used to be, below). It is kept as the starting point should the
+#      policy ever be enforced (L5-H).
 #   2. Content-Security-Policy — only object-src 'none'; base-uri 'self'; frame-ancestors 'self',
 #      enforced now. Added by SecurityHeaders (lib/middleware/security_headers.rb, wired up in
 #      config/initializers/security_headers.rb), because Rails builds only one CSP header per
@@ -24,6 +24,7 @@ Rails.application.configure do
     https://code.jquery.com https://cdn.sheetjs.com https://releases.transloadit.com https://vjs.zencdn.net
     https://appsforoffice.microsoft.com https://api.mapbox.com https://cdn.tailwindcss.com
     https://www.googletagmanager.com https://www.googleadservices.com https://connect.facebook.net
+    https://cdn.plaid.com
   ]
   # Hosts stylesheets are loaded from
   style_hosts = %w[
@@ -50,8 +51,11 @@ Rails.application.configure do
     policy.object_src :none
     policy.base_uri :self
     policy.frame_ancestors :self
-    # Where browsers send violation reports (CspReportsController, throttled in rack_attack.rb)
-    policy.report_uri "/csp_reports"
+    # No report_uri, on purpose (2026-12-12). Enforcing this policy is not planned, so nobody acted
+    # on the reports, while they were 19% of staging's requests and used up the per-IP rate limit:
+    # users got a 429 when they logged out. To collect reports again, add
+    #   policy.report_uri "/csp_reports"
+    # here; CspReportsController, its route and its throttle (rack_attack.rb) are still in place.
   end
 
   # A fresh random nonce per request (not the session id, which a first request may not have).
@@ -60,6 +64,6 @@ Rails.application.configure do
   # Nonce scripts only: styles keep 'unsafe-inline', which a style nonce would switch off
   config.content_security_policy_nonce_directives = %w[script-src]
 
-  # Phase 1: report, never block. Enforcement of the full policy is a later, separate change.
+  # Never block. Enforcing the full policy would be a separate change, and is not planned.
   config.content_security_policy_report_only = true
 end

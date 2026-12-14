@@ -3,13 +3,8 @@ class AuditsController < ApplicationController
 
   def index
     @q = Audit.ransack(params[:q])
-    @audits = policy_scope(@q.result).includes(:user).order(id: :desc)
-    # Filter
-    @audits = @audits.where(auditable_type: params[:auditable_type]) if params[:auditable_type].present?
-    @audits = @audits.where(auditable_id: params[:auditable_id]) if params[:auditable_id].present?
-    @audits = @audits.where(user_id: params[:user_id]) if params[:user_id].present?
-    @audits = @audits.where(created_at: ..Date.local_parse(params[:created_at_before])) if params[:created_at_before].present?
-    @audits = @audits.where(created_at: Date.local_parse(params[:created_at_after])..) if params[:created_at_after].present?
+    # Filter (the same filters the Excel download applies, AuditTrailFilter)
+    @audits = AuditTrailFilter.apply(policy_scope(@q.result).includes(:user).order(id: :desc), params)
 
     # Scoped to exactly one record: bounded to that record's own history (same
     # assumption the AuditTrail component already makes for its embedded,
@@ -18,8 +13,8 @@ class AuditsController < ApplicationController
     # an unbounded slice of this table in one go.
     @single_record_scope = params[:auditable_type].present? && params[:auditable_id].present?
 
-    if params[:format] == 'xlsx' && (params[:created_at_before].blank? || params[:created_at_after].blank?)
-      @audits = @audits.limit(1000)
+    if params[:format] == 'xlsx' && AuditTrailFilter.download_capped?(params)
+      @audits = @audits.limit(AuditTrailFilter::DOWNLOAD_LIMIT)
     elsif @single_record_scope
       @audits = @audits.to_a
       @field_history = AuditFieldHistory.new(@audits)

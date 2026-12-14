@@ -1,3 +1,4 @@
+@funds
 Feature: Company sharing and LP layouts
   The fund team shares a portfolio company with LPs (one switch per company) and lays out what LPs see in LP
   layouts of the Portfolio Company Dashboard — "LP", or "LP, <tag>" for companies with that tag. Guidance notices

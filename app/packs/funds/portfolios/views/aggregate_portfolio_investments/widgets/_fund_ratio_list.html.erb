@@ -31,6 +31,6 @@
       </tbody>
     </table>
   <% else %>
-    <p class="text-muted small mb-0">No data available.</p>
+    <%= empty_state("No data available.", icon: "chart-bar", compact: true) %>
   <% end %>
 </div>

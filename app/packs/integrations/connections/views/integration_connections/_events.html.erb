@@ -1,0 +1,98 @@
+<%# Events tab (H13, E29) and, for connectors that receive payment events, the investor-details
+    setting (D14, E36, E37, X17). %>
+<% conn_policy = policy(connection) %>
+<%= turbo_frame_tag "integration_connection_events" do %>
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <h6 class="card-title">Events
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Business events this connection receives. Each one sends one message when it happens."></i>
+      </h6>
+      <%= form_with url: integration_connection_path(connection), method: :patch, data: { turbo_stream: true }, id: "integration_events_form" do |form| %>
+        <%= hidden_field_tag "integration_connection[subscribed_events][]", "" %>
+        <ul class="list-group list-group-flush mb-3">
+          <% IntegrationEvents::CATALOGUE.select { |e| connection.connector.supported_events.include?(e.key) }.each do |event| %>
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <div class="fw-medium"><%= event.label %></div>
+                <div class="text-muted small"><%= event.description %></div>
+                <%# integration-usability H5 — the exact message a receiver gets (webhook) %>
+                <% if connection.connector.respond_to?(:example_message) %>
+                  <details class="small mt-1" id="integration_example_<%= event.key.tr('.', '_') %>">
+                    <summary class="text-primary">Example message</summary>
+                    <pre class="bg-light border rounded p-2 mt-1 mb-0 small text-wrap"><%= connection.connector.example_message(event.key) %></pre>
+                  </details>
+                <% end %>
+              </div>
+              <% input_id = "integration_event_#{event.key.tr('.', '_')}" %>
+              <label class="ios-toggle ios-toggle--sm" for="<%= input_id %>">
+                <%= check_box_tag "integration_connection[subscribed_events][]", event.key, connection.subscribed_to?(event.key),
+                      id: input_id, role: "switch", disabled: !conn_policy.update?, include_hidden: false %>
+                <span class="ios-toggle__track" aria-hidden="true"></span>
+              </label>
+            </li>
+          <% end %>
+        </ul>
+        <% if connection.connector.fund_filter? %>
+          <%# webhook-out-v2 H1 — limit this connection to some of the firm's funds %>
+          <% funds = Fund.where(entity_id: connection.entity_id).order(:name).pluck(:id, :name) %>
+          <% chosen = connection.fund_ids %>
+          <div class="border-top pt-3 mb-3" id="integration_funds">
+            <div class="fw-medium mb-1">Funds
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Send events of every fund, or only of the funds you choose."></i>
+            </div>
+            <div class="form-check">
+              <%= radio_button_tag "integration_connection[fund_scope]", "all", chosen.empty?, class: "form-check-input", id: "integration_funds_all",
+                    disabled: !conn_policy.update? %>
+              <%= label_tag "integration_funds_all", "All funds", class: "form-check-label" %>
+            </div>
+            <div class="form-check">
+              <%= radio_button_tag "integration_connection[fund_scope]", "chosen", chosen.any?, class: "form-check-input", id: "integration_funds_chosen",
+                    disabled: !conn_policy.update? %>
+              <%= label_tag "integration_funds_chosen", "Only these funds", class: "form-check-label" %>
+            </div>
+            <%= select_tag "integration_connection[fund_ids][]", options_for_select(funds.map { |id, name| [name, id] }, chosen),
+                  multiple: true, size: [[funds.size, 6].min, 2].max, class: "form-select form-select-sm mt-1", id: "integration_fund_ids",
+                  disabled: !conn_policy.update?, "aria-label": "Funds to send events for" %>
+          </div>
+        <% end %>
+        <% if conn_policy.update? %>
+          <%= form.submit "Save events", class: "btn btn-outline-primary btn-sm", id: "integration_events_save" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if conn_policy.investor_details? %>
+    <% on = connection.settings_hash["include_investor_details"] == true %>
+    <div class="card shadow-sm border-0" id="integration_investor_details"
+         data-controller="integration-investor-details" data-integration-investor-details-modal-value="integration_investor_details_modal">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-medium">Investor names and amounts
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="Off: payment messages say how many investors have paid. On: they also name the investor and the amount."></i>
+          </div>
+          <div class="text-muted small" id="integration_investor_details_state">
+            <% if on %>
+              On, switched on by <%= connection.settings_hash["investor_details_changed_by"] %> on <%= l(Time.zone.parse(connection.settings_hash["investor_details_changed_at"]).to_date) %>
+            <% else %>
+              Off: payment messages give a count only
+            <% end %>
+          </div>
+        </div>
+        <label class="ios-toggle" for="integration_investor_details_toggle">
+          <input type="checkbox" role="switch" id="integration_investor_details_toggle" <%= "checked" if on %>
+                 data-integration-investor-details-target="toggle" data-action="change->integration-investor-details#change"
+                 <%= "disabled" unless on || conn_policy.configure_investor_details? %>>
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+        </label>
+        <%= form_with url: investor_details_integration_connection_path(connection), method: :patch, class: "d-none",
+              data: { "integration-investor-details-target": "offForm", turbo: false }, id: "integration_investor_details_off_form" do %>
+          <%= hidden_field_tag :include_investor_details, "0" %>
+          <%= submit_tag "Switch off", id: "integration_investor_details_off" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

@@ -18,23 +18,81 @@ resources :portfolio_scenarios do
   post 'finalize', on: :member
 end
 
+# Scenario Studio - lives alongside portfolio_scenarios; see app/packs/funds/portfolios/models/fund_scenario.rb
+resources :fund_scenarios do
+  get 'compare', on: :collection
+  post 'run', on: :member
+  post 'publish', on: :member
+  post 'duplicate', on: :member
+  get 'flows', on: :member
+  get 'sensitivity', on: :member
+  post 'sensitivity', on: :member, action: :compute_sensitivity
+  resources :assumptions, controller: 'fund_scenario_assumptions', except: %i[index show] do
+    patch 'toggle', on: :member
+    patch 'move', on: :member
+  end
+end
+
 # Fund financial statements from account entries — see openspec/changes/fund-financial-statements
 resources :financial_statements, only: %i[index show create] do
   post 'setup', on: :collection
+  # fund-ledger-simplify K9: the ⚙ Setup page (layouts, statement settings, ledger setup and settings, Xero)
+  get 'setup_home', on: :collection
   post 'regenerate', on: :member
   patch 'lock', on: :member
+  # "Changed since locked": compare a locked statement with today's records now (FinancialStatementDriftJob)
+  post 'check_drift', on: :member
+  # Fund ledger drill-down (openspec/changes/fund-ledger-derived, ⑤ → ⑧)
+  get 'legs', on: :member
+  # Review A3: the ledger support filed at lock
+  get 'support', on: :member
 end
 resources :financial_statement_mappings, only: %i[index] do
   # Statements preview, opened in its own browser tab from the Mapping tab
   get 'preview', on: :collection
 end
-resources :financial_statement_accounts, only: %i[new create edit update destroy]
+# fund-ledger-simplify K4: show = the account page (Ledger · How it's filled · Settings)
+resources :financial_statement_accounts, only: %i[show new create edit update destroy]
 resources :financial_statement_mapping_rules, only: %i[new create edit update destroy]
 resources :financial_statement_definitions, only: %i[index new create edit update destroy]
 resources :financial_statement_layout_rows, only: %i[new create edit update destroy] do
   post 'sort', on: :collection
 end
 resources :financial_statement_settings, only: %i[edit update]
+# Fund ledger (derived) — openspec/changes/fund-ledger-derived. fund_id travels as a query param, as for the FS pages.
+resource :fund_ledger_setting, only: %i[show edit update] do
+  post 'switch_on'
+  post 'switch_off'
+  post 'resolve_conflict'
+  post 'apply_template'
+  post 'copy_chart'
+  # Setup wizard step 3 (and the Overview before it): offset accounts for several accounts at once
+  post 'set_offsets'
+  # fund-ledger-simplify K5: How CapHive records events (the posting rules and splits), a pill under Accounts
+  get 'events'
+end
+resources :fund_ledger_system_accounts, only: %i[edit update], param: :kind do
+  post 'create_account', on: :member
+end
+resources :fund_ledger_journals do
+  post 'submit', on: :member
+  post 'approve', on: :member
+  post 'reject', on: :member
+  post 'reverse', on: :member
+end
+# The ledger Setup wizard (mocks/setup_wizard.html): ?step=accounts|system_accounts|offsets|start_date|opening|review
+resource :fund_ledger_setup, only: %i[show update] do
+  post 'remind'
+end
+# ⑩ Splits: part of a recipe line to an account the fund picks (listed on the Ledger tab)
+resources :fund_ledger_splits, only: %i[new create edit update destroy]
+# ⑨ Transactions page (day book): every transaction with its debit and credit lines, read only
+resources :fund_ledger_transactions, only: %i[index] do
+  # Excel of the page's filters, built in a background job
+  post 'download', on: :collection
+  # fund-ledger-simplify: "How was this worked out?" — one transaction's five steps, loaded lazily into its card
+  get 'explain', on: :collection
+end
 resources :financial_statement_mapping_suggestions, only: %i[new create show] do
   patch 'approve', on: :member
   patch 'discard', on: :member
@@ -49,10 +107,21 @@ resources :fund_reports do
 end
 resources :commitment_adjustments
 
+# Onboard Stakeholder wizard: stakeholder + user + KYC + commitment + advisor + KYC email in one go
+resources :investor_onboardings, only: %i[new create] do
+  get 'fund_fields', on: :collection
+  get 'advisor_lookup', on: :collection
+  get 'stakeholder_check', on: :collection
+  # POST, not GET: the tax id stays out of the URL, so out of the web server and load balancer access logs
+  post 'tax_id_check', on: :collection
+end
+
 resources :investor_advisors do
   post 'switch', on: :collection
   get 'new_for_investor', on: :collection
   post 'create_for_investor', on: :collection
+  # Grant an advisor of this company access to many funds at once (InvestorAdvisors::FundAccessesController)
+  resource :fund_access, only: %i[edit update], module: :investor_advisors
 end
 
 # LP Company Dashboard — one page per portfolio company for LPs, and the fund team's preview (lp-folio-portfolio-dashboard)
@@ -169,6 +238,8 @@ resources :capital_distributions do
   post 'bulk_actions', on: :collection
   # The journey panel alone, for real-time refreshes (capital-distribution-journey E16, E17)
   get 'journey', on: :member
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_distributions/_details)
+  get 'workflow_tab', on: :member
   patch 'redeem_units', on: :member
   patch 'payments_completed', on: :member
   get 'add_pis_to_capital_distribution', on: :collection
@@ -177,9 +248,22 @@ resources :capital_distributions do
   patch 'recompute_fees', on: :member
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
+  # distribution-payout-files ⑥ ⑦ — the Payout Files tab, the download preview and the download itself
+  resources :payout_batches, only: %i[index new create], shallow: true
+end
+
+# distribution-payout-files ⑥ ⑦ — one batch, its stored file, cancel and mark completed
+resources :payout_batches, only: %i[show] do
+  get :download, on: :member
+  # [P3] H21 cancel with a reason; H25 mark the ticked payments completed (in a job)
+  patch :cancel, on: :member
+  patch :complete, on: :member
 end
 
 resources :capital_remittances do
+  # The show page's Actions menu items and Documents tab, each loaded only when opened (capital_remittances/show, _details)
+  get 'actions_menu', on: :member
+  get 'documents_tab', on: :member
   patch 'verify', on: :member
   get 'search', on: :collection
   patch 'generate_docs', on: :member
@@ -204,12 +288,19 @@ resources :capital_calls do
   patch 'generate_docs', on: :member
   patch 'allocate_units', on: :member
   patch 'recompute_fees', on: :member
+  patch 'generate_remittances', on: :member # Actions › Generate Remittances (capital-call-journey-fixes)
   get 'journey', on: :member # journey panel only, reloaded in place by real-time updates
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_calls/_details)
+  get 'workflow_tab', on: :member
   get 'stats', on: :member # stats cards only, reloaded in place once CapitalRemittancesCountersJob fixes the totals
+  get 'allocation', on: :member # Allocation tab: stored breakdown of each investor's amount (capital-call-excluded-investors ⑦)
+  get 'allocation_preview', on: :collection # live allocation on the new-call form (capital-call-excluded-investors ①)
+  get 'reconciliation', on: :member # Reconciliation tab's results only, reloaded in place when a reconciliation run ends
   post 'confirm_reconciliation_deposit', on: :member
   post 'reassign_reconciliation_deposit', on: :member
   post 'undo_reconciliation_deposit', on: :member
   post 'confirm_all_exact_reconciliation_deposits', on: :member
+  get 'bank_feed_deposit', on: :member # plaid-bank-feed (E44) — a bank feed row's source, in the Reconciliation tab's popup
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
 end
@@ -228,6 +319,8 @@ resources :side_letter_obligations do
 end
 
 resources :capital_commitments do
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_commitments/_manager_details)
+  get 'workflow_tab', on: :member
   # funds-json-api-hardening ⑦: one folio's calls, payments, distributions and ledger totals (H9)
   get 'statement', on: :member
   patch 'generate_documentation', on: :member
@@ -247,6 +340,13 @@ end
 
 resources :funds do
   resources :ratio_formulas
+  # distribution-payout-files ① — the fund's one payout file format (NACHA or bank template); active once saved
+  # (template_columns / template, for the bank template upload, arrive with phase 3)
+  resource :payout_file_format, only: %i[edit update] do
+    # ① bank template: read an upload's columns (no save), and the stored template as uploaded
+    post :template_columns
+    get :template, action: :download_template
+  end
   # funds-json-api-hardening ⑦: the fund overview's figures as JSON (H8)
   get 'summary', on: :member
   # P6: recompute the call / fund / commitment collected totals from the remittances (H27)
@@ -259,11 +359,14 @@ resources :funds do
   patch 'allocate', on: :member
   patch 'generate_documentation', on: :member
   get 'allocate_form', on: :member
-  get 'copy_formulas', on: :member
+  get 'copy_formulas_form', on: :member
+  post 'copy_formulas', on: :member
   get 'export', on: :member
   get 'check_access_rights', on: :member
   delete 'delete_all', on: :member
   get 'dashboard', on: :member
+  get 'advisor_kyc_status', on: :member
+  get 'my_advisor_kyc_status', on: :collection
   get 'analytics', on: :member
   post 'generate_tracking_numbers', on: :member
   get 'change_tracking_currency', on: :member

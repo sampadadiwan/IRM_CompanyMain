@@ -1,0 +1,17 @@
+<%# Sent once when a connection has failed for 24 hours without a success (IntegrationConnectionNotifier). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  <%= @entity.name %>'s <%= @connection.provider_label %> connection "<%= @connection.name %>" has been
+  failing since <%= l(@connection.first_failed_at.to_date) %>. CapHive keeps retrying; this is usually a
+  temporary problem at <%= @connection.provider_label %>.
+</p>
+
+<p>
+  If it continues, check <%= @connection.provider_label %>'s status page, or open the connection to see
+  its activity.
+</p>
+
+<p><%= link_to "Open the connection", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

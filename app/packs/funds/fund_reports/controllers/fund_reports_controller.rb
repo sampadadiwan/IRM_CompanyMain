@@ -33,7 +33,8 @@ class FundReportsController < ApplicationController
         authorize(fund_report)
         name = params[:report].titleize.casecmp?("SEBI Report") ? "SEBI Report" : "CRISIL Report"
         FundReportJob.perform_later(@fund.entity_id, @fund.id, name, Time.zone.today - 3.months, Time.zone.today, current_user.id)
-        redirect_to request.referer, notice: "#{name} generation started, please check back in a few mins"
+        job_started_flash("#{name} generation")
+        redirect_to request.referer
       end
     else
       @fund_report = FundReport.find(params[:id])
@@ -44,6 +45,8 @@ class FundReportsController < ApplicationController
 
   # GET /fund_reports/new
   def new
+    # Every link here passes fund_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:fund_id)
     @fund_report = FundReport.new
     @fund_report.fund_id = params[:fund_id]
     @fund_report.entity_id = current_user.entity_id
@@ -69,9 +72,11 @@ class FundReportsController < ApplicationController
         format.html do
           if %w[sebireport crisilreport].include? @fund_report.name.downcase.delete("")
             # show notice and dont redirect
-            redirect_to @fund_report.fund, notice: "Fund report will be generated, please check back in a few mins."
+            job_started_flash("Fund report generation", action: ["View fund reports", fund_reports_path(fund_id: @fund_report.fund_id)])
+            redirect_to @fund_report.fund
           else
-            redirect_to fund_reports_url(fund_id: @fund_report.fund.id), notice: "Fund report will be generated, please check back in a few mins."
+            job_started_flash("Fund report generation")
+            redirect_to fund_reports_url(fund_id: @fund_report.fund.id)
             format.json { render :show, status: :created, location: @fund_report }
           end
         end
@@ -85,7 +90,8 @@ class FundReportsController < ApplicationController
   def regenerate
     if FundReportJob.perform_later(@fund_report.entity_id, @fund_report.fund_id, @fund_report.name,
                                    @fund_report.start_date, @fund_report.end_date, current_user.id)
-      redirect_to fund_reports_url(fund_id: @fund_report.fund.id), notice: "Fund report will be regenerated, please check back in a few mins."
+      job_started_flash("Fund report regeneration")
+      redirect_to fund_reports_url(fund_id: @fund_report.fund.id)
     else
       redirect_to fund_reports_url(fund_id: @fund_report.fund.id), alert: "Failed to regenerate fund report."
     end
@@ -95,7 +101,8 @@ class FundReportsController < ApplicationController
     single = params[:single].present? && params[:single] == "true"
     if FundReportJob.perform_later(@fund_report.entity_id, @fund_report.fund_id, @fund_report.name,
                                    @fund_report.start_date, @fund_report.end_date, current_user.id, excel: true, single:)
-      redirect_to fund_reports_url(fund_id: @fund_report.fund.id), notice: "Fund report will be regenerated, please check back in a few mins."
+      job_started_flash("Fund report regeneration")
+      redirect_to fund_reports_url(fund_id: @fund_report.fund.id)
     else
       redirect_to fund_reports_url(fund_id: @fund_report.fund.id), alert: "Failed to regenerate fund report."
     end

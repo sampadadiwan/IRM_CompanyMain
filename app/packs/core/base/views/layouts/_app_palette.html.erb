@@ -1,0 +1,79 @@
+<%# Command palette (Ctrl/⌘+K) and keyboard-shortcut help (?), driven by
+    app_palette_controller.js on <body>. Mounted directly in <body>: inside a theme card a
+    fixed-position modal is clipped (see the event_modal note in modernize.html.erb). %>
+<div class="modal fade app-palette" tabindex="-1" aria-labelledby="app-palette-title" aria-hidden="true"
+     data-app-palette-target="modal">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <h2 class="visually-hidden" id="app-palette-title"><%= t('palette.open') %></h2>
+      <div class="palette-search">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <input type="text" class="form-control" autocomplete="off" spellcheck="false"
+               placeholder="<%= t('palette.placeholder') %>" aria-label="<%= t('palette.placeholder') %>"
+               role="combobox" aria-expanded="true" aria-controls="app-palette-results"
+               data-app-palette-target="input"
+               data-action="input->app-palette#search keydown->app-palette#navigate">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="modal-body palette-results" id="app-palette-results" role="listbox"
+           data-app-palette-target="results"></div>
+      <div class="palette-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> <%= t('palette.footer_move') %></span>
+        <span><kbd>↵</kbd> <%= t('palette.footer_open') %></span>
+        <span><kbd>?</kbd> <%= t('palette.shortcuts') %></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade app-shortcuts" tabindex="-1" aria-labelledby="app-shortcuts-title" aria-hidden="true"
+     data-app-palette-target="help">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="app-shortcuts-title"><i class="ti ti-keyboard me-2" aria-hidden="true"></i><%= t('palette.shortcuts') %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t('palette.close') %>"></button>
+      </div>
+      <div class="modal-body">
+        <h6 class="shortcut-heading"><%= t('palette.help_general') %></h6>
+        <dl class="shortcut-list">
+          <div><dt><kbd data-app-palette-target="modKey">Ctrl K</kbd> / <kbd>Ctrl</kbd> <kbd>Space</kbd></dt><dd><%= t('palette.open') %></dd></div>
+          <div><dt><kbd>/</kbd></dt><dd><%= t('palette.help_find_menu') %></dd></div>
+          <div><dt><kbd>?</kbd></dt><dd><%= t('palette.help_this') %></dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd><%= t('palette.help_close') %></dd></div>
+        </dl>
+        <% if current_user && !current_user.curr_role_investor? %>
+          <%# H16 — Quick Capture (openspec/changes/quick-capture-notes-tasks-events) %>
+          <h6 class="shortcut-heading"><%= t('quick_capture.help.heading') %></h6>
+          <dl class="shortcut-list">
+            <div><dt><kbd>t</kbd></dt><dd><%= t('quick_capture.help.task') %></dd></div>
+            <div><dt><kbd>n</kbd></dt><dd><%= t('quick_capture.help.note') %></dd></div>
+            <div><dt><kbd>e</kbd></dt><dd><%= t('quick_capture.help.event') %></dd></div>
+            <div><dt><kbd>q</kbd></dt><dd><%= t('quick_capture.help.quick_view') %></dd></div>
+            <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd><%= t('quick_capture.help.save') %></dd></div>
+          </dl>
+        <% end %>
+        <%# H36 — S opens the Support Assistant (only listed for users who have it) %>
+        <%# The admin layout has no Support Assistant window (nor this helper): no help line there %>
+        <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent %>
+          <h6 class="shortcut-heading"><%= t('support_assistant.help.heading') %></h6>
+          <dl class="shortcut-list">
+            <div><dt><kbd>s</kbd></dt><dd><%= t('support_assistant.help.open') %></dd></div>
+          </dl>
+        <% end %>
+        <h6 class="shortcut-heading"><%= t('palette.help_go_to') %></h6>
+        <dl class="shortcut-list">
+          <% {
+               "h" => t('sidebar.dashboard'), "f" => t('sidebar.funds'), "s" => t('sidebar.stakeholders'),
+               "d" => t('sidebar.documents'), "t" => t('sidebar.tasks'), "a" => t('sidebar.approvals'),
+               "e" => t('sidebar.events'), "k" => t('sidebar.kycs'), "r" => t('sidebar.reports'),
+               "o" => t('sidebar.opportunities'), "n" => t('palette.notifications')
+             }.each do |key, label| %>
+            <div data-go-key="<%= key %>"><dt><kbd>g</kbd> <kbd><%= key %></kbd></dt><dd><%= label %></dd></div>
+          <% end %>
+        </dl>
+        <p class="small mb-0 shortcut-note"><%= t('palette.help_note') %></p>
+      </div>
+    </div>
+  </div>
+</div>

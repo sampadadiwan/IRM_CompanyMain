@@ -24,6 +24,14 @@
     <% end %>
   </div>
 
+  <%# The search sits outside the frame the Add buttons re-render, so what you typed survives an Add
+      (report-builder-custom-fields H13, E16) %>
+  <div data-controller="report-builder-select">
+  <div class="input-group input-group-sm mb-3">
+    <span class="input-group-text"><i class="ti ti-search"></i></span>
+    <input type="search" class="form-control" placeholder="Search related columns — try &quot;custom&quot;"
+           aria-label="Search related columns" data-action="input->report-builder-select#filter">
+  </div>
   <%= turbo_frame_tag "wizard_aggregates_panel" do %>
   <% @config.joins.each do |join| %>
     <% relation = join[:relation].to_s %>
@@ -61,7 +69,7 @@
             <details class="flex-grow-1">
               <summary class="btn btn-sm btn-outline-wizard-accent">Edit pivot settings</summary>
               <div class="mt-3 p-3 bg-light rounded">
-                <%= render "report_builder/wizard/pivot_form", report: @report, relation: relation, jcols: jcols, pivot_cfg: pivot_cfg %>
+                <%= render "report_builder/wizard/pivot_form", report: @report, relation: relation, jcols: jcols.reject { |c| c[:custom] }, pivot_cfg: pivot_cfg %>
               </div>
             </details>
             <%= button_to update_report_builder_pivot_path(@report),
@@ -80,10 +88,13 @@
               <div class="wizard-row-list wizard-scroll-list-sm">
                 <% jcols.each do |col| %>
                   <% next if selected_keys.include?(col[:key]) %>
-                  <div class="wizard-row-card">
+                  <div class="wizard-row-card" data-report-builder-select-target="row"
+                       data-search-text="<%= [relation.humanize, col[:label], ('custom' if col[:custom]), *col[:sources]].compact.join(' ').downcase %>">
                     <div class="d-flex align-items-center gap-2 min-width-0">
-                      <span class="wizard-row-icon"><i class="ti <%= wizard_type_icon_for(col[:raw_key]) %>"></i></span>
+                      <span class="wizard-row-icon"><i class="ti <%= wizard_type_icon_for(col[:custom] ? "#{relation}.#{col[:raw_key]}" : col[:raw_key]) %>"></i></span>
                       <span class="text-truncate"><%= col[:label] %></span>
+                      <%= render "report_builder/custom_badge", title: col[:source_title] if col[:custom] %>
+                      <% if col[:form_hint] %><span class="text-muted small">· <%= col[:form_hint] %></span><% end %>
                     </div>
                     <%= button_to add_report_builder_column_path(@report),
                           method: :post,
@@ -148,7 +159,7 @@
                 <strong>Collected Amount</strong> for each. This replaces the columns above for this related data — you can
                 always switch back.
               </p>
-              <%= render "report_builder/wizard/pivot_form", report: @report, relation: relation, jcols: jcols, pivot_cfg: pivot_cfg %>
+              <%= render "report_builder/wizard/pivot_form", report: @report, relation: relation, jcols: jcols.reject { |c| c[:custom] }, pivot_cfg: pivot_cfg %>
             </div>
           </details>
         </div>
@@ -156,6 +167,7 @@
     </div>
   <% end %>
   <% end %>
+  </div>
 
   <%= render "report_builder/wizard/footer_nav", back_step: "joins", next_step: "filters", next_label: "Continue" %>
 </div>

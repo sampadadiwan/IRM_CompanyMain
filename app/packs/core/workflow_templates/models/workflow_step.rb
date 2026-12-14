@@ -131,22 +131,24 @@ class WorkflowStep < ApplicationRecord
     errors.add(:base, "Skip when must be a #{type_label} check") if skip_key.present? && allowed.exclude?(skip_key)
   end
 
-  # The owner must be an employee of the template's organisation
+  # The owner must be staff of the template's organisation: an employee, or a Fund Advisor with a staff
+  # grant on it wherever they are switched (H7; X3 refuses anyone else).
+  # openspec/changes/fund-advisor-staff-notifications/design.md
   def owner_must_belong_to_entity
     return if owner_user.nil? || workflow_template.nil?
-    return if owner_user.entity_id == workflow_template.entity_id
+    return if EntityStaff.member?(workflow_template.entity, owner_user)
 
-    errors.add(:owner_user, "must be an employee of this organisation")
+    errors.add(:owner_user, "must be staff of this organisation (employees or Fund Advisors)")
   end
 
+  # H7 — every actor must be staff of the template's organisation; X2 — an investor-only advisor or a
+  # user of another firm is refused. One staff lookup for all actors.
   def actors_must_belong_to_entity
-    entity_id = workflow_template&.entity_id
-    return unless entity_id
+    entity = workflow_template&.entity
+    return unless entity
 
-    # All actors must be employees of the owning entity
-    invalid = workflow_step_actors.reject(&:marked_for_destruction?).any? do |a|
-      a.user&.entity_id != entity_id
-    end
-    errors.add(:base, "All actors must be employees of this organisation") if invalid
+    staff = EntityStaff.for(entity)
+    invalid = workflow_step_actors.reject(&:marked_for_destruction?).any? { |a| !staff.member?(a.user) }
+    errors.add(:base, "All actors must be staff of this organisation (employees or Fund Advisors)") if invalid
   end
 end

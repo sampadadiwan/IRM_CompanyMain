@@ -25,7 +25,7 @@ This PR hardens the end-to-end KPI self-reporting workflow for Portfolio Compani
 - **Safety net**: Wrapped `reader.onload` in a try-catch so that any future parsing failure in `XLSXLib.read` renders a visible "Please fix these errors before submitting" error and activates the submit guard, rather than silently dropping the exception.
 
 ### Cucumber Test Coverage
-Added `features/startup/portco_kpi_workflow.feature` with 15 scenarios covering the full lifecycle:
+Added `features/startups/portco_kpi_workflow.feature` with 15 scenarios covering the full lifecycle:
 
 | # | Tag | Scenario |
 |---|-----|----------|
@@ -45,7 +45,7 @@ Added `features/startup/portco_kpi_workflow.feature` with 15 scenarios covering 
 | 14 | `@kpi_submit_guard` | Invalid XLSX (no date headers) disables Save Draft and Submit Report |
 | 15 | `@kpi_submit_guard` | Uploading a corrected XLSX re-enables both buttons |
 
-Step definitions in `features/step_definitions/portco_kpi_workflow_steps.rb` include:
+Step definitions in `features/step_definitions/startups/portco_kpi_workflow_steps.rb` include:
 - XLSX generation helpers (`kpi_xlsx_base64`, `dispatch_kpi_upload`) that build real XLSX files in memory via caxlsx and dispatch them as `File` objects to the Stimulus controller.
 - Magic link session isolation using a named Capybara session (`:magic_link`) with teardown via an `After('@kpi_magic_link')` hook.
 - Polling via `eventually` before dispatching XLSX events to handle Stimulus's async importmap loading.

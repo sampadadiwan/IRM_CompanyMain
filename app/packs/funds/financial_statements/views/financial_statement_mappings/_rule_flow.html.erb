@@ -1,0 +1,61 @@
+<%# 💡 "How this rule works": one rule's flow — a one-line summary, then what comes in, what the rule does, what goes
+    out — with the ledger lines each caught entry makes. Built by fs_rule_flow from the page's own calculation (no query).
+    Locals: rule, flow, fund_id, period_start, period_end %>
+<% pill = ->(text, tint, icon) { tag.span(safe_join([tag.i(class: "ti #{icon}"), text], " "), class: "badge rounded-pill fw-normal bg-#{tint}-subtle text-#{tint} text-wrap text-start", style: "font-size: 0.875rem; padding: 0.45rem 0.75rem;") } %>
+<div class="modal fade" id="fs_rule_flow_<%= rule.id %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title mb-0"><i class="ti ti-bulb text-warning"></i> How this rule works</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <%# The flow at a glance: entries in → the lines out %>
+      <div class="d-flex flex-wrap align-items-center gap-2 p-3 mb-3 rounded-3 border bg-light" id="fs_rule_flow_summary_<%= rule.id %>">
+        <%= pill.call("#{rule.entry_type} · #{rule.any_name? ? 'any name' : rule.name}", "secondary", "ti-file-import") %>
+        <i class="ti ti-arrow-right text-muted fs-5"></i>
+        <% if rule.excluded %>
+          <%= pill.call("Excluded: goes nowhere", "secondary", "ti-circle-minus") %>
+        <% else %>
+          <% flow[:lines].each_with_index do |(account_name, side, _way), i| %>
+            <% if i.positive? %><span class="text-muted">+</span><% end %>
+            <%= pill.call("#{account_name} · #{side}", side == "Debit" ? "info" : "success", side == "Debit" ? "ti-arrow-bar-to-down" : "ti-arrow-bar-up") %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <% [[1, "What comes in", flow[:in]], [2, "What the rule does", flow[:does]], [3, "What goes out", flow[:out]]].each do |number, title, lines| %>
+        <div class="d-flex gap-3 mb-3">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 bg-info-subtle text-info fw-semibold" style="width: 28px; height: 28px;"><%= number %></span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold mb-1"><%= title %></div>
+            <ul class="mb-0 ps-3" style="list-style: disc;">
+              <% lines.each do |text| %><li><%= text %></li><% end %>
+            </ul>
+            <%# The ledger lines each caught entry makes, under "What goes out" %>
+            <% if number == 3 && flow[:lines].any? %>
+              <table class="table table-sm table-bordered mt-2 mb-0" style="max-width: 760px;">
+                <thead><tr><th class="text-nowrap">For each entry, the ledger writes</th><th class="text-nowrap">Side</th><th class="text-nowrap">Amount</th></tr></thead>
+                <tbody>
+                  <% flow[:lines].each do |account_name, side, way| %>
+                    <tr><td><%= account_name %> <span class="text-muted">— <%= way %></span></td><td><%= side %></td><td>the entry's amount</td></tr>
+                  <% end %>
+                </tbody>
+              </table>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+      <% if flow[:warn] %>
+        <div class="alert alert-danger small mb-0"><i class="ti ti-alert-triangle"></i> <%= flow[:warn] %></div>
+      <% end %>
+      <div class="small text-muted mt-2"><i class="ti ti-info-circle"></i> Worked out each time you look; nothing is saved until statements are generated.</div>
+    </div>
+    <div class="modal-footer">
+      <% if !rule.excluded && rule.account %>
+        <%= link_to fund_ledger_transactions_path(fund_id:, account_id: rule.account.id, from: period_start.iso8601, to: period_end.iso8601),
+                    class: "btn btn-outline-secondary", target: "_blank", rel: "noopener" do %><i class="ti ti-arrows-exchange"></i> See the lines on the Transactions page<% end %>
+      <% end %>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+    </div>
+  </div></div>
+</div>

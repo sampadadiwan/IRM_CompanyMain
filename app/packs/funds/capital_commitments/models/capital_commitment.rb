@@ -22,6 +22,9 @@ class CapitalCommitment < ApplicationRecord
   include CapitalCommitmentShared
   include BlocksDestroyWithFundUnits
 
+  # H1 H2 E1 E3 E4 E5 E6: concurrent document touches must not fail; transfers serialise with lock!
+  self.lock_optimistically = false
+
   # Set by import upload when importing commitments
   attr_accessor :imported
 
@@ -40,8 +43,20 @@ class CapitalCommitment < ApplicationRecord
     "Tracking Collected; num-col" => "tracking_collected_amount; num-col",
     "Tracking Distributed; num-col" => "tracking_distribution_amount; num-col",
     "Tracking Adjusted; num-col" => "tracking_adjustment_amount; num-col",
-    "Folio Committed; num-col" => "folio_committed_amount; num-col"
+    # A real boolean column: filterable before, now also addable as a grid column (Yes / No cell)
+    "Onboarding Completed; text-col" => "onboarding_completed; text-col",
+    # Filterable fields the "Add a column" picker did not offer
+    "Commitment Date; date-col" => "commitment_date; date-col",
+    "Percentage; num-col" => "percentage; num-col",
+    "Folio Currency; text-col" => "folio_currency; text-col",
+    "Total Units Amount; num-col" => "total_units_amount; num-col",
+    "eSign Emails; text-col" => "esign_emails; text-col"
   }.freeze
+
+  # Grid-only: folio_committed_amount is a money reader but not ransackable (only committed_amount and friends are,
+  # via RansackerAmounts), so the report builder, which reads STANDARD/ADDITIONAL as queryable columns, must not
+  # offer it — its sorts and filters would be silently dropped
+  GRID_COLUMNS = { "Folio Committed; num-col" => "folio_committed_amount; num-col" }.freeze
 
   ADDITIONAL_COLUMNS_FROM = %w[investor_kyc investor].freeze
 
@@ -121,6 +136,8 @@ class CapitalCommitment < ApplicationRecord
   validates :folio_committed_amount_cents, :orig_folio_committed_amount_cents, numericality: { greater_than_or_equal_to: 0 }
   # validates :committed_amount_cents, numericality: { greater_than_or_equal_to: :collected_amount_cents }
 
+  # Funds with auto_folio_id fill a blank folio ID with the fund's next one (FundFolioIds)
+  before_validation :assign_folio_id, on: :create
   validates :folio_id, :fund_close, :commitment_date, presence: true
   # validates :commitment_date, presence: true, if: proc { |c| c.new_record? }
   validates_uniqueness_of :folio_id, scope: :fund_id
@@ -283,6 +300,22 @@ class CapitalCommitment < ApplicationRecord
     fund_ratios.where(name:, end_date: ..end_date).last
   end
 
+  # How many numbers past the fund's next folio ID to jump: CapitalCommitmentAction#save bumps it when a
+  # concurrent save took the generated ID (the unique_commitment index rejects the second insert)
+  attr_writer :folio_id_skip
+
+  def folio_id_auto_assigned?
+    @folio_id_auto_assigned == true
+  end
+
+  def assign_folio_id
+    # A folio ID the user typed is kept; one we generated earlier is regenerated (it may have been taken)
+    return unless fund&.auto_folio_id? && (folio_id.blank? || folio_id_auto_assigned?)
+
+    self.folio_id = fund.next_folio_id(skip: @folio_id_skip.to_i)
+    @folio_id_auto_assigned = true
+  end
+
   # The folio id is used in the folder names of commitments, remittances and distributions
   def update_folio_id
     # Only make changes if this is not a new record
@@ -331,6 +364,17 @@ class CapitalCommitment < ApplicationRecord
 
   def grant_access_to_fund
     AccessRight.create(entity_id:, owner: fund, investor:, access_type: "Fund", metadata: "Investor")
+  end
+
+  # The one Commitment Template to generate for this commitment (set by the Onboard Stakeholder
+  # wizard or import), or nil for all of the fund's templates. Kept in json_fields, like skip_doc_gen, so a
+  # firm can show and edit it by adding a "commitment_template" custom field to its commitment form.
+  def commitment_template_name
+    json_fields.to_h["commitment_template"].to_s.strip.presence
+  end
+
+  def commitment_template_name=(name)
+    self.json_fields = json_fields.to_h.merge("commitment_template" => name.to_s.strip.presence).compact
   end
 
   def skip_doc_gen?

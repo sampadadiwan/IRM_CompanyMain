@@ -1,8 +1,7 @@
 ---
-title: The semantic layer | CapHive
-description: An AI assistant connected to fund data will answer confidently whether
-  or not it understood the question. How we made a wrong question impossible to ask —
-  and a wrong answer impossible to return quietly.
+title: "AI on fund data: why a semantic layer matters | CapHive"
+description: "An AI assistant on fund data answers confidently whether or not it understood the
+  question. How a semantic layer stops wrong questions and silent wrong answers."
 og_title: The number was right. The question wasn't.
 og_description: An AI assistant connected to fund data will answer confidently whether
   or not it understood the question. How we made a wrong question impossible to ask.
@@ -19,28 +18,6 @@ body_extra: |
     "author": { "@type": "Organization", "name": "CapHive" },
     "publisher": { "@type": "Organization", "name": "CapHive" },
     "mainEntityOfPage": "https://caphive.com/semantic-layer.html"
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      { "@type": "Question", "name": "Isn't this just a better system prompt?",
-        "acceptedAnswer": { "@type": "Answer", "text": "No. A prompt is advice the model may follow. The semantic layer also generates the tool's input schema, so an invalid option cannot be expressed, and the validator every request passes through, so an invalid request is refused before it reaches the database. Two of the three enforcement points do not depend on the model cooperating." } },
-      { "@type": "Question", "name": "Isn't this the hallucination problem? Doesn't better grounding solve it?",
-        "acceptedAnswer": { "@type": "Answer", "text": "It is the opposite of hallucination. The model invents nothing; it reports faithfully on what it retrieved, so every measure of grounding scores the answer as correct. Grounding tells you the answer came from your data. It says nothing about whether the retrieval understood the question, and that second gap is what a semantic layer closes." } },
-      { "@type": "Question", "name": "Does this make answers slower?",
-        "acceptedAnswer": { "@type": "Answer", "text": "It makes them faster in practice. Validation is an in-memory check against a definition file and costs nothing measurable. The saving comes from removing round trips: the assistant is told the right field name in the error, so it corrects on the next call instead of exploring." } },
-      { "@type": "Question", "name": "Who writes the definitions?",
-        "acceptedAnswer": { "@type": "Answer", "text": "CapHive ships definitions for the whole platform. Where your firm's conventions differ — what you mean by outstanding, whether a recallable distribution counts toward DPI — those are yours to set, and the change is a text edit reviewed like any other policy change." } },
-      { "@type": "Question", "name": "Can the AI change anything in our data?",
-        "acceptedAnswer": { "@type": "Answer", "text": "No write tool exists. Every one of the 22 tools reads. There is no create, update or delete path to disable because none was ever built." } },
-      { "@type": "Question", "name": "Does this work with ChatGPT and Gemini or only Claude?",
-        "acceptedAnswer": { "@type": "Answer", "text": "All three, plus anything else that speaks the Model Context Protocol. The definitions generate a standard tool interface, so one definition serves every assistant your firm uses now and any it adopts later." } },
-      { "@type": "Question", "name": "Can an assistant see data the person asking cannot?",
-        "acceptedAnswer": { "@type": "Answer", "text": "No. Every request runs inside the requesting user's own authorisation scope, the same one that governs what they see in the web application. Access is additionally gated at the organisation, role and client-application level, and every call is logged and attributable." } }
-    ]
   }
   </script>
 ---

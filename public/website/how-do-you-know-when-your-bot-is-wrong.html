@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -112,7 +102,7 @@
   };
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
-<title>Grading the support agent | CapHive</title>
+<title>How to tell when your AI support bot is wrong | CapHive</title>
 <meta name="description" content="We put an AI support agent inside our fund platform. Then we built a second AI whose only job is to grade the first one — every answer, scored out of nine.">
 <meta name="theme-color" content="#FBFAF7">
 <link rel="canonical" href="https://caphive.com/how-do-you-know-when-your-bot-is-wrong.html">
@@ -159,7 +149,6 @@
 </head>
 <body data-page="resources">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -308,7 +282,6 @@
 
 
 <article>
-  <!-- ================= ARTICLE HERO ================= -->
   <header class="page-hero article-hero hero-tinted tint-orange tint-deep">
     <div class="wrap">
       <div class="hero-panel">
@@ -331,7 +304,6 @@
     </div>
   </header>
 
-  <!-- ================= ARTICLE BODY ================= -->
   <div class="article-body">
     <div class="wrap">
       <div class="article-card">
@@ -351,7 +323,7 @@
         <p>Anything scoring below 5 — or receiving a thumbs-down from the person who asked — lands in a human review queue. Our team reads the conversation, fixes the underlying guide, and then replays the exact question side by side to prove the fix actually worked.</p>
         <p>That loop is the product. The agent isn't static: each bad answer improves the next one, and there's a record showing it did.</p>
         <div class="pull"><p>An unscored answer is unknown quality. At one answer a week that's fine. At a thousand it's a liability you can't see.</p></div>
-        <h3>⚙️ Under the hood: unable, not merely instructed</h3>
+        <h3>Under the hood: unable, not merely instructed</h3>
         <p>The agent can query your firm's live data, which is exactly where an AI support tool becomes dangerous rather than useful. Three constraints make it safe enough to leave running.</p>
         <p><strong>Every query is validated before it runs.</strong> Read-only, against an explicit allowlist of tables. A query touching anything outside that list is rejected rather than executed.</p>
         <p><strong>Tenant scope is mandatory.</strong> A query that does not carry your firm's scope is refused. The agent is <em>unable</em> to see another firm's data — that's a property of the query layer, not an instruction in a prompt that a cleverly-worded question might talk it out of.</p>
@@ -362,7 +334,7 @@
         <p>When the agent escalates, the conversation is marked and lands in the support team's queue, and the person who asked is told plainly that a human now has it. They don't have to start again — the agent stays available for everything else while the escalated question is handled separately.</p>
         <p>Escalation happens for a few reasons: the question is beyond what the agent can ground an answer in, the tool-call cap was reached, or the person asked for a human.</p>
         <p>Every one of those is a better outcome than a confident guess about a capital call setting.</p>
-        <h3>📊 The impact</h3>
+        <h3>The impact</h3>
         <p>Before: a "how do I" question becomes a support ticket, answered next business day, at quarter-end, when the answer was in a guide all along.</p>
         <p>After: seconds instead of a day for the routine questions — and, more importantly, <strong>every single answer audited automatically in the background</strong>, with the bad ones filing their own tickets.</p>
         <p>The measurable claim isn't deflection rate. It's this: <strong>the proportion of answers whose quality anyone actually knows goes from roughly zero to one hundred percent.</strong></p>
@@ -374,9 +346,22 @@
       </div>
     </div>
   </div>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
 </article>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -392,7 +377,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -465,16 +449,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -542,9 +517,45 @@
   "headline": "Grading the support agent",
   "description": "We put an AI support agent inside our fund platform. Then we built a second AI whose only job is to grade the first one — every answer, scored out of nine.",
   "datePublished": "2026-08-09",
-  "author": { "@type": "Organization", "name": "CapHive" },
-  "publisher": { "@type": "Organization", "name": "CapHive" },
-  "mainEntityOfPage": "https://caphive.com/how-do-you-know-when-your-bot-is-wrong.html"
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/how-do-you-know-when-your-bot-is-wrong.html",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-11-13"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Grading the support agent",
+      "item": "https://caphive.com/how-do-you-know-when-your-bot-is-wrong.html"
+    }
+  ]
 }
 </script>
 </body>

@@ -3,7 +3,8 @@ class WorkflowMagicLinkVerify < WorkflowMagicLinkAction
   step :verify
 
   def verify(ctx, token:, **)
-    raw = verifier.verify(token, purpose: PURPOSE)
+    # SG3 — the derived key first, then a link minted before the change (SG3-H1)
+    raw = verifier.verified(token, purpose: PURPOSE) || legacy_verifier.verify(token, purpose: PURPOSE)
     ctx[:payload] = raw.with_indifferent_access
     true
   rescue ActiveSupport::MessageVerifier::InvalidSignature,

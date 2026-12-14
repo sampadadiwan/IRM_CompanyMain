@@ -1,0 +1,138 @@
+# Quick Capture: the breadcrumb "+" Quick menu and the popup that adds a task to the page's record
+# (app/packs/core/quick_capture; openspec/changes/quick-capture-notes-tasks-events).
+# en-US and ja fall back to these (config/initializers/i18n.rb).
+en:
+  quick_capture:
+    menu:
+      button: "Quick add"
+      tooltip: "Quick add - press T for a task, N for a note, E for an event, Q for Quick view"
+      add_task: "Add task"
+      add_note: "Add note"
+      add_event: "Add event"
+      quick_view: "Quick view"
+    quick_view:
+      title: "Quick view"
+      hint: "This record's open tasks due soonest, latest notes and next events - 5 of each. Add one with + Add, or see everything with See all."
+      not_found: "This record can't be shown here."
+      add: "Add"
+      add_hint:
+        task: "Add a task to this record"
+        note: "Add a note to this record"
+        event: "Add an event to this record"
+      see_all:
+        one: "See all (1)"
+        other: "See all (%{count})"
+      tasks:
+        title: "Tasks"
+        count:
+          zero: "none open"
+          one: "1 open"
+          other: "%{count} open"
+        empty: "No open tasks. Press T to add one."
+        due: "Due %{date}"
+        no_due: "No due date"
+        hint: "Open tasks on this record, due soonest first; tasks with no due date last"
+        see_all_hint: "All of this record's tasks, done ones included"
+        overdue: "Overdue"
+        overdue_hint: "The due date has passed and the task is still open"
+        today: "Today"
+        assigned_hint: "Assigned to"
+      notes:
+        title: "Notes"
+        count:
+          zero: "none"
+          one: "1 note"
+          other: "%{count} notes"
+        empty: "No notes yet. Press N to add one."
+        hint: "The latest notes on this record, by their date"
+        see_all_hint: "All of this record's notes"
+      events:
+        title: "Upcoming events"
+        count:
+          zero: "none"
+          one: "1 upcoming"
+          other: "%{count} upcoming"
+        empty: "Nothing coming up. Press E to add an event."
+        hint: "Events still to come or happening now, soonest first"
+        see_all_hint: "This record's calendar"
+        now: "Now"
+      deadlines:
+        title: "Fund deadlines - next 30 days"
+        hint: "Capital call due dates, distributions, obligations and compliance dates from the fund's records"
+    title: "Quick add"
+    title_hint: "Press T (task), N (note) or E (event) on any page to open this. Ctrl+Enter (⌘+Enter on a Mac) saves, Esc closes. What you typed moves with you when you switch tabs."
+    tabs:
+      label: "What to add"
+      key_hint: "Shortcut: %{key}"
+      task: "Task"
+      note: "Note"
+      event: "Event"
+    chip:
+      linked_to: "Linked to:"
+      with: "with %{name}"
+      personal: "Just for me"
+      clear: "No record: a task or note just for you, an event on the company calendar"
+      change: "Change"
+      change_hint: "Change what this is attached to: another record on this page's trail, or Just for me"
+    task:
+      details: "What needs doing?"
+      details_placeholder: "e.g. Chase Kotak for the signed side letter"
+      details_blank: "Please type the task."
+      due: "Due"
+      due_today: "Today"
+      due_tomorrow: "Tomorrow"
+      due_next_week: "Next week"
+      assign: "Assign to"
+    note:
+      details: "Note"
+      details_placeholder: "e.g. LPAC wants the Q3 valuation memo before the meeting"
+      details_blank: "Please type the note."
+      # Not "on:" - YAML reads a bare on/off/yes/no key as a boolean
+      date: "Date"
+      date_hint: "When this was said or happened - defaults to today"
+      tags: "Tags"
+      tags_placeholder: "e.g. LPAC, valuation"
+      tags_hint: "Tags already used on your notes - pick one to add it"
+    event:
+      title: "What's happening?"
+      title_placeholder: "e.g. LPAC call"
+      date: "Date"
+      starts: "Starts"
+      length: "Length"
+      ends: "Ends"
+    add:
+      task: "Add task"
+      note: "Add note"
+      event: "Add event"
+    saving: "Saving…"
+    save_hint: "Ctrl+Enter (⌘+Enter on a Mac)"
+    more_options: "More options"
+    more_options_hint:
+      task: "Open the full task form with what you typed - tags, category, reminders"
+      note: "Open the full note form with what you typed - tags, touch point, reminders"
+      event: "Open the full event form with what you typed - attendees, reminders, a description, several days"
+    view: "View"
+    saved:
+      task: "Task added to %{record}"
+      task_personal: "Task added"
+      note: "Note added to %{record}"
+      note_personal: "Note added"
+      event: "Event added to %{record}"
+      event_personal: "Event added to the calendar"
+    refused:
+      task: "You can view %{record} but can't add tasks to it. Pick Just for me in the Linked to menu to save it for yourself."
+      task_hidden: "You can't add tasks to that record. Pick Just for me in the Linked to menu to save it for yourself."
+      task_personal: "You can't add tasks here."
+      note: "You can't add notes to %{record}. Pick Just for me in the Linked to menu to save it for yourself."
+      note_hidden: "You can't add notes to that record. Pick Just for me in the Linked to menu to save it for yourself."
+      note_personal: "You can't add notes here."
+      event: "You can't add events to %{record}. Pick Just for me in the Linked to menu to put it on the firm calendar."
+      event_hidden: "You can't add events to that record. Pick Just for me in the Linked to menu to put it on the firm calendar."
+      event_personal: "You can't add events here."
+    help:
+      heading: "Quick add"
+      task: "Add a task to this page's record"
+      note: "Add a note to this page's record"
+      event: "Add an event to this page's record"
+      quick_view: "Quick view: this record's tasks, notes and upcoming events"
+      save: "Save (in the Quick add popup; ⌘ Enter on a Mac)"

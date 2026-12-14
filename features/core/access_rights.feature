@@ -1,4 +1,4 @@
-@unit
+@unit @core
 Feature: Access Rights - Policy and Scope Enforcement
   The access control system has two enforcement layers:
     1. Scope (list pages): for_employee and for_investor JOINs filter what records appear

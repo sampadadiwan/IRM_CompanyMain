@@ -1,0 +1,83 @@
+# The Support Console's personal-fields list: which columns identify a person, and how text reaches the
+# AI when a conversation has "Hide personal data from the AI" on.
+# One source for both sides: Rails reads it to clean questions, and SupportConsoleCodeArchive resolves
+# it against db/schema.rb into personal_fields.json for the support machine.
+# See openspec/changes/support-console-no-pii/design.md (card ① Personal-fields list).
+#
+# Entries are column names and apply to every table; `tables` overrides one column of one table.
+# Order: tables → personal → secrets → text groups → personal_name_pattern → plain.
+
+# kind: columns whose values reach the AI only as a stand-in such as ‹PAN·a91c0b7e›
+personal:
+  name: [investor_name, full_name, first_name, last_name, contact_name, acquirer_name, advisor_name, username]
+  email: [email, primary_email, investor_email, contact_email, recipient_email, support_email, from_email,
+          esign_emails, buyer_signatory_emails, seller_signatory_emails, user_emails, sandbox_emails,
+          notification_emails, investor_presentations_email, cc, bcc, cc_emails]
+  phone: [phone, new_phone, sandbox_numbers]
+  pan: [pan]
+  bank: [bank_account_number, virtual_bank_account, old_account_last4, new_account_last4, offset_account_number]
+  ifsc: [ifsc_code, old_ifsc, new_ifsc, aba_routing_number]
+  address: [address, corr_address]
+  dob: [birth_date]
+  id_number: [ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
+              ip_address, request_ip, remote_address]
+
+# One column of one table, when its name means something else there.
+tables:
+  # An LP's entity can be a person: known names in it are blanked without an alert.
+  entities.name: text:cleaned
+  # Currency codes and dates, not addresses.
+  exchange_rates.to: plain
+  exchange_rates.from: plain
+  # Plaid deposits into a US fund's bank account: the payer is usually the LP, and the bank's description
+  # line repeats the payer's name ("ACH CREDIT JOHN SMITH"). Both are blanked by DevPiiScrubber too.
+  # Per table, not by name: derivative_contracts.counterparty_name is a bank, not a person.
+  bank_feed_deposits.counterparty_name: personal:name
+  bank_feed_deposits.description: text:never
+
+# Never shown, whatever the column's type: credentials.
+secret_name_pattern: '(password|token|secret|otp|api_key|salt|credential|private_key)'
+
+# Look personal by name, but are flags, types or business data.
+plain: [access_to_email, email_method, pan_verification_status, primary_email_domain, kyc_bank_account_types,
+        email_bounce_type]
+
+text:
+  # Figures kept: only emails, PAN, Aadhaar, IFSC codes and known names are blanked.
+  safe: [folio_id, full_path, bank_name, bank_branch, explanation, formula, allocation_breakdown, allocation_summary, breakdown, unit_prices, close_percentages,
+         checks, drift_lines, cash_flows, condition_tree, conditions, meta_data, validation_rules, subtotal_of]
+  # As safe, and phone and bank numbers are blanked too. Free text people type, titles, and error messages.
+  cleaned: [name, title, subject, label, description, notes, note, comment, comments, reason, message, remarks,
+            details, body, status, file_name, filename, document_name, commitment_name, parent_name,
+            error, error_text, error_message, error_summary, error_detail, row_errors, rejection_reason,
+            validation_result, step_results, template_snapshot, settings_snapshot, warnings, notification_msg,
+            lock_reason, help_text, status_message, diagnostic_code]
+
+# Provider replies hold names and dates of birth; only these keys can be read, with JSON_EXTRACT.
+reply_keys:
+  columns: [pan_verification_response, bank_verification_response]
+  keys: [status, message, error, error_code, code, reason, result]
+
+# json_fields (custom fields): a value is readable only when its key does not match this.
+custom_field_key_pattern: '(^name$|(^|_)(pan|aadhaar|aadhar|passport|email|e_mail|phone|mobile|address|dob|birth|father|mother|spouse|nominee|guardian|ifsc|iban|ssn|signatory|beneficiary|holder|contact|account_no|account_number|first_name|last_name|middle_name|full_name|investor_name)(_|s?$))'
+
+# A column in none of the lists above whose name matches this is treated as personal, and reported.
+personal_name_pattern: '(^|_)(email|emails|phone|mobile|pan|aadhaar|aadhar|passport|address|dob|birth|father|mother|spouse|nominee|guardian|ifsc|iban|ssn|signatory|beneficiary|first_name|last_name|full_name|investor_name|contact_name|account_number|ip)(_|$)'
+
+# Patterns for personal values inside text. Case-insensitive; Ruby and JavaScript both compile these,
+# so only syntax the two share. everywhere: precise enough for any text. text_only: would also match
+# amounts and payment references, so only in cleaned text, error messages and questions.
+detectors:
+  everywhere:
+    email: '[a-z0-9][a-z0-9._%+-]*@[a-z0-9-]+(\.[a-z0-9-]+)*'
+    pan: '\b[a-z]{5}[0-9]{4}[a-z]\b'
+    ifsc: '\b[a-z]{4}0[a-z0-9]{6}\b'
+    # In groups of four, as printed: a plain 12-digit number is usually a payment reference.
+    aadhaar: '\b[2-9][0-9]{3}[ -][0-9]{4}[ -][0-9]{4}\b'
+  text_only:
+    aadhaar: '\b[2-9][0-9]{11}\b'
+    ssn: '\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b'
+    ein: '\b[0-9]{2}-[0-9]{7}\b'
+    phone: '((\+|\b)91[ -]?|\b0|\b)[6-9][0-9]{4}[ -]?[0-9]{5}\b|\b[2-9][0-9]{2}[ .-][0-9]{3}[ .-][0-9]{4}\b'
+    # Not an amount such as 516121371727.32.
+    bank: '\b[0-9]{9,18}\b(?!\.[0-9])'

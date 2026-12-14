@@ -1,0 +1,45 @@
+<%# Event facts - shared by the details popup and the show page %>
+<dl class="event-details">
+  <dt><i class="ti ti-clock" aria-hidden="true"></i><%= t("events.details.when") %></dt>
+  <dd><%= event_when(event) %></dd>
+
+  <dt><i class="ti ti-link" aria-hidden="true"></i><%= t("events.details.for") %></dt>
+  <dd>
+    <span class="event-dot event-dot--<%= event_color(event) %>" aria-hidden="true"></span>
+    <% owner_path = (polymorphic_path(event.owner) rescue nil) %>
+    <% if owner_path %>
+      <%= link_to event_owner_label(event.owner), owner_path, data: { turbo_frame: "_top" } %>
+    <% else %>
+      <%= event_owner_label(event.owner) %>
+    <% end %>
+  </dd>
+
+  <dt><i class="ti ti-user" aria-hidden="true"></i><%= t("events.details.organiser") %></dt>
+  <dd><%= event.user&.full_name %></dd>
+
+  <dt><i class="ti ti-users" aria-hidden="true"></i><%= t("events.details.attendees") %></dt>
+  <dd>
+    <% attendees = event.attendees.to_a %>
+    <% if attendees.any? %>
+      <% attendees.each do |user| %>
+        <span class="badge bg-light text-dark border me-1 mb-1"><%= user.full_name %></span>
+      <% end %>
+    <% else %>
+      <span class="text-muted"><%= t("events.details.no_attendees") %></span>
+    <% end %>
+  </dd>
+
+  <dt><i class="ti ti-bell" aria-hidden="true"></i><%= t("events.details.reminder") %></dt>
+  <dd><%= event_reminder_label(event.reminder_minutes) %></dd>
+
+  <% task_count = event.tasks.count %>
+  <% if task_count.positive? %>
+    <dt><i class="ti ti-checklist" aria-hidden="true"></i><%= t("events.details.tasks") %></dt>
+    <dd><%= t("events.calendar.open_tasks", count: event.tasks.where(completed: false).count) %></dd>
+  <% end %>
+
+  <% if event.description.present? %>
+    <dt><i class="ti ti-notes" aria-hidden="true"></i><%= t("events.details.description") %></dt>
+    <dd class="event-details__description"><%= simple_format(event.description) %></dd>
+  <% end %>
+</dl>

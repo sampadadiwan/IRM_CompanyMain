@@ -1,5 +1,7 @@
 <%# Generic progress panel for all support agents %>
-<%# Locals: report (SupportAgentReport or nil), support_agent (SupportAgent), target (polymorphic owner) %>
+<%# Locals: report (SupportAgentReport or nil), support_agent (SupportAgent), target (polymorphic owner),
+    collapsed (Boolean), show_step_details (Boolean, default false — write out what every step found,
+    instead of only on click; used for a run's output in the Execution History) %>
 <% report ||= nil %>
 <% is_running = report&.running? %>
 <% is_collapsed = !is_running && local_assigns.fetch(:collapsed, false) %>
@@ -113,8 +115,16 @@
           <% end %>
         </div>
 
-        <%# Step details container (populated on click) %>
+        <%# Step details container (populated on click) — or, in the Execution History, every step
+            that has something to say, problems first %>
         <div id="step_details_container_<%= report.id %>" class="mt-3">
+          <% if local_assigns[:show_step_details] && !is_running %>
+            <%# Skip the housekeeping notes ("Agent initialized successfully", "Report saved") — they tell the reader nothing %>
+            <% told = report.steps.select { |s| s["failed_records"].present? || (s["message"].present? && s["message"] !~ /\A(agent )?initiali[sz]ed|\Areport saved/i) } %>
+            <% told.sort_by { |s| [s["status"] == "failed" ? 0 : 1, s["step"].to_i] }.each do |step| %>
+              <%= render "support_agents/step_details", step: step, report: report, support_agent: support_agent %>
+            <% end %>
+          <% end %>
         </div>
 
       <% else %>

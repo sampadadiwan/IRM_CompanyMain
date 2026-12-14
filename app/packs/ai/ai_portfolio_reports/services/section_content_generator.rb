@@ -17,9 +17,12 @@ class SectionContentGenerator
     "Investment Ask" => "Detail the investment opportunity, terms, and expected returns."
   }.freeze
 
-  def initialize(report:, section:)
+  # @param documents_dir [String, nil] private directory holding this report's documents
+  #   (see AiReportDocuments); nil means no documents
+  def initialize(report:, section:, documents_dir: nil)
     @report = report
     @section = section
+    @documents_dir = documents_dir
     @portfolio_company = report.portfolio_company
   end
 
@@ -51,7 +54,10 @@ class SectionContentGenerator
 
   def find_documents
     document_paths = []
-    docs_path = Pathname.new('/tmp/test_documents')
+    # Only this report's private copy — never a shared folder another firm's documents may be in
+    return document_paths if @documents_dir.blank?
+
+    docs_path = Pathname.new(@documents_dir)
 
     if docs_path.exist?
       supported_extensions = ['.csv', '.txt', '.md', '.pdf', '.docx']

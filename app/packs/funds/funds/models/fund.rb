@@ -13,6 +13,7 @@ class Fund < ApplicationRecord
   include EvergreenFund
 
   include FundEnabled
+  include FundFolioIds
   include ForInvestor
   include WithCustomField
   include WithCustomNotifications
@@ -107,6 +108,12 @@ class Fund < ApplicationRecord
   has_many :financial_statement_mapping_suggestions, dependent: :destroy
   has_many :financial_statement_mapping_rules, dependent: :destroy
   has_many :financial_statement_definitions, dependent: :destroy
+  # Fund ledger (openspec/changes/fund-ledger-derived): journals and system accounts go before the FS accounts they point at
+  has_one :fund_ledger_setting, dependent: :destroy
+  has_many :fund_ledger_system_accounts, dependent: :delete_all
+  has_many :fund_ledger_account_settings, dependent: :delete_all
+  # Newest first: a reversal (reversal_of_id) always goes before the journal it reverses (foreign key)
+  has_many :fund_ledger_journals, -> { order(id: :desc) }, dependent: :destroy, inverse_of: :fund
   has_many :financial_statement_accounts, dependent: :destroy
   has_many :shareholder_positions, dependent: :destroy
 
@@ -152,6 +159,17 @@ class Fund < ApplicationRecord
     "Name; text-col" => "name; text-col",
     "Category; text-col" => "category; text-col",
     "Tags; text-col" => "tag_list; text-col"
+  }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Currency; text-col" => "currency; text-col",
+    "Tracking Currency; text-col" => "tracking_currency; text-col",
+    "Start Date; date-col" => "start_date; date-col",
+    "First Close Date; date-col" => "first_close_date; date-col",
+    "Last Close Date; date-col" => "last_close_date; date-col",
+    "Unit Types; text-col" => "unit_types; text-col",
+    "Commitment Count; num-col" => "capital_commitments_count; num-col"
   }.freeze
 
   # The Funds list's columns before a firm chooses its own (openspec/changes/grid-columns-inline-settings — D21):

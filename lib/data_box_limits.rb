@@ -5,7 +5,7 @@ require "active_support/core_ext/object/blank" # presence
 
 # Memory limits for the data box's Elasticsearch and Redis, and the pure decisions around applying
 # them — used by `rake "ops:data_box_limits[<env>]"` (lib/tasks/data_box_limits.rake) and
-# features/misc/data_box_limits.feature.
+# features/ops/data_box_limits.feature.
 #
 # Why: the IN data box (7.66 GiB, MySQL + Elasticsearch + Redis) sat at ~85% memory. Prometheus
 # (2026-11-09, 43 days of JVM / Redis uptime) showed Elasticsearch holding a 3.9 GB heap it had

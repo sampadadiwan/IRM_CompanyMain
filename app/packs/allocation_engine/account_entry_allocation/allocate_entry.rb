@@ -27,6 +27,10 @@ module AccountEntryAllocation
         commitment_cache.computed_fields_cache(capital_commitment, start_date, end_date)
         ae = fund_account_entry.dup
         ae.entry_type = fund_formula.entry_type
+        # The fund-level entry's folio amount is not this folio's: zero it so set_folio_amount converts this
+        # folio's amount_cents into its folio currency (as AllocateMasterFundAccountEntries does).
+        # Worked example ALLOC-COV-1 — features/funds/ledger/allocation_coverage.feature
+        ae.folio_amount_cents = 0
 
         Rails.logger.debug { "fund_unit_setting: #{fund_unit_setting}, ae: #{ae}" }
 

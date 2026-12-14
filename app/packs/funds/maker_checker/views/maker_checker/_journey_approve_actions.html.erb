@@ -1,0 +1,40 @@
+<%# The journey panel's buttons on a capital call's or distribution's approve step ("Approve call" /
+    "Approve distribution"), drawn for the person looking at it, from the same policy rules and words as the
+    Actions menu (capital-call-journey-fixes design D8). Rendered by workflow_instances/_journey_panel when the
+    record's _journey wrapper passes approve_partial, so the shared panel never names this pack's view.
+      approve?                  → Approve: clicks the Actions menu's Approve, so its confirmation runs (H9, H10)
+      awaiting_second_approver? → greyed Approve with the menu's reason (E19, E20, X10)
+      approve_needs_role?       → greyed Approve, "Needs the Approver role" (E21, E22)
+      request_approval?         → Request approval, with the menu's popup naming who is emailed (H11, X11)
+      none of these             → nothing: a viewer who may not edit the record (X9)
+    Locals: record, current (the step's evaluated result). %>
+<% record_policy = policy(record) %>
+<% noun = maker_checker_noun(record) %>
+<% approve_btn = "#{record.class.base_class.name.underscore}_approve_btn" %>
+
+<% if record_policy.approve? %>
+  <%= link_to current[:action_path], class: "btn btn-sm btn-primary px-3", id: "journey_action",
+        data: { turbo_frame: "_top", controller: "journey-action", journey_action_control_value: approve_btn,
+                action: "click->journey-action#run" } do %>
+    <%= current[:action_label] %> <i class="ti ti-arrow-right" aria-hidden="true"></i>
+  <% end %>
+<% elsif record_policy.awaiting_second_approver? || record_policy.approve_needs_role? %>
+  <%# A disabled button fires no events, so the tooltip sits on a wrapper (Bootstrap's own pattern) %>
+  <% reason = record_policy.awaiting_second_approver? ? maker_checker_approve_disabled_reason(record) : "Needs the Approver role" %>
+  <span class="d-inline-block" tabindex="0" id="journey_approve_disabled" data-bs-toggle="tooltip" data-bs-title="<%= reason %>">
+    <button type="button" class="btn btn-sm btn-primary px-3 disabled" disabled aria-disabled="true" style="pointer-events: none;">
+      <i class="ti ti-check" aria-hidden="true"></i> Approve
+    </button>
+  </span>
+<% end %>
+
+<% if record_policy.request_approval? %>
+  <%= button_to polymorphic_path(record, action: :request_approval), id: "journey_request_approval", method: :post,
+        class: "btn btn-sm btn-outline-primary px-3 ms-1", form_class: "deleteButton d-inline",
+        data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Request approval",
+                msg: maker_checker_action_summary(record, MakerCheckerNotices.checkers(record), current_user),
+                bs_toggle: "tooltip", bs_container: "body",
+                bs_title: "Your firm requires a second person to approve #{noun.pluralize}. Ask the approvers who did not prepare it to approve it — they get an email and a bell alert." } do %>
+    <i class="ti ti-mail-forward" aria-hidden="true"></i> Request approval
+  <% end %>
+<% end %>

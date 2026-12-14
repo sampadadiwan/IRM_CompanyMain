@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds
 Feature: Approving a capital call with maker–checker (OWASP review 2026-11 M13 — F3)
   With the firm's setting on, whoever prepared a call cannot approve it: the page shows Approve greyed out with the
   reason and offers Request approval instead. An approver who did not prepare it approves exactly as today. With the

@@ -40,14 +40,12 @@
       </div>
 
       <% if reports.none? %>
-        <div class="alert alert-secondary mb-0">
-          <i class="ti ti-info-circle"></i>
-          <% if status_filter.present? %>
-            No companies in this bucket.
-          <% else %>
-            No analysis reports yet. Run the agent to populate the dashboard.
-          <% end %>
-        </div>
+        <% if status_filter.present? %>
+          <%= empty_state("No companies in this bucket.", icon: "search", compact: true) %>
+        <% else %>
+          <%= empty_state("No analysis reports yet.", hint: "Run the agent to populate the dashboard.",
+                          icon: "report-analytics", compact: true) %>
+        <% end %>
       <% else %>
         <div class="table-responsive">
           <table class="table table-bordered dataTable action_table hover no_hover_table">
@@ -147,6 +145,12 @@
                       <span class="badge bg-light text-muted border"
                             data-bs-toggle="tooltip" title="Scoring is turned off for this agent — this run still produced cross-period flags and briefing questions">
                         <i class="ti ti-power"></i> Scoring Disabled
+                      </span>
+                    <%# Ran fine, but one period (or no comparison) is no basis for a score %>
+                    <% elsif presenter.score_skipped?(report) %>
+                      <span class="badge bg-light text-muted border"
+                            data-bs-toggle="tooltip" title="<%= presenter.score_skipped_reason(report) %>">
+                        <i class="ti ti-hourglass"></i> Not Enough History
                       </span>
                     <% else %>
                       <span class="badge bg-danger-subtle text-danger"

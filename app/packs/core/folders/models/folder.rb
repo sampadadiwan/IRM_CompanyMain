@@ -127,6 +127,20 @@ class Folder < ApplicationRecord
   # Set by WithFolder#setup_folder_from_path when it creates a level under a parent it has already loaded
   attr_writer :parent_in_hand
 
+  # Hands every folder in a list its parent from ONE query, so the list's "Parent Folder" column and the
+  # FolderPolicy#create? check (via parent_for_callbacks) stop querying once per row. ancestry's #parent wins
+  # over belongs_to :parent and queries on every call, and there is no parent_id column, so includes(:parent)
+  # cannot preload it. Same lookup as ancestry's #parent: default scope with its where clauses removed.
+  def self.preload_parents(folders)
+    # parent_id comes from the ancestry string; a root folder has none
+    parent_ids = folders.filter_map(&:parent_id).uniq
+    return folders if parent_ids.empty?
+
+    parents = default_scoped.unscope(:where).where(id: parent_ids).index_by(&:id)
+    # A parent the query did not return stays unset, so parent_for_callbacks falls back to ancestry as before
+    folders.each { |folder| folder.parent_in_hand = parents[folder.parent_id] }
+  end
+
   # The parent for this record's own callbacks: the one the caller passed in when it is still this folder's
   # parent (same id), else ancestry's #parent (a query, as before). Callers outside the path builder never
   # set it, so their behaviour is unchanged.

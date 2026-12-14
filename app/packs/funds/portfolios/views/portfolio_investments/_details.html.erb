@@ -1,17 +1,24 @@
-<div class="associated_entity" data-controller="tabs">
+<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it.
+    Locals: portfolio_investment; show_cp_cs_tab, cp_cs_agent, cp_cs_report (worked out in show) %>
+<% show_cp_cs_tab = local_assigns[:show_cp_cs_tab] %>
+<div class="associated_entity mt-0" data-controller="tabs">
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">Documents</a>
-    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#portfolio-attributions-tab">Attribution</a>
-    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#account-entries-tab">Account Entries</a>
+    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab"><i class="ti ti-files me-1"></i>Documents</a>
+    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#portfolio-attributions-tab"><i class="ti ti-arrows-split me-1"></i>Attribution</a>
+    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#account-entries-tab"><i class="ti ti-book me-1"></i>Account Entries</a>
     <%# Tasks against this investment (Task#owner polymorphic) — same tab shape as
         the capital commitment and investor pages. Snapshots are immutable
         historical copies, so they get no task tab. %>
     <% unless portfolio_investment.snapshot %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab">Tasks</a>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab"><i class="ti ti-list-check me-1"></i>Tasks</a>
     <% end %>
     <% if portfolio_investment.excused_folio_ids? %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab">Excused Folios</a>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab"><i class="ti ti-user-x me-1"></i>Excused Folios</a>
+    <% end %>
+    <%# CP/CS agent run + the obligations it extracted; only once the investment has a run or an obligation %>
+    <% if show_cp_cs_tab %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#cp-cs-tab"><i class="ti ti-file-certificate me-1"></i>CP/CS Extraction</a>
     <% end %>
   </nav>
 
@@ -25,7 +32,7 @@
 
     <div id="portfolio-attributions-tab" class="tab-pane fade">
       <div id="portfolio_attributions" class="associated_entity">
-        <%= render "/portfolio_attributions/index", portfolio_attributions: portfolio_investment.portfolio_attributions %>
+        <%= render "/portfolio_attributions/index", portfolio_investment: portfolio_investment %>
       </div>
     </div>
 
@@ -57,6 +64,13 @@
                 <%= render "/layouts/loading" %>
               <% end %>
           </div>
+      </div>
+    <% end %>
+
+    <% if show_cp_cs_tab %>
+      <div id="cp-cs-tab" class="tab-pane fade">
+        <%= render "portfolio_investments/cp_cs_tab", portfolio_investment: portfolio_investment,
+                   cp_cs_agent: local_assigns[:cp_cs_agent], cp_cs_report: local_assigns[:cp_cs_report] %>
       </div>
     <% end %>
 

@@ -36,12 +36,47 @@ class KycDataPolicy < ApplicationPolicy
     update?
   end
 
+  # H7/X9: only support may skip the KRA reuse window (Force re-fetch on a page opened with debug=true).
+  # The button is hidden for everyone else, and a force from anyone else is ignored here, at the endpoint.
+  def force_refetch?
+    refresh? && user.support?
+  end
+
   def send_ckyc_otp?
     update?
   end
 
   def download_ckyc_with_otp?
     update?
+  end
+
+  # E8: choosing between several CKYC records leads to a paid OTP, so the same right as sending one
+  def choose_ckyc_record?
+    update?
+  end
+
+  def select_ckyc_record?
+    update?
+  end
+
+  # CKYC 2.0 consent fallbacks (phase 4). The consent step and the consent form are for whoever may edit
+  # the record; the face check is the investor's own (a fund user can't take the investor's live photo,
+  # E21). Impersonation is refused in the controller, which can see the session (X27).
+  # Dark unless CKYC_VERSION=2 (restore-ckyc-1-0, X10).
+  def ckyc_consent?
+    Ckyc.v2? && update?
+  end
+
+  def send_ckyc_consent_form?
+    Ckyc.v2? && update? && !user.curr_role_investor?
+  end
+
+  def use_ckyc_uploaded_form?
+    send_ckyc_consent_form?
+  end
+
+  def ckyc_face_auth?
+    Ckyc.v2? && update? && user.curr_role_investor? && record.investor_kyc&.investor&.investor_entity_id == user.entity_id
   end
 
   def new?

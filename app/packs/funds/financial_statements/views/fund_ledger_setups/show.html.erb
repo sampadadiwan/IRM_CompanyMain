@@ -1,0 +1,52 @@
+<%# The ledger Setup wizard in four questions (openspec/changes/fund-ledger-simplify K9, mocks/simplify/07_setup.html), in the
+    Report Builder guided setup's look (wizard shell, help box, footer; custom/report_builder_wizard.scss and
+    fund_ledger_setup_wizard.scss). All four questions on one page: the open one in full, each of the others as one line —
+    answered (✓ + what was answered + Change) or still to do (its number + what it needs + Open). Replaces the six-step
+    progress dots. %>
+<% step_body = render("fund_ledger_setups/#{@step}") %>
+<div class="wizard-shell container-fluid px-3 px-lg-5 py-4" data-controller="tooltip" id="fl_setup_wizard" data-step="<%= @step %>">
+  <%# Header: where you are, and a way out that keeps everything saved so far %>
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · <%= @fund.name %> ·
+        <span id="fl_setup_count"><%= @progress.done_count %> of <%= FundLedgerSetupProgress::KEYS.size %> answered</span></div>
+      <h4 class="mb-0 fw-bolder" id="fl_setup_title">Set up the ledger</h4>
+    </div>
+    <div class="d-flex gap-2 align-items-center" data-controller="mobile-actions">
+      <%# The whole guide, for anyone who wants the full picture before answering %>
+      <%= fl_guide_link("setting-up-a-fund-once", "User guide", class: "btn btn-link btn-sm text-muted", id: "fl_setup_guide") %>
+      <%= link_to setup_home_financial_statements_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary", id: "fl_setup_exit",
+                  data: { bs_toggle: "tooltip" }, title: "Everything you saved is kept; Setup brings you back to the question you are on" do %><i class="ti ti-device-floppy"></i> Save and exit<% end %>
+    </div>
+  </div>
+
+  <%# One card per question, in order (id fl_setup_q_<key>) %>
+  <% FundLedgerSetupProgress::STEPS.each do |key, label, icon| %>
+    <% number = @progress.number(key) %>
+    <% done = @progress.done?(key) %>
+    <% if key == @step %>
+      <%# The open question: its number, the question, and the step partial (help box, form, footer) %>
+      <div class="wizard-panel-card mb-3" id="fl_setup_q_<%= key %>" data-open="true">
+        <div class="wizard-panel-card-header d-flex align-items-center gap-2">
+          <span class="wizard-card-icon"><i class="ti <%= icon %>"></i></span>
+          <h5 class="mb-0 flex-grow-1"><%= number %> · <%= label %></h5>
+          <% if done %><span class="badge bg-success-subtle text-success" id="fl_setup_q_<%= key %>_done"><i class="ti ti-circle-check"></i> Answered</span><% end %>
+        </div>
+        <div class="p-4"><%= step_body %></div>
+      </div>
+    <% else %>
+      <%# A closed question: one line — answered, or what it still needs — and the way to open it %>
+      <div class="card shadow-sm mb-2" id="fl_setup_q_<%= key %>">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 small">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 <%= done ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' %>"
+                style="width: 1.75rem; height: 1.75rem;"><% if done %><i class="ti ti-check"></i><% else %><%= number %><% end %></span>
+          <span class="flex-grow-1"><strong><%= number %> · <%= label %></strong>
+            <span class="text-muted" id="fl_setup_q_<%= key %>_summary">· <%= fl_setup_summary(key, fund: @fund, setting: @setting, progress: @progress, check: @check, accounts: @accounts) %></span></span>
+          <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: key), class: "btn btn-sm btn-outline-secondary", id: "fl_setup_dot_#{key}" do %>
+            <i class="ti <%= done ? 'ti-edit' : 'ti-arrow-right' %>"></i> <%= done ? "Change" : "Open" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

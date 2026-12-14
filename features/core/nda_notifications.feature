@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+@core @notification
 Feature: NDA Notifications, Revocation & Expiry Jobs (Module 8)
   As a GP I want to revoke an LP's NDA acceptance, receive notifications on
   NDA events, and have expiry alerts sent automatically by a daily cron job.

@@ -1,0 +1,5 @@
+<%# The show page's Documents tab (capital_remittances/_details), loaded when the tab is opened: the same list as before %>
+<%= turbo_frame_tag "remittance_documents_frame", target: "_top" do %>
+  <%= render "/documents/index", documents: @capital_remittance.documents,
+          owner: @capital_remittance, entity: @capital_remittance.entity %>
+<% end %>

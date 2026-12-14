@@ -1,3 +1,4 @@
+@core @security @import
 Feature: OWASP Top 10 review 2026-11 - Critical and High fixes, without changing working behaviour
   Each finding's attack is refused, and the real production values next to it keep working: every stored
   formula, grid key, PDF password field, custom field name and sub_domain shape the fixes were checked against
@@ -30,6 +31,90 @@ Feature: OWASP Top 10 review 2026-11 - Critical and High fixes, without changing
       | fund.valuation_method == "NAV" ? 1 : 0                         |
       | @executed_amount_cents.to_d / 100                              |
       | capital_commitment.custom_fields.connection_fee.to_d           |
+
+  ##############################################################################
+  # EV2 — word-list batch 2026-12-06 (docs/security/eval_entry_points_fixes.md#ev2), until FORMULA_SANDBOX=enforce
+  ##############################################################################
+
+  # EV2-X1 — Edge case: each of the 16 strings that got through the list is refused when saved (fund formula and
+  # call-fee formula) and when evaluated. No word was dropped for any of them: "exit" is refused as exit! / exit(
+  @security
+  Scenario Outline: EV2-X1 The word list refuses <kind>
+    Then the formula guard refuses on save and at evaluation: <formula>
+
+    Examples:
+      | kind                        | formula                                                          |
+      | reading a server file       | Rails.root.join("config", "master.key").read                     |
+      | reading a server file       | raise Pathname.new("/etc/passwd").read                           |
+      | granting a role             | User.find_by(email: "x@y.com").add_role(:super)                  |
+      | removing a role             | User.find(1).remove_role(:company_admin)                         |
+      | reading another firm        | Entity.find(2).capital_commitments.sum(:committed_amount_cents)  |
+      | reading password hashes     | User.where(id: 1).pluck(:encrypted_password).first.length        |
+      | calling out to the network  | Net::HTTP.get(URI("http://169.254.169.254/latest/meta-data/"))   |
+      | writing without a word      | User.find(1).toggle!(:two_factor_enabled)                        |
+      | writing without a word      | User.find(1).write_attribute(:email, "a@b.c")                    |
+      | writing without a word      | User.find(1).increment!(:sign_in_count)                          |
+      | writing without a word      | CapitalCommitment.where(id: 5).touch_all                         |
+      | stopping a worker           | sleep(100000)                                                    |
+      | stopping a worker           | exit!                                                            |
+      | wiping shared state         | Rails.cache.clear                                                |
+      | wiping shared state         | Sidekiq::Queue.new.clear                                         |
+      | inspecting the code         | Object.const_source_location("User")                             |
+
+  # EV2-H1 — Happy path: production formula shapes (2026-12-06 copy), including the 76 that name the "Exit Cost"
+  # entry, and free-text fee notes that use the new words as prose, still save; evaluation does not refuse them
+  @security
+  Scenario: EV2-H1 Production formulas and prose fee notes still pass the word list
+    Then these production formula shapes save and are not refused at evaluation:
+      | formula                                                                                                                                         |
+      | capital_commitment.committed_amount_cents * fund_unit_setting.setup_fee / 100                                                                   |
+      | ( @units > 0 ) ? ( ( @current_portfolio_fmv ) /  @units  ) : 0                                                                                  |
+      | fund_account_entry.amount_cents * capital_commitment.percentage / 100.0                                                                         |
+      | capital_commitment.account_entries.total_amount("Portfolio FMV", end_date: @end_date)                                                           |
+      | ( portfolio_investment.quantity > 0 ) ? (portfolio_investment.compute_fmv_cents_on(@end_date) * capital_commitment.percentage/100) : 0          |
+      | raise SkipRule.new("not needed");                                                                                                               |
+      | capital_commitment.account_entries.where(reporting_date: ..@end_date, name: "Exit Cost", parent_type: "Investor",cumulative: true).sum(:amount_cents) |
+      | ((master_fund_account_entries_by_folio["Master1"] * exchange_rate.rate) * capital_commitment.percentage ) / 100                                 |
+    And these fee notes still save:
+      | notes                                        |
+      | Exit fee on partial exit (see agreement)     |
+      | Abort costs shared pro rata                  |
+      | Incremental admin fee, charged per user.     |
+      | Details at https://example.com/fees          |
+
+  ##############################################################################
+  # EV3 — the scope named in a formula's meta_data (docs/security/eval_entry_points_fixes.md#ev3)
+  ##############################################################################
+
+  # EV3-X2 — Edge case: a formula whose meta_data names a scope outside the allow-list is refused on save; an allowed
+  # scope, a meta_data with no scope, and a stored formula saved without touching meta_data all still save
+  @security
+  Scenario: EV3-X2 A scope outside the allow-list is refused on save
+    Then a fund formula with the meta_data "scope=delete_all" is refused with "scope delete_all is not allowed"
+    And a fund formula with the meta_data "name=Portfolio FMV;scope=for_portfolio_investments" saves
+    And a fund formula with the meta_data "name=Portfolio FMV;where='investors.id not in (1)'" saves
+    And a stored fund formula with the meta_data "scope=delete_all" still saves when only its description changes
+
+  # EV3-X1 — Edge case: a scope name outside the allow-list stops the run and changes nothing (it used to be .send)
+  @security
+  Scenario: EV3-X1 A scope outside the allow-list stops the run
+    Given there is a user "first_name=Dev" for an entity "name=Scope Firm;entity_type=Investment Fund"
+    And there is a fund "name=Scope Fund" for the entity
+    And the fund has 3 account entries
+    When fund formula 12 with the meta_data "scope=delete_all" narrows the fund's account entries
+    Then the run stops with "FundFormula 12: scope delete_all is not allowed"
+    And the fund still has 3 account entries
+
+  # EV3-H1 — Happy path: for_portfolio_investments (the scope the code names; no stored formula names one) still
+  # narrows the entries, next to a name filter in the same meta_data
+  @security
+  Scenario: EV3-H1 An allowed scope still narrows the entries
+    Given there is a user "first_name=Dev" for an entity "name=Scope Firm;entity_type=Investment Fund"
+    And there is a fund "name=Scope Fund" for the entity
+    And the fund has 3 account entries
+    When fund formula 12 with the meta_data "name=Portfolio FMV;scope=for_portfolio_investments" narrows the fund's account entries
+    Then the narrowed account entries join "portfolio_investments"
+    And the fund still has 3 account entries
 
   ##############################################################################
   # C2 — Calculation fields named by id

@@ -330,9 +330,16 @@ comes last and starts on staging.
 ## CSP is not one of these flags
 
 The Content Security Policy ships in **report-only** mode (`config.content_security_policy_report_only = true`).
-The browser **reports** scripts and styles that break the policy to `/csp_reports`, which logs them as
-`[csp_report] directive=… blocked=… page=…`, but nothing is blocked. Making it blocking would be a later
-code change, after those reports have been reviewed and the policy adjusted.
+Nothing is blocked by it.
+
+- **Reporting is off since 2026-12-12.** Browsers used to send every violation to `/csp_reports`. Nobody
+  acted on the reports, and they used up the per-IP rate limit, so users saw "Rate limit exceeded" when
+  they logged out.
+- **Making the policy blocking is not planned.** It would first need the inline scripts in about 40 views
+  and the libraries that use `eval` to be cleaned up.
+- **Still enforced:** `object-src 'none'; base-uri 'self'; frame-ancestors 'self'`, sent in a separate header.
+- **To collect reports again:** add `policy.report_uri "/csp_reports"` back in
+  `config/initializers/content_security_policy.rb`. The endpoint and its own rate limit are still in place.
 
 ## FAQ
 

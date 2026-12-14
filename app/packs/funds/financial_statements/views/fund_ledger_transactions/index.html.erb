@@ -1,0 +1,253 @@
+<%# ⑨ Transactions page (day book) of a ledger fund — mocks/day_book.html B (every transaction with its debit and credit
+    lines) and C (one account's ledger with a running balance). fund-ledger-simplify K8 (mocks/simplify/08_daybook.html):
+    "All transactions", a pill under Accounts; C is the shared lines component (fund_ledger_transactions/_lines), B's
+    cards carry the same Type and No. as the lines; account names open the account page. Header, explainer, stats cards, filter card and
+    action_table copied from fund_ledger_journals/index; icons from the drill-down popup (financial_statements/legs).
+    Worked examples H23, H24, E60–E66 — openspec/changes/fund-ledger-derived/business-rules.md#6-transactions-page--phase-5 %>
+<%# A link back to this page with the current filters, changing some (nil drops one) %>
+<% base = { fund_id: @fund.id, from: @from&.iso8601, to: @to&.iso8601, source: @source, account_id: @account&.id, search: @search, txn: @txn } %>
+<% here = ->(changes = {}) { fund_ledger_transactions_path(base.merge(changes).compact) } %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
+<%# The Accounts pills (Accounts · Mapping rules · How CapHive records events · All transactions), this page's buttons on the right %>
+<%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: @setting, active: "day_book" } do %>
+  <%# E67: the Excel of exactly these filters (every page), built in the background — a link arrives when ready %>
+  <% if @setting.active? %>
+    <%= button_to download_fund_ledger_transactions_path, params: base.except(:fund_id).compact.merge(fund_id: @fund.id), method: :post,
+                  class: "btn btn-outline-primary", id: "fl_txn_download", form_class: "d-inline",
+                  title: "Built in the background: you'll get a link here when it's ready, and a copy by email" do %>
+      <i class="ti ti-file-spreadsheet"></i> Download Excel
+    <% end %>
+  <% end %>
+<% end %>
+
+<%# One-line explainer %>
+<div class="alert alert-info d-flex align-items-start gap-2" id="fl_txn_explainer">
+  <i class="ti ti-bulb fs-5"></i>
+  <div><strong>All transactions</strong> (<%= fl_t(:day_book) %>) — every transaction with its two sides: what it <strong>debits</strong> and what it <strong>credits</strong>, always for the same total.
+    Calls, collections, distributions and trades come from CapHive's own records; uploaded entries from their mapping rule and the
+    account's <%= fl_t(:offset_account).downcase %>; the rest from approved <%= fl_t(:journals).downcase %>. These are the same lines the statements add up — click an
+    account to open its page and <%= fl_t(:account_ledger).downcase %>.
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Worked out from CapHive's records each time you open the page — nothing here is typed in or stored."></i></div>
+</div>
+
+<% unless @setting.active? %>
+  <%# E66: nothing to list while the ledger is off %>
+  <div class="card shadow-sm"><div class="card-body text-muted" id="fl_txn_off">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span><i class="ti ti-circle-dashed"></i> The ledger is off for this fund, so there are no ledger transactions to list.
+        Switch it on in Setup to see both sides of every transaction.</span>
+      <%= link_to setup_home_financial_statements_path(fund_id: @fund.id), class: "btn btn-outline-primary" do %><i class="ti ti-settings"></i> Setup<% end %>
+    </div>
+  </div></div>
+<% else %>
+  <% opening_id = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").pick(:id) %>
+
+  <% if @txn %>
+    <%# E64: opened from the drill-down's "Both sides" — one transaction %>
+    <div class="alert alert-secondary d-flex align-items-center justify-content-between gap-2 py-2" id="fl_txn_one">
+      <span><i class="ti ti-filter"></i> Showing one transaction.</span>
+      <%= link_to here.call(txn: nil, from: nil, to: nil, page: nil), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-x"></i> Show all transactions<% end %>
+    </div>
+  <% end %>
+
+  <% if @account %>
+    <%# C: the account's balance before From, its debits and credits, and its balance at To %>
+    <% naturals = @rows.map { |r| r.natural_for(@account.id) } %>
+    <% debits, credits = naturals.partition { |c| FundLedgerLegs.debit?(@account.account_type, c) } %>
+    <div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_txn_account_stats">
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(@before, @fund, decimals: 2), label: "Balance before #{l(@from)}", icon: "ti-flag", tint: "secondary" %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(debits.sum.abs, @fund, decimals: 2), label: "Debits", icon: "ti-arrow-down-left", tint: "success" %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(credits.sum.abs, @fund, decimals: 2), label: "Credits", icon: "ti-arrow-up-right", tint: "danger" %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(@closing, @fund, decimals: 2), label: "#{@account.name} at #{l(@to)}", icon: "ti-scale", tint: "info", id: "fl_txn_closing" %></div>
+    </div>
+  <% else %>
+    <%# Stats cards = the grid's transactions for each source (the other filters applied); each opens that source %>
+    <div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_txn_stats">
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["all"], label: "All transactions", icon: "ti-sum", tint: "info", id: "fl_txn_count_all", path: here.call(source: nil, page: nil) %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["records"], label: "From CapHive records", icon: "ti-database", tint: "success", id: "fl_txn_count_records", path: here.call(source: "records", page: nil) %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["entries"], label: "Uploaded entries", icon: "ti-file-upload", tint: "info", id: "fl_txn_count_entries", path: here.call(source: "entries", page: nil) %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["journal"], label: fl_t(:journals), icon: "ti-notebook", tint: "secondary", id: "fl_txn_count_journal", path: here.call(source: "journal", page: nil) %></div>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm mb-3" data-controller="tooltip"><div class="card-body py-2">
+    <%# Date presets in the fund's own financial year (fl_date_presets); the one matching From–To is highlighted %>
+    <div class="d-flex flex-wrap align-items-center gap-1 mb-2 small" id="fl_txn_presets">
+      <span class="text-muted me-1"><i class="ti ti-calendar"></i> Period:</span>
+      <% fl_date_presets(@fund, @setting).each do |key, label, from, to| %>
+        <%= link_to label, here.call(from: from.iso8601, to: to.iso8601, page: nil), id: "fl_txn_preset_#{key}",
+                    class: "btn btn-sm #{from == @from && to == @to ? 'btn-primary' : 'btn-outline-secondary'}" %>
+      <% end %>
+    </div>
+    <%= form_with url: fund_ledger_transactions_path, method: :get, class: "row g-3 align-items-end", id: "fl_txn_filter" do %>
+      <%# One control size throughout: the date fields (date_field_tag, a full-size input group) set it, so the selects,
+          search and buttons are full size too, and every label has the same spacing %>
+      <%= hidden_field_tag :fund_id, @fund.id %>
+      <div class="col-auto"><label class="form-label small mb-1">From
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Starts no earlier than the day before the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_eve) %>), so the opening balance is the first transaction."></i></label>
+        <%= date_field_tag :from, @from %></div>
+      <div class="col-auto"><label class="form-label small mb-1">To</label><%= date_field_tag :to, @to %></div>
+      <div class="col-auto"><label class="form-label small mb-1" for="fl_txn_source">Source</label>
+        <%= select_tag :source, options_for_select([["All", ""], ["CapHive records", "records"]] + FundLedgerDayBook.source_options, @source),
+                       class: "form-select", id: "fl_txn_source" %></div>
+      <div class="col-auto"><label class="form-label small mb-1" for="fl_txn_account">Account</label>
+        <%= select_tag :account_id, options_for_select([["All accounts", ""]] + @accounts.map { |a| [a.name, a.id] }, @account&.id),
+                       class: "form-select", id: "fl_txn_account" %></div>
+      <div class="col" style="min-width: 16rem"><label class="form-label small mb-1" for="fl_txn_search">Search</label>
+        <%= text_field_tag :search, @search, class: "form-control", id: "fl_txn_search", placeholder: "Call, distribution, company, journal or entry name" %></div>
+      <div class="col-auto d-flex gap-2"><%= submit_tag "Filter", class: "btn btn-outline-primary", name: nil %>
+        <% if @account %><%= link_to here.call(account_id: nil, page: nil), class: "btn btn-outline-secondary text-nowrap" do %><i class="ti ti-x"></i> All accounts<% end %><% end %></div>
+    <% end %>
+  </div></div>
+
+  <style>
+    /* Transactions page (B): one card per transaction; its lines in a small debit / credit table whose amount columns
+       have the same width in the header bar, every card and the totals card, so the figures line up down the page */
+    /* Plain tables (not .table: the theme's table look — tall rows, row lines, row hover — is what made a
+       transaction's lines read as separate rows) */
+    .fl-txn-lines { width: 100%; border-collapse: collapse; }
+    .fl-txn-lines th, .fl-txn-lines td { padding: .25rem .5rem; border: 0; background: transparent; vertical-align: top; }
+    .fl-txn-lines th { font-weight: 600; }
+    .fl-txn-lines .fl-amt { width: 11rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .fl-txn-lines .fl-cr { padding-left: 1.75rem; }
+    .fl-txn-lines > tfoot > tr > td { border-top: 1px solid var(--bs-border-color); padding-top: .4rem; }
+    /* The theme colours every table head and lights the row under the mouse: neither inside a transaction card */
+    .fl-txn-lines thead, .fl-txn-lines thead tr, .fl-txn-lines thead th,
+    .fl-txn-lines tr:hover, .fl-txn-lines tr:hover > td { background: transparent !important; color: inherit !important; box-shadow: none !important; }
+    .fl-txn-lines thead .text-muted { color: var(--bs-secondary-color) !important; }
+  </style>
+  <% if @page_rows.empty? %>
+    <div class="card shadow-sm"><div class="card-body text-muted" id="fl_txn_empty">
+      <i class="ti ti-arrows-exchange"></i> No transactions between <%= l(@from) %> and <%= l(@to) %> match these filters.
+    </div></div>
+  <% elsif @account %>
+    <%# C — one account's ledger: the shared lines component (as the account page and the trace panel). The balance column is
+        the true running balance over all the account's transactions (E70), so a Source or Search filter only hides rows %>
+    <div class="d-flex justify-content-end mb-2">
+      <%= link_to financial_statement_account_path(@account, from: @from.iso8601, to: @to.iso8601), class: "btn btn-sm btn-outline-primary", id: "fl_txn_account_page" do %><i class="ti ti-book"></i> Open the account<% end %>
+    </div>
+    <% both = ->(txn) { here.call(txn: txn.key, account_id: nil, from: txn.date.iso8601, to: txn.date.iso8601, source: nil, search: nil, page: nil) } %>
+    <% all_items = fl_line_items_from_rows(@rows, @account, opening_id, both_sides: both) %>
+    <% page_keys = @page_rows.map { |r| r.txn.key } %>
+    <%= render "fund_ledger_transactions/lines", items: all_items.select { |i| page_keys.include?(i.key) }, all_items:, account: @account, fund: @fund,
+               opening_cents: @before, opening_label: "Balance before #{l(@from)}", balances: @balances, closing_cents: @closing,
+               closing_label: "#{pluralize(@rows.size, 'transaction')} · #{@account.name} at #{l(@to)}",
+               table_id: "fl_txn_account_table", closing_id: "fl_txn_account_closing", show_subtotals: @source.nil? && @search.nil? %>
+  <% else %>
+    <%# B — one card per transaction (no table rows to hover: a row highlight would light one line of a transaction).
+        Left: what happened; right: its lines, debits first, credits indented, and the transaction's own total %>
+    <div id="fl_txn_list" data-controller="tooltip">
+      <%# Column names, at the cards' widths %>
+      <div class="card shadow-none border-0 bg-body-tertiary mb-2 d-none d-md-block"><div class="card-body py-2 px-3">
+        <div class="row g-0 small fw-semibold">
+          <div class="col-md-5 pe-md-3">Date · what happened
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The record the transaction comes from; click it to open the call, distribution, trade or journal."></i></div>
+          <div class="col-md-7"><table class="fl-txn-lines"><thead><tr>
+            <th>Account <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Debited accounts first, credited accounts indented below them. Click an account to open its page and ledger; the Account filter above shows only its transactions here."></i></th>
+            <th class="fl-amt">Debit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="An asset or expense going up, or a liability, capital or income going down."></i></th>
+            <th class="fl-amt">Credit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="An asset or expense going down, or a liability, capital or income going up."></i></th>
+          </tr></thead></table></div>
+        </div>
+      </div></div>
+
+      <% journal_kinds = fl_line_journal_kinds(@page_rows.map { |r| r.txn.source }) %>
+      <%# Layer 1: which job each account does, and the page's journal approvers — read once for every card %>
+      <% jobs = fl_explain_jobs(@fund) %>
+      <% approvers = fl_explain_journal_approvers(@page_rows.map { |r| r.txn.source }) %>
+      <% @page_rows.each do |row| %>
+        <% icon, tint = fl_txn_icon(row.txn, opening_id) %>
+        <div class="card shadow-sm mb-2 fl-txn" id="fl_txn_<%= row.txn.key.parameterize %>"><div class="card-body py-3 px-3">
+          <div class="row g-0 align-items-start">
+            <%# What happened: date, the record (linked), one line saying where it comes from %>
+            <div class="col-md-5 pe-md-3 mb-2 mb-md-0 d-flex align-items-start gap-2">
+              <%= fl_icon_square(icon, tint) %>
+              <div>
+                <div class="small text-muted" data-date><%= l(row.txn.date) %></div>
+                <div><%= fl_source_link(row.txn.label, row.txn.source, fund_id: @fund.id, date: row.txn.date) %>
+                  <% if row.txn.kind == "valuation" %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The holdings' fair value minus their remaining cost, now compared with the day before the From date. Valuations aren't itemised one by one: this is one line on the last date shown."></i><% end %></div>
+                <% if (hint = fl_txn_hint(row, opening_id)) %><div class="small text-muted"><%= hint %></div><% end %>
+                <%# The same Type and No. as the lines component (fund-ledger-simplify K8) %>
+                <div class="small mt-1" data-type><%= fl_line_source_icon(fl_line_group(row.txn.kind), size: 20) %>
+                  <%= fl_line_type(row.txn.kind, row.txn.label, row.txn.source, opening_id, journal_kinds) %> · <%= fl_line_no(row.txn.kind, row.txn.source) %></div>
+                <% unless row.balanced? %>
+                  <%# E63: an uploaded entry on an account with no settles-against account has one side here %>
+                  <span class="badge bg-secondary-subtle text-secondary mt-1" data-bs-toggle="tooltip"
+                        data-bs-title="This line's account has no offset account, so its other side is another uploaded entry (or none). Set one on the Mapping tab to have CapHive write the other side."><i class="ti ti-alert-circle"></i> <%= fl_t(:single_sided) %></span>
+                <% end %>
+              </div>
+            </div>
+            <%# Its lines, then the transaction's total: debits = credits %>
+            <div class="col-md-7">
+              <table class="fl-txn-lines">
+                <tbody>
+                  <% adjusted = fl_explain_adjusted_parts(row.lines, @fund) %>
+                  <% row.lines.each do |entry| %>
+                    <tr>
+                      <%# The account opens its page, at these dates (fund-ledger-simplify K4); under it, why the line is there
+                          (Layer 1, the recipe's words — it says what the raw note said, so the note shows only without a reason) %>
+                      <% reason = fl_line_reason(txn_kind: row.txn.kind, label: row.txn.label, source: row.txn.source, natural_cents: entry.natural_cents,
+                                                 note: entry.note, job: jobs[entry.account.id], adjusted:, approvers:, opening_id:) %>
+                      <td class="<%= 'fl-cr' unless entry.debit %>"><%= link_to entry.account.name, financial_statement_account_path(entry.account, from: @from.iso8601, to: @to.iso8601), target: "_top" %>
+                        <% if entry.note && reason.blank? %><span class="small text-muted"><%= entry.note %></span><% end %>
+                        <%= fl_line_reason_tag(reason) %></td>
+                      <td class="fl-amt"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) if entry.debit %></td>
+                      <td class="fl-amt"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) unless entry.debit %></td>
+                    </tr>
+                  <% end %>
+                  <% if row.lines.empty? %><tr><td colspan="3" class="text-muted small">No lines on this fund's accounts</td></tr><% end %>
+                </tbody>
+                <tfoot><tr class="small text-muted">
+                  <td><% if row.balanced? %><i class="ti ti-scale text-success"></i> Debits = credits<% else %><i class="ti ti-alert-circle"></i> Debits and credits differ<% end %></td>
+                  <td class="fl-amt"><%= fs_amount(row.debit_cents, @fund, decimals: 2) %></td>
+                  <td class="fl-amt"><%= fs_amount(row.credit_cents, @fund, decimals: 2) %></td>
+                </tr></tfoot>
+              </table>
+            </div>
+          </div>
+          <%# Layer 2: the five steps, fetched only when opened (a lazy frame inside a closed <details> doesn't load); opened
+              straight away when the trace or an account ledger sent the reader here with explain=1 %>
+          <details class="mt-2 fl-explain" id="fl_explain_toggle_<%= row.txn.key.parameterize %>" <%= "open" if @txn && params[:explain].present? %>>
+            <summary class="small text-primary" style="cursor: pointer;"><i class="ti ti-bulb"></i> How was this worked out?</summary>
+            <div class="mt-2">
+              <%= turbo_frame_tag "fl_explain_#{row.txn.key.parameterize}", src: explain_fund_ledger_transactions_path(fund_id: @fund.id, txn: row.txn.key), loading: :lazy do %>
+                <div class="small text-muted py-2"><i class="ti ti-loader"></i> Working it out…</div>
+              <% end %>
+            </div>
+          </details>
+        </div></div>
+      <% end %>
+
+      <%# Every filtered transaction (not just this page): debits = credits %>
+      <div class="card shadow-sm mb-2" id="fl_txn_footer"><div class="card-body py-2 px-3">
+        <div class="row g-0 align-items-center">
+          <div class="col-md-5 pe-md-3"><%= pluralize(@rows.size, "transaction") %>
+            <% if (@debit_total - @credit_total).abs < 1 %>
+              <span class="badge bg-success-subtle text-success ms-1" id="fl_txn_balanced"><i class="ti ti-scale"></i> Balanced</span>
+            <% else %>
+              <span class="badge bg-danger-subtle text-danger ms-1" id="fl_txn_balanced"><i class="ti ti-alert-triangle"></i> Differ by <%= fs_amount((@debit_total - @credit_total).abs, @fund, decimals: 2) %></span>
+            <% end %></div>
+          <div class="col-md-7"><table class="fl-txn-lines"><tbody><tr>
+            <td>All transactions</td>
+            <td class="fl-amt" id="fl_txn_debit_total"><%= fs_amount(@debit_total, @fund, decimals: 2) %></td>
+            <td class="fl-amt" id="fl_txn_credit_total"><%= fs_amount(@credit_total, @fund, decimals: 2) %></td>
+          </tr></tbody></table></div>
+        </div>
+      </div></div>
+    </div>
+  <% end %>
+
+  <% if @pages > 1 %>
+    <nav class="d-flex gap-2 align-items-center small mb-2" id="fl_txn_pager">
+      <% if @page > 1 %><%= link_to "← Previous", here.call(page: @page - 1) %><% end %>
+      <span>Page <%= @page %> of <%= @pages %> · <%= FundLedgerDayBook::PER_PAGE %> transactions a page</span>
+      <% if @page < @pages %><%= link_to "Next →", here.call(page: @page + 1) %><% end %>
+    </nav>
+  <% end %>
+  <%# What the icons mean (as in the drill-down popup) %>
+  <div class="small text-muted" id="fl_txn_legend">
+    <i class="ti ti-flag"></i> opening balance · <i class="ti ti-file-invoice"></i> capital call · <i class="ti ti-cash"></i> collection ·
+    <i class="ti ti-arrow-back-up"></i> distribution · <i class="ti ti-briefcase"></i> trade · <i class="ti ti-notebook"></i> journal ·
+    <i class="ti ti-file-upload"></i> uploaded entry · <i class="ti ti-chart-line"></i> valuation change
+  </div>
+<% end %>
+<% end %>

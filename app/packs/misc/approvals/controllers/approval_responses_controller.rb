@@ -5,7 +5,9 @@ class ApprovalResponsesController < ApplicationController
 
   # GET /approval_responses or /approval_responses.json
   def index
-    @approval_responses = policy_scope(ApprovalResponse).includes(:approval, :entity, :response_user, :investor)
+    # :owner too - each row's Edit check (ApplicationPolicy#get_model_with_access_rights) reads record.owner,
+    # which was one owner query (e.g. a capital commitment) per row
+    @approval_responses = policy_scope(ApprovalResponse).includes(:approval, :entity, :response_user, :investor, :owner)
     @approval = nil
     if params[:approval_id].present?
       @approval = Approval.find(params[:approval_id])
@@ -131,8 +133,10 @@ class ApprovalResponsesController < ApplicationController
 
   # Saves the confirmed answer as the link's recipient; returns the message the card shows
   def record_email_response
-    user = User.find_by(email: params[:email])
-    return "Failed to register response: Invalid link." unless user
+    # SG2-X1 — an active user only (a deactivated account's link is dead)
+    user = User.active.find_by(email: params[:email])
+    # SG2-X2 — and still entitled to answer for this response's investor
+    return "Failed to register response: Invalid link." unless user && ApprovalResponsePolicy.new(user, @approval_response).answer_by_email?
 
     ActiveRecord::Base.connected_to(role: :writing) do
       if @approval_response.update(status: @status, response_user_id: user.id)

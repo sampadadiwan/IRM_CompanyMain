@@ -91,6 +91,29 @@ class SupportAgent < ApplicationRecord
     [true, "true"].include?(chat_config["enabled"])
   end
 
+  # --- CS Agent Judge Config (moved from EntitySetting to per-agent json_fields) ---
+
+  # @return [Hash] judge configuration from json_fields
+  def judge_config
+    (json_fields || {}).fetch("judge_config", {})
+  end
+
+  # @return [Boolean] whether LLM-as-judge scoring is enabled for this agent
+  def judge_enabled?
+    judge_config["enabled"] == true
+  end
+
+  # Resolves the LLM model for response judging.
+  # Fallback: judge_config model → CS_JUDGE_MODEL env → agent llm_model → DEFAULT_MODEL env → gpt-4o-mini
+  #
+  # @return [String] the resolved judge model name
+  def judge_model_name
+    judge_config["model"].presence ||
+      ENV.fetch("CS_JUDGE_MODEL", nil) ||
+      llm_model.presence ||
+      ENV.fetch("DEFAULT_MODEL", "gpt-4o-mini")
+  end
+
   # Resolves the model to use for this agent: per-agent setting → entity default → env fallback.
   def effective_model
     llm_model.presence ||
@@ -100,6 +123,21 @@ class SupportAgent < ApplicationRecord
 
   def chat_model
     effective_model
+  end
+
+  # The "about this agent" text on its card and General tab (steps as "•" lines, see
+  # SupportAgentsHelper#format_agent_description). From the agent's service class; chat-only agents
+  # (Customer Support) have no service class, so their chat provider's LONG_DESCRIPTION is used.
+  #
+  # @return [String, nil]
+  def long_description
+    # Step 1: the agent's own service class
+    agent_class = agent_type.to_s.safe_constantize
+    return agent_class::LONG_DESCRIPTION if agent_class&.const_defined?(:LONG_DESCRIPTION)
+
+    # Step 2: the chat provider that answers for it
+    provider = BaseChatProvider.provider_class_for(self)
+    provider::LONG_DESCRIPTION if provider.const_defined?(:LONG_DESCRIPTION, false)
   end
 
   # Returns the list of starter questions surfaced as clickable chips in the
@@ -162,6 +200,10 @@ class SupportAgent < ApplicationRecord
   # Used by the show page to disable the Run Now button for unlicensed agents.
   # Defaults to true for unknown agent types so the UI remains usable.
   def entity_flag_enabled?
+    # The Customer Support agent has no support_agents licence flag: CapHive licenses it as the Support
+    # Assistant (Admin › Entities › Permissions), so its card follows that permission
+    return entity.permissions.enable_support_assistant? if agent_type == "CustomerSupportAgent"
+
     flag = SupportAgentsSetupService.flag_for(agent_type)
     entity.support_agents.set?(flag)
   rescue StandardError

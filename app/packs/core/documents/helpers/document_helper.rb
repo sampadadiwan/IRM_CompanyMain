@@ -1,6 +1,14 @@
 module DocumentHelper
   FIXNUM_MAX = ((2**((0.size * 8) - 2)) - 1)
 
+  # The firm's Document form type, and whether it already has the document_name_pattern field
+  # (GeneratedDocumentName) - drives the setup / token help under the document form's Template toggle.
+  def document_name_pattern_setup(document)
+    form_type = document.form_type || GeneratedDocumentName.form_type_for(document.entity_id || current_user.entity_id)
+    field = form_type&.form_custom_fields&.find_by(name: GeneratedDocumentName::PATTERN_FIELD)
+    { form_type:, field: }
+  end
+
   def download_xl_link(data_source)
     uri = URI.parse(data_source)
     query = Rack::Utils.parse_query(uri.query)
@@ -26,10 +34,24 @@ module DocumentHelper
     end
   end
 
-  # The file-type icon shown before a document's name (list rows, show page header)
-  def document_file_icon(document)
+  # The file-type icon shown before a document's name (list rows, show page header).
+  # size_class: an extra font-size class (e.g. "fs-5") - the list's own icon column shows it larger;
+  # the show page header leaves it at the heading's size.
+  def document_file_icon(document, size_class: nil)
     icon, colour, label = document_file_type(document)
-    tag.i(class: "ti #{icon} #{colour}", 'aria-label': label, data: { bs_title: label })
+    tag.i(class: ["ti", icon, colour, size_class].compact.join(" "), 'aria-label': label, data: { bs_title: label })
+  end
+
+  # The list's Tags cell: each tag as a subtle grey badge. Free-text tags (tag_list, comma-separated)
+  # come first, then the system owner_tag (Generated / Signed / Template ...); a name in both shows once.
+  def document_tag_badges(document)
+    # Split the comma-separated tag_list, drop blanks
+    tags = document.tag_list.to_s.split(",").map(&:strip).compact_blank
+    # Add owner_tag unless the free-text tags already name it
+    tags << document.owner_tag if document.owner_tag.present?
+    # Case-insensitive dedup, keeping the first spelling
+    tags = tags.uniq(&:downcase)
+    safe_join(tags.map { |name| tag.span(name, class: "badge bg-secondary-subtle text-secondary") }, " ")
   end
 
   # "PDF · 214 KB" for the show page's File field; size from the Shrine metadata
@@ -199,6 +221,11 @@ module DocumentHelper
     if belongs_to_entity_id?(current_user, entity_id) && current_user.has_cached_role?(:company_admin)
       folders = if params[:folder_id].present?
                   Folder.find(params[:folder_id]).subtree.includes(:nda_config).order(:name).arrange
+                elsif entity.nil?
+                  # No folder and no entity (DocumentsController#folder without a folder_id): nothing to
+                  # root the tree at - an empty tree, as the documents list there is empty too
+                  # (Document.none), instead of NoMethodError on nil.root_folder
+                  {}
                 else
                   entity.root_folder.subtree.includes(:nda_config).order(:name).arrange
                 end

@@ -21,11 +21,13 @@ class ReportBuilderQueryEngine
   # sort_override: { key:, dir: } from a clicked column header on the report
   # page — used for this run only, never saved; ignored unless the key is one
   # of the report's own columns (RD4: H20, X4)
-  def initialize(report:, entity:, user:, external_filters: {}, sort_override: nil)
+  # custom_fields: the request's ReportBuilderCustomFields, shared with the caller; built from
+  # entity when not given (report-builder-custom-fields D2)
+  def initialize(report:, entity:, user:, external_filters: {}, sort_override: nil, custom_fields: nil)
     @report           = report
     @entity           = entity
     @user             = user
-    @config           = ReportBuilderConfig.new(report.template)
+    @config           = ReportBuilderConfig.new(report.template, entity: entity, custom_fields: custom_fields)
     @external_filters = (external_filters || {}).with_indifferent_access
     @dynamic_columns  = []
     @sort_override    = valid_sort_override(sort_override)
@@ -227,13 +229,42 @@ class ReportBuilderQueryEngine
     # hits instead of silently missing on every row (leaving rows unsorted).
     row_key = columns.find { |c| c.key.split(";").first.strip == key }&.key || key
 
+    sort_value = custom_sort_value(key)
     sorted = begin
-      rows.sort_by { |r| [r[row_key].nil? ? 0 : 1, r[row_key]] }
+      rows.sort_by do |r|
+        value = sort_value ? sort_value.call(r[row_key]) : r[row_key]
+        [value.nil? ? 0 : 1, value]
+      end
     rescue ArgumentError
       rows
     end
 
     sort_dir == "desc" ? sorted.reverse : sorted
+  end
+
+  # E8 — a custom Number or Date field's value that couldn't be read stays as entered on screen
+  # but sorts with the blanks, so one bad value never leaves the report unsorted (H5, E12)
+  # E22 — a check box sorts No before Yes (true/false don't compare in Ruby, which left the rows unsorted);
+  # E23 — a Calculation field sorts its numbers numerically, before any text it holds
+  def custom_sort_value(key)
+    field = column_type.custom_field_ref(key)&.dig(:field)
+    return nil unless field
+    return calculation_sort_value if field.field_type == "Calculation"
+
+    case field.base_type
+    when :number then ->(v) { v.is_a?(Numeric) ? v : nil }
+    when :date then ->(v) { v.is_a?(Date) ? v : nil }
+    when :boolean then ->(v) { { false => 0, true => 1 }[v] }
+    end
+  end
+
+  def calculation_sort_value
+    lambda do |v|
+      next nil if v.nil?
+
+      number = BigDecimal(v.to_s.strip, exception: false)
+      number ? [0, number] : [1, v.to_s]
+    end
   end
 
   def paginate_rows(rows, limit:, offset:)
@@ -360,7 +391,8 @@ class ReportBuilderQueryEngine
     return {} if gvp_keys.empty?
 
     ReportBuilderChildAggregator.new(join_config: join_config, root_ids: root_ids,
-                                     aggregates: build_rel_aggregates(gvp_keys), gvp_keys: gvp_keys, user: user).call
+                                     aggregates: build_rel_aggregates(gvp_keys), gvp_keys: gvp_keys, user: user,
+                                     custom_fields: config.custom_fields).call
   end
 
   # Parents, has_one, through and multi-step paths: query the root table joined
@@ -375,7 +407,8 @@ class ReportBuilderQueryEngine
 
     ReportBuilderChildAggregator.new(
       join_config: join_cfg.merge(mode: :anchored, base_class: config.root_class, fk: "id", joins: relation_path),
-      root_ids: root_ids, aggregates: aggregates, gvp_keys: gvp_keys, user: user
+      root_ids: root_ids, aggregates: aggregates, gvp_keys: gvp_keys, user: user,
+      custom_fields: config.custom_fields
     ).call
   end
 
@@ -413,12 +446,21 @@ class ReportBuilderQueryEngine
 
   def merge(root_records, child_data)
     all_cols = columns # GVPs + dynamic pivot columns
+    # Root custom fields, looked up once per column, not per row: { col.key => Field or nil } (H3)
+    root_custom = all_cols.each_with_object({}) do |col, h|
+      ref = column_type.custom_field_ref(col.key.split(";").first.strip)
+      h[col.key] = ref[:field] if ref && ref[:relation].nil?
+    end
 
     root_records.map do |root|
       all_cols.each_with_object({}) do |col, row|
         clean = col.key.split(";").first.strip
 
-        if clean.include?(".")
+        if root_custom.key?(col.key)
+          # H3 — the row's own json_fields, typed by the field; E10 — blank once the field is gone
+          field = root_custom[col.key]
+          row[col.key] = field ? ReportBuilderColumnCatalog.read_custom(root, field) : nil
+        elsif !column_type.root_key?(clean)
           # Results are stored under the join's full path, so look the key up
           # under the longest configured relation that prefixes it (H4, EN7)
           relation   = column_type.relation_for(clean)

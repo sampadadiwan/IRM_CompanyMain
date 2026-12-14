@@ -53,8 +53,10 @@ json.investment_instrument portfolio_investment.investment_instrument, partial: 
 # Send the custom_fields
 json.custom_fields portfolio_investment.json_fields
 
-# Explicitly render the HTML partial as a string
-json.dt_actions ApplicationController.render(
+# Explicitly render the HTML partial as a string, in this request's own view. Not ApplicationController.render:
+# that builds a second controller with no signed-in user, and Draper's `h` then points at it for the rest of
+# the response, so the next row's decorator (h.current_user) raised "Devise could not find the Warden::Proxy".
+json.dt_actions render(
   partial: "portfolio_investments/dt_actions",
   locals: { portfolio_investment: portfolio_investment },
   formats: [:html]

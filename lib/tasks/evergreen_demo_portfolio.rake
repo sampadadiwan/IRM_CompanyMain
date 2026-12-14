@@ -7,7 +7,7 @@
 # Creates three demo portfolio companies of the fund's entity (new ones, so other funds' valuations are
 # untouched), one equity instrument each, a buy per company through PortfolioInvestmentCreate (which
 # records the cost valuation), later valuations, and a fund-level "Cash In Hand" balance.
-# Idempotent: a company the fund already holds is skipped. Feature: features/fund/evergreen/nav_from_portfolio.feature
+# Idempotent: a company the fund already holds is skipped. Feature: features/funds/evergreen/nav_from_portfolio.feature
 require_relative "support/evergreen_demo_portfolio"
 
 namespace :evergreen do

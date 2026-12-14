@@ -23,6 +23,12 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     pan_verification: Field::BooleanEmoji,
     aml_enabled: Field::BooleanEmoji,
     fi_code: Field::String,
+    kra_service_provider: HintedSelectField.with_options(
+      collection: EntitySetting::KRA_SERVICE_PROVIDERS, include_blank: true,
+      label: "KRA service provider", placeholder: "Select NDML, CDSL or CAMS",
+      hint: "The KRA agency Digio fetches this entity's KRA records through: NDML, CDSL or CAMS. Required to enable KRA. " \
+            "Ask Digio which one is set up for our account."
+    ),
     stamp_paper_tags: Field::String,
     entity: Field::BelongsTo,
     last_snapshot_on: Field::Date,
@@ -108,6 +114,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     bank_verification
     aml_enabled
     fi_code
+    kra_service_provider
     stamp_paper_tags
     esign_provider
     digio_client_id
@@ -166,6 +173,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     pan_verification
     aml_enabled
     fi_code
+    kra_service_provider
     stamp_paper_tags
     esign_provider
     digio_client_id

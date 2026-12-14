@@ -106,7 +106,8 @@ module ReportBuilder
       @bread_crumbs = { Reports: reports_path, @report.name => view_report_builder_path(@report), 'Guided setup': nil }
       @joined_columns = @config.joins.each_with_object({}) do |j, h|
         klass = ReportBuilderColumnCatalog.related_class(@root_class, j[:relation].to_s)
-        h[j[:relation].to_s] = ReportBuilderColumnCatalog.related_columns_for(klass) if klass
+        # H4 — one-per-row related data offers the firm's custom fields too
+        h[j[:relation].to_s] = related_columns_with_custom(klass, j[:relation].to_s) if klass
       end
       @gvps = @report.grid_view_preferences.reorder(:sequence, :id).to_a
 
@@ -163,6 +164,11 @@ module ReportBuilder
       return "ti-hash" if key.include?("num-col")
       return "ti-calendar" if key.include?("date-col")
       return "ti-tag" if key.include?("label-col")
+
+      # A custom field's icon follows its form type (H1); Report#model_columns_hash has no custom fields
+      if @config && (ref = @config.column_type.custom_field_ref(key))
+        return ReportBuilderColumnCatalog.icon_for(ref[:field]&.base_type)
+      end
 
       column = @report&.model_columns_hash&.[](key.split(";").first.strip)
       case column&.type

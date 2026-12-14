@@ -1,39 +1,88 @@
 <tr id="<%= dom_id notification %>">
+<%
+  recipient       = notification.recipient
+  recipient_email = recipient&.email
+  # The list loads no email copy, only the email_copy_kept flag (NotificationsController#list_columns)
+  email_kept = notification.has_attribute?(:email_copy_kept) ? notification.email_copy_kept.to_i == 1 : notification.email.present?
+%>
+  <%# Recipient: name, then the email with its filter icon - kept on one line together %>
   <td>
-    <%= notification.recipient %>
-  </td>
-  <td>
-    <%= notification.recipient.email %>
+    <div><%= recipient %></div>
+    <% if recipient_email.present? %>
+      <div class="small text-muted text-nowrap">
+        <%= recipient_email %>
+        <%# Narrow this list to the same recipient: keeps the current list (Received / Sent, Unread / All)
+            and any other filter, and adds the user_email ransacker (config/initializers/noticed.rb) %>
+        <%# notifications_path, not url_for: url_for would honour a host/protocol param and link off-site %>
+        <%= link_to notifications_path(request.query_parameters.except("page").deep_merge("q" => { "user_email_eq" => recipient_email })),
+              class: "text-muted ms-1", title: "Show only notifications to #{recipient_email}",
+              aria: { label: "Filter by #{recipient_email}" }, data: { bs_toggle: "tooltip" } do %>
+          <i class="ti ti-filter" aria-hidden="true"></i>
+        <% end %>
+      </div>
+    <% end %>
   </td>
   <td>
     <%= link_to safe_rich_text(notification.subject), notification_path(id: notification.id) if notification.subject %>
   </td>
-  <td>
+  <td class="text-nowrap">
     <%= l notification.created_at %>
   </td>
-  <td>
+  <td class="text-nowrap">
     <%= l notification.read_at if notification.read_at %>
   </td>
-  <td>
-    <%= display_boolean notification.email_sent %>
-  </td>
-  <td>
-    <% if notification.bounced_at.present? %>
-      <span class="badge bg-danger" title="<%= [notification.bounce_type, notification.bounce_subtype].compact.join(' / ') %>">Bounced</span>
+  <%# Delivery: one cell for the email's outcome (the first that applies: skipped, bounced, complaint,
+      sent, not sent) and a WhatsApp badge when one went out. The tooltip gives the reason / bounce type. %>
+  <td class="text-nowrap">
+    <% if notification.skip_reason.present? %>
+      <span class="badge bg-secondary-subtle text-secondary" title="Not sent: <%= notification.skip_reason %>" data-bs-toggle="tooltip"><i class="ti ti-mail-off me-1" aria-hidden="true"></i>Skipped</span>
+    <% elsif notification.bounced_at.present? %>
+      <span class="badge bg-danger-subtle text-danger" title="Bounced: <%= [notification.bounce_type, notification.bounce_subtype].compact.join(' / ') %>" data-bs-toggle="tooltip"><i class="ti ti-mail-x me-1" aria-hidden="true"></i>Bounced</span>
     <% elsif notification.complained_at.present? %>
-      <span class="badge bg-danger" title="<%= notification.complaint_feedback_type %>">Complaint</span>
+      <span class="badge bg-danger-subtle text-danger" title="Marked as spam<%= ": #{notification.complaint_feedback_type}" if notification.complaint_feedback_type.present? %>" data-bs-toggle="tooltip"><i class="ti ti-mail-x me-1" aria-hidden="true"></i>Complaint</span>
+    <% elsif notification.email_sent %>
+      <span class="badge bg-success-subtle text-success" title="Email sent" data-bs-toggle="tooltip"><i class="ti ti-mail me-1" aria-hidden="true"></i>Email</span>
     <% else %>
-      <span class="text-muted">—</span>
+      <span class="badge bg-secondary-subtle text-secondary" title="No email sent" data-bs-toggle="tooltip"><i class="ti ti-mail me-1" aria-hidden="true"></i>No email</span>
+    <% end %>
+    <% if notification.whatsapp_sent %>
+      <span class="badge bg-success-subtle text-success" title="WhatsApp sent" data-bs-toggle="tooltip"><i class="ti ti-brand-whatsapp me-1" aria-hidden="true"></i>WhatsApp</span>
     <% end %>
   </td>
-  <td>
-    <%= display_boolean notification.whatsapp_sent %>
-  </td>
-  <td>
-    <%= link_to  t_common(:show), notification_path(id: notification.id) , {class: "btn btn-outline-primary"}%>      
-    <% if Noticed::NotificationPolicy.new(current_user, notification).mark_as_read? %>          
-      <%= button_to "Mark As Read", mark_as_read_notification_path(notification, mark: :read) , {class: "btn btn-outline-success", method: :patch} if notification.unread? %>
-      <%= button_to "Mark As UnRead", mark_as_read_notification_path(notification, mark: :unread) , {class: "btn btn-outline-warning", method: :patch} if notification.read? %>
+  <%# Actions: icon buttons on one line, never wrapped (the mark-as-read forms are d-inline) %>
+  <td class="text-nowrap">
+    <%= link_to notification_path(id: notification.id), class: "btn btn-outline-primary", title: t_common(:show),
+          aria: { label: t_common(:show) }, data: { bs_toggle: "tooltip" } do %>
+      <i class="ti ti-eye" aria-hidden="true"></i>
+    <% end %>
+    <%# Popups with what was actually sent (notifications/email, notifications/whatsapp), loaded on
+        click into the event_modal frame. Shown only when a copy was kept - the WhatsApp one only when
+        WhatsApp was enabled for this recipient and a message went out. %>
+    <% if email_kept %>
+      <%= link_to email_notification_path(notification), class: "btn btn-outline-secondary", title: "View email sent",
+            aria: { label: "View email sent" }, data: { turbo_frame: "event_modal", bs_toggle: "tooltip" } do %>
+        <i class="ti ti-mail" aria-hidden="true"></i>
+      <% end %>
+    <% end %>
+    <% if notification.whatsapp_sent && notification.whatsapp.present? %>
+      <%= link_to whatsapp_notification_path(notification), class: "btn btn-outline-success", title: "View WhatsApp sent",
+            aria: { label: "View WhatsApp sent" }, data: { turbo_frame: "event_modal", bs_toggle: "tooltip" } do %>
+        <i class="ti ti-brand-whatsapp" aria-hidden="true"></i>
+      <% end %>
+    <% end %>
+    <% if Noticed::NotificationPolicy.new(current_user, notification).mark_as_read? %>
+      <%# Icon buttons like the ones above; form d-inline keeps them on the same line %>
+      <% if notification.unread? %>
+        <%= button_to mark_as_read_notification_path(notification, mark: :read), method: :patch, class: "btn btn-outline-success",
+              title: "Mark as read", aria: { label: "Mark as read" }, data: { bs_toggle: "tooltip" }, form: { class: "d-inline" } do %>
+          <i class="ti ti-checks" aria-hidden="true"></i>
+        <% end %>
+      <% else %>
+        <%= button_to mark_as_read_notification_path(notification, mark: :unread), method: :patch, class: "btn btn-outline-warning",
+              title: "Mark as unread", aria: { label: "Mark as unread" }, data: { bs_toggle: "tooltip" }, form: { class: "d-inline" } do %>
+          <i class="ti ti-eye-off" aria-hidden="true"></i>
+        <% end %>
+      <% end %>
     <% end %>
   </td>
 </tr>

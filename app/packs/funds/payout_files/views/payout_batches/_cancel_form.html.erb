@@ -1,0 +1,34 @@
+<%# The Cancel Batch form: redrawn alone with the error when the reason is refused (X27); on success the popup closes
+    itself (payout-modal-form) and the card is redrawn. %>
+<% unpaid = @items.select { |item| (payment = @payments[item.capital_distribution_payment_id]) && !payment.completed } %>
+<%= form_with url: cancel_payout_batch_path(batch), method: :patch, id: "payout_cancel_form",
+              data: { controller: "payout-modal-form", action: "turbo:submit-end->payout-modal-form#done" } do |f| %>
+  <div class="modal-body">
+    <% if batch.errors.any? %>
+      <div class="alert alert-danger py-2" id="payout_cancel_errors">
+        <% batch.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
+      </div>
+    <% end %>
+    <%= label_tag "payout_batch_cancel_reason", "Reason", class: "form-label" %>
+    <%= text_area_tag "payout_batch[cancel_reason]", local_assigns[:reason], id: "payout_batch_cancel_reason", rows: 2, maxlength: 500,
+                      class: "form-control mb-1", placeholder: "e.g. Oak Trust returned R03" %>
+    <small class="form-text text-muted d-block mb-3">10–500 characters · shown on the batch</small>
+    <div class="border-start border-4 border-primary ps-3 py-1 mb-3">
+      <div class="fw-bold text-dark small">Immediate Actions</div>
+      <div class="text-muted small">The following will happen when you click <strong>Cancel Batch</strong>:</div>
+    </div>
+    <div class="d-flex flex-column gap-2">
+      <%= payout_action_card(tone: :info, icon: "arrow-back-up", id: "cancel_card_unpaid",
+                             title: "#{pluralize(unpaid.size, 'unpaid payment')} can go in a new file",
+                             body: "#{payout_names_text(unpaid.map(&:investor_name))}. Completed payments stay completed.") %>
+      <%= payout_action_card(tone: :success, icon: "file", id: "cancel_card_file",
+                             title: "The file is kept", body: "Download again still returns exactly what went to the bank.") %>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep batch</button>
+    <%= f.button type: "submit", class: "btn btn-danger", id: "cancel_payout_batch_submit" do %>
+      <i class="ti ti-ban me-1"></i>Cancel Batch
+    <% end %>
+  </div>
+<% end %>

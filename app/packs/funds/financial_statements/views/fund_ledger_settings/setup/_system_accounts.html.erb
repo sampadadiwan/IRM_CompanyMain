@@ -1,0 +1,77 @@
+<%# System accounts (fund-ledger-simplify K9, moved from the old Overview to Setup): which of the fund's accounts does each
+    job CapHive fills (Bank, Drawdown receivable…), with Change / Rename / Create account. The bulb opens the 2-minute tour.
+    Locals: fund, check (FundLedgerSwitchCheck), can_edit %>
+<% gaps = check.gaps %>
+<% system_accounts = check.system_accounts %>
+<div class="row">
+  <div class="col-12">
+    <%# System accounts (polish mock ④): an icon per system account, the account links to its page, badges for gaps %>
+    <div class="card shadow-sm mb-3" id="fl_system_accounts">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of the fund's accounts CapHive uses as the Bank, the money investors owe, the tax owed… It fills them itself. Not to be confused with a user's role (Approver, Company admin)."></i></h6>
+        <span class="d-flex align-items-center gap-2">
+          <%# H28: what is fixed (these system accounts and their recipes) and what is the user's own %>
+          <%# A bulb, not a big button: the tooltip names it; the modal opens on click %>
+          <span data-bs-toggle="tooltip" data-bs-title="How CapHive fills your accounts: what is fixed, what is yours">
+            <button type="button" class="btn btn-sm btn-link text-info p-0 lh-1" data-bs-toggle="modal" data-bs-target="#fl_how_modal"
+                    id="fl_how_btn" aria-label="How CapHive fills your accounts"><i class="ti ti-bulb fs-5"></i></button>
+          </span>
+          <span class="small text-muted"><%= check.required_kinds.size - gaps.size %> of <%= check.required_kinds.size %> needed</span>
+        </span>
+      </div>
+      <table class="table table-bordered dataTable action_table hover mb-0 small">
+        <thead><tr><th>System account</th>
+          <th>Fund's account <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="Your own account used as this system account, with your name for it (as on the statements). Rename it any time: it stays the system account."></i></th>
+          <% if can_edit %><th>Actions</th><% end %></tr></thead>
+        <tbody>
+          <% FundLedgerSystemAccount::KINDS.each do |kind, (type, _label, _help)| %>
+            <% label = FundLedgerSystemAccount.label(kind) %>
+            <% help = FundLedgerSystemAccount.help(kind) %>
+            <% assigned = system_accounts[kind] %>
+            <% needed = check.required_kinds.include?(kind) %>
+            <tr id="fl_system_account_<%= kind %>" class="<%= 'table-danger' if needed && assigned.nil? %>">
+              <td><span class="d-flex align-items-center gap-2"><%= fl_system_account_icon(kind) %><%= label %>
+                <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= help %>"></i></span></td>
+              <td>
+                <% if assigned %>
+                  <%= can_edit ? link_to(assigned.account.name, edit_financial_statement_account_path(assigned.account, return_to: request.fullpath)) : assigned.account.name %>
+                <% elsif needed %>
+                  <span class="badge bg-danger-subtle text-danger"><i class="ti ti-circle-x"></i> Not set</span>
+                <% else %>
+                  <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-circle-dashed"></i> Not needed yet</span>
+                <% end %>
+              </td>
+              <% if can_edit %>
+                <%# The buttons stack when the column is narrow (the card sits in the page's narrow right column) %>
+                <td><div class="d-flex flex-wrap gap-1">
+                  <%# Change = a different account becomes the system account; Rename = same account, new name (H28) %>
+                  <%= link_to edit_fund_ledger_system_account_path(kind, fund_id: fund.id), class: "btn btn-sm btn-outline-primary",
+                              data: { bs_toggle: "tooltip" }, title: assigned ? "Use a different account as the #{label}" : "Choose the account to use as the #{label}" do %>
+                    <i class="ti <%= assigned ? 'ti-arrows-exchange' : 'ti-link' %>"></i> <%= assigned ? "Change" : "Set" %>
+                  <% end %>
+                  <% if assigned %>
+                    <%= link_to edit_financial_statement_account_path(assigned.account, return_to: request.fullpath), class: "btn btn-sm btn-outline-secondary",
+                                id: "fl_rename_#{kind}", data: { bs_toggle: "tooltip" }, title: "Keep #{assigned.account.name} as the #{label}; give it a new name" do %>
+                      <i class="ti ti-pencil"></i> Rename
+                    <% end %>
+                  <% end %>
+                  <% if assigned.nil? %>
+                    <%# Create account writes, so it confirms first (polish mock ⑤) %>
+                    <%= button_to create_account_fund_ledger_system_account_path(kind, fund_id: fund.id, name: label), method: :post,
+                                  class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_account_#{kind}",
+                                  data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Create \"#{label}\" as a new account?",
+                                          msg: fl_create_account_summary(kind, label, type) } do %>
+                      <i class="ti ti-plus"></i> Create account
+                    <% end %>
+                  <% end %>
+                </div></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

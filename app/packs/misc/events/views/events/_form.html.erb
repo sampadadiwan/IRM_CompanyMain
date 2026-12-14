@@ -1,53 +1,52 @@
-  <div class="row justify-content-md-center">
-    <div class="col-md-6 setup-content">
-      <div class="card shadow mb-4">
-        <div class="card-header py-3">
-          <h6 class="m-0 font-weight-bold text-primary">Event for <%= event.owner.class.to_s %></h6>
-        </div>
-        <div class="card-body">
-          <% if event.errors.any? %>
-            <div class="alert alert-danger">
-              <h2><%= pluralize(event.errors.count, "error") %> prohibited this event from being saved:</h2>
-              <ul>
-                <% event.errors.each do |error| %>
-                  <li><%= error.full_message %></li>
-                <% end %>
-              </ul>
-            </div>
-          <% end %>
+<%# Event form - in the popup (modal: true) or as a full page (a direct /events/new link).
+    The fields live in _form_fields so a failed popup save can redraw just them (turbo_stream). %>
+<% modal = local_assigns.fetch(:modal, false) %>
+<%# A new event saved in a popup opened outside the calendar (Quick Capture's "More options", a
+    "New event" link) redraws any calendar on the page by itself (custom/refresh_open_lists.js via
+    event_modal_controller). One opened from the calendar carries its state and is redrawn by the
+    server's saved stream instead, so it is not refreshed twice. %>
+<% refresh_lists = "event" if modal && event.new_record? && event_calendar_state.empty? %>
+<%= form_with model: event, id: "event_form", class: "event-form",
+              data: { controller: "event-form", refresh_lists: }.compact do |f| %>
+  <% if modal %>
+    <%= hidden_field_tag :modal, "1", id: nil %>
+    <%= event_calendar_hidden_fields %>
+  <% end %>
+  <% if event.new_record? %>
+    <%= hidden_field_tag :owner_type, event.owner_type, id: nil %>
+    <%= hidden_field_tag :owner_id, event.owner_id, id: nil %>
+    <%= hidden_field_tag "event[source]", event.source, id: nil if event.source %>
+  <% end %>
 
-          <%= form_with(model: event, local: true, class: "justify-content-md-center") do |form| %>
-            <%= form.hidden_field :owner_type, value: params["owner_type"] %>
-            <%= form.hidden_field :owner_id, value: params["owner_id"] %>
-
-            <div class="form-group">
-              <%= form.label :title %>
-              <%= form.text_field :title, class: "form-control", maxlength: 100 %>
-            </div>
-
-            <div class="form-group">
-              <%= form.label :description %>
-              <%= form.text_area :description, class: "form-control", rows: 5 %>
-            </div>
-
-            <div class="form-group">
-              <%= form.label :start_time %>
-              <%= form.datetime_local_field :start_time, value: event.start_time&.strftime('%Y-%m-%dT%H:%M'), class: "form-control" %>
-            </div>
-
-            <div class="form-group">
-              <%= form.label :end_time %>
-              <%= form.datetime_local_field :end_time, value: event.end_time&.strftime('%Y-%m-%dT%H:%M'), class: "form-control" %>
-            </div>
-
-            <div class="form-group">
-              <%= form.button type: 'submit', class: "btn btn-outline-primary btn-lg pull-right" do %>
-                  <i class="ti ti-device-floppy"></i> <%= t_common(:save) %>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
+  <div class="<%= modal ? 'modal-header' : 'card-header py-3' %> align-items-start">
+    <div>
+      <h5 class="modal-title mb-1">
+        <i class="ti <%= event.new_record? ? 'ti-calendar-plus' : 'ti-calendar-cog' %> me-1" aria-hidden="true"></i>
+        <%= event.new_record? ? t("events.form.new_title") : t("events.form.edit_title") %>
+      </h5>
+      <div class="event-modal__sub small">
+        <span class="event-dot event-dot--<%= event_color(event.owner_type) %>" aria-hidden="true"></span>
+        <%= t("events.form.for", owner: event_owner_label(event.owner)) %>
       </div>
     </div>
+    <% if modal %>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+    <% end %>
   </div>
-</div>
+
+  <div class="<%= modal ? 'modal-body' : 'card-body' %>">
+    <%= render "events/form_fields", event: %>
+  </div>
+
+  <div class="<%= modal ? 'modal-footer' : 'card-footer d-flex justify-content-end gap-2' %>">
+    <% if modal %>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <% else %>
+      <%= link_to t_common(:cancel), event.persisted? ? event_path(event) : events_path(owner_type: event.owner_type, owner_id: event.owner_id),
+                  class: "btn btn-outline-secondary" %>
+    <% end %>
+    <%= f.button type: "submit", class: "btn btn-primary", data: { turbo_submits_with: t_common(:save) } do %>
+      <i class="ti ti-device-floppy" aria-hidden="true"></i> <%= t_common(:save) %>
+    <% end %>
+  </div>
+<% end %>

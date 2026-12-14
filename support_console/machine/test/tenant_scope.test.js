@@ -1,6 +1,6 @@
 // Keeping Claude's SQL inside one client (openspec/changes/support-console-tenant-scope): joins only
 // along real links, the deny list, the hidden scope columns and the row check. Each test is named
-// "tenant-scope <ID> — …" so features/support_console/tenant_scope.feature can run it by ID.
+// "tenant-scope <ID> — …" so features/ai/support_console/tenant_scope.feature can run it by ID.
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"

@@ -1,5 +1,6 @@
 # 2. Generate notices — every emailable payment has a generated notice. Investors whose KYC is not
-# verified never get one (the doc job skips them), so the task stays current and says so.
+# verified get none while the notice template requires verified KYC (the doc job skips them), so the task stays
+# current and says so (template-kyc-verification-toggle E7).
 # fresh_since is the oldest notice: after Recompute Fees or a figures edit invalidates this task,
 # only notices generated afterwards satisfy it (design Decision 11).
 # Worked examples H2, E5, E8, E11 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#worked-examples
@@ -13,7 +14,7 @@ module WorkflowChecks
       self.workflowable_type = "CapitalDistribution"
       # What the step popup says (journey_step_info): what to do, why the step exists, and what
       # completing it changes — including whether anyone outside the team is emailed
-      self.how = "Click Generate Documents. Investors whose KYC is not verified are skipped until it is."
+      self.how = "Click Generate Documents. Investors whose KYC is not verified are skipped until it is, unless the notice template is set to generate without verified KYC."
       self.why = "Each notice carries that investor's own amounts, and is the attachment on their email."
       self.effects = "A PDF notice per investor is saved to the distribution's documents, waiting for approval. No emails are sent."
 

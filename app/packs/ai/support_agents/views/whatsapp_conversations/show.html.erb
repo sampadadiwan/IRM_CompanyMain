@@ -1,0 +1,16 @@
+<%# One WhatsApp conversation with the LP Assistant (whatsapp-assistant-trust card ⑥), in the Assistants page's design
+    (assistants/show, chat kit): this assistant's WhatsApp conversations in the sidebar, the transcript as the
+    thread. Opening a conversation reloads only the "whatsapp-thread" frame; the URL follows. Read-only: no New
+    chat, no question box. H6, X4: a fund-manager menu shows only which fund manager was chosen — never the other
+    fund managers on it. Questions and event lines are escaped; answers go through the chat kit's sanitising
+    Markdown renderer (AiChatHelper#ai_answer_html).
+    @see app/packs/ai/assistants/views/assistants/show.html.erb %>
+<%= render layout: "ai_chat/layout",
+           locals: { rows: @rows, frame: "whatsapp-thread", active_id: @session.id, root_class: "whatsapp-conversation-page",
+                     new_url: nil, storage_key: "whatsappConversations.sidebarCollapsed",
+                     ids: { new: "whatsapp-new", search: "whatsapp-search", list: "whatsapp-conversations-list" } } do %>
+  <%= turbo_frame_tag "whatsapp-thread", class: "d-flex flex-column h-100", style: "min-height: 0;", data: { turbo_action: "advance" } do %>
+    <%= render "whatsapp_conversations/thread", session: @session, messages: @messages, support_agent: @support_agent,
+                                                investor_name: @investor_name, documents: @documents, notes: @notes %>
+  <% end %>
+<% end %>

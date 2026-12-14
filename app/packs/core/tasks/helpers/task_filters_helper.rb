@@ -58,7 +58,8 @@ module TaskFiltersHelper
   # would hand a second list on the same page the first one's scope.
   def task_filter_options(filter_params)
     entity = current_user.entity
-    options = Options.new(assignees: entity.employees.order(:first_name).map { |u| [u.name, u.id] })
+    # H4 — assignees include the firm's Fund Advisors (EntityStaff), as the task form does
+    options = Options.new(assignees: EntityStaff.picker_options(entity))
 
     # A deal scope spans the Deal and every DealInvestor on it, so its
     # stakeholder filter has to select a DealInvestor. Filtering by Investor here

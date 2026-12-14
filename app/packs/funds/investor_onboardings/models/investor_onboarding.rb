@@ -1,0 +1,342 @@
+# The one-screen "Onboard Stakeholder" wizard: everything a fund team does to get a new LP a KYC
+# to fill in — stakeholder, its login, a blank KYC, a commitment, the advisor on that commitment
+# and the KYC email — collected in one form and saved together by InvestorOnboard.
+#
+# Not a table: the records it produces are ordinary Investor / InvestorAccess / InvestorKyc /
+# CapitalCommitment / InvestorAdvisor rows, each saved through its own existing operation.
+class InvestorOnboarding
+  include ActiveModel::Model
+  include ActiveModel::Attributes
+  # Sheet columns <-> attributes, for the Excel import (see the module's header)
+  include InvestorOnboardingColumns
+
+  NOTIFICATION_KINDS = %w[kyc_required adhoc].freeze
+  ADHOC_KYC_EMAIL_METHOD = "adhoc_kyc_notification".freeze
+  KYC_REQUIRED_EMAIL_METHOD = "notify_kyc_required".freeze
+
+  attr_accessor :current_user
+  # The company being onboarded into. The wizard leaves it unset (it is the user's own company); an
+  # import sets it to the upload's entity, which is what the upload was authorised against
+  attr_writer :entity
+
+  # 1. Stakeholder
+  attribute :investor_name, :string
+  attribute :primary_email, :string
+  attribute :category, :string
+  attribute :tag_list, :string
+
+  # 2. Login for the primary email
+  attribute :add_user, :boolean, default: false
+  attribute :first_name, :string
+  attribute :last_name, :string
+  attribute :call_code, :string
+  attribute :phone, :string
+
+  # 3. KYC
+  attribute :kyc_type, :string, default: "Individual"
+  attribute :form_type_id, :integer
+  # Who signs for the investor (comma separated). Saved on the KYC and copied to the commitment,
+  # whose esign_emails are the signatories of the documents generated for it
+  attribute :esign_emails, :string
+  # The investor's tax id (PAN in India, EIN or SSN/TIN in the US, ...), saved on the new KYC's PAN column -
+  # the one Tax ID field the KYC form, the KYC import and the CRM matcher already use. Optional: the LP
+  # still fills in the rest of the KYC. Named pan, not tax_id, so the parameter filter (/\Apan\z/i in
+  # filter_parameter_logging.rb) keeps it out of the logs.
+  attribute :pan, :string
+  # InvestorKyc's PAN column is 15 characters
+  PAN_MAX_LENGTH = 15
+
+  # 4. Commitment
+  attribute :add_commitment, :boolean, default: false
+  attribute :fund_id, :integer
+  attribute :commitment_date, :date
+  attribute :orig_folio_committed_amount, :decimal, default: 0
+  attribute :unit_type, :string
+  attribute :fund_close, :string
+  attribute :folio_id, :string
+  # The name of one of the fund's Commitment Templates. Saved on the commitment
+  # (CapitalCommitment#commitment_template_name), so generating commitment documents makes only
+  # this one for it, not every template the fund has
+  attribute :commitment_template, :string
+  # Generate that template's document for the new commitment as soon as the onboarding is saved
+  # (InvestorOnboard#generate_commitment_document), instead of waiting for someone to click Generate.
+  # Commitment documents only. Needs commitment_template; ignored without a commitment, like the other
+  # commitment fields. The template's own "Generate only when KYC is verified" still applies, and the
+  # new KYC is never verified yet - so for such a template nothing is generated and a warning says why.
+  attribute :generate_documents, :boolean, default: false
+
+  # 5. Investor advisor
+  attribute :add_advisor, :boolean, default: false
+  attribute :advisor_email, :string
+  attribute :advisor_first_name, :string
+  attribute :advisor_last_name, :string
+  # The advisor's firm: one the company already works with (advisor_firms, by id), or NEW_FIRM with a
+  # name typed in advisor_entity_name, which always creates a new firm
+  attribute :advisor_entity_id, :string
+  attribute :advisor_entity_name, :string
+  NEW_FIRM = "other".freeze
+
+  # 6. Notification
+  attribute :send_notification, :boolean, default: false
+  attribute :notification_kind, :string, default: "kyc_required"
+  # The ad-hoc email (one of the fund's adhoc_notifications)
+  attribute :custom_notification_id, :integer
+  # The KYC required email (one of the company's kyc_required_notifications). Blank does
+  # what InvestorKyc#send_kyc_form does without one: the latest of them, or CapHive's standard email if none
+  attribute :kyc_required_notification_id, :integer
+
+  # Stripped, and blank becomes nil, so "  " is caught by the presence checks
+  %i[investor_name primary_email first_name last_name advisor_email advisor_first_name advisor_last_name advisor_entity_name folio_id fund_close commitment_template].each do |attr|
+    define_method(:"#{attr}=") { |value| super(value.to_s.strip.presence) }
+  end
+
+  validates :investor_name, :primary_email, :category, presence: true
+  validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+  validates :tag_list, length: { maximum: 120 }
+  # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations, so a
+  # longer value would only fail at the database. No format check - PAN, EIN, SSN and GIFT/Mauritius ids all differ.
+  validates :pan, length: { maximum: PAN_MAX_LENGTH }
+  validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
+  validate :esign_emails_are_valid
+
+  with_options if: :add_user do
+    validates :first_name, :last_name, presence: true
+    validates :phone, length: { maximum: 15 }
+  end
+
+  with_options if: :add_commitment do
+    validates :fund_id, :commitment_date, :fund_close, presence: true
+    validates :orig_folio_committed_amount, numericality: { greater_than_or_equal_to: 0 }
+    validates :folio_id, presence: true, unless: -> { fund&.auto_folio_id? }
+    # Nothing to generate without a template: say so rather than silently generating nothing
+    validates :commitment_template, presence: { message: "is needed to generate the document: pick the template, or don't ask for the document to be generated" }, if: :generate_documents
+  end
+
+  with_options if: :add_advisor do
+    # Names are asked for every time, not only for a new advisor: whether an email already has a
+    # login is not something this form reveals (see InvestorOnboardingsController#advisor_lookup)
+    validates :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, presence: true
+    validates :advisor_entity_name, presence: true, if: :new_advisor_firm?
+    validates :advisor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+    validate :advisor_firm_is_known
+  end
+
+  validates :notification_kind, inclusion: { in: NOTIFICATION_KINDS }, if: :send_notification
+  validate :form_type_matches_kyc_type
+  validate :fund_is_ours
+  validate :commitment_template_is_the_funds
+  validate :advisor_needs_commitment
+  validate :notification_has_recipients
+  validate :adhoc_notification_is_valid
+  validate :kyc_required_notification_is_valid
+  validate :stakeholder_is_new
+
+  # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
+  ATTRIBUTE_LABELS = {
+    investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
+    orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
+    kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
+    add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
+  }.freeze
+
+  def self.human_attribute_name(attr, options = {})
+    # The Tax ID's label is the KYC form's own, per the app's locale ("PAN / Tax ID", or "Tax ID" for en-US)
+    return tax_id_label if attr.to_sym == :pan
+
+    ATTRIBUTE_LABELS[attr.to_sym] || super
+  end
+
+  # Same lookup as LocaleHelper#sys_t('investor_kyc.tax_id'), which views use for this label
+  def self.tax_id_label
+    I18n.t("investor_kyc.tax_id", locale: ENV.fetch("APP_LOCALE", "en").to_sym, default: "Tax ID")
+  end
+
+  # Spaces trimmed and upper case, as InvestorKyc normalizes its PAN; blank becomes nil
+  def pan=(value)
+    super(value.to_s.strip.upcase.presence)
+  end
+
+  def entity
+    @entity || current_user&.entity
+  end
+
+  def fund
+    return @fund if defined?(@fund) && @fund&.id == fund_id
+
+    @fund = fund_id.present? && entity ? entity.funds.find_by(id: fund_id) : nil
+  end
+
+  # Spaces dropped, as InvestorKyc and CapitalCommitment normalize them
+  def esign_emails=(value)
+    super(value.to_s.gsub(/\s+/, "").presence)
+  end
+
+  # The fund's Commitment Template named commitment_template (case as the sheet gives it does not
+  # matter), or nil. Its own name is what the commitment stores.
+  def commitment_template_document
+    return nil if commitment_template.blank? || fund.nil?
+
+    fund.documents.templates.where(owner_tag: "Commitment Template").detect { |t| t.name.casecmp?(commitment_template) }
+  end
+
+  def kyc_class_name
+    kyc_type == "Non Individual" ? "NonIndividualKyc" : "IndividualKyc"
+  end
+
+  # [[label, id], ...] per KYC class, for the KYC step's form-type select. More than one row with
+  # the same name is how an entity keeps several KYC forms (e.g. GIFT, Mauritius), told apart by tag.
+  def kyc_form_type_options
+    return {} unless entity
+
+    entity.form_types.where(name: %w[IndividualKyc NonIndividualKyc]).order(:id).group_by(&:name).transform_values do |form_types|
+      form_types.map { |ft| [ft.tag.presence || "Default", ft.id] }
+    end
+  end
+
+  def investor_categories
+    Investor.INVESTOR_CATEGORIES(entity)
+  end
+
+  def adhoc_notifications
+    return CustomNotification.none unless fund
+
+    fund.custom_notifications.enabled.where(email_method: ADHOC_KYC_EMAIL_METHOD)
+  end
+
+  # The company's own "KYC required" emails, for the Notify step's dropdown. Looked up the way
+  # InvestorKycMailer looks them up (enabled, for_type InvestorKyc), so the one picked is the one sent.
+  # With none, CapHive's standard "Kindly update your KYC details" email goes out.
+  def kyc_required_notifications
+    return CustomNotification.none unless entity
+
+    entity.custom_notifications.enabled.for_type("InvestorKyc").where(email_method: KYC_REQUIRED_EMAIL_METHOD)
+  end
+
+  # The firm's stakeholder already holding this name or primary email (attr :investor_name / :primary_email),
+  # or nil. Investor validates both unique per firm, so a duplicate would fail the whole onboarding at
+  # Onboard - this lets the form, and the wizard's live check on the Stakeholder step
+  # (InvestorOnboardingsController#stakeholder_check), say so up front. Compared the way Investor's
+  # uniqueness validation compares: name normalized as Investor normalizes it, and the column collation
+  # (case-insensitive on MySQL) for both.
+  def self.existing_stakeholder(entity, attr, value)
+    value = attr.to_sym == :investor_name ? value.to_s.strip.squeeze(" ") : value.to_s.strip
+    return nil if entity.nil? || value.blank?
+
+    Investor.where(entity_id: entity.id, attr => value).first
+  end
+
+  def existing_stakeholder(attr)
+    self.class.existing_stakeholder(entity, attr, public_send(attr))
+  end
+
+  # A KYC in the firm already holding this Tax ID (attr :pan), or nil. Unlike the name and email this
+  # is not refused - one person can hold through two stakeholders - but it usually means the investor
+  # is already here under another name, so the KYC step warns about it as it is typed
+  # (InvestorOnboardingsController#tax_id_check). Compared as InvestorKyc stores it (trimmed, upper case).
+  def self.existing_tax_id_kyc(entity, value)
+    value = value.to_s.strip.upcase
+    return nil if entity.nil? || value.blank?
+
+    InvestorKyc.where(entity_id: entity.id, PAN: value).order(:id).first
+  end
+
+  DUPLICATE_MESSAGES = {
+    investor_name: "is already the name of a stakeholder in your firm",
+    primary_email: "is already the primary email of a stakeholder in your firm"
+  }.freeze
+
+  # The advisory firms the company already works with - the firm dropdown on the advisor step
+  def advisor_firms
+    entity ? InvestorAdvisor.advisor_firms_for(entity).order(:name) : Entity.none
+  end
+
+  def new_advisor_firm?
+    advisor_entity_id == NEW_FIRM
+  end
+
+  # The picked firm (nil for a new one), only ever one of advisor_firms
+  def advisor_firm
+    advisor_firms.find_by(id: advisor_entity_id) unless new_advisor_firm? || advisor_entity_id.blank?
+  end
+
+  def notify_kyc_required?
+    send_notification && notification_kind == "kyc_required"
+  end
+
+  def notify_adhoc?
+    send_notification && notification_kind == "adhoc"
+  end
+
+  private
+
+  def kyc_required_notification_is_valid
+    return unless notify_kyc_required? && kyc_required_notification_id.present?
+
+    errors.add(:kyc_required_notification_id, "must be one of your company's KYC required notifications") unless kyc_required_notifications.exists?(id: kyc_required_notification_id)
+  end
+
+  # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations
+  def esign_emails_are_valid
+    return if esign_emails.blank?
+
+    invalid = esign_emails.split(",").compact_blank.grep_v(URI::MailTo::EMAIL_REGEXP)
+    errors.add(:esign_emails, "contains invalid email(s): #{invalid.join(', ')}") if invalid.any?
+  end
+
+  # Checked only with a commitment. Without one it is ignored like every other commitment field: the
+  # wizard still posts a hidden step's fields when Add a commitment is switched off, so refusing it
+  # would block a user who picked a template and then dropped the commitment.
+  def commitment_template_is_the_funds
+    return if commitment_template.blank? || !add_commitment
+    return if fund.nil? || commitment_template_document
+
+    errors.add(:commitment_template, "'#{commitment_template}' is not a commitment template of #{fund.name}")
+  end
+
+  def advisor_firm_is_known
+    return if advisor_entity_id.blank? || new_advisor_firm?
+
+    errors.add(:advisor_entity_id, "is not a firm your company works with") if advisor_firm.nil?
+  end
+
+  def stakeholder_is_new
+    DUPLICATE_MESSAGES.each do |attr, message|
+      errors.add(attr, message) if errors[attr].none? && existing_stakeholder(attr)
+    end
+  end
+
+  def form_type_matches_kyc_type
+    return if form_type_id.blank?
+    return if entity&.form_types&.exists?(id: form_type_id, name: kyc_class_name)
+
+    errors.add(:form_type_id, "is not a #{kyc_type} KYC form")
+  end
+
+  def fund_is_ours
+    return unless add_commitment && fund_id.present?
+
+    errors.add(:fund_id, "is not one of your funds") if fund.nil?
+  end
+
+  def advisor_needs_commitment
+    errors.add(:add_advisor, "needs a commitment: the advisor is given access to the commitment's fund") if add_advisor && !add_commitment
+  end
+
+  # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds
+  def notification_has_recipients
+    return unless send_notification
+    return if add_user || add_advisor
+
+    errors.add(:send_notification, "needs someone to send it to: add the primary email as a user, or add an advisor")
+  end
+
+  def adhoc_notification_is_valid
+    return unless notify_adhoc?
+
+    if add_commitment
+      errors.add(:custom_notification_id, "must be one of the fund's ad-hoc KYC notifications") unless adhoc_notifications.exists?(id: custom_notification_id)
+    else
+      errors.add(:notification_kind, "Ad-hoc KYC notification is sent through a fund, so it needs a commitment")
+    end
+  end
+end

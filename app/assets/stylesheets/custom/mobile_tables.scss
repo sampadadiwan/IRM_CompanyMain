@@ -1,0 +1,91 @@
+// Phone-only layout for the controls DataTables draws above a list ("10 ▾ entries per page" and
+// "Search: [...]" plus the grid-columns button). Below 768px DataTables' own Bootstrap 5 stylesheet
+// stacks the two on separate full-width lines and centres them; here they share one line instead:
+//
+//   [ 10 ▾ ] [ Search...            ✕ ] [ ⊞ ]
+//
+// DESKTOP UNTOUCHED: every rule sits inside the one phone media query below - the same breakpoint as
+// mobile_actions.scss - and features/core/mobile_action_menu.feature (D3) fails the build if a rule
+// is ever added outside it. The "entries per page" and "Search:" labels are hidden only visually,
+// so screen readers still announce both controls.
+@media (max-width: 767.98px) {
+  // The row holding the page-length select and the search box: one line, no wrapping
+  .dt-container > .row:has(> * > .dt-length, > * > .dt-search) {
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-left: 0;
+    margin-right: 0;
+    column-gap: 0.5rem;
+
+    // Its cells drop Bootstrap's full-width col-12 sizing and gutters
+    > * {
+      display: flex;
+      align-items: center;
+      width: auto;
+      padding-left: 0;
+      padding-right: 0;
+      margin: 0 !important;
+    }
+
+    // The search cell takes the rest of the line
+    > *:has(> .dt-search) {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    > *:has(> .dt-length) {
+      flex: 0 0 auto;
+    }
+  }
+
+  // "10 ▾" alone - the "entries per page" text is screen-reader only
+  .dt-container .dt-length {
+    display: flex;
+    align-items: center;
+    text-align: left;
+
+    select {
+      width: auto;
+      margin: 0;
+    }
+
+    label {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  // The search box fills its cell, with the clear ✕ and grid-columns button at its right end
+  .dt-container .dt-search {
+    display: flex !important;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    text-align: left;
+
+    .datatable-search-label {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+    }
+
+    input {
+      flex: 1 1 auto;
+      width: auto !important;
+      min-width: 0;
+      margin-left: 0 !important;
+    }
+
+    .grid-columns-btn.in-search {
+      flex-shrink: 0;
+    }
+  }
+}

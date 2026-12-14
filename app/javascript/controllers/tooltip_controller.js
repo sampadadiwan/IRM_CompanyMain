@@ -17,9 +17,19 @@ export default class extends Controller {
       // event.target is the dropdown toggle; menu is next to it in the DOM
       const dropdownRoot = event.target?.closest(".dropdown") || this.element
       this.initTooltips(dropdownRoot)
+      // A tooltip inside the toggle first created by this scan is enabled; keep it off while its menu is open,
+      // as onDropdownShow did for the ones that already existed
+      this.setToggleTooltips(event.target, false)
     }
 
     document.addEventListener("shown.bs.dropdown", this.onDropdownShown)
+
+    // A toggle's own tooltip would sit on top of the menu it just opened: keep it off while the menu is open.
+    // event.target is the toggle; its tooltip lives on an element inside it (see initTooltips).
+    this.onDropdownShow = (event) => this.setToggleTooltips(event.target, false)
+    this.onDropdownHidden = (event) => this.setToggleTooltips(event.target, true)
+    document.addEventListener("show.bs.dropdown", this.onDropdownShow)
+    document.addEventListener("hidden.bs.dropdown", this.onDropdownHidden)
 
     // Listen for custom event to re-initialize tooltips if content changes dynamically
     this.onReinit = () => {
@@ -67,6 +77,8 @@ export default class extends Controller {
     // console.log("TooltipController#disconnect", this.element)
     if (!this.bootstrap?.Tooltip) return
     document.removeEventListener("shown.bs.dropdown", this.onDropdownShown)
+    document.removeEventListener("show.bs.dropdown", this.onDropdownShow)
+    document.removeEventListener("hidden.bs.dropdown", this.onDropdownHidden)
     document.removeEventListener("turbo:render", this.onTurboRender)
     document.removeEventListener("turbo:frame-load", this.onFrameLoad)
     $(document).off("cocoon:after-insert", this.onCocoonInsert)
@@ -100,8 +112,32 @@ export default class extends Controller {
     this.tooltipElements = this.tooltipElements || []
 
     elements.forEach((el) => {
+      // Bootstrap keeps one component instance per element. A Tooltip on a dropdown toggle stops the
+      // Dropdown instance from being stored, so Bootstrap can't find it to close it when another menu
+      // opens or the page is clicked - the menus pile up. The tooltip belongs on an element inside the toggle.
+      if (el.matches("[data-bs-toggle='dropdown']")) {
+        console.error("Tooltip skipped on a dropdown toggle: put data-bs-title on an inner <span>", el)
+        return
+      }
       this.bootstrap.Tooltip.getOrCreateInstance(el)
       if (!this.tooltipElements.includes(el)) this.tooltipElements.push(el)
+    })
+  }
+
+  // Turn off (hide + disable) or back on the tooltips inside a dropdown toggle
+  setToggleTooltips(toggle, enabled) {
+    if (!(toggle instanceof Element)) return
+
+    toggle.querySelectorAll("[data-bs-toggle='tooltip'], [data-toggle='tooltip'], [data-bs-title]").forEach((el) => {
+      const tooltip = this.bootstrap.Tooltip.getInstance(el)
+      if (!tooltip) return
+
+      if (enabled) {
+        tooltip.enable()
+      } else {
+        tooltip.hide()
+        tooltip.disable()
+      }
     })
   }
 }

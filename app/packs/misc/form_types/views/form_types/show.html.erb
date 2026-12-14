@@ -1,75 +1,94 @@
+<%# Ordered collection used by both views — loaded once here, so multi_step and the cards below reuse the rows %>
+<% ordered_fields = @form_type.form_custom_fields.reorder(:step, :position).load %>
+<% multi_step = ordered_fields.map(&:step).uniq.compact.size > 1 %>
 
-
-<%= render FormCard.new(title: "#{@form_type.name} #{@form_type.tag}") do %>
-
-  <%# Ordered collection used by both views — computed first so multi_step is available %>
-  <% ordered_fields = @form_type.form_custom_fields.reorder(:step, :position) %>
-  <% multi_step = ordered_fields.map(&:step).uniq.compact.size > 1 %>
-
-  <%# Step labels section: shows current labels + inline edit via turbo-frame %>
-  <% if multi_step %>
-    <div id="step_labels_section" class="mb-3 border rounded p-3">
-      <%= render "step_labels_panel", form_type: @form_type %>
-    </div>
-  <% end %>
-
-  <%# Inline FCF edit panel — populated via turbo frame when a field's Edit is clicked %>
-  <turbo-frame id="fcf_edit_panel" class="mb-3 d-block"></turbo-frame>
-
-  <%# View toggle: only shown when fields span multiple steps %>
-  <% if multi_step %>
-    <div class="mb-3 d-flex gap-2">
-      <% if params[:view] == "tabs" %>
-        <%= link_to form_type_path(@form_type), class: "btn btn-sm btn-outline-secondary" do %>
-          <i class="ti ti-list"></i> Flat List
-        <% end %>
-        <%= link_to form_type_path(@form_type, view: "tabs"), class: "btn btn-sm btn-primary" do %>
-          <i class="ti ti-layout-navbar"></i> Tabs by Step
-        <% end %>
-      <% else %>
-        <%= link_to form_type_path(@form_type), class: "btn btn-sm btn-primary" do %>
-          <i class="ti ti-list"></i> Flat List
-        <% end %>
-        <%= link_to form_type_path(@form_type, view: "tabs"), class: "btn btn-sm btn-outline-secondary" do %>
-          <i class="ti ti-layout-navbar"></i> Tabs by Step
-        <% end %>
+<%# Heading: readable record type + tag badge (same look as the index), actions top right like the index pages %>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <div class="d-flex align-items-center gap-2">
+    <h1 class="h3 mb-0 text-gray-800"><%= form_type_display_name(@form_type) %></h1>
+    <span class="badge <%= @form_type.default_tag? ? 'bg-secondary-subtle text-secondary' : 'bg-info-subtle text-info' %>"><%= @form_type.tag %></span>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <%= user_guide_info_icon %>
+    <% if policy(@form_type).update? %>
+      <%= link_to edit_form_type_path(@form_type), class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+        <i class="ti ti-edit"></i> <%= t_common(:edit) %>
       <% end %>
-    </div>
-  <% end %>
-
-  <% if params[:view] == "tabs" %>
-    <%= render "tabbed_fields", form_custom_fields: ordered_fields, form_type: @form_type %>
-  <% else %>
-    <%= render "form_custom_fields/index", form_custom_fields: ordered_fields, form_type: @form_type %>
-  <% end %>
-
-
-  <div>
-    <%= link_to edit_form_type_path(@form_type), {class: "btn btn-outline-primary" } do %>
-      <i class="ti ti-edit"></i> <%= t_common(:edit) %>
     <% end %>
-    <%= button_to @form_type, method: :delete, class: "btn btn-outline-danger" , form_class: "deleteButton", data: {action: "click->confirm#popup", turbo: true, msg: "Delete custom form? Note this will not delete the custom data in saved #{@form_type.name}."} do %>
-      <i class="ti ti-trash"></i> <%= t_common(:delete) %>
+    <%= link_to new_import_upload_path(
+                  "import_upload[owner_id]": @form_type.id,
+                  "import_upload[owner_type]": "FormType",
+                  "import_upload[import_type]": "FormCustomField",
+                  "sample_upload": "FORM_CUSTOM_FIELD_SAMPLE"
+                ), id: "form_custom_fields_upload_btn",
+                class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+      <i class="ti ti-upload"></i> <%= t_common(:upload) %> Custom Fields
+    <% end %>
+    <%= link_to form_custom_fields_path(format: :xlsx, form_type_id: @form_type.id), class: "btn btn-outline-success d-inline-flex align-items-center" do %>
+      <i class="ti ti-download"></i> Download Custom Fields
     <% end %>
     <%# Every record type with standard columns (FormTypePolicy#configure_grids?) — openspec/changes/grid-columns-inline-settings D21, E29 %>
     <% if policy(@form_type).configure_grids? %>
-      <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'FormType', owner_id: @form_type.id), method: :get, class: "btn btn-outline-secondary" do %>
+      <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'FormType', owner_id: @form_type.id), class: "btn btn-outline-secondary d-inline-flex align-items-center" do %>
         <i class="ti ti-settings"></i> Configure Grids
       <% end %>
     <% end %>
-    <%= link_to form_custom_fields_path(format: :xlsx, form_type_id: @form_type.id), class: "btn btn-outline-success" do %>
-      <i class="ti ti-download"></i> Download Custom Fields
+    <%# Delete last, away from the everyday actions %>
+    <%= button_to @form_type, method: :delete, class: "btn btn-outline-danger d-inline-flex align-items-center", form_class: "deleteButton",
+          data: { action: "click->confirm#popup", turbo: true, msg: "Delete custom form? Note this will not delete the custom data in saved #{@form_type.name}." } do %>
+      <i class="ti ti-trash"></i> <%= t_common(:delete) %>
+    <% end %>
+  </div>
+</div>
+
+<%# Summary cards: counts of the same fields the table below lists %>
+<% cards = [
+     { amount: ordered_fields.size, subtitle: "Fields", color: "primary", icon: "forms",
+       tooltip: "Custom fields on this form - every row in the table below" },
+     { amount: ordered_fields.count(&:required), subtitle: "Required", color: "danger", icon: "asterisk",
+       tooltip: "Fields that must be filled in before the record can be saved" },
+     { amount: ordered_fields.count(&:filter_in_search), subtitle: "Shown in filter", color: "info", icon: "filter",
+       tooltip: "Fields offered in the list screens' search filter" },
+     { amount: ordered_fields.count { |f| f.condition_on.present? }, subtitle: "Conditional", color: "secondary", icon: "git-branch",
+       tooltip: "Fields shown or hidden depending on another field's value" }
+   ] %>
+<div class="row mb-3" id="form_type_stats">
+  <% cards.each do |card| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: card[:amount], subtitle: card[:subtitle],
+                                        progress_bar_color: card[:color], text_info: card[:icon], tooltip: card[:tooltip], fs_size: 4)) %>
+  <% end %>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <%# Step labels: one compact line + inline edit via turbo-frame. Always on KYC form types, whose
+        steps 1-3 (Identity, Address & Bank, Documents & Other) can be renamed even with every field on one step %>
+    <% if multi_step || @form_type.kyc? %>
+      <div id="step_labels_section" class="mb-3 border rounded px-3 py-2">
+        <%= render "step_labels_panel", form_type: @form_type %>
+      </div>
     <% end %>
 
-      <%= link_to new_import_upload_path(
-                    "import_upload[owner_id]": @form_type.id,
-                    "import_upload[owner_type]": "FormType",
-                    "import_upload[import_type]": "FormCustomField",
-                    "sample_upload": "FORM_CUSTOM_FIELD_SAMPLE"
-                  ), id: "form_custom_fields_upload_btn",
-                  class: "btn btn-outline-primary" do %>
-                  <i class="ti ti-upload"></i> <%= t_common(:upload) %> Custom Fields
-      <% end %>
-  </div>
+    <%# Inline FCF edit panel — populated via turbo frame when a field's Edit is clicked %>
+    <turbo-frame id="fcf_edit_panel" class="mb-3 d-block"></turbo-frame>
 
-<% end %>
+    <%# View toggle: only shown when fields span multiple steps %>
+    <% if multi_step %>
+      <% tabs = params[:view] == "tabs" %>
+      <div class="mb-3 d-flex gap-2">
+        <%= link_to form_type_path(@form_type), class: "btn btn-sm #{tabs ? 'btn-outline-secondary' : 'btn-primary'}" do %>
+          <i class="ti ti-list"></i> Flat List
+        <% end %>
+        <%= link_to form_type_path(@form_type, view: "tabs"), class: "btn btn-sm #{tabs ? 'btn-primary' : 'btn-outline-secondary'}" do %>
+          <i class="ti ti-layout-navbar"></i> Tabs by Step
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if params[:view] == "tabs" %>
+      <%= render "tabbed_fields", form_custom_fields: ordered_fields, form_type: @form_type %>
+    <% else %>
+      <%= render "form_custom_fields/index", form_custom_fields: ordered_fields, form_type: @form_type %>
+    <% end %>
+  </div>
+</div>

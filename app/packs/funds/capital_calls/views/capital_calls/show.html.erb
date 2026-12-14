@@ -19,7 +19,7 @@
 <%= render "/capital_calls/show", capital_call: @capital_call %>
 
 <div id="capital_call_<%= @capital_call.id %>_actions"
-     data-controller="workflow-gate tooltip"
+     data-controller="workflow-gate tooltip mobile-actions"
      data-workflow-gate-labels-value="<%= (@workflow_gated_button_labels || []).to_json %>"
      data-workflow-gate-reason-value="<%= @workflow_gate_status_label.present? ? "Blocked — workflow is #{@workflow_gate_status_label}" : '' %>">
 
@@ -65,6 +65,22 @@
             No pending count is shown next to the label: that would mean a COUNT over documents
             (a large table) on every render of this page, for a number the linked list itself
             shows anyway. %>
+        <%# Creates the remittances still missing on a generated call; journey step 1 ("Create remittances")
+            clicks this item when remittances are missing. The confirmation gives the count only (H7, H8),
+            or says none are missing (E16); upload calls never offer it (X6).
+            openspec/changes/capital-call-journey-fixes/business-rules.md %>
+        <% if policy(@capital_call).generate_remittances? %>
+          <% missing_count = @capital_call.missing_remittance_commitments.count %>
+          <%= button_to generate_remittances_capital_call_path(@capital_call), id: "capital_call_generate_remittances_btn", method: :patch,
+                class: "dropdown-item ti ti-users-plus", form_class: "deleteButton",
+                data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no", title: "Generate Remittances", workflow_gate_label: "Generate Remittances",
+                        bs_toggle: "tooltip", bs_container: "body",
+                        bs_title: "Creates a remittance for every investor in the call who doesn't have one yet. Existing remittances are not changed.",
+                        msg: missing_count.zero? ? "No remittances are missing" : "This will create #{pluralize(missing_count, 'missing remittance')}" } do %>
+            Generate Remittances
+          <% end %>
+        <% end %>
+
         <% if policy(@capital_call).update? %>
           <%
             # hint= tells the documents index which contextual banner to show - a known key, not
@@ -266,12 +282,10 @@
           <% end %>
         <% end %>
 
-        <%# The reconciliation agent counts as enabled only when the entity flag is set AND the
-            SupportAgent record exists and is enabled — one lookup, reused by the dropdown item,
+        <%# The usable reconciliation agent (flag + run permission + enabled record, see
+            CapitalCallsController#reconciliation_agent_for) — one lookup, reused by the dropdown item,
             the run modal, and the Reconciliation tab (details partial). %>
-        <% reconciliation_agent = if @capital_call.entity.support_agents.set?(:capital_remittance_reconciliation_agent) && policy(@capital_call).run_agent?
-                                    SupportAgent.find_by(agent_type: "RemittanceReconciliationAgent", entity_id: current_user.entity_id, enabled: true)
-                                  end %>
+        <% reconciliation_agent = reconciliation_agent_for(@capital_call) %>
         <% if policy(@capital_call).run_agent? %>
           <div class="dropdown-divider"></div>
 
@@ -322,4 +336,5 @@
              support_agent: reconciliation_agent %>
 <% end %>
 
+<%= render "/capital_calls/allocation_note", capital_call: @capital_call %>
 <%= render "/capital_calls/details", capital_call: @capital_call, reconciliation_agent: reconciliation_agent %>

@@ -1,3 +1,4 @@
+@documents
 Feature: Embedded eSigning result handling
   What the signing panel reports is only a hint: the page shows a clear message, the server records it and at most
   asks Digio for the document's status, and a signer becomes Signed only when Digio says so.

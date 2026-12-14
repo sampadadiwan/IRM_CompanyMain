@@ -22,6 +22,25 @@ module AccountEntryAllocation
     step :get_exchange_rate
     step :allocate_master_fund_account_entries
 
+    # EV3 (docs/security/eval_entry_points_fixes.md) — the scope names a formula's meta_data may name. It used to be
+    # passed to `.send`, so any method ran (`delete_all` wiped the relation). These are the zero-argument, read-only
+    # filters of AccountEntrySqlite (AccountEntryShared + its own for_parent_account_entries); no stored formula
+    # named any scope in the production copy (0 of 6,673 fund formulas, 2026-12-06).
+    ALLOWED_META_DATA_SCOPES = %w[
+      for_portfolio_investments for_aggregate_portfolio_investments for_portfolio_companies for_parent_account_entries
+      for_folios fund_entries generated cumulative not_cumulative
+    ].freeze
+
+    # EV3 — narrow `relation` by the scope the formula's meta_data names, only when it is on the allow-list
+    def self.apply_meta_data_scope(relation, fund_formula)
+      scope_name = fund_formula.meta_data_hash["scope"].to_s.strip
+      # EV3-X1 — a name outside the allow-list stops the run before anything is read or written
+      raise "FundFormula #{fund_formula.id}: scope #{scope_name} is not allowed" unless ALLOWED_META_DATA_SCOPES.include?(scope_name)
+
+      # EV3-H1 — an allowed scope narrows the relation as before
+      relation.public_send(scope_name)
+    end
+
     def get_exchange_rate(ctx, fund:, end_date:, **)
       if fund.master_fund.currency != fund.currency
         ctx[:exchange_rates_cache] ||= {}
@@ -93,8 +112,8 @@ module AccountEntryAllocation
       end
 
       if fund_formula.meta_data_hash.present? && fund_formula.meta_data_hash["scope"]&.strip.present?
-        # Apply any specific scope to make the formula efficient. ex for_portfolio_investments
-        master_fund_account_entries = master_fund_account_entries.send(fund_formula.meta_data_hash["scope"].strip)
+        # Apply any specific scope to make the formula efficient. ex for_portfolio_investments (EV3: allow-listed)
+        master_fund_account_entries = self.class.apply_meta_data_scope(master_fund_account_entries, fund_formula)
       end
 
       # This may be used inside the fund formula

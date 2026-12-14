@@ -1,0 +1,67 @@
+<% result = fund_scenario.current_result %>
+<% ready = result&.ok? %>
+<div class="modal fade" id="publishFundScenarioModal" tabindex="-1" aria-labelledby="publishFundScenarioModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="publishFundScenarioModalLabel"><i class="ti ti-upload me-1"></i> Publish "<%= fund_scenario.name %>"</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <% if ready %>
+          <% fund_count = result.scenario_fund.values.compact.size %>
+          <% company_count = result.scenario_companies.size %>
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Publish ratios</strong>:</div>
+          </div>
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--blue">
+              <span class="action-summary__icon"><i class="ti ti-chart-line"></i></span>
+              <div>
+                <div class="action-summary__title">Saves <%= fund_count %> fund ratios labelled "<%= fund_scenario.name.first(40) %>"</div>
+                <div class="action-summary__desc">IRR, MOIC, DPI, RVPI and TVPI in <%= fund_scenario.fund.currency %>, dated <%= l(result.horizon_date || fund_scenario.as_of_date) %>.</div>
+              </div>
+            </div>
+            <div class="action-summary__item action-summary__item--purple">
+              <span class="action-summary__icon"><i class="ti ti-building"></i></span>
+              <div>
+                <div class="action-summary__title">Saves IRR and MOIC for <%= pluralize(company_count, "portfolio company") %></div>
+                <div class="action-summary__desc">Same label and date as the fund ratios.</div>
+              </div>
+            </div>
+            <% if fund_scenario.fund_ratios.exists? %>
+              <div class="action-summary__item action-summary__item--amber">
+                <span class="action-summary__icon"><i class="ti ti-replace"></i></span>
+                <div>
+                  <div class="action-summary__title">Replaces the ratios this scenario published before</div>
+                  <div class="action-summary__desc">Published <%= l(fund_scenario.published_at.to_date) if fund_scenario.published_at %>. Rows no longer produced are removed.</div>
+                </div>
+              </div>
+            <% end %>
+            <div class="action-summary__item action-summary__item--green">
+              <span class="action-summary__icon"><i class="ti ti-shield-check"></i></span>
+              <div>
+                <div class="action-summary__title">Reported ratios stay as they are</div>
+                <div class="action-summary__desc">Scenario ratios never carry the "Default" label, so dashboards and reports keep showing actuals.</div>
+              </div>
+            </div>
+            <div class="action-summary__item action-summary__item--grey">
+              <span class="action-summary__icon"><i class="ti ti-eye-off"></i></span>
+              <div>
+                <div class="action-summary__title">Investors don't see them, and no one is notified</div>
+                <div class="action-summary__desc">Visible to employees with access to this fund, under Fund Ratios.</div>
+              </div>
+            </div>
+          </div>
+        <% else %>
+          <div class="alert alert-warning mb-0">The results are being recomputed. Publish once the status shows "Results current".</div>
+        <% end %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Publish ratios", publish_fund_scenario_path(fund_scenario), method: :post, class: "btn btn-primary", disabled: !ready, id: "confirm_publish_fund_scenario" %>
+      </div>
+    </div>
+  </div>
+</div>

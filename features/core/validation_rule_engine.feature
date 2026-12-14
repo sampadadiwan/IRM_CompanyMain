@@ -1,3 +1,4 @@
+@core
 Feature: Validation Rule Engine
   Rules fire warnings and blockers on Valuation, AllocationRun, FundRatio, CapitalCall, and CapitalRemittance records.
   Company admins can view all rules and customise them per entity via overrides.
@@ -94,12 +95,6 @@ Feature: Validation Rule Engine
     And the entity has opted in to all validation rules
     When the validation rules are evaluated for an AllocationRun with "end_date=2026-03-31;start_date=2026-01-01"
     Then the rule "allocation_run_date_not_quarter_end" does not fire
-
-  Scenario: Already-locked allocation run fires a blocker
-    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
-    And the entity has opted in to all validation rules
-    When the validation rules are evaluated for an AllocationRun with "end_date=2026-03-31;start_date=2026-01-01;locked=true"
-    Then the rule "allocation_run_already_locked" fires as a "blocker"
 
   Scenario: Valuation exists rule warns when portfolio companies have no recent valuation
     Given there is an existing portfolio company ""
@@ -281,6 +276,51 @@ Feature: Validation Rule Engine
     When the validation rules are evaluated for the capital call
     Then the rule "capital_call_notices_not_generated" fires as a "warning"
 
+  # E1 — Edge case: an investor with two remittances missing notices is named once
+  Scenario: An investor with several remittances missing notices is named once
+    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
+    And the entity has opted in to all validation rules
+    And there is a capital call "{'First Close':'100'}" for the fund
+    And the capital call has 2 remittances without a generated notice for investor "Twin Folio Investor"
+    When the validation rules are evaluated for the capital call
+    Then the rule "capital_call_notices_not_generated" fires as a "warning"
+    And the rule "capital_call_notices_not_generated" message includes "Twin Folio Investor" exactly once
+
+  # E2 — Edge case: 13 investors missing notices show the first 10 and "and 3 more"
+  Scenario: Missing notices on many investors name the first ten and count the rest
+    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
+    And the entity has opted in to all validation rules
+    And there is a capital call "{'First Close':'100'}" for the fund
+    And the capital call has remittances without a generated notice for 13 investors
+    When the validation rules are evaluated for the capital call
+    Then the rule "capital_call_notices_not_generated" fires as a "warning"
+    And the rule message includes "Bulk Investor 01, Bulk Investor 02"
+    And the rule message includes "Bulk Investor 10 and 3 more"
+    And the rule "capital_call_notices_not_generated" message does not include "Bulk Investor 11"
+
+  # E3 — Edge case: exactly 10 investors missing notices are all named, with no "more"
+  Scenario: Exactly ten investors missing notices are all named
+    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
+    And the entity has opted in to all validation rules
+    And there is a capital call "{'First Close':'100'}" for the fund
+    And the capital call has remittances without a generated notice for 10 investors
+    When the validation rules are evaluated for the capital call
+    Then the rule "capital_call_notices_not_generated" fires as a "warning"
+    And the rule message includes "Bulk Investor 01, Bulk Investor 02"
+    And the rule message includes "Bulk Investor 09, Bulk Investor 10."
+    And the rule "capital_call_notices_not_generated" message does not include "more"
+
+  # E4 — Edge case: 11 investors missing notices show the first 10 and "and 1 more"
+  Scenario: Eleven investors missing notices name ten and one more
+    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
+    And the entity has opted in to all validation rules
+    And there is a capital call "{'First Close':'100'}" for the fund
+    And the capital call has remittances without a generated notice for 11 investors
+    When the validation rules are evaluated for the capital call
+    Then the rule "capital_call_notices_not_generated" fires as a "warning"
+    And the rule message includes "Bulk Investor 10 and 1 more"
+    And the rule "capital_call_notices_not_generated" message does not include "Bulk Investor 11"
+
   # Open Question 6 (docs/user_guides/capital_call_actions_and_notifications_matrix.md): a fund
   # manager should learn about a missing investor subscription before they try to send anything,
   # not only when a Send Call Notification button greys out later. Approve is where that
@@ -350,6 +390,7 @@ Feature: Validation Rule Engine
     When the validation rules are evaluated for the capital call
     Then the rule "capital_call_investors_without_notification_subscribers" does not fire
 
+  # E5 — Edge case: the subscribers list keeps its name order and cap after sharing the helper
   Scenario: Only the investors with nobody subscribed are named, in name order
     Given there is a fund "name=RuleTestFund;currency=INR" for the entity
     And the entity has opted in to all validation rules
@@ -437,7 +478,7 @@ Feature: Validation Rule Engine
     And the default validation rules are seeded
     When I visit the validation rule overrides page
     Then I see the rule "Valuation Date Not Quarter End" listed
-    And I see the rule "Allocation Run Already Locked" listed
+    And I see the rule "Allocation Run Date Not Quarter End" listed
     And I see the rule "Fund Ratio Date Not Quarter End" listed
 
   @javascript

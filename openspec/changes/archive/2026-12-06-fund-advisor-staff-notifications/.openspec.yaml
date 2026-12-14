@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-11-23
+# Proposal, design and tasks only (agreed with the user for this small change); the behaviour
+# contract lives in design.md's worked examples.
+skip_specs: true

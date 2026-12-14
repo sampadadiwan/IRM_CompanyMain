@@ -46,8 +46,9 @@
               "redemptions" => "Open and past redemption orders", "nav" => "NAV per unit by date",
               "fees" => "Fee lines in the NAV" }
   %>
-  <div id="fund_associated_details" class="associated_entity">
-  <div class="associated_entity" data-controller="tabs" id="evergreen_fund_details">
+  <%# mt-0 on both (nested margins collapse): the gap above the tabs comes from funds/show %>
+  <div id="fund_associated_details" class="associated_entity mt-0">
+  <div class="associated_entity mt-0" data-controller="tabs" id="evergreen_fund_details">
     <%
       # Flatten groups into one list of panes: [key, frame id, src, below]
       panes = tabs.flat_map do |_, key, frame_id_or_inner, src, below|

@@ -15,6 +15,12 @@ module WorkflowChecks
       self.why = "Nothing can be checked until the details are in."
       self.effects = "When the investor submits, your team is notified. Send KYC Reminder emails the investor again."
 
+      # Once the form is with the investor, staff have nothing to do but wait. Before that, filling it in is
+      # the fund's job, so the reminder still goes.
+      def remind?(kyc)
+        %w[link_sent draft_saved].exclude?(kyc.submission_status)
+      end
+
       def call(kyc)
         return pass(message: "KYC submitted", passed_since: kyc.submitted_at) if submitted?(kyc)
 

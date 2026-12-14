@@ -1,0 +1,36 @@
+# Ontology for EmailBounceEvent as exposed over MCP (add-support-assistant, new tool 4).
+---
+entity: email_bounce_event
+label: Email Bounce
+model: EmailBounceEvent
+area: none
+description: >-
+  An email the mail service could not deliver (a bounce) or that the recipient marked as spam (a
+  complaint), for this fund manager's emails.
+
+tools:
+  list_email_bounces:
+    kind: detail
+    summary: >-
+      Use it to check whether emails to someone bounced. A date window of at most 90 days is
+      required.
+    params:
+      from_date:
+        type: string
+        format: date
+        description: First day of the window (YYYY-MM-DD).
+        required: true
+      to_date:
+        type: string
+        format: date
+        description: Last day of the window (YYYY-MM-DD), at most 90 days after from_date.
+        required: true
+      recipient_email:
+        type: string
+        description: Only bounces for this address.
+    returns:
+      occurred_at: When the bounce or complaint happened.
+      event_type: Bounce or Complaint.
+      bounce_type: Permanent (hard) or Transient (soft).
+      recipient_email: The address.
+      reason: The mail server's reason, shortened.

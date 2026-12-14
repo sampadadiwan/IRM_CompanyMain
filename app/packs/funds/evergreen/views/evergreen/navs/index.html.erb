@@ -17,7 +17,7 @@
     </div>
     <% if can_create %>
       <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center text-nowrap" data-bs-toggle="modal" data-bs-target="#new_nav_modal" id="new_nav_open"><i class="ti ti-plus"></i> New NAV</button>
-      <%= link_to new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "FundNav"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "upload_nav", data: { turbo: false } do %><i class="ti ti-upload"></i> <%= t_common(:upload) %><% end %>
+      <%= link_to new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "FundNav"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "upload_nav" do %><i class="ti ti-upload"></i> <%= t_common(:upload) %><% end %>
     <% end %>
   <% end %>
 

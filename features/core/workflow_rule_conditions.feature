@@ -1,4 +1,4 @@
-@rack_test
+@rack_test @core
 Feature: Auto-assignment rule conditions — matching
   A rule's conditions may use the record type's search fields, a few rule-only fields (Form type on
   KYCs, Imported on calls) and the company's custom fields. A rule matches a new record when a search
@@ -149,3 +149,19 @@ Feature: Auto-assignment rule conditions — matching
       | kyc | template     |
       | A   | Investor KYC |
     And the log should mention "Ransack applied 0 of 1 conditions"
+
+  # fix-custom-field-date-money-filters — E7 in openspec/changes/fix-custom-field-date-money-filters/design.md#worked-examples
+  # E7 — a number rule with "less than" does not match a KYC whose number is empty
+  Scenario: A less-than number rule skips an empty value
+    Given a rule on "Investor KYC — Fund IV (domestic)" at priority 0 with conditions:
+      """
+      [{"attribute":"json_fields.ticket_size","operator":"lt","value":"100"}]
+      """
+    When a KYC "A" of form type "Individual — Fund IV" is created with custom values '{"ticket_size":"25"}'
+    And a KYC "B" of form type "Individual — Fund IV" is created with custom values '{"ticket_size":""}'
+    And a KYC "C" of form type "Individual — Fund IV" is created with custom values '{"ticket_size":null}'
+    Then they should get the templates:
+      | kyc | template                          |
+      | A   | Investor KYC — Fund IV (domestic) |
+      | B   | Investor KYC                      |
+      | C   | Investor KYC                      |

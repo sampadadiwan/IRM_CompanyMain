@@ -8,7 +8,8 @@ class FinancialStatementUnlockGuard
 
   # Locked statement sets overlapping the period, or all of the fund's with no dates (Unlock all)
   def self.affected(fund, start_date = nil, end_date = nil)
-    scope = FinancialStatement.locked.where(fund_id: fund.id)
+    # The runs demote! unlocks, loaded with the sets (no query per set)
+    scope = FinancialStatement.locked.where(fund_id: fund.id).includes(:statements_allocation_run, :accounting_allocation_run)
     # Unlock: sets overlapping the clicked run's period; Unlock all: every locked set
     start_date && end_date ? scope.overlapping(start_date, end_date) : scope
   end
@@ -20,7 +21,7 @@ class FinancialStatementUnlockGuard
     return 0 if statements.empty?
 
     # Back to Draft; frozen_data is kept (it is what was published)
-    FinancialStatement.where(id: statements.map(&:id)).update_all(status: "draft", locked_at: nil, locked_by_id: nil, updated_at: Time.current)
+    FinancialStatement.where(id: statements.map(&:id)).update_all(status: "draft", locked_at: nil, locked_by_id: nil, drift_lines: nil, drift_checked_at: nil, updated_at: Time.current)
     # Their statements runs too (Unlock all already did; Unlock may not reach a one-day run)
     statements.filter_map(&:statements_allocation_run).each { |run| run.update_column(:locked, false) }
     notify(statements, user)

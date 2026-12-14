@@ -353,3 +353,24 @@
 [data-bs-theme="dark"] {
   --filter-and-bg: #1c3a35;
 }
+
+// ── Group-filter checkboxes ──────────────────────────────────────────────────
+//
+// account_entries/_group_filter puts Pivot / Show Charts / Hide parent … checkboxes
+// in the same row as the group-by Select2. A bare checkbox sits at the top of its
+// column, while the Select2 box is pushed down 5px (select2.scss gives every
+// .select2-selection margin-top: 5px) and is 32px tall (multi-select min-height),
+// so the checkbox floated ~10px above the box's middle. This wrapper is drawn with
+// that same offset and height and centres the checkbox in it, so the checkbox and
+// the box share a middle line, and the help text under each starts level too.
+.group-filter-check {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 5px;
+
+  // The theme's 0.15em top nudge (minimalist_theme.scss) would push it off centre
+  > .form-check-input {
+    margin-top: 0;
+  }
+}

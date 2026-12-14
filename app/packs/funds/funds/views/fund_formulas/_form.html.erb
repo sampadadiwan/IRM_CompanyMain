@@ -226,6 +226,7 @@
                       <li><code>entries_mapped_to_portfolio_investment(["Deal Expense", "Deal Income"])</code> &mdash; every uploaded entry of these entry types is mapped to one of this fund's portfolio investments</li>
                       <li><code>fx_rates_present(within_months: 3)</code> &mdash; every exchange rate the fund needs is dated within that window before the end date (<code>within_days:</code> or <code>within_months:</code>)</li>
                       <li><code>valuations_present(within_days: 30, severity: :warning)</code> &mdash; every portfolio company held has a valuation dated within that window before the end date (<code>within_days:</code> or <code>within_months:</code>)</li>
+                      <li><code>ledger_accounts_not_double_counted</code> &mdash; no uploaded entry feeds the same statement account as an AllocateLedgerAccount formula while an AllocateAccountEntry formula also allocates it, which would charge investors twice (warns by default)</li>
                     </ul>
                   </li>
                 </ul>
@@ -243,6 +244,7 @@
                     <ul>
                       <li><code>fund_entries_allocated(except: ["Opening Cash Balance"])</code> &mdash; every uploaded fund-level entry name was allocated to folios by an AllocateAccountEntry formula in this run</li>
                       <li><code>fund_entries_tie_to_folios(tolerance: 1.0)</code> &mdash; for each AllocateAccountEntry formula that ran, the fund-level entries it picked up add up to what it allocated, name by name</li>
+                      <li><code>ledger_journals_in_run</code> &mdash; no GL journal for an account allocated by an AllocateLedgerAccount formula was approved after this run started (warns by default; run the period again to include it)</li>
                       <li><code>portfolio_allocations_tie("Portfolio Cost" => :amount_cents, "Cost Of Sold" => :cost_of_sold_cents)</code> &mdash; each portfolio investment's amount equals what the named AllocatePortfolioInvestment formula allocated for it</li>
                     </ul>
                   </li>
@@ -280,6 +282,18 @@
                   <li>fund_unit_setting: This is the FundUnitSetting for the unit type of the commitment</li>
                   <li>fund_formula: The formula currently being run</li>
                   <li>ae: The specific account entry being created for the commitment</li>
+                </ul>
+              </td>
+            </tr>
+
+            <tr id="AllocateLedgerAccount" class="explanation AllocateLedgerAccount AllocateLedgerAccountIndividual">
+              <td>Allocate GL Account</td>
+              <td>
+                <ul>
+                  <li> Takes the <b>approved</b> GL journal lines posted to the Financial Statement account with the same <b>Name</b> as the rule (an income or expense account), dated inside the run period, and allocates the net amount to each commitment </li>
+                  <li> <b>AllocateLedgerAccount</b> allocates the period's total once; <b>AllocateLedgerAccountIndividual</b> allocates each journal separately </li>
+                  <li> Draft or submitted journals, the opening balance journal and balance-sheet accounts are never picked up; reversals net out </li>
+                  <li>fund_account_entry: The amount to allocate (use fund_account_entry.amount_cents), capital_commitment, fund_unit_setting, fund_formula and ae are available as for Allocate Account Entry</li>
                 </ul>
               </td>
             </tr>

@@ -10,7 +10,7 @@
   <h1 class="h3 mb-0 text-gray-800">
     <%= header %>
   </h1>
-  <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+  <div class="d-flex flex-wrap align-items-center gap-2 ms-auto" data-controller="mobile-actions">
     <% if policy(Investor).analytics? %>
       <button class="btn btn-outline-info d-inline-flex align-items-center" type="button" 
               data-bs-toggle="collapse" data-bs-target="#investorAnalytics" 
@@ -21,126 +21,130 @@
     <% investor = Investor.new(entity_id: current_user.entity_id) %>
     <% if policy(investor).new? %>
       <%= link_to new_investor_path("investor[entity_id]": current_user.entity_id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-user-plus"></i> New
       <% end %>
-    <% end %>
-    <%= link_to notes_path,
-                class: "btn btn-outline-success d-inline-flex align-items-center",
-                data: { turbo: false } do %>
-      <i class="ti ti-notes"></i> All Notes
-    <% end %>
-    <% cp_fund = current_user.entity.funds.order(:id).first %>
-    <% if cp_fund && policy(cp_fund).generate_fund_ratios? %>
-      <%= link_to generate_fund_ratios_fund_path(cp_fund, tab: "cross-portfolio-tab"),
-            class: "btn btn-outline-secondary d-inline-flex align-items-center",
-            data: { bs_toggle: "tooltip", bs_title: "Generate ratios across portfolio companies spanning all funds" } do %>
-        <i class="ti ti-chart-dots me-1"></i> Cross-Portfolio Ratios
+      <%= link_to new_investor_onboarding_path,
+                  class: "btn btn-outline-primary d-inline-flex align-items-center",
+                  data: {  bs_toggle: "tooltip",
+                          bs_title: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go" } do %>
+        <i class="ti ti-user-check"></i> Onboard
       <% end %>
     <% end %>
+    <%
+      # Actions is grouped by job (Data, Communicate, Portfolio); AI agent screens sit in their own Agents
+      # button. Portfolio-only items are hidden for entities with no portfolio companies (one SELECT 1 ... LIMIT 1)
+      entity = current_user.entity
+      has_portfolio = entity.investors.where(category: "Portfolio Company").exists?
+      portfolio_q = ransack_query_params("category", :eq, "Portfolio Company")
+      cp_fund = entity.funds.order(:id).first
+      agents = entity.support_agents
+      item_class = "dropdown-item d-flex align-items-center"
+    %>
+    <%# AI agent screens get their own button so Actions stays about the stakeholder list itself %>
+    <div class="btn-group">
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center" type="button"
+                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <i class="ti ti-robot"></i> Agents
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+          <%= link_to agent_charts_path, class: item_class, data: { turbo: false } do %>
+            <i class="ti ti-chart-bar"></i> Agent Charts
+          <% end %>
+          <% if has_portfolio %>
+            <%= link_to investors_path(portfolio_agent_run: true, q: portfolio_q), class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-robot"></i> Portfolio Agent Run
+            <% end %>
+          <% end %>
+          <%# Agent screens are gated on the entity's support_agents flags (enabled agents), not on SupportAgent rows %>
+          <% if agents.set?(:portfolio_report_agent) %>
+            <%= link_to ai_portfolio_reports_path, class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-file-analytics"></i> AI Portfolio Reports
+            <% end %>
+          <% end %>
+          <% if agents.set?(:portfolio_company_agent) %>
+            <%= link_to portfolio_company_dashboard_path, class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-dashboard"></i> Portfolio Company Agent Dashboard
+            <% end %>
+          <% end %>
+          <% if agents.set?(:portfolio_scoring_agent) %>
+            <%= link_to portfolio_scoring_dashboard_path, class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-award"></i> Portfolio Scoring Dashboard
+            <% end %>
+          <% end %>
+          <% if agents.set?(:presentation_analyst_agent) %>
+            <%= link_to presentation_analyst_dashboard_path, class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-clipboard-text"></i> Presentation Analyst Dashboard
+            <% end %>
+          <% end %>
+          <% if agents.set?(:portfolio_assistant) %>
+            <%= link_to assistant_path("assistant", assistant_type: "PortfolioAssistant", method: :get), class: item_class,
+                  data: { bs_toggle: "tooltip", bs_title: "Imports portfolio company data into the AI assistant to enable better responses to your queries" } do %>
+              <i class="ti ti-brand-github-copilot"></i> Portfolio Assistant
+            <% end %>
+          <% elsif has_portfolio && current_user.has_cached_role?(:company_admin) %>
+            <%# Disabled: shown greyed out to admins only, so the people who can ask for it know it exists %>
+            <span class="dropdown-item disabled text-muted" style="opacity:0.65; pointer-events:auto; cursor:default;" data-bs-toggle="tooltip" data-bs-title="Portfolio Assistant is disabled. Contact support to enable it">
+              <i class="ti ti-brand-github-copilot"></i> Portfolio Assistant
+              <i class="ti ti-lock ms-1" style="font-size:0.7rem"></i>
+            </span>
+          <% end %>
+        </div>
+      </div>
+    </div>
     <div class="btn-group">
       <div class="dropdown">
         <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
                 data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
           <i class="ti ti-settings"></i> <%= t_common(:actions) %>
         </button>
-        <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-          <%= link_to download_xl_link(data_source),
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
+        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
+          <h6 class="dropdown-header">Data</h6>
+          <%= link_to download_xl_link(data_source), class: item_class, data: { turbo: false } do %>
             <i class="ti ti-download"></i> <%= t_common(:download) %>
           <% end %>
           <% if policy(investor).upload? %>
             <%= link_to new_import_upload_path(
                           "import_upload[import_type]": "Investor",
                           "sample_upload": "INVESTORS_SAMPLE"),
-                        class: "dropdown-item d-flex align-items-center",
-                        data: { turbo: false } do %>
+                        class: item_class do %>
               <i class="ti ti-upload"></i> <%= t_common(:upload) %>
             <% end %>
           <% end %>
+
           <div class="dropdown-divider"></div>
-          <%= link_to agent_charts_path,
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
-            <i class="ti ti-chart-bar"></i> Agent Charts
-          <% end %>
-          <%= link_to portfolio_reports_path,
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
-            <i class="ti ti-file-report"></i> Portfolio Reports Setup
-          <% end %>
-          <%= link_to portfolio_investments_report_all_investors_path(all: true),
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
-            <i class="ti ti-file-text"></i> Portfolio Investment Report
-          <% end %>
-          <%= link_to investors_path(multi_portfolio_dashboard: true, q: ransack_query_params("category", :eq, "Portfolio Company")),
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
-            <i class="ti ti-layout-dashboard"></i> Portfolio Dashboard
-          <% end %>
-          <%= link_to investors_path(portfolio_agent_run: true, q: ransack_query_params("category", :eq, "Portfolio Company")),
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
-            <i class="ti ti-robot"></i> Portfolio Agent Run
-          <% end %>
+          <h6 class="dropdown-header">Communicate</h6>
           <%= link_to new_investor_notice_path(
                         "investor_notice[owner_id]": current_user.entity_id,
                         "investor_notice[owner_type]": "Entity"),
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo: false } do %>
+                      class: item_class do %>
             <i class="ti ti-bell-plus"></i> Add Stakeholder Notice
           <% end %>
-          <div class="dropdown-divider"></div>
-          <%# AI Portfolio Reports — gated on portfolio_report_agent flag enabled by super admin %>
-          <% if current_user.entity.support_agents.set?(:portfolio_report_agent) %>
-            <%= link_to ai_portfolio_reports_path,
-                        class: "dropdown-item d-flex align-items-center",
-                        data: { turbo: false } do %>
-              <i class="ti ti-file-analytics"></i> AI Portfolio Reports
+          <% if has_portfolio %>
+            <%= link_to new_notification_kpi_reports_path, class: item_class, data: { turbo_frame: "remote_modal" } do %>
+              <i class="ti ti-bell"></i> Send KPI Reminder
             <% end %>
           <% end %>
-          <%# Agent dashboards are gated on the entity's support_agents flags (enabled agents), not on SupportAgent rows %>
-          <% if current_user.entity.support_agents.set?(:portfolio_company_agent) %>
-            <%= link_to portfolio_company_dashboard_path,
-                        class: "dropdown-item d-flex align-items-center",
-                        data: { turbo: false } do %>
-              <i class="ti ti-dashboard"></i> Portfolio Company Agent Dashboard
+
+          <% if has_portfolio %>
+            <div class="dropdown-divider"></div>
+            <h6 class="dropdown-header">Portfolio</h6>
+            <%= link_to investors_path(multi_portfolio_dashboard: true, q: portfolio_q), class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-layout-dashboard"></i> Portfolio Dashboard
             <% end %>
-          <% end %>
-          <%# Scoring dashboard — only shown when the scoring agent is enabled for the entity %>
-          <% if current_user.entity.support_agents.set?(:portfolio_scoring_agent) %>
-            <%= link_to portfolio_scoring_dashboard_path,
-                        class: "dropdown-item d-flex align-items-center",
-                        data: { turbo: false } do %>
-              <i class="ti ti-award"></i> Portfolio Scoring Dashboard
+            <%= link_to portfolio_investments_report_all_investors_path(all: true), class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-file-text"></i> Portfolio Investment Report
             <% end %>
-          <% end %>
-          <%# Presentation analyst dashboard — only shown when that agent is enabled for the entity %>
-          <% if current_user.entity.support_agents.set?(:presentation_analyst_agent) %>
-            <%= link_to presentation_analyst_dashboard_path,
-                        class: "dropdown-item d-flex align-items-center",
-                        data: { turbo: false } do %>
-              <i class="ti ti-clipboard-text"></i> Presentation Analyst Dashboard
+            <%= link_to portfolio_reports_path, class: item_class, data: { turbo: false } do %>
+              <i class="ti ti-file-report"></i> Portfolio Reports Setup
             <% end %>
-          <% end %>
-          <% if current_user.entity.support_agents.set?(:portfolio_assistant) %>
-            <%= link_to assistant_path("assistant", assistant_type: "PortfolioAssistant", method: :get), class: "dropdown-item", data: {bs_toggle: "tooltip", bs_title: "Imports portfolio company data into the AI assistant to enable better responses to your queries"} do %>
-              <i class="ti ti-brand-github-copilot"></i> Portfolio Assistant
+            <% if cp_fund && policy(cp_fund).generate_fund_ratios? %>
+              <%= link_to generate_fund_ratios_fund_path(cp_fund, tab: "cross-portfolio-tab"), class: item_class,
+                    data: { bs_toggle: "tooltip", bs_title: "Generate ratios across portfolio companies spanning all funds" } do %>
+                <i class="ti ti-chart-dots"></i> Cross-Portfolio Ratios
+              <% end %>
             <% end %>
-          <% else %>
-            <!-- portfolio_assistant disabled: visible but greyed out -->
-            <span class="dropdown-item disabled text-muted" style="opacity:0.65; pointer-events:auto; cursor:default;" data-bs-toggle="tooltip" data-bs-title="Portfolio Assistant is disabled. Contact support to enable it">
-              <i class="ti ti-brand-github-copilot"></i> Portfolio Assistant
-              <i class="ti ti-lock ms-1" style="font-size:0.7rem"></i>
-            </span>
-          <% end %>
-          <%= link_to new_notification_kpi_reports_path,
-                      class: "dropdown-item d-flex align-items-center",
-                      data: { turbo_frame: "remote_modal" } do %>
-            <i class="ti ti-bell"></i> Send KPI Reminder
           <% end %>
         </div>
       </div>

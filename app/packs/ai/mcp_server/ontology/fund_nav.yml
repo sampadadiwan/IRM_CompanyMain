@@ -1,0 +1,43 @@
+# Ontology for FundNav as exposed over MCP (add-support-assistant-coverage, card ④ — open-ended funds).
+---
+entity: fund_nav
+label: Fund NAV
+model: FundNav
+area: evergreen
+description: >-
+  An open-ended fund's net asset value for one unit class on one date: the NAV per unit orders are dealt
+  at, the units outstanding, and whether it is still a draft or approved.
+
+tools:
+  list_fund_navs:
+    kind: detail
+    summary: >-
+      Use it for "what NAV was this order dealt at" questions: one fund's NAVs in a date window of at
+      most 366 days (the last 90 days when no dates are given).
+    params:
+      fund_id:
+        type: integer
+        description: The open-ended fund's ID, from list_funds.
+        required: true
+      from_date:
+        type: string
+        format: date
+        description: First NAV date, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Last NAV date, YYYY-MM-DD.
+      unit_type:
+        type: string
+        description: Only this unit class (e.g. A).
+      limit:
+        type: integer
+        description: At most this many NAVs (default 50, at most 100).
+    returns:
+      nav_date: The NAV date.
+      unit_type: The unit class.
+      status: draft or approved.
+      nav_per_unit: NAV per unit, in the fund's currency.
+      units_outstanding: Units in issue on that date.
+      nav: The class's total NAV.
+      crystallised: Whether a performance fee was crystallised on that date.

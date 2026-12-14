@@ -1,3 +1,4 @@
+@ai
 Feature: FundAssistant currency-aware aggregation
   As a fund manager asking the Fund Assistant for totals across funds
   I want sums of money fields to never silently mix currencies

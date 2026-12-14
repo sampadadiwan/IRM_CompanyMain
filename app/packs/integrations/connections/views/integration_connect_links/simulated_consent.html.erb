@@ -1,0 +1,21 @@
+<%# The simulated Xero's consent page for a founder link (integration-simulated-systems D4): no password. %>
+<%= render layout: "integration_connect_links/card" do %>
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><%= @provider.label %></h4>
+    <span class="badge bg-warning text-dark" id="simulated_consent_ribbon">Simulated</span>
+  </div>
+  <% text = @provider.simulated_consent_text %>
+  <p><%= text[:request] %></p>
+  <p class="text-muted small"><%= text[:detail] %></p>
+  <%= form_with url: simulated_connect_link_allow_path(@token), method: :post, data: { turbo: false } do %>
+    <%= hidden_field_tag :state, @state %>
+    <div class="mb-3">
+      <%= label_tag :choice, text[:prompt], class: "form-label" %>
+      <%= select_tag :choice, options_for_select(@choices.map { |c| [c["label"], c["value"]] }), class: "form-select", id: "simulated_consent_channel" %>
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+      <%= button_tag "Cancel", type: :submit, name: :decision, value: "cancel", class: "btn btn-outline-secondary", id: "simulated_consent_cancel" %>
+      <%= button_tag "Allow", type: :submit, name: :decision, value: "allow", class: "btn btn-outline-primary", id: "simulated_consent_allow" %>
+    </div>
+  <% end %>
+<% end %>

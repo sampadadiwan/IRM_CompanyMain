@@ -1,48 +1,25 @@
-<%= turbo_frame_tag "new_investor_access" do %>
+<%# The Stakeholder Users list: the firm's chosen columns (Configure Grids on the InvestorAccess custom form, or the
+    columns icon on the table's corner), else InvestorAccess::LIST_COLUMNS. Table id and tbody id are kept: the
+    fund email list renders several of these, and create.turbo_stream prepends to the tbody. %>
+<%# The New / Edit form loads into this frame; create/update turbo streams replace it. The Users tab (cards / rows /
+    grid) renders the frame itself, above its views, and passes form_frame: false %>
+<% form_frame = true if local_assigns[:form_frame].nil? %>
+<% if form_frame %>
+  <%= turbo_frame_tag "new_investor_access" do %>
+  <% end %>
 <% end %>
 <% table_id ||=  "investor_accesses" %>
-<table id="<%=table_id%>" class="table table-bordered  dataTable jqDataTable">
-  <thead>
-    <tr>
-      <% if params[:investor_id].blank? %>
-        <th class="text-col">
-          Stakeholder
-        </th>
+<% on_investor_page = params[:investor_id].present? %>
+<%# header: passed by the Users tab (shared with its cards / rows), else built here %>
+<% header ||= investor_access_table_header(records: investor_accesses, on_investor_page:) %>
+<div class="grid-columns-host" data-controller="grid-columns">
+  <%= render partial: "grid_columns/button", locals: { header: } %>
+  <table id="<%=table_id%>" class="table table-bordered  dataTable jqDataTable">
+    <%= render header %>
+    <tbody id="investor_accesses_table_body">
+      <% investor_accesses.each do |investor_access| %>
+        <%= render "/investor_accesses/investor_access", investor_access:, columns: header.columns %>
       <% end %>
-      <th class="text-col">
-        User
-      </th>
-      <th class="text-col">
-        Type
-      </th>
-      <th class="text-col">
-        Email
-      </th>
-      <th class="text-col">
-        Email Enabled
-      </th>
-      <th class="text-col">
-        Phone
-      </th>
-      <th class="text-col">
-        WhatsApp Enabled (Entity)
-      </th>
-      <th class="text-col">
-        WhatsApp Enabled (User)
-      </th>
-      <th class="text-col">
-        Approved
-      </th>
-      <th class="text-col">
-        Granted By
-      </th>
-      <th class="action-col">
-      </th>
-    </tr>
-  </thead>
-  <tbody id="investor_accesses_table_body">
-    <% investor_accesses.each do |investor_access| %>
-      <%= render "/investor_accesses/investor_access", investor_access: %>
-    <% end %>
-  </tbody>
-</table>
+    </tbody>
+  </table>
+</div>

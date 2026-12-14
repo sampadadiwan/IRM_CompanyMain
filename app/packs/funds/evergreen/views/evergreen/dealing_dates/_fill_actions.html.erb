@@ -6,6 +6,8 @@
     accept_received: false (the order's own actions row already has it).
     Worked examples H21–H25, E141, X30 %>
 <% f = fill %>
+<%# doc_resolver: the page's EvergreenDealingDocuments::TemplateResolver, or nil (per-fill queries) %>
+<% doc_resolver = local_assigns[:doc_resolver] %>
 <% fund = f.fund %>
 <% order = f.dealing_order %>
 <% investor = order.investor.investor_name %>
@@ -31,7 +33,7 @@
       <% if paid_in_full && !rem.verified %>
         <%
           units = rem.collected_amount_cents.to_d / f.nav_per_unit_cents.to_d
-          doc = EvergreenDealingDocuments.template_for(f) ? "#{eg_t(:contract_note, fund:)} to generate and approve" : "#{eg_t(:contract_note, fund:)} emailed to #{investor}"
+          doc = EvergreenDealingDocuments.template_for(f, doc_resolver) ? "#{eg_t(:contract_note, fund:)} to generate and approve" : "#{eg_t(:contract_note, fund:)} emailed to #{investor}"
           msg = evergreen_action_summary([
             ["green", "ti-coins", eg_t(:allocate_units, fund:), "#{eg_units(units, fund:)} at #{evergreen_nav_per_unit(f.nav_per_unit_cents)}, the #{EvergreenLabels.lower(eg_t(:transaction_date, fund:))}'s #{eg_t(:nav_per_unit, fund:)}"],
             ["blue", "ti-mail", eg_t(:contract_note, fund:), doc]
@@ -115,7 +117,8 @@
   <% elsif f.document && !f.document.approved %>
       <%= link_to document_path(f.document), class: btn, target: "_blank", id: "view_document_#{f.id}", data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_title: "Open the #{doc_label.downcase} awaiting approval" } do %><i class="ti ti-file-text"></i> Document<% end %>
     <% end %>
-    <% failed = !f.document_sent_at && !f.document && EvergreenDealingDocuments.template_for(f) && f.dealing_date.dealing_fills.where.not(document_id: nil).exists? %>
+    <% failed = !f.document_sent_at && !f.document && EvergreenDealingDocuments.template_for(f, doc_resolver) &&
+               (doc_resolver ? doc_resolver.generation_ran?(f.dealing_date) : f.dealing_date.dealing_fills.where.not(document_id: nil).exists?) %>
     <% if dd_policy.generate_documents? && !f.document_sent_at && ((f.document && !f.document.approved) || failed) %>
       <%
         msg = evergreen_action_summary([

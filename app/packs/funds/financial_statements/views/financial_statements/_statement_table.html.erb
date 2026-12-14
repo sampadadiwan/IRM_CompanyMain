@@ -2,6 +2,8 @@
     (custom/financial_statements.scss). Shared by the statement view, the mapping/layout previews and
     the statement tabs. bare: true drops the card frame (used inside a tab). %>
 <% bare ||= false %>
+<%# Fund ledger drill-down: a ledger statement's account figures open the legs behind them (H18) %>
+<% drill_statement = local_assigns[:drill_statement] %>
 <% table = capture do %>
   <table class="fs-statement" data-statement="<%= statement_data["name"] %>">
     <thead>
@@ -24,7 +26,15 @@
           <td><%= row["label"] %></td>
           <% statement_data["columns"].each do |column| %>
             <% value = row["values"][column["key"]] %>
-            <td class="fs-amount <%= 'fs-negative' if value.present? && value.to_d.negative? %>"><%= fs_amount(value, fund) unless type == "heading" %></td>
+            <td class="fs-amount <%= 'fs-negative' if value.present? && value.to_d.negative? %>">
+              <% if drill_statement && row["account_id"] && FinancialStatementsController::DRILL_COLUMNS.include?(column["key"]) && value.present? %>
+                <%= link_to fs_amount(value, fund), legs_financial_statement_path(drill_statement, account_id: row["account_id"], column: column["key"]),
+                            class: "fs-drill", data: { turbo_frame: "fl_legs_frame" },
+                            id: "fl_drill_#{row['account_id']}_#{column['key']}", title: "See every transaction behind this figure" %>
+              <% else %>
+                <%= fs_amount(value, fund) unless type == "heading" %>
+              <% end %>
+            </td>
           <% end %>
         </tr>
       <% end %>

@@ -11,7 +11,8 @@
         elsif col.respond_to?(:id) then col
         end
   index     = gvp && ordered.index(gvp)
-  dotted    = !formula && !pivot_rel && key.include?(".")
+  # A root custom field ("custom_fields.x") has a dot but is the row's own column: no total (report-builder-custom-fields E14)
+  dotted    = !formula && !pivot_rel && !@config.column_type.root_key?(key)
   # E5 — one-per-row related data shows its value as it is: no total
   many_rows = dotted && @config.column_type.strategy_for(@config.column_type.relation_for(key)) != :anchored_one
   form_opts = { data: { turbo_frame: "report_builder_settings" } }

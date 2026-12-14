@@ -4,11 +4,11 @@ class CapitalCommitmentsController < ApplicationController
   include HasWorkflowable
 
   before_action :set_capital_commitment, only: %i[show statement edit update destroy generate_documentation
-                                                  report generate_soa generate_soa_form transfer_fund_units performance_chart preview]
+                                                  report generate_soa generate_soa_form transfer_fund_units performance_chart preview workflow_tab]
   before_action :set_workflowable, only: [:show]  # runs after set_capital_commitment so @capital_commitment is available
 
   after_action :verify_authorized, only: %i[show edit update destroy generate_documentation
-                                            report generate_soa generate_soa_form performance_chart]
+                                            report generate_soa generate_soa_form performance_chart workflow_tab]
 
   # GET /capital_commitments or /capital_commitments.json
   def index
@@ -55,33 +55,25 @@ class CapitalCommitmentsController < ApplicationController
         authorize to_commitment, :transfer_fund_units?
         result = nil
 
-        begin
-          from_commitment.transaction do
-            # Re-load with a write lock so concurrent transfers on the same folio are
-            # serialised. Rails raises ActiveRecord::StaleObjectError if another request
-            # has already incremented lock_version since this request loaded the record.
-            from_commitment.reload.lock!
+        from_commitment.transaction do
+          # H3 X3: row lock serialises transfers on one folio
+          from_commitment.reload.lock!
 
-            transfer = FundUnitTransfer.new(
-              entity_id: @capital_commitment.entity_id,
-              fund_id: @capital_commitment.fund_id,
-              from_commitment_id: @capital_commitment.id,
-              to_commitment_id: to_commitment.id,
-              transfer_ratio: params[:transfer_ratio].to_i,
-              transfer_date: Date.local_parse(params[:transfer_date]),
-              price: BigDecimal(params[:price].presence || "0"),
-              premium: BigDecimal(params[:premium].presence || "0"),
-              transfer_account_entries: params[:transfer_account_entries] == "1",
-              account_entries_excluded: params[:account_entries_excluded]
-            )
+          transfer = FundUnitTransfer.new(
+            entity_id: @capital_commitment.entity_id,
+            fund_id: @capital_commitment.fund_id,
+            from_commitment_id: @capital_commitment.id,
+            to_commitment_id: to_commitment.id,
+            transfer_ratio: params[:transfer_ratio].to_i,
+            transfer_date: Date.local_parse(params[:transfer_date]),
+            price: BigDecimal(params[:price].presence || "0"),
+            premium: BigDecimal(params[:premium].presence || "0"),
+            transfer_account_entries: params[:transfer_account_entries] == "1",
+            account_entries_excluded: params[:account_entries_excluded]
+          )
 
-            result = FundUnitTransferService.call(transfer:)
-            raise ActiveRecord::Rollback if result.failure?
-          end
-        rescue ActiveRecord::StaleObjectError
-          redirect_to transfer_fund_units_capital_commitment_path(@capital_commitment, **params.permit!.to_h),
-                      alert: "Another transfer is in progress for this commitment. Please try again."
-          return
+          result = FundUnitTransferService.call(transfer:)
+          raise ActiveRecord::Rollback if result.failure?
         end
 
         if result.success?
@@ -120,6 +112,9 @@ class CapitalCommitmentsController < ApplicationController
     end
   end
 
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (_manager_details)
+  def workflow_tab; end
+
   def performance_chart
     respond_to do |format|
       format.turbo_stream do
@@ -135,7 +130,8 @@ class CapitalCommitmentsController < ApplicationController
   def generate_documentation
     CapitalCommitmentDocJob.perform_later(@capital_commitment.fund_id, @capital_commitment.id, current_user.id, template_id: params[:template_id])
 
-    redirect_to capital_commitment_url(@capital_commitment), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to capital_commitment_url(@capital_commitment)
   end
 
   # Only for generating Investor Statement form for the selected commitment
@@ -160,7 +156,8 @@ class CapitalCommitmentsController < ApplicationController
       end
 
       # All done, redirect back to the capital commitment
-      redirect_to capital_commitment_url(@capital_commitment), notice: "Documentation generation started, please check back in a few mins."
+      job_started_flash("Document generation")
+      redirect_to capital_commitment_url(@capital_commitment)
     else
       redirect_to request.referer, alert: "Please provide valid start and end dates"
     end
@@ -174,10 +171,20 @@ class CapitalCommitmentsController < ApplicationController
   end
 
   # GET /capital_commitments/new
+  # Opened from a fund, the form is for that fund. Opened from a stakeholder's Commitments tab there is
+  # no fund: the form starts on the first fund the user may create a commitment in, and its Fund select
+  # switches to another (reloading this page with it: fund closes, unit types and currency come from it).
   def new
     @capital_commitment = CapitalCommitment.new(capital_commitment_params)
-    @capital_commitment.entity_id = @capital_commitment.fund.entity_id
-    @bread_crumbs = { Funds: funds_path, "#{@capital_commitment.fund.name}": fund_path(@capital_commitment.fund), New: nil }
+    if @capital_commitment.fund.nil?
+      @capital_commitment.entity_id = current_user.entity_id
+      authorize @capital_commitment, :new_without_fund?
+      @capital_commitment.fund = policy(@capital_commitment).creatable_funds.first
+    end
+
+    fund = @capital_commitment.fund
+    @capital_commitment.entity_id = fund.entity_id
+    @bread_crumbs = { Funds: funds_path, "#{fund.name}": fund_path(fund), New: nil }
     authorize @capital_commitment
     setup_custom_fields(@capital_commitment)
   end
@@ -191,6 +198,13 @@ class CapitalCommitmentsController < ApplicationController
   # POST /capital_commitments or /capital_commitments.json
   def create
     @capital_commitment = CapitalCommitment.new(capital_commitment_params)
+    # The fund-less form has only the Fund select to submit, but don't raise if it is submitted anyway
+    if @capital_commitment.fund.nil?
+      @capital_commitment.entity_id = current_user.entity_id
+      authorize @capital_commitment, :new_without_fund?
+      return redirect_to new_capital_commitment_path(capital_commitment: capital_commitment_params.slice(:investor_id, :form_type_id)), alert: "Select a fund for the commitment."
+    end
+
     @capital_commitment.entity_id = @capital_commitment.fund.entity_id
     authorize @capital_commitment
     setup_doc_user(@capital_commitment)

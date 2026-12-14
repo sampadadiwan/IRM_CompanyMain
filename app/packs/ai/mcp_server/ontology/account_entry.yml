@@ -3,6 +3,7 @@
 entity: account_entry
 label: Account Entry
 model: AccountEntry
+area: account_entries
 description: >-
   A single line in a fund's or folio's ledger. This is the largest table in the system by a
   wide margin, so the tool only ever returns aggregates — never individual rows.
@@ -11,7 +12,7 @@ relationships:
   fund:
     target: fund
     cardinality: many_to_one
-    note: Pass fund_ids rather than a Ransack condition on fund_id.
+    note: Pass fund_ids (required) rather than a Ransack condition on fund_id.
     resolve_with: list_funds
   capital_commitment:
     target: capital_commitment
@@ -170,10 +171,19 @@ tools:
   list_account_entries:
     kind: list
     aggregate_required: true
+    # fund_ids is mandatory: an all-funds read of this table filled the prod IN database disk on
+    # 2026-12-10, and the Account Entries screen now refuses one too (AccountEntryList).
+    # require_one_of makes ApplicationMcpTool#validation_error refuse the call server-side;
+    # required: true puts it in the generated input schema so clients send it up front.
+    require_one_of: [fund_ids]
     summary: >-
       Use it for ledger totals and breakdowns — fees charged, income booked, expenses by
-      type over a period.
+      type over a period. Always pass fund_ids; calls without them are refused.
     params:
       fund_ids:
+        required: true
+        description: >-
+          Required. The fund IDs to total over — at least one. Resolve fund names to IDs with
+          list_funds first. To total across several funds, pass each of their IDs.
       folio_ids:
       scope:

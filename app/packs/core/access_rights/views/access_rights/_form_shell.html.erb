@@ -1,0 +1,41 @@
+<%# The wrapper every Access Rights form renders in — Grant Access (_form,
+    _investor_form, _document_form, _ai_form, deals/_access_rights_form) and
+    Edit (_edit_form). Render it with the form as the block:
+
+      [%= render layout: "access_rights/form_shell", locals: { title: "Grant Access", icon: "ti-lock-open" } do %]
+        [%= form_with(...) ... %]
+      [% end %]
+    (ERB tags written as [% %], since a real one would end this comment)
+
+    * Opened from a list's Grant Access / Edit (a frame request): a popup
+      (layouts/_frame_popup), with the iOS toggles and slim spacing.
+    * Opened as its own page: the card it always was, inside the
+      "new_access_right" frame.
+    AccessRightsHelper#access_right_form_in_popup? decides; the forms ask it too
+    (for their Close button).
+
+    checkboxes-as-switches: none of these forms has a bare checkbox left, but
+    keeping the class means a custom field added later still shows as a toggle.
+    Locals: title, icon %>
+<% if access_right_form_in_popup? %>
+  <%= render layout: "layouts/frame_popup",
+             locals: { frame_id: "new_access_right", title: title, icon: icon } do %>
+    <%# create.turbo_stream replaces #toasts with its "Granted access" toast %>
+    <div id="toasts" aria-live="polite" aria-atomic="true" style="position: relative;"></div>
+    <div class="dynamic_form checkboxes-as-switches" data-controller="access">
+      <%= yield %>
+    </div>
+  <% end %>
+<% else %>
+  <%= turbo_frame_tag "new_access_right" do %>
+    <div id="toasts" aria-live="polite" aria-atomic="true" style="position: relative;"></div>
+    <div class="dynamic_form card shadow mb-4 checkboxes-as-switches" data-controller="access">
+      <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><%= title %></h6>
+      </div>
+      <div class="card-body">
+        <%= yield %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

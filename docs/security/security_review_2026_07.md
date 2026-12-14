@@ -118,6 +118,19 @@ migrate the others toward. `users_controller.rb#cross_site_link` evals a server-
 <a id="h1"></a>
 ### H1 — Support role keeps cross-tenant access after switch — REQUIRED BY DESIGN (accepted risk)
 
+> **Update 2026-12-08 — narrowed to mapped firms.** The `else support?` fallthrough in
+> `ApplicationPolicy#permissioned_employee?` is now `support_mapped_to_firms?`: a record outside the
+> user's own firms opens only for a user holding `:support` themselves (not a Login-as session) who has
+> an enabled, unexpired `SupportClientMapping` to the record's firm and every parent's firm, each firm
+> having `enable_support`. Cross-client work between mapped clients keeps working; reach into unmapped
+> firms, and an LP's Login-as session reaching other LPs' records, are closed. Tests FUNDS-COV-2/3/4 in
+> `features/security/support_acting_as_lp_scope.feature`. The same day the single-method switches
+> (`... || support?` in EntityPolicy, AccessRightPolicy, DocumentPolicy#destroy?, FolderPolicy,
+> InvestorKycPolicy, AmlReportPolicy, TaskPolicy, EmailBounceEventPolicy) became
+> `ApplicationPolicy#support_for?` — own firm as before, other firms mapped support only — and
+> `RolePolicy#destroy?` became super-only. Tests SUP-* in `features/security/support_switch_mapped_firms.feature`.
+> The text below is the original finding.
+
 > **Status: REQUIRED / accepted by design — do not "fix".** After review, a switched support user
 > keeping **both** `:support` and `:company_admin` is intentional. The `# user.remove_role(:support)`
 > line in `SupportClientMapping#switch` is deliberately left commented out. This section is retained
@@ -215,8 +228,8 @@ the token was unnecessary and only created a leakable credential.
   inconsistency, now fixed).
 - **`no_password_login` untouched** — it still serves the email self-login magic link, which is
   legitimately redeemed while logged out (the link is delivered to the account owner's own inbox).
-  This is the flow that must not break; it was re-verified end-to-end (`features/login/login.feature`
-  and `features/login/two_factor_magic_link.feature`: 11 scenarios, 60 steps, all passing).
+  This is the flow that must not break; it was re-verified end-to-end (`features/auth/login/login.feature`
+  and `features/auth/login/two_factor_magic_link.feature`: 11 scenarios, 60 steps, all passing).
 - **2FA is intentionally bypassed for impersonation.** A support agent does not have the client's OTP
   device, so requiring the target's second factor would make impersonation impossible for any
   2FA-enabled client. The gate for this flow is the agent's own authenticated session plus
@@ -366,7 +379,7 @@ rejected only by `authorize`).
   is locked.
 
 **Verification**
-`features/fund/xfund.feature -n "Create new fund"` — 2 scenarios, 38 steps, all passing — confirms fund
+`features/funds/xfund.feature -n "Create new fund"` — 2 scenarios, 38 steps, all passing — confirms fund
 creation (and an in-fund document upload/email) still works with `entity_id` forced from `current_user`
 and removed from the permit.
 
@@ -407,7 +420,7 @@ to self-approve — bypassing the `:approver` workflow — or flip `public_visib
   authorization.
 
 **Verification**
-- `features/fund/xfund.feature -n "Create new fund"` — 2 scenarios / 38 steps passing (document
+- `features/funds/xfund.feature -n "Create new fund"` — 2 scenarios / 38 steps passing (document
   create/upload/email still works under the new `create` logic).
 - Read-only policy check: `company_admin` → `set_public_visibility?` true; non-admin employee →
   `set_public_visibility?` false and `approve?` false; `approve?` correctly gated on `to_be_approved?`.
@@ -447,7 +460,7 @@ email-verification, export link), it would silently double as a login credential
   afterward, but TTLs are short (email 10 min, WhatsApp 1 min) so the window is negligible — users
   simply request a fresh link.
 
-**Verification** `features/login/login.feature` + `features/login/two_factor_magic_link.feature` — 11
+**Verification** `features/auth/login/login.feature` + `features/auth/login/two_factor_magic_link.feature` — 11
 scenarios, 60 steps passing — exercise the full mint → email → `find_signed` → sign-in round-trip, so a
 purpose mismatch would have failed them.
 
@@ -459,7 +472,7 @@ permanent access.
 **Fix applied** `generate_token` now takes `expires_in:` (default `DocShareTokenService::DEFAULT_TTL = 30.days`)
 and passes it to the verifier. `verify_token` already rescues `ExpiredSignature → nil`, so an expired link
 renders "Not Found". (Already-minted tokens remain non-expiring until re-issued; new links are bounded.)
-**Verification** `features/doc_shares/view_shared_document.feature` (5 scenarios / 37 steps) + new
+**Verification** `features/documents/view_shared_document.feature` (5 scenarios / 37 steps) + new
 `features/security/medium_findings_security_fixes.feature` scenarios asserting a fresh token resolves and
 an expired token does not.
 **Follow-up (optional):** add a per-share `revoked_at` honored in `#view`, and/or bind the token to the
@@ -526,7 +539,7 @@ not — a cross-tenant IDOR (analytics, recipient email lists, another tenant's 
 (`@fund.capital_calls.find`, `@fund.capital_distributions.find`, `@fund.capital_distribution_payments.find`),
 and `trigger_adhoc_notification` scopes the notification to `@fund.entity_id`
 (`CustomNotification.where(entity_id: @fund.entity_id).find`). A foreign id now raises `RecordNotFound`.
-**Verification** `features/fund/xfund.feature` (2 scenarios / 38 steps) confirms fund flows unaffected.
+**Verification** `features/funds/xfund.feature` (2 scenarios / 38 steps) confirms fund flows unaffected.
 
 ### M8 — Template path injection in `report` actions — FIXED (July 2026)
 **Where** `entities_controller.rb` and `funds_controller.rb` — `report`.

@@ -1,0 +1,61 @@
+<div class="fs-panel" id="<%= dom_id(fund_scenario, :assumptions) %>" data-controller="tooltip">
+  <div class="fs-panel__head">
+    <span>Assumptions
+      <%= scenario_help("Each assumption changes the fund's actuals. They are applied top to bottom, so order matters when a Distribute pays out an Exit above it. Switch one off to see the scenario without it.") %>
+    </span>
+    <span class="fs-sub">applied top to bottom</span>
+  </div>
+  <% list = fund_scenario.assumptions.includes(:portfolio_company, :investment_instrument, :fund).to_a %>
+  <% if list.empty? %>
+    <%= empty_state("No assumptions yet",
+                    hint: "The scenario equals the actuals until you add one. For example: exit a company at 3× cost next year, mark another down 25%, or pay exit proceeds out to investors.",
+                    icon: "bulb", compact: true) %>
+  <% end %>
+  <% list.each_with_index do |a, i| %>
+    <div class="fs-assumption <%= 'is-off' unless a.enabled %>" id="<%= dom_id(a) %>">
+      <div class="fs-assumption__step" title="Applied <%= (i + 1).ordinalize %>"><%= i + 1 %></div>
+      <div class="fs-assumption__main">
+        <div class="fs-assumption__top">
+          <%= scenario_kind_badge(a.kind) %>
+          <span><%= a.target_label %></span>
+          <% if a.investment_instrument %><span class="fs-sub small fw-normal">· <%= a.investment_instrument.name %></span><% end %>
+        </div>
+        <div class="fs-assumption__detail">
+          <%= a.summary %> · <i class="ti ti-calendar-event" aria-hidden="true"></i> <%= l(a.effective_date) %>
+          <% unless a.enabled %><span class="badge text-bg-secondary ms-1">Left out</span><% end %>
+        </div>
+        <% if a.notes.present? %><div class="fs-assumption__detail fst-italic"><%= a.notes %></div><% end %>
+      </div>
+
+      <% if can_edit %>
+        <div class="fs-assumption__controls">
+          <%= form_with url: toggle_fund_scenario_assumption_path(fund_scenario, a), method: :patch, data: { controller: "fund-scenario-switch" } do %>
+            <label class="ios-toggle" for="include_assumption_<%= a.id %>" data-bs-toggle="tooltip" data-bs-title="<%= a.enabled ? 'Included in the results. Switch off to see the scenario without it.' : 'Left out of the results. Switch on to include it again.' %>">
+              <input type="checkbox" role="switch" id="include_assumption_<%= a.id %>" <%= 'checked' if a.enabled %> data-action="change->fund-scenario-switch#submit">
+              <span class="ios-toggle__track" aria-hidden="true"></span>
+              <span class="ios-toggle__label"><%= a.enabled ? "Included" : "Left out" %></span>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Switch</button></noscript>
+          <% end %>
+          <div class="fs-icon-btns">
+            <%= button_to move_fund_scenario_assumption_path(fund_scenario, a, dir: "up"), method: :patch, class: "fs-icon-btn", disabled: i.zero?,
+                  "aria-label": "Move up", data: { bs_toggle: "tooltip", bs_title: "Move up: apply earlier" } do %><i class="ti ti-arrow-up"></i><% end %>
+            <%= button_to move_fund_scenario_assumption_path(fund_scenario, a, dir: "down"), method: :patch, class: "fs-icon-btn", disabled: i == list.size - 1,
+                  "aria-label": "Move down", data: { bs_toggle: "tooltip", bs_title: "Move down: apply later" } do %><i class="ti ti-arrow-down"></i><% end %>
+            <%= link_to edit_fund_scenario_assumption_path(fund_scenario, a), class: "fs-icon-btn", "aria-label": "Edit",
+                  data: { bs_toggle: "tooltip", bs_title: "Edit this assumption", turbo_frame: "assumption_form" } do %><i class="ti ti-pencil"></i><% end %>
+            <%= button_to fund_scenario_assumption_path(fund_scenario, a), method: :delete, class: "fs-icon-btn fs-icon-btn--danger", "aria-label": "Remove",
+                  data: { bs_toggle: "tooltip", bs_title: "Remove this assumption. To keep it for later, switch it off instead." } do %><i class="ti ti-trash"></i><% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <% if can_edit %>
+    <div class="p-2 border-top">
+      <%= link_to new_fund_scenario_assumption_path(fund_scenario), class: "btn btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-1", style: "border-style: dashed", data: { turbo_frame: "assumption_form" } do %>
+        <i class="ti ti-plus"></i> Add assumption
+      <% end %>
+    </div>
+  <% end %>
+</div>

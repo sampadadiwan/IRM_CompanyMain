@@ -4,19 +4,44 @@ IFS=$'\n\t'
 
 # Description: Restore MySQL XtraBackup from S3 into a Docker container.
 # This script handles version mismatches by allowing you to specify the MySQL version.
+#
+# Every setting comes from the environment; nothing needs editing in this file.
+# IRM_ENV picks the right bucket, region, database and image versions:
+#   IRM_ENV=staging.in AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
+#   CONTAINER_NAME=mysql-staging-restored PORT=33067 \
+#     script/db_restore_docker.sh restore_primary
+# FROM_REPLICA=1 restores from the env's DR-region replica bucket instead.
+# It never replaces an existing container (or one holding PORT) unless
+# REPLACE_CONTAINER=1 — the default name/port are those of the local prod copy.
 
+# Per-environment presets (checked 2026-12-11 against S3 and each env's newest
+# full backup's xtrabackup_info). A value set explicitly in the environment
+# still wins over the preset. The envs differ: IN runs MySQL 8.0, US and
+# staging 8.4 — and the xtrabackup image must match the server's version.
+#              primary bucket (region)                                 DR replica bucket (region)                               db             mysql
+case "${IRM_ENV:-}" in
+  production.in) preset=(docs.caphive.com.production-backup-xtra ap-south-1 docs.caphive.com.production-backup-xtra-ap-south2 ap-south-2 IRM_production 8.0) ;;
+  production.us) preset=(docs.caphive.us.production.us-east-1-backup-xtra us-east-1 docs.caphive.us.production.us-east-2-backup-xtra us-east-2 IRM_production 8.4) ;;
+  staging.in)    preset=(docs.altx.com.staging-backup-xtra ap-south-1 docs.altx.com.staging-replica-backup-xtra ap-south-2 IRM_staging 8.4) ;;
+  "") preset=() ;;
+  *) echo "ERROR: unknown IRM_ENV='${IRM_ENV}' (production.in, production.us, staging.in)" >&2; exit 1 ;;
+esac
+if (( ${#preset[@]} )); then
+  # 1. Bucket + region: the primary, or the DR-region replica with FROM_REPLICA=1
+  if [[ "${FROM_REPLICA:-}" == "1" ]]; then
+    : "${BUCKET:=${preset[2]}}" "${AWS_REGION:=${preset[3]}}"
+  else
+    : "${BUCKET:=${preset[0]}}" "${AWS_REGION:=${preset[1]}}"
+  fi
+  # 2. Database name, and matching MySQL + xtrabackup images
+  : "${DATABASE_NAME:=${preset[4]}}" "${MYSQL_VERSION:=${preset[5]}}"
+  : "${XB_IMAGE:=percona/percona-xtrabackup:${preset[5]}}"
+  echo "→ IRM_ENV=${IRM_ENV}: s3://${BUCKET} (${AWS_REGION}), ${DATABASE_NAME}, MySQL ${MYSQL_VERSION}, ${XB_IMAGE}"
+fi
 
-export BUCKET="docs.caphive.com.production-backup-xtra"
-export AWS_REGION="ap-south-1"
-export AWS_ACCESS_KEY_ID=""
-export AWS_SECRET_ACCESS_KEY=""
-export MYSQL_PASSWORD=""
-export MYSQL_USER="root"
-export DATABASE_NAME="IRM_production"
-
-# Configuration (Inherited from environment or defaults)
-: "${BUCKET:=docs.caphive.us.production.us-east-1-backup-xtra}"
-: "${AWS_REGION:=us-east-1}"
+# Configuration (inherited from the environment / IRM_ENV preset, else these defaults)
+: "${BUCKET:=docs.caphive.com.production-backup-xtra}"
+: "${AWS_REGION:=ap-south-1}"
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
 : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 : "${MYSQL_PASSWORD:=Root1234$}"
@@ -66,15 +91,68 @@ xb_run() {
   docker exec "$XB_CONTAINER" "$@"
 }
 
+# Deletes everything inside <dir>, keeping <dir> itself. Runs as root in a
+# throwaway container: an earlier restore leaves files owned by mysql (uid 999).
+empty_dir() {
+  local dir root
+  dir=$(realpath -m "$1") && root=$(realpath -m "$TMPDIR") || return 1
+  # Only ever inside this run's work area — a wrong path must not be wiped
+  if [[ "$dir" != "$root"/?* ]]; then
+    echo "ERROR: refusing to empty '$dir': it is not inside '$root'" >&2
+    return 1
+  fi
+  mkdir -p "$dir" &&
+    docker run --rm --user 0 --entrypoint find -v "$dir":/d "$XB_IMAGE" /d -mindepth 1 -delete
+}
+
+# One attempt at the xbcloud format. Emptying first matters: xbstream will not
+# overwrite, so a retry over a partial attempt fails with "File exists".
+xbcloud_download_attempt() {
+  local key=$1 dir=$2 xb_args_str
+  xb_args_str=$(printf '%q ' "${XB_ARGS[@]}")
+  empty_dir "$dir" &&
+    docker exec "$XB_CONTAINER" bash -c \
+      "xbcloud ${xb_args_str} get $(printf '%q' "$key") | xbstream -x --decompress --parallel=${PARALLEL} -C $(printf '%q' "$dir")"
+}
+
 # Download a backup key from S3 and extract it — all inside the worker container
 # so xbcloud and xbstream share a single process namespace (no inter-container pipe).
 # --decompress handles .zst inline, eliminating a separate decompress pass.
 download_and_extract() {
   local key=$1 dir=$2
-  local xb_args_str
-  xb_args_str=$(printf '%q ' "${XB_ARGS[@]}")
-  retry 3 docker exec "$XB_CONTAINER" bash -c \
-    "xbcloud ${xb_args_str} get $(printf '%q' "$key") | xbstream -x --decompress --parallel=${PARALLEL} -C $(printf '%q' "$dir")"
+  local format
+  # Backups come in two formats (see "Upload format" in lib/tasks/db_backup_xtra.sh);
+  # decided per backup, so a chain mixing both restores.
+  # || return: stop even where a caller has suspended set -e (if/||) — never guess
+  format=$(backup_format_of "$key") || return 1
+  if [[ "$format" == "single" ]]; then
+    echo "  - '$key' is stored as one object (backup.xbstream)"
+    retry 3 single_download_attempt "$key" "$dir"
+    return
+  fi
+  retry 3 xbcloud_download_attempt "$key" "$dir"
+}
+
+# "single" when <key>/backup.xbstream exists, "xbcloud" on a clean 404, error otherwise.
+backup_format_of() {
+  local key=$1 err
+  if err=$(aws s3api head-object --bucket "$BUCKET" --key "${key}/backup.xbstream" --region "$AWS_REGION" 2>&1 >/dev/null); then
+    echo "single"
+  elif [[ "$err" == *"(404)"* || "$err" == *"Not Found"* ]]; then
+    echo "xbcloud"
+  else
+    echo "ERROR: cannot tell how backup '$key' is stored: $err" >&2
+    return 1
+  fi
+}
+
+# One attempt: the host's aws CLI streams the object into xbstream in the worker
+# container. Empties <dir> first so a retry never extracts over a partial attempt.
+single_download_attempt() {
+  local key=$1 dir=$2
+  empty_dir "$dir" &&
+    aws s3 cp "s3://${BUCKET}/${key}/backup.xbstream" - --region "$AWS_REGION" --only-show-errors \
+      | docker exec -i "$XB_CONTAINER" xbstream -x --decompress --parallel="${PARALLEL}" -C "$dir"
 }
 
 XB_ARGS=(--storage=S3
@@ -157,8 +235,15 @@ run_docker_mysql() {
   local data_dir=$1
   echo "→ Starting MySQL $MYSQL_VERSION in Docker container '$CONTAINER_NAME'..."
 
-  docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+  # 1. Replace the old container only now, with the new data ready. Its own data
+  #    is in an earlier run's folder; stop first so MySQL shuts down cleanly.
+  if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
+    echo "→ Removing the old '$CONTAINER_NAME' container (its data folder is kept)"
+    docker stop "$CONTAINER_NAME" >/dev/null || true
+    docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+  fi
 
+  # 2. Start MySQL on the restored data
   docker run -d \
     --name "$CONTAINER_NAME" \
     -e MYSQL_ROOT_PASSWORD="$MYSQL_PASSWORD" \
@@ -187,6 +272,25 @@ run_docker_mysql() {
   docker exec "$CONTAINER_NAME" mysql -u root -p"$MYSQL_PASSWORD" -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema = '${DATABASE_NAME}';"
 }
 
+# Stops unless REPLACE_CONTAINER=1 when CONTAINER_NAME exists or another
+# container already publishes PORT.
+guard_existing_container() {
+  # Only allows the replacement; run_docker_mysql removes the old container once
+  # the new data is ready, so a failed restore leaves the old one running.
+  [[ "${REPLACE_CONTAINER:-}" == "1" ]] && return 0
+  if docker container inspect "$CONTAINER_NAME" &>/dev/null; then
+    echo "ERROR: container '$CONTAINER_NAME' already exists — this restore would delete it." >&2
+    echo "       Use another CONTAINER_NAME/PORT, or REPLACE_CONTAINER=1 to replace it." >&2
+    exit 1
+  fi
+  local holder
+  holder=$(docker ps --filter "publish=${PORT}" --format '{{.Names}}' | head -1)
+  if [[ -n "$holder" ]]; then
+    echo "ERROR: port ${PORT} is already published by container '$holder'. Choose another PORT." >&2
+    exit 1
+  fi
+}
+
 usage() {
   cat <<EOF
 Usage: $(basename "$0") <command> [full_key] [incr_key]
@@ -202,6 +306,13 @@ Environment variables:
   CONTAINER_NAME  Default: mysql-restored
   MYSQL_PASSWORD  Default: Root1234$
   PORT            Default: 33066
+  IRM_ENV         production.in | production.us | staging.in — sets the five below
+  FROM_REPLICA=1  With IRM_ENV: restore from the DR-region replica bucket
+  BUCKET          Default: docs.caphive.com.production-backup-xtra (AWS_REGION ap-south-1)
+  DATABASE_NAME   Default: IRM_production
+  XB_IMAGE        Default: percona/percona-xtrabackup:8.0 (must match the backup's MySQL)
+  AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY   Required
+  REPLACE_CONTAINER=1   Allow replacing an existing CONTAINER_NAME
 EOF
   exit 1
 }
@@ -210,6 +321,10 @@ main() {
   local cmd=${1:-}
   local full_key=${2:-}
   local incr_key=${3:-}
+
+  # Refuse BEFORE downloading anything: run_docker_mysql would `docker rm -f`
+  # CONTAINER_NAME, and the defaults are the local prod copy's name and port.
+  guard_existing_container
 
   start_xb_container
   trap stop_xb_container EXIT
@@ -251,7 +366,8 @@ main() {
 
   final_prepare "$RESTORE_DIR"
   echo "→ Adjusting permissions for Docker..."
-  sudo chown -R 999:999 "$RESTORE_DIR"
+  # The mysql image runs as uid 999; chown via docker so no sudo password is needed
+  docker run --rm --entrypoint chown -v "$(realpath "$RESTORE_DIR")":/d "mysql:${MYSQL_VERSION}" -R 999:999 /d
   run_docker_mysql "$RESTORE_DIR"
   cleanup
 }

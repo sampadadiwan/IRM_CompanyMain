@@ -30,7 +30,6 @@ class CapitalRemittanceDocGenerator
         create_working_dir(capital_remittance)
         generate(capital_remittance, tempfile.path, options, fund_doc_template)
         upload(fund_doc_template, capital_remittance, nil, nil, nil, final_file_name(@fund_doc_template_name, capital_remittance), user_id: user_id, as_of: capital_remittance.remittance_date)
-        notify(fund_doc_template, capital_remittance, user_id) if user_id
       end
     ensure
       cleanup
@@ -280,15 +279,6 @@ class CapitalRemittanceDocGenerator
   # Builds the temp working directory path
   def working_dir_path(capital_remittance)
     "tmp/fund_doc_generator/capital_remittance/#{rand(1_000_000)}/#{capital_remittance.id}"
-  end
-
-  # Sends a success alert to the user after document generation
-  def notify(fund_doc_template, capital_remittance, user_id)
-    UserAlert.new(
-      user_id: user_id,
-      message: "Document #{fund_doc_template.name} generated for #{capital_remittance.investor_name}. Please refresh the page.",
-      level: "success"
-    ).broadcast
   end
 
   # (Unused) Adds formatted amount fields to the context

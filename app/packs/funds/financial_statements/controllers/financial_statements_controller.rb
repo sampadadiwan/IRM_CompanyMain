@@ -5,8 +5,8 @@
 class FinancialStatementsController < ApplicationController
   include FinancialStatementFundContext
 
-  before_action :set_fund_from_params, only: %i[index create setup]
-  before_action :set_financial_statement, only: %i[show regenerate lock]
+  before_action :set_fund_from_params, only: %i[index create setup setup_home]
+  before_action :set_financial_statement, only: %i[show regenerate lock check_drift legs support]
   after_action :verify_authorized
 
   # GET /financial_statements?fund_id= — the Statements tab, or the set-up screen for a new fund
@@ -20,6 +20,28 @@ class FinancialStatementsController < ApplicationController
     # Pre-fills the Generate form with the next period to do
     @period_start, @period_end = default_generate_period
     fund_breadcrumbs("Statements")
+  end
+
+  # GET /financial_statements/setup_home?fund_id= — fund-ledger-simplify K9: the ⚙ Setup page. One list of every setting:
+  # layouts, statement settings and, for entities with the fund ledger, the ledger's setup and settings (Xero too)
+  def setup_home
+    authorize FinancialStatement.new(fund: @fund, entity_id: @fund.entity_id), :index?
+    @setting = FinancialStatementSetting.find_by(fund_id: @fund.id)
+    # The ledger part only where the entity offers it (CapHive support switches it on)
+    if @fund.entity.permissions.enable_fund_ledger?
+      @ledger_setting = FundLedgerSetting.find_or_initialize_by(fund_id: @fund.id) { |ls| ls.entity_id = @fund.entity_id }
+      # What Switch on still needs, the conflicts and accounts without an offset account (moved here from the old Overview)
+      @check = FundLedgerSwitchCheck.new(@fund, @ledger_setting)
+      @progress = FundLedgerSetupProgress.new(@fund, @ledger_setting, @check)
+      # An any-name rule feeding Bank: the entry names it catches, to pick the bank statement balance from (H6).
+      # Fund-level rows of one entry type only, de-duplicated in SQL (CLAUDE.md large-table hygiene)
+      @conflict_names = @check.conflicts.select { |c| c[:bank] && c[:rule].name.blank? }.to_h do |c|
+        names = AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil, deleted_at: nil, entry_type: c[:rule].entry_type)
+                            .unscope(:order).distinct.limit(50).pluck(:name)
+        [c[:rule].id, names.sort]
+      end
+    end
+    fund_breadcrumbs("Setup")
   end
 
   # POST /financial_statements/setup?fund_id= — "Set up manually": settings, core statements, formula
@@ -41,6 +63,8 @@ class FinancialStatementsController < ApplicationController
     # The statement switcher: the chosen statement, else the first (Balance Sheet)
     @definition_id = (params[:definition_id].presence || @statements.first&.dig("definition_id")).to_i
     @current = @statements.find { |s| s["definition_id"].to_i == @definition_id } || @statements.first
+    # Fund ledger (⑧): figures are clickable when the ledger built this statement (H18), and the tax-type summary
+    @ledger = ledger_context_for(@financial_statement)
     fund_breadcrumbs(@financial_statement.period_label)
     respond_to do |format|
       format.html
@@ -84,14 +108,68 @@ class FinancialStatementsController < ApplicationController
   # PATCH /financial_statements/:id/lock (X8, X9 refused)
   def lock
     # Refuses unless ready, nothing unmapped and every check passed or skipped
-    FinancialStatementLock.call(@financial_statement, user: current_user)
+    # Fund ledger D11: a reason is required when the cash check warns (FinancialStatementLock refuses otherwise)
+    FinancialStatementLock.call(@financial_statement, user: current_user, reason: params[:lock_reason])
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]),
                 notice: "Statements for #{@financial_statement.period_label} are locked."
   rescue FinancialStatementLock::Refused => e
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]), alert: e.message
   end
 
+  # POST /financial_statements/:id/check_drift — "Check now": compares the locked figures with today's records in the
+  # background (a full recalculation); the page shows the stored result and when it was checked
+  def check_drift
+    FinancialStatementDriftJob.perform_later(@financial_statement.id)
+    redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]),
+                notice: "Comparing #{@financial_statement.period_label} with today's records. Refresh in a minute to see the result."
+  end
+
+  # Review A3 / E90: the "Ledger support as locked" file — a short-lived link to it, after the statement is authorized
+  # (the file itself sits in a private folder no one else can list)
+  def support
+    authorize @financial_statement, :support?
+    document = FundLedgerLockSupportJob.document_for(@financial_statement)
+    if document
+      redirect_to document.file.url(expires_in: 5.minutes), allow_other_host: true
+    else
+      redirect_to financial_statement_path(@financial_statement), alert: "The ledger support is still being prepared. Try again in a minute."
+    end
+  end
+
+  # Fund ledger drill-down (H18, E40, E41): every leg behind one figure, in a turbo frame inside a popup. Only the
+  # figures the ledger derives (this period, year to date, balance) for an account of this fund.
+  DRILL_COLUMNS = %w[period ytd balance].freeze
+
+  def legs
+    authorize @financial_statement, :legs?
+    statement = @financial_statement
+    @account = FinancialStatementAccount.where(fund_id: statement.fund_id).find(params[:account_id])
+    @column = DRILL_COLUMNS.include?(params[:column]) ? params[:column] : "balance"
+    context = FundLedgerContext.for(statement.fund, start_date: statement.start_date, end_date: statement.end_date)
+    raise ActiveRecord::RecordNotFound unless context
+
+    from = { "balance" => context.base_date, "period" => statement.start_date, "ytd" => statement.fy_start }.fetch(@column)
+    figure = statement.figures.dig(@account.id, @column).to_d
+    legs = FundLedgerLegs.new(context, account: @account, from:, to: statement.end_date, figure_cents: figure)
+    @legs = legs.page(params[:page])
+    # H25: each line's other side (transaction key → account names), from the transactions just built — no extra query
+    @other_sides = legs.other_sides
+    @fund = statement.fund
+    render layout: false
+  rescue FundLedgerContext::SpansGoLive
+    raise ActiveRecord::RecordNotFound
+  end
+
   private
+
+  # The fund ledger context for a statement set, or nil (ledger off, before go-live, permission off)
+  def ledger_context_for(statement)
+    return nil unless policy(statement).legs?
+
+    FundLedgerContext.for(statement.fund, start_date: statement.start_date, end_date: statement.end_date)
+  rescue FundLedgerContext::SpansGoLive
+    nil
+  end
 
   # X14: another entity's statement is not found
   def set_financial_statement

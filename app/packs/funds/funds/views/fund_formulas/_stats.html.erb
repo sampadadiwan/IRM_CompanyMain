@@ -1,11 +1,13 @@
   <% colors = ["success", "warning", "danger", "info"].freeze %>
 
+  <%# All five counts in one query (FundFormulaStatsHelper), not one per card %>
+  <% counts = fund_formula_stat_counts(@fund_formulas_for_stats) %>
   <% cards_data = [
-    { path: fund_formulas_path(fund_id:), stat: @fund_formulas_for_stats.count, subtitle: "All", progress_bar_color: "success" },
-    { path: fund_formulas_path(fund_id:, rule_for: 'accounting'), stat: @fund_formulas_for_stats.accounting.count, subtitle: "Accounting", progress_bar_color: "warning"},
-    { path: fund_formulas_path(fund_id:, rule_for: 'reporting'), stat: @fund_formulas_for_stats.reporting.count, subtitle: "Reporting", progress_bar_color: "danger"},
-    { path: fund_formulas_path(fund_id:, enabled: true), stat: @fund_formulas_for_stats.enabled.count, subtitle: "Enabled", progress_bar_color: "success"},
-    { path: fund_formulas_path(fund_id:, enabled: false), stat: @fund_formulas_for_stats.disabled.count, subtitle: "Disabled", progress_bar_color: "warning"}
+    { path: fund_formulas_path(fund_id:), stat: counts[:all], subtitle: "All", progress_bar_color: "success" },
+    { path: fund_formulas_path(fund_id:, rule_for: 'accounting'), stat: counts[:accounting], subtitle: "Accounting", progress_bar_color: "warning"},
+    { path: fund_formulas_path(fund_id:, rule_for: 'reporting'), stat: counts[:reporting], subtitle: "Reporting", progress_bar_color: "danger"},
+    { path: fund_formulas_path(fund_id:, enabled: true), stat: counts[:enabled], subtitle: "Enabled", progress_bar_color: "success"},
+    { path: fund_formulas_path(fund_id:, enabled: false), stat: counts[:disabled], subtitle: "Disabled", progress_bar_color: "warning"}
   ] %>
 
   <div class="row">

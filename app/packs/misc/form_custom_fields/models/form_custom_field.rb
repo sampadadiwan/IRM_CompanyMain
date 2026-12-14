@@ -1,4 +1,10 @@
 class FormCustomField < ApplicationRecord
+  # DocChecks::Kyc.fields_for memoizes a KYC form's fields for the request / job: forget them when a field
+  # changes (after_save, not after_commit, so a field added earlier in the same transaction is seen at once)
+  after_save { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+  after_destroy { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+  after_rollback { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+
   HIDDEN_FIELDS = %w[Calculation GridColumns].freeze
 
   VALID_FIELD_TYPES = %w[TextField NumberField DateField TextArea CheckBox Radio Select
@@ -17,6 +23,17 @@ class FormCustomField < ApplicationRecord
     "gstin" => /\A[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]\z/,
     "ifsc" => /\A[A-Z]{4}0[A-Z0-9]{6}\z/
   }.freeze
+
+  # A format shortcut as a JavaScript RegExp [source, flags], for the browser's check on the record form
+  # (form_custom_fields_controller#checkCustomFields) — built from FORMAT_PATTERNS so the browser and the server
+  # (WithCustomField#validate_text_field) always test the same thing. Ruby's \A / \z anchors become ^ / $.
+  def self.format_js_pattern(format)
+    regex = FORMAT_PATTERNS[format.to_s]
+    return unless regex
+
+    source = regex.source.sub(/\A\\A/, "^").sub(/\\z\z/, "$")
+    [source, regex.casefold? ? "i" : ""]
+  end
 
   REGULATORY_ENVS = %w[SEBI CRISIL IFSC MAS].freeze
   REGULATORY_FIELD_MODELS = %w[IndividualKyc NonIndividualKyc InvestmentInstrument].freeze
@@ -99,7 +116,10 @@ class FormCustomField < ApplicationRecord
   validates :condition_state, inclusion: { in: VALID_CONDITION_STATES }, allow_blank: true
   validates :reg_env, inclusion: { in: REGULATORY_ENVS }, allow_blank: true
 
-  has_rich_text :info
+  # info: the field's "Additional information", shown as a tooltip beside its label (custom_field_info_icon). A plain
+  # text column — it was ActionText rich text, but only ever held plain sentences, and a Trix editor per field froze
+  # the custom form editor on large forms (migration AddInfoToFormCustomFields copied the old values across)
+  normalizes :info, with: ->(value) { value.to_s.strip.presence }
 
   RENDERERS = { Money: "/form_custom_fields/display/money", DateField: "/form_custom_fields/display/date", MultiSelect: "/form_custom_fields/display/multi_select", CheckBox: "/form_custom_fields/display/check_box", NumberField: "/form_custom_fields/display/number", TextArea: "/form_custom_fields/display/text_area" }.freeze
 
@@ -180,6 +200,26 @@ class FormCustomField < ApplicationRecord
     FormulaSandbox.validate_attribute(self, :meta_data, profile: "form_custom_field", locals: CALCULATION_LOCALS)
   end
 
+  # SB1 — a new or edited Calculation must pass the allowlist in every mode (FormulaSandbox.validate_new_or_edited);
+  # an edit is refused only for what it adds. Turning a stored field into a Calculation counts as an edit with nothing
+  # grandfathered. Every stored Calculation passed the allowlist on the 2026-12-06 production copy (35 of 35), so
+  # cloning a form type is not affected.
+  validate :meta_data_sandboxed_when_new_or_edited,
+           if: lambda {
+             field_type == "Calculation" && meta_data.present? &&
+               (new_record? || will_save_change_to_meta_data? || will_save_change_to_field_type?)
+           }
+  def meta_data_sandboxed_when_new_or_edited
+    FormulaSandbox.validate_new_or_edited(
+      self, :meta_data, profile: "form_custom_field", locals: CALCULATION_LOCALS,
+                        stored_violations: lambda {
+                          next [] if new_record? || field_type_in_database != "Calculation" || meta_data_in_database.blank?
+
+                          FormulaSandbox.safe_violations(meta_data_in_database, profile: "form_custom_field", locals: CALCULATION_LOCALS)
+                        }
+    )
+  end
+
   def meta_data_present_for_option_types
     return unless OPTION_FIELD_TYPES.include?(field_type)
 
@@ -202,6 +242,33 @@ class FormCustomField < ApplicationRecord
     return if name.blank?
 
     errors.add(:name, "produces an empty field key after normalization") if FormCustomField.to_name(name).blank?
+  end
+
+  # A custom field named like one of its record's own columns (CapitalCommitment#virtual_bank_account, Investor#sector)
+  # is a second input with the same label on the record's form: the column's value and the custom field's value
+  # (json_fields) are stored apart, and the field's rules (More checks, required) cover only the custom one — so
+  # whoever fills in the column's input sees no check at all. Refused for a new field or a rename only: fields saved
+  # before this check keep working (the editor flags them, column_clash?) and the form still saves around them.
+  # deep_clone sets skip_column_clash_check — a cloned form keeps the fields its source has.
+  attr_accessor :skip_column_clash_check
+
+  validate :name_not_a_column, if: -> { (new_record? || will_save_change_to_name?) && !skip_column_clash_check }
+  def name_not_a_column
+    return unless column_clash?
+
+    errors.add(:name, "\"#{FormCustomField.to_name(name)}\" is already a standard field of #{form_type.name.titleize}: " \
+                      "the form would show two inputs with this name. Use a different name")
+  end
+
+  # Whether the name (as stored, normalised) is a column of the record type the form is for
+  def column_clash?
+    return false if name.blank?
+
+    klass = form_type&.name&.safe_constantize
+    # Only ActiveRecord models have columns (a form type name is always one today; be safe if not)
+    return false unless klass.respond_to?(:column_names)
+
+    klass.column_names.include?(FormCustomField.to_name(name))
   end
 
   def validation_rules_consistent
@@ -267,9 +334,10 @@ class FormCustomField < ApplicationRecord
 
   validate :condition_on_custom_field, if: -> { condition_on.present? }
   def condition_on_custom_field
-    # Only investor.category and investor_kyc.kyc_type standard fields can be used as condition_on
+    # Only investor.category, investor_kyc.kyc_type and document.template standard fields can be used as condition_on
     if (form_type.name == "Investor" && condition_on == "category") ||
-       (form_type.name == "InvestorKyc" && condition_on == "kyc_type")
+       (form_type.name == "InvestorKyc" && condition_on == "kyc_type") ||
+       (form_type.name == "Document" && condition_on == "template")
       # Do nothing
     else
       # Check if the field is a custom field, as we can have custom fields only dependent on other custom fields

@@ -1,0 +1,56 @@
+<%# One user as a full-width row (the Users tab's Rows view). Zones left to right: who · contact · notifications ·
+    other details (the grid's remaining columns, e.g. Designation / POC role custom fields) · the grid row's buttons.
+    Its id is dom_id(investor_access, :wide), so approve / update / destroy turbo streams find it. %>
+<% investor_id ||= params[:investor_id] %>
+<%# columns: from the tab; a turbo stream renders one row alone, so work them out the same way as the grid row %>
+<% columns ||= investor_access_table_header(records: [investor_access], entity: investor_access.entity,
+                                            on_investor_page: investor_id.present?).columns %>
+<% decorated = investor_access.decorate %>
+<% details = investor_user_fields(decorated, columns,
+                                  skip: InvestorAccessesHelper::INVESTOR_USER_HEADER_ATTRIBUTES +
+                                        InvestorAccessesHelper::INVESTOR_USER_WIDE_ROW_ATTRIBUTES) %>
+<div class="card shadow-none border mb-3" id="<%= dom_id(investor_access, :wide) %>">
+  <div class="card-body py-3">
+    <div class="row align-items-start g-3">
+      <%# Who: initials, name, type, approval %>
+      <div class="col-lg-3 d-flex align-items-center gap-3">
+        <span class="round-40 rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+          <%= investor_user_initials(investor_access) %>
+        </span>
+        <div class="text-truncate">
+          <div class="text-truncate"><%= decorated.user_link %></div>
+          <span class="text-muted small"><%= decorated.access_type %></span>
+          <div class="mt-1"><%= investor_user_approval_badge(investor_access) %></div>
+        </div>
+      </div>
+      <%# Contact: email (with cc) and phone %>
+      <div class="col-lg-3 text-break">
+        <div class="text-muted small mb-1">Contact</div>
+        <div class="d-flex gap-1"><i class="ti ti-mail text-muted"></i><span><%= decorated.email_with_cc %></span></div>
+        <% if investor_access.user&.phone.present? %>
+          <div class="d-flex gap-1"><i class="ti ti-phone text-muted"></i><span><%= decorated.phone_with_code %></span></div>
+        <% end %>
+      </div>
+      <%# Notifications: email (with its topics) and WhatsApp %>
+      <div class="col-lg-2">
+        <div class="text-muted small mb-1">Notifications</div>
+        <div class="d-flex flex-wrap gap-1"><%= investor_user_notification_badges(investor_access) %></div>
+      </div>
+      <%# Details: the grid's other columns that have a value %>
+      <div class="col-lg">
+        <div class="text-muted small mb-1">Details</div>
+        <% if details.any? %>
+          <% details.each do |label, icon, value| %>
+            <div class="text-break"><span class="text-muted"><i class="ti <%= icon %>"></i> <%= label %>:</span> <%= value %></div>
+          <% end %>
+        <% else %>
+          <div class="text-muted">—</div>
+        <% end %>
+      </div>
+      <%# Approve / UnApprove and the Actions menu, shared with the grid row %>
+      <div class="col-lg-auto ms-auto d-flex align-self-center align-items-center gap-2 text-nowrap">
+        <%= render "/investor_accesses/actions", investor_access:, investor_id: %>
+      </div>
+    </div>
+  </div>
+</div>

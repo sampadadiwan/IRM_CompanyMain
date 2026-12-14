@@ -1,5 +1,6 @@
 <% if fund.entity_id == current_user.entity_id %>
-    <div id="fund_associated_details" class="associated_entity">
+    <%# mt-0: the 24px gap above the tabs comes from the page (funds/show); .associated_entity's 30px would add to it %>
+    <div id="fund_associated_details" class="associated_entity mt-0">
         <%= render "funds/owner_fund_details", fund: fund %>
     </div>
 <% else %>

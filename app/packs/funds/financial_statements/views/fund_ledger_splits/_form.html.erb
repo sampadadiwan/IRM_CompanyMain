@@ -1,0 +1,104 @@
+<%# ⑩ An adjustment (accounting term: split; H30–H33; fund-ledger-simplify K5): which line of an event, how much of it moves (a fee by
+    its name, a number field on the record, or every record with a chosen value), and the account it moves to. Right half: what an
+    adjustment does, with the fund's own fees and custom fields to pick from. %>
+<% amt = ->(units, sign = "") { "#{sign}#{fs_amount_rupees(units)}" } %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
+<div class="row" data-controller="tooltip">
+  <div class="col-lg-6 mb-4">
+    <%= render FormCard.new(title:) do %>
+      <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb"></i>
+        <div>An adjustment moves part of one line CapHive records into an account you pick — e.g. the carry kept back from a distribution
+          into <strong>Carry payable</strong> instead of Fee payable. The line gives up exactly what the adjustment takes, so the transaction
+          still balances and the Bank doesn't change. <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Accounting term: a split."></i></div></div>
+      <%= form_with(model: @split, url: @split.persisted? ? fund_ledger_split_path(@split) : fund_ledger_splits_path, id: "fl_split_form") do |form| %>
+        <%= form.hidden_field :fund_id, value: @fund.id unless @split.persisted? %>
+        <%= render "financial_statement_accounts/errors", record: @split %>
+        <div class="form-group mb-3">
+          <%= form.label :part do %><i class="ti ti-arrows-split"></i> Line to adjust
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The line of an event CapHive records, e.g. a distribution's other deductions (they go to Fee payable unless split)."></i><% end %>
+          <%= form.select :part, FundLedgerSplit::PARTS.map { |key, p| ["#{p[:event]} — #{p[:label]}", key] }, {}, class: "form-select" %>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :basis do %><i class="ti ti-filter"></i> How much moves
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="A fee: that fee's amount on each payment or remittance. A number field: the field's value on each record. A choice field: the whole line of every record with that value."></i><% end %>
+          <%# The three kinds, in plain words (the model's labels are the short accounting names) %>
+          <%= form.select :basis, { "fee" => "A fee, by its name: that fee's amount on each payment",
+                                    "amount" => "A number field on the record, e.g. an exit cost on a sale",
+                                    "category" => "Every record with a chosen value: the whole line moves, e.g. Distribution Type = Return of capital" }
+                                  .slice(*FundLedgerSplit::BASES.keys).map { |key, label| [label, key] }, {}, class: "form-select" %>
+          <div class="form-text">Fees only on Other Fees (calls), Tax withheld and Other deductions (distributions).</div>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :name do %><i class="ti ti-tag"></i> Fee or field name<% end %>
+          <%= form.text_field :name, class: "form-control", list: "fl_split_names", placeholder: "e.g. Carry Paid in distribution, or exit_cost" %>
+          <datalist id="fl_split_names">
+            <% @fee_names.each do |fee_type, names| %>
+              <% names.each do |n| %><option value="<%= n %>"><%= fee_type %> fee</option><% end %>
+            <% end %>
+            <% @custom_fields.each do |record, fields| %>
+              <% fields.each do |_r, name, label, field_type, _meta| %><option value="<%= name %>"><%= record.titleize %> field "<%= label.presence || name %>" (<%= field_type %>)</option><% end %>
+            <% end %>
+          </datalist>
+          <div class="form-text">A fee: its name as on the call or distribution. A field: its name (shown on the right).</div>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :value do %><i class="ti ti-list-check"></i> Value (choice field only)<% end %>
+          <%= form.text_field :value, class: "form-control", placeholder: "e.g. Income" %>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :financial_statement_account_id do %><i class="ti ti-list-details"></i> Move it to
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Any of the fund's accounts. A liability (Carry payable) keeps it owed; an income or expense account puts it in the Profit & Loss."></i><% end %>
+          <%= form.select :financial_statement_account_id,
+                          @accounts.group_by(&:account_type).map { |type, list| [FinancialStatementAccount::TYPE_LABELS[type], list.map { |a| [a.name, a.id] }] },
+                          { include_blank: "Choose an account" }, class: "form-select" %>
+          <div class="form-text">No suitable account? Add one on the Accounts tab, then come back.</div>
+        </div>
+        <%= form.button type: "submit", class: "btn btn-outline-primary", id: "fl_split_save" do %><i class="ti ti-device-floppy"></i> Save<% end %>
+        <%= link_to events_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-x"></i> Cancel<% end %>
+      <% end %>
+    <% end %>
+  </div>
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm mb-3" id="fl_split_help">
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb text-info"></i> How an adjustment works — an example</h6></div>
+      <div class="card-body small">
+        <p class="mb-2">A distribution of <%= amt.(10_00_000) %> keeps back <%= amt.(30_000) %> tax, <%= amt.(50_000) %> carry and
+          <%= amt.(5_000) %> admin charge, and pays <%= amt.(9_15_000) %>. Without an adjustment the <%= amt.(55_000) %> of deductions all go to
+          <strong>Fee payable</strong>.</p>
+        <p class="mb-2">Adjust <strong>Other deductions</strong> by the Expense fee "Carry Paid in distribution" to <strong>Carry payable</strong>:</p>
+        <table class="table table-sm mb-2">
+          <thead><tr><th>Account</th><th class="text-end">Without</th><th class="text-end">With the adjustment</th></tr></thead>
+          <tbody>
+            <tr><td>Distributions</td><td class="text-end"><%= amt.(10_00_000, "−") %></td><td class="text-end"><%= amt.(10_00_000, "−") %></td></tr>
+            <tr><td>Bank</td><td class="text-end"><%= amt.(9_15_000, "−") %></td><td class="text-end"><%= amt.(9_15_000, "−") %></td></tr>
+            <tr><td>TDS payable</td><td class="text-end"><%= amt.(30_000, "+") %></td><td class="text-end"><%= amt.(30_000, "+") %></td></tr>
+            <tr><td>Fee payable</td><td class="text-end"><%= amt.(55_000, "+") %></td><td class="text-end"><%= amt.(5_000, "+") %></td></tr>
+            <tr><td>Carry payable</td><td class="text-end">—</td><td class="text-end"><%= amt.(50_000, "+") %></td></tr>
+          </tbody>
+        </table>
+        <ul class="mb-0 ps-3">
+          <li>An adjustment never takes more than its line has; the rest stays, and the statements warn (Splits that didn't fit).</li>
+          <li>It applies to every event of that kind from go-live — past ones too — once draft statements are regenerated.</li>
+          <li>Unsplit, everything stays where CapHive puts it today.</li>
+        </ul>
+      </div>
+    </div>
+    <% fields = @custom_fields.values.flatten(1) %>
+    <% if fields.any? %>
+      <div class="card shadow-sm" id="fl_split_fields">
+        <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-forms"></i> Your custom fields on these records
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Fields added under Company menu → Customize Forms, or by extra columns in an upload. Use the Name column in the form. A text field works as a number only if it holds numbers."></i></h6></div>
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Record</th><th>Label</th><th>Name</th><th>Type</th></tr></thead>
+          <tbody>
+            <% fields.each do |record, name, label, field_type, meta| %>
+              <tr><td><%= record.titleize %></td><td><%= label.presence || name %></td><td><code><%= name %></code></td>
+                <td><%= field_type %><% if FormCustomField::OPTION_FIELD_TYPES.include?(field_type) && meta.present? %><div class="text-muted"><%= meta.truncate(80) %></div><% end %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</div>
+<% end %>

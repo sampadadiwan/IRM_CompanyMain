@@ -12,13 +12,15 @@ class ImportKpi < ImportUtil
     true
   end
 
-  def save_row(user_data, import_upload, custom_field_headers, _ctx)
+  def save_row(user_data, import_upload, custom_field_headers, ctx)
     name, value, _, _, notes = get_data(user_data)
     import_upload.entity_id
 
     portfolio_company = nil
     if user_data['Portfolio Company'].present?
-      portfolio_company = import_upload.entity.investors.where(name: user_data['Portfolio Company'], category: "Portfolio Company").first
+      portfolio_company = remember(ctx, :portfolio_company, user_data['Portfolio Company']) do
+        import_upload.entity.investors.where(name: user_data['Portfolio Company'], category: "Portfolio Company").first
+      end
       raise "Portfolio Company #{user_data['Portfolio Company']} not found" if portfolio_company.blank?
     elsif import_upload.owner_type == "KpiReport"
       portfolio_company = import_upload.owner.portfolio_company
@@ -38,7 +40,9 @@ class ImportKpi < ImportUtil
     # REQUIRED: Kpi validates investor_kpi_mapping_id on new records, so importing without one
     # would create rows that can never be approved. Raising here fails just this row and surfaces
     # the missing mapping in the import results, telling the user to upload mappings first.
-    investor_kpi_mapping = InvestorKpiMapping.find_by(investor_id: portfolio_company.id, reported_kpi_name: name)
+    investor_kpi_mapping = remember(ctx, :kpi_mapping, portfolio_company.id, name) do
+      InvestorKpiMapping.find_by(investor_id: portfolio_company.id, reported_kpi_name: name)
+    end
     raise "No KPI mapping found for '#{name}' in #{portfolio_company.name}. Upload the KPI mappings for this portfolio company first" if investor_kpi_mapping.blank?
 
     name = investor_kpi_mapping.standard_kpi_name || name
@@ -59,12 +63,21 @@ class ImportKpi < ImportUtil
     kpi.assign_attributes(notes:, value:, display_value: value, import_upload_id: import_upload.id, investor_kpi_mapping:)
 
     kpi.investor_kpi_mapping = investor_kpi_mapping if investor_kpi_mapping.present?
+    # Objects already in hand, so validating the row doesn't fetch them again
+    kpi.entity = import_upload.entity
+    kpi.kpi_report = kpi_report
     setup_custom_fields(user_data, kpi, custom_field_headers - ["Tag"])
 
     Rails.logger.debug { "Saving unapproved kpi with name '#{kpi.name}'" }
     kpi.save!
 
     true
+  end
+
+  # Reference rows the sheet repeats (the import never writes them), read once per file instead of once per row
+  def remember(ctx, *key)
+    memo = (ctx[:kpi_lookups] ||= {})
+    memo.key?(key) ? memo[key] : memo[key] = yield
   end
 
   def setup_kpi_report(entity_id, portfolio_company, user_data, import_upload)

@@ -22,7 +22,10 @@ div.actions {
   margin-left: -5px;
 }
 
-#alert {
+// The layout's legacy <span id="alert"> placeholder. Danger flash cards (layouts/_alerts) also carry
+// id="alert"; without the :not() this ID rule outranks `.page_alerts .flash-alert { display: flex }`
+// and turns the card into a narrow, centred table with the text wrapped under the icon.
+#alert:not(.flash-alert) {
   color: #df4e4e;
   text-align: center;
   display: table;
@@ -42,6 +45,15 @@ div.actions {
     border: 2px solid rgb(233, 105, 105);
   }
   // display: table;
+
+  // The error text field_error_proc (config/initializers/client_side_validations.rb) puts under the input. It is
+  // a <label>, so the general label rules (theme's dark colour; `form .form-group label`'s weight 800) beat the red
+  // above. This selector (0,2,1) outranks `form .form-group label` (0,1,2): red, normal weight, like a hint line.
+  label.message {
+    color: var(--bs-danger);
+    font-weight: normal;
+    margin-top: 4px;
+  }
 }
 
 label {
@@ -115,6 +127,60 @@ h1 {
   }
 }
 
+// One distribution fee row (capital_distributions/_distribution_fee_fields): a card per fee, numbered by
+// a CSS counter so the numbers follow rows added or deleted (cocoon hides a deleted saved row, and a
+// display: none row isn't counted)
+#form_distribution_fee {
+  counter-reset: distribution-fee;
+}
+
+.distribution-fee {
+  counter-increment: distribution-fee;
+  margin-bottom: 1rem;
+  border: 1px solid #e3e6f0;
+  border-radius: 0.5rem;
+  background-color: #fff;
+
+  [data-bs-theme=dark] & {
+    border-color: #334155;
+    background-color: #0f172a;
+  }
+}
+
+.distribution-fee__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #e3e6f0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background-color: #f8f9fc;
+
+  [data-bs-theme=dark] & {
+    border-color: #334155;
+    background-color: #1e293b;
+  }
+}
+
+.distribution-fee__title {
+  font-weight: 600;
+
+  &::after {
+    content: " " counter(distribution-fee);
+  }
+}
+
+.distribution-fee__body {
+  padding: 1rem;
+}
+
+// A long account entry name is cut short with an ellipsis instead of running under the arrow
+.distribution-fee__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .toggle-row-label {
   margin-bottom: 0;
   font-weight: 600;
@@ -128,6 +194,16 @@ h1 {
   height: 28px;
   margin-bottom: 0;
   cursor: pointer;
+}
+
+// Older toggle markup inside a form group: `form .form-group label { display: unset }` made it inline (the
+// box collapsed, only the knob showed, over the next text) and `form .nested-fields .form-group label
+// { width: 100% }` stretched the track across the column. Put its fixed box back. The newer
+// .ios-toggle__track component is not matched and keeps its inline-flex.
+form .form-group label.ios-toggle:has(> .ios-toggle-slider) {
+  display: inline-block;
+  width: 48px;
+  height: 28px;
 }
 
 .ios-toggle-input {
@@ -289,20 +365,6 @@ div.dataTables_wrapper div.dataTables_filter input {
 // The datatable search input is switched to type="text" in datatable_controller.js
 // so the browser's native clear button never appears.
 
-
-.turbo-progress-bar {
-  height: 20px;
-  background-image: linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, .2) 25%,
-    transparent 25%,
-    transparent 50%,
-    rgba(255, 255, 255, .2) 50%,
-    rgba(255, 255, 255, .2) 75%,
-    transparent 75%,
-    transparent
-  );
-}
 
 div.divider {
   margin: 10px 0px;
@@ -593,6 +655,12 @@ ul.vesting_schedule {
   margin-bottom: 3px !important;
 }
 
+// Single-file upload field (form_custom_fields/_file): when the form prints a hint right after it, keep the hint
+// against the button. The usual .form-group gap below is for separating one field from the next.
+.form-group.file-field:has(+ small) {
+  margin-bottom: 0;
+}
+
 
 .docs_uploaded_check {
   margin-top: 2px;
@@ -842,9 +910,13 @@ ul.vesting_schedule {
 }
 
 .modal-header {
-  background-color: #4e73df !important;
+  // The chosen theme's primary colour (the hex is only for pages without the theme stylesheet)
+  background-color: var(--bs-primary, #4e73df) !important;
   h5 {color: white !important;}
   font-weight: bold;
+  // Subtitles written as .text-muted vanish grey-on-blue; keep them legible on the theme header
+  .text-muted { color: rgba(255, 255, 255, 0.85) !important; }
+  .btn-close { filter: invert(1) grayscale(1) brightness(2); }
 }
 
 .modal-body {
@@ -1178,6 +1250,12 @@ select {
 .topbar {
   .navbar {
     .message-body {
+      // The theme caps .message-body at 420px but never lets it scroll, so a long
+      // menu (support users get Support / Support Console / Integrations health /
+      // Simulators) spilled past the box and the Log Out row was drawn over the
+      // last items. Scroll the items inside the cap; Log Out stays below them.
+      overflow-y: auto;
+
       i {
         font-size: 2em;
       }
@@ -1224,6 +1302,11 @@ select {
 
 [data-layout=vertical] body[data-sidebartype=mini-sidebar] .left-sidebar .left-logo {
   display: none;
+}
+// ...but bring it back when the mini sidebar expands on hover - otherwise the
+// expanded menu opens with an empty band where the logo should be
+[data-layout=vertical] body[data-sidebartype=mini-sidebar] .left-sidebar:hover .left-logo {
+  display: block;
 }
 
 .nav-link:hover {
@@ -1608,20 +1691,7 @@ iframe {
   margin-right: 0.0rem !important;
 }
 
-// Remove the default breadcrumb divider ("/") and spacing between breadcrumb items to not be read by screen readers as "slash" or "forward slash" which can be confusing for accessibility purposes
-.breadcrumbs .breadcrumb {
-  --bs-breadcrumb-divider: "";
-}
-
-// Remove the . to be read by screen readers as "dot" which can be confusing for accessibility purposes
-.breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
-  display: none;
-}
-
-.breadcrumbs .breadcrumb-dot {
-  color: var(--bs-secondary-color);
-  margin: 0 0.4rem 0 0.1rem;
-}
+// The trail's divider, chevrons and spacing live in custom/breadcrumbs.scss
 
 .sort-icons {
   margin-left: 2px;
@@ -1655,6 +1725,12 @@ button:disabled {
     white-space: normal;                /* keep wrapping behaviour             */
     font-size: 0.9rem; /* adjust the font size as needed */
   }
+}
+
+/* A custom field's "Additional information" (FormTypeHelper#custom_field_info_icon): plain text, so its own line
+   breaks are kept */
+.field-info-tooltip .tooltip-inner {
+  white-space: pre-line;
 }
 
 #portfolioReportTabs {
@@ -1728,7 +1804,8 @@ button:disabled {
 }
 
 .dashboard-nav {
-  background-color: var(--bs-primary); /* fallback to dark gray */
+  // A card like the other tab bars (dashboard_widgets/_dashboard); bg-light used to paint over this
+  background-color: var(--bs-card-bg);
 }
 
 .customizer-btn .ti {
@@ -1813,3 +1890,45 @@ button:disabled {
 
 
 
+
+// Page alerts (layouts/_alerts.html.erb): icon + tinted card with a coloured left edge.
+.page_alerts .flash-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border-left: 4px solid var(--flash-accent, currentColor) !important;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  &.alert-success { --flash-accent: var(--bs-success); }
+  &.alert-info    { --flash-accent: var(--bs-info); }
+  &.alert-warning { --flash-accent: var(--bs-warning); }
+  &.alert-danger  { --flash-accent: var(--bs-danger); }
+
+  .flash-alert-icon {
+    font-size: 1.35em;
+    line-height: 1.2;
+    color: var(--flash-accent);
+    flex-shrink: 0;
+  }
+
+  .flash-alert-body {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .flash-subject {
+    font-weight: 600;
+    color: inherit;
+  }
+
+  a.flash-subject {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .flash-action {
+    vertical-align: baseline;
+  }
+}

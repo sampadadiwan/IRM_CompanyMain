@@ -1,0 +1,58 @@
+require "administrate/base_dashboard"
+
+# Admin › CKYC connections (openspec/changes/ckyc-2-0-digio, ①). The API secret is write-only: the
+# form never shows it back and a blank value keeps the saved one (CkycConnection#api_client_secret=).
+# CERSAI's consumer secret and the private keys have no field here at all (D2).
+class CkycConnectionDashboard < Administrate::BaseDashboard
+  ATTRIBUTE_TYPES = {
+    id: Field::Number,
+    entity: Field::BelongsTo,
+    environment: LabelledSelectField.with_options(collection: CkycConnection::ENVIRONMENT_LABELS.invert.to_a),
+    re_id: Field::String,
+    branch_code: Field::String,
+    region_code: Field::String,
+    service_url: Field::String,
+    api_client_id: Field::String,
+    api_client_secret: WriteOnlySecretField,
+    status: LabelledSelectField.with_options(collection: CkycConnection::STATUS_LABELS.invert.to_a),
+    last_tested_at: Field::DateTime,
+    last_test_message: Field::String,
+    encryption_cert_pem: Field::Text,
+    signing_cert_pem: Field::Text,
+    mtls_cert_pem: Field::Text,
+    encryption_cert_expires_on: Field::Date,
+    signing_cert_expires_on: Field::Date,
+    mtls_cert_expires_on: Field::Date,
+    created_at: Field::DateTime,
+    updated_at: Field::DateTime
+  }.freeze
+
+  COLLECTION_ATTRIBUTES = %i[entity environment status last_tested_at service_url].freeze
+
+  SHOW_PAGE_ATTRIBUTES = %i[
+    entity environment re_id branch_code region_code service_url api_client_id api_client_secret
+    status last_tested_at last_test_message created_at updated_at
+  ].freeze
+
+  FORM_ATTRIBUTES = %i[
+    entity environment re_id branch_code region_code service_url api_client_id api_client_secret
+    encryption_cert_pem signing_cert_pem mtls_cert_pem
+  ].freeze
+
+  COLLECTION_FILTERS = {}.freeze
+
+  # Only the certificates the stack's CKYC version uses (CkycConnection.used_certificates)
+  def form_attributes(action = nil)
+    unused = (CkycConnection::CERTIFICATES - CkycConnection.used_certificates).map { |name| :"#{name}_cert_pem" }
+    super - unused
+  end
+
+  # "CKYC connection(s)" in titles, buttons and flashes (the default would be "Ckyc Connections")
+  def resource_name(opts)
+    opts[:count] == 1 ? "CKYC connection" : "CKYC connections"
+  end
+
+  def display_resource(connection)
+    connection.to_s
+  end
+end

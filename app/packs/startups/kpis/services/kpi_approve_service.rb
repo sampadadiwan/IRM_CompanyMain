@@ -9,7 +9,9 @@ class KpiApproveService
   # @param user_id [Integer] ID of the user performing the approval
   # @return [Array<Kpi>] the approved KPI records
   def self.call(kpi_ids, user_id)
-    @result_kpis = kpi_ids.map { |kpi_id| KpiApprover.call(kpi_id, user_id) }
+    # The KPIs and the approved rows they would overwrite are read in one go, not one by one inside the loop
+    batch = KpiApprover::Batch.new(kpi_ids)
+    @result_kpis = kpi_ids.map { |kpi_id| KpiApprover.call(kpi_id, user_id, batch: batch) }
 
     # After approval, trigger post-processing.
     # Percentage changes must be computed AFTER cumulation, because cumulation creates/updates the

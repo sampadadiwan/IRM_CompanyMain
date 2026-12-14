@@ -1,0 +1,72 @@
+<%# Advisor KYC Status: one row per investor advisor + folio (AdvisorKycStatusReport). The fund's staff
+    see every advisor of one fund (@fund); an advisor sees their own rows over all their clients and
+    funds (no @fund). %>
+<%
+  rows = @report.rows
+  totals = @report.totals
+  filter_params = @report.filters
+  own_rows_only = @report.own_rows_only?
+  # The page's own address, for the filter, Clear and Download
+  report_path = ->(query = {}) { own_rows_only ? my_advisor_kyc_status_funds_path(query) : advisor_kyc_status_fund_path(@fund, query) }
+  show_extraction = @report.extraction_used?
+%>
+<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
+  <h1 class="h3 mb-2 mb-sm-0 text-gray-800 flex-shrink-0">Advisor KYC Status</h1>
+  <%# Filters, then Download (which gives the filtered rows). On a narrower screen only the filters wrap, so
+      Download stays to their right; on a phone everything wraps %>
+  <div class="d-flex flex-wrap flex-sm-nowrap align-items-start gap-2">
+    <%= render "funds/advisor_kyc_status_filter", report: @report, path: report_path.call, css_class: "justify-content-sm-end" %>
+    <%= link_to report_path.call(filter_params.merge(format: :xlsx)), id: "advisor_kyc_status_download",
+          class: "btn btn-sm btn-outline-success d-inline-flex align-items-center flex-shrink-0", data: { turbo: false } do %>
+      <i class="ti ti-download"></i> <%= t_common(:download) %>
+    <% end %>
+  </div>
+</div>
+
+<p class="text-muted" id="advisor_kyc_status_intro">
+  <% if own_rows_only %>
+    The KYCs you handle for all your clients, in every fund you have access to. To open a client's KYC or folio, switch to that client in the top bar.
+  <% else %>
+    Every investor advisor with access to <%= link_to @fund.name, fund_path(@fund) %>, one row per folio, with where that folio's KYC stands.
+  <% end %>
+</p>
+
+<%# Cards: totals of the rows below, after the filters %>
+<%
+  cards = [
+    { stat: totals[:advisors], subtitle: "Advisors", color: "primary", icon: "user-star", tooltip: "Different advisors in the rows below" },
+    { stat: safe_join(totals[:committed].map { |amount| money_to_currency(amount, params) }, tag.br).presence || "—", subtitle: "Committed", color: "info", icon: "file-certificate",
+      tooltip: own_rows_only ? "Commitment Amount of the folios below, one total per currency" : "Commitment Amount of the folios below. A folio with two advisors counts once" },
+    { stat: "#{totals[:kycs_submitted]} of #{totals[:kycs]}", subtitle: "KYCs Submitted", color: "success", icon: "circle-check",
+      tooltip: "KYCs with status Completed or Verified, out of the different KYCs below" },
+    { stat: totals[:agent_attention], subtitle: "Agent Check Needs Attention", color: "warning", icon: "alert-triangle",
+      tooltip: "KYCs whose agent check is Partially Failed, Failed or Expired" }
+  ]
+  if show_extraction
+    cards << { stat: totals[:extraction_review], subtitle: "Extraction Needs Review", color: "danger", icon: "file-analytics",
+               tooltip: "KYCs where the extractor found an invalid document, a mismatch, a partial match or a stale document" }
+  end
+  # An advisor is the only advisor in their own report
+  cards.shift if own_rows_only
+%>
+<div class="row mb-3" id="advisor_kyc_status_cards">
+  <% cards.each do |card| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], fs_size: 4)) %>
+  <% end %>
+</div>
+
+<% if rows.empty? %>
+  <% if filter_params.any? %>
+    <%= empty_state("No rows match these filters.", icon: "filter-off", id: "advisor_kyc_status_empty") %>
+  <% elsif own_rows_only %>
+    <%= empty_state("No KYCs to show.", hint: "The fund may not have approved your access for your clients yet.",
+                    icon: "id-badge-2", id: "advisor_kyc_status_empty") %>
+  <% else %>
+    <%= empty_state("No investor advisors on this fund yet.",
+                    hint: "Open a commitment and use Actions → Add Investor Advisor, or Import → Import Investor Advisors on the fund.",
+                    icon: "id-badge-2", id: "advisor_kyc_status_empty") %>
+  <% end %>
+<% else %>
+  <%= render "funds/advisor_kyc_status_table", report: @report %>
+<% end %>

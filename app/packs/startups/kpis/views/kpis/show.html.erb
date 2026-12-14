@@ -143,7 +143,7 @@
 
 </table>
 <% end %>
-<div data-controller="confirm">
+<div data-controller="confirm mobile-actions">
   <%= button_to t_common(:approve), approve_kpi_path(@kpi), method: :patch, class: "btn btn-outline-success",
       data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no",
               msg: "This will overwrite the current approved value for #{@kpi.name} with #{@kpi.value}. Proceed? <br><br><small class='text-muted'>Tip: Use 'Approve All Staged' in the Actions menu to approve all pending KPIs at once.</small>" } if policy(@kpi).approve? %>

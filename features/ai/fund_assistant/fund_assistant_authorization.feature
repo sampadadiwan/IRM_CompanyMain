@@ -1,3 +1,4 @@
+@ai
 Feature: FundAssistant data manager authorization fix
   As a fund manager chatting with the Fund Assistant
   I want the assistant's list tools to never let a scope parameter execute a destructive method

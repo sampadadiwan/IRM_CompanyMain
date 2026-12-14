@@ -2,16 +2,11 @@
   <td><%= link_to(
     t("administrate.actions.edit"),
     [:edit, namespace, resource],
-    class: "btn btn-outline-success",
+    class: "btn btn-outline-success btn-sm",
   ) if accessible_action?(resource, :edit) %></td>
 <% end %>
 
 <% if existing_action?(collection_presenter.resource_name, :destroy) %>
-  <td><%= button_to(
-    t("administrate.actions.destroy"),
-    [namespace, resource],
-    class: "btn btn-outline-danger",
-    method: :delete,
-    data: { turbo_confirm: t("administrate.actions.confirm") }
-  ) if accessible_action?(resource, :destroy) %></td>
+  <%# Opens the shared delete confirmation (admin/application/_destroy_modal) %>
+  <td><%= admin_destroy_button(resource) if accessible_action?(resource, :destroy) %></td>
 <% end %>

@@ -562,3 +562,40 @@
   .select2-selection {
     margin-top: 5px !important;
   }
+// Multi-selects (select2 .select2-selection--multiple) have no arrow, so an empty
+// one — e.g. Grant Access's "Select Employee" — read as a blank text box. Give
+// them the same down chevron the app's plain selects show (Bootstrap's
+// .form-select arrow, same SVG and placement), so they read as dropdowns.
+// padding-right keeps chosen chips clear of the chevron.
+$select2-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+$select2-chevron-dark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+
+.select2-container--default .select2-selection--multiple {
+  background-image: $select2-chevron;
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 12px;
+  padding-right: 2.25rem;
+  cursor: pointer;
+}
+
+[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple {
+  background-image: $select2-chevron-dark;
+}
+
+// Single selects lost their arrow too: the <b> caret above is display:none, so a single Select2
+// (e.g. the KYC form's Stakeholder / Investing Entity) read as a plain text box next to a
+// .form-select that has a chevron. Same SVG and placement as the multi-select rule above.
+// The extra .select2-container class out-ranks minimalist_theme's `padding: 8px 16px !important`,
+// so padding-right keeps long option text clear of the chevron.
+.select2-container.select2-container--default .select2-selection--single {
+  background-image: $select2-chevron;
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 12px;
+  padding-right: 2.25rem !important;
+}
+
+[data-bs-theme="dark"] .select2-container.select2-container--default .select2-selection--single {
+  background-image: $select2-chevron-dark;
+}

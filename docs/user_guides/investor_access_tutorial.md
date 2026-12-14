@@ -65,6 +65,14 @@ To allow a person at an investor firm to log in, you must create an **Investor A
 
 You can also see every Stakeholder User across all stakeholders under **Stakeholders → All Stakeholder Access**.
 
+### Cards, Rows or Grid
+The **Users** tab can show the stakeholder's users three ways. Pick one with the three buttons next to the guide icon:
+*   **Cards** (the default): one card per person, three to a row, with their name, type, an **Approved** / **Not approved** badge and one line per column the grid shows.
+*   **Rows**: one full-width row per person, split into Contact, Notifications (Email and WhatsApp) and Details (the grid's other columns, e.g. custom fields).
+*   **Grid**: the table, with search, paging and the columns icon to choose its columns.
+
+Every view has the same **Approve** / **UnApprove** button and **Actions** menu. Switching does not reload the page, and the browser remembers your choice for the next time you open any stakeholder.
+
 ### What happens automatically:
 *   **User Creation**: If the person doesn't have a CapHive account yet, the system creates one for them automatically.
 *   **No Welcome Email**: Neither saving nor clicking **Approve** sends an email. The person logs in from the login page using **Log in with an email link instead** (a one-time link) or **Reset Password**.
@@ -140,7 +148,7 @@ Set a comma-separated list of topic names in the **Notification Topics** field o
 1. Open the stakeholder (investor firm) from **Stakeholders → View Stakeholders**.
 2. Go to the **Users** tab.
 3. Click **Actions → Edit** on the contact's Stakeholder User (Investor Access) row.
-4. Fill in the **Notification Topics (tag_list)** field with the relevant topic names, separated by commas (e.g. `CapitalCall,KYC`).
+4. Click into the **Notification Topics (tag_list)** box. A list of topics opens, each with a line on what it covers. Click each topic the contact should receive (e.g. **CapitalCall**, **KYC**) and it is added to the box. You can also type in the box: the list narrows as you type. To remove a topic, delete it from the box.
 5. Click **Save**.
 
 > **Note:** A topic matches if its name appears anywhere in the field's text, and the match is not case-sensitive. Use the exact names from the table above so topics don't match by accident.
@@ -230,8 +238,17 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Access** t
 **Where do I see what a particular stakeholder has been given access to?**
 Open the stakeholder and click the **Access Rights** tab (shown if you can edit the stakeholder). Company admins see two sub-tabs: **Employee Access** (which of your employees may work on this stakeholder) and **Investor Access** (the funds, documents and other items shared with this stakeholder, including deleted grants).
 
+**How do I switch the Users tab between cards, rows and a table?**
+Open the stakeholder → **Users** tab and click one of the three buttons next to the guide icon: **Cards** (the default), **Rows** (one full-width row per person) or **Grid** (the table with search and paging). See [Cards, Rows or Grid](#cards-rows-or-grid).
+
+**Why does the Users tab open as cards, or as the grid, when I come back?**
+The tab remembers the last view you picked in this browser (for a year) and opens on it for every stakeholder. Until you pick one, it opens on **Cards**. Another browser or device keeps its own choice.
+
+**Which fields does a user's card show?**
+The same columns as the grid: the defaults, or the ones your firm chose with the grid's columns icon or **Configure Grids**. Blank values are left off the card. Name, type and approval sit in the card's header.
+
 **Where do I set a contact's Notification Topics?**
-Open the stakeholder → **Users** tab → **Actions → Edit** on the person's row, fill **Notification Topics (tag_list)** and **Save**. The row then shows the topics as badges, or an "all topics" badge when the field is blank. See [Notification Topic Subscriptions](#5-notification-topic-subscriptions-tags).
+Open the stakeholder → **Users** tab → **Actions → Edit** on the person's row, click into **Notification Topics (tag_list)**, pick the topics from the list (or type them) and **Save**. The row then shows the topics as badges, or an "all topics" badge when the field is blank. See [Notification Topic Subscriptions](#5-notification-topic-subscriptions-tags).
 
 ### Creating, updating and managing access
 
@@ -287,6 +304,9 @@ Investor-relations and fund-operations staff add and approve Stakeholder Users; 
 
 ### What happens when I …
 
+**What happens to the other views when I approve or edit someone in one view?**
+All three are updated at once, without a reload. Approve, UnApprove and Edit redraw the person's card, full-width row and grid row, a new user appears at the top of all three, and a deleted one leaves all three.
+
 **What happens when I save a new Stakeholder User?**
 CapHive looks up a user by email and, if none exists, creates a CapHive account for them under the stakeholder's investor entity with a random password. The person appears on the **Users** tab and the stakeholder's user counters update. No email is sent when the row is saved, whether or not it is approved.
 
@@ -309,7 +329,7 @@ The grant applies to the folder, and new documents and sub-folders added later i
 The grant is soft-deleted and users covered only by it lose sight of the item immediately. When the item is a folder, or owns a document folder (such as a fund), a background job also removes the copies that were cascaded to the files and sub-folders beneath it. No one is notified.
 
 **What happens when I create a capital commitment? Do I still need to share the fund?**
-Creating a commitment (on screen or by import) automatically grants the stakeholder access to that fund, with no notification. You still need at least one approved Stakeholder User at the firm for anyone to see it. Fund page **Actions → Misc → Check Access Rights** lists commitments whose stakeholder has no fund grant.
+Creating a commitment (on screen or by import) automatically grants the stakeholder access to that fund, with no notification. You still need at least one approved Stakeholder User at the firm for anyone to see it. Fund page **Actions → Stakeholders → Check Access Rights** lists commitments whose stakeholder has no fund grant.
 
 **What happens when a contact has Notification Topics set?**
 Topic-aware emails (capital calls, distributions, KYC, approvals, deals, investment opportunities, secondary sales, KPIs) go only to contacts whose topics include that topic or whose topics are blank. Access-right "granted access" emails are not topic-filtered, and topics never change what the person can see in the portal.
@@ -317,13 +337,13 @@ Topic-aware emails (capital calls, distributions, KYC, approvals, deals, investm
 ### Troubleshooting and edge cases
 
 **My investor says they can't see the fund details.**
-Check three things: the person's row on the stakeholder's **Users** tab shows **Approved**; the fund's **Access** tab has a grant covering their stakeholder (by name, category or tag); and the person was added under the correct stakeholder. Fund page **Actions → Misc → Check Access Rights** reports commitments with no matching grant.
+Check three things: the person's row on the stakeholder's **Users** tab shows **Approved**; the fund's **Access** tab has a grant covering their stakeholder (by name, category or tag); and the person was added under the correct stakeholder. Fund page **Actions → Stakeholders → Check Access Rights** reports commitments with no matching grant.
 
 **How do I share a document with everyone at once?**
 When you click **Grant Access**, choose **All Stakeholders of Specific Category** and select the category (for example `LP`) in **Select Stakeholder Category**. Every approved user of every stakeholder in that category gets access, including stakeholders added to the category later.
 
 **Can I see what the investor sees?**
-There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Access Rights → Investor Access** sub-tab and the fund page **Actions → Misc → Show Email List**.
+There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Access Rights → Investor Access** sub-tab and the fund page **Actions → Stakeholders → Show Email List**.
 
 **What if a person works for multiple investor firms?**
 A regular investor login belongs to one investor entity, so adding an existing user under a stakeholder of a different firm fails with "cannot be given access. Belongs to …". People who act for several investors should be set up as investor advisors; they then pick which investor they are acting for from the persona dropdown in the top bar. See the [Investor Advisor guide](investor_advisor_user_guide).
@@ -350,7 +370,7 @@ Once any topics are added to a contact's **Notification Topics** field, they onl
 No. Notification Topics only control which automated **emails** are delivered. What the investor can see when logged in is controlled by approval and Access Rights.
 
 **Can investor advisors also be tagged?**
-Yes. Investor advisors are stored in Investor Access records (shown as **Advisor** in the type column) and follow the same subscription rules as regular investor contacts.
+Yes. Investor advisors are stored in Investor Access records (shown as **Investor Advisor** in the type column) and follow the same subscription rules as regular investor contacts.
 
 **Can someone else at the LP receive copies of a contact's emails without a login?**
 Yes. Put their addresses, comma separated, in the contact's **Cc** field; they are copied on every email sent to that contact. Invalid addresses are rejected on save.

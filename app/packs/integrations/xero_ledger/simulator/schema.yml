@@ -1,0 +1,39 @@
+# A simulated Xero organisation for a fund's books (xero-fund-ledger-sync D11): Xero's records, plus the manual
+# journals CapHive posts and the organisation's period lock date. Reports are computed from MonthlyAmount rows
+# (P&L accounts: the month's amount; balance-sheet accounts: the month-end balance).
+record_types:
+  Organisation:
+    label: Organisations
+    id_format: guid
+    display: [Name, BaseCurrency, PeriodLockDate]
+    fields:
+      Name: { type: string, required: true, max_length: 255 }
+      BaseCurrency: { type: string, max_length: 3 }
+      PeriodLockDate: { type: date, help: "Xero refuses journals dated on or before this date" }
+  Account:
+    label: Chart of accounts
+    id_format: guid
+    display: [Code, Name, Type]
+    fields:
+      Code: { type: string, required: true, max_length: 10 }
+      Name: { type: string, required: true, max_length: 150 }
+      Type: { type: picklist, required: true, values: [REVENUE, SALES, OTHERINCOME, DIRECTCOSTS, EXPENSE, OVERHEADS, DEPRECIATN, BANK, CURRENT, FIXED, CURRLIAB, TERMLIAB, EQUITY] }
+      Class: { type: picklist, values: [REVENUE, EXPENSE, ASSET, LIABILITY, EQUITY] }
+      Status: { type: picklist, values: [ACTIVE, ARCHIVED], help: "Xero refuses journal lines on an archived account" }
+  MonthlyAmount:
+    label: Monthly amounts
+    id_format: guid
+    display: [AccountCode, Month, Amount]
+    fields:
+      AccountCode: { type: string, required: true, max_length: 10 }
+      Month: { type: string, required: true, max_length: 7, help: "YYYY-MM" }
+      Amount: { type: decimal, required: true, help: "P&L account: the month's amount; balance-sheet account: its month-end balance" }
+  ManualJournal:
+    label: Manual journals
+    id_format: guid
+    display: [Narration, Date, Status]
+    fields:
+      Narration: { type: string, required: true, max_length: 255 }
+      Date: { type: date, required: true }
+      Status: { type: picklist, values: [DRAFT, POSTED, VOIDED] }
+      JournalLines: { type: json, help: "[{AccountCode, LineAmount (+ debit, − credit), Description}]" }

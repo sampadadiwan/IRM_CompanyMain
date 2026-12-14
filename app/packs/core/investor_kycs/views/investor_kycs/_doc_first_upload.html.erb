@@ -48,23 +48,22 @@
               </div>
             </div>
           </div>
-          <%= form_with(model: investor_kyc, html: { multipart: true }) do |form| %>
+          <%# doc-first-manual: "Fill Form Manually" carries the stakeholder picked below (doc_first_manual_controller.js) %>
+          <%= form_with(model: investor_kyc, html: { multipart: true }, data: { controller: "doc-first-manual" }) do |form| %>
             <%= form.hidden_field :entity_id, value: investor_kyc.entity_id %>
             <%= form.hidden_field :form_type_id, value: investor_kyc.form_type_id %>
             <%= form.hidden_field :kyc_type, value: investor_kyc.kyc_type.presence || "individual" %>
             <%= form.hidden_field :type, value: investor_kyc.type %>
 
-            <% if investor_kyc.investor_id.present? %>
-              <%= form.hidden_field :investor_id, value: investor_kyc.investor_id %>
-            <% else %>
-              <div class="form-group mb-4">
-                <%= form.label :investor_id, "Stakeholder", class: "form-label fw-semibold" %>
-                <%= form.select :investor_id,
-                      investor_kyc.entity.investors.map { |i| [i.investor_name, i.id] },
-                      { include_blank: "— Select investor —" },
-                      class: "form-control select2", required: true %>
-              </div>
-            <% end %>
+            <%# Always the Stakeholder select, preselected with the investor the link carried (the stakeholder page's
+                New KYC): a new KYC's investor can be changed until it is created %>
+            <div class="form-group mb-4">
+              <%= form.label :investor_id, "Stakeholder", class: "form-label fw-semibold" %>
+              <%= form.select :investor_id,
+                    investor_kyc.entity.investors.map { |i| [i.investor_name, i.id] },
+                    { include_blank: "— Select investor —", selected: investor_kyc.investor_id },
+                    class: "form-control select2", required: true, data: { doc_first_manual_target: "investor" } %>
+            </div>
             <input type="hidden" name="doc_first" value="true">
             <% if params[:owner_id].present? %>
               <input type="hidden" name="owner_id" value="<%= params[:owner_id] %>">
@@ -88,14 +87,26 @@
               </div>
             </div>
 
-            <%# File-type FormCustomFields for this form type %>
-            <% file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" } %>
+            <%# File-type FormCustomFields — filtered to only documents the agent has rules for %>
+            <%# D13: filter to only documents with actual extraction or freshness rules (skip empty doc_label-only entries) %>
+            <%
+              file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" }
+              extractor_agent = SupportAgent.find_by(entity_id: investor_kyc.entity_id, agent_type: "KycDocExtractorAgent")
+              if extractor_agent.present?
+                all_rules = extractor_agent.json_fields&.dig("extraction_rules", investor_kyc.form_type_id.to_s) || []
+                active_rules = all_rules.select { |r| r["prompt"].present? || r["target_field"].present? || r["check_freshness"] }
+                agent_doc_labels = active_rules.map { |r| r["doc_label"] }.compact.uniq
+                file_cfs = file_cfs.select { |cf| agent_doc_labels.include?(cf.label.presence || cf.name.humanize.titleize) } if agent_doc_labels.present?
+              end
+            %>
             <% if file_cfs.any? %>
               <div class="mb-4">
-                <div class="fw-semibold small text-uppercase text-muted letter-spacing-1 mb-2">Additional Documents</div>
+                <div class="fw-semibold small text-uppercase text-muted letter-spacing-1 mb-1">Additional Documents</div>
+                <div class="small text-muted mb-2">These documents will be used for AI extraction and verification. Any other required documents can be uploaded while reviewing the form.</div>
                 <% file_cfs.each do |cf| %>
                   <div class="form-group mb-3">
-                    <%= file_fields(cf.label.presence || cf.name, investor_kyc, form, required: false) %>
+                    <%# D24: pass info: so the ℹ️ tooltip renders next to the label inside _file.html.erb %>
+                    <%= file_fields(cf.label.presence || cf.name, investor_kyc, form, required: false, info: cf.info) %>
                     <% if cf.help_text.present? %>
                       <small class="text-muted"><%= cf.help_text %></small>
                     <% end %>
@@ -105,8 +116,11 @@
             <% end %>
 
             <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+              <%# leave-guard off: a step forward into the KYC form (the stakeholder pick goes with it), so no "Leave?" prompt %>
               <%= link_to new_investor_kyc_path(request.query_parameters.merge(skip_doc_first: true)),
-                    class: "btn btn-outline-secondary" do %>
+                    class: "btn btn-outline-secondary",
+                    data: { doc_first_manual_target: "link", action: "click->doc-first-manual#fillManually",
+                            leave_guard: "off" } do %>
                 <i class="ti ti-pencil me-1"></i>Fill Form Manually
               <% end %>
               <%= form.submit "Continue to Fill Form →",

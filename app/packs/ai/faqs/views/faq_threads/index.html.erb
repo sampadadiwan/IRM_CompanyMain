@@ -16,8 +16,6 @@
       <% end %>
     </div>
   <% else %>
-    <div class="text-center py-5">
-      <p class="text-muted mb-4">No support conversations yet.</p>
-    </div>
+    <%= empty_state("No support conversations yet.", icon: "messages") %>
   <% end %>
 </div>

@@ -37,6 +37,10 @@
       <% @stock_conversions.each do |stock_conversion| %>
         <%= render stock_conversion %>
       <% end %>
+      <%# Checked after the loop, on the rows it already loaded: no extra query %>
+      <% if @stock_conversions.empty? %>
+        <tr><td colspan="8"><%= empty_state("No stock conversions found.", icon: "arrows-exchange", compact: true) %></td></tr>
+      <% end %>
     </tbody>
   </table>
 

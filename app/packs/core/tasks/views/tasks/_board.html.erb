@@ -2,11 +2,7 @@
     The filter bar (assignee, stakeholder, touch point, tag, category, due date)
     is tasks/_filter_bar, shared with the list view; drag & drop is handled by
     task_board_controller.js hitting PATCH update_status. %>
-<%# The frame events are listened for here rather than on the frame itself: they
-    bubble, this element is never replaced, and turbo:frame-load alone would only
-    fire for the first card opened (subsequent ones re-render the same frame). %>
-<div data-controller="task-board"
-     data-action="turbo:frame-render->task-board#scrollToForm turbo:frame-load->task-board#scrollToForm">
+<div data-controller="task-board">
   <%# task_header matches the list's header class: it is what the Cucumber
       helper scopes "Actions" to (features/support/task_header_helpers.rb), and
       both headers now carry the same buttons. %>
@@ -19,7 +15,9 @@
     <h1 class="h3 mb-0 text-gray-800 flex-shrink-0">
       <% if @board_scope_label.present? %>
         <% if @board_scope_path.present? %>
-          <%= link_to @board_scope_label, @board_scope_path %>
+          <%# fw-normal: the theme draws links at 600, which made this title bolder
+              than the same title on the list view (plain text, 400) %>
+          <%= link_to @board_scope_label, @board_scope_path, class: "fw-normal" %>
         <% else %>
           <%= @board_scope_label %>
         <% end %>
@@ -28,15 +26,14 @@
       <% end %>
     </h1>
 
-    <div class="d-flex flex-nowrap align-items-center gap-2">
-      <%# Only the selects scroll. The buttons must stay OUT of this overflow
-          container: an `overflow: auto` box clips its descendants, so an Actions
-          menu opened inside it renders into a few clipped pixels with its own
-          scrollbar instead of over the board. min-width:0 lets this flex item
-          shrink below its content width — without it the row just gets wider and
-          never scrolls. flex-nowrap keeps the selects on one line rather than
-          wrapping to a second row. %>
-      <div class="d-flex flex-nowrap align-items-center gap-2 overflow-auto" style="min-width: 0;">
+    <%# flex-wrap: on a phone the buttons drop below the select instead of
+        pushing it off the left edge %>
+    <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2" data-controller="mobile-actions">
+      <%# The selects wrap rather than scroll (see tasks/_filter_bar). min-width:0
+          lets this flex item shrink below its content width so the bar wraps
+          inside it — without it the row just gets wider than the page. The
+          buttons stay outside it, on the same line when they fit. %>
+      <div class="d-flex flex-wrap justify-content-end align-items-center gap-2" style="min-width: 0;">
         <%= render "/tasks/filter_bar" %>
       </div>
 
@@ -80,11 +77,10 @@
     </div>
   <% end %>
 
-  <%# Inline edit target: clicking a card loads its form here (the same
-      "new_task" frame the list views use), and the board scrolls to it. Empty
-      until a card is clicked, and emptied again by update.turbo_stream.
-      The scroll is wired on the board root below, not here — this element is
-      replaced wholesale after a save. %>
+  <%# Edit target: clicking a card loads its form here (the same "new_task"
+      frame the list views use), where it opens as a popup (layouts/_frame_popup)
+      — so there is nothing to scroll to. Empty until a card is clicked, and
+      emptied again by update.turbo_stream, which closes the popup. %>
   <%= turbo_frame_tag "new_task" %>
 
   <div class="row task-board">

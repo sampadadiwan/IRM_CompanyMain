@@ -26,7 +26,7 @@ class AllocationSpaJob < DocGenJob
     end
   end
 
-  def validate(allocation)
+  def validate(allocation, _template = nil)
     return false, "No Allocation found" if allocation.blank?
     return false, "Allocation not verified" unless allocation.verified
 

@@ -1,0 +1,18 @@
+<%# Reject a waiting journal (point 4): the reason (the preparer sees it) and what rejecting does, in the action-summary
+    cards; Reject is the confirmation. Shared by the journal's page and the list (one per row an approver can reject).
+    Locals: journal, modal_id, preparer_names (string) %>
+<div class="modal fade" id="<%= modal_id %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <%= form_with url: reject_fund_ledger_journal_path(journal), method: :post, data: { turbo: false } do %>
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-x"></i> Reject <%= fl_t(:journal_abbr) %> #<%= journal.id %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><%= fl_journal_reject_summary(preparer_names) %></div>
+        <%= label_tag "reason_#{journal.id}", "Reason (the preparer sees this)", class: "form-label" %>
+        <%= text_area_tag :reason, nil, class: "form-control", rows: 2, maxlength: 500, id: modal_id == "fl_reject_modal" ? "fl_reject_reason" : "reason_#{journal.id}",
+                                        placeholder: "e.g. Paid from the operating account, not HDFC" %>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <%= button_tag type: "submit", class: "btn btn-outline-danger", id: modal_id == "fl_reject_modal" ? "fl_reject_confirm" : "fl_reject_confirm_#{journal.id}" do %><i class="ti ti-x"></i> Reject<% end %></div>
+    <% end %>
+  </div></div>
+</div>

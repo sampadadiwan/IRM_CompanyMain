@@ -28,9 +28,9 @@ module WorkflowChecks
         end
 
         # A portco submission says outright whether its import is still running (import_status). The
-        # stored verdict must be about the current workbook; it may come from the import job ("import")
-        # or from the edit page's re-check of the same document ("document"), which is written after
-        # the save — so it can land after the job's verdict and replace it.
+        # stored verdict must be about the current workbook; it comes from the import job ("import") or,
+        # until the import has finished, from the edit page's re-check of the same document ("document").
+        # A re-check never replaces the import's verdict (KpiReport#store_verdict!).
         verdict = report.validation_result || {}
         checked = %w[import document].include?(verdict["source"]) && verdict["document_id"].to_i == workbook.id
         return fail_with(message: "Import running") if report.import_status == "pending" || !checked

@@ -1,4 +1,11 @@
-<%= turbo_stream.prepend('investor_accesses_table_body',
-    partial: "investor_accesses/investor_access", locals: { investor_access: @investor_access, investor_id: @investor_access.investor_id }) %>
+<%# A new user goes to the top of every view of the Users tab, each from its own partial. Turbo skips the
+    targets the page lacks (the firm-wide list has only the grid's tbody). %>
+<% locals = { investor_access: @investor_access, investor_id: @investor_access.investor_id } %>
+<%= turbo_stream.prepend('investor_accesses_table_body', partial: "investor_accesses/investor_access", locals:) %>
+<%= turbo_stream.prepend('investor_users_cards', partial: "investor_accesses/card", locals:) %>
+<%= turbo_stream.prepend('investor_users_rows', partial: "investor_accesses/wide_row", locals:) %>
+<%# The "No users yet" hints, if this is the first user %>
+<%= turbo_stream.remove('investor_users_cards_empty') %>
+<%= turbo_stream.remove('investor_users_rows_empty') %>
 
 <%= turbo_stream.replace('new_investor_access', partial: "investor_accesses/blank" ) %>

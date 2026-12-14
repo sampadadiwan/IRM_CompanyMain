@@ -8,6 +8,16 @@ class CapitalRemittancePolicy < FundBasePolicy
       permissioned_investor?
   end
 
+  # The show page's Actions menu and Documents tab, loaded when opened: whoever sees the page sees them,
+  # as before (each menu item still checks its own action's rule)
+  def actions_menu?
+    show?
+  end
+
+  def documents_tab?
+    show?
+  end
+
   def new?
     create?
   end

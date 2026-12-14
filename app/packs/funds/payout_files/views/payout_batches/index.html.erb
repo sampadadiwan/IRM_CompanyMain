@@ -1,0 +1,53 @@
+<%# distribution-payout-files ⑦ — the distribution's Payout Files tab: each file downloaded, newest first, with how much
+    of it is completed. Loaded lazily into payout_batches_frame (capital_distributions/_details); reloaded after a
+    download (payout-download controller, E82).
+    Mock: openspec/changes/distribution-payout-files/mocks/payout-files-tab.html (3a)
+    Worked examples H23, E42, E79, E82 — business-rules.md § 6, § 7 %>
+<%= turbo_frame_tag "payout_batches_frame" do %>
+  <div class="card shadow-sm border-0 mb-4" id="payout_batches_card">
+    <div class="card-body">
+      <%# E42 — set by the download; read here when the tab reloads after it %>
+      <% if (notice = flash[:payout_batch_notice]).present? %>
+        <div class="alert alert-info py-2" id="payout_batch_notice" role="status"><i class="ti ti-info-circle me-1"></i><%= notice %></div>
+      <% end %>
+      <div class="d-sm-flex align-items-center justify-content-between mb-3">
+        <h5 class="mb-0 fw-bold">Payout Files
+          <%= payout_help("Each bank file downloaded for this distribution. Payments in an Open file are left out of new files until they are completed or the file is cancelled.") %>
+        </h5>
+        <%= render "payout_batches/download_item", capital_distribution: @capital_distribution, button: true %>
+      </div>
+
+      <% if @payout_batches.empty? %>
+        <%= empty_state("No payout files yet — Actions › Download Payout File.", icon: "file-download", compact: true, id: "payout_batches_empty") %>
+      <% else %>
+        <table class="table table-bordered align-middle" id="payout_batches_table">
+          <thead class="table-light">
+            <tr>
+              <th>#</th><th>Created by</th><th>Created</th><th>Format</th><th>Effective date</th>
+              <th class="text-end">Payments</th><th class="text-end">Total</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @payout_batches.each do |batch| %>
+              <tr id="<%= dom_id(batch) %>">
+                <td><%= batch.number %></td>
+                <td><%= batch.created_by.full_name %></td>
+                <td><%= l(batch.created_at.to_date) %></td>
+                <td><%= batch.kind_label %></td>
+                <td><%= l(batch.effective_date) %></td>
+                <td class="text-end"><%= batch.payments_count %></td>
+                <td class="text-end"><%= money_to_currency(batch.total) %></td>
+                <td><%= payout_batch_status_badge(batch) %><%= payout_batch_cancel_note(batch) %></td>
+                <td>
+                  <%= link_to payout_batch_path(batch), class: "btn btn-sm btn-outline-primary", id: "view_payout_batch_#{batch.number}" do %>
+                    <i class="ti ti-eye"></i> View
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+  </div>
+<% end %>

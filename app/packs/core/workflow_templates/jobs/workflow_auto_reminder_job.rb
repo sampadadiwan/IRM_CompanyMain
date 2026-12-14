@@ -1,10 +1,19 @@
 class WorkflowAutoReminderJob < ApplicationJob
   queue_as :default
 
+  # Reminders one person gets about one step before the job goes quiet. Counted afresh when the step
+  # becomes current again (e.g. after an undo).
+  MAX_REMINDERS = 3
+
   # Runs daily. Iterates every active WorkflowInstance and sends reminder emails
   # to all pending actors whose step has been idle for longer than the effective
   # reminder_interval_days (step override → template default → skip if nil).
+  #
+  # Owner reminders are collected across all instances first, so a person gets one email per company per
+  # run however many records are waiting on them. Approver reminders stay one each (they carry a magic link).
   def perform
+    @due = Hash.new { |h, k| h[k] = [] } # [owner, entity_id] => items
+
     WorkflowInstance.instance_active.find_each do |instance|
       send_reminders_for(instance)
     rescue StandardError => e
@@ -12,6 +21,12 @@ class WorkflowAutoReminderJob < ApplicationJob
       Rails.logger.error(
         "[WorkflowAutoReminderJob] instance #{instance.id}: #{e.class} – #{e.message}"
       )
+    end
+
+    @due.each do |(owner, _entity_id), items|
+      deliver_owner_reminders(owner, items)
+    rescue StandardError => e
+      Rails.logger.error("[WorkflowAutoReminderJob] user #{owner.id}: #{e.class} – #{e.message}")
     end
   end
 
@@ -102,6 +117,7 @@ class WorkflowAutoReminderJob < ApplicationJob
     pending_ids.each do |actor_id|
       actor = User.find_by(id: actor_id)
       next unless actor
+      next if reminded_enough?(instance, instance.current_step_position, actor_id)
 
       WorkflowNotifier.with(record: instance, entity_id: instance.entity_id, # denormalized — no folder join needed
                             email_method: :reminder, step_position: instance.current_step_position).deliver_later(actor)
@@ -119,10 +135,12 @@ class WorkflowAutoReminderJob < ApplicationJob
     end
   end
 
+  # Queues the owner reminder; perform sends them grouped by person.
   # Worked examples H9, H15, E16, X4 — openspec/changes/archive/2026-10-02-capital-call-journey/design.md#worked-examples
   def send_owner_reminder(instance, step_data)
     interval = effective_interval(instance, step_data)
     return unless interval
+    return unless remindable?(instance, step_data)
 
     position = instance.current_step_position
     last_reminder_at = instance.workflow_state_changes.where(step_position: position, to_state: "owner_reminded")
@@ -133,14 +151,56 @@ class WorkflowAutoReminderJob < ApplicationJob
     owners = self.class.owners_for(instance, step_data)
     return if owners.empty? # the panel shows "Owner unavailable — update the journey template"
 
-    # One reminder per owner (a KPI report may have several: everyone tagged Kpi), one history row each
     message = instance.step_result(position)&.dig("message")
     owners.each do |owner|
-      WorkflowNotifier.with(record: instance, entity_id: instance.entity_id, email_method: :owner_reminder,
-                            step_position: position, message:).deliver_later(owner)
-      WorkflowStateChange.create!(workflow_instance: instance, step_position: position, actor: owner,
-                                  to_state: "owner_reminded", note: message, channel: :auto_reminder)
+      next if reminded_enough?(instance, position, owner.id)
+
+      @due[[owner, instance.entity_id]] << { instance:, position:, message: }
     end
+  end
+
+  # One email for everything waiting on this owner; a single item keeps the detailed reminder. Templates
+  # with "Send email" off are left out of the combined email and go through the notifier on their own,
+  # which still honours their WhatsApp switch.
+  def deliver_owner_reminders(owner, items)
+    combined, single = items.partition { |item| item[:instance].workflow_template&.notify_by_email != false }
+    if combined.size < 2
+      single += combined
+      combined = []
+    end
+
+    single.each { |item| notify_owner(owner, item, email_method: :owner_reminder, message: item[:message]) }
+    if combined.any?
+      # WhatsApp follows the record the notification hangs off, so prefer one whose template has it on
+      lead = combined.find { |item| item[:instance].workflow_template&.notify_by_whatsapp } || combined.first
+      notify_owner(owner, lead, email_method: :owner_digest,
+                                items: combined.map { |i| { instance_id: i[:instance].id, step_position: i[:position], message: i[:message] } })
+    end
+
+    # One history row per record per owner, which is also what MAX_REMINDERS counts
+    items.each do |item|
+      WorkflowStateChange.create!(workflow_instance: item[:instance], step_position: item[:position], actor: owner,
+                                  to_state: "owner_reminded", note: item[:message], channel: :auto_reminder)
+    end
+  end
+
+  def notify_owner(owner, item, **params)
+    instance = item[:instance]
+    WorkflowNotifier.with(record: instance, entity_id: instance.entity_id, step_position: item[:position], **params)
+                    .deliver_later(owner)
+  end
+
+  # False for steps whose check says there is nothing for staff to chase (WorkflowChecks::Base#remind?)
+  def remindable?(instance, step_data)
+    return true if step_data[:check_key].blank?
+
+    WorkflowChecks::Registry.fetch(step_data[:check_key]).remind?(instance.workflowable)
+  end
+
+  def reminded_enough?(instance, position, user_id)
+    sent = instance.workflow_state_changes.where(step_position: position, actor_id: user_id, channel: :auto_reminder)
+    sent = sent.where(created_at: instance.current_step_since..) if instance.current_step_since
+    sent.count >= MAX_REMINDERS
   end
 
   # Returns the effective reminder interval for this step in days, or nil to skip.

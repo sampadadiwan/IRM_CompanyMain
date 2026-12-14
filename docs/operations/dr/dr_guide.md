@@ -352,7 +352,7 @@ always agree. The sections, in order:
 
 The explanations live in `Dr::ReportCatalog` (`lib/dr/report_catalog.rb`).
 A new `dr:verify` check or `setup_infra` step without an entry fails
-`features/misc/dr_drill_report.feature`; an unknown check is shown under
+`features/ops/dr_drill_report.feature`; an unknown check is shown under
 "Other checks" rather than dropped. The HTML is light only and opens offline.
 
 ## 8. DNS Cutover

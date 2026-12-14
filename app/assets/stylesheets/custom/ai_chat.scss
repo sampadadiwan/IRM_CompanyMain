@@ -97,6 +97,20 @@
     animation: aic-blink 1s steps(1) infinite;
   }
 
+  // An answer in a bubble (the WhatsApp transcript only: whatsapp_conversations/_transcript_row) — the bubble is
+  // Bootstrap utilities there; this caps its width like a question's, drops the answer's own bottom margin (its
+  // mb-4 utility) since the bubble's padding takes its place, and always shows the copy/time row, as a WhatsApp
+  // message shows its time (hidden until hover, it was a blank strip at the bottom of the bubble).
+  .aic-bubble {
+    max-width: 85%;
+    > .aic-answer { margin-bottom: 0.5rem !important; }
+    .aic-actions { opacity: 1; margin-top: 0.25rem !important; }
+  }
+
+  // The WhatsApp transcript tells the two sides apart by outline: the assistant's bubbles primary (a Bootstrap
+  // border utility in _transcript_row), the investor's questions success. This page only (its root class).
+  &.whatsapp-conversation-page .aic-question { border: 1px solid rgba(var(--bs-success-rgb), 0.5); }
+
   // Questions: the bubble's colour and shape are Bootstrap utilities in _message; this keeps
   // its width and the asker's own line breaks.
   .aic-question {
@@ -234,6 +248,28 @@
 
   .ai-chat .aic-panes { height: 100% !important; min-height: 0; }
   .aic-window-handle { cursor: grab; }
+
+  // The Support Assistant on every page opens wide and centred (add-support-assistant H37): all four
+  // insets 0 with auto margins centre a fixed box of known size. Dragging or resizing sets left/top
+  // inline (right/bottom auto), which turns the auto margins to 0, so both still work; so does maximise.
+  // No min(): this app's Sass compiler takes min() for its own function and rejects calc() inside it.
+  &.aic-window-medium {
+    inset: 0;
+    margin: auto;
+    width: 960px;
+    max-width: calc(100vw - 48px);
+    height: 80vh;
+    max-height: calc(100vh - 48px);
+    // Maximised: the whole screen, as every other window
+    &.aic-maximized { max-width: none; max-height: none; margin: 0; }
+  }
+
+  // This page's chip above the box (H35, E46): filled while it is in the question, struck through when
+  // left out, and the words beside it say which (two spans; the one that does not apply is hidden).
+  .aic-page-ref-chip { max-width: 70%; }
+  .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
+  .btn-check:checked ~ .aic-page-ref-off,
+  .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
   // The list is the Conversations view (or beside the thread when maximised); the page's
   // show/hide-sidebar buttons and the composer's fade do not apply in a window.
   .ai-chat .aic-sidebar { display: none !important; }
@@ -250,4 +286,18 @@
     .ai-chat .aic-sidebar { display: flex !important; width: 280px; flex: 0 0 280px; max-height: none; }
     .ai-chat .aic-panes > section { display: flex !important; }
   }
+}
+
+// Suggested questions under the question box (ai_chat/_suggestions, row: true): one row that scrolls sideways under a thin
+// scrollbar, so three long questions take one line, not three. A long question is cut with "…" (its whole text is the
+// button's tooltip) at most 70% of the row, so the next one peeks in and says the row scrolls; never below 10rem, so a
+// narrow row still shows readable words; Ask never shrinks.
+.aic-suggestions {
+  min-width: 0;            // never wider than the box: the row overflows (and scrolls) instead of widening
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;     // room for the scrollbar under the buttons (the app-wide one, custom/scrollbars.scss)
+  .btn-group { flex: 0 0 auto; max-width: calc(min(32rem, 70%)); }  // calc() wrapper: libsass treats its body as opaque text. A bare min() — even unquote()d — fails `assets:precompile`, because production's :sass css_compressor re-parses the compiled CSS and evaluates min() itself ("Incompatible units")
+  .btn-group > .btn:last-child { flex-shrink: 0; white-space: nowrap; }
+  .aic-suggestion-text { min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

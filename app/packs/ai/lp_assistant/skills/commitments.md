@@ -24,7 +24,7 @@ Each `capital_commitments` row is a single LP's commitment to a single fund (som
 | collected_amount_cents | decimal | Total amount actually paid by the LP |
 | distribution_amount_cents | decimal | Total distributions paid to the LP |
 | adjustment_amount_cents | decimal | Any adjustments (defaults, transfers) |
-| arrear_amount_cents | decimal | Amount called but not yet paid |
+| arrear_amount_cents | decimal | Arrear **adjustments** only (penalty/default postings) — NOT what is unpaid, and usually 0. **Never use it for what the LP owes**: use the Outstanding formula below |
 | orig_committed_amount_cents | decimal | Original commitment (before adjustments/transfers) |
 | folio_currency | varchar(5) | LP's filing currency (e.g. 'USD', 'INR') |
 | folio_id | varchar(40) | Folio identifier for this commitment |
@@ -55,7 +55,7 @@ Each `capital_commitments` row is a single LP's commitment to a single fund (som
 | Concept | Formula |
 |---------|---------|
 | Uncalled capital | `committed_amount_cents - call_amount_cents` |
-| Outstanding (unpaid) | `call_amount_cents - collected_amount_cents` (equivalent to `arrear_amount_cents`) |
+| Outstanding (unpaid) | `call_amount_cents - collected_amount_cents` when positive (overpaid → 0). **Not** `arrear_amount_cents` |
 | Drawdown % | `call_amount_cents / committed_amount_cents * 100` |
 | Net position (cost basis) | `collected_amount_cents - distribution_amount_cents` |
 
@@ -146,16 +146,16 @@ ORDER BY drawdown_pct DESC
 SELECT f.name AS fund_name,
        f.currency,
        cc.folio_id,
-       cc.arrear_amount_cents / 100 AS outstanding
+       (cc.call_amount_cents - cc.collected_amount_cents) / 100 AS outstanding
 FROM capital_commitments cc
 JOIN funds f ON f.id = cc.fund_id
 WHERE cc.entity_id IN ({ENTITY_ID})
   AND cc.fund_id IN ({FUND_IDS})
   AND cc.investor_id IN ({INVESTOR_IDS})
-  AND cc.arrear_amount_cents > 0
+  AND cc.call_amount_cents > cc.collected_amount_cents
   AND cc.deleted_at IS NULL
   AND f.deleted_at IS NULL
-ORDER BY cc.arrear_amount_cents DESC
+ORDER BY outstanding DESC
 ```
 
 ### Q: "Show my commitments in my own currency (folio)"

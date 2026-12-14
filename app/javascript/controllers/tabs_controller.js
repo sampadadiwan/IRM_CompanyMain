@@ -1,11 +1,31 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Tab switches are Back / Forward steps: the popstate side lives in custom/tab_history.js, which
+// application.js loads before Turbo. This controller pushes the entries and switches tabs on a pop
+import { syncTurboLocation } from "custom/tab_history"
+
+// The pane id a tab link shows ("#capital-calls-tab" → "capital-calls-tab"), or null for anything else
+function paneOf(link) {
+  const target = link.getAttribute('href') || link.getAttribute('data-bs-target')
+  return target && target.startsWith('#') && target.length > 1 ? target.slice(1) : null
+}
+
 export default class extends Controller {
   connect() {
     // Dropdown tabs: show the picked screen's name on the dropdown's own label
     this.element.addEventListener('shown.bs.tab', this.syncDropdownLabel)
+    // Opening a tab pushes a history entry, so Back returns to the previous tab (see custom/tab_history.js)
+    this.element.addEventListener('shown.bs.tab', this.rememberTab)
+    document.addEventListener('tabs:history-pop', this.restoreFromHistory)
     // Phones: the tab bar collapses into one dropdown tab (before any ?tab= switch, so it follows that too)
     this.buildMobileTabs()
+
+    // The tab the page opens on without ?tab=, for a Back to the page's first entry. Worked out before any
+    // ?tab= switch below, and kept on the element: a page Turbo restores from its cache comes back with
+    // whatever tab was open when it was cached, so it can't be read off the restored bar
+    if (this.element.dataset.tabsDefaultPane === undefined) {
+      this.element.dataset.tabsDefaultPane = this.initialPane() || ''
+    }
 
     var urlParams = new URLSearchParams(window.location.search);
     let tab = urlParams.get('tab');
@@ -14,7 +34,6 @@ export default class extends Controller {
       this.clickTab(tab);
     } else {
       tab = $("#click_tab").val();
-      console.log(tab);
       if(tab) {
         this.clickTab(tab);
       }
@@ -23,8 +42,25 @@ export default class extends Controller {
 
   disconnect() {
     this.element.removeEventListener('shown.bs.tab', this.syncDropdownLabel)
+    this.element.removeEventListener('shown.bs.tab', this.rememberTab)
+    document.removeEventListener('tabs:history-pop', this.restoreFromHistory)
     // The collapsed phone bar's listeners on the full bar (see buildMobileTabs)
     this.mobileTabsListeners?.abort()
+  }
+
+  // This controller's own tab links: not a nested tab bar's, not the phone bar's copy (which has none)
+  ownTabLinks() {
+    return [...this.element.querySelectorAll('a[data-bs-toggle="pill"], a[data-bs-toggle="tab"]')]
+      .filter(link => link.closest('[data-controller~="tabs"]') === this.element)
+  }
+
+  // The pane shown on load without ?tab=: the page's #click_tab if it is one of ours, else the bar's active tab
+  initialPane() {
+    const links = this.ownTabLinks()
+    const clickTab = $("#click_tab").val()
+    if (clickTab && links.some(link => paneOf(link) === clickTab)) return clickTab
+    const active = links.find(link => link.classList.contains('active'))
+    return active ? paneOf(active) : null
   }
 
   // Phones only: a wrapped bar of pills (7 tabs → 4 rows on the fund page) collapses into one tab bar of the
@@ -138,6 +174,51 @@ export default class extends Controller {
       nav.classList.add('d-none', 'd-md-flex')
       nav.before(mobileNav)
     })
+  }
+
+  // A tab the user opened becomes a history entry: ?tab=pane-id is pushed, carrying the page's Turbo state
+  // (see custom/tab_history.js). Shows that only follow the URL - connect() opening ?tab= / #click_tab, a
+  // Back / Forward switching tabs - find the URL already naming the tab and push nothing.
+  rememberTab = (event) => {
+    const link = event.target
+    // A nested tab bar's switch belongs to its own tabs controller - it pushes the entry itself
+    if (link.closest('[data-controller~="tabs"]') !== this.element) return
+    // Tabs in a modal / offcanvas, and inline switchers inside a card, are not page navigation
+    if (link.closest('.modal, .offcanvas, [data-tab-inline]')) return
+    const pane = paneOf(link)
+    if (!pane) return
+
+    // The tab the URL stands for: its ?tab=, or with none the tab the page opens on
+    const url = new URL(window.location.href)
+    const current = url.searchParams.get('tab') || this.element.dataset.tabsDefaultPane
+    if (current === pane) return
+
+    url.searchParams.set('tab', pane)
+    // Bootstrap's tab links are href="#pane", but the hash must not end up in the URL
+    url.hash = ''
+    // Same Turbo state as the entry it follows, so a Back to it stays inside this page visit
+    window.history.pushState(window.history.state, '', url)
+    syncTurboLocation(url)
+  }
+
+  // Back / Forward between this page's own entries (see custom/tab_history.js): open the entry's tab - its
+  // ?tab=, or the tab the page opened on. Only the tab bar that owns that tab acts; a nested bar's tab is
+  // opened by the nested controller, whose clickTab shows the outer tab around it first
+  restoreFromHistory = (event) => {
+    const tab = event.detail.url.searchParams.get('tab')
+    const pane = tab || this.element.dataset.tabsDefaultPane
+    const link = pane && this.ownTabLinks().find(link => paneOf(link) === pane)
+    if (!link) return
+
+    if (tab) {
+      // The entry names this tab: show it, and the outer tab around it if this bar is nested
+      this.clickTab(pane)
+    } else {
+      // The page's first entry: every bar goes back to its own opening tab. Only this bar's tab - going
+      // through clickTab would also open a nested bar's outer tab over the outer bar's own default
+      bootstrap.Tab.getOrCreateInstance(link).show()
+      this.closeDropdownMenu(link)
+    }
   }
 
   // A tab picked from a dropdown menu (e.g. the commitment page's Cash Flows ▾ → Remittances) appends

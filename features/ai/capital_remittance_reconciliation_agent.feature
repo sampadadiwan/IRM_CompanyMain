@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Capital Remittance Reconciliation Agent
   As a fund operations admin I want an agent that reads a bank statement workbook, parses
   every deposit narration through a bank-specific parser registry, and scores each deposit
@@ -96,6 +97,46 @@ Feature: Capital Remittance Reconciliation Agent
     When the RemittanceReconciliationAgent runs for the capital call
     Then a capital-call-level SupportAgentReport is saved
     And the report lists a deposit with name "MUKUL DHYANI" and no account number
+
+  # ── 8b. JPMorgan Chase (US) statements ─────────────────────────────────────
+  # The US layout: an "ABA: <routing number>" header instead of an IFSC, Description / Credit Amount /
+  # Debit Amount columns, month-first text dates. Fedwire credits expose the sender account in
+  # "ORG=/<account> <name>"; ACH credits name the originating company only; sweeps are internal.
+
+  @capital_remittance_reconciliation @parsing @jpmc
+  Scenario: A JPMC statement is recognised by its ABA number and each US rail is parsed
+    Given the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount    |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0  |
+      | ACH CREDIT ORIG CO NAME:SAMRATH BEDI ORIG ID:9000000123 DESC DATE:260602 CO ENTRY DESCR:CAP CALL SEC:CCD TRACE#:021000020000123 EED:260602 IND ID: IND NAME:FUND I TRN: 1660000123TC | 250000.0 |
+      | DEPOSIT SWEEP RETURN FROM JPMORGAN US GOVERNMENT MONEY MARKET FUND ACCT 0000000013                                                                                 | 3003452.1 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the report deposit_count is 3
+    And the report lists a deposit with name "ROHIT AGARWAL" and account "4401928374" and confidence "high"
+    And the report lists a deposit with name "SAMRATH BEDI" and no account number
+    And the report internal_count is 1
+    And the report lists an internal deposit with narration "DEPOSIT SWEEP RETURN FROM JPMORGAN US GOVERNMENT MONEY MARKET FUND ACCT 0000000013"
+    # Month first: "06/02/2026" on a JPMC statement is 2 June, not 6 February
+    And the deposit with narration "ACH CREDIT ORIG CO NAME:SAMRATH BEDI ORIG ID:9000000123 DESC DATE:260602 CO ENTRY DESCR:CAP CALL SEC:CCD TRACE#:021000020000123 EED:260602 IND ID: IND NAME:FUND I TRN: 1660000123TC" has value_date "2026-06-02"
+
+  @capital_remittance_reconciliation @matching @jpmc
+  Scenario: A Fedwire credit from the investor's KYC account ties to Exact; a debit never appears
+    Given there is a remittance under the capital call for investor "Rohit Agarwal" with call amount 500000.0 and KYC bank account "4401928374"
+    And the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount   |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the deposit with narration "FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF" is tiered "exact"
+    And the deposit with narration "FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF" has source_of_funds "confirmed"
+
+  @capital_remittance_reconciliation @parsing @jpmc
+  Scenario: A JPMC debit row never appears in the report
+    Given the bank statement has a JPMC sheet with a withdrawal row "FEDWIRE DEBIT VIA: CITIBANK N.A./021000089 A/C: NORTHWIND LOGISTICS INC IMAD: 0602MMQFMP2L000000 TRN: 0029000000FF" amount 1900000.0
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the report deposit_count is 0
 
   # ── 9. Unrecognized narration shape ────────────────────────────────────────
 
@@ -200,6 +241,68 @@ Feature: Capital Remittance Reconciliation Agent
     And the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" has a reasoning line matching "partial payment"
     And the report payments_created is 1
     And the CapitalRemittancePayment for "Sandeep Kumar Singh" has amount 200000.0
+
+  # ── 15d. Two credits from one investor never both apply against one due amount ─
+
+  # E — Edge case: the investor's bank sent the full call amount twice (two real bank references).
+  # Each credit used to be compared with the whole due amount, so both were Exact and both applied.
+  # Now the first credit uses up the due amount and the second is an overpayment, held for review.
+  @capital_remittance_reconciliation @matching @auto_apply
+  Scenario: A second full-amount credit from the same investor is held for review, not applied twice
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 349920.97 |
+      | RTGS-HDFCR5202606238 4415906-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 349920.97 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And 1 deposit is tiered "exact"
+    And 1 deposit is tiered "needs_review"
+    And the report payments_created is 1
+
+  # H — Happy path: two part-payments that together stay within the due amount both apply
+  @capital_remittance_reconciliation @matching @auto_apply
+  Scenario: Two part-payments within the due amount both apply
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 200000.00 |
+      | RTGS-HDFCR5202606238 4415906-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 149920.97 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then 2 deposits are tiered "exact"
+    And the report payments_created is 2
+
+  # ── 15e. A statement without bank ids that overlaps an earlier one ─────────────
+
+  # E — Edge case: a statement with no bank transaction ids gets references built from its row
+  # number, so a credit already recorded comes back under a new reference when a re-exported,
+  # overlapping statement is run. Same amount, same date, same remittance: a reviewer confirms it.
+  @capital_remittance_reconciliation @auto_apply
+  Scenario: A credit without a bank id matching a payment already on the remittance is held for review
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And a payment of 100000.00 dated today is already recorded on the remittance for investor "Sandeep Kumar Singh"
+    And the bank statement has an ICICI sheet without bank transaction ids with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 100000.00 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" is tiered "needs_review"
+    And the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" has a reasoning line matching "already recorded on this remittance"
+    And the report payments_created is 0
+
+  # H — Happy path: the same kind of statement with no earlier payment still auto-applies
+  @capital_remittance_reconciliation @auto_apply
+  Scenario: A credit without a bank id and no matching payment still auto-applies
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet without bank transaction ids with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 100000.00 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" is tiered "exact"
+    And the report payments_created is 1
 
   # ── 15c. A name-only partial payment stays Probable ──────────────────────────
 
@@ -372,6 +475,15 @@ Feature: Capital Remittance Reconciliation Agent
     Then the generated workbook exists under "public/sample_uploads/remittance_reconciliation"
     And the generated workbook parses as an ICICI statement with 3 deposits
 
+  @capital_remittance_reconciliation @generator @jpmc
+  Scenario: The statement generator writes a JPMorgan Chase statement for a US fund and it parses back
+    Given there is a remittance under the capital call for investor "Deepak Agarwal" with call amount 699842.06 and KYC bank account "50100602457893"
+    And there is a remittance under the capital call for investor "Samrath Bedi" with call amount 1049763.03
+    When the statement generator runs for the capital call with bank "jpmc"
+    Then the generated workbook exists under "public/sample_uploads/remittance_reconciliation"
+    # Exact (Fedwire with the KYC account), Probable (ACH, name only), No match, Internal sweep; the debit is not a deposit
+    And the generated workbook parses as a JPMC statement with 4 deposits
+
   # ── 20. Reconciliation panel visibility ─────────────────────────────────────
 
   @capital_remittance_reconciliation @ui
@@ -411,6 +523,25 @@ Feature: Capital Remittance Reconciliation Agent
     And there is a capital call "{'First Close':'100'}" for the fund
     When I visit the capital call page as the fund admin
     Then I should not see the Reconciliation tab
+
+  # ── 20b. Results appear without a manual refresh ──────────────────────────
+  # The run is a background job; when it ends the agent reloads the Reconciliation tab's frame over
+  # the call page's own stream (CapitalCall#broadcast_reconciliation_change), so the reviewer never
+  # has to refresh the page to see what the statement matched.
+
+  # LR1 — Happy path: a statement uploaded from the run modal shows its results in the open tab, no reload
+  @capital_remittance_reconciliation @ui @jpmc
+  Scenario: A run started from the call page shows its results without a page refresh
+    Given the entity has the capital_remittance_reconciliation_agent flag enabled
+    And there is a remittance under the capital call for investor "Rohit Agarwal" with call amount 500000.0 and KYC bank account "4401928374"
+    And the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount   |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0 |
+    When I visit the capital call page as the fund admin
+    And I open the Reconciliation tab
+    Then I should see "No reconciliation has been run for this call yet"
+    When I run reconciliation from the call page with the bank statement
+    Then without reloading, the Reconciliation tab shows a "Matched" deposit for "Rohit Agarwal"
 
   # ── 21. Confirm creates a payment ───────────────────────────────────────────
 

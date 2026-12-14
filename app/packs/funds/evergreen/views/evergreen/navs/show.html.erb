@@ -114,7 +114,7 @@
 
   <%# Actions row — outline buttons, as on the capital call page. Everything that changes the NAV confirms
       first with the "Immediate Actions" popup; Override line opens a small form. Ids are what the NAV steps use %>
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="nav_actions">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="nav_actions" data-controller="mobile-actions">
     <% if nav.draft? %>
       <%# Review fix 2 / R9.2: a draft that can't be approved yet (stale, fee not accrued) shows why — the same
           reason FundNavApprove refuses a direct request with %>

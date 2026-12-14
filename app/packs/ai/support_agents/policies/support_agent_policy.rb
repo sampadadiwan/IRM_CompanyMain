@@ -54,6 +54,12 @@ class SupportAgentPolicy < ApplicationPolicy
     update?
   end
 
+  # whatsapp-assistant-trust D10 — reading investors' WhatsApp conversations with an LP Assistant: the people who
+  # may configure it (a company admin of its entity). Not show?: investors pass show? for the LP Assistant (X3).
+  def whatsapp_conversations?
+    update? && record.agent_type == "LpAssistantAgent"
+  end
+
   def destroy?
     update?
   end
@@ -121,6 +127,31 @@ class SupportAgentPolicy < ApplicationPolicy
 
   def execution?
     show?
+  end
+
+  # The Support Assistant (the upgraded Customer Support chat): every switch must be on. Checked when
+  # the dashboard draws the window, on each question, again when its job starts, and on WhatsApp.
+  # Refusals are silent — the window simply isn't offered (no half-on mode).
+  #
+  # @see openspec/changes/add-support-assistant/design.md (card ② Gate); business-rules § 1
+  def support_assistant?
+    # H1 — only this firm's Customer Support agent, enabled, with its chat on (X6)
+    return false unless record.agent_type == "CustomerSupportAgent" && record.enabled && record.chat_enabled?
+    # X8 — the agent's firm is the user's own firm (no group-company reach-through for a chat)
+    return false unless record.entity_id == user.entity_id
+    # X7 — CapHive support, or support signed in as a client, never gets it
+    return false if user.support?
+    # X64 — the GP team's assistant only: an investor persona or an RM is scoped to other firms' funds
+    # (FundBasePolicy for_investor / for_rm), so it is refused here as the window already hides it
+    # (SupportAssistantWindowHelper) — a direct post, the job and WhatsApp included
+    return false if user.curr_role_investor? || user.has_cached_role?(:rm)
+
+    entity = record.entity
+    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
+    return false unless entity.permissions.enable_support_assistant?
+
+    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
+    McpGovernance.allowed?(user: user, entity: entity)
   end
 
   private

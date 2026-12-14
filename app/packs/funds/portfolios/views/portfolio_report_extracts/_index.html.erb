@@ -10,8 +10,13 @@
     </tr>
   </thead>
   <tbody>
-    <% portfolio_report_extracts.includes(:portfolio_company, :portfolio_report_section).each do |portfolio_extract| %>
+    <%# Kept in a local so the empty check below reads the rows the loop loaded: still one query %>
+    <% extracts = portfolio_report_extracts.includes(:portfolio_company, :portfolio_report_section) %>
+    <% extracts.each do |portfolio_extract| %>
       <%= render "portfolio_report_extracts/portfolio_extract", portfolio_extract: %>
+    <% end %>
+    <% if extracts.empty? %>
+      <tr><td colspan="6"><%= empty_state("No report extracts yet.", icon: "file-text", compact: true) %></td></tr>
     <% end %>
   </tbody>
 </table>

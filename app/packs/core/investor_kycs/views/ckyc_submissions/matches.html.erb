@@ -1,0 +1,89 @@
+<%# Possible duplicates the registry reported for a CKYC registration (design ⑨, H24). Laid out like
+    kyc_datas/choose_ckyc_record. %>
+<% records = @submission.match_records %>
+<style>
+  /* Faces are what the fund compares: large enough to tell people apart */
+  .ckyc-match-photo { height: 112px; width: auto; max-width: 140px; object-fit: cover; }
+</style>
+<%= render NewCard.new(col_md: "col-md-12") do %>
+  <%= render FormCard.new(title: "<i class='ti ti-users me-1'></i> Possible duplicates — #{h(@investor_kyc.full_name)}") do %>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="text-muted">
+        The registry found records that may be the same person. Tell it whether one of them is
+        <%= @investor_kyc.full_name %>.
+        <i class="ti ti-info-circle" data-bs-toggle="tooltip"
+           title="This one: the investor already has that CKYC number, and their record is updated. None of these: the registry creates a new record."></i>
+      </span>
+      <% if @submission.decision_deadline_on %>
+        <span class="badge bg-warning-subtle text-warning" id="ckyc_decision_deadline">Decide by <%= l(@submission.decision_deadline_on) %></span>
+      <% end %>
+    </div>
+
+    <% unless @submission.awaiting_decision? %>
+      <div class="alert alert-info">This submission isn't waiting for a decision.</div>
+    <% end %>
+
+
+    <div class="table-responsive">
+      <table class="table align-middle" id="ckyc_matches">
+        <thead>
+          <tr><th>Photo</th><th>Name</th><th>Father / spouse</th><th>Age</th><th>Gender</th><th>Mobile</th><th>Email</th><th>Match</th><th>CKYC number</th><th></th></tr>
+        </thead>
+        <tbody>
+          <%# The fund's own applicant first, to compare each record with %>
+          <tr id="ckyc_applicant" class="table-primary">
+            <td>
+              <% if @applicant["photograph"].present? %>
+                <img src="data:image/jpeg;base64,<%= @applicant['photograph'] %>" alt="Photo of <%= @applicant['applicant_name'] %>" class="rounded ckyc-match-photo">
+              <% else %>
+                <span class="text-muted">No photo</span>
+              <% end %>
+            </td>
+            <td><strong><%= @applicant["applicant_name"] %></strong><div class="small text-muted">Your investor</div></td>
+            <td><%= @applicant["applicant_fathers_or_spouse_name"] %></td>
+            <td><%= @applicant["age"] %></td>
+            <td><%= @applicant["gender"] %></td>
+            <td><%= KycData.mask_contact(@applicant["mobile"]) %></td>
+            <td><%= KycData.mask_contact(@applicant["email"]) %></td>
+            <td></td>
+            <td class="text-muted">New</td>
+            <td></td>
+          </tr>
+          <% records.each do |match| %>
+            <tr id="match_<%= match['ckyc_number'] %>">
+              <td>
+                <% if match["photograph"].present? %>
+                  <img src="data:image/jpeg;base64,<%= match['photograph'] %>" alt="Photo of <%= match['applicant_name'] %>" class="rounded ckyc-match-photo">
+                <% else %>
+                  <span class="text-muted">No photo</span>
+                <% end %>
+              </td>
+              <td><%= match["applicant_name"] %></td>
+              <td><%= match["applicant_fathers_or_spouse_name"] %></td>
+              <td><%= match["age"] %></td>
+              <td><%= match["gender"] %></td>
+              <td><%= KycData.mask_contact(match["mobile"]) %></td>
+              <td><%= KycData.mask_contact(match["email"]) %></td>
+              <td><%= match["matching_percentage"].present? ? "#{match['matching_percentage']}%" : "—" %></td>
+              <td><%= match["ckyc_number"] %></td>
+              <td>
+                <% if @submission.awaiting_decision? %>
+                  <%= button_to "This one", decide_ckyc_submission_path(@submission), params: { decision: "CM", ckyc_number: match["ckyc_number"] },
+                        class: "btn btn-primary btn-sm", form: { data: { turbo: false } } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <% if @submission.awaiting_decision? %>
+        <%= button_to "None of these — register as new", decide_ckyc_submission_path(@submission), params: { decision: "NM" },
+              class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
+      <% end %>
+      <%= link_to "Back to the KYC", investor_kyc_path(@investor_kyc), class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+<% end %>

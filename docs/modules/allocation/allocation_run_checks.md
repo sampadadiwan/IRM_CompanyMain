@@ -6,7 +6,7 @@ Q1–Q3. The cash reconciliation check (post-run example 4) is waiting on a work
 (`run_checks.rb`, `check_context.rb`, `check_helpers.rb`, `check_failed.rb`, `check_warning.rb`),
 `RunFormulas#run_pre_checks` / `#run_post_checks` / `#persist_check_results`,
 `AllocationRunReportBuild#check_run_checks`, `AllocationRunReadiness`. Tests:
-`features/fund/allocation_run_checks.feature`.
+`features/funds/ledger/allocation_run_checks.feature`.
 
 ## Problem
 
@@ -208,6 +208,24 @@ entry type. A group counts as allocated when a formula that ran selects it by na
 Names in `except:` are left out, for entries a fund never allocates on purpose.
 
 **Rows:** Entry name, Entry type, Entries, Total amount.
+
+### `ledger_accounts_not_double_counted(severity: :warning)` (pre-run)
+
+For every enabled `AllocateLedgerAccount` / `AllocateLedgerAccountIndividual` formula, finds uploaded
+fund-level entries in the period that a Financial Statement mapping rule sends to the same account
+**and** that an enabled `AllocateAccountEntry*` formula also allocates (exact name or entry type).
+Those costs would reach investors twice: once from the GL journal, once from the upload. Warns by
+default, because the uploaded entry may be a different cost.
+
+**Rows:** GL account, Entry name, Entry type, Entries, Total amount, Allocated by formula.
+
+### `ledger_journals_in_run(severity: :warning)` (post-run)
+
+Lists approved GL journal lines, in the period, for accounts allocated by a ledger formula, whose
+journal was **approved after this run started**. The run could not see them. Run the period again to
+include them. The opening balance journal is ignored.
+
+**Rows:** GL account, Journal, Date, Description, Amount.
 
 ### `fund_entries_tie_to_folios(tolerance: 1.0, except: [])`
 
@@ -470,8 +488,8 @@ than this feature correctly finds no checks in scope.
 
 ## Tests (Cucumber)
 
-`features/fund/allocation_run_checks.feature` (steps in
-`features/step_definitions/allocation_run_checks_steps.rb`; it reuses the allocation run checker's
+`features/funds/ledger/allocation_run_checks.feature` (steps in
+`features/step_definitions/funds/allocation_run_checks_steps.rb`; it reuses the allocation run checker's
 steps and cleanup hook):
 
 - **Formulas:** checks need no entry type; `generate_ytd_qtly`/`roll_up` are rejected; entry

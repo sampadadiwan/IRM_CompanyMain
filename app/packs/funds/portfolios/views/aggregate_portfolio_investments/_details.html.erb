@@ -1,4 +1,5 @@
-<div class="api_details associated_entity" data-controller="tabs">
+<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it %>
+<div class="api_details associated_entity mt-0" data-controller="tabs">
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
     <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#portfolio-investments-tab" title="Buy and sell transactions that make up this holding"><i class="ti ti-arrows-exchange me-1"></i>Investments</a>
@@ -26,8 +27,12 @@
     <div id="docs-tab" class="tab-pane fade">
       <div id="docs" class="associated_entity">
 
+        <%# Same panel as the fund's Documents tab: folder tree, name/tag search box, and the newest
+            documents from the holding's whole folder tree (latest_first) rather than the root folder's
+            own - usually empty - list. %>
         <% src = folder_documents_path(entity_id: @aggregate_portfolio_investment.entity_id,
-                                        folder_id: @aggregate_portfolio_investment.document_folder.id) %>
+                                        folder_id: @aggregate_portfolio_investment.document_folder.id,
+                                        show_root_docs: true, latest_first: true, doc_search: true) %>
 
 
         <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy, src: src do %>

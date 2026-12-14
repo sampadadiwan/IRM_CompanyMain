@@ -10,9 +10,12 @@
     </tr>
   </thead>
   <tbody>
+    <%# Only price/quantity/shortlist changes get a row, so count the rows printed (Ruby, no query) %>
+    <% rows_shown = 0 %>
     <% interest.audits.includes(:user).each do |audit| %>
         <% audit.audited_changes.each do |key, value| %>
             <% if ["price", "quantity", "short_listed_status"].include?(key) && value[0] != value[1] %>
+                <% rows_shown += 1 %>
                 <tr>
                     <td><%= audit.version %></td>
                     <td><%= key.humanize %></td>
@@ -24,6 +27,9 @@
             <% end %>
         <% end %>
       
+    <% end %>
+    <% if rows_shown.zero? %>
+      <tr><td colspan="6"><%= empty_state("No price, quantity or shortlist changes yet.", icon: "history", compact: true) %></td></tr>
     <% end %>
   </tbody>
 </table>

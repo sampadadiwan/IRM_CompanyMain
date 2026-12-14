@@ -1,7 +1,13 @@
 class PortfolioInvestmentSearch
   def self.perform(portfolio_investments, current_user, params)
-    portfolio_investments = portfolio_investments.where(id: search_ids(params, current_user)) if params[:search] && params[:search][:value].present?
-    portfolio_investments.distinct
+    # No .distinct: every join on this list (fund, portfolio_company, investment_instrument, and the policy
+    # scope's fund) is belongs_to, so rows never repeat. DISTINCT would also make MySQL reject a header sort on
+    # a related record's column ("ORDER BY clause is not in SELECT list"), e.g. Fund.Name → q[s]=fund_name asc
+    if params[:search] && params[:search][:value].present?
+      portfolio_investments.where(id: search_ids(params, current_user))
+    else
+      portfolio_investments
+    end
   end
 
   def self.search_ids(params, current_user)

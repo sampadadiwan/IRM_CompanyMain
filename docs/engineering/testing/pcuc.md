@@ -64,7 +64,7 @@ come from the clash, not from the code. If that happens, delete the affected
 
 ```sh
 pcuc -n 4 features/fund                       # a directory
-pcuc -n 4 features/core/document.feature      # one file (file:line works too)
+pcuc -n 4 features/documents/document_create.feature      # one file (file:line works too)
 pcuc -n 4 --tags @notification                # by tag
 pcuc -n 4 --tags '@notification and not @javascript'   # fast, browser-free subset
 pcuc -n 4                                     # whole suite
@@ -82,7 +82,11 @@ What `pcuc` does for you:
 - **Creates missing worker DBs** before starting.
 - **Splits work by measured time**: per-scenario times are kept in
   `tmp/pcuc_scenario_times.tsv` (updated after every run, including ones stopped with Ctrl-C),
-  so workers finish at about the same time.
+  so workers finish at about the same time. The record is keyed by `file:line` and never forgets a
+  location, so after a feature file is edited its old lines keep their old times. Only entries whose
+  line still holds a `Scenario`/`Example` (or, for an outline row, an Examples-table row) are summed;
+  stale ones are ignored, not deleted. Before this (Dec 2026) 23% of the recorded seconds were stale
+  and inflated the edited files. Don't "clean up" the record by hand to fix balancing.
 - **Keeps the output quiet**: step `puts`/`ap` output is hidden (`VERBOSE=1 pcuc ...` shows it),
   and a progress line is printed every 30 s and shown in the terminal title:
   `pcuc: 412/1530 scenarios (27%) · 3 failed · 12:03 elapsed · ETA ~33m`.
@@ -135,5 +139,5 @@ approximate count from `log/test_N.log` for older runs.
 number so it never shares a DB with another run:
 
 ```sh
-TEST_ENV_NUMBER=$RANDOM cuc features/core/document.feature
+TEST_ENV_NUMBER=$RANDOM cuc features/documents/document_create.feature
 ```

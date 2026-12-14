@@ -20,11 +20,41 @@ class PriceResolver
     lookup(instrument:, owner:, as_of:, policy:) || raise(MissingPrice.new(instrument:, as_of:))
   end
 
+  # Memoized per exact arguments inside a with_cache block (a fund-ratio run or a tracking-currency rebuild
+  # asks the same instrument / owner / date many times); outside one, every call queries as before.
   def self.lookup(instrument:, owner:, as_of:, policy:)
+    key = [instrument.id, owner&.class&.polymorphic_name, owner&.id, as_of.to_date, policy.key]
+    cache = Thread.current[:price_resolver_cache]
+    return cache[key] if cache&.key?(key)
+
+    result = lookup_uncached(instrument:, owner:, as_of:, policy:)
+    cache[key] = result if cache
+    result
+  end
+
+  # Same shape as FxRateResolver.with_cache: answers reused for the block (re-entrant). Valuation clears it
+  # on every save / destroy / rollback, so a price written mid-run is seen at once.
+  def self.with_cache
+    outer = Thread.current[:price_resolver_cache]
+    Thread.current[:price_resolver_cache] ||= {}
+    yield
+  ensure
+    Thread.current[:price_resolver_cache] = outer
+  end
+
+  def self.clear_cache
+    Thread.current[:price_resolver_cache]&.clear
+  end
+
+  def self.lookup_uncached(instrument:, owner:, as_of:, policy:)
     scope = Valuation.where(investment_instrument_id: instrument.id, valuation_date: ..as_of.to_date, source: policy.price_sources)
     scope = scope.where(owner:) if owner
     valuation = scope.order(valuation_date: :desc).order(Arel.sql(SOURCE_RANK_SQL)).first
     return nil unless valuation
+
+    # The valuation was found BY this instrument's id: hand it the instrument the caller already holds, so its
+    # currency (Valuation#currency → investment_instrument) doesn't load the same row again
+    valuation.association(:investment_instrument).target = instrument if valuation.investment_instrument_id == instrument.id
 
     Resolution.new(valuation:, source: valuation.source, provider: valuation.provider, as_of: valuation.valuation_date,
                    value_cents: valuation.per_share_value_cents, previous_market_value_cents: previous_market(valuation))

@@ -20,7 +20,7 @@ class InterestDocJob < DocGenJob
     end
   end
 
-  def validate(interest)
+  def validate(interest, _template = nil)
     return false, "No Interest found" if interest.blank?
     return false, "Interest not short listed" unless interest.short_listed
 

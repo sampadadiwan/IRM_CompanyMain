@@ -2,7 +2,8 @@
 <div class="modal fade" id="registerExportModal" tabindex="-1" aria-labelledby="registerExportModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <%= form_with url: compliance_exports_path, method: :post, data: { turbo: false } do %>
+      <%# The answer is the xlsx itself and the page stays put, so no app-wide Save spinner (custom/submit_feedback.js) %>
+      <%= form_with url: compliance_exports_path, method: :post, data: { turbo: false, submit_feedback: "off" } do %>
         <div class="modal-header">
           <h5 class="modal-title" id="registerExportModalLabel"><%= cmp_icon(:download) %>Download the register</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

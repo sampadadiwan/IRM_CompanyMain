@@ -9,16 +9,16 @@
     <% end %>
   </td>
   <td>
-    <% if investor.support_agent_report&.updated_at %>
-      <%= time_ago_in_words(investor.support_agent_report.updated_at) %> ago
-      <%= l(investor.support_agent_report.updated_at) %>
+    <% if investor.portfolio_company_agent_report&.updated_at %>
+      <%= time_ago_in_words(investor.portfolio_company_agent_report.updated_at) %> ago
+      <%= l(investor.portfolio_company_agent_report.updated_at) %>
     <% else %>
       <span class="text-muted">Never</span>
     <% end %>
   </td>
   <td>
-    <% if investor.support_agent_report.present? %>
-      <% report = investor.support_agent_report %>
+    <% if investor.portfolio_company_agent_report.present? %>
+      <% report = investor.portfolio_company_agent_report %>
       <% kpi_issues = report.json_fields["kpi_issues"]&.filter { |i| i["severity"] == "blocking" }&.size || 0 %>
       <% valuation_issues = report.json_fields["valuation_issues"]&.filter { |i| i["severity"] == "blocking" }&.size || 0 %>
       <% document_issues = report.json_fields["document_issues"]&.count { |d| d["type"] == "missing" } || 0 %>
@@ -28,21 +28,21 @@
                     data: { turbo_frame: "remote_modal" },
                     class: "btn btn-sm btn-#{kpi_issues > 0 ? 'danger' : 'success'} d-flex align-items-center gap-1" do %>
           <i class="ti ti-chart-histogram"></i>
-          <span><%= kpi_issues %> KPI</span>
+          <span><%= kpi_issues > 0 ? "#{pluralize(kpi_issues, 'KPI report')} missing" : "KPIs in" %></span>
         <% end %>
 
         <%= link_to report_detail_investors_path(investor_id: investor.id, report_type: "valuation"),
                     data: { turbo_frame: "remote_modal" },
                     class: "btn btn-sm btn-#{valuation_issues > 0 ? 'danger' : 'success'} d-flex align-items-center gap-1" do %>
           <i class="ti ti-device-analytics"></i>
-          <span><%= valuation_issues %> Val</span>
+          <span><%= valuation_issues > 0 ? "#{pluralize(valuation_issues, 'valuation')} missing" : "Valuation in" %></span>
         <% end %>
 
         <%= link_to report_detail_investors_path(investor_id: investor.id, report_type: "document"),
                     data: { turbo_frame: "remote_modal" },
                     class: "btn btn-sm btn-#{document_issues > 0 ? 'danger' : 'success'} d-flex align-items-center gap-1" do %>
           <i class="ti ti-files"></i>
-          <span><%= document_issues %> Doc</span>
+          <span><%= document_issues > 0 ? pluralize(document_issues, "doc") + " missing" : "Docs in" %></span>
         <% end %>
       </div>
     <% else %>

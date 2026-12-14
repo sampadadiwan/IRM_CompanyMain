@@ -1,0 +1,25 @@
+<%# The KYC form's save buttons, on whichever step is last (main, extra or regulatory).
+    - Investor (login or magic link), KYC not sent: Save Draft + Submit KYC.
+      - Extractor off: Submit KYC opens the "Submit KYC?" popup and submits, as before.
+      - KYC doc extractor on: Save Draft saves only. Submit KYC validates and saves, the documents are checked, and
+        the KYC page then asks to confirm sending it (Send To Fund) or lists the issues
+        (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md). It goes straight to the save (confirmFinal):
+        the "locked / fund notified" popup would be wrong here — nothing is sent until Send To Fund.
+    - Fund staff: Save.
+    Locals: form, show_investor_btns, extractor_active %>
+<% if show_investor_btns %>
+  <%= form.button "Save Draft",
+    type: "button",
+    class: "btn btn-outline-secondary btn-lg",
+    data: { action: "click->interim-save#interim" } %>
+  <%= form.button "Submit KYC",
+    type: "button",
+    id: "kyc_form_submit_btn",
+    class: "btn btn-primary btn-lg",
+    data: { action: extractor_active ? "click->interim-save#confirmFinal" : "click->interim-save#final" } %>
+  <% if extractor_active %>
+    <div class="text-muted small w-100">Submit KYC checks your documents first, then asks you to confirm sending your KYC to the fund.</div>
+  <% end %>
+<% else %>
+  <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
+<% end %>

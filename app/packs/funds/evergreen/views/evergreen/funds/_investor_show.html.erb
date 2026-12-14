@@ -54,7 +54,7 @@
             <% when "holding" %>
               <%# One row per folio and class; lock-up and free units judged as the order form does (E48, E172–E174) %>
               <% if register.empty? %>
-                <p class="text-muted">You hold no <%= lbl.call(:units) %> yet.</p>
+                <%= empty_state("You hold no #{lbl.call(:units)} yet.", icon: "coins", compact: true) %>
                 <%= link_to new_evergreen_order_path(fund, kind: "subscription"), class: "btn btn-outline-primary", id: "lp_subscribe" do %><i class="ti ti-circle-plus me-1"></i>Subscribe<% end %>
               <% else %>
                 <div class="table-responsive">
@@ -127,14 +127,14 @@
                           <% end %>
                         </td></tr>
                     <% end %>
-                    <% if fills.empty? %><tr><td colspan="6" class="text-muted">No transactions yet.</td></tr><% end %>
+                    <% if fills.empty? %><tr><td colspan="6"><%= empty_state("No transactions yet.", icon: "receipt", compact: true) %></td></tr><% end %>
                   </tbody>
                 </table>
               </div>
             <% when "requests" %>
               <%# Each order with its status and step-by-step progress (H38, E12) %>
               <% if orders.empty? %>
-                <p class="text-muted">No requests yet.</p>
+                <%= empty_state("No requests yet.", icon: "inbox", compact: true) %>
               <% else %>
                 <%# Open / in-progress requests by default; the toggle lists every request %>
                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -146,7 +146,7 @@
                   <% end %>
                 </div>
                 <% if listed_orders.empty? %>
-                  <p class="text-muted">No requests in progress.</p>
+                  <%= empty_state("No requests in progress.", icon: "circle-check", compact: true) %>
                 <% else %>
                 <%# NAV each class's estimate is read at (the order book's eg_order_amount_units) — one lookup per class %>
                 <% navs = listed_orders.map(&:unit_type).uniq.index_with { |ut| FundNav.latest_approved(fund, ut, Time.zone.today) } %>
@@ -176,7 +176,7 @@
             <% when "nav-history" %>
               <%# The last 12 approved NAVs of each class held, newest first, with the change on the one before %>
               <% if register.empty? %>
-                <p class="text-muted">NAV history appears here once you hold <%= lbl.call(:units) %>.</p>
+                <%= empty_state("NAV history appears here once you hold #{lbl.call(:units)}.", icon: "chart-line", compact: true) %>
               <% end %>
               <% register.map(&:unit_type).uniq.each do |ut| %>
                 <% navs = FundNav.approved.where(fund_id: fund.id, unit_type: ut).order(nav_date: :desc).limit(13).to_a %>
@@ -190,7 +190,7 @@
                         <tr><td><%= l(n.nav_date) %></td><td class="text-end"><%= eg_nav_money(n.nav_per_unit_cents, fund) %></td>
                           <td class="text-end"><%= eg_nav_change(n, prev) || "—" %></td></tr>
                       <% end %>
-                      <% if navs.empty? %><tr><td colspan="3" class="text-muted">NAV not yet published</td></tr><% end %>
+                      <% if navs.empty? %><tr><td colspan="3"><%= empty_state("NAV not yet published", icon: "chart-line", compact: true) %></td></tr><% end %>
                     </tbody>
                   </table>
                 </div>
@@ -207,7 +207,7 @@
                     <% docs.each do |d| %>
                       <tr><td><%= link_to d.name, document_path(d) %></td><td><%= l(d.created_at.to_date) %></td></tr>
                     <% end %>
-                    <% if docs.empty? %><tr><td colspan="2" class="text-muted">No documents yet.</td></tr><% end %>
+                    <% if docs.empty? %><tr><td colspan="2"><%= empty_state("No documents yet.", icon: "files", compact: true) %></td></tr><% end %>
                   </tbody>
                 </table>
               </div>

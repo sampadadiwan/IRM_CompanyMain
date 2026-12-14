@@ -1,0 +1,26 @@
+# Xero (fund books) contract checks (xero-fund-ledger-sync D11): manual journals, as Xero documents them
+# (https://developer.xero.com/documentation/api/accounting/manualjournals).
+contracts:
+  - name: post a balanced manual journal
+    covers: create_manual_journal
+    request:
+      method: POST
+      url: https://api.xero.com/api.xro/2.0/ManualJournals
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Content-Type: application/json, Accept: application/json }
+      body: { ManualJournals: [{ Narration: Contract check, Date: "2026-10-31", Status: POSTED, LineAmountTypes: NoTax,
+                                 JournalLines: [{ AccountCode: "300", LineAmount: -1.0 }, { AccountCode: "899", LineAmount: 1.0 }] }] }
+    expect: { status: 200, body_shape: { ManualJournals: [{ ManualJournalID: string, Status: string, JournalLines: array }] } }
+  - name: an unbalanced journal is a validation exception
+    request:
+      method: POST
+      url: https://api.xero.com/api.xro/2.0/ManualJournals
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Content-Type: application/json, Accept: application/json }
+      body: { ManualJournals: [{ Narration: Contract check, Date: "2026-10-31", Status: POSTED, JournalLines: [{ AccountCode: "300", LineAmount: -1.0 }, { AccountCode: "899", LineAmount: 2.0 }] }] }
+    expect: { status: 400, body_shape: { ErrorNumber: number, Type: string, Message: string, Elements: [{ ValidationErrors: [{ Message: string }] }] } }
+  - name: list CapHive's manual journals
+    covers: manual_journals
+    request:
+      method: GET
+      url: https://api.xero.com/api.xro/2.0/ManualJournals?where=Narration.StartsWith(%22Contract%22)
+      headers: { Authorization: "Bearer {{credentials.access_token}}", xero-tenant-id: "{{connection.external_account_id}}", Accept: application/json }
+    expect: { status: 200, body_shape: { ManualJournals: array } }

@@ -45,10 +45,11 @@ export default class extends Controller {
       toggle.before(this.button)
       return
     }
-    const crumbs = document.querySelector(".breadcrumbs .col-md-2")
+    const crumbs = document.querySelector(".breadcrumbs .breadcrumb-actions")
     if (crumbs) {
       this.button.className = "fs-5 btn mb-1 btn-primary rounded-circle round d-inline-flex align-items-center justify-content-center ms-1 form-type-fields-btn"
       crumbs.appendChild(this.button)
+      this.addPhoneMenuItem(crumbs)
       return
     }
     const host = card || this.element.closest("table")?.parentElement
@@ -58,9 +59,27 @@ export default class extends Controller {
     host.appendChild(this.button)
   }
 
+  // Phones: the breadcrumb bar folds its extra icons into a "..." menu (layouts/_breadcrumbs) so the trail
+  // stays readable. When that menu is there, the icon hides on phones (breadcrumb-wide) and the menu gets a
+  // "Custom fields" item opening the same panel. No menu on the page: the icon simply stays where it is.
+  addPhoneMenuItem(crumbs) {
+    const menu = crumbs.querySelector(".breadcrumb-more-menu")
+    if (!menu) return
+    this.button.classList.add("breadcrumb-wide")
+    this.menuItem = document.createElement("li")
+    const link = document.createElement("a")
+    link.href = this.urlValue
+    link.className = "dropdown-item d-flex align-items-center gap-2"
+    link.innerHTML = '<i class="ti ti-forms"></i>Custom fields'
+    link.addEventListener("click", this.onOpen)
+    this.menuItem.appendChild(link)
+    menu.appendChild(this.menuItem)
+  }
+
   disconnect() {
     this.stopListening()
     this.button?.remove()
+    this.menuItem?.remove()
   }
 
   open(event) {

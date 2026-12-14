@@ -1,0 +1,57 @@
+<%# xero-fund-ledger-sync H1, E1 — a ledger fund's Xero organisation: its connection (open it, health) or the ways to
+    connect one. Every action is re-checked at the endpoint (IntegrationOauthController, IntegrationConnectionPolicy). %>
+<% conn_policy = IntegrationConnectionPolicy.new(current_user, fund) %>
+<% connection = IntegrationConnection.where(entity_id: fund.entity_id, provider: "xero_ledger", owner: fund).not_disconnected.order(:id).last %>
+<% provider = IntegrationProviders.fetch("xero_ledger") %>
+<% if connection || conn_policy.connections? %>
+  <div class="card shadow-sm mb-3" id="fl_xero_card">
+    <div class="card-body d-md-flex align-items-center justify-content-between gap-3">
+      <div>
+        <h5 class="mb-1"><i class="ti ti-arrows-exchange me-1 text-primary"></i> Xero · fund books
+          <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+             title="Bring the accounts your accountant keeps in Xero into this ledger, and send the accounts CapHive keeps to Xero: one direction per account, monthly totals, every journal approved by a second person."></i>
+        </h5>
+        <% if connection %>
+          <div class="small text-muted" id="fl_xero_status">
+            Connected to <strong><%= connection.external_account_name %></strong> · <%= integration_health_badge(connection) %>
+            <% mapped = IntegrationAccountMapping.mapped.where(integration_connection_id: connection.id).group(:direction).count %>
+            · <%= mapped["in"].to_i %> From Xero, <%= mapped["out"].to_i %> To Xero
+            <%= integration_simulated_badge(connection) %>
+          </div>
+          <% if XeroLedgerProvider.statements_books?(connection) %>
+            <%# xero-statements-funds D10 — connected while the ledger was off: it stops until Xero is connected again %>
+            <div class="small text-warning mt-1" id="fl_xero_books_mismatch">
+              <i class="ti ti-alert-triangle"></i> <%= XeroLedgerProvider.mismatch_message(connection) %>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="small text-muted">Not connected. CapHive reads monthly figures from Xero and posts one manual journal a month for the accounts you choose.</div>
+        <% end %>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+        <% if connection %>
+          <%= link_to integration_connection_path(connection, tab: "mapping"), class: "btn btn-outline-primary btn-sm", id: "fl_xero_open" do %>
+            <i class="ti ti-external-link"></i> Open connection
+          <% end %>
+        <% else %>
+          <% if !IntegrationProviders.enabled?(current_user.entity, provider) %>
+            <%# integration-entitlements H1 %>
+            <span class="small text-muted align-self-center" id="fl_xero_not_enabled">
+              Xero · fund books isn't enabled for your firm — <%= link_to "ask to enable it", integration_connections_path %>.</span>
+          <% elsif IntegrationProviders.connectable?(provider) && conn_policy.connect_fund_books? %>
+            <%= button_to integration_connect_path("xero_ledger", owner_id: fund.id), class: "btn btn-outline-primary btn-sm",
+                  id: "fl_xero_connect", form: { data: { turbo: false } } do %>
+              <i class="ti ti-plug"></i> Connect Xero
+            <% end %>
+          <% end %>
+          <% if IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+            <%= button_to integration_connect_path("xero_ledger", owner_id: fund.id, simulated: 1), class: "btn btn-outline-primary btn-sm",
+                  id: "fl_xero_simulate", form: { data: { turbo: false } } do %>
+              <i class="ti ti-flask"></i> Try a simulated Xero
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

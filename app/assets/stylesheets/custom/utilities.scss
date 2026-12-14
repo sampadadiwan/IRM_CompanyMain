@@ -1,0 +1,10 @@
+// Small layout utilities Bootstrap 5 does not ship.
+
+// .min-w-0 — lets a flex child shrink below its content's width. A flex item defaults to
+// `min-width: auto`, so a long unbreakable line inside it (e.g. a `.text-truncate` link) widens
+// the item instead of being cut with an ellipsis, and the row spills out of its card (the Quick
+// view sidebar's note rows did exactly that). Used by the Quick view, events list, chat window,
+// grid-column editor and form-field settings views.
+.min-w-0 {
+  min-width: 0 !important;
+}

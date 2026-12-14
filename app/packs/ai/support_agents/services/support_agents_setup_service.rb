@@ -13,15 +13,43 @@ class SupportAgentsSetupService
 
   # Extraction rule templates for KycDocExtractorAgent.
   # Applied dynamically at setup time, keyed by the entity's actual KYC FormType IDs.
-  KYC_EXTRACTOR_BASE_RULES = [
-    { "doc_label" => "Upload Tax ID",        "prompt" => "Extract the PAN number from this document. Return only the 10-character alphanumeric PAN (e.g. ABCDE1234F). No explanation.", "target_field" => "PAN" },
-    { "doc_label" => "Upload Address Proof", "prompt" => "Extract the full permanent address from this document. Return only the address as plain text, no labels or explanation.", "target_field" => "address" }
-  ].freeze
+  # The Tax ID rules carry no doc_label here: it depends on the app's locale and is filled in by
+  # kyc_extractor_rules_for (see kyc_extractor_tax_id_doc_label).
+  KYC_EXTRACTOR_TAX_ID_RULE = {
+    "prompt" => "Extract the PAN number from this document. Return only the 10-character alphanumeric PAN (e.g. ABCDE1234F). No explanation.", "target_field" => "PAN"
+  }.freeze
+
+  # Matches the "Upload Address Proof" slot on the KYC upload forms, which is not translated.
+  KYC_EXTRACTOR_ADDRESS_RULE = {
+    "doc_label" => "Upload Address Proof", "prompt" => "Extract the full permanent address from this document. Return only the address as plain text, no labels or explanation.", "target_field" => "address"
+  }.freeze
 
   # IndividualKyc/Default also extracts the investor's full name from the Tax ID document.
   KYC_EXTRACTOR_FULL_NAME_RULE = {
-    "doc_label" => "Upload Tax ID", "prompt" => "Extract the Full name from the document", "target_field" => "full_name"
+    "prompt" => "Extract the Full name from the document", "target_field" => "full_name"
   }.freeze
+
+  # The name a Tax ID upload is saved under. The KYC upload forms (_form, _doc_first_upload,
+  # doc_first_for_edit) render file_fields("Upload #{sys_t('investor_kyc.tax_id')}"), and the
+  # file partial saves the document under that label — so with APP_LOCALE "en" it is
+  # "Upload PAN / Tax ID" and with "en-US" it is "Upload Tax ID". The extractor matches
+  # doc_label to the document name exactly, so this must use the same lookup as sys_t.
+  def self.kyc_extractor_tax_id_doc_label
+    "Upload #{I18n.t('investor_kyc.tax_id', locale: ENV.fetch('APP_LOCALE', 'en').to_sym)}"
+  end
+
+  # The starter extraction rules for one KYC FormType.
+  #
+  # @param form_type [FormType] an IndividualKyc / NonIndividualKyc form type
+  # @return [Array<Hash>] rules in the json_fields["extraction_rules"] shape
+  def self.kyc_extractor_rules_for(form_type)
+    # Tax ID label resolved now, from the running app's locale, so it matches the upload slot
+    tax_id_label = kyc_extractor_tax_id_doc_label
+    rules = [KYC_EXTRACTOR_TAX_ID_RULE.merge("doc_label" => tax_id_label), KYC_EXTRACTOR_ADDRESS_RULE.dup]
+    # Only the default individual form also pulls the full name off the Tax ID document
+    rules << KYC_EXTRACTOR_FULL_NAME_RULE.merge("doc_label" => tax_id_label) if form_type.name == "IndividualKyc" && form_type.tag == "Default"
+    rules
+  end
 
   # ---------------------------------------------------------------------------
   # FormType + field definitions (entity-agnostic; IDs are resolved at runtime)
@@ -566,12 +594,43 @@ class SupportAgentsSetupService
       ]
     },
 
+    # ── CustomerSupportAgent ─────────────────────────────────────────────────────
+    # The firm's Customer Support chat, which becomes the Support Assistant window once CapHive turns on
+    # permissions.enable_support_assistant (+ the MCP switches; SupportAgentPolicy#support_assistant?).
+    # It was never provisioned here, so a firm had no agent, no FormType and no "New Support Agent" entry
+    # for it, and the Support Assistant stayed hidden however the permissions were set. Created enabled
+    # with its chat on (the gate needs both); a firm without the permission still sees nothing — the
+    # window is gated on the permission, not on this record.
+    {
+      tag: "CustomerSupportAgent",
+      category: "Ops",
+      agent: { name: "Customer Support Agent", with_steps: false,
+               json_fields: { "chat_config" => { "enabled" => "true" } } },
+      fields: []
+    },
+
     # ── Additional agents (category provisioning only) ───────────────────────────
     {
       tag: "FundStatsAgent",
       category: "Ops",
-      agent: { name: "Fund Stats", with_steps: false, json_fields: {} },
-      fields: []
+      agent: { name: "Fund Stats", with_steps: false,
+               json_fields: { "reporting_period" => "Month", "show_totals" => "No", "email" => "" } },
+      # The three settings FundStatsAgent and FundStatsMailer read. They used to have no fields, so the
+      # Edit page offered nothing and every run used Month / every active user / no totals.
+      fields: [
+        { name: "reporting_period",
+          field_type: "Select", label: "Reporting period", meta_data: "Month,Quarter,Half Year,Year", position: 1,
+          help_text: "The period the 'new' figures cover, from its first day to its last: the current " \
+                     "month, calendar quarter, half year or year. Default: Month." },
+        { name: "show_totals",
+          field_type: "Select", label: "Show totals", meta_data: "Yes,No", position: 2,
+          help_text: "When Yes, each section of the email also shows all-time totals next to the " \
+                     "period figures. Default: No." },
+        { name: "email",
+          field_type: "TextField", label: "Send to", meta_data: "", position: 3,
+          help_text: "Comma-separated email addresses for the stats email. Leave blank to send it to " \
+                     "every active user in your firm." }
+      ]
     },
     {
       tag: "PortfolioReportAgent",
@@ -1001,11 +1060,8 @@ class SupportAgentsSetupService
       return
     end
 
-    rules = kyc_fts.each_with_object({}) do |ft, hash|
-      entry = KYC_EXTRACTOR_BASE_RULES.dup
-      entry += [KYC_EXTRACTOR_FULL_NAME_RULE] if ft.name == "IndividualKyc" && ft.tag == "Default"
-      hash[ft.id.to_s] = entry
-    end
+    # One starter rule set per KYC form type, keyed by its id as the agent expects
+    rules = kyc_fts.to_h { |ft| [ft.id.to_s, self.class.kyc_extractor_rules_for(ft)] }
     sa.update!(json_fields: sa.json_fields.merge("extraction_rules" => rules))
     log "  [KycDocExtractorAgent] Seeded extraction_rules for #{kyc_fts.count} KYC FormTypes: " \
         "#{kyc_fts.map { |f| "#{f.name}/#{f.tag}(#{f.id})" }.join(', ')}"

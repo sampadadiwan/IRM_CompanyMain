@@ -16,22 +16,16 @@ class CapitalCommitmentDocGenerator
       create_working_dir(capital_commitment)
       generate(capital_commitment, fund_doc_template_path, fund_doc_template)
       upload(fund_doc_template, capital_commitment, user_id: user_id)
-      notify(fund_doc_template, capital_commitment, user_id) if user_id
     ensure
       cleanup
     end
   end
 
-  private
-
-  def notify(fund_doc_template, capital_commitment, user_id)
-    UserAlert.new(user_id:, message: "Document #{fund_doc_template.name} generated for #{capital_commitment.investor_name}. Please refresh the page.", level: "success").broadcast
-  end
-
-  def generate(capital_commitment, fund_doc_template_path, fund_doc_template)
-    template = Sablon.template(File.expand_path(fund_doc_template_path))
-
-    context = {
+  # The merge data a commitment template is filled with, images aside (they download files). Shared with the
+  # Template Check's record check (TemplateContextRegistry, add-sablon-template-check card ⑦), so both read
+  # the same names and values.
+  def self.context_for(capital_commitment)
+    {
       date: Time.zone.today.strftime("%d %B %Y"),
       entity: capital_commitment.entity,
       fund: TemplateDecorator.decorate(capital_commitment.fund),
@@ -40,6 +34,14 @@ class CapitalCommitmentDocGenerator
       fund_unit_setting: TemplateDecorator.decorate(capital_commitment.fund_unit_setting),
       capital_remittances: TemplateDecorator.decorate_collection(capital_commitment.capital_remittances.verified.order(:created_at))
     }
+  end
+
+  private
+
+  def generate(capital_commitment, fund_doc_template_path, fund_doc_template)
+    template = Sablon.template(File.expand_path(fund_doc_template_path))
+
+    context = self.class.context_for(capital_commitment)
 
     # Can we have more than one LP signer ?
     add_image(context, :investor_signature, capital_commitment.investor_kyc.signature)

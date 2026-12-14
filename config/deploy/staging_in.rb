@@ -17,11 +17,10 @@ set :rails_env, "staging"
 set :stage, :staging
 set :env_variant, "in"
 
-# Enables the static-website server blocks in nginx_conf.erb: apex serves
-# public/website, www 301s to the apex. Pairs with WEBSITE_HOSTS in
-# .env.staging.in. Lets the website rollout be rehearsed end-to-end on
-# staging before the production DNS cutover.
-set :website_domain, "altconnects.com"
+# No :website_domain on purpose — the static company website is served only on
+# production (caphive.com / caphive.us), never on staging. Without it
+# nginx_conf.erb renders no website vhosts. Keep WEBSITE_HOSTS unset in
+# .env.staging.in to match.
 
 # One ssh_options hash: a second `set :ssh_options` replaces the first rather
 # than merging, which silently dropped keepalive. Without it, the ~5 min of

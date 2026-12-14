@@ -12,9 +12,19 @@ class PortfolioInvestmentsXlReportJob < ApplicationJob
   # Get the reports folder under the entity or fund or portfolio_company
   # Ensure the reports folder is created with the owner set to nil
   def get_reports_folder(model)
-    entity = model.respond_to?(:entity) ? model.entity : model
-    reports_folder = model.document_folder.children.private_folders.where(name: "Reports", entity:).first
-    reports_folder ||= model.document_folder.children.create!(name: "Reports", entity:, private: true)
+    # An Entity is its own entity and has no document_folder (it does not include WithFolder):
+    # its top folder is root_folder. Funds and portfolio companies use their document_folder.
+    if model.is_a?(Entity)
+      entity = model
+      parent_folder = model.root_folder
+    else
+      entity = model.entity
+      parent_folder = model.document_folder
+    end
+
+    # Reuse the private Reports folder under that parent, creating it the first time
+    reports_folder = parent_folder.children.private_folders.where(name: "Reports", entity:).first
+    reports_folder ||= parent_folder.children.create!(name: "Reports", entity:, private: true)
     reports_folder
   end
 
@@ -65,7 +75,10 @@ class PortfolioInvestmentsXlReportJob < ApplicationJob
     else
       # Get the reports folder under the entity
       reports_folder = get_reports_folder(entity)
-      report_doc = folder.documents.build(name: "Portfolio Investments Report - All - #{as_of}", user_id: user_id, entity_id: entity.id, orignal: true, owner_tag: "Generated", folder: reports_folder)
+      # Was `folder.documents.build` - `folder` is not defined in this method, so the
+      # "all companies" report always died with a NameError after the file was generated.
+      # The entity owns the report; reports_folder places it under the entity's Reports folder.
+      report_doc = entity.documents.build(name: "Portfolio Investments Report - All - #{as_of}", user_id: user_id, entity_id: entity.id, orignal: true, owner_tag: "Generated", folder: reports_folder)
     end
 
     report_doc.file = File.open(file_name, "rb")

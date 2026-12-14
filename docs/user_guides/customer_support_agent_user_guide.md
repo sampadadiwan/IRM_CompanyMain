@@ -144,6 +144,55 @@ The agent can search your previous support conversations for context on recurrin
 - **Other organisations' data** — the agent is strictly scoped to your entity
 - **Highly technical or engineering-level questions** — for these, the agent will escalate to the support team
 
+### When the Support Assistant is switched on: "why" questions
+
+For organisations where CapHive has switched on the **Support Assistant**, the same chat also answers
+**"why"** questions about your own records, such as *"Why didn't Ravi get the call notice?"* or *"Why is my
+management fee this amount?"*. It works them out by looking at your organisation's data, as you, and at how
+CapHive calculates things, and then explains the result in plain words.
+
+- **The suggestions change** to why-questions, for example "Why didn't this capital call notice go out to
+  everyone?".
+- **Your question gets an "Investigating…" line** while it is worked on, with short steps under it such as
+  "Looking up investors" or "Reading how the app works this out". You can leave the window open; the answer
+  appears by itself.
+- **The answer uses cards**: a **Summary**, then key figures, checks and **What to do** where they help.
+- **Under each answer** a grey line reads *Based on app version … · data as of …*. Quote it if you report the
+  answer to CapHive support; it tells them exactly which release and which moment the answer was based on.
+- **It explains, it never shows code** or internal names, and it never shows passwords or keys.
+- **Access questions get one fixed reply.** If the answer depends on something you may not see, it says:
+  *"You don't have access to this, or it isn't available to you. Please contact support if you think you
+  should."* It does not explain access rules.
+- **Limits:** 50 questions per person per day and 2,000 characters per question, on the web and on
+  WhatsApp together.
+
+Who has it: CapHive switches it on per organisation, and your company admin must also have **AI client
+integration** on in Settings with your role allowed. Investor (LP) logins never get it, on the web or on
+WhatsApp.
+
+#### What the Support Assistant can look up
+
+It can look up records only in the parts of CapHive that are switched on for your organisation **and** in your
+own module access, the same switches that show those menus to you. If a part is off, it cannot look those
+records up, and it says so and offers to pass your question to CapHive support.
+
+| Area | What it can look up | Switched on by |
+|---|---|---|
+| Funds | Funds, capital calls, commitments, remittances, distributions, fund formulas, fee rates, call fees and the fee lines on a remittance, portfolio companies and valuations | Funds in your module access |
+| Account entries | Account entries and how one was worked out | Funds, plus the organisation's Account entries feature |
+| Units | Fund units | Funds, plus the organisation's Units feature |
+| Deals | Deals, each investor's pipeline step and days idle, and a deal's steps | Deals in your module access |
+| Open-ended funds | NAVs, subscription and redemption orders, dealing days and the fund's dealing terms (never its bank details) | Funds, plus the organisation's Open-ended funds feature |
+| Fund ledger | Ledger journals, their lines and whether they balance | Funds, plus the organisation's Fund ledger feature |
+| Financial statements | Statements and their integrity checks | Funds, plus the organisation's Account entries feature |
+| Side letters | Side letters and the obligations owed under them | The organisation's side-letter agent |
+| Investors, KYC, documents, approvals, imports, KPIs | Those records | The matching module in your module access |
+| Workflows | Where a record's journey is | The organisation's workflow templates feature |
+| Always available | Notifications sent, email bounces, change history, your tasks and notes, email templates | — |
+
+Within an area it still sees only what you can see on screen: for example only the deals and funds you have
+access to, and only the tasks assigned to you in the organisation you are working in.
+
 ---
 
 ## Understanding Responses
@@ -318,6 +367,44 @@ Your session returns to normal and the "has been escalated" note stops appearing
 
 **What happens when I start a new conversation?**
 The old session is saved in **History** and the agent starts without its context. It can still search your past conversations when a question refers back to them.
+
+### The Support Assistant ("why" questions)
+
+**Why does my chat show "Investigating…" instead of answering at once?**
+Your organisation has the Support Assistant switched on, so each question is worked out in the background: it looks up your records and how CapHive calculates them before answering. That takes longer than a guide lookup, usually under a minute. The steps under "Investigating…" show what it is doing; the answer replaces them by itself, so you do not need to refresh. See [When the Support Assistant is switched on](#when-the-support-assistant-is-switched-on-why-questions).
+
+**Why did the assistant only say "You don't have access to this, or it isn't available to you"?**
+The answer needed a record or a feature you may not see, or that is not available to your organisation. The assistant never explains access rules, so this one reply is all it gives. If you think you should have access, contact your company admin or CapHive support; they can check your role and the feature switches.
+
+**What does "Based on app version … · data as of …" under an answer mean?**
+It is the CapHive release the assistant read and the time it read your data. If you report an answer as wrong, include this line so the support team can see exactly what the assistant was looking at; a later release or later data can give a different answer.
+
+**Can the Support Assistant change my data?**
+No. Every lookup is read-only and runs as you, so it sees exactly what you can see on screen and nothing more. To change something, follow the **What to do** steps in the answer yourself.
+
+**What happens if I ask more than 50 questions in a day?**
+The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; it only applies to this chat. Questions asked on the web and on WhatsApp count towards the same 50, and deleting a conversation does not give questions back. On WhatsApp, a question over 2,000 characters gets *"Question is too long (2,000 characters at most)"*, and if CapHive switches the Support Assistant off for your organisation, your next WhatsApp question gets *"This assistant is no longer available."*, even in a conversation already under way.
+
+**My answer says "The answer was interrupted. Please ask again." Why?**
+The background work stopped before it finished, for example during a CapHive release. Nothing was changed; ask the question again.
+
+**Why can't I see the Support Assistant when a colleague can?**
+It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden when CapHive support is logged in as you.
+
+**Why does the assistant say it can't look up deal records (or open-ended fund records) for me?**
+That part of CapHive is switched off for your organisation, or it is not in your module access, so the assistant is not given those lookups at all. It cannot read the records and will not guess figures for them; it offers to pass the question to CapHive support instead. Ask your company admin to add the module to your access, or CapHive to switch the feature on for your organisation. The change applies from your next question. See [What the Support Assistant can look up](#what-the-support-assistant-can-look-up).
+
+**Why can a colleague's assistant answer deal questions when mine can't?**
+The lookups follow each person's own module access as well as the organisation's switches. If your colleague has Deals in their module access and you do not, their assistant gets the deal lookups and yours does not. Your company admin can change your module access.
+
+**What happens to my open conversation when a feature is switched on?**
+Nothing is lost. Earlier answers stay as they were; from your next question the assistant is given the lookups for the newly switched-on area.
+
+**Does an external AI tool connected to CapHive (MCP) follow the same switches?**
+Yes. An AI client connected with your login is offered exactly the lookups your Support Assistant would get, and a lookup for a switched-off area does not exist for it.
+
+**Why doesn't the assistant show the bank details on an open-ended fund's terms?**
+The fund's payment instructions are never returned to the assistant, so it cannot repeat them. Read them on the fund's open-ended settings screen.
 
 ### Troubleshooting and edge cases
 

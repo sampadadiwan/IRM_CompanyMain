@@ -51,7 +51,9 @@
         <i class="ti ti-file-text me-1 text-muted"></i>Body
       </td>
       <td>
-        <%= safe_rich_text(@custom_notification.body) %>
+        <%# body_html wraps pasted images in our own <div style="text-align: …"> blocks. ui_markup keeps that
+            styling but, unlike .html_safe, drops any script or event handler the author typed (XSS-5). %>
+        <%= SafeHtml.ui_markup(@custom_notification.body_html) %>
       </td>
     </tr>
     <tr>
@@ -164,7 +166,7 @@
   </table>
   <%# Action row: Edit + Preview + Send Notification + Delete %>
   <% preview_record, preview_helper, preview_extra_params = @custom_notification.first_preview_target %>
-  <div class="d-flex align-items-center gap-2 mt-2">
+  <div class="d-flex align-items-center gap-2 mt-2" data-controller="mobile-actions">
     <% if policy(@custom_notification).update? %>
       <%= link_to edit_custom_notification_path(@custom_notification), class: "btn btn-outline-primary" do %>
         <i class="ti ti-pencil"></i> <%= t_common(:edit) %>

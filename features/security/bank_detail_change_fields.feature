@@ -1,4 +1,4 @@
-@bank_detail_change
+@bank_detail_change @funds @security
 Feature: Bank and verification fields only the right people can set (OWASP review 2026-11 M14 — §2)
   Bank Verified and Verified sent with a KYC save are accepted only from a KYC approver of the KYC's firm; anyone
   else's value is ignored without failing the save, and the Bank Verified box is shown only to those who may tick

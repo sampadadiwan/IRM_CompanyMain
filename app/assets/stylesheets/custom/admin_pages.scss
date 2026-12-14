@@ -1,0 +1,173 @@
+// Administrate admin screens (/admin/*), layouts/admin/application.html.erb.
+//
+// Administrate's own stylesheet is no longer loaded, so the pages take the app's Bootstrap/Modernize
+// look. These rules only lay out the class names Administrate's views and field partials still emit;
+// inputs get their Bootstrap classes from AdminFormBuilder.
+
+.admin-page {
+  // Title left, actions right on one line. scaffolds.scss gives every `.card-header h6` width: 80%,
+  // which left too little room and pushed the actions onto the next line. The title takes the free
+  // space instead; the header still wraps when the screen is too narrow for both.
+  > .card-header > h6 {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .admin-page__actions {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
+  .admin-search {
+    min-width: 16rem;
+  }
+
+  // Row actions (Edit / Destroy) are button_to forms inside table cells
+  .admin-collection {
+    td form {
+      display: inline;
+    }
+
+    th a {
+      color: inherit;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .action-show {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  .cell-label__sort-indicator {
+    margin-left: 0.25rem;
+  }
+
+  .admin-attributes > tbody > tr > th {
+    width: 25%;
+    font-weight: 600;
+  }
+
+  // styled_table.scss highlights every hovered `tbody tr td` (!important). An attribute row's cell
+  // can hold a whole nested table (has_many / has_one), so the highlight painted the entire nested
+  // block. Attribute rows don't highlight; rows of the nested record tables still do. The `>`
+  // chain keeps this to the attribute table's own cells.
+  .admin-attributes > tbody > tr:hover > td {
+    background-color: unset !important;
+    box-shadow: none !important;
+  }
+
+  // The header holds button_to forms next to links
+  .admin-page__actions form {
+    display: inline;
+  }
+}
+
+.admin-form {
+  // Two columns from lg up; long or tabular fields take the full width
+  .admin-form__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.5rem;
+
+    @media (min-width: 992px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > .field-unit--text,
+    > .field-unit--json-field,
+    > .field-unit--rich-text-area-field,
+    > .field-unit--active-flag-field,
+    > .field-unit--has-many,
+    > .field-unit--has-one,
+    > .field-unit--polymorphic {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // A has_one nested form lays its own fields out in the same grid
+  .field-unit--nested {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.5rem;
+
+    @media (min-width: 992px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > legend {
+      grid-column: 1 / -1;
+    }
+
+    > .field-unit--text,
+    > .field-unit--json-field,
+    > .field-unit--active-flag-field,
+    > .field-unit--has-many {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .field-unit {
+    margin-bottom: 1rem;
+  }
+
+  .field-unit__label label {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .field-unit--required > .field-unit__label label::after {
+    content: " *";
+    color: var(--bs-danger);
+  }
+
+  // Checkbox beside its label rather than under it
+  .field-unit--boolean,
+  .field-unit--boolean-emoji {
+    align-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .field-unit__label {
+      order: 2;
+
+      label {
+        margin-bottom: 0;
+      }
+    }
+
+    .field-unit__field {
+      order: 1;
+    }
+  }
+
+  // Selects are turned into select2 by the layout; keep them full width like .form-select
+  .select2-container {
+    width: 100% !important;
+  }
+}
+
+// has_one associations (fields/has_one/_show and _form), e.g. Entity -> entity_setting
+.admin-nested {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  padding: 0.75rem 1rem 1rem;
+  margin: 0;
+
+  .admin-nested__title {
+    float: none;
+    width: auto;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    padding: 0;
+  }
+
+  .admin-attributes > tbody > tr > th {
+    width: 30%;
+  }
+}

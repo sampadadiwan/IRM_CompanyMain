@@ -22,7 +22,7 @@
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
       <h1 class="h3 mb-0 text-gray-800">Account Entries</h1>
 
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
         <%
           if params[:capital_commitment_id].present? || params[:fund_id].present?
               account_entry = AccountEntry.new(capital_commitment_id: params[:capital_commitment_id], fund_id: params[:fund_id])
@@ -31,8 +31,7 @@
         %>
 
           <%= link_to new_account_entry_path("account_entry[capital_commitment_id]": account_entry.capital_commitment_id, "account_entry[entity_id]": account_entry.entity_id, "account_entry[fund_id]": account_entry.fund_id),
-                      class: "btn btn-outline-primary d-inline-flex align-items-center",
-                      data: { turbo: false } do %>
+                      class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
             <i class="ti ti-plus"></i> New Account Entry
           <% end if policy(account_entry).new? %>
 
@@ -40,8 +39,7 @@
                         "import_upload[owner_type]": "Fund",
                         "import_upload[import_type]": "AccountEntry",
                         "sample_upload": "ACCOUNT_ENTRY_SAMPLE"),
-                        class: "btn btn-outline-primary d-inline-flex align-items-center",
-                        data: { turbo: false } do %>
+                        class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
             <i class="ti ti-upload"></i> <%= t_common(:upload) %>
           <% end %>
         <% end %>

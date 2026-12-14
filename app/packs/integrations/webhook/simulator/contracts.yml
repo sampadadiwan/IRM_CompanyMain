@@ -1,0 +1,18 @@
+# Webhook contract checks (integration-webhook-out D10): what CapHive's receiver guide tells a receiver to answer.
+# There is no vendor sandbox: the "sandbox" is a receiver the fund gives (integrations.webhook.sandbox: { credentials: { secret }, settings: { url } }).
+contracts:
+  - name: a signed ping is accepted
+    covers: post
+    request:
+      method: POST
+      url: "{{settings.url}}"
+      headers: { Content-Type: application/json, X-CapHive-Event: ping, X-CapHive-Delivery: dlv_contract, X-CapHive-Signature: "{{signature}}" }
+      body: { id: dlv_contract, type: ping, version: "2026-11", data: { message: Contract check } }
+    expect: { status: 200, body_shape: string }
+  - name: an unsigned message is refused
+    request:
+      method: POST
+      url: "{{settings.url}}"
+      headers: { Content-Type: application/json, X-CapHive-Event: ping, X-CapHive-Delivery: dlv_contract2, X-CapHive-Signature: "t=1,v1=00" }
+      body: { id: dlv_contract2, type: ping, data: {} }
+    expect: { status: 401, body_shape: string }

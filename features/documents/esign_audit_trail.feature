@@ -1,3 +1,4 @@
+@documents @notification
 Feature: Digio audit trail
   When every signer has signed, Digio's audit trail is filed beside the signed copy. Digio only hands it over once
   the flow is complete, so it is fetched in the background and tried again. Digio's raw responses stay in the eSign

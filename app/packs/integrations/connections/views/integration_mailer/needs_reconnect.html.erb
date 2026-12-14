@@ -1,0 +1,17 @@
+<%# Sent once when a connected system refuses CapHive's access (IntegrationConnectionNotifier). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  <%= @connection.provider_label %> refused CapHive's access for <%= @entity.name %>'s connection
+  "<%= @connection.name %>" on <%= l(@connection.updated_at.to_date) %>. Nothing is sent to or fetched
+  from <%= @connection.provider_label %> until it is reconnected.
+</p>
+
+<p>
+  To fix it, open the connection and click <strong>Reconnect</strong>, then sign in to
+  <%= @connection.provider_label %> again. Its settings and history are kept.
+</p>
+
+<p><%= link_to "Open the connection", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

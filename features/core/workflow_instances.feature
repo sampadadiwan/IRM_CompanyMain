@@ -1,3 +1,4 @@
+@core
 Feature: Workflow Instance Lifecycle
   Admins can launch a workflow instance for any workflowable object (e.g. a folder)
   and advance it through steps via a polymorphic WorkflowAssignment. The same lifecycle

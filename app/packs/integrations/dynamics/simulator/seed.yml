@@ -1,0 +1,14 @@
+# Starting data for a simulated Dynamics 365 org. An account for each of the firm's investors is added per firm
+# (DynamicsProvider#simulated_dynamic_seed); these are the prospect fundraising is working on and its owner.
+records:
+  - record_type: systemuser
+    external_id: "a5000000-0000-4000-8000-000000000001"
+    fields: { fullname: "Anika Rao", internalemailaddress: "anika.rao@example.com" }
+  - record_type: account
+    external_id: "a1000000-0000-4000-8000-000000000001"
+    fields: { name: "Zeta Capital", accountnumber: "ZETA-01" }
+  - record_type: opportunity
+    external_id: "a6000000-0000-4000-8000-000000000001"
+    fields: { name: "Zeta — Fund II", parentaccountid: "a1000000-0000-4000-8000-000000000001", estimatedvalue: "20000000",
+              actualvalue: "20000000", estimatedclosedate: "2026-12-15", statecode: "0", statuscode: "1", stepname: "3-Propose",
+              owninguser: "a5000000-0000-4000-8000-000000000001" }

@@ -1,3 +1,4 @@
+@funds @api
 Feature: Fund JSON API — reads: currency, fund summary, commitment statement
   Amounts say which currency they are in; the fund summary returns the overview's figures; a
   folio's statement returns its calls, payments, distributions and ledger totals in one answer.

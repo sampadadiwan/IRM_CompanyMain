@@ -1,4 +1,4 @@
-<%= turbo_stream.replace("investor_access_#{@investor_access.id}",
-    partial: "investor_accesses/investor_access", locals: { investor_access: @investor_access, investor_id: params[:investor_id]}) %>
+<%# Edit saved: redraw the user in the grid, card and full-width views, then close the form %>
+<%= render "investor_accesses/replace_views", investor_access: @investor_access, investor_id: params[:investor_id] %>
 
 <%= turbo_stream.replace('new_investor_access', partial: "investor_accesses/blank" ) %>

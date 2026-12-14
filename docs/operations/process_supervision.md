@@ -225,7 +225,7 @@ GRAFANA_URL=https://graphana.caphive.com GRAFANA_PASS=… bundle exec rake grafa
 | `app/packs/core/base/jobs/sidekiq_canary_job.rb` | Canary job + `ruby_sidekiq_canary_last_run_timestamp_seconds` gauge |
 | `config/initializers/observability/grafana_provision.yml`, `alerts.yml` | Alert rules |
 | `config/deploy/templates/packer/appserver.ami.pkr.hcl` | AMI without monit |
-| `features/core/sidekiq_process_management.feature` | Crontab has no Sidekiq launcher and restarts via systemctl; canary is cron-registered |
+| `features/ops/sidekiq_process_management.feature` | Crontab has no Sidekiq launcher and restarts via systemctl; canary is cron-registered |
 
 ## Related
 

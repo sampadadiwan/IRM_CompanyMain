@@ -1,6 +1,31 @@
 require "active_support/core_ext/integer/time"
+require "active_support/file_update_checker"
+
+# Rails looks for changed files on every request, in every autoload path and its subfolders. config/application.rb
+# registers each folder under app/packs as its own path (1,200 of them, nested), so each file was found about six times
+# over: 0.5-1 s per request, not shown in the log's "Completed in". This checker drops a folder when a parent folder
+# is already watched for the same file types. The same files are watched, each one found once.
+class OutermostFileUpdateChecker < ActiveSupport::FileUpdateChecker
+  def initialize(files, dirs = {}, &)
+    watched = {}
+    # Sorted, so a parent folder always comes before its subfolders
+    dirs.sort_by { |dir, _| dir.to_s }.each do |dir, extensions|
+      extensions = Array(extensions).map(&:to_s)
+      covered = watched.any? do |parent, parent_extensions|
+        # No extensions means every file type
+        same_types = parent_extensions.empty? || (extensions.any? && (extensions - parent_extensions).empty?)
+        same_types && dir.to_s.start_with?("#{parent.chomp('/')}/")
+      end
+      watched[dir.to_s] = extensions unless covered
+    end
+    super(files, watched, &)
+  end
+end
 
 Rails.application.configure do
+  # Check each file for changes once per request, not once per nested autoload path (see the class above)
+  config.file_watcher = OutermostFileUpdateChecker
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.

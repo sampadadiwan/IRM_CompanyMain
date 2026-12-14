@@ -80,7 +80,7 @@ Open the fund, go to its **Commitments** tab and click **New Commitment**.
 |-------|-------|
 | **Investor** | The LP this commitment belongs to. |
 | **Investor KYC** | The verified entity actually investing. Optional but strongly recommended. |
-| **Folio ID** | Must be unique within the fund. Up to 40 characters. |
+| **Folio ID** | Must be unique within the fund. Up to 40 characters. Optional when the fund auto-assigns folio IDs — leave it blank and the next number is used. |
 | **Fund Close** | The closing round (free text, e.g. "First Close"). |
 | **Commitment Date** | The date the legal commitment was made. |
 | **Unit Type** | Must be one of the unit classes configured on the fund. |
@@ -104,6 +104,16 @@ The **Folio ID** is the investor's unique reference within the fund. It appears 
 
 - It must be unique within the fund.
 - If you rename it later, all linked documents and records (remittances, distributions, allocated line items) follow the new name automatically.
+
+### Auto-assigned folio IDs
+
+Each fund chooses whether folio IDs are typed by hand (the default) or assigned automatically. To switch it on, edit the fund, go to the **Features** step and turn on **Auto-assign folio IDs** under **Capital commitments**. Optionally set a **Folio ID prefix** (up to 10 characters); blank means `F-`.
+
+- A new commitment saved with the Folio ID left blank gets the prefix plus the next number, four digits wide: `F-0001`, `F-0002`…
+- The number continues from the highest folio ID in that fund that is the prefix followed only by digits. Folio IDs in any other shape (`LEGACY-12`, a different prefix) are ignored, so you can switch it on in a fund that already has commitments.
+- A folio ID you type is still kept, so you can bring over existing folio numbers.
+- Only new commitments are numbered; existing folios and edits are never renumbered. Other funds in your company are not affected.
+- Evergreen (open-ended) funds keep their own `F-101`, `F-102`… numbering for folios opened from dealing orders.
 
 The **Unit Type** must match one of the unit classes set up on the fund (matching is not case-sensitive). Common examples are `Class A`, `Class B`, or `Regular`.
 
@@ -262,7 +272,7 @@ flowchart TD
 
 ## Importing Commitments
 
-Commitments can be bulk-loaded from a spreadsheet during onboarding. Imports do not skip the usual automations: after the file is processed, percentages are recalculated, remittances are created for existing calls and access to the fund is granted. No investor email is sent. The import file must include the standard set of columns (investor, folio ID, fund close, commitment date, unit type, folio committed amount, and folio currency).
+Commitments can be bulk-loaded from a spreadsheet during onboarding. Imports do not skip the usual automations: after the file is processed, percentages are recalculated, remittances are created for existing calls and access to the fund is granted. No investor email is sent. The import file must include the standard set of columns (investor, folio ID, fund close, commitment date, unit type, folio committed amount, and folio currency). In a fund that auto-assigns folio IDs, a new row may leave **Folio No** blank and is given the next folio ID; rows are numbered in file order. An **Update Only** row must still give its Folio No, because that is how the existing commitment is found.
 
 **Feeder Fund** is an optional column at the end of the sample file, for a master fund whose commitments come in through feeder vehicles. Put the feeder fund's name there exactly as it is on CapHive — it must be a feeder of the fund in the **Fund** column, or the row fails — and the commitment is saved with that feeder fund and flagged as coming from one, the same as ticking **Feeder Fund** and picking it on the commitment form. Leave the cell blank for a direct commitment. Because the column is optional, a file that does not have it at all is still accepted, and on an **Update Only** row it leaves the commitment's existing feeder fund alone; a blank cell in a column that *is* present clears it. The Excel export names the feeder fund too, in a **Feeder Fund** column right after **Fund**, which appears only when one of the exported folios has one.
 
@@ -325,6 +335,9 @@ An investor logs in and uses [**Funds → Commitments**](/capital_commitments?my
 **How do I create a new commitment?**
 On the fund's **Commitments** tab click [**New Commitment**](/capital_commitments/new); if your company has several commitment forms it is a **New Commitment:** dropdown where you pick the form. Choose the stakeholder, commitment date, investor KYC, folio ID, fund close, unit type, folio currency and **Folio Committed Amount**, then **Save**. See [Creating a Commitment](#creating-a-commitment).
 
+**Can CapHive assign folio IDs for me?**
+Yes, per fund. Edit the fund, open the **Features** step and turn on **Auto-assign folio IDs**, optionally with a **Folio ID prefix** (blank means `F-`). New commitments saved with a blank Folio ID then get `F-0001`, `F-0002`… continuing from the highest matching folio ID already in the fund. Funds without the switch still need a typed Folio ID. See [Auto-assigned folio IDs](#auto-assigned-folio-ids).
+
 **How do I edit a commitment?**
 Open the commitment and click **Edit** (needs update access on the fund). The stakeholder cannot be changed once set, and **Folio Committed Amount** is locked once it is above zero; the form links to **Commitment Adjustment** for amount changes. Folio ID, fund close, unit type, KYC, signatory emails, notes, custom fields and **Onboarding Completed** can be edited.
 
@@ -347,10 +360,10 @@ On the fund's **Commitments** tab click **Upload** (an import of type CapitalCom
 For one folio open the commitment and choose **Actions → Generate All Documents** or **Generate [template name]** (fund documents tagged **Commitment Template**), or **Actions → Generate Investor Statement** to pick an investor statement template, start and end date and **For** (Commitment or Investing Entity). For every folio use the **Generate** dropdown on the fund's **Commitments** tab.
 
 **How do I add a contribution (commitment agreement) template for capital commitments?**
-A contribution agreement, subscription agreement and commitment agreement template are the same thing: a fund template tagged **Commitment Template**. Open the fund → **Actions → Misc → New Template**, name it, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment. See [Document Templates](document_templates_user_guide).
+A contribution agreement, subscription agreement and commitment agreement template are the same thing: a fund template tagged **Commitment Template**. Open the fund → **Actions → Fund Setup → New Template**, name it, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment. See [Document Templates](document_templates_user_guide).
 
 **How do I add an investor statement template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. It is then listed under **Template name** in a commitment's **Actions → Generate Investor Statement**. See [Document Templates](document_templates_user_guide) for the merge fields a statement can use.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. It is then listed under **Template name** in a commitment's **Actions → Generate Investor Statement**. See [Document Templates](document_templates_user_guide) for the merge fields a statement can use.
 
 **How do I set up a folio that commits in a foreign currency?**
 First add an exchange rate from that currency to the fund currency (Company menu → [**Exchange Rates**](/exchange_rates)); the **Folio Currency** list on the commitment form only offers currencies that have a rate to the fund currency. Then create the commitment with that folio currency and the amount in it. See [Investors Who Commit in a Foreign Currency](#investors-who-commit-in-a-foreign-currency).
@@ -401,6 +414,9 @@ The commitment is soft-deleted together with its remittances, remittance payment
 **What happens when I click Generate All Documents?**
 A background job builds a document from each **Commitment Template** (a commitment-level template overrides a fund template of the same name) using KYC and fund data, deletes earlier unsigned generated copies with that template name, and stores the new document on the commitment's **Documents** tab. It needs a verified KYC; signed documents are never deleted. Investors are not notified; e-signing is a separate step.
 
+**Why does a commitment get only one of the fund's commitment templates?**
+It was given that template at onboarding (**Commitment Template** in the Onboard Stakeholder wizard or import), so the fund's other agreements are not generated for it, from the fund's **Generate** menu or from **Generate All Documents**. **Generate [template name]** on the commitment still makes any template you pick. See [Onboard Stakeholder](investor_onboarding_user_guide#who-signs-and-which-agreement-they-get).
+
 **What happens when I upload commitments?**
 Each row creates a commitment (or updates one when **Update Only** is Yes; a duplicate folio without it is rejected). After the whole file is processed, percentages are recalculated per fund, remittances are created for existing calls, access to the fund is granted, and you get one alert naming investors with nobody subscribed to Capital Call notifications. No investor email is sent.
 
@@ -414,6 +430,12 @@ Only if your company has the exchange-rate commitment adjustment option switched
 The commitment saves, but **Generate All Documents**, **Generate [template name]** and **Generate Investor Statement** do not appear in Actions, and call and distribution notices for this folio are skipped with "KYC not verified". Verify the KYC (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab) and then generate.
 
 ### Troubleshooting and edge cases
+
+**Why does a new commitment say "Folio id can't be blank"?**
+The fund does not auto-assign folio IDs, so every commitment needs one typed in. Either enter a Folio ID that is unique in the fund, or edit the fund and turn on **Auto-assign folio IDs** in its **Features** step. The switch is per fund, so turning it on in one fund does not change another.
+
+**Why did the auto-assigned folio ID skip a number?**
+Numbering continues from the highest folio ID in the fund that is the prefix followed by digits, so a hand-typed `F-0050` makes the next one `F-0051`. If two commitments are saved at the same moment, the second takes the following number. Deleting a commitment frees its number only if it was the highest.
 
 **I can't see the New Commitment button - why?**
 The button, **Upload** and **Generate** only show when you have update access on the fund; ask your company admin to grant it on the fund's **Access** tab. On the stakeholder's Commitments tab and on the [all-funds commitments list](/capital_commitments) there is no fund context, so no New Commitment button is shown.
@@ -455,7 +477,7 @@ Commitment documents take their **Investor Signatories** signers from the commit
 It only appears when the commitment has an investor KYC that is verified and e-signing on the commitment is not already complete. Link and verify the KYC, or if documents are already signed, work from the **Documents** tab.
 
 **Why is my commitment agreement template not listed under Generate?**
-Only fund documents whose **Document For** is **Commitment Template** are listed. A Word file uploaded with **New Document** on the fund's **Documents** tab has no tag, so edit it and set **Document For**, or add it again with **Actions → Misc → New Template**. See [Document Templates](document_templates_user_guide).
+Only fund documents whose **Document For** is **Commitment Template** are listed. A Word file uploaded with **New Document** on the fund's **Documents** tab has no tag, so edit it and set **Document For**, or add it again with **Actions → Fund Setup → New Template**. See [Document Templates](document_templates_user_guide).
 
 **Can I undo a deleted commitment?**
 Yes. There is no menu link; open the [deleted commitments](/capital_commitments/show_deleted) list, find the folio and click **Restore**. Restoring is recursive, so the deleted remittances, payments and units come back with it.

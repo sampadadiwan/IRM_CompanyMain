@@ -4,6 +4,11 @@ class DocGenJob < ApplicationJob
   queue_as :doc_gen
   sidekiq_options retry: 1
 
+  # Where a run publishes its Template Check decisions (template id => :ok / :warn / :stop), so
+  # DocumentGeneratorBase#convert does not check the same template again for every record
+  # (add-sablon-template-check, design D5). Cleared when the run ends.
+  TEMPLATE_CHECK_GATES = :doc_gen_template_check_gates
+
   # The Document records successfully created by the most recent #generate call.
   # Portfolio report gen needs this to combine all portfolio reports into one
   attr_reader :generated_documents
@@ -18,8 +23,9 @@ class DocGenJob < ApplicationJob
     []
   end
 
-  # Validates the model before generating the document
-  def validate(model); end
+  # Validates the model before generating the document from this template. The template is passed so a job can ask
+  # it whether the model's KYC may use it (Document#allows_generation_for?, template-kyc-verification-toggle D3).
+  def validate(model, template = nil); end
 
   def signed_document_already_exists?(model, doc_name)
     # exists? issues SELECT 1 LIMIT 1; present? loaded every matching document row
@@ -79,15 +85,19 @@ class DocGenJob < ApplicationJob
     succeeded = 0
     failed = 0
 
-    send_notification("Documentation generation started", user_id, "info")
+    send_notification("Documentation generation started. Each document will show here as soon as it is ready - no need to refresh.", user_id, "info")
 
     # Loop through each template and model and generate the documents
-    models.each_with_index do |model, midx|
+    models.each do |model|
       templates_to_use = Array(templates(model))
       ActiveRecord::Associations::Preloader.new(records: templates_to_use, associations: %i[e_signatures stamp_papers]).call
-      templates_to_use.each_with_index do |template, tidx|
+      templates_to_use.each do |template|
+        # H7, E28 — a template whose check stops generation is skipped for every record (one message, at
+        # its first record)
+        next if template_check_gate(template, user_id) == :stop
+
         # Validate the model before generating the document
-        valid, msg = validate(model)
+        valid, msg = validate(model, template)
         # Squished HERE, at the single call site, rather than inside generate_doc_name: five
         # subclasses override that method (CapitalCommitmentDocJob, CapitalRemittanceDocJob,
         # CapitalDistributionPaymentDocJob, KycDocGenJob, PortfolioReportDocGenJob) and a sixth
@@ -107,10 +117,11 @@ class DocGenJob < ApplicationJob
           cleanup_previous_docs(model, template)
           # Generate the document
           gen = generator.new(model, template, start_date, end_date, user_id, options:)
-          @generated_documents << gen.generated_document if gen.respond_to?(:generated_document) && gen.generated_document
-          # Send notification if the document is generated successfully
-          count = (midx * templates_to_use.length) + tidx + 1
-          send_notification("#{count}: Generated #{template.name} for #{model}", user_id, "success")
+          generated = gen.generated_document if gen.respond_to?(:generated_document)
+          @generated_documents << generated if generated
+          # Tell the user, naming the document as a link and adding it to the list on their page.
+          # succeeded + 1, not the loop position: skipped and failed pairs are not "generated so far"
+          notify_generated(generated, gen, succeeded + 1, "#{template.name} for #{model}", user_id)
           succeeded += 1
         else
           msg = "Signed document already exists for #{model} with template #{template.name}" if signed_document_already_exists
@@ -122,7 +133,7 @@ class DocGenJob < ApplicationJob
           failed += 1
         end
       rescue Exception => e
-        Rails.logger.debug e.backtrace
+        log_generation_error(e, model, template)
         # Send notification if there is an error generating the document
         msg = "Error generating #{template.name} for #{model} #{e.message}"
         send_notification(msg, user_id, "danger")
@@ -134,19 +145,102 @@ class DocGenJob < ApplicationJob
 
     # Send notification and cleanup
     completed(succeeded, failed, user_id)
+  ensure
+    ActiveSupport::IsolatedExecutionState.delete(TEMPLATE_CHECK_GATES)
+  end
+
+  # The Template Check's decision for a template, once per run (design D5): :stop skips it for every
+  # record, :warn generates it and adds one warning at the end of the run, :ok generates it as before.
+  def template_check_gate(template, user_id)
+    @template_check_gates ||= {}
+    return @template_check_gates[template.id] if @template_check_gates.key?(template.id)
+
+    gate = evaluate_template_check(template, user_id)
+    @template_check_gates[template.id] = gate
+    # Shared with DocumentGeneratorBase#convert's guard on this thread
+    (ActiveSupport::IsolatedExecutionState[TEMPLATE_CHECK_GATES] ||= {})[template.id] = gate
+    gate
+  end
+
+  # Reads the stored check for the template's current file, checking it first when there is none (H8)
+  def evaluate_template_check(template, user_id)
+    # PDFs and other files are not merged by Sablon
+    return :ok unless template.word_document?
+
+    check = TemplateCheck.current_or_check!(template, source: "generation", user: User.find_by(id: user_id))
+    # H5, E29 — clean; E34 — an unreadable file generates as before (and fails, if it does, with the engine's error)
+    return :ok if check.nil? || check.clean? || check.status == "unreadable"
+
+    if check.stops_generation?
+      # H7, E28, X8 — one message for the whole run, in the toast and the error email
+      msg = check.generation_stop_message(template.name)
+      send_notification(msg, user_id, "danger")
+      @error_msg << { msg: }
+      :stop
+    else
+      # H6, H8, E27, E33 — generated; one warning at the end of the run
+      (@template_check_warnings ||= []) << check.generation_warning(template.name)
+      :warn
+    end
+  rescue StandardError => e
+    # Any failure of the check itself never blocks generation: treated as not checked
+    Rails.logger.warn { "[DocGenJob] Template Check skipped for template #{template.id}: #{e.class}: #{e.message}" }
+    :ok
+  end
+
+  BACKTRACE_LINES = 15
+
+  # The toast and error email carry only the message, and production logs at info - so a debug-level
+  # backtrace was dropped and a failure named neither the step nor the file. Logs ids, not names: the
+  # message is already in the toast. Worked example X1 — features/documents/docx_formatting_preserver.feature
+  def log_generation_error(error, model, template)
+    Rails.logger.error do
+      "[DocGenJob] #{self.class.name}: error generating template #{template&.id} for #{model.class.name} #{model&.id}: " \
+        "#{error.class}: #{error.message}\n#{Array(error.backtrace).first(BACKTRACE_LINES).join("\n")}"
+    end
   end
 
   def completed(succeeded, _failed, user_id)
-    # Send email if there are any errors
+    # H6, E27 — one Template Check warning per template, listed with the run's errors
+    Array(@template_check_warnings).each do |warning|
+      send_notification(warning, user_id, "warning")
+      @error_msg << { msg: warning, warning: true }
+    end
+
+    # Send email if there are any errors (or template warnings)
     if @error_msg.present?
-      @main_error = "#{generator} Document generation completed with #{@error_msg.length} errors."
+      @main_error = "#{generator} Document generation completed with #{completed_issue_count}."
       email_errors
-      send_errors_notification("#{generator} Document generation completed with #{@error_msg.length} errors. Error email sent with details.", @error_msg, user_id, "danger")
+      send_errors_notification("#{generator} Document generation completed with #{completed_issue_count}. Error email sent with details.", @error_msg, user_id, "danger")
     else
-      msg = "#{generator} #{pluralize(succeeded, 'document')} generated successfully."
-      logger.info msg
-      send_notification(msg, user_id, "success")
+      msg = "#{pluralize(succeeded, 'document')} generated successfully."
+      logger.info { "#{generator} #{msg}" }
+      # One document: leave its "Document generated: <link>" toast up rather than replace it with this
+      send_notification(msg, user_id, "success") unless succeeded == 1 && @generated_documents.one?
     end
     @error_msg
+  end
+
+  # "2 errors", "2 errors and 1 template warning", "1 template warning" - the run's issues, as before when
+  # there are no template warnings
+  def completed_issue_count
+    warnings = @error_msg.count { |e| e[:warning] }
+    errors = @error_msg.size - warnings
+    return "#{errors} errors" if warnings.zero?
+
+    label = "#{warnings} template #{'warning'.pluralize(warnings)}"
+    errors.zero? ? label : "#{errors} errors and #{label}"
+  end
+
+  # The toast for one generated document (DocumentGeneratedAlert): its name as a link, and its row put
+  # at the top of the Documents list if the user's page shows one for that owner. This used to be a
+  # "Please refresh the page" message from each generator, which the progress toast here replaced at once.
+  def notify_generated(document, gen, count, label, user_id)
+    if document
+      DocumentGeneratedAlert.broadcast(document, user_id:, position: count,
+                                                 replaced_document_ids: gen.try(:replaced_document_ids))
+    else
+      send_notification("#{count}: Generated #{label}", user_id, "success")
+    end
   end
 end

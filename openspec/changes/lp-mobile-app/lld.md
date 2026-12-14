@@ -83,7 +83,7 @@
 | ⑥ | `db/migrate/2026xxxx_create_mobile_push_deliveries.rb` | New | Table + indexes |
 | ⑦ | `.../v1/web_handoffs_controller.rb`; `app/packs/core/users/controllers/users/mobile_handoffs_controller.rb` | New | Mint and land |
 | cross | `config/routes/mobile.rb` (+ `draw :mobile` in `config/routes.rb`); `config/initializers/rack_attack.rb`; `config/initializers/filter_parameter_logging.rb`; `app/packs/core/mobile/package.yml` | New / Modified | Routes, throttles, log filters, pack |
-| tests | `features/mobile/*.feature`, `features/step_definitions/mobile_api_steps.rb`, `features/support/expo_push_stub.rb` | New | Cucumber |
+| tests | `features/mobile/*.feature`, `features/step_definitions/mobile/mobile_api_steps.rb`, `features/support/expo_push_stub.rb` | New | Cucumber |
 
 **Reviewer checks**
 - [ ] Every class in the design's class diagram has a file here, and nothing here is missing from it

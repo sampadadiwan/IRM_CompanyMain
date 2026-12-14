@@ -1,0 +1,39 @@
+<%# Switching investor details on — "Immediate Actions" confirmation (E36). %>
+<% channel = integration_connected_to(connection) %>
+<div class="modal fade" id="integration_investor_details_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-users me-1"></i> Include investor names and amounts?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Include them</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-eye"></i></span>
+            <div>
+              <div class="action-summary__title" id="integration_investor_details_warning">Everyone in <%= channel %> will see investor names and amounts, including guests and shared-channel members. Messages stay in Slack after you disconnect. Include them?</div>
+              <div class="action-summary__desc">Payment messages name the investor and the amount paid.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-shield-check"></i></span>
+            <div>
+              <div class="action-summary__title">The change is recorded</div>
+              <div class="action-summary__desc">Your name and the time are shown here and kept in Security events.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Include them", investor_details_integration_connection_path(connection, include_investor_details: 1),
+              method: :patch, class: "btn btn-outline-danger", id: "integration_investor_details_confirm", form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

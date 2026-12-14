@@ -14,6 +14,10 @@ Rails.application.config.filter_parameters += [/\Acode\z/, :challenge]
 # E8: the Zoho Self Client grant code redeemed on the company's Zoho eSign panel (client_secret is
 # already covered by "secret" above).
 Rails.application.config.filter_parameters += [:grant_code]
+# Integration connections (openspec/changes/integration-connections, Security item 21): the encrypted
+# grant (tokens, Slack webhook URLs) never appears in logs, exception mail or #inspect. The OAuth
+# callback's code is covered by \Acode\z above.
+Rails.application.config.filter_parameters += %i[credentials webhook_url]
 # L8-H / L8-1 (docs/security/security_review_2026_10.md, L8): KYC and bank PII, shown as [FILTERED]
 # in request logs, exception mail and ActiveRecord #inspect (Rails copies this list into
 # ActiveRecord::Base.filter_attributes). Symbols match as substrings, so the short keys are anchored
@@ -29,7 +33,16 @@ Rails.application.config.filter_parameters += [:grant_code]
 Rails.application.config.filter_parameters += [
   /\Apan\z/i, /\Aifsc/i, /\Abirth_date\z/,
   :bank_account_number, :aadhaar, :pan_card_data, :address_proof_data, :bank_routing_info,
-  :virtual_bank_account, :passport
+  :virtual_bank_account, :passport,
+  # kyc-aba-routing-number — the LP's US routing number, filtered like ifsc_code
+  :aba_routing_number
+]
+
+# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
+# proof of address number), the face check photo, the consent form file and Digio's registration snapshot.
+# \Aphoto\z is anchored so photo_document_id and other *photo* keys stay readable.
+Rails.application.config.filter_parameters += [
+  :ckyc_details, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
 ]
 
 # M2 (OWASP 2026-11): request credentials in exception emails. The email's Environment section prints
@@ -51,3 +64,6 @@ Rails.application.config.filter_parameters += [
 Rails.application.config.after_initialize do
   ActiveRecord::Base.filter_attributes |= Rails.application.config.filter_parameters
 end
+# distribution-payout-files (design Security items 11, 21): the fund's own bank account on its payout file format
+# (encrypted at rest) never appears in request logs, exception mail or #inspect.
+Rails.application.config.filter_parameters += [:offset_account_number]

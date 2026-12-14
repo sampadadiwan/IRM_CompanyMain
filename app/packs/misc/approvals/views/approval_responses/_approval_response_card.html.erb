@@ -3,15 +3,19 @@
   <% if policy(approval_response).approve? %>
 
     <% if approval_response.status == "Pending" %>
-      <p class="card-text"> Please update your response below using the drop down. </p>
+      <div class="alert alert-info d-flex align-items-center gap-2 py-2 card-text">
+        <i class="ti ti-hand-finger fs-5"></i>
+        <span>Please update your response below using the drop down, then click <strong>Submit</strong>. You can change it until the due date.</span>
+      </div>
     <% end %>
     <%= render "/approval_responses/quick_response", approval_response: approval_response %>
   <% else %>
-    <p class="card-text"> 
-      Your last response was: <span class="font-weight-bold"> <%= approval_response.status %> </span>. 
+    <p class="card-text">
+      <i class="ti <%= ApprovalResponseDecorator.status_icon(approval_response.status) %> me-1"></i>
+      Your last response was: <span class="font-weight-bold"> <%= approval_response.status %> </span>.
     </p>
   <% end %>
 
   <hr>
-  <p class="card-text"> Last Updated: <%= l approval_response.updated_at %> </p>
+  <p class="card-text text-muted small"><i class="ti ti-history me-1"></i>Last Updated: <%= l approval_response.updated_at %> </p>
 </div>

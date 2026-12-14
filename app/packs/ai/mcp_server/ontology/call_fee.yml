@@ -1,0 +1,27 @@
+# Ontology for CallFee as exposed over MCP (add-support-assistant-coverage, card ④ — fees).
+---
+entity: call_fee
+label: Call Fee
+model: CallFee
+area: funds
+description: >-
+  A fee a capital call collects with the capital (a management fee for a period, GST on fees…): how it is
+  worked out and whether it is part of the capital called or on top of it.
+
+tools:
+  list_call_fees:
+    kind: detail
+    summary: >-
+      Use it for "which fees does this call collect, and for which period" questions.
+    params:
+      capital_call_id:
+        type: integer
+        description: The capital call's ID, from list_capital_calls.
+        required: true
+    returns:
+      name: The fee (the account entry name it sums, or the formula's name).
+      fee_type: Fees Part Of Capital, Other Fees or Investment Amount.
+      start_date: First date of the period it covers.
+      end_date: Last date of the period it covers.
+      formula: Whether a formula works it out (otherwise it sums the commitment's account entries of that name in the period).
+      picked_formula: Whether it is a fee formula the call picked rather than a fee set on the call itself.

@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Side letter obligation tracking
   As a fund manager
   I want side letter obligations extracted, reviewed, projected into tasks, and alerted on

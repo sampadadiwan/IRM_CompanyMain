@@ -1,0 +1,23 @@
+<%# Template check card on a Word template's page (add-sablon-template-check, card ⑤). The body is
+    replaced by Check now / TemplateCheckJob; the footer (the button) depends on the viewer, so it sits
+    outside the replaced part. Locals: document. %>
+<div class="card shadow-sm border-0 mb-4" id="document_template_check_card">
+  <div class="card-header border-bottom py-3">
+    <h5 class="mb-0 fw-bold" data-bs-toggle="tooltip" data-bs-container="body"
+        title="Checks every merge field against the rules of the engine that fills in documents. A template with problems prints placeholder text, keeps sections it should hide, or fails to generate.">
+      <i class="ti ti-list-check me-2 text-primary"></i>Template check <i class="ti ti-info-circle text-muted"></i>
+    </h5>
+  </div>
+  <div class="card-body">
+    <%= turbo_stream_from document, :template_check %>
+    <%= render "documents/template_check", document:, checking: false %>
+  </div>
+  <% if policy(document).check_template? %>
+    <div class="card-footer bg-transparent border-top d-flex justify-content-end">
+      <%= button_to document_template_check_path(document), method: :post, class: "btn btn-outline-primary",
+                    id: "template_check_now" do %>
+        <i class="ti ti-refresh"></i> Check now
+      <% end %>
+    </div>
+  <% end %>
+</div>

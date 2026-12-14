@@ -1,0 +1,62 @@
+# Ontology for Investor as exposed over MCP (add-support-assistant, new tool 1).
+---
+entity: investor
+label: Investor
+model: Investor
+area: investors
+description: >-
+  An investor (stakeholder) of the fund manager — the organisation or person that holds commitments
+  in its funds. One investor can have several commitments (folios) across funds.
+
+fields:
+  investor_name:
+    type: string
+    description: The investor's name as the fund manager records it.
+    sortable: true
+  category:
+    type: string
+    description: Investor category, e.g. "LP", "Employee", "Founder".
+    sortable: true
+  city:
+    type: string
+    description: City recorded for the investor.
+    sortable: true
+  tag_list:
+    type: string
+    description: Comma-separated tags.
+    sortable: false
+    groupable: false
+  investor_access_count:
+    type: integer
+    description: Number of the investor's users with approved access to the fund manager.
+    sortable: true
+    aggregatable: false
+  unapproved_investor_access_count:
+    type: integer
+    description: Number of the investor's users whose access is waiting for approval.
+    sortable: true
+    aggregatable: false
+
+returned_only:
+  id:
+    type: integer
+    description: Investor ID — pass it as record_id with record_type "Investor" to the record tools.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the investor.
+
+unavailable:
+  pan:
+    reason: Personal identifier; never returned over MCP.
+  primary_email:
+    reason: Not queryable; open the investor in CapHive to see contact details.
+
+caveats:
+  - Investor names are as the fund manager entered them; search with investor_name_cont.
+
+tools:
+  list_investors:
+    kind: list
+    summary: >-
+      Use it to find an investor by name and see how many of its users have access — the first step
+      for "why didn't this investor get …" questions.

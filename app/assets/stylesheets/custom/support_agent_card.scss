@@ -490,6 +490,13 @@
     }
   }
 
+  // Targets a run left "blocked" (found something to fix); theme variables follow dark mode
+  &--warning {
+    background: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+    color: var(--bs-warning-text-emphasis);
+  }
+
   &--success {
     background: #f0fdf4;
     border-color: #bbf7d0;
@@ -723,4 +730,12 @@
     color: #475569;
     &:hover, &:focus { color: #94a3b8; }
   }
+}
+
+// A run's output in the Execution History: the help box above it uses the report builder's
+// .wizard-help-box, which reads its colour from these variables
+.exec-report,
+.portfolio-agent-run {
+  --wizard-accent: var(--bs-primary);
+  --wizard-accent-rgb: var(--bs-primary-rgb);
 }

@@ -1,3 +1,4 @@
+@ai
 Feature: FundAssistant data manager response-quality fixes
   As a fund manager chatting with the Fund Assistant
   I want unbounded requests capped and invalid scope names reported back to me

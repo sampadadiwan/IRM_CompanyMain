@@ -1,0 +1,11 @@
+<%# Fund Advisor vs Investor Advisor (InvestorAdvisor#kind) - a label only; mixed-role grants get a warning tooltip %>
+<% if investor_advisor.kind == :fund_advisor %>
+  <span class="badge bg-primary-subtle text-primary advisor-kind-badge" data-bs-toggle="tooltip"
+        title="<%= investor_advisor.mixed_roles? ? 'Works inside the company, and also has the investor role - see the Health Check' : 'Works inside the company as staff' %>">
+    <i class="ti ti-building me-1"></i><%= investor_advisor.kind_label %><%= " + Investor" if investor_advisor.mixed_roles? %>
+  </span>
+<% else %>
+  <span class="badge bg-info-subtle text-info advisor-kind-badge" data-bs-toggle="tooltip" title="Acts for an investor">
+    <i class="ti ti-user-star me-1"></i><%= investor_advisor.kind_label %>
+  </span>
+<% end %>

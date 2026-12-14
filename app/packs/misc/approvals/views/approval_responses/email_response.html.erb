@@ -4,30 +4,86 @@
 
   <% if @approval_response %>
   <div class="card-header text-bg-primary">
-    <h4 class="mb-0 text-white card-title"><%=@approval_response.approval.title%></h4>
+    <h4 class="mb-0 text-white card-title"><i class="ti ti-checkup-list me-1"></i><%=@approval_response.approval.title%></h4>
   </div>
   <% else %>
   <div class="card-header text-bg-danger">
-    <h4 class="mb-0 text-white card-title"><%="Error"%></h4>
+    <h4 class="mb-0 text-white card-title"><i class="ti ti-alert-triangle me-1"></i><%="Error"%></h4>
   </div>
   <% end %>
 
   <div class="card-body">
     <% if @msg.nil? %>
       <%# A valid link opened (GET): nothing is saved until the investor confirms here %>
-      <h3 class="card-title">Confirm your response: <%= @status %></h3>
-      <p class="card-text">
-        Responses close on <%= l(@approval_response.approval.due_date) %>.
+      <% approval = @approval_response.approval %>
+      <h3 class="card-title"><i class="ti <%= ApprovalResponseDecorator.status_icon(@status) %> me-1"></i>Confirm your response: <%= @status %></h3>
+
+      <%# Who this answer is recorded for: the signed link is bound to this response and this recipient %>
+      <p class="card-text mb-1">
+        <i class="ti ti-user-check me-1 text-muted"></i>Responding for
+        <strong><%= @approval_response.investor.investor_name %></strong><%= " — #{@approval_response.owner}" if @approval_response.owner %>
+        <span class="text-muted">(<%= params[:email] %>)</span>
       </p>
+      <p class="card-text">
+        <i class="ti ti-calendar-due me-1 text-muted"></i>Responses close on <%= l(approval.due_date) %>.
+      </p>
+
+      <% if approval.agreements_reference.present? %>
+        <div class="border rounded p-3 mb-3 bg-light">
+          <div class="text-muted text-uppercase fw-bold small mb-2"><i class="ti ti-file-description me-1"></i>What you are responding to</div>
+          <%= approval.agreements_reference %>
+        </div>
+      <% end %>
+
+      <p class="card-text text-muted small">
+        <i class="ti ti-info-circle me-1"></i>Nothing has been recorded yet — your response is saved only when you click the button below.
+      </p>
+      <%# turbo: false — the action answers the POST by rendering this page (not a redirect), and Turbo
+          discards a 200 render on a form submission, so the result card would never show %>
       <%= button_to "Confirm #{@status}", email_response_approval_response_path(@approval_response),
-                    method: :post, class: "btn btn-primary",
+                    method: :post, class: "btn btn-primary", form: { data: { turbo: false } },
                     params: { status: @status, email: params[:email], signed_id: params[:signed_id] } %>
+
+      <%# The other options open this same confirm card (a GET, nothing saved) for that option %>
+      <% other_options = approval.offered_statuses - ["Pending", @status] %>
+      <% if other_options.any? %>
+        <p class="card-text small mt-3 mb-0">
+          <span class="text-muted">Changed your mind? Choose</span>
+          <% other_options.each_with_index do |option, i| %>
+            <%= " or " if i.positive? %>
+            <%= link_to email_response_approval_response_path(@approval_response, status: option, email: params[:email], signed_id: params[:signed_id]),
+                        class: "fw-semibold" do %><i class="ti <%= ApprovalResponseDecorator.status_icon(option) %> me-1"></i><%= option %><% end %>
+          <% end %>
+          <span class="text-muted">instead.</span>
+        </p>
+      <% end %>
+    <% elsif request.post? && @msg.start_with?("Successfully") %>
+      <%# Recorded: say so plainly, and how to change it. "Successfully" is the prefix of
+          ApprovalResponsesController#record_email_response's success message %>
+      <div class="d-flex align-items-start gap-3">
+        <i class="ti ti-circle-check text-success display-6"></i>
+        <div>
+          <h3 class="card-title text-success mb-1">Your response has been recorded: <%= @status %></h3>
+          <p class="card-text mb-1">
+            Thank you, <%= @approval_response.investor.investor_name %>.
+            <%# ApprovalResponse#send_notification emails a confirmation only once the approval is activated %>
+            <%= "A confirmation email is on its way." if @approval_response.approval.approved %>
+          </p>
+          <p class="card-text text-muted small">
+            <i class="ti ti-info-circle me-1"></i>You can change it until <%= l(@approval_response.approval.due_date) %> by signing in, or by clicking another option in the email while its links are valid (7 days from when it was sent).
+          </p>
+          <a href="/" class="btn btn-outline-primary"><i class="ti ti-login me-1"></i>Sign In to view the approval</a>
+        </div>
+      </div>
     <% else %>
-      <h3 class="card-title"><%= @msg %></h3>
-      <p class="card-text">
-        Thank You
-      </p>
-      <a href="/" class="btn btn-primary">Sign In</a>
+      <div class="d-flex align-items-start gap-3">
+        <i class="ti ti-alert-circle text-danger display-6"></i>
+        <div>
+          <h3 class="card-title mb-1"><%= @msg %></h3>
+          <p class="card-text text-muted">Nothing was recorded. If you still need to respond, sign in, or ask the sender for a new link.</p>
+          <a href="/" class="btn btn-outline-primary"><i class="ti ti-login me-1"></i>Sign In</a>
+        </div>
+      </div>
     <% end %>
   </div>
 </div>

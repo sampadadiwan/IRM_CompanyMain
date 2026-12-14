@@ -1,7 +1,8 @@
+@core @security
 Feature: Security L5 - security headers and host checking
   Every response now enforces object-src 'none', base-uri 'self' and frame-ancestors 'self', sends
-  the full Content-Security-Policy as report-only (nonce scripts, CDN allowlist, reports to
-  /csp_reports) and a Permissions-Policy. Host authorization (BASE_DOMAIN and its subdomains,
+  the full Content-Security-Policy as report-only (nonce scripts, CDN allowlist; browsers are not
+  asked to send reports) and a Permissions-Policy. Host authorization (BASE_DOMAIN and its subdomains,
   tenant custom domains, health checks excluded) is built but off unless
   ENFORCE_HOST_AUTHORIZATION=1; the session cookie keeps domain: :all.
   Design: docs/security/security_review_2026_10.md, "Authentication and session — Medium / Low", L5
@@ -13,7 +14,6 @@ Feature: Security L5 - security headers and host checking
     Then the enforced CSP is "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
     And the report-only CSP includes "script-src 'self'"
     And the report-only CSP includes "'nonce-"
-    And the report-only CSP includes "report-uri /csp_reports"
     And the Permissions-Policy includes "microphone=(self)"
     And the Permissions-Policy includes "geolocation=()"
 

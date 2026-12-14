@@ -1,0 +1,134 @@
+<%# Q2 — Your bank, and is each bill paid or owed? (W2–W5; fund-ledger-simplify K9, mocks/simplify/07_setup.html). The old
+    steps 2 (system accounts) and 3 (offset accounts) as one question and one save (FundLedgerSetupsController#save_bank):
+      - the fund's bank account (the Bank system account), with Rename;
+      - the other system accounts this fund needs, folded ("set automatically"), each changeable;
+      - for each income and expense account: paid from the bank, or owed in a payable (its offset account).
+    The badges say how sure each suggestion is (FundLedgerSystemAccountSuggester). %>
+<% bank_kind = "bank" %>
+<% bank = @system_accounts[bank_kind]&.account %>
+<% bank_choice, bank_reason = @suggestions[bank_kind] %>
+<% bank_name = (bank || bank_choice)&.name || FundLedgerSystemAccount.label(bank_kind) %>
+<% here = fund_ledger_setup_path(fund_id: @fund.id, step: "bank") %>
+<% others = @check.required_kinds - [bank_kind] %>
+<% not_needed = FundLedgerSystemAccount::KINDS.keys - @check.required_kinds %>
+<%# Each badge: [colour, icon, words, what it means — the tooltip]. Theme colours only %>
+<% badges = { set: ["success", "ti-check", "set", "Already set. Change it here if it is the wrong account."],
+              same: ["success", "ti-check", "same name", "Your account has exactly this name, so it is very likely the one."],
+              similar: ["success", "ti-check", "similar name", "Your account's name has the usual words for it (e.g. \"current a/c\" for the bank). Check it is the right one."],
+              only: ["danger", "ti-help", "only one — check", "The only account of the right type left, so it was picked — but the name doesn't say so. Please check."],
+              new: ["secondary", "ti-plus", "new", "No account of yours looks like it: saving creates one with this name (or uses one already named exactly so)."] } %>
+<%# A system account's choice: the fund's accounts of the right type, or a new one ("new") %>
+<% choice = lambda do |kind, account|
+     eligible = @accounts.select { |a| a.account_type == FundLedgerSystemAccount.required_type(kind) }
+     select_tag "system_accounts[#{kind}]",
+                options_for_select(eligible.map { |a| ["#{a.name} (#{a.type_label.downcase})", a.id] } +
+                                   [["+ Create new \"#{FundLedgerSystemAccount.label(kind)}\"", "new"]], account&.id || "new"),
+                class: "form-select", id: "fl_setup_sa_select_#{kind}"
+   end %>
+<% badge_for = lambda do |kind, reason|
+     b = badges[reason || :new]
+     tag.span(safe_join([tag.i(class: "ti #{b[1]}"), b[2]], " "), class: "badge bg-#{b[0]}-subtle text-#{b[0]} text-nowrap", id: "fl_setup_sa_badge_#{kind}",
+                                                                   data: { bs_toggle: "tooltip", bs_title: b[3] })
+   end %>
+<%# Open the folded list when something in it needs a look: a gap, or a guess the name doesn't support %>
+<% others_need_look = others.any? { |k| @check.gaps.any? { |g| g[:kind] == k } || %i[only new].include?(@suggestions.dig(k, 1)) } %>
+
+<%= render "fund_ledger_setups/help", guide: "key-terms", guide_label: "What CapHive fills itself, and what an offset account is",
+           title: "CapHive moves the bank itself; you say once whether each bill is paid or owed",
+           body: "Every payment from an investor, purchase, sale and distribution moves the fund's bank account, so CapHive needs to know which account that is. An uploaded bill says only \"audit fee\": say once, per account, whether such bills are paid straight from the bank or owed until a #{fl_t(:journal).downcase} pays them.",
+           example: "Example: an upload \"Audit Fees #{fs_amount_rupees(1_50_000)}\" into Professional fees, paid from the bank, becomes Professional fees +#{fs_amount_rupees(1_50_000)} and #{bank_name} −#{fs_amount_rupees(1_50_000)}." %>
+
+<%= form_with url: here, method: :patch, data: { turbo: false }, id: "fl_setup_bank_form" do %>
+  <div class="row g-4">
+    <%# Left: the bank, then the other accounts CapHive fills %>
+    <div class="col-lg-5">
+      <div class="wizard-row-card d-flex flex-column gap-2" id="fl_setup_sa_bank">
+        <div class="fl-row-top">
+          <%= fl_system_account_icon(bank_kind) %>
+          <span class="fl-row-title">The fund's bank account
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-custom-class="fl-tooltip-wide"
+               data-bs-title="<%= FundLedgerSystemAccount.help(bank_kind) %> (accounting term: the <%= FundLedgerSystemAccount.label(bank_kind) %> system account)"></i></span>
+          <%= badge_for.(bank_kind, bank_reason) %>
+        </div>
+        <%= choice.(bank_kind, bank || bank_choice) %>
+        <% if bank %>
+          <div class="small mt-2"><%= link_to edit_financial_statement_account_path(bank, return_to: here), id: "fl_setup_bank_rename",
+                                              data: { bs_toggle: "tooltip" }, title: "Same account, new name on the statements (e.g. the bank's name and account number)" do %><i class="ti ti-pencil"></i> Rename <%= bank.name %><% end %></div>
+        <% end %>
+      </div>
+
+      <% if others.any? %>
+        <details class="mt-3" id="fl_setup_sa_others" <%= "open" if others_need_look %>>
+          <summary class="small"><strong><%= pluralize(others.size, "other account") %> CapHive fills</strong>, set automatically
+            <span class="text-muted">· <%= others.count { |k| @suggestions.dig(k, 0) || @system_accounts[k] } %> matched</span>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               data-bs-title="The money investors owe, investments at cost, tax withheld and so on: CapHive fills these from calls, trades and distributions. They were matched by name; change any that's wrong."></i></summary>
+          <div class="d-flex flex-column gap-2 mt-2">
+            <% others.each do |kind| %>
+              <% account, reason = @suggestions[kind] %>
+              <%# What the account holds and what CapHive writes to it (FundLedgerHelper::SYSTEM_ACCOUNT_WRITES) as the tooltip %>
+              <% writes = FundLedgerHelper::SYSTEM_ACCOUNT_WRITES.fetch(kind, []).map { |_icon, text| "• #{fl_fill(text)}" }.join("\n") %>
+              <% tip = [FundLedgerSystemAccount.help(kind), ("What CapHive writes here:\n#{writes}" if writes.present?)].compact.join("\n\n") %>
+              <div class="wizard-row-card d-flex flex-column gap-2 py-2" id="fl_setup_sa_<%= kind %>">
+                <div class="fl-row-top">
+                  <%= fl_system_account_icon(kind) %>
+                  <span class="fl-row-title small"><%= FundLedgerSystemAccount.label(kind) %>
+                    <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-custom-class="fl-tooltip-wide" data-bs-title="<%= tip %>"></i></span>
+                  <%= badge_for.(kind, reason) %>
+                </div>
+                <%= choice.(kind, account) %>
+              </div>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+      <% if not_needed.any? %>
+        <div class="small text-muted mt-2" id="fl_setup_sa_not_needed"><i class="ti ti-info-circle"></i> Not needed yet: <%= not_needed.map { |k| FundLedgerSystemAccount.label(k) }.join(", ") %>.
+          Asked for when the fund first does something that uses them.</div>
+      <% end %>
+    </div>
+
+    <%# Right: paid or owed, per income and expense account (their offset accounts) %>
+    <div class="col-lg-7">
+      <% if @settling.empty? %>
+        <div class="alert alert-info mb-0" id="fl_setup_offsets_none"><i class="ti ti-info-circle"></i> This fund has no income or expense accounts yet, so there is nothing to settle.</div>
+      <% else %>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="fw-bold small">Bills and income uploaded into…
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               data-bs-title="Where the other side of every upload into the account goes. Accounting term: offset account. Change one later on the account's page."></i></div>
+          <%= button_tag type: "submit", name: "apply_all", value: "1", class: "btn btn-sm btn-outline-secondary", id: "fl_setup_offsets_all_bank",
+                         data: { bs_toggle: "tooltip" }, title: "Sets every account below to paid from #{bank_name}, saves, and goes on — the usual answer for a fund that pays its bills as they come" do %>
+            <i class="ti ti-building-bank"></i> All paid from the bank
+          <% end %>
+        </div>
+        <table class="table table-bordered mb-0 small align-middle" id="fl_setup_offsets">
+          <thead><tr><th>Account</th><th class="text-center">Paid from the bank</th><th>Owed, in…</th></tr></thead>
+          <tbody>
+            <% @settling.each do |account| %>
+              <% target = @settles[account.id] %>
+              <% mode = if target.nil? then nil elsif bank && target == bank.id then "bank" else "owed" end %>
+              <tr id="fl_setup_offset_<%= account.id %>">
+                <td><%= account.name %> <span class="text-muted">· <%= account.type_label.downcase %></span>
+                  <% if mode.nil? %><span class="badge bg-danger-subtle text-danger ms-1">not answered</span><% end %></td>
+                <td class="text-center"><%= radio_button_tag "offsets[#{account.id}][mode]", "bank", mode == "bank", class: "form-check-input", id: "fl_offset_bank_#{account.id}",
+                                                              data: { bs_toggle: "tooltip" }, title: "Each upload into #{account.name} also moves #{bank_name} by the same amount" %></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <%= radio_button_tag "offsets[#{account.id}][mode]", "owed", mode == "owed", class: "form-check-input flex-shrink-0", id: "fl_offset_owed_#{account.id}",
+                                         data: { bs_toggle: "tooltip" }, title: "Owed until you pay it with a #{fl_t(:journal).downcase}" %>
+                    <%= select_tag "offsets[#{account.id}][payable]",
+                                   options_for_select(@payables.map { |p| [p.name, p.id] }, (target unless mode == "bank")),
+                                   include_blank: "Payable, when owed", class: "form-select form-select-sm", id: "fl_offset_payable_#{account.id}" %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <div class="small text-muted mt-2"><i class="ti ti-info-circle"></i> Gains need none: CapHive works out both sides of trades and valuations.</div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+<%= render "fund_ledger_setups/footer", back: "accounts", next_label: "Save and continue", form: "fl_setup_bank_form" %>

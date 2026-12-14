@@ -1,3 +1,4 @@
+@auth @security
 Feature: Security L7 - persona switch by POST; no password in the failed sign-up redirect
   The persona picker submitted a GET, so any link or image could flip a signed-in user's persona.
   set_persona is now POST-only (form and route). A failed New User create redirects back with the

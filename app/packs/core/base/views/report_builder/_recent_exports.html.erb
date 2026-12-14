@@ -8,9 +8,7 @@
     <h6 class="m-0 fw-semibold"><i class="ti ti-history me-1"></i>Recent exports</h6>
   </div>
   <% if exports.empty? %>
-    <div class="card-body">
-      <p class="text-muted small mb-0">No exports yet — Export XLSX makes one.</p>
-    </div>
+    <%= empty_state("No exports yet — Export XLSX makes one.", icon: "file-spreadsheet", compact: true) %>
   <% else %>
     <ul class="list-group list-group-flush">
       <% exports.each do |doc| %>

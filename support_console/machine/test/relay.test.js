@@ -39,7 +39,22 @@ function signed(method, urlPath, payload, { ts = Math.floor(Date.now() / 1000), 
 }
 
 const turn = (key, extra = {}) => ({ session_key: key, entity_id: 18, question: "Why zero?", resume_id: null, brief: "client 18", ...extra })
-const events = async (res) => (await res.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+const parsed = (text) => text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+const events = async (res) => parsed(await res.text())
+// A turn's events, running the action once Claude has started. A fixed wait is too short on a busy computer.
+async function eventsOnceStarted(turnSent, action) {
+  const decoder = new TextDecoder()
+  let text = ""
+  let started = false
+  for await (const chunk of (await turnSent).body) {
+    text += decoder.decode(chunk, { stream: true })
+    if (started || !text.includes('"type":"session"')) continue
+    started = true
+    await action()
+  }
+  assert.ok(started, "Claude never started")
+  return parsed(text)
+}
 
 test("H1 — a turn streams progress, the lookup, the answer and the result", async () => {
   const res = await signed("POST", "/turns", turn("18:1"))
@@ -55,6 +70,38 @@ test("H1 — a turn streams progress, the lookup, the answer and the result", as
   assert.equal(result.lag_seconds, 4)
   // H10 — token counts for the conversation total
   assert.deepEqual(result.usage, { input: 1200, output: 300, cache_read: 5000, cache_write: 500 })
+})
+
+test("no-pii E72 — the steps say what Claude reads, thinks and remarks, and not the answer twice", async () => {
+  const list = await events(await signed("POST", "/turns", turn("18:72")))
+  assert.deepEqual(list.filter((e) => ["progress", "thinking"].includes(e.type)).map((e) => e.text ?? e.type), [
+    "Searching the code for “closing_balance”", "thinking", "Thinking: The balance depends on the calls.", "Checking the calls next.", "Looking up capital calls, funds",
+  ])
+})
+
+test("a lookup's label names its tables, never words from its conditions", async () => {
+  const { tablesRead } = await import("../relay/server.js")
+  assert.equal(tablesRead("WITH k AS (SELECT 1 FROM investor_kycs) SELECT EXTRACT(YEAR FROM created_at) FROM k JOIN notes n ON n.details LIKE '%refund from Anil%'"), "investor kycs, notes")
+  assert.equal(tablesRead(undefined), "")
+})
+
+test("no-pii E73 — reasoning is asked for only where Claude Code can give it", async () => {
+  const { canShowThinking } = await import("../relay/server.js")
+  const { buildClaudeRun } = await import("../relay/claude_command.js")
+  const old = path.join(tmp, "old_claude")
+  fs.writeFileSync(old, "#!/bin/sh\necho \"error: unknown option '--thinking-display'\" >&2\nexit 1\n", { mode: 0o755 })
+  assert.equal(canShowThinking(old), false)
+  assert.equal(canShowThinking(process.env.CLAUDE_BIN), true)
+  const args = (show) => buildClaudeRun({ entityId: 18, turnId: `t${show}`, question: "q", brief: "b" }, { ...process.env, SUPPORT_CONSOLE_SHOW_THINKING: show }).args
+  assert.ok(args("1").includes("--thinking-display"))
+  assert.ok(!args("0").includes("--thinking-display"))
+})
+
+test("code inside a folder that holds secrets is reported: Claude could not read it", async () => {
+  const { codeReadable } = await import("../relay/claude_command.js")
+  const config = { SUPPORT_DB_PASSWORD_FILE: "/app/tmp/support_console/db_password", SUPPORT_CONSOLE_CLIENTS_DIR: "/app/tmp/support_console/clients", SUPPORT_CONSOLE_LOCAL: "1" }
+  assert.equal(codeReadable("/app/tmp/support_console/code/abc", config), false)
+  assert.equal(codeReadable("/app/tmp/support_console_code/abc", config), true)
 })
 
 test("H3 — a follow-up passes --resume and the tools are locked down", async () => {
@@ -108,10 +155,7 @@ test("X22 — Claude gets no relay secret and the read tools are denied the secr
 // X25 — Edge case: the Claude session id is sent as soon as Claude starts, so a stopped turn's transcript can still be deleted
 test("X25 — the session id comes first, before any answer", async () => {
   process.env.FAKE_CLAUDE_MODE = "slow"
-  const first = signed("POST", "/turns", turn("18:21"))
-  await new Promise((r) => setTimeout(r, 500))
-  await signed("DELETE", "/turns/current", { session_key: "18:21" })
-  const list = await events(await first)
+  const list = await eventsOnceStarted(signed("POST", "/turns", turn("18:21")), () => signed("DELETE", "/turns/current", { session_key: "18:21" }))
   delete process.env.FAKE_CLAUDE_MODE
   assert.deepEqual(list.find((e) => e.type === "session"), { type: "session", claude_session_id: "11111111-2222-3333-4444-555555555555" })
   assert.ok(!list.some((e) => e.type === "result"))
@@ -164,13 +208,12 @@ test("E32 — subscription mode uses the aliases and no Bedrock", async () => {
 // E11 — Edge case: a second turn for a running conversation gets 409; Stop ends the first
 test("E11 — one turn per conversation, and Stop ends it", async () => {
   process.env.FAKE_CLAUDE_MODE = "slow"
-  const first = signed("POST", "/turns", turn("18:5"))
-  await new Promise((r) => setTimeout(r, 500))
-  const second = await signed("POST", "/turns", turn("18:5"))
-  assert.equal(second.status, 409)
-  const stop = await signed("DELETE", "/turns/current", { session_key: "18:5" })
-  assert.equal(stop.status, 204)
-  const list = await events(await first)
+  const list = await eventsOnceStarted(signed("POST", "/turns", turn("18:5")), async () => {
+    const second = await signed("POST", "/turns", turn("18:5"))
+    assert.equal(second.status, 409)
+    const stop = await signed("DELETE", "/turns/current", { session_key: "18:5" })
+    assert.equal(stop.status, 204)
+  })
   delete process.env.FAKE_CLAUDE_MODE
   assert.ok(!list.some((e) => e.type === "result"))
   assert.equal((await signed("DELETE", "/turns/current", { session_key: "18:5" })).status, 404)

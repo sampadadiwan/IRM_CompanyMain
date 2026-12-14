@@ -1,3 +1,4 @@
+@core
 Feature: LP dashboard GP picker keeps the picked GP
   An LP with access to several GPs picks one in the top-bar GP picker. The pick must stick:
   it goes into the URL (so Back from a fund page returns to it) and into the session (so the
@@ -52,7 +53,8 @@ Feature: LP dashboard GP picker keeps the picked GP
     Then the page URL should carry the GP "Beta Capital"
     When the investor user's access to the GP "Beta Capital" is unapproved
     And I visit the investor dashboard
-    Then the GP picker should show "Alpha Capital"
+    # One GP left: nothing to pick
+    Then the GP picker should be hidden
     And I should see the banner for the GP "Alpha Capital"
     And I should not see the banner for the GP "Beta Capital"
 
@@ -63,6 +65,7 @@ Feature: LP dashboard GP picker keeps the picked GP
     Then the page URL should carry the GP "Beta Capital"
     When the investor user's access to the GP "Beta Capital" is revoked
     And I visit the investor dashboard
-    Then the GP picker should show "Alpha Capital"
+    # One GP left: nothing to pick
+    Then the GP picker should be hidden
     And I should see the banner for the GP "Alpha Capital"
     And I should not see the banner for the GP "Beta Capital"

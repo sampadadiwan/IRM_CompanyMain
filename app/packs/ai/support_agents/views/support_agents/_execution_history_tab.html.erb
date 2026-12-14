@@ -8,13 +8,12 @@
                        .order(updated_at: :desc).first
      : nil %>
 
-<div id="execution_history_<%= support_agent.id %>" data-controller="execution-history">
+<div id="execution_history_<%= support_agent.id %>" data-controller="execution-history tooltip">
   <h6 class="text-muted mb-3">Execution History</h6>
 
   <% if logs.empty? %>
-    <div class="alert alert-secondary">
-      <p class="mb-0">No execution history yet. Schedule the agent or click "Run Now" to start.</p>
-    </div>
+    <%= empty_state("No execution history yet.", hint: 'Schedule the agent or click "Run Now" to start.',
+                    icon: "history", compact: true) %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered no_hover_table">
@@ -80,7 +79,7 @@
                     <% else %>
                       <%# normalized_result_summary handles legacy summary key shapes %>
                       <% counts = normalized_result_summary(log.result_summary) %>
-                      <%= counts[:processed] %> processed<% if counts[:failed] > 0 %><span class="text-danger ms-1">· <%= counts[:failed] %> failed</span><% end %>
+                      <%= counts[:processed] %> processed<%# of those: found something to fix, or stopped early %><% if counts[:needs_attention] > 0 %><span class="text-warning-emphasis ms-1">· <%= counts[:needs_attention] %> need<%= 's' if counts[:needs_attention] == 1 %> attention</span><% end %><% if counts[:skipped] > 0 %><span class="text-body-secondary ms-1">· <%= counts[:skipped] %> skipped</span><% end %><% if counts[:failed] > 0 %><span class="text-danger ms-1">· <%= counts[:failed] %> failed</span><% end %>
                       <% target_links = execution_target_links(support_agent, log.result_summary, log: log) %>
                       <% if target_links %>
                         <div class="mt-1"><i class="ti ti-arrow-right me-1"></i><%= target_links %></div>
@@ -159,11 +158,16 @@
                   </div>
 
                 <% elsif log.result_summary.present? %>
-                  <%# Generic agents: stat pills %>
-                  <div class="p-3">
+                  <%# Generic agents: the counts, then what the run produced — each record's result in the
+                      agent's own result view. Loaded only when the row is opened (lazy frame). %>
+                  <div class="p-3 pb-0">
                     <div class="exec-detail-label mb-2">Result Summary</div>
                     <%= format_result_summary(log.result_summary) %>
                   </div>
+                  <%= turbo_frame_tag "execution_report_#{log.id}", loading: :lazy,
+                                      src: execution_report_support_agent_path(support_agent, log_id: log.id) do %>
+                    <%= render "/layouts/loading" %>
+                  <% end %>
                 <% end %>
 
                 <%# ── Per-document table (latest run only) ── %>

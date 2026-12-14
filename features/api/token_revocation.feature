@@ -1,3 +1,4 @@
+@core @api
 Feature: Security M4 / N6 - bearer tokens end with the account
   Web sessions and phones already ended on deactivation and password change; devise-api, OAuth
   (MCP / mail add-in) and Profile API tokens did not, and deactivating a firm flips its users with

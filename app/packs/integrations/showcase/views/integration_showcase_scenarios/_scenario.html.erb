@@ -1,0 +1,74 @@
+<%# One built scenario: ready checks, controls, and the two-column step table (CapHive | vendor). %>
+<% scenario = scenario_class.new(entity: entity, showcase: showcase, user: current_user, ctx: {}) %>
+<% params_base = { key: scenario_class.key, entity_id: entity.id } %>
+<div class="card shadow-sm border-0 mb-3" id="showcase_scenario_<%= scenario_class.key %>">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        <span class="badge bg-primary-subtle text-primary me-1" data-bs-toggle="tooltip" title="Milestone"><%= scenario_class.milestone %></span>
+        <strong><%= scenario_class.title %></strong>
+        <div class="text-muted small"><%= scenario_class.description %></div>
+      </div>
+      <div class="d-flex gap-1">
+        <% if scenario.ready? %>
+          <% unless run&.finished? %>
+            <%= button_to "Step", step_integration_showcase_scenario_path(params_base), class: "btn btn-outline-primary btn-sm",
+                  id: "showcase_step_#{scenario_class.key}", form: { data: { turbo_stream: true } } %>
+            <%= button_to "Run all", run_all_integration_showcase_scenario_path(params_base), class: "btn btn-outline-success btn-sm",
+                  id: "showcase_run_all_#{scenario_class.key}", form: { data: { turbo_stream: true } } %>
+          <% end %>
+          <% if run && run.status != "ready" %>
+            <%= button_to "Reset run", reset_integration_showcase_scenario_path(params_base), class: "btn btn-outline-secondary btn-sm",
+                  id: "showcase_reset_#{scenario_class.key}", form: { data: { turbo_stream: true } } %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <% unless scenario.ready? %>
+      <ul class="list-unstyled small mb-0" id="showcase_checks_<%= scenario_class.key %>">
+        <% scenario.ready_checks.reject { |c| c[:ok] }.each do |check| %>
+          <li class="text-danger"><i class="ti ti-circle-x"></i> Needs: <%= check[:label] %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 small" id="showcase_steps_<%= scenario_class.key %>">
+        <thead><tr><th style="width: 3rem;">#</th><th>CapHive</th><th><%= scenario_class.vendor %> (simulated)</th></tr></thead>
+        <tbody>
+          <% results = run&.results || [] %>
+          <% scenario_class.steps.each_with_index do |step, index| %>
+            <% result = results[index] %>
+            <tr class="<%= 'table-danger' if result && !result['ok'] %>">
+              <td>
+                <% if result.nil? %><span class="text-muted"><%= index + 1 %></span>
+                <% elsif result["ok"] %><i class="ti ti-circle-check text-success"></i>
+                <% else %><i class="ti ti-circle-x text-danger"></i><% end %>
+              </td>
+              <% texts = { "caphive" => result&.dig("caphive"), "vendor" => result&.dig("vendor") } %>
+              <% %w[caphive vendor].each do |side| %>
+                <td>
+                  <% if step.side == side %>
+                    <div class="<%= 'text-muted' if result.nil? %>"><%= step.title %></div>
+                  <% end %>
+                  <% if result && result["ok"] && texts[side].present? %>
+                    <div class="fw-medium"><%= texts[side] %></div>
+                  <% end %>
+                  <% if result && !result["ok"] && step.side == side %>
+                    <div class="text-danger">Expected: <%= result["expected"] %> · Got: <%= result["got"] %></div>
+                  <% end %>
+                  <% if result && result["ok"] && step.side == side %>
+                    <% Array(result["links"]).each do |link| %>
+                      <%= link_to link["label"], link["path"], class: "small", data: { turbo_frame: "_top" } %>
+                    <% end %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -16,5 +16,9 @@
         <td class="text-end"><%= money_to_currency entry.amount, params %></td>
       </tr>
     <% end %>
+    <%# Checked after the loop, on the rows it already loaded: no extra query %>
+    <% if entries.empty? %>
+      <tr><td colspan="4"><%= empty_state("No account entries in this period.", icon: "receipt", compact: true) %></td></tr>
+    <% end %>
   </tbody>
 </table>

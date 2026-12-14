@@ -142,6 +142,9 @@ The realistic v1 failure is an answer that mixes two clients' figures; layers 1â
 make any cross-client read findable. Tables without `entity_id` (`audits`, `versions`, `workflow_*`, â€¦)
 are scoped only by the prompt (through their parent row), so for them the audit log is the safeguard.
 
+Personal data is a separate question from client scope: see "Hiding personal data from the AI" in the
+[technical guide](technical_guide.md).
+
 ### v2: tenant views, a real boundary
 
 ```mermaid

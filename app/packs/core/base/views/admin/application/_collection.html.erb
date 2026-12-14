@@ -18,7 +18,9 @@ to display a collection of resources in an HTML table.
 [1]: http://www.rubydoc.info/gems/administrate/Administrate/Page/Collection
 %>
 
-<table aria-labelledby="<%= table_title %>" data-controller="table" data-action="click->table#visitDataUrl keydown->table#visitDataUrl" class="table table-bordered dataTable action_table hover">
+<div class="table-responsive">
+<%# admin-table: a click (or Enter) anywhere on a row opens the record (admin_table_controller.js) %>
+<table aria-labelledby="<%= table_title %>" data-controller="admin-table" data-action="click->admin-table#open keydown->admin-table#open" class="table table-bordered table-hover dataTable admin-collection align-middle">
   <thead>
     <tr>
       <% collection_presenter.attribute_types.each do |attr_name, attr_type| %>
@@ -36,11 +38,8 @@ to display a collection of resources in an HTML table.
           default: resource_class.human_attribute_name(attr_name).titleize,
         ) %>
             <% if collection_presenter.ordered_by?(attr_name) %>
-              <span class="cell-label__sort-indicator cell-label__sort-indicator--<%= collection_presenter.ordered_html_class(attr_name) %>">
-                <svg aria-hidden="true">
-                  <use xlink:href="#icon-up-caret" />
-                </svg>
-              </span>
+              <%# Administrate's SVG sprite (#icon-up-caret) is not rendered here: Tabler icons instead %>
+              <i class="ti <%= collection_presenter.ordered_html_class(attr_name) == "desc" ? "ti-chevron-down" : "ti-chevron-up" %> cell-label__sort-indicator" aria-hidden="true"></i>
             <% end %>
           <% end %>
         </th>
@@ -59,7 +58,7 @@ to display a collection of resources in an HTML table.
     <% resources.each do |resource| %>
       <tr class=""
           <% if accessible_action?(resource, :show) %>
-            <%= %(tabindex=0 role=link data-url=#{polymorphic_path([namespace, resource])}) %>
+            tabindex="0" role="link" data-url="<%= polymorphic_path([namespace, resource]) %>"
           <% end %>
           >
         <% collection_presenter.attributes_for(resource).each do |attribute| %>
@@ -90,3 +89,4 @@ to display a collection of resources in an HTML table.
     <% end %>
   </tbody>
 </table>
+</div>

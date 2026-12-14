@@ -1,23 +1,31 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Folders</h1>
-  <span>
+  <span class="d-flex align-items-center gap-2">
+    <%# Search runs on the server across every page; all and the current sort ride along %>
+    <%= form_with url: folders_path, method: :get, local: true, class: "d-flex gap-2", id: "folders_search" do %>
+      <%= hidden_field_tag :all, params[:all] if params[:all].present? %>
+      <%= hidden_field_tag "q[s]", params.dig(:q, :s) if params.dig(:q, :s).present? %>
+      <%= search_field_tag "q[full_path_cont]", params.dig(:q, :full_path_cont), class: "form-control", placeholder: "Search folders", "aria-label": "Search folders" %>
+      <%= submit_tag "Search", name: nil, class: "btn btn-outline-primary" %>
+    <% end %>
     <%= link_to "New Folder", new_folder_path("folder[entity_id]": current_user.entity_id), {class: "btn btn-outline-primary"}  %>
     <%= link_to "All Folders", folders_path(all:true), {class: "btn btn-outline-success"} unless params[:all].present? %>
     <%= link_to "Hide System Folders", folders_path(), {class: "btn btn-outline-warning"} if params[:all].present?  %>
   </span>
 </div>
-<div data-controller="datatable">
-  <table id="folders" class="table table-bordered dataTable jqDataTable">
+<div class="table-responsive">
+  <table id="folders" class="table table-bordered">
     <thead>
       <tr>
         <th class="text-col">
-          <strong>Name</strong>
+          <strong><%= sort_link @q, :name, "Name", page: nil %></strong>
         </th>
         <th class="text-col">
-          <strong>Parent Folder</strong>
+          <%# Parent Folder has no column of its own: its path is the start of the full path, so it sorts the same way %>
+          <strong><%= sort_link @q, :full_path, "Parent Folder", page: nil %></strong>
         </th>
         <th class="text-col">
-          <strong>Full Path</strong>
+          <strong><%= sort_link @q, :full_path, "Full Path", page: nil %></strong>
         </th>
         <th class="action-col">
         </th>
@@ -29,4 +37,20 @@
       <% end %>
     </tbody>
   </table>
+  <%# Say why the list is empty, so a search miss doesn't read as "there are no folders" %>
+  <% if folders.none? %>
+    <p class="text-muted text-center mb-0" id="folders_empty">
+      <% if params.dig(:q, :full_path_cont).present? %>
+        No folders match "<%= params.dig(:q, :full_path_cont) %>". Clear the search to see all folders.
+      <% else %>
+        No folders yet.
+      <% end %>
+    </p>
+  <% end %>
+  <% if @pagy %>
+    <div class="d-flex justify-content-between align-items-center">
+      <%= raw pagy_info(@pagy) %>
+      <%= raw pagy_bootstrap_nav(@pagy) %>
+    </div>
+  <% end %>
 </div>

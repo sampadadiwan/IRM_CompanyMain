@@ -1,0 +1,23 @@
+<%# One address block of the CKYC details form. locals: f (form builder), kind ("perm" | "curr"), title, d (Ckyc::RegistrationDetails) %>
+  <h4 class="mt-3"><%= title %></h4>
+  <div class="row g-2" data-controller="ckyc-district" data-ckyc-district-url-value="<%= ckyc_districts_investor_kycs_path(format: :json) %>">
+    <div class="col-md-6"><%= f.label :"#{kind}_line1", "Address line 1" %><%= f.text_field :"#{kind}_line1", class: "form-control" %></div>
+    <div class="col-md-6"><%= f.label :"#{kind}_line2", "Address line 2" %><%= f.text_field :"#{kind}_line2", class: "form-control" %></div>
+    <div class="col-md-6"><%= f.label :"#{kind}_line3", "Address line 3" %><%= f.text_field :"#{kind}_line3", class: "form-control" %></div>
+    <div class="col-md-6"><%= f.label :"#{kind}_city", "City / town" %><%= f.text_field :"#{kind}_city", class: "form-control" %></div>
+    <div class="col-md-4">
+      <%= f.label :"#{kind}_pincode", "Pincode" %>
+      <%= f.text_field :"#{kind}_pincode", class: "form-control", inputmode: "numeric", maxlength: 6,
+            data: { ckyc_district_target: "pincode", action: "change->ckyc-district#narrow" } %>
+    </div>
+    <div class="col-md-4">
+      <%= f.label :"#{kind}_state", "State" %>
+      <%= f.select :"#{kind}_state", CkycDistrict.distinct.order(:state_name).pluck(:state_name, :state_code), { include_blank: true },
+            class: "form-select", data: { ckyc_district_target: "state", action: "change->ckyc-district#narrow" } %>
+    </div>
+    <div class="col-md-4">
+      <%= f.label :"#{kind}_district", "District" %>
+      <%= f.select :"#{kind}_district", CkycDistrict.options_for(state_code: d["#{kind}_state"], pincode: d["#{kind}_pincode"]).map { |n, c| [n, c.to_s] },
+            { include_blank: true }, class: "form-select", data: { ckyc_district_target: "district" } %>
+    </div>
+  </div>

@@ -137,6 +137,9 @@ module AccountEntryAllocation
         Rails.logger.debug { "Fund Formula: #{fund_formula.name}, Account Entry: #{account_entry.name}" }
 
         ae = account_entry.dup
+        # The period entry's folio amount is not the roll-up's: zero it so set_folio_amount converts the
+        # roll-up's own amount_cents (else every roll-up kept the period's folio amount)
+        ae.folio_amount_cents = 0
         ae.skip_cf_before_save = true
         ae.name = "Quarterly #{ae.name}"
         # Since this is a rollup, we set the rule_for to reporting
@@ -154,6 +157,9 @@ module AccountEntryAllocation
       # This is a placeholder for a year-to-date account entry
       if fund_formula.generate_ytd_qtly && !@skip_rule
         ae = account_entry.dup
+        # The period entry's folio amount is not the roll-up's: zero it so set_folio_amount converts the
+        # roll-up's own amount_cents (else every roll-up kept the period's folio amount)
+        ae.folio_amount_cents = 0
         ae.skip_cf_before_save = true
         ae.name = "YTD #{ae.name}"
         # Since this is a rollup, we set the rule_for to reporting
@@ -171,6 +177,9 @@ module AccountEntryAllocation
       # This is a placeholder for a since inception account entry
       if fund_formula.generate_ytd_qtly && !@skip_rule
         ae = account_entry.dup
+        # The period entry's folio amount is not the roll-up's: zero it so set_folio_amount converts the
+        # roll-up's own amount_cents (else every roll-up kept the period's folio amount)
+        ae.folio_amount_cents = 0
         ae.skip_cf_before_save = true
         ae.name = "Since Inception #{ae.name}"
         # Since this is a rollup, we set the rule_for to reporting

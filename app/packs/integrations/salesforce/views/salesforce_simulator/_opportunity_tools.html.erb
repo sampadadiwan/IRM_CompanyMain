@@ -1,0 +1,24 @@
+<%# Simulated Salesforce: fundraising marks an opportunity Closed Won (salesforce-connector H14). %>
+<% open = records.reject { |r| r.fields["IsWon"].to_s == "true" } %>
+<div class="card shadow-sm border-0 mb-3" id="salesforce_sim_tools">
+  <div class="card-body">
+    <h6 class="card-title">Mark Closed Won
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+         title="As fundraising would in Salesforce. CapHive picks it up on its next fetch (hourly, or Sync now on the connection)."></i>
+    </h6>
+    <% if open.any? %>
+      <%= form_with url: salesforce_simulator_mark_won_path(connection), method: :post, data: { turbo: false }, id: "salesforce_sim_won_form" do %>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-8">
+            <label class="form-label small mb-1" for="salesforce_sim_opportunity">Opportunity</label>
+            <%= select_tag :record_id, options_for_select(open.map { |r| ["#{r.fields['Name']} (#{r.fields['StageName']})", r.id] }),
+                  class: "form-select form-select-sm", id: "salesforce_sim_opportunity" %>
+          </div>
+          <div class="col-auto"><%= submit_tag "Mark Closed Won", class: "btn btn-outline-primary btn-sm", id: "salesforce_sim_mark_won" %></div>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-muted mb-0">Every opportunity is Closed Won. Add one below to try again.</p>
+    <% end %>
+  </div>
+</div>

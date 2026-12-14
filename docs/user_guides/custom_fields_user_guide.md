@@ -200,6 +200,7 @@ Click a field in the list to open its settings on the right. They are in four se
 | 4 · When it shows | **On … of the form** | Which page of a multi-step form the field is on — Step 1, 2, 3, or Steps 4–9 (extra, KYC only). "Step 3 (Default)" puts it on the last fixed page. Single-page forms ignore this. |
 | | **Only when** | Conditional visibility as one sentence: *Only when [field] [is] [value]*. See [Conditional Visibility](#conditional-visibility). |
 | | **Visible to** | *Everyone*, or *Only these users…* picked from your company's users. See [Showing a Field to Specific Users](#showing-a-field-to-specific-users). |
+| Below the sections | **More information about this field** | Optional plain text, shown when someone hovers the ⓘ beside the field's label on the form. Use it for guidance too long for **Help text** (which sits under the field). Line breaks are kept; formatting such as bold or links is not — anything typed shows exactly as typed. Opens by itself when the field already has some. |
 
 ---
 
@@ -393,7 +394,7 @@ These apply to Individual KYC, Non-Individual KYC and Investment Instrument Form
 
 ## Payout Fields (SWIFT, IBAN)
 
-Some firms keep payout details that are not in the KYC's own bank fields — a SWIFT/BIC code or an IBAN for a foreign account — in custom text fields. Marking such a field as a **payout field** makes a change to it count as a bank change, exactly like a change of the account number: **Bank Verified** goes off, a verified KYC is unverified, the change is recorded and emailed to the investor and the firm's approvers, and a different KYC approver must verify the KYC (see [Investor KYC](investor_kyc_user_guide#when-the-bank-details-change)).
+Some firms keep payout details that are not in the KYC's own bank fields — a SWIFT/BIC code or an IBAN for a foreign account — in custom text fields. Marking such a field as a **payout field** makes a change to it count as a bank change, exactly like a change of the account number: **Bank Verified** goes off, a verified KYC is unverified, the change is recorded and emailed to the investor and the firm's approvers, and a different KYC approver must verify the KYC (see [KYC Verification Checks](kyc_verification_checks_user_guide#when-the-bank-details-change)).
 
 | Choice | Use it for | How a change is shown in emails and on the KYC page |
 |---|---|---|

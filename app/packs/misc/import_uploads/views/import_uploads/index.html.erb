@@ -3,7 +3,7 @@
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     
     <h1 class="h3 mb-0 text-gray-800">Import Uploads</h1>
-    <span>
+    <span data-controller="mobile-actions">
     <%= link_to new_import_upload_path("import_upload[entity_id]": current_user.entity_id),
                 { class: "btn btn-outline-primary"} do %>
       <i class="ti ti-upload"></i> Upload
@@ -48,6 +48,10 @@
     <tbody>
       <% @import_uploads.each do |import_upload| %>
         <%= render import_upload %>
+      <% end %>
+      <%# Checked after the loop, on the rows it already loaded: no extra query %>
+      <% if @import_uploads.empty? %>
+        <tr><td colspan="8"><%= empty_state("No import uploads found.", icon: "upload", compact: true) %></td></tr>
       <% end %>
     </tbody>
   </table>

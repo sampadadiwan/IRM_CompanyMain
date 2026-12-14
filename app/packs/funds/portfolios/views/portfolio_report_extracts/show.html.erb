@@ -9,7 +9,7 @@
   </div>
 
   <div class="text-end">
-    <div class="d-flex gap-2 align-items-center justify-content-end">
+    <div class="d-flex gap-2 align-items-center justify-content-end" data-controller="mobile-actions">
       <div class="dropdown">
         <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
           <i class="ti ti-palette"></i> Palette
@@ -74,10 +74,7 @@
           <%= data %>
         </div>
       <% else %>
-        <div class="text-center py-5 text-muted">
-          <i class="ti ti-database-off opacity-50 display-6 d-block mb-3"></i>
-          No data extracted yet.
-        </div>
+        <%= empty_state("No data extracted yet.", icon: "database-off", compact: true) %>
       <% end %>
     </div>
   </div>

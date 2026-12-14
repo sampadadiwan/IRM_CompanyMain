@@ -441,7 +441,7 @@ On the notification's own page, next to **Edit**, **Preview** and **Delete**. Cl
 Open the notification and click **Preview** (it renders for the fund's first commitment), or open a specific commitment and choose **Actions → Preview Adhoc Fund Notification ([tag or subject])**. For **Adhoc kyc notification** templates, open the investor KYC record and use **Preview Notifications → Preview Adhoc Notification**.
 
 **Where do I check who will receive the email?**
-Click **View Who Gets Notified** inside the Send Notification pop-up, or use the fund page's **Actions → Misc → Show Email List**. Both open the list of investor contacts for the fund.
+Click **View Who Gets Notified** inside the Send Notification pop-up, or use the fund page's **Actions → Stakeholders → Show Email List**. Both open the list of investor contacts for the fund.
 
 ### Creating, updating and managing notifications
 

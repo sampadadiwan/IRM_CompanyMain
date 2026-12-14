@@ -97,12 +97,24 @@
         <i class="ti ti-info-circle ms-1" data-bs-toggle="tooltip" title="Tags help group users for sending notifications"></i>
         <%= form.text_field :tag_list, class: "form-control", list: "user_tag_list_suggestions" %>
         <datalist id="user_tag_list_suggestions">
-          <% User::NOTIFICATION_TAGS.each do |tag| %>
+          <% User.tag_suggestions.each do |tag| %>
             <option value="<%= tag %>">
           <% end %>
         </datalist>
         <small class="form-text text-muted">Comma separated list of tags</small>
       </div>
+
+      <%# CKYC 2.0: an employee tagged CkycOfficer is offered as the verifying officer on CKYC registrations %>
+      <% if Ckyc.v2? && current_user.has_cached_role?(:company_admin) && (user.ckyc_officer? || CkycConnection.india_region?) %>
+        <fieldset class="border rounded p-2 mb-3">
+          <legend class="fs-6 mb-1">CKYC verifying officer <small class="text-muted">(only with the tag <%= User::CKYC_OFFICER_TAG %>)</small></legend>
+          <div class="row g-2">
+            <div class="col-md-4"><%= form.label :ckyc_officer_designation, "Designation" %><%= form.text_field :ckyc_officer_designation, class: "form-control" %></div>
+            <div class="col-md-4"><%= form.label :ckyc_officer_emp_code, "Employee code" %><%= form.text_field :ckyc_officer_emp_code, class: "form-control" %></div>
+            <div class="col-md-4"><%= form.label :ckyc_officer_ckyc_id, "Officer's CKYC number" %><%= form.text_field :ckyc_officer_ckyc_id, class: "form-control", inputmode: "numeric", maxlength: 14 %></div>
+          </div>
+        </fieldset>
+      <% end %>
 
 
       <% hide_extended_permissions = user.curr_role_investor? && params[:debug].blank? %>
@@ -139,16 +151,20 @@
       </label>
     </div>
 
-    <div class="toggle-row">
-      <div>
-        <%= form.label :enable_support, class: "toggle-row-label" %>
-        <small class="form-text text-muted d-block">Gives the CapHive support team access to assist this user's account.</small>
+    <%# PE3 — the user's own opt-out of Login as, shown only to them (UserPolicy#change_enable_support?) %>
+    <% if user.persisted? && policy(user).change_enable_support? %>
+      <div class="toggle-row" id="enable_support_toggle_row">
+        <div>
+          <%= form.label :enable_support, class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Lets the CapHive support team sign in as you to help with your account. Switch it off and support cannot sign in as you.</small>
+        </div>
+        <label class="ios-toggle">
+          <%# A never-set (nil) switch is on: show it ticked, so saving the profile untouched never opts out %>
+          <%= form.check_box :enable_support, class: "ios-toggle-input", checked: user.enable_support != false %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
-      <label class="ios-toggle">
-        <%= form.check_box :enable_support, class: "ios-toggle-input" %>
-        <span class="ios-toggle-slider"></span>
-      </label>
-    </div>
+    <% end %>
 
     <%# M8 — the toggle only switches two-factor ON. Once it is on (or required for the role) the row
         is read-only and points to the user page, where turning it off needs the password and a

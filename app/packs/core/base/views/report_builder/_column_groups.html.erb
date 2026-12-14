@@ -31,13 +31,15 @@
         <% group[:columns].each do |col| %>
           <% added = present.include?(col[:key]) %>
           <div class="form-check" data-report-builder-select-target="row"
-               data-search-text="<%= [source[:title], col[:label], col[:hint]].compact.join(' ').downcase %>">
+               data-search-text="<%= [source[:title], col[:label], col[:hint], ('custom' if col[:custom]), *col[:sources]].compact.join(' ').downcase %>">
             <input class="form-check-input" type="checkbox" name="keys[]" value="<%= col[:raw_key] %>"
                    id="rb_col_<%= col[:key].parameterize(separator: '_') %>" <%= 'checked disabled' if added %>
                    data-action="change->report-builder-select#count">
             <label class="form-check-label" for="rb_col_<%= col[:key].parameterize(separator: '_') %>">
               <i class="ti <%= col[:icon] %> text-muted me-1" aria-hidden="true"></i><%= col[:label] %>
               <% if col[:hint] %><span class="text-muted">· <%= col[:hint] %></span><% end %>
+              <%= render "report_builder/custom_badge", title: col[:source_title] if col[:custom] %>
+              <% if col[:form_hint] %><span class="text-muted small">· <%= col[:form_hint] %></span><% end %>
               <% if added %><span class="badge bg-success-subtle text-success ms-1">Added</span><% end %>
             </label>
           </div>

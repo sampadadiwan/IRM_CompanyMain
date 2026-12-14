@@ -128,7 +128,9 @@ class CashFlowStressScenarioTool < RubyLLM::Tool
                  else "SURPLUS"
                  end
 
-    adj_call = adj_net.negative? ? (adj_net.abs + buffer) : 0
+    # adj_net already subtracts the buffer: its shortfall is the call that restores the buffer
+    # (same rule as CashFlowAssistantAgent#calculate_for_fund)
+    adj_call = adj_net.negative? ? adj_net.abs : 0
 
     format_result(
       fund: fund, currency: currency, baseline: baseline,

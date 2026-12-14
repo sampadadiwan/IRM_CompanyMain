@@ -1,0 +1,4 @@
+<%= fields(:investor_onboarding, model: @onboarding) do |form| %>
+  <%= turbo_stream.replace "onboarding_fund_fields", partial: "fund_fields", locals: { form:, onboarding: @onboarding } %>
+  <%= turbo_stream.replace "onboarding_adhoc_notifications", partial: "adhoc_notifications", locals: { form:, onboarding: @onboarding } %>
+<% end %>

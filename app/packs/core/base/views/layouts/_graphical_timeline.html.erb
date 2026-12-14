@@ -15,10 +15,7 @@
   </div>
   <div class="card-body">
     <% if audits.empty? %>
-      <div class="text-center py-5">
-        <i class="ti ti-history fs-9 text-muted mb-3 d-block"></i>
-        <p class="text-muted">No step movements recorded yet.</p>
-      </div>
+      <%= empty_state("No step movements recorded yet.", icon: "history", compact: true) %>
     <% else %>
       <ul class="timeline-widget mb-0 position-relative">
         <% 

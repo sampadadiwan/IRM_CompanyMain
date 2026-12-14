@@ -21,7 +21,8 @@ namespace :support_console do
     FileUtils.mkdir_p(support_console_local_dir.join("clients"))
 
     # 1. The read-only account. '%' because a dockerised MySQL sees the laptop as a bridge address.
-    password = SecureRandom.alphanumeric(32)
+    # One of each kind of character: the restored production copy enforces MySQL's password policy.
+    password = "#{SecureRandom.alphanumeric(32)}-aA1"
     admin = Mysql2::Client.new(host: host, port: port, username: ENV.fetch("DB_ADMIN_USER", db[:username]),
                                password: ENV.fetch("DB_ADMIN_PASS", db[:password]))
     admin.query("CREATE USER IF NOT EXISTS 'support_ro'@'%' IDENTIFIED BY '#{password}'")
@@ -36,7 +37,8 @@ namespace :support_console do
 
     # 2. The code the machine reads: an archive of HEAD (uncommitted changes are not included).
     sha = SupportConsoleCodeArchive.git("rev-parse", "HEAD").strip
-    code_dir = support_console_local_dir.join("code", sha)
+    # Outside tmp/support_console: Claude may read nothing in the folder that holds the database password.
+    code_dir = Rails.root.join("tmp/support_console_code", sha)
     if code_dir.exist?
       puts "code archive: #{sha.first(12)} already extracted"
     else
@@ -44,6 +46,7 @@ namespace :support_console do
       puts "code archive: #{sha.first(12)} -> #{code_dir}"
     end
     current = support_console_local_dir.join("code/current")
+    FileUtils.mkdir_p(current.dirname)
     FileUtils.rm_f(current)
     File.symlink(code_dir, current)
 

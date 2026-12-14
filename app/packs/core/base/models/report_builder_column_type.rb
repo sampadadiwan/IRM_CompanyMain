@@ -12,6 +12,10 @@ class ReportBuilderColumnType
 
   NUMERIC_TYPES = %i[money number integer].freeze
 
+  # A custom field key: "custom_fields.<name>" on the report's own rows, or
+  # "<relation>.custom_fields.<name>" on related data (design D1)
+  CUSTOM_KEY = /\A(?:(?<relation>.+)\.)?#{ReportBuilderCustomFields::CUSTOM_FIELDS}\.(?<name>[^.]+)\z/
+
   def initialize(config)
     @config = config
     @types  = {}
@@ -41,17 +45,44 @@ class ReportBuilderColumnType
   # last segment, so a key can be typed before its join is configured.
   def relation_for(clean_key)
     key = clean_key.to_s
+    # A custom field's "custom_fields" segment is never an association (D5): nil on the
+    # report's own rows, else the part before it (H4)
+    if (match = CUSTOM_KEY.match(key))
+      return match[:relation]
+    end
+
     configured = config.joins.map { |j| j[:relation].to_s }
                        .select { |rel| key.start_with?("#{rel}.") }
                        .max_by(&:length)
     configured || key.split(".")[0..-2].join(".")
   end
 
+  # True for a column of the report's own rows: no dot, or a root custom field
+  # "custom_fields.<name>", which has a dot but is not related data (D5, H3, H6)
+  def root_key?(clean_key)
+    key = clean_key.to_s.split(";").first.to_s.strip
+    key.exclude?(".") || key.start_with?("#{ReportBuilderCustomFields::CUSTOM_FIELDS}.")
+  end
+
+  # For a custom field key: { relation:, klass:, name:, field: } — relation nil on the
+  # report's own rows; field nil when the firm no longer has it (E10). nil for any other key.
+  def custom_field_ref(clean_key)
+    match = CUSTOM_KEY.match(clean_key.to_s.split(";").first.to_s.strip)
+    return nil unless match
+
+    relation = match[:relation]
+    klass = relation ? reflections_for(relation)&.last&.klass : config.root_class
+    { relation: relation, klass: klass, name: match[:name],
+      field: klass && config.custom_fields.field(klass, match[:name]) }
+  rescue StandardError
+    nil
+  end
+
   # The total a related column gets when none is stored (H7, E2, E28).
   # Returns nil for root columns and one-per-row related data (no total needed).
   def default_aggregate(clean_key)
     key = clean_key.to_s.split(";").first.to_s.strip
-    return nil unless key.include?(".")
+    return nil if root_key?(key)
 
     strategy = strategy_for(relation_for(key))
     return nil if strategy.nil? || strategy == :anchored_one
@@ -85,7 +116,8 @@ class ReportBuilderColumnType
     return false if formula_key?(key)
     return false unless NUMERIC_TYPES.include?(type_for(column))
     return %w[sum count].include?(pivot_aggregate(key)) if pivot_key?(key)
-    return true unless key.include?(".")
+    # H6 — a root column, a root custom Number / Money field included
+    return true if root_key?(key)
     return false if strategy_for(relation_for(key)) == :anchored_one
 
     %w[sum count].include?(config.effective_aggregate(key))
@@ -123,6 +155,11 @@ class ReportBuilderColumnType
   # The column's own type before any total: from the stored column, the money
   # (`_cents`) column, or :unknown for method-only columns.
   def base_type(clean_key)
+    # A custom field's type comes from its form definition; :unknown once deleted (E10)
+    if (ref = custom_field_ref(clean_key))
+      return ref[:field]&.base_type || :unknown
+    end
+
     klass, col = resolve_column(clean_key)
     return :unknown unless klass
 
@@ -154,7 +191,7 @@ class ReportBuilderColumnType
     # Formula results are always numbers (formulas run on plain numbers)
     return :number if formula_key?(key)
     return after_aggregate(pivot_base_type(key), pivot_aggregate(key)) if pivot_key?(key)
-    return base_type(key) unless key.include?(".")
+    return base_type(key) if root_key?(key)
 
     # One-per-row related data shows the single value as it is
     return base_type(key) if strategy_for(relation_for(key)) == :anchored_one

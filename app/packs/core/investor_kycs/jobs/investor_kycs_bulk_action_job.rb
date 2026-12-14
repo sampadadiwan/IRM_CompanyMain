@@ -37,7 +37,9 @@ class InvestorKycsBulkActionJob < BulkActionJob
       # M14 — the verifier confirms an awaiting bank change (guard ②); H11 — recorded as only approver when so
       investor_kyc.bank_change_actor = @user
       investor_kyc.bank_change_only_approver = policy.bank_change_only_approver?
-      InvestorKycUpdate.call(investor_kyc:, investor_user: false)
+      result = InvestorKycUpdate.call(investor_kyc:, investor_user: false)
+      # DK-3 — a KYC with required details missing stays as it was and is listed with what is missing
+      @error_msg << { msg: "Not verified — #{result[:errors]}", id: investor_kyc.id, Kyc: investor_kyc } unless result.success?
     when "bankverification"
       VerifyBankJob.set(wait: rand(DELAY_SECONDS).seconds).perform_later(obj_class: investor_kyc.class.to_s, obj_id: investor_kyc.id)
     when "unverify"

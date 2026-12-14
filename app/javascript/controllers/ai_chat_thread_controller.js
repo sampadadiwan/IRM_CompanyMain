@@ -78,6 +78,19 @@ export default class extends Controller {
     box.setSelectionRange(box.value.length, box.value.length)
   }
 
+  // The suggested questions' row (ai_chat/_suggestions) scrolls sideways: a plain mouse wheel moves it left / right
+  // (Shift+wheel and trackpads already do). Only while the row overflows and the wheel is mostly vertical — at either
+  // end the page scrolls as usual, so the wheel never gets stuck on the row.
+  scrollSideways(event) {
+    const row = event.currentTarget
+    if (row.scrollWidth <= row.clientWidth || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+    const atStart = row.scrollLeft <= 0 && event.deltaY < 0
+    const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1 && event.deltaY > 0
+    if (atStart || atEnd) return
+    event.preventDefault()
+    row.scrollLeft += event.deltaY
+  }
+
   // Copies a message's text (its markdown, for answers) and flashes a check on the button.
   async copy(event) {
     const button = event.currentTarget

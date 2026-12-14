@@ -136,7 +136,7 @@
               <% end %>
             </div>
             <% if navs.empty? %>
-              <p class="text-muted mb-0">NAV not yet published.</p>
+              <%= empty_state("NAV not yet published.", icon: "chart-line", compact: true) %>
             <% else %>
               <table class="table mb-0">
                 <%# Newest 3; the 4th is only there to work out the 3rd's change %>
@@ -169,7 +169,7 @@
             <% recent_docs = cc.docs_for_investor.order(id: :desc).limit(2).map { |doc| [doc, :folio] } +
                              (fund.data_room_folder&.documents&.order(id: :desc)&.limit(2) || []).map { |doc| [doc, :fund] } %>
             <% if recent_docs.empty? %>
-              <p class="text-muted mb-0">No documents yet.</p>
+              <%= empty_state("No documents yet.", icon: "files", compact: true) %>
             <% else %>
               <table class="table mb-0" style="table-layout: fixed;">
                 <% recent_docs.each do |doc, source| %>

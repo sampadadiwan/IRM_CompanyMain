@@ -80,14 +80,27 @@ window.handleChartClick = function(param, value, frameId) {
  */
 Highcharts.addEvent(Highcharts.Point, 'click', function () {
   const seriesOptions = this.series.options;
+  const plotSeries = this.series.chart.options.plotOptions?.series;
   const value = (this.series.type === 'pie') ? this.name : (this.category || this.name);
 
   // AG Grid filtering — driven by gridFilterType on plotOptions.series (set in the Ruby helper)
-  const filterType = this.series.chart.options.plotOptions?.series?.gridFilterType;
+  const filterType = plotSeries?.gridFilterType;
   if (filterType) {
     document.dispatchEvent(new CustomEvent('chart:grid-filter', {
       detail: { type: filterType, value: value }
     }));
+  }
+
+  // KYC donut filtering — maps segment label to status and dispatches to Stimulus controller
+  const kycDonutType = plotSeries?.kycDonutType;
+  if (kycDonutType) {
+    const segmentMap = plotSeries.kycSegmentMap || {};
+    const status = segmentMap[value];
+    if (status) {
+      document.dispatchEvent(new CustomEvent('kyc:donut-filter', {
+        detail: { kycType: kycDonutType, status: status }
+      }));
+    }
   }
 
   // Turbo Frame filtering (used by other pages)

@@ -1,18 +1,8 @@
 <%#
 # New
 
-This view is the template for the "new resource" page.
-It displays a header, and then renders the `_form` partial
-to do the heavy lifting.
-
-## Local variables:
-
-- `page`:
-  An instance of [Administrate::Page::Form][1].
-  Contains helper methods to help display a form,
-  and knows which attributes should be displayed in the resource's form.
-
-[1]: http://www.rubydoc.info/gems/administrate/Administrate/Page/Form
+Administrate's "new resource" page in the app's card style; the `_form` partial does the work.
+`page` is an Administrate::Page::Form.
 %>
 
 <% content_for(:title) do %>
@@ -22,16 +12,10 @@ to do the heavy lifting.
   ) %>
 <% end %>
 
-<header class="main-content__header">
-  <h1 class="main-content__page-title">
-    <%= content_for(:title) %>
-  </h1>
+<% actions = capture do %>
+  <%= link_to t("administrate.actions.back"), :back, class: "btn btn-outline-secondary btn-sm" %>
+<% end %>
 
-  <div>
-    <%= link_to t("administrate.actions.back"), :back, class: "button" %>
-  </div>
-</header>
-
-<section class="main-content__body">
+<%= render layout: "card", locals: { actions: actions } do %>
   <%= render "form", page: page %>
-</section>
+<% end %>

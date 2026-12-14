@@ -15,17 +15,17 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="side-letter-obligations">
     <% if rows.empty? %>
-      <%= insight_empty_state("No side-letter obligation falls due in the next #{days} days.") %>
+      <%= insight_empty_state("No side-letter obligation falls due in the next #{days} days.", icon: "calendar") %>
     <% else %>
       <%= insight_help_line("Approved, active side-letter obligations#{" for #{investor.investor_name}" if investor} due in the next #{days} days, and any already overdue, earliest first.") %>
       <div class="table-responsive">
       <table class="table table-bordered dataTable mb-0">
         <thead>
           <tr>
-            <%= insight_th("Obligation", "What the side letter commits you to; opens the obligation") %>
-            <% unless investor %><%= insight_th("Investor", "The LP whose side letter it is") %><% end %>
-            <%= insight_th("Fund", "The fund of the commitment the side letter belongs to") %>
-            <%= insight_th("Owner", "The person responsible for meeting it") %>
+            <%# 2026-12-09: three columns (owner under the obligation, fund under the investor) so Due always fits a
+                half-width card — with five columns it was pushed off the card's right edge %>
+            <%= insight_th("Obligation", "What the side letter commits you to, with the person responsible below; opens the obligation") %>
+            <%= insight_th(investor ? "Fund" : "Investor · Fund", investor ? "The fund of the commitment the side letter belongs to" : "The LP whose side letter it is, with the fund of its commitment below") %>
             <%= insight_th("Due", "The next date it must be met; Overdue when that date has passed", right: true) %>
           </tr>
         </thead>
@@ -33,11 +33,19 @@
           <% rows.each do |obligation| %>
             <% commitment = obligation.side_letter&.capital_commitment %>
             <tr data-insight-row="<%= obligation.title %>">
-              <td><%= link_to obligation.title, side_letter_obligation_path(obligation), data: { turbo_frame: "_top" } %></td>
-              <% unless investor %><td><%= commitment&.investor_name %></td><% end %>
-              <td><%= commitment&.fund&.name %></td>
-              <td><%= obligation.owner_user&.full_name %></td>
-              <td class="text-end" data-insight-value>
+              <td>
+                <%= link_to obligation.title, side_letter_obligation_path(obligation), data: { turbo_frame: "_top" } %>
+                <% if obligation.owner_user %><div class="small text-muted"><i class="ti ti-user"></i> <%= obligation.owner_user.full_name %></div><% end %>
+              </td>
+              <td>
+                <% if investor %>
+                  <%= commitment&.fund&.name %>
+                <% else %>
+                  <%= commitment&.investor_name %>
+                  <div class="small text-muted"><%= commitment&.fund&.name %></div>
+                <% end %>
+              </td>
+              <td class="text-end text-nowrap" data-insight-value>
                 <%= l(obligation.next_due_date) %>
                 <%# E52 — an obligation past its due date is flagged %>
                 <% if obligation.next_due_date < today %><span class="badge bg-danger-subtle text-danger ms-1">Overdue</span><% end %>

@@ -19,7 +19,7 @@
 
         <% tally = presenter.weakest_dimension_tally %>
         <% if tally.empty? %>
-          <p class="text-muted mb-0"><small>No scored companies yet.</small></p>
+          <%= empty_state("No scored companies yet.", icon: "chart-bar", compact: true) %>
         <% else %>
           <% top_count = tally.first.last %>
           <% tally.each_with_index do |(name, count), index| %>
@@ -65,7 +65,7 @@
 
         <% sectors = presenter.sector_averages %>
         <% if sectors.empty? %>
-          <p class="text-muted mb-0"><small>No scored companies yet.</small></p>
+          <%= empty_state("No scored companies yet.", icon: "chart-bar", compact: true) %>
         <% else %>
           <% sectors.first(6).each do |row| %>
             <% row_tier = presenter.tier_for(row[:average]) %>

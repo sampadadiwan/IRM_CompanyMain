@@ -1,3 +1,4 @@
+@integrations @security
 Feature: The Gmail add-on sign-in hands a token only to this environment's own add-on
   The Gmail add-on opens /gmail_addin/oauth_start in a browser tab and receives a 30-day mail
   add-in token back through Apps Script's usercallback. It used to mint that token on the GET for

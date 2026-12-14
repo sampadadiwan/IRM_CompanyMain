@@ -21,7 +21,8 @@
                                .select(:id, :reporting_date, :name, :amount_cents, :notes, :parent_id)
                                .order(:reporting_date, :id)
 %>
-<div class="container-fluid p-3">
+<%# pt-3 only: the details card's mb-4 (24px) is the gap down to the tabs %>
+<div class="container-fluid px-3 pt-3">
   <%= render ToggleCard.new(title: @contract.name, css_class: "show_derivative_contract_#{@contract.id}", state: "show") do %>
   <%# What this page is, in one line, with the user guide beside it %>
   <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -136,7 +137,7 @@
             <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-settings me-2 text-secondary"></i>Actions</h6>
           </div>
           <div class="card-body">
-            <div class="d-grid gap-2">
+            <div class="d-grid gap-2" data-controller="mobile-actions">
               <%# Add event opens the event form in a popup; recording is only possible while the contract is open %>
               <% if can_record %>
                 <%# The tooltip sits on a wrapper — the button's own data-bs-toggle opens the popup %>
@@ -203,7 +204,7 @@
 <% end %>
 
 <%# Events and the ledger rows they posted — same tab bar as the fund and portfolio company pages %>
-<div class="associated_entity" data-controller="tabs">
+<div class="associated_entity mt-0" data-controller="tabs">
   <nav id="derivative_contract_tabs" class="nav nav-pills nav-justified p-3 mb-3 rounded card flex-row" role="tablist">
     <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#events-tab"><i class="ti ti-history me-1"></i>Events</a>
     <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#ledger-entries-tab"><i class="ti ti-book me-1"></i>Ledger entries</a>
@@ -257,7 +258,7 @@
             </table>
           </div>
           <% if ledger_entries.none? %>
-            <p class="text-muted mb-0">No ledger entries posted yet.</p>
+            <%= empty_state("No ledger entries posted yet.", icon: "book", compact: true) %>
           <% end %>
         </div>
       </div>

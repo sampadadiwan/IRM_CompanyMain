@@ -1,0 +1,8 @@
+<%# Redraw one user in every view of the Users tab, each from its own partial: the grid row (_investor_access),
+    the card (_card) and the full-width row (_wide_row). All three are on the page (two hidden), so the user
+    sees the change whichever view they switch to. Turbo skips ids the page lacks (the firm-wide list has
+    only the grid row). Used by approve and update. %>
+<% locals = { investor_access:, investor_id: } %>
+<%= turbo_stream.replace(dom_id(investor_access), partial: "investor_accesses/investor_access", locals:) %>
+<%= turbo_stream.replace(dom_id(investor_access, :card), partial: "investor_accesses/card", locals:) %>
+<%= turbo_stream.replace(dom_id(investor_access, :wide), partial: "investor_accesses/wide_row", locals:) %>

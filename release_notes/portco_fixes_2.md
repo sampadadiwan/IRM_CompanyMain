@@ -20,7 +20,7 @@ The previous signed ID logic was tightly coupled to `KpiReport` and duplicated i
 - Access via signed ID is now explicitly tracked on the user object using a singleton method `signed_id_access?`.
 
 ## 5. Testing
-- Updated `features/startup/kpi_reminder_email.feature` to verify guest access without login.
+- Updated `features/startups/kpi_reminder_email.feature` to verify guest access without login.
 - Manual verification of "Fill KPI Report" links from emails.
 
 ## 6. Impact

@@ -280,12 +280,27 @@ class ImportUtil < Trailblazer::Operation
     end
   end
 
-  # P7 (funds-json-api-hardening H28 X31): a row with no Form Tag. With exactly one form type of this
-  # kind there is nothing to choose — use it. Otherwise say how to fix it (the message still starts as
-  # it always did).
+  # A row with no Form Tag.
+  def form_type_for_blank_tag(form_type_name, current)
+    # E-FT1 / E-FT2 — an existing record keeps its own form, as long as it is still of this kind (a KYC
+    # switched from Individual to Non Individual needs a NonIndividualKyc form, so it falls through)
+    return current if current.present? && current.name == form_type_name
+
+    # A new record (or one with no usable form): the only form, else the Default one
+    form_type_without_tag(form_type_name)
+  end
+
+  # P7 (funds-json-api-hardening H28 X31): a row with no Form Tag on a NEW record.
+  #  - H28: exactly one form type of this kind → use it (nothing to choose)
+  #  - H-FT1: several, one tagged Default → use Default (most clients only ever fill Form Tag for
+  #    their special forms, e.g. GIFT, and leave it blank for the normal one)
+  #  - X30: several, none tagged Default (or none at all) → refuse the row and say how to fix it
+  #    (the message still starts as it always did)
   def form_type_without_tag(form_type_name)
     candidates = @form_types.values.select { |ft| ft.name == form_type_name }
-    return candidates.first if candidates.one?
+    # The only one, else the Default one (FormType.for_blank_tag - the same rule onboarding uses)
+    chosen = FormType.for_blank_tag(candidates)
+    return chosen if chosen
 
     hint = if candidates.empty?
              "Create a #{form_type_name} form type (Settings › Forms) and put its tag in the Form Tag column."
@@ -340,6 +355,14 @@ class ImportUtil < Trailblazer::Operation
         model.json_fields[json_fields_key] = user_data[cfh]
       end
     end
+
+    # WithCustomField checks the custom field rules (required, format, range, unique) only when the record has a
+    # form type at validation time - and only sets it in before_save, after validation. An import that passes no
+    # form type (Valuation, Investor, ...) would save a new row with a PAN of "10000" unchecked. Set the same form
+    # type before_save would pick, now, so the row gets the checks the form gives it.
+    # IMP-X1 - Edge case: a Valuation row breaking a Notes PAN format / max 10 multiple fails with the message
+    # Needs the record's entity (setup_form_type reads entity.form_types); one not set yet is left to before_save
+    model.setup_form_type if form_type.nil? && model.respond_to?(:setup_form_type) && model.form_type.nil? && model.try(:entity).present?
   end
   # rubocop:enable Metrics/CyclomaticComplexity
 
@@ -518,8 +541,10 @@ class ImportUtil < Trailblazer::Operation
     nil
   end
 
-  # Given a row we are importing ie user_data, find the form type for the row
-  def get_form_type(import_upload, user_data, form_type_name: nil)
+  # Given a row we are importing ie user_data, find the form type for the row.
+  # current: the form type the record already has, for an Update Only row on a saved record. A blank
+  # Form Tag there keeps it (E-FT1, E-FT2), so the Default rule never moves e.g. a GIFT KYC onto Default.
+  def get_form_type(import_upload, user_data, form_type_name: nil, current: nil)
     name = if import_upload.import_type == "InvestorKyc"
              %w[IndividualKyc NonIndividualKyc]
            else
@@ -533,7 +558,8 @@ class ImportUtil < Trailblazer::Operation
     # If form_type_name is not specified, use the import_upload.import_type
     form_type_name ||= import_upload.import_type
 
-    return form_type_without_tag(form_type_name) if form_tag.blank?
+    # No Form Tag: keep the record's own form, else the only / Default one
+    return form_type_for_blank_tag(form_type_name, current) if form_tag.blank?
 
     form_type = @form_types["#{form_type_name}-#{form_tag}"]
     raise "Form Type not found for #{form_type_name} with tag #{form_tag}" if form_type.nil?

@@ -1,0 +1,56 @@
+// StepPills variant: :tabs — the KYC form wizard's step row (icon over label, current step underlined).
+// Completed (green) tabs are clickable to go back; upcoming ones are not (the wizard validates each step on Next).
+.step-tabs {
+  // Space between steps; each step has its own underline segment, so the gaps show as breaks in the line
+  ol { gap: 0.35rem; }
+
+  .step-tab {
+    // No min-width: 0, so a tab is never narrower than its longest word (words wrap between, not inside)
+    flex: 1 1 0;
+    text-align: center;
+    padding: 0.5rem 0.15rem 0.6rem;
+    border-bottom: 3px solid var(--bs-border-color);
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+    cursor: default;
+
+    i { display: block; font-size: 1.15rem; margin-bottom: 0.15rem; }
+  }
+
+  // Long labels wrap to a second line between words rather than being cut off with "…"
+  .step-tab-label {
+    display: block;
+    line-height: 1.25;
+    hyphens: manual;
+  }
+
+  // Done steps: theme green, with a green underline so the segments show progress up to the current step.
+  // (--bs-success-text-emphasis renders near-grey in this theme, so it didn't read as done.)
+  .step-tab-done {
+    cursor: pointer;
+    color: var(--bs-success);
+    border-bottom-color: var(--bs-success);
+  }
+
+  .step-tab-current {
+    color: var(--bs-primary);
+    font-weight: 600;
+    border-bottom-color: var(--bs-primary);
+  }
+
+  // Chevron in the gap between two steps: no underline, so the gap still breaks the line
+  .step-tab-sep {
+    flex: 0 0 auto;
+    align-self: center;
+    padding-bottom: 3px; // match the tabs' underline so the chevron centres on their content
+    color: var(--bs-secondary-color);
+    opacity: 0.6;
+    font-size: 0.9rem;
+  }
+
+  // Many steps: icons only, except the current step, which keeps its title and takes the room it needs
+  &.step-tabs-compact {
+    .step-tab:not(.step-tab-current) .step-tab-label { display: none; }
+    .step-tab-current { flex: 2 1 auto; }
+  }
+}

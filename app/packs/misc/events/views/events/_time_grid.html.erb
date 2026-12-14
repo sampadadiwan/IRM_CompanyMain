@@ -1,0 +1,67 @@
+<%# Week (7 days) or day (1 day) grid by the hour. Timed events are positioned blocks (top = start,
+    height = duration, side by side when they overlap - EventCalendar#timed_layout); all-day and
+    multi-day events sit in the strip above. Every hour slot is a "+" link and a drop target. %>
+<div class="event-grid" style="--days: <%= days.size %>;" data-event-calendar-target="grid">
+  <div class="event-grid__row event-grid__head">
+    <div class="event-grid__gutter"></div>
+    <% days.each do |day| %>
+      <div class="event-grid__dayhead <%= 'is-today' if calendar.today?(day) %>">
+        <%= link_to events_path(calendar.params(view: "day", date: day.iso8601)), title: l(day, format: :long),
+                    aria: { current: (calendar.today?(day) ? "date" : nil) } do %>
+          <span class="event-grid__dayname"><%= I18n.t("date.abbr_day_names")[day.wday] %></span>
+          <span class="event-grid__daynum"><%= day.day %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="event-grid__row event-grid__allday">
+    <div class="event-grid__gutter small text-muted"><%= t("events.all_day") %></div>
+    <% days.each do |day| %>
+      <div class="event-grid__allday-cell" data-date="<%= day.iso8601 %>" data-event-calendar-target="dropZone"
+           data-action="dragover->event-calendar#dragOver dragleave->event-calendar#dragLeave drop->event-calendar#drop">
+        <% calendar.deadlines_on(day).each do |deadline| %>
+          <%= render "events/deadline_chip", deadline: %>
+        <% end %>
+        <% calendar.banner_events_on(day).each do |event| %>
+          <%= render "events/chip", event:, calendar:, extra_class: "event-chip--banner", banner: true %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="event-grid__body" data-event-calendar-target="scroller">
+    <div class="event-grid__row event-grid__hours-row">
+      <div class="event-grid__gutter event-grid__hours">
+        <% EventCalendar::HOURS.each do |hour| %>
+          <div class="event-grid__hour-label"><%= calendar.hour_label(hour) %></div>
+        <% end %>
+      </div>
+      <% days.each do |day| %>
+        <div class="event-grid__col <%= 'is-today' if calendar.today?(day) %>">
+          <% EventCalendar::HOURS.each do |hour| %>
+            <% slot_label = t("events.calendar.add_on", when: "#{l(day, format: :long)} #{calendar.hour_label(hour)}") %>
+            <%= link_to new_event_path(new_event_params.merge(date: day.iso8601, time_slot: hour)),
+                        class: "event-grid__slot", title: slot_label, aria: { label: slot_label },
+                        data: { turbo_frame: "event_modal", date: day.iso8601, hour:, event_calendar_target: "dropZone",
+                                action: "dragover->event-calendar#dragOver dragleave->event-calendar#dragLeave drop->event-calendar#drop" } do %>
+              <i class="ti ti-plus" aria-hidden="true"></i>
+            <% end %>
+          <% end %>
+
+          <% calendar.timed_layout(day).each do |placed| %>
+            <div class="event-grid__block"
+                 style="--start: <%= placed[:start_min] %>; --len: <%= placed[:length_min] %>; --lane: <%= placed[:lane] %>; --lanes: <%= placed[:lanes] %>;">
+              <%= render "events/chip", event: placed[:event], calendar:, block: true, extra_class: "event-chip--block" %>
+            </div>
+          <% end %>
+
+          <% if calendar.today?(day) %>
+            <% now = Time.zone.now %>
+            <div class="event-grid__now" style="--start: <%= (now.hour * 60) + now.min %>;" aria-hidden="true"></div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

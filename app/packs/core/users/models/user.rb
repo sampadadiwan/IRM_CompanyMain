@@ -40,6 +40,21 @@ class User < ApplicationRecord
   # "FundOps", "FundAccounting" and "Compliance" pick recipients for evergreen fund alerts (EvergreenRecipients).
   NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance].freeze
 
+  # CKYC 2.0: the fund's verifying officers are its employees with this tag (exact match). Their designation,
+  # employee code and own CKYC number, which go on every CKYC registration they verify, are kept in json_fields
+  # under CKYC_OFFICER_KEYS. Only a company admin may set the tag or these keys (UsersController#user_params).
+  CKYC_OFFICER_TAG = "CkycOfficer".freeze
+  CKYC_OFFICER_KEYS = %w[ckyc_officer_designation ckyc_officer_emp_code ckyc_officer_ckyc_id].freeze
+  TAG_SUGGESTIONS = (NOTIFICATION_TAGS + [CKYC_OFFICER_TAG]).freeze
+  # The CkycOfficer tag is offered only where CKYC 2.0 runs (CKYC_VERSION=2, E17)
+  def self.tag_suggestions = Ckyc.v2? ? TAG_SUGGESTIONS : NOTIFICATION_TAGS
+  store_accessor :json_fields, *CKYC_OFFICER_KEYS
+  before_validation :squish_ckyc_officer_details
+  with_options if: :ckyc_officer? do
+    validates :ckyc_officer_designation, :ckyc_officer_emp_code, presence: { message: "is needed for a CKYC officer" }
+    validates :ckyc_officer_ckyc_id, format: { with: /\A\d{14}\z/, message: "must be the officer's 14-digit CKYC number" }
+  end
+
   attr_accessor :role_name
   # This is set from session[:support_user_id] in the ApplicationController.
   # The session is setup in users_controller#no_password_login when support user logs in as another user
@@ -79,6 +94,19 @@ class User < ApplicationRecord
   # Returns an array of tags
   def tags
     tag_list.present? ? tag_list.to_s.split(",").map(&:strip).compact_blank : []
+  end
+
+  def ckyc_officer?
+    tags.include?(CKYC_OFFICER_TAG)
+  end
+
+  def squish_ckyc_officer_details
+    CKYC_OFFICER_KEYS.each do |key|
+      next unless json_fields.key?(key)
+
+      value = json_fields[key].to_s.squish.presence
+      value.nil? ? json_fields.delete(key) : json_fields[key] = value
+    end
   end
 
   attribute :preferences, :json, default: {}
@@ -167,6 +195,15 @@ class User < ApplicationRecord
 
   # Noticed gem
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
+  # Secret in the user's personal calendar subscription URL (EventFeedsController#feed). New users
+  # get one on create; existing users on first use (#calendar_feed_token!). Resetting it
+  # (regenerate_calendar_feed_token) revokes every calendar subscribed with the old URL.
+  has_secure_token :calendar_feed_token
+
+  def calendar_feed_token!
+    regenerate_calendar_feed_token if calendar_feed_token.blank?
+    calendar_feed_token
+  end
   has_many :favorites, dependent: :destroy
   # Phones signed in to the LP mobile app (openspec/changes/lp-mobile-app, design card ③)
   has_many :mobile_devices, dependent: :destroy
@@ -371,13 +408,9 @@ class User < ApplicationRecord
     permissions.set(:enable_kanban) if permissions.enable_deals?
   end
 
-  # Updates the 'enabled' state of all active SupportClientMappings for this user's entity.
-  # This is triggered whenever the user's 'enable_support' attribute changes.
-  # It ensures that all support client mappings that are currently active (not expired)
-  # reflect the user's current support status.
-  def update_support
-    SupportClientMapping.where(entity_id:, end_date: Time.zone.today..).update_all(enabled: enable_support)
-  end
+  # PE3 — User#update_support (flip every mapping of the firm from one user's switch) was removed:
+  # nothing called it, and wired up it would let any employee re-enable a mapping a super user had
+  # disabled, skipping SupportClientMapping#disable_support's forced switch-back.
   # rubocop:enable Rails/SkipsModelValidations
 
   # Grid columns (openspec/changes/grid-columns-inline-settings — D21). STANDARD_COLUMNS: plain attributes, so the
@@ -387,6 +420,14 @@ class User < ApplicationRecord
     "First name; text-col" => "first_name; text-col",
     "Last name; text-col" => "last_name; text-col",
     "Tags; text-col" => "tag_list; text-col"
+  }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Email; text-col" => "email; text-col",
+    "Phone; text-col" => "phone; text-col",
+    "Two Factor Enabled; text-col" => "two_factor_enabled; text-col",
+    "WhatsApp Enabled; text-col" => "whatsapp_enabled; text-col"
   }.freeze
   LIST_COLUMNS = {
     "First name; text-col" => "first_name_link; text-col",

@@ -4,6 +4,15 @@ module UserGuideHelper
     'investment_opportunities' => 'investment_opportunity_user_guide.md',
     'expression_of_interests' => 'investment_opportunity_user_guide.md',
 
+    # Fund ledger (openspec/changes/fund-ledger-derived)
+    'fund_ledger_settings' => 'fund_ledger_user_guide.md',
+    'fund_ledger_system_accounts' => 'fund_ledger_user_guide.md',
+    'fund_ledger_journals' => 'fund_ledger_user_guide.md',
+    'fund_ledger_setups' => 'fund_ledger_user_guide.md',
+    # fund-ledger-simplify: All transactions (Day book) and adjustments (splits) are ledger pages too
+    'fund_ledger_transactions' => 'fund_ledger_user_guide.md',
+    'fund_ledger_splits' => 'fund_ledger_user_guide.md',
+
     'deals' => 'deals_management_user_guide.md',
     'deal_activities' => 'deals_management_user_guide.md',
     'deal_investors' => 'deals_management_user_guide.md',
@@ -63,6 +72,9 @@ module UserGuideHelper
     'capital_remittance_payments' => 'capital_calls_user_guide.md',
     'capital_distributions' => 'capital_distributions_user_guide.md',
     'capital_distribution_payments' => 'capital_distributions_user_guide.md',
+    # distribution-payout-files — the fund's payout file format and a distribution's payout batches
+    'payout_file_formats' => 'payout_files_user_guide.md',
+    'payout_batches' => 'payout_files_user_guide.md',
     'capital_commitments' => 'capital_commitments_user_guide.md',
     'commitment_adjustments' => 'capital_commitments_user_guide.md',
     'account_entries' => 'capital_commitments_user_guide.md',
@@ -111,6 +123,7 @@ module UserGuideHelper
     'faq_threads' => 'ai_features_user_guide.md',
     'report_insights' => 'ai_features_user_guide.md',
     'support_agents' => 'support_agents_user_guide.md',
+    'whatsapp_conversations' => 'support_agents_user_guide.md',
     'agent_schedules' => 'ai_features_user_guide.md',
     'support_agent_chats' => 'ai_features_user_guide.md',
     'agent_charts' => 'ai_features_user_guide.md',
@@ -166,14 +179,25 @@ module UserGuideHelper
     'compliance_pack_versions' => 'compliance_monitoring_user_guide.md',
     'compliance_check_drafts' => 'compliance_monitoring_user_guide.md',
     'compliance_entity_setups' => 'compliance_monitoring_user_guide.md',
-    'compliance_results' => 'compliance_monitoring_user_guide.md'
+    'compliance_results' => 'compliance_monitoring_user_guide.md',
+    # Events calendar and the calendar subscription popup
+    'events' => 'events_calendar_user_guide.md',
+    'event_feeds' => 'events_calendar_user_guide.md'
+  }.freeze
+
+  # Single pages whose controller serves other pages too (checked before USER_GUIDE_MAPPING), fund-ledger-simplify:
+  # ⚙ Setup serves every fund (layouts and statement settings first; its ledger rows link on to the Fund Ledger guide),
+  # so it opens the Financial Statements guide; the account page (Ledger · How it's filled · Settings) the Fund Ledger guide
+  USER_GUIDE_ACTION_MAPPING = {
+    'financial_statements#setup_home' => 'financial_statements_user_guide.md',
+    'financial_statement_accounts#show' => 'fund_ledger_user_guide.md'
   }.freeze
 
   def current_user_guide_path
     guide_file = if action_name == 'show_deleted'
                    "data_recovery_user_guide"
                  else
-                   USER_GUIDE_MAPPING[controller_name]&.gsub('.md', '')
+                   (USER_GUIDE_ACTION_MAPPING["#{controller_name}##{action_name}"] || USER_GUIDE_MAPPING[controller_name])&.gsub('.md', '')
                  end
 
     return nil unless guide_file

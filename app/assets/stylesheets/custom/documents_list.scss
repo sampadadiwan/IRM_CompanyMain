@@ -1,0 +1,13 @@
+// Documents list heading (documents/_index #docs_folder_path): with a folder picked, the list's title is
+// the folder path ("Demo Fund › InvestmentOpportunity › Ace Ventura"), and each part links to that
+// folder. The theme's global `a` rule made the parts weight 600 in the link colour, so the path read
+// heavier than the plain "Documents" title shown with no folder picked (same h1.h3, weight 400).
+// The parts take the heading's weight and colour, and turn primary on hover so they still read as links.
+#docs_folder_path a {
+  color: inherit;
+  font-weight: inherit;
+
+  &:hover {
+    color: var(--bs-primary);
+  }
+}

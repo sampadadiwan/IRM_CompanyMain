@@ -1,0 +1,52 @@
+<%# LP Approvals Awaiting Reply — published approvals some LP has not answered, earliest reply date first (2026-12-09).
+    Same rule as the Investor Dashboard's "Approvals awaiting reply" (E47), firm-wide. The Relationship Overview
+    card links here (#lp-approvals-awaiting-reply): the approvals list has no matching filter. %>
+<% return unless insight_widget_visible? && policy(Approval).index? %>
+<%
+  args ||= {}
+  limit = insight_int_arg(args, :limit, 5)
+  rows, total = ir_approvals_awaiting_reply(limit)
+  today = Time.zone.today
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div id="lp-approvals-awaiting-reply" data-insight-widget="lp-approvals-awaiting-reply">
+    <% if rows.empty? %>
+      <%= insight_empty_state("Every published approval has all its replies.", icon: "circle-check") %>
+    <% else %>
+      <%= insight_help_line("Published approvals that at least one LP has not answered, earliest reply date first. Open one to see who has not replied and send a reminder.") %>
+      <div class="table-responsive">
+      <table class="table table-bordered dataTable mb-0">
+        <thead>
+          <tr>
+            <%= insight_th("Approval", "Opens the approval and its replies") %>
+            <%= insight_th("Reply by", "The approval's due date; after it the request closes", right: true) %>
+            <%= insight_th("Replies", "LPs who have answered, out of all who were asked") %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <% approval = row[:approval] %>
+            <% percent = row[:asked].zero? ? 0 : (row[:replied] * 100 / row[:asked]) %>
+            <tr data-insight-row="<%= approval.title %>">
+              <td><%= link_to approval.title, approval_path(approval), data: { turbo_frame: "_top" } %></td>
+              <td class="text-end text-nowrap">
+                <%= l(approval.due_date) %>
+                <% if approval.due_date == today %><span class="badge bg-warning-subtle text-warning ms-1">Today</span><% end %>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height: 6px;" role="progressbar" aria-label="Replies" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width: <%= percent %>%;"></div>
+                  </div>
+                  <span class="small text-nowrap" data-insight-value><%= row[:replied] %> of <%= row[:asked] %></span>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      </div>
+      <%= ir_list_footer("View all approvals", approvals_path, rows.size, total) %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,5 +1,5 @@
         <li class="sidebar-item"> 
-            <a class="sidebar-link has-arrow" href="/investments" data-bs-toggle="collapse" data-bs-target="#investmentMenus">
+            <a class="sidebar-link has-arrow" href="/investments" data-action="sidebar-nav#toggle" aria-expanded="false">
                 <span><i class="ti ti-cash-banknote"></i></span>
                 <span class="hide-menu"><%= t('sidebar.investments') %></span>
             </a>
@@ -8,25 +8,25 @@
                     <li class="sidebar-item">
                         <a class="sidebar-link"href="/investments/new?investment[entity_id]=<%=current_user.entity_id%>">
                             <div class="round-16 d-flex align-items-center justify-content-center">
-                                <i class="ti ti-chevron-right fs-2"></i>
+                                <i class="ti ti-circle-plus sidebar-sub-icon"></i>
                             </div>
                             <span class="hide-menu"><%= t('sidebar.new_investment') %></span>
                         </a>
                     </li>
                     <li class="sidebar-item">
-                        <a class="sidebar-link" href="/investments">
+                        <a class="sidebar-link" href="/investments" data-hint="<%= t('sidebar.shareholding_hint') %>">
                             
                             <div class="round-16 d-flex align-items-center justify-content-center">
-                                <i class="ti ti-chevron-right fs-2"></i>
+                                <i class="ti ti-chart-pie sidebar-sub-icon"></i>
                             </div>
                             <span class="hide-menu"><%= t('sidebar.shareholding') %></span>
                         </a>
                     </li>
                     <li class="sidebar-item">
-                        <a class="sidebar-link" href="/valuations">
+                        <a class="sidebar-link" href="/valuations" data-hint="<%= t('sidebar.valuations_hint') %>">
                             
                             <div class="round-16 d-flex align-items-center justify-content-center">
-                                <i class="ti ti-chevron-right fs-2"></i>
+                                <i class="ti ti-trending-up sidebar-sub-icon"></i>
                             </div>
                             <span class="hide-menu"><%= t('sidebar.valuations') %></span>
                         </a>

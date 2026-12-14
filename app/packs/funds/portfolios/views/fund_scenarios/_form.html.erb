@@ -1,0 +1,34 @@
+<%= form_with(model: fund_scenario, data: { controller: "tooltip" }) do |f| %>
+  <% if fund_scenario.errors.any? %>
+    <div class="alert alert-danger"><i class="ti ti-alert-circle"></i> <%= fund_scenario.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <%= f.hidden_field :fund_id %>
+  <% if fund_scenario.new_record? && (starter = @starter || FundScenariosHelper::SCENARIO_STARTERS.values.find { |st| st[:kind] == params[:start_kind] }) %>
+    <%= hidden_field_tag :start_kind, starter[:kind] %>
+    <div class="alert alert-light border d-flex align-items-center gap-2 small py-2">
+      <%= scenario_kind_badge(starter[:kind]) %> <span>“<%= starter[:question] %>” Next you'll fill in the <%= FundScenarioAssumption::KINDS[starter[:kind]].downcase %> details.</span>
+    </div>
+  <% end %>
+  <div class="row g-3">
+    <div class="col-md-7">
+      <%= f.label :name, class: "form-label" %>
+      <%= f.text_field :name, class: "form-control", maxlength: 100, placeholder: "e.g. Northwind exit 2027", required: true %>
+      <div class="form-text">Shown on the scenario list and, if you publish, as the label of the saved ratios (first 40 characters).</div>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="fund_scenario_as_of_date">Start from actuals as of
+        <%= scenario_help("The scenario begins with the fund's real figures on this date: capital called, distributions, investments and their latest values. Usually the date of the latest valuations.") %></label>
+      <%= f.date_field :as_of_date, class: "form-control", required: true %>
+      <div class="form-text">Assumptions must be dated on or after this.</div>
+    </div>
+    <div class="col-12">
+      <%= f.label :description, "Notes (optional)", class: "form-label" %>
+      <%= f.text_area :description, class: "form-control", rows: 2, placeholder: "What question this scenario answers, e.g. Board pack Q1: exit timing options" %>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+    <%= f.button type: "submit", class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-check"></i> <%= fund_scenario.new_record? ? "Create scenario" : "Save" %><% end %>
+    <%= link_to t_common(:cancel), fund_scenario.persisted? ? fund_scenario_path(fund_scenario) : fund_scenarios_path(fund_id: fund_scenario.fund_id), class: "btn btn-outline-secondary" %>
+    <% if fund_scenario.new_record? %><span class="form-text m-0">Next you'll add assumptions.</span><% end %>
+  </div>
+<% end %>

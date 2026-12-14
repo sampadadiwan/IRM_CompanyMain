@@ -2,7 +2,7 @@
 
 A document template is a Word file you upload once so CapHive can fill it with each investor's data and produce their personalised agreement, notice or statement as a PDF.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Misc → New Template** (the **Misc** menu is hidden on phone-sized screens). Choose what the template is for in **Document For**. Secondary sales use **Actions → New Template** on the sale page (Sidebar → [**Secondary Sales**](/secondary_sales)). Templates you added are listed on the fund's or sale's **Documents** tab. Needs update access on the fund or sale (company admins have it).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Fund Setup → New Template**. Choose what the template is for in **Document For**. Secondary sales use **Actions → New Template** on the sale page (Sidebar → [**Secondary Sales**](/secondary_sales)). Templates you added are listed on the fund's or sale's **Documents** tab. Needs update access on the fund or sale (company admins have it).
 
 People call templates by many names: a **contribution agreement template**, **subscription agreement template** and **commitment agreement template** are all the same thing in CapHive, a fund template tagged **Commitment Template**. A **capital call notice** or **drawdown notice** template is a fund template tagged **Call Template**. "Doc gen" or **Generate Documents** is the step that fills the template.
 
@@ -24,9 +24,10 @@ People call templates by many names: a **contribution agreement template**, **su
 12. [Secondary Sale Templates](#secondary-sale-templates)
 13. [KYC Templates](#kyc-templates)
 14. [Investment Opportunity Templates](#investment-opportunity-templates)
-15. [Fixing a Broken Template](#fixing-a-broken-template)
-16. [Frequently Asked Questions](#frequently-asked-questions)
-17. [Related Guides](#related-guides)
+15. [Template Check](#template-check)
+16. [Fixing a Broken Template](#fixing-a-broken-template)
+17. [Frequently Asked Questions](#frequently-asked-questions)
+18. [Related Guides](#related-guides)
 
 ---
 
@@ -65,7 +66,7 @@ A secondary sale's **Document For** list offers **Offer Template** (the seller-s
 ## Adding a Fund Template
 
 1. Sidebar → [**Funds → Funds**](/funds) and open the fund.
-2. Click **Actions → Misc → New Template**. (The tooltip reads "Add word templates for agreement, notices, statements".)
+2. Click **Actions → Fund Setup → New Template**. (The tooltip reads "Add word templates for agreement, notices, statements".)
 3. Enter a **Name** — it becomes part of every generated document's name, for example "Contribution Agreement".
 4. Choose **Document For** (for example **Commitment Template**).
 5. Upload the Word file.
@@ -74,7 +75,7 @@ A secondary sale's **Document For** list offers **Offer Template** (the seller-s
 
 The template is saved in the fund's own folder and you are returned to the fund's **Documents** tab. Choosing a **Document For** tag containing "Template" marks the document as a template automatically, so it is hidden from investors browsing the fund's documents.
 
-Use **Actions → Misc → New Template** rather than **New Document** on the **Documents** tab: the folder-based **New Document** form shows a **Folder** picker instead of **Document For**, so the file is saved without a tag and no **Generate** button will use it.
+Use **Actions → Fund Setup → New Template** rather than **New Document** on the **Documents** tab: the folder-based **New Document** form shows a **Folder** picker instead of **Document For**, so the file is saved without a tag and no **Generate** button will use it.
 
 ---
 
@@ -204,6 +205,10 @@ Commitment agreement and investor statement actions appear only when the folio's
 - **E-signature.** Signer slots from the template are copied onto the document; nothing is sent until someone uses **Send For eSignatures**.
 - **Who is notified.** Only the user who started it, by in-app alerts. If anything failed you also get an error email listing each failure. Investors receive nothing at this stage.
 - **Skipped records.** KYC not verified, a commitment with `skip_doc_gen` set to Yes (call and distribution notices), an offer that is not approved, an interest that is not shortlisted or an allocation that is not verified.
+- **Template Check.** Each Word template's [Template Check](#template-check) result is read once per run (a template never checked is checked then, and the result is stored on its card):
+  - **No problems:** generated as usual, nothing added.
+  - **Problems that do not stop the merge engine** (for example a field with no `=`): generated as before, plus one warning per template: "Template '[name]' has N problems that can put wrong content in documents — open its Template check." The warning is in the alerts and the error email.
+  - **A problem that stops the merge engine** (a section with no end, crossed sections, two block fields on one line, a misspelt `:endif`): no document is made from that template for any record, with one message: "'[name]' was not generated: [reason]. Open its Template check." Other templates in the same run still generate.
 
 ---
 
@@ -235,7 +240,48 @@ An investment opportunity's **Document For** list has **Template** and **Documen
 
 ---
 
+## Template Check
+
+Every Word template is checked against the rules of the merge engine that fills in documents. The check catches the field mistakes that otherwise only show up in a generated PDF: placeholder text such as «investor_kyc.PAN», or a section that prints for every investor when it should be hidden.
+
+- **When it runs:** whenever a Word template's file is uploaded or replaced: from **New Template**, from **Edit** on a template, and from imports and the API. Renaming a template, changing its tag or its signatories does not check it again. PDF templates and documents that are not templates are never checked.
+- **A file with problems is refused.** The form stays open and lists every problem (up to 50; the rest are counted). Fix the fields in Word and upload the file again. The stored template, if you were replacing its file, keeps its old file.
+- **The Template check card** on a Word template's page shows the last result for its current file: **✓ No problems found** with how many values, conditions and loops it has, **⚠ N problems found** with the list, or **Not checked yet** for a template stored before the check existed. **Check now** checks it again (once a minute at most); the card updates by itself when the check finishes. Only people who can edit the template see the button.
+
+Each problem row shows **Where** (the text just before the field, so you can find it in Word), **Field** (the field as written; in Word, **Alt+F9** shows field codes), **Problem** and **Fix**. A **Stops generation** badge marks problems that make the merge engine refuse the whole template.
+
+| Problem | What it does in a generated document | Fix in Word |
+|---|---|---|
+| Equals sign on a block field (`=x:if`) | The condition is ignored: the section always prints | Delete the `=` at the start |
+| Unknown or misspelt keyword (`x:elseIf`, `x:endif`, `x:unless`) | The field prints as text and the section always prints | Use `:elsif`, `:endIf`; there is no `:unless`: use the opposite condition with `:if` |
+| An `:else` / `:elsif` of a condition whose name contains `?` (`investor_kyc.individual?:else`) | The engine never sees the branch: both branches are lost when the condition is false | Use a condition name without `?`, or two separate `:if` sections |
+| Field with no = and no keyword (`investor_kyc.PAN`) | Prints «investor_kyc.PAN» | Add `=` at the start |
+| Field the merge engine cannot read (no `\* MERGEFORMAT`, a space in the name) | Prints its «…» text | Insert it again with **Insert → Quick Parts → Field → MergeField**; no spaces or quotes in the name |
+| Typed «…» text, not a merge field | Prints as typed | Delete it and insert a real merge field |
+| Section with no end | **Stops generation** | Add the `…:endIf` / `…:endEach` where the section should end |
+| Section end with no start | Prints as text | Delete it, or add the start it belongs to |
+| Sections cross, or an end does not match its start | **Stops generation** | Close the inner section first; make the start and end names the same |
+| Two block fields on one line | **Stops generation** (or shows the wrong section) | Put each on a line of its own |
+| Text on a line the merge engine removes | The text is deleted from every document | Move the field to a line of its own |
+
+---
+
 ## Fixing a Broken Template
+
+### Let the Support Assistant fix the merge fields
+
+Ask the Support Assistant (the **Ask Customer Support** button in the web app) about the template — for example *"What's wrong with the FATCA check template?"*. It runs the Template Check and explains each problem. For one investor it can also say which conditions come out Yes or No (*"Why did the UBO 3 page print for Delta LLP?"*), without showing that investor's data.
+
+When some problems can be fixed automatically, the assistant offers it. The fix has two steps, so the live template is never overwritten by surprise:
+
+1. **Say "fix it".** The assistant prepares the fix on a scratch copy; nothing is saved. Under its answer the app shows an **overwrite warning**: what will change, that no word of the document changes, how many documents were generated from the template (they are not changed), how many of those are out for e-signature or signed, and the name the old file will be kept under.
+2. **Reply "yes, overwrite"** in your next message, within 15 minutes. The template's file is replaced with the fixed one; the old file is kept in the same folder as "*name* (before fix *date time*)". That copy is not a template, so generation never uses it.
+
+What it can fix: the leading `=` on a block field, known misspellings (`:elseIf`, `:endif`), a missing `=` or `\* MERGEFORMAT`, typed «…» text, and block fields that share a line with text or with each other. What it leaves for you (and names): sections with no end, crossed sections, `:unless`, names with spaces, and block fields in table rows. A line it cannot split without joining two words is left as it is.
+
+You need edit rights on the template. The fix is only in the web app, not on WhatsApp. If someone else uploaded the template, they get a bell alert with a link to the old file.
+
+### Fix Me: an AI-reviewed draft
 
 If generated documents have duplicated or skipped clause numbers, unexpected blank space, or a section that shows for every investor when it should not, a company administrator can open the template and click **Fix Me**. The [Template Fix Agent](agents/template_fix_agent_user_guide) returns a corrected draft to review; the original template is never changed until you replace its file yourself.
 
@@ -246,16 +292,16 @@ If generated documents have duplicated or skipped clause numbers, unexpected bla
 ### Navigation and getting there
 
 **Where do I add a document template in CapHive?**
-Open the fund (Sidebar → [**Funds → Funds**](/funds)) and choose **Actions → Misc → New Template**. For a secondary sale open the sale and use **Actions → New Template**. KYC templates go in a **KYC Templates** folder under Sidebar → [**Documents**](/documents). See [Adding a Fund Template](#adding-a-fund-template).
+Open the fund (Sidebar → [**Funds → Funds**](/funds)) and choose **Actions → Fund Setup → New Template**. For a secondary sale open the sale and use **Actions → New Template**. KYC templates go in a **KYC Templates** folder under Sidebar → [**Documents**](/documents). See [Adding a Fund Template](#adding-a-fund-template).
 
 **Where do I see the templates a fund already has?**
 Open the fund and click its **Documents** tab, then the fund's folder; templates are listed with their **Document For** tag. The **Generate** dropdown on the fund's **Commitments** tab also lists every **Commitment Template** by name. Investors never see templates in the fund's documents.
 
 **Why don't I see New Template in the fund's Actions menu?**
-It is under **Actions → Misc**, which needs update access on the fund (company admins have it). The **Misc** menu is hidden on phone-sized screens, so use a wider window. If you still don't see it, ask your company administrator for update rights on the fund.
+It is under **Actions → Fund Setup**, the submenu for how the fund is configured, and it needs update access on the fund (company admins have it). Hover **Fund Setup** to open it. If you still don't see **New Template**, ask your company administrator for update rights on the fund.
 
 **Why is there no Document For field when I upload a Word template?**
-You used **New Document** on a folder, which shows a **Folder** picker instead of **Document For**, so the file gets no tag and generation ignores it. Delete it and add the file again with the fund's **Actions → Misc → New Template** (or **Actions → New Template** on a secondary sale), where **Document For** is shown.
+You used **New Document** on a folder, which shows a **Folder** picker instead of **Document For**, so the file gets no tag and generation ignores it. Delete it and add the file again with the fund's **Actions → Fund Setup → New Template** (or **Actions → New Template** on a secondary sale), where **Document For** is shown.
 
 **Is there a list of all merge fields I can use in a Word template?**
 No screen lists them. The [Writing the Word File](#writing-the-word-file) section lists the top-level names per template. To see every field, add the loop `context.all_keys:each(key)`, `=key`, `context.all_keys:endEach` to a test template, generate one document and read the printed list, then remove the loop.
@@ -263,22 +309,22 @@ No screen lists them. The [Writing the Word File](#writing-the-word-file) sectio
 ### Creating, updating and managing templates
 
 **How do I add a contribution (commitment agreement) template for capital commitments?**
-A contribution agreement template is a commitment agreement template. Open the fund → **Actions → Misc → New Template**, name it (for example "Contribution Agreement"), set **Document For** to **Commitment Template**, upload the Word file with merge fields and save. Generate it from a commitment's **Actions → Generate All Documents** or for all folios from the **Generate** dropdown on the **Commitments** tab.
+A contribution agreement template is a commitment agreement template. Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Contribution Agreement"), set **Document For** to **Commitment Template**, upload the Word file with merge fields and save. Generate it from a commitment's **Actions → Generate All Documents** or for all folios from the **Generate** dropdown on the **Commitments** tab.
 
 **How do I add a subscription agreement template?**
-In CapHive a subscription agreement is the commitment agreement. Open the fund → **Actions → Misc → New Template**, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment's **Actions** menu and in the **Generate** dropdown on the fund's **Commitments** tab.
+In CapHive a subscription agreement is the commitment agreement. Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment's **Actions** menu and in the **Generate** dropdown on the fund's **Commitments** tab.
 
 **How do I add a template for any document CapHive generates?**
-Pick the place and tag that match the document: fund **Actions → Misc → New Template** with **Commitment Template** (commitment, contribution or subscription agreement), **Call Template** (capital call notice), **Distribution Template** (distribution notice) or **Investor Statement Template**; a sale's **Actions → New Template** with **Offer**, **Buyer** or **Allocation Template**; or the **KYC Templates** folder for KYC documents. See [Which Tag to Choose](#which-tag-to-choose).
+Pick the place and tag that match the document: fund **Actions → Fund Setup → New Template** with **Commitment Template** (commitment, contribution or subscription agreement), **Call Template** (capital call notice), **Distribution Template** (distribution notice) or **Investor Statement Template**; a sale's **Actions → New Template** with **Offer**, **Buyer** or **Allocation Template**; or the **KYC Templates** folder for KYC documents. See [Which Tag to Choose](#which-tag-to-choose).
 
 **How do I add a capital call notice template?**
-Open the fund → **Actions → Misc → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the Word file and save. Fields such as `=capital_remittance.money_call_amount` and `=capital_call.date_format_due_date` fill in per investor. Generate from the call's **Actions → Generate Documents**.
+Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the Word file and save. Fields such as `=capital_remittance.money_call_amount` and `=capital_call.date_format_due_date` fill in per investor. Generate from the call's **Actions → Generate Documents**.
 
 **How do I add a distribution notice template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Distribution Template**, upload the Word file and save. Fields such as `=capital_distribution_payment.money_net_payable` fill in per payment. Generate from the distribution's **Actions → Generate Documents** (every payment) or a payment's **Actions → Generate Documents**.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Distribution Template**, upload the Word file and save. Fields such as `=capital_distribution_payment.money_net_payable` fill in per payment. Generate from the distribution's **Actions → Generate Documents** (every payment) or a payment's **Actions → Generate Documents**.
 
 **How do I add an investor statement template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. Use fields such as `=format_start_date`, `=format_end_date` and lists like `capital_remittances_between_dates`. Generate with a commitment's **Actions → Generate Investor Statement**, choosing the template, dates and **For**.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. Use fields such as `=format_start_date`, `=format_end_date` and lists like `capital_remittances_between_dates`. Generate with a commitment's **Actions → Generate Investor Statement**, choosing the template, dates and **For**.
 
 **What is the difference between Document For and Tags on a template?**
 **Document For** decides which generation step uses the template (for example **Call Template** for call notices) and is required for a template to work. **Tags** are free search labels with no effect on generation. A Word file with the right tags but no **Document For** value is never used.
@@ -329,6 +375,9 @@ Nothing is generated from it. The **Generate** actions look only for templates w
 
 ### What happens when I …
 
+**What happens to my existing templates when the Template Check is released?**
+Nothing changes in them and they are not refused. Each one shows **Not checked yet** until someone clicks **Check now**, its file is replaced, or ops runs the one-off check of all stored templates. Only a new upload or a replaced file can be refused.
+
 **What happens when I generate documents from a template (doc gen)?**
 A background job fills each matching template for each record and saves a PDF on the record's **Documents** tab, named after the template and the investor. The document starts unapproved and hidden from investors. You get in-app progress alerts and, if anything failed, an error email; investors are not notified. See [What Happens When Documents Are Generated](#what-happens-when-documents-are-generated).
 
@@ -355,11 +404,47 @@ No. Generation only creates unapproved documents. Investors receive documents wh
 
 ### Troubleshooting and edge cases
 
+**Why was my template refused with "This template has N problems the merge engine cannot handle"?**
+The Template Check found fields the merge engine would print as placeholder text, sections it would always show, or a structure it cannot generate at all. The form lists each problem with where it is and how to fix it; fix them in Word (**Alt+F9** shows field codes) and upload again. Nothing was saved, and a template you were replacing keeps its old file. See [Template Check](#template-check).
+
+**Why does a section print for every investor even though it is inside an :if?**
+Usually the condition field starts with `=` (`=x:if`), is misspelt (`x:endif`, `x:elseIf`) or shares its line with text or another block field. The engine then ignores the condition. Open the template and click **Check now** on its **Template check** card: each such field is listed with the fix.
+
+**Can the Support Assistant fix my template for me?**
+Yes, for the problems marked as fixable automatically (the leading `=`, misspelt keywords, a missing `=` or switch, typed «…» text, fields sharing a line). Ask it about the template, say "fix it", read the overwrite warning under its answer, and reply "yes, overwrite" in your next message. It never changes a word of the document. See [Let the Support Assistant fix the merge fields](#let-the-support-assistant-fix-the-merge-fields).
+
+**What happens to documents already generated from a template the assistant fixed?**
+Nothing: they were made from the old file and stay as they are, including those out for e-signature or signed. The overwrite warning tells you how many there are. Regenerate the ones that should change.
+
+**Where is my old file after a fix, and can generation pick it up?**
+It is kept in the template's folder as "*name* (before fix *date time*)", with the original file unchanged. It is not a template and has no tag, so no generation ever uses it. Download it from there if you want to compare.
+
+**Why did the assistant say my fix preview expired or the file changed?**
+A preview can be applied for 15 minutes, once, in the chat where it was made, and only to the file it was made for. After that, or if someone replaced the file in the meantime, the assistant prepares a fresh preview and shows a new warning, so you always confirm exactly what will be written.
+
+**Why does the assistant say it cannot fix my template?**
+Either you may only view the template (ask someone who can edit it), you are on WhatsApp (the fix is only in the web app), or every problem left needs a person — for example a section with no end. The assistant explains how to fix those in Word.
+
+**Why does my template say "Not checked yet"?**
+It was stored before the Template Check existed, and nobody has checked it since. Click **Check now** on the card (you need edit rights on the template); the result appears on the card when the check finishes. Templates are not refused or changed by **Check now**: it only reports.
+
+**Why did generation say "'[name]' was not generated: the section starting «…» has no end"?**
+That template has a problem that makes the merge engine refuse it, so it was skipped for every record in the run; other templates still generated. Open the template, fix the problems its **Template check** card lists, replace the file with **Edit**, and generate again.
+
+**Why does generation warn "Template '[name]' has N problems that can put wrong content in documents"?**
+The documents were generated, but the template has fields the engine mishandles, such as a field printed as «…» text or a section shown for everyone. Open the template's **Template check** card for the list, fix them in Word and replace the file. The warning stops once the new file has no problems.
+
+**Why did Check now do nothing the second time?**
+A template is checked at most once a minute, so a second click within a minute shows the last result again. Wait a minute and click again, for example after replacing the file.
+
+**Why was my upload refused with "This template could not be checked"?**
+The file is not a readable Word document (for example a renamed PDF or text file, or a damaged .docx), or it is larger than 25 MB. Open it in Word, **Save As** a Word Document (.docx), reduce large images if needed, and upload it again.
+
 **Why do I get "already exists as a template with this tag here" when saving a template?**
 The fund (or sale) already has a live template with the same **Name** and **Document For** tag. Open that template and replace its file with **Edit**, or delete it first and then upload the new one. Using a different name also works, but both templates will then be generated.
 
 **Why does generation say "No templates found"?**
-No template with the needed tag exists on the fund or sale, for example no **Call Template** when generating call notices. Add one with **Actions → Misc → New Template** and the right **Document For**, or edit the existing document and set its tag.
+No template with the needed tag exists on the fund or sale, for example no **Call Template** when generating call notices. Add one with **Actions → Fund Setup → New Template** and the right **Document For**, or edit the existing document and set its tag.
 
 **Why is my commitment agreement template not listed under Generate on the commitment?**
 The template's **Document For** is not **Commitment Template**, or the commitment's KYC is not verified, or e-signing on the commitment is already complete; the generate items only show for a verified KYC and incomplete e-signing. Check the template's tag and verify the KYC.

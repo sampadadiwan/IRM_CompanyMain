@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Ledger tab mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     financial_statements/_tabs.html.erb (h1.h3 header + nav-pills card tab bar),
+     financial_statements/show.html.erb (status card with outline buttons),
+     financial_statement_mappings/index.html.erb (stats cards, card shadow-sm + card-header bg-white, action_table),
+     financial_statements/_checks.html.erb (list-group checks), custom/action_summary_modal.scss (confirm popup).
+     New things are outlined in dashed green with a NEW tag. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .tooltip-static { background: #212529; color: #fff; font-size: .78rem; border-radius: .375rem; padding: .35rem .6rem; max-width: 320px; display: inline-block; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; }
+  .action-summary__intro { border-left: 4px solid #2563eb; padding: .25rem 0 .25rem 1rem; margin-bottom: 1rem; }
+  .action-summary__list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+  .action-summary__item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: .75rem; }
+  .action-summary__icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.25rem; }
+  .action-summary__item--blue { background: #eff6ff; } .action-summary__item--blue .action-summary__icon { background: #dbeafe; color: #2563eb; }
+  .action-summary__item--amber { background: #fffbeb; } .action-summary__item--amber .action-summary__icon { background: #fef3c7; color: #d97706; }
+  .action-summary__item--green { background: #f0fdf4; } .action-summary__item--green .action-summary__icon { background: #dcfce7; color: #16a34a; }
+  .action-summary__title { font-weight: 600; line-height: 1.25; }
+  .action-summary__desc { color: #6c757d; margin-top: .25rem; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — the new <strong>Ledger</strong> tab on Financial Statements.
+    Fund: <strong>Alpha AIF I</strong> (Golden Capital, INR, financial year April–March). Users: Meera (fund admin), Ravi (approver, Fund accounting).
+    The tab appears only when CapHive support has ticked <em>Fund ledger</em> for the client. Four states below: A setup in progress · B Switch on refused · C confirm popup · D ledger on.
+  </div>
+
+  <!-- Shared header + tabs (copied from _tabs.html.erb) -->
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <a href="#">Alpha AIF I</a></span></h1>
+    <a href="#" class="btn btn-outline-info"><i class="ti ti-robot-face"></i> Suggest mapping from statements</a>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+    <a href="#" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="#" class="nav-link"><i class="ti ti-arrows-split"></i> Mapping</a>
+    <a href="#" class="nav-link"><i class="ti ti-layout-list"></i> Layout</a>
+    <a href="#" class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+    <a href="#" class="nav-link active mock-new"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-book"></i> Ledger</a>
+  </nav>
+
+  <!-- ================= State A ================= -->
+  <h5 class="mb-3">A. Setup in progress — Meera, before go-live</h5>
+
+  <div class="card shadow-sm mb-3 mock-new">
+    <span class="badge bg-success mock-tag">NEW</span>
+    <div class="card-body d-sm-flex align-items-center justify-content-between">
+      <div>
+        <h4 class="mb-1">Ledger <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-circle-dashed"></i> Off</span>
+          <i class="ti ti-info-circle text-muted fs-6" title="With the ledger on, CapHive works out the other side of every transaction (bank, money owed, money due) so the Balance Sheet balances without uploading those figures."></i></h4>
+        <div class="text-muted small">Statements for this fund are built from mapped account entries only, as today.</div>
+      </div>
+      <div class="d-flex gap-2 mt-2 mt-sm-0 align-items-center">
+        <span class="tooltip-static me-2">Assign 2 system accounts and approve the opening balance first</span>
+        <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-player-play"></i> Switch on</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mb-3 g-3">
+    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Accounts</div><div class="h4 mb-0">22</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div><div class="h4 mb-0 text-danger">8 of 10</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Settles-against rules</div><div class="h4 mb-0 text-success">14 of 14</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0">1</div></div></div></div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm mb-3 mock-new">
+        <span class="badge bg-success mock-tag">NEW</span>
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup</h6>
+          <span class="small text-muted">Five steps, once per fund</span>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><i class="ti ti-circle-check text-success"></i> <strong>Chart of accounts</strong>
+              <span class="small text-muted d-block ms-4">22 accounts on the statements</span></span>
+            <span class="d-flex gap-2">
+              <a href="#" class="btn btn-sm btn-outline-primary"><i class="ti ti-template"></i> Start from template</a>
+              <a href="#" class="btn btn-sm btn-outline-primary"><i class="ti ti-copy"></i> Copy from fund</a>
+            </span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><i class="ti ti-circle-x text-danger"></i> <strong>System accounts</strong> <i class="ti ti-info-circle text-muted small" title="Which of this fund's accounts CapHive uses as the bank, money investors owe, money owed for tax, and so on."></i>
+              <span class="small text-danger d-block ms-4">Bank and TDS payable not assigned</span></span>
+            <a href="#system accounts" class="btn btn-sm btn-outline-primary"><i class="ti ti-link"></i> Assign</a>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><i class="ti ti-circle-check text-success"></i> <strong>Settles against</strong> <i class="ti ti-info-circle text-muted small" title="For each expense and income account: where the other side goes — the bank (paid straight away) or a payable (owed, paid later)."></i>
+              <span class="small text-muted d-block ms-4">Every income and expense account has one</span></span>
+            <a href="#" class="btn btn-sm btn-outline-secondary"><i class="ti ti-arrows-split"></i> View on Mapping</a>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><i class="ti ti-circle-check text-success"></i> <strong>Go-live</strong>
+              <span class="small text-muted d-block ms-4">1 Apr 2026 · drawdown fees are part of investors' capital · bank statement balance: <em>Cash In Hand</em></span></span>
+            <a href="#" class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Edit</a>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><i class="ti ti-clock text-warning"></i> <strong>Opening balance</strong> <i class="ti ti-info-circle text-muted small" title="Your Balance Sheet on 31 Mar 2026, from the audited accounts. Everything before go-live comes from here."></i>
+              <span class="small text-warning d-block ms-4">Journal #12 waiting for approval (prepared by Meera)</span></span>
+            <a href="#" class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm mb-3 mock-new" id="system accounts">
+        <span class="badge bg-success mock-tag">NEW</span>
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts</h6>
+          <span class="small text-muted">8 of 10</span>
+        </div>
+        <table class="table table-bordered dataTable action_table hover mb-0 small">
+          <thead><tr><th>System account</th><th>Account</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr class="table-danger-subtle"><td>Bank</td><td class="text-danger">Not assigned</td><td><a href="#" class="btn btn-sm btn-outline-primary">Assign</a></td></tr>
+            <tr><td>Drawdown receivable</td><td>Drawdown receivable</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>Investments at cost</td><td>Investments – cost</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>FV adjustment</td><td>Fair value adjustment</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>Contributions</td><td>Unit capital contributed</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>Distributions</td><td>Distributions to unitholders</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>Realised gain</td><td>Realised gain on investments</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr><td>Change in unrealised gain</td><td>Change in unrealised gain</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+            <tr class="table-danger-subtle"><td>TDS payable <i class="ti ti-info-circle text-muted" title="Needed because Distribution 2 withheld tax."></i></td><td class="text-danger">Not assigned</td><td><a href="#" class="btn btn-sm btn-outline-primary">Assign</a></td></tr>
+            <tr><td>Fee payable</td><td>Management fee payable</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- System account assign modal -->
+  <p class="small text-muted mb-1">Clicking <strong>Assign</strong> on Bank opens:</p>
+  <div class="modal-static mock-new mb-3">
+    <span class="badge bg-success mock-tag">NEW</span>
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-link"></i> System account: Bank</h5><button type="button" class="btn-close"></button></div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label class="form-label">Account that plays this system account</label>
+            <select class="form-select"><option>HDFC Current A/c 0123</option><option>Fixed deposit – HDFC</option></select>
+            <div class="form-text">Only asset accounts are listed. Collections, payments, purchases, sales, distributions and every expense or income that settles against the bank land here.</div>
+          </div>
+          <div class="small text-muted">No suitable account? <a href="#">Create "Bank" as a new asset account</a></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-primary">Save</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= State B ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">B. Switch on refused — a conflict and a missing rule</h5>
+    <div class="alert alert-danger">
+      <i class="ti ti-alert-triangle"></i> <strong>The ledger can't be switched on yet.</strong> Fix the two items below, then click Switch on again.
+    </div>
+    <div class="card shadow-sm mb-3 border-danger mock-new">
+      <span class="badge bg-success mock-tag">NEW</span>
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 text-danger"><i class="ti ti-arrows-cross me-1"></i>Conflicts</h6>
+        <span class="small text-muted">Mapping rules that send entries to accounts the ledger now fills itself <i class="ti ti-info-circle" title="With the ledger on, balance-sheet accounts and realised / unrealised gains come from CapHive's records and journals. An upload into them would be counted twice."></i></span>
+      </div>
+      <table class="table table-bordered dataTable action_table hover mb-0">
+        <thead><tr><th>Rule</th><th>Sends to</th><th>Why it conflicts</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Cash In Hand · (any name)</td><td>HDFC Current A/c 0123 <span class="badge bg-info-subtle text-info">Bank</span></td>
+            <td class="small">Cash In Hand is mapped to Bank, which the ledger now works out. Bank would count your cash twice.</td>
+            <td class="text-nowrap">
+              <a href="#" class="btn btn-sm btn-outline-primary"><i class="ti ti-building-bank"></i> Use as bank statement balance</a>
+              <a href="#" class="btn btn-sm btn-outline-secondary">Exclude</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="card-header bg-white border-top"><h6 class="mb-0 text-danger"><i class="ti ti-circle-x me-1"></i>Accounts without a settles-against rule</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span>Directors' fees <span class="small text-muted">(expense, 0.80 lakh this year)</span></span>
+          <a href="#" class="btn btn-sm btn-outline-primary">Set rule</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================= State C ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">C. Switch on — confirm popup (action-summary cards)</h5>
+    <div class="modal-static mock-new">
+      <span class="badge bg-success mock-tag">NEW</span>
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title mb-0">Switch on the ledger for Alpha AIF I?</h5><button type="button" class="btn-close"></button></div>
+          <div class="modal-body">
+            <div class="action-summary__intro">From <strong>1 Apr 2026</strong>, CapHive works out the bank, money owed and money due from your records.</div>
+            <div class="action-summary__list">
+              <div class="action-summary__item action-summary__item--blue">
+                <div class="action-summary__icon"><i class="ti ti-scale"></i></div>
+                <div><div class="action-summary__title">Q1 FY27 onward includes the other side of every transaction</div>
+                  <div class="action-summary__desc">Regenerate a draft to see it. The Balance Sheet should now balance on its own.</div></div>
+              </div>
+              <div class="action-summary__item action-summary__item--green">
+                <div class="action-summary__icon"><i class="ti ti-lock"></i></div>
+                <div><div class="action-summary__title">Statements before 1 Apr 2026 are not touched</div>
+                  <div class="action-summary__desc">Locked statements keep their frozen figures.</div></div>
+              </div>
+              <div class="action-summary__item action-summary__item--amber">
+                <div class="action-summary__icon"><i class="ti ti-bell"></i></div>
+                <div><div class="action-summary__title">Fund accounting is notified</div>
+                  <div class="action-summary__desc">Ravi Iyer gets an email and an in-app alert.</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-success"><i class="ti ti-player-play"></i> Switch on</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= State D ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">D. Ledger on</h5>
+    <div class="alert alert-success"><i class="ti ti-circle-check"></i> The ledger is on from 1 Apr 2026. Regenerate Q1 FY27 to see the derived figures.</div>
+    <div class="card shadow-sm mb-3 mock-new">
+      <span class="badge bg-success mock-tag">NEW</span>
+      <div class="card-body d-sm-flex align-items-center justify-content-between">
+        <div>
+          <h4 class="mb-1">Ledger <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> On from 1 Apr 2026</span></h4>
+          <div class="text-muted small">Switched on 5 Jul 2026 by Meera Shah · Opening balance approved by Ravi Iyer</div>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+          <a href="#" class="btn btn-outline-primary"><i class="ti ti-notebook"></i> Manual journals</a>
+          <a href="#" class="btn btn-outline-primary"><i class="ti ti-plus"></i> New journal</a>
+          <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button">Actions</button>
+          </div>
+          <button class="btn btn-outline-danger"><i class="ti ti-player-stop"></i> Switch off</button>
+        </div>
+      </div>
+    </div>
+    <div class="row mb-3 g-3">
+      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div><div class="h4 mb-0 text-success">10 of 10</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals approved</div><div class="h4 mb-0">2</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0">0</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Conflicts</div><div class="h4 mb-0 text-success">0</div></div></div></div>
+    </div>
+    <p class="small text-muted">Setup and System accounts cards stay below (as in state A, all ✓), so the fund team can still change a system account or a rule.</p>
+  </div>
+
+</div>
+</body>
+</html>

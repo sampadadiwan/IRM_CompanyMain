@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -113,7 +103,7 @@
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
 <title>Operational alpha: the game changer AIFs can't ignore | CapHive</title>
-<meta name="description" content="Managers are judged on investment selection, but a measurable part of net return is decided after the deal — in capital events, the close, and the investor experience.">
+<meta name="description" content="Investment selection gets the credit, but part of an AIF's net return is decided after the deal: in capital calls, the close and the investor experience.">
 <meta name="theme-color" content="#FBFAF7">
 <link rel="canonical" href="https://caphive.com/operational-alpha.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
@@ -159,15 +149,7 @@
 </head>
 <body data-page="resources">
 
-<!-- ============================================================
-     DRAFT FOR REVIEW. This piece deliberately contains no statistics,
-     survey results or benchmark figures, because none have been supplied.
-     Every claim is either an argument from mechanism or a description of a
-     workflow. If you want numbers in here, add them from a source you can
-     cite — do not let anyone paraphrase them in.
-     ============================================================ -->
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -207,17 +189,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -226,10 +202,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -247,10 +219,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -289,7 +257,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -314,9 +281,30 @@
 })();
 </script>
 
+<style>
+/* page-local diagram styles (same set as data-lake-vs-system-of-record) */
+.dgm{margin:34px 0}
+.dgm > div{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto}
+.dgm svg{display:block;width:100%;height:auto;min-width:640px}
+.dgm figcaption{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.dgm text{font-family:var(--font)}
+.d-box{fill:#FFFFFF;stroke:var(--fg);stroke-width:1.3}
+.d-box-soft{fill:var(--cream);stroke:var(--line);stroke-width:1.3}
+.d-box-hot{fill:#FFF3ED;stroke:var(--orange);stroke-width:1.3}
+.d-hub{fill:#FFFFFF;stroke:var(--orange);stroke-width:2}
+.d-t{font-size:13px;font-weight:600;fill:var(--fg)}
+.d-s{font-family:var(--mono);font-size:10.5px;fill:var(--mut);letter-spacing:.02em}
+.d-hdr{font-family:var(--mono);font-size:10px;fill:var(--mut);letter-spacing:.14em}
+.d-tag{font-size:12px;font-weight:600;fill:var(--orange-2)}
+.d-hot{fill:var(--orange-2)}
+.d-n{fill:var(--orange)}
+.d-line{stroke:var(--fg);stroke-width:1.3;fill:none}
+.d-line-hot{stroke:var(--orange);stroke-width:1.6;fill:none}
+.d-line-soft{stroke:var(--mut);stroke-width:1.1;fill:none;opacity:.7}
+</style>
+
 
 <article>
-  <!-- ================= ARTICLE HERO ================= -->
   <header class="page-hero article-hero hero-tinted tint-orange">
     <div class="wrap">
       <div class="hero-panel">
@@ -343,7 +331,6 @@
     </div>
   </header>
 
-  <!-- ================= ARTICLE BODY ================= -->
   <div class="article-body">
     <div class="wrap">
       <div class="article-card">
@@ -370,6 +357,47 @@
           misses the point, because the effect is not mainly about cost. Four mechanisms
           matter more.
         </p>
+
+        <figure class="dgm">
+          <div>
+<svg viewBox="0 0 860 200" role="img" aria-label="A timeline of where operational alpha leaks. 1, Idle capital: between capital needed and capital usable, while shares are computed, notices drafted, sent and chased, and money matched. 2, Marks that lag: from quarter end, company numbers arrive about six weeks later and the mark is set about two weeks after that. 3, The close: rebuilt rather than reviewed, before statements go out. 4, The investor experience: every operational contact shapes the next fund.">
+<defs>
+  <marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#101010"/></marker>
+  <marker id="oah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#FF4D00"/></marker>
+</defs>
+<path class="d-line-soft" d="M10 130 L848 130" marker-end="url(#oa)"/>
+<path class="d-line-hot" d="M20 112 L20 102 L220 102 L220 112"/>
+<text class="d-t" x="120" y="72" text-anchor="middle">1 · Idle capital</text>
+<text class="d-s" x="120" y="90" text-anchor="middle">draft · send · chase · match</text>
+<path class="d-line-hot" d="M250 112 L250 102 L470 102 L470 112"/>
+<text class="d-t" x="360" y="72" text-anchor="middle">2 · Marks that lag</text>
+<text class="d-s" x="360" y="90" text-anchor="middle">decisions made on the past</text>
+<path class="d-line-hot" d="M500 112 L500 102 L660 102 L660 112"/>
+<text class="d-t" x="580" y="72" text-anchor="middle">3 · The close</text>
+<text class="d-s" x="580" y="90" text-anchor="middle">rebuilt, not reviewed</text>
+<path class="d-line-hot" d="M690 112 L690 102 L840 102 L840 112"/>
+<text class="d-t" x="765" y="72" text-anchor="middle">4 · Investor experience</text>
+<text class="d-s" x="765" y="90" text-anchor="middle">every operational contact</text>
+<circle class="d-n" cx="20" cy="130" r="4"/>
+<text class="d-s" x="20" y="158" text-anchor="start">capital needed</text>
+<circle class="d-n" cx="220" cy="130" r="4"/>
+<text class="d-s" x="220" y="158" text-anchor="end">capital usable</text>
+<circle class="d-n" cx="250" cy="130" r="4"/>
+<text class="d-s" x="250" y="158" text-anchor="start">quarter end</text>
+<circle class="d-n" cx="400" cy="130" r="4"/>
+<text class="d-s" x="400" y="158" text-anchor="middle">+6 wks: numbers arrive</text>
+<circle class="d-n" cx="470" cy="130" r="4"/>
+<text class="d-s" x="470" y="174" text-anchor="end">+2 wks: mark set</text>
+<circle class="d-n" cx="500" cy="130" r="4"/>
+<text class="d-s" x="500" y="158" text-anchor="start">close starts</text>
+<circle class="d-n" cx="660" cy="130" r="4"/>
+<text class="d-s" x="660" y="174" text-anchor="end">statements out</text>
+<text class="d-s" x="765" y="158" text-anchor="middle">onboarding, statements,</text>
+<text class="d-s" x="765" y="174" text-anchor="middle">answers to questions</text>
+</svg>
+          </div>
+          <figcaption>The four mechanisms, placed where they happen. None is investment performance; each decides how much of it reaches the investor.</figcaption>
+        </figure>
 
         <h3>1. Idle capital</h3>
         <p>
@@ -466,10 +494,7 @@
             <strong>For Indian AIF managers specifically:</strong> the reporting calendar and
             the investor-documentation burden make the gap between good and poor operations
             wider than in some other jurisdictions, because the same fixed process runs more
-            often. <!-- TODO: if you want to name specific filings, categories or timelines
-            here, confirm them against current SEBI requirements first — do not publish
-            regulatory specifics from a draft. -->
-          </p>
+            often.          </p>
         </div>
 
         <h2 id="how-to-measure">How to know whether you are getting better</h2>
@@ -507,8 +532,6 @@
           </p>
           </div>
 
-          <!-- TODO: attribute this to a real author — replace the initials, name and role,
-               or delete the byline entirely if pieces are published under the firm's name. -->
           <div class="byline">
             <span class="avatar">CH</span>
             <span>
@@ -521,7 +544,6 @@
     </div>
   </div>
 
-  <!-- ================= PREV / NEXT ================= -->
   <section class="section-sm">
     <div class="wrap-narrow">
       <div class="post-nav">
@@ -536,9 +558,22 @@
       </div>
     </div>
   </section>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
 </article>
 
-<!-- ================= RELATED ================= -->
 <section class="section" style="padding-top:40px">
   <div class="wrap">
     <div class="section-head reveal">
@@ -574,7 +609,6 @@
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -590,7 +624,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -663,16 +696,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -739,9 +763,46 @@
   "@type": "BlogPosting",
   "headline": "Operational alpha: the game changer AIFs can't ignore",
   "datePublished": "2026-03-31",
-  "author": { "@type": "Organization", "name": "CapHive" },
-  "publisher": { "@type": "Organization", "name": "CapHive" },
-  "mainEntityOfPage": "https://caphive.com/operational-alpha.html"
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/operational-alpha.html",
+  "description": "Investment selection gets the credit, but part of an AIF's net return is decided after the deal: in capital calls, the close and the investor experience.",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-11-13"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Operational alpha",
+      "item": "https://caphive.com/operational-alpha.html"
+    }
+  ]
 }
 </script>
 </body>

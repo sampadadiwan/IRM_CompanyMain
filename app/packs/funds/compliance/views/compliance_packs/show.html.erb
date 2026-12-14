@@ -51,7 +51,7 @@
   <%# Actions row (capital_calls/show) %>
   <% draft = @pack.draft_version %>
   <% editable_draft = draft && policy(draft).update? %>
-  <div class="d-flex flex-wrap gap-2" id="pack_actions">
+  <div class="d-flex flex-wrap gap-2" id="pack_actions" data-controller="mobile-actions">
     <% if editable_draft %>
       <%= link_to compliance_pack_version_path(draft), class: "btn btn-outline-primary", id: "pack_draft_btn",
                   data: { bs_toggle: "tooltip", bs_title: "Edit the draft version: add checks, test, publish" } do %>

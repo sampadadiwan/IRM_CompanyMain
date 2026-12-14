@@ -54,8 +54,19 @@ class DistributionReadinessAgent < SupportAgentService
   step :mark_ready_to_pay
   step :generate_progress_reports
 
+  # Scheduled and "Run Now" runs check each fund's latest distribution only, and only while it is
+  # not yet completed: a fund has one distribution in flight at a time. A fund whose latest
+  # distribution is completed contributes nothing — never an older one. Running the agent from a
+  # distribution's own page passes that distribution directly and does not use this list.
+  #
+  # @param entity_id [Integer] the firm
+  # @return [ActiveRecord::Relation<CapitalDistribution>]
   def targets(entity_id)
-    CapitalDistribution.joins(:fund).where(funds: { entity_id: entity_id })
+    # The newest distribution of each of the firm's funds (ids grow with creation)
+    latest_ids = CapitalDistribution.joins(:fund).where(funds: { entity_id: entity_id })
+                                    .group(:fund_id).maximum(:id).values
+    # ...that is still being paid out
+    CapitalDistribution.where(id: latest_ids, completed: false)
   end
 
   # Human descriptions of the verification steps each json_fields toggle gates.
@@ -92,6 +103,11 @@ class DistributionReadinessAgent < SupportAgentService
 
   def initialize_agent(ctx, **)
     super
+    # Scheduled and batch runs arrive without a report. Create one, so the checks below actually
+    # run (each step is skipped when there is no report) and the result is saved on the record.
+    ctx[:support_agent_report] ||= initialize_report_with_steps(
+      ctx, model: ctx[:target], support_agent: @support_agent, user_id: ctx[:user_id]
+    )
     report = ctx[:support_agent_report]
     if report
       mark_step_running(report, :initialize_agent)

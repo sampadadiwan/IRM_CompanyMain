@@ -124,10 +124,36 @@ class DashboardWidget < ApplicationRecord
     "Overdue Tasks by Assignee" => {
       "top_n" => { label: "People to show", integer: true, hint: "The rest are grouped as Others. Default 10." }
     },
-    "Stuck Workflows" => {
-      "days" => { label: "Waiting at least (days)", integer: true,
-                  hint: "List journeys that have been on their current step this many days or more. Default 7." },
-      "limit" => { label: "Rows to show", integer: true, hint: "How many journeys to list, longest wait first. Default 10." }
+    # IR Dashboard widgets (2026-12-09)
+    "Relationship Overview" => {
+      "days" => { label: "Not contacted for (days)", integer: true,
+                  hint: "An investor with no note for more than this many days counts as not contacted. Default 30." }
+    },
+    "Who to Contact Next" => {
+      "days" => { label: "Not contacted for (days)", integer: true,
+                  hint: "List investors with no note for more than this many days. Default 30." },
+      "categories" => { label: "Categories",
+                        hint: "Only these investor categories, separated by commas, e.g. LP, Lead Investor. " \
+                              "Leave empty for every category except Portfolio Company." },
+      "limit" => { label: "Rows to show", integer: true, hint: "How many investors to list, longest silence first. Default 8." }
+    },
+    "Coming Up" => {
+      "days" => { label: "Next (days)", integer: true, hint: "List meetings and fund deadlines within this many days. Default 30." },
+      "limit" => { label: "Rows to show", integer: true, hint: "How many to list, soonest first. Default 8." }
+    },
+    "My LP Follow-ups" => {
+      "limit" => { label: "Rows to show", integer: true, hint: "How many open tasks to list, earliest due first. Default 5." }
+    },
+    "Recent Interactions" => {
+      "limit" => { label: "Rows to show", integer: true, hint: "How many notes to list, newest first. Default 5." }
+    },
+    "LP Approvals Awaiting Reply" => {
+      "limit" => { label: "Rows to show", integer: true, hint: "How many approvals to list, earliest reply date first. Default 5." }
+    },
+    "Email Bounces" => {
+      "days" => { label: "Last (days)", integer: true, hint: "List bounces and spam complaints from this many days back. Default 30." },
+      # (both bounce kinds are listed, so the count equals the bounce list it opens)
+      "limit" => { label: "Rows to show", integer: true, hint: "How many to list, newest first. Default 5." }
     }
   }.freeze
 
@@ -231,16 +257,22 @@ class DashboardWidget < ApplicationRecord
     DashboardWidget.new(dashboard_name: FUND_DASHBOARD, widget_name: "Account Entries Chart", path: "capital_commitments/widgets/account_entries_chart", size: "Medium", metadata_help: "{account_entry_names: 'Management Fee, Setup Fee', entry_name: '...', chart_type: 'column/pie/line', aggregate_by: 'quarter/year/sum', period_type: 'quarter', number_of_periods: 8, no_of_periods: 8, compact: true, use_entries: 'folio_only/fund_only'}")
   ].freeze
 
+  # The IR Dashboard (Sidebar → Stakeholders → IR Dashboard; its stored name stays "Ops Dashboard" because saved
+  # layouts and the sidebar link use it). Listed in page order: an entity with no saved layout sees exactly this.
+  # Reworked 2026-12-09: relationship widgets first, ops widgets last, Stuck Workflows removed. The widgets renamed
+  # then ("Upcoming Events" → "Coming Up" etc.) are renamed in saved layouts by the RenameIrDashboardWidgets migration.
   OPS_WIDGETS = [
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "My Tasks", path: "dashboard_widgets/widgets/my_tasks", size: "Medium"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Upcoming Events", path: "dashboard_widgets/widgets/events", size: "Medium"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Investors No Interaction", path: "dashboard_widgets/widgets/investors_no_interaction", size: "Medium", metadata_help: "{days: 30, categories: 'Category1, Category2'}"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Notes", path: "dashboard_widgets/widgets/notes", size: "Medium"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Relationship Overview", path: "dashboard_widgets/widgets/relationship_overview", size: "XL", metadata_help: "{days: 30}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Who to Contact Next", path: "dashboard_widgets/widgets/who_to_contact", size: "Large", metadata_help: "{days: 30, categories: 'LP, Lead Investor', limit: 8}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Coming Up", path: "dashboard_widgets/widgets/coming_up", size: "Small", metadata_help: "{days: 30, limit: 8}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "My LP Follow-ups", path: "dashboard_widgets/widgets/lp_follow_ups", size: "Medium", metadata_help: "{limit: 5}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Recent Interactions", path: "dashboard_widgets/widgets/recent_interactions", size: "Medium", metadata_help: "{limit: 5}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "LP Approvals Awaiting Reply", path: "dashboard_widgets/widgets/lp_approvals", size: "Medium", metadata_help: "{limit: 5}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Side-letter Obligations", path: "side_letter_obligations/widgets/due", size: "Medium", metadata_help: "{days: 30}"),
     # Insight widgets — openspec/changes/archive/2026-11-07-dashboard-insight-widgets (business-rules.md §7)
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Needs Attention", path: "funds/widgets/needs_attention", size: "XL"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Overdue Tasks by Assignee", path: "dashboard_widgets/widgets/overdue_tasks_by_assignee", size: "Medium", metadata_help: "{top_n: 10}"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Stuck Workflows", path: "dashboard_widgets/widgets/stuck_workflows", size: "Medium", metadata_help: "{days: 7, limit: 10}"),
-    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, widget_name: "Side-letter Obligations", path: "side_letter_obligations/widgets/due", size: "Medium", metadata_help: "{days: 30}")
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Needs Attention", path: "funds/widgets/needs_attention", size: "XL"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Overdue Tasks by Assignee", path: "dashboard_widgets/widgets/overdue_tasks_by_assignee", size: "Medium", metadata_help: "{top_n: 10}"),
+    DashboardWidget.new(dashboard_name: OPS_DASHBOARD, display_name: true, widget_name: "Email Bounces", path: "dashboard_widgets/widgets/email_bounces", size: "Medium", metadata_help: "{days: 30, limit: 5}")
   ].freeze
 
   INVESTOR_WIDGETS = [
@@ -339,10 +371,23 @@ class DashboardWidget < ApplicationRecord
                                  "overdue, earliest first.",
     "Needs Attention" => "Work that is stuck right now: overdue tasks, KYCs to verify, overdue remittances and open " \
                          "e-sign requests. Each card opens the list it counts.",
-    "Overdue Tasks by Assignee" => "Open tasks past their due date, per person, most first; the rest grouped as Others. View " \
-                                   "overdue tasks opens the same list.",
-    "Stuck Workflows" => "Active journeys waiting on the same step for at least the days in the widget settings, longest " \
-                         "wait first."
+    "Overdue Tasks by Assignee" => "Open tasks past their due date, per person, most first; the rest grouped as Others. Each " \
+                                   "bar opens that person's overdue tasks.",
+    # IR Dashboard widgets (2026-12-09)
+    "Relationship Overview" => "Relationships that need a touch: investors not contacted lately, portal access waiting for " \
+                               "approval, published approvals LPs have not replied to, and investor emails that bounced. " \
+                               "Each card opens the list it counts.",
+    "Who to Contact Next" => "Investors with no note logged for longer than the days in the widget settings, longest silence " \
+                             "first. Last contact is when a note was last added for the investor.",
+    "Coming Up" => "Your calendar for the days in the widget settings: meetings you can see and fund deadlines (calls due, " \
+                   "distributions, side-letter and compliance dates), grouped by day, soonest first.",
+    "My LP Follow-ups" => "Open tasks, earliest due date first. Mine shows the tasks assigned to you; Everyone shows every " \
+                          "open task you can see.",
+    "Recent Interactions" => "The latest notes logged against investors, newest first.",
+    "LP Approvals Awaiting Reply" => "Published approvals whose reply date has not passed and that at least one LP has not " \
+                                     "answered, earliest reply date first.",
+    "Email Bounces" => "Emails that bounced or were marked as spam in the days in the widget settings, newest first. A " \
+                       "permanent bounce means that person is not getting your notices: fix the address on their access."
   }.freeze
 
   # Portfolio Dashboard widgets an LP keeps under an Allocated LP portfolio view: the holdings list, which the
@@ -406,6 +451,8 @@ class DashboardWidget < ApplicationRecord
 
   LP_LANDING_PAGE_WIDGETS = [
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Funds", path: "entities/widgets/lp_funds", size: "XL", metadata_help: "{card_type: card/card2/stats_card}"),
+    # Shows only to investor advisors switched into a client
+    DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Advisor KYC Status", path: "funds/widgets/lp_advisor_kyc_status", size: "XL"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Offers", path: "entities/widgets/lp_offers", size: "XL"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Interests", path: "entities/widgets/lp_interests", size: "XL"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Deals", path: "entities/widgets/lp_deals", size: "XL"),
@@ -449,13 +496,17 @@ class DashboardWidget < ApplicationRecord
   # Landing pages show only the first few catalogue widgets by default, to avoid context-specific widget crashes
   LANDING_PAGES = [FM_LANDING_PAGE, LP_LANDING_PAGE, OPS_LANDING_PAGE].freeze
   LANDING_PAGE_DEFAULT_COUNT = 4
+  # One more on the LP page: Advisor KYC Status, which draws nothing for an LP who is not an advisor
+  LP_LANDING_PAGE_DEFAULT_COUNT = 5
 
   # The default widgets a dashboard shows when its layout has no enabled widget: the whole catalogue, or the
-  # first four on the landing pages. Unsaved catalogue entries. The settings popup saves exactly this set on the
+  # first four (LP: five) on the landing pages. Unsaved catalogue entries. The settings popup saves exactly this set on the
   # first save (openspec/changes/archive/2026-11-07-dashboard-widget-inline-settings — H5, E4)
   def self.default_widgets_for(dashboard_name)
     catalogue = WIDGETS.fetch(dashboard_name, [])
-    LANDING_PAGES.include?(dashboard_name) ? catalogue.take(LANDING_PAGE_DEFAULT_COUNT) : catalogue
+    return catalogue unless LANDING_PAGES.include?(dashboard_name)
+
+    catalogue.take(dashboard_name == LP_LANDING_PAGE ? LP_LANDING_PAGE_DEFAULT_COUNT : LANDING_PAGE_DEFAULT_COUNT)
   end
 
   def to_s

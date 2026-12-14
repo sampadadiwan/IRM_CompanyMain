@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @funds
 Feature: Funds / KPI / portfolio — Medium findings of the October 2026 security review
   M8, M9, M10, M19, M20, M21, M23, M24, M26, N2 and N3 from docs/security/security_review_2026_10.md
   ("Funds / KPI / portfolio — Medium and Low" and "New findings from the fix-design passes"). Each rule

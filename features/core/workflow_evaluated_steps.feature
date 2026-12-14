@@ -1,3 +1,4 @@
+@core
 Feature: Evaluated workflow steps (journeys)
   A workflow with system or acknowledge steps is worked out from data: the evaluator walks the
   steps, stops at the first one not done, moves back when data stops satisfying a step, and resets

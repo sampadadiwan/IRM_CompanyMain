@@ -33,6 +33,15 @@
     <%= access_right.granted_by&.full_name %>
   </td>
   <td class="action-col">
+    <%# Edit = the four permissions, on a grant to a specific user only
+        (AccessRightsHelper#access_right_editable?). Opens as a popup in the list's
+        "new_access_right" frame; the save redraws this row (update.turbo_stream). %>
+    <% if access_right_editable?(access_right) %>
+      <%= link_to edit_access_right_path(access_right, partial_to_use: "access_right"),
+                  class: "btn btn-outline-success", data: { turbo_frame: "new_access_right" } do %>
+        <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+      <% end %>
+    <% end %>
     <%= button_to t_common(:delete), access_right, method: :delete, class: "btn btn-outline-danger" ,
               form_class: "deleteButton" , data: {msg: "This will remove access for this investor from the #{access_right.owner_type} and all documents of this #{access_right.owner_type}. Proceed?", action: "click->confirm#popup" , turbo: true} unless access_right.deleted_at.present? %>
   </td>

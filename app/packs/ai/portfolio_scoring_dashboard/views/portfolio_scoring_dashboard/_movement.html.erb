@@ -87,12 +87,10 @@
         <% end %>
       </div>
     <% else %>
-      <div class="border-top pt-3 text-muted">
-        <small>
-          <i class="ti ti-info-circle"></i>
-          No comparison available yet — companies need a second scoring run before
-          movement can be measured.
-        </small>
+      <%# border-top keeps the separation from the tier tiles above %>
+      <div class="border-top">
+        <%= empty_state("No comparison available yet — companies need a second scoring run before movement can be measured.",
+                        icon: "arrows-sort", compact: true) %>
       </div>
     <% end %>
 

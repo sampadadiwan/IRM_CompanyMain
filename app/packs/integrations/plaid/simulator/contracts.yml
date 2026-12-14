@@ -1,0 +1,77 @@
+# Plaid contract checks (integration-simulated-systems D8): each PlaidClient request and Plaid's answer shape
+# (https://plaid.com/docs/api/). Live with integrations.plaid.sandbox credentials: { credentials: { client_id, secret,
+# access_token } } — a Plaid sandbox item (user_good / pass_good). Requests that would change the item (remove, exchange)
+# are checked with a token Plaid refuses, so a live run never breaks the sandbox item.
+contracts:
+  - name: link token
+    covers: link_token_create
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/link/token/create
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", client_name: CapHive, user: { client_user_id: u1 },
+              country_codes: [US], language: en, products: [transactions], transactions: { days_requested: 90 } }
+    expect: { status: 200, body_shape: { link_token: string, expiration: string, request_id: string } }
+  - name: sandbox public token
+    covers: sandbox_public_token_create
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/sandbox/public_token/create
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", institution_id: ins_56, initial_products: [transactions] }
+    expect: { status: 200, body_shape: { public_token: string, request_id: string } }
+  - name: exchange refuses a token Plaid didn't issue
+    covers: exchange_public_token
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/item/public_token/exchange
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", public_token: public-sandbox-not-issued }
+    expect: { status: 400, body_shape: { error_type: string, error_code: string, error_message: string, request_id: string } }
+  - name: accounts
+    covers: accounts_get
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/accounts/get
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", access_token: "{{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { accounts: [{ account_id: string, mask: "string?", name: string, type: string, subtype: "string?" }], item: { item_id: string, institution_id: "string?" } } }
+  - name: item
+    covers: item_get
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/item/get
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", access_token: "{{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { item: { item_id: string, consent_expiration_time: "string?" }, request_id: string } }
+  - name: transactions sync from the start
+    covers: transactions_sync
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/transactions/sync
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", access_token: "{{credentials.access_token}}", count: 100 }
+    expect: { status: 200, body_shape: { added: array, modified: array, removed: array, next_cursor: string, has_more: boolean, request_id: string } }
+  - name: remove refuses a token Plaid didn't issue
+    covers: item_remove
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/item/remove
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", access_token: access-sandbox-not-issued }
+    expect: { status: 400, body_shape: { error_type: string, error_code: string, error_message: string, request_id: string } }
+  - name: webhook key refuses an unknown key id
+    covers: webhook_verification_key_get
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/webhook_verification_key/get
+      headers: { Content-Type: application/json }
+      body: { client_id: "{{credentials.client_id}}", secret: "{{credentials.secret}}", key_id: not-a-key-id }
+    expect: { status: 400, body_shape: { error_type: string, error_code: string, error_message: string, request_id: string } }
+  - name: wrong app keys are refused
+    request:
+      method: POST
+      url: https://sandbox.plaid.com/item/get
+      headers: { Content-Type: application/json }
+      body: { client_id: not-the-client, secret: not-the-secret, access_token: "{{credentials.access_token}}" }
+    expect: { status: 400, body_shape: { error_type: string, error_code: string, error_message: string, request_id: string } }

@@ -1,9 +1,17 @@
 <%# A question: a soft grey bubble on the right, with a copy button on hover. Local: item (AiChatItem). %>
-<div id="<%= item.dom_id %>" class="aic-message d-flex justify-content-end align-items-center gap-1 mb-4">
+<div id="<%= item.dom_id %>" class="aic-message d-flex justify-content-end align-items-center gap-1 mb-4 <%= 'flex-wrap' if item.replacements.any? %>">
   <div class="aic-actions">
     <button type="button" class="btn btn-sm aic-icon-btn" title="Copy" data-copy-text="<%= item.content %>"
             data-action="ai-chat-thread#copy"><i class="ti ti-copy"></i></button>
   </div>
   <div class="aic-question bg-body-tertiary text-body rounded-4 px-3 py-2"
        title="<%= [item.asker, l(item.time)].compact.join(" · ") %>"><%= item.content %></div>
+  <% if item.replacements.any? %>
+    <%# no-pii H17 — what the AI got instead; the question itself stays as typed. %>
+    <% shown = item.replacements.first(5) %>
+    <div class="w-100 text-end small text-muted" data-role="replacements">
+      <i class="ti ti-shield-lock me-1"></i>Sent with <%= pluralize(item.replacements.size, "personal detail") %> replaced:
+      <%= shown.map { |r| "#{r['from']} → #{r['to']}" }.join("; ") %><%= " and #{item.replacements.size - shown.size} more" if item.replacements.size > shown.size %>
+    </div>
+  <% end %>
 </div>

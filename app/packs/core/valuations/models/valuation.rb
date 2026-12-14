@@ -16,6 +16,12 @@ class Valuation < ApplicationRecord
     "Price Type; text-col" => "price_type; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Provider; text-col" => "provider; text-col",
+    "Synthetic; text-col" => "synthetic; text-col"
+  }.freeze
+
   ADDITIONAL_COLUMNS_FROM = ["investment_instrument"].freeze
 
   validates :category, length: { maximum: 10 }, allow_blank: true
@@ -92,6 +98,10 @@ class Valuation < ApplicationRecord
 
   # Ensure callback to the owner
   after_save :update_owner
+  # A price written or removed during a PriceResolver.with_cache run (fund ratios, tracking rebuild) must be seen
+  after_save { PriceResolver.clear_cache }
+  after_destroy { PriceResolver.clear_cache }
+  after_rollback { PriceResolver.clear_cache }
 
   def update_owner
     return if skip_owner_update

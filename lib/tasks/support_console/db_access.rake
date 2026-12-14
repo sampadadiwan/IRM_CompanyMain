@@ -12,6 +12,10 @@
 #   The AWS keys, the endpoints and the admin account all come from that
 #   environment's credentials, so there is nothing to export first.
 #
+#   In one command, from a laptop (the group here, the rest on an app server):
+#     bundle exec cap production_in support_console:provision_db_access            # DRY RUN
+#     EXECUTE=1 bundle exec cap production_in support_console:provision_db_access  # apply
+#
 #   The security-group rule from the support machine to the replica is found, not typed: the support machine's
 #   group by the name support_console:machine gives it, the replica's from the network interface holding its
 #   address. SUPPORT_CONSOLE_SG / DB_SG override either; SUPPORT_CONSOLE_ROLE is only for a machine made some other
@@ -255,6 +259,17 @@ module SupportConsoleDbAccess
     false
   end
 
+  # What the account may do, without its password.
+  def grant_statements(database)
+    account = "'#{ro_user}'@'#{account_host}'"
+    [
+      "GRANT SELECT, SHOW VIEW ON `#{database}`.* TO #{account}",
+      # Replica status only (SHOW REPLICA STATUS), so the console can show how fresh the data is.
+      "GRANT REPLICATION CLIENT ON *.* TO #{account}",
+      "ALTER USER #{account} WITH MAX_USER_CONNECTIONS #{MAX_USER_CONNECTIONS} MAX_QUERIES_PER_HOUR #{MAX_QUERIES_PER_HOUR}"
+    ]
+  end
+
   def create_account!(env_name, writer, admin_user, admin_pass, database, password)
     statements = [
       "CREATE USER IF NOT EXISTS '#{ro_user}'@'#{account_host}' IDENTIFIED BY '#{password}'",
@@ -267,11 +282,7 @@ module SupportConsoleDbAccess
       # and the clauseless form is the one that clears database and table grants as well as global
       # ones. It succeeds on an account holding only USAGE, so a fresh account is fine.
       "REVOKE ALL PRIVILEGES, GRANT OPTION FROM '#{ro_user}'@'#{account_host}'",
-      "GRANT SELECT, SHOW VIEW ON `#{database}`.* TO '#{ro_user}'@'#{account_host}'",
-      # Replica status only (SHOW REPLICA STATUS), so the console can show how fresh the data is.
-      "GRANT REPLICATION CLIENT ON *.* TO '#{ro_user}'@'#{account_host}'",
-      "ALTER USER '#{ro_user}'@'#{account_host}' WITH " \
-      "MAX_USER_CONNECTIONS #{MAX_USER_CONNECTIONS} MAX_QUERIES_PER_HOUR #{MAX_QUERIES_PER_HOUR}",
+      *grant_statements(database),
       # The older any-10.x account (earlier runs) goes once this machine has its own.
       ("DROP USER IF EXISTS '#{ro_user}'@'#{LEGACY_ACCOUNT_HOST}'" unless account_host == LEGACY_ACCOUNT_HOST),
       "FLUSH PRIVILEGES"
@@ -443,29 +454,67 @@ module SupportConsoleDbAccess
 
   # The replica's group: the groups on the network interface that holds its address. An RDS endpoint is
   # a name and resolves to one; an EC2 host is already an address. Rules are a union across a
-  # interface's groups, so authorising on the first is enough — and it is printed, not assumed.
-  def replica_security_group(env_name, config, replica)
+  # interface's groups, so authorising on the first is enough — and it is printed, not assumed. One the
+  # writer does not have comes first (support_console:replica_group): a shared one is refused on production.
+  def replica_security_group(env_name, config, replica, writer = nil)
     return ENV["DB_SG"] if ENV["DB_SG"].present?
 
     groups = interface_groups(env_name, config, replica)
+    shared = writer && writer != replica ? interface_groups(env_name, config, writer) : []
+    groups = (groups - shared) + (groups & shared)
     puts "  · the replica (#{replica}) has #{groups.join(', ')}; using the first" if groups.size > 1
     groups.first
   end
 
   # @return [Array<String>] the security groups on the network interface holding the host's address
   def interface_groups(env_name, config, host)
-    address = Resolv.getaddress(host)
-    interface = ec2(env_name, config).describe_network_interfaces(
-      filters: [{ name: "addresses.private-ip-address", values: [address] }]
+    network_interface(env_name, config, host)&.groups.to_a.map(&:group_id)
+  end
+
+  def network_interface(env_name, config, host)
+    ec2(env_name, config).describe_network_interfaces(
+      filters: [{ name: "addresses.private-ip-address", values: [Resolv.getaddress(host)] }]
     ).network_interfaces.first
-    interface&.groups.to_a.map(&:group_id)
   rescue Resolv::ResolvError
-    []
+    nil
+  end
+
+  # A security group on the replica that the writer does not have, so the machine can be let in to the
+  # replica alone (open_replica_port! refuses a shared one on production). Added beside the replica's
+  # existing groups, never instead of them: the app reaches the replica through those.
+  #
+  # @return [String, nil] the group's id; nil in a dry run that would create it
+  def ensure_replica_group!(env_name, config, writer, replica)
+    interface = network_interface(env_name, config, replica)
+    abort "❌ cannot find the network interface of the replica (#{replica})" unless interface
+
+    groups = interface.groups.map(&:group_id)
+    own = groups - interface_groups(env_name, config, writer)
+    if own.any?
+      puts "  · the replica already has a group of its own (#{own.first})"
+      return own.first
+    end
+
+    client = ec2(env_name, config)
+    name = "#{SupportConsoleMachine.machine_name(env_name)}-replica"
+    # Left by an interrupted run: created, but not yet on the replica.
+    group_id = client.describe_security_groups(filters: [{ name: "group-name", values: [name] }, { name: "vpc-id", values: [interface.vpc_id] }])
+                     .security_groups.first&.group_id
+    group_id ||= act("create the security group #{name}") do
+      client.create_security_group(group_name: name, vpc_id: interface.vpc_id,
+                                   description: "IRM Support Console #{env_name}: read-only access to the replica").group_id
+    end
+    act("add it to the replica #{replica} (#{interface.network_interface_id}), keeping #{groups.join(', ')}") do
+      client.modify_network_interface_attribute(network_interface_id: interface.network_interface_id, groups: groups + [group_id])
+    end
+    group_id
+  rescue Aws::EC2::Errors::ServiceError => e
+    abort "❌ could not give the replica its own security group: #{e.message}"
   end
 
   def open_replica_port!(env_name, config, replica, writer)
     machine_sg = machine_security_group(env_name, config)
-    db_sg = replica_security_group(env_name, config, replica)
+    db_sg = replica_security_group(env_name, config, replica, writer)
     if machine_sg.blank? || db_sg.blank?
       puts "  · #{machine_sg.blank? ? 'no support machine yet (run support_console:machine first)' : "cannot find #{replica}'s security group"} " \
            "— skipping the security-group rule; set SUPPORT_CONSOLE_SG / DB_SG to name them"
@@ -679,6 +728,64 @@ namespace :support_console do
       puts "DRY RUN — nothing was changed. Re-run with EXECUTE=1 to apply."
       puts "The security-group rule needs the support machine to exist (support_console:machine) — it is skipped until then."
     end
+  end
+
+  desc "Grant the read-only account its access as the database server's own admin, where the app's database user may not: " \
+       "support_console:grant_db_access[production.in] (EXECUTE=1 to apply)"
+  task :grant_db_access, [:env_name] => :environment do |_t, args|
+    env_name = args[:env_name].to_s
+    config = SupportConsoleDbAccess.env!(env_name)
+    SupportConsoleDbAccess.assert_account!(env_name, config)
+    SupportConsoleDbAccess.machine_account_host!(env_name, config)
+    writer = SupportConsoleDbAccess.credential!(env_name, :DB_HOST)
+    statements = SupportConsoleDbAccess.grant_statements(config[:database])
+
+    # The route the database operations tasks use: through an app server to the database server
+    # (lib/tasks/replica_read_only.rake). Connecting there as localhost makes the app's own database user
+    # root@localhost, which may grant, as the monitoring setup does (observability/README.md).
+    env = dr_assess_resolve_env(env_name)
+    cap_key = dr_assess_cap_key(env[:deploy_file])
+    app_ips = File.read(env[:deploy_file]).scan(Dr::DrillTeardown::SERVER_LINE).flatten.uniq
+    app_host = dr_fix_live_app_host(app_ips, cap_key) or abort "❌ No app server answers SSH. Nothing was changed."
+    login = MysqlBufferPool.client_cnf(user: SupportConsoleDbAccess.credential!(env_name, :DB_USER),
+                                       password: SupportConsoleDbAccess.credential!(env_name, :DB_PASS), host: "localhost")
+    remote = lambda do |sql|
+      mbp_remote({ app_host: app_host, cap_key: cap_key, keyname: env[:db_keyname] }, writer,
+                 "#{mbp_mysql_preamble(login)}mysql --defaults-extra-file=\"$f\" -NB <<'SQL' 2>&1\n#{sql}\nSQL\n")
+    end
+
+    admin = remote.call("SELECT CURRENT_USER();").strip
+    puts "Database server #{writer}, as #{admin}"
+    abort "❌ that is not the server's own admin. Nothing was changed." unless admin == "root@localhost"
+    statements.each { |sql| puts "  #{SupportConsoleDbAccess.execute? ? '→' : '· would run'} #{sql}" }
+    next puts "\nDRY RUN — nothing was changed. Re-run with EXECUTE=1 to apply." unless SupportConsoleDbAccess.execute?
+
+    if env_name.start_with?("production")
+      print "Type the word production to continue: "
+      abort "Stopped. Nothing was changed." unless $stdin.gets.to_s.strip == "production"
+    end
+    output = remote.call("#{statements.join(";\n")};\nSHOW GRANTS FOR '#{SupportConsoleDbAccess.ro_user}'@'#{SupportConsoleDbAccess.account_host}';")
+    puts output
+    abort "❌ the access was not granted" unless output.match?(/GRANT SELECT, SHOW VIEW ON/)
+    puts "✓ read-only access granted"
+    # provision_db_access stops at the refused grant, before it opens the replica to the machine.
+    SupportConsoleDbAccess.open_replica_port!(env_name, config, SupportConsoleDbAccess.credential!(env_name, :DB_HOST_REPLICA), writer)
+  end
+
+  desc "Give the replica a security group of its own, for the support machine: support_console:replica_group[production.in] (EXECUTE=1 to apply)"
+  task :replica_group, [:env_name] => :environment do |_t, args|
+    env_name = args[:env_name].to_s
+    config = SupportConsoleDbAccess.env!(env_name)
+    SupportConsoleDbAccess.assert_account!(env_name, config)
+    writer = SupportConsoleDbAccess.credential!(env_name, :DB_HOST)
+    replica = SupportConsoleDbAccess.credential!(env_name, :DB_HOST_REPLICA)
+    if writer == replica
+      puts "  · no separate replica (staging): nothing to do"
+      next
+    end
+    group_id = SupportConsoleDbAccess.ensure_replica_group!(env_name, config, writer, replica)
+    # Read by `cap <env> support_console:provision_db_access`.
+    puts "DB_SG=#{group_id}" if group_id
   end
 
   desc "Verify the support machine's read-only replica access, changing nothing: support_console:db_access_check[staging.in]"

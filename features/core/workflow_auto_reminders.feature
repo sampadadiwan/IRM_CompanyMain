@@ -1,3 +1,4 @@
+@core @notification
 Feature: Workflow Auto-Reminders and Audit Trail Export
   The system sends daily reminder emails to pending actors after the configured
   reminder_interval_days. Step-level overrides take precedence over the template

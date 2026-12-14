@@ -1,7 +1,7 @@
 # Side Letter & LP Obligation Matrix
 
 **Approach:** Build — delivered as a new SupportAgent (`SideLetterObligationAgent`) plus a small `funds/side_letters` pack
-**Status:** Delivered. `SideLetterObligationAgent`, the `funds/side_letters` models/controllers/policies, and the enforcement mailer are live in the codebase (see `app/packs/ai/support_agents/services/side_letter_obligation_agent.rb` and `app/packs/funds/side_letters/`), with Cucumber coverage in `features/ai/support_agents/side_letter_obligation_agent.feature` and `features/fund/side_letter_obligation_e2e.feature`.
+**Status:** Delivered. `SideLetterObligationAgent`, the `funds/side_letters` models/controllers/policies, and the enforcement mailer are live in the codebase (see `app/packs/ai/support_agents/services/side_letter_obligation_agent.rb` and `app/packs/funds/side_letters/`), with Cucumber coverage in `features/ai/support_agents/side_letter_obligation_agent.feature` and `features/funds/side_letter_obligation_e2e.feature`.
 **Phase:** P1 — AI extraction ships behind a mandatory human review gate; MFN comparison and automatic (non-manual) event-trigger firing remain deferred
 **Terminology:** obligations extracted from side letters are sometimes called *covenants*. This feature uses **obligation** throughout — "covenant" is reserved for the private-credit loan covenant feature (`private_credit_funds.md`, `LoanCovenant`) to avoid a model-name collision.
 

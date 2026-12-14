@@ -12,7 +12,10 @@ class FundsController < ApplicationController
   helper PortfolioHelper
   helper FundStatisticsHelper
   helper LpFlowHelper
-  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics]
+  helper AdvisorKycStatusHelper
+  # The list inside the advisor's dashboard widget (funds/widgets/_lp_advisor_kyc_status)
+  ADVISOR_KYC_STATUS_FRAME = "advisor_kyc_status_list".freeze
+  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas_form copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics advisor_kyc_status]
 
   # GET /funds/1/analytics
   def analytics
@@ -90,7 +93,8 @@ class FundsController < ApplicationController
   def report
     if params[:report].present? && params[:report] == "generate_reports"
       XlReportJob.perform_later(@fund.id, current_user.id)
-      redirect_to fund_path(@fund), notice: "Report generation started, please check back in a few mins. Your report will be generated in the 'Fund Reports' folder."
+      job_started_flash("Report generation", detail: "The report will be saved in the 'Fund Reports' folder.")
+      redirect_to fund_path(@fund)
     else
       # SECURITY (finding M8): confine params[:report] to a safe template name so a crafted value
       # cannot traverse out of funds/ or render an unintended template.
@@ -100,10 +104,33 @@ class FundsController < ApplicationController
     end
   end
 
+  # GET /funds/1/advisor_kyc_status — the fund's staff: where each investor advisor's KYCs stand, on
+  # screen or as Excel. set_fund authorises advisor_kyc_status?.
+  def advisor_kyc_status
+    @bread_crumbs["Advisor KYC Status"] = nil
+    render_advisor_kyc_status("#{@fund.name} Advisor KYC Status", fund: @fund)
+  end
+
+  # GET /funds/my_advisor_kyc_status — an investor advisor: the same report with only their own rows,
+  # for all their clients in every fund they have access to.
+  def my_advisor_kyc_status
+    authorize Fund
+    # A filter used in the dashboard widget: only its list, for the fund company it shows. company_id
+    # can only narrow the advisor's own rows.
+    if turbo_frame_request_id == ADVISOR_KYC_STATUS_FRAME
+      report = AdvisorKycStatusReport.new(user: current_user, company_id: params[:company_id].to_s, filters: advisor_kyc_status_filters)
+      return render partial: "funds/widgets/lp_advisor_kyc_status_list", locals: { report: }
+    end
+
+    @bread_crumbs = { 'Advisor KYC Status': nil }
+    render_advisor_kyc_status("Advisor KYC Status")
+  end
+
   def check_access_rights
     if params[:create_missing] == "true"
       FundAccessRightsJob.perform_later(@fund.id, true, current_user.id)
-      redirect_to fund_path(@fund), notice: "AccessRights creation started, please check back in a few mins"
+      job_started_flash("Access rights creation")
+      redirect_to fund_path(@fund)
     else
       cars = @fund.check_access_rights
       redirect_to fund_path(@fund), notice: "Missing Access Rights #{cars.length} : #{cars}"
@@ -215,7 +242,8 @@ class FundsController < ApplicationController
   def delete_all
     delete_class_name = params[:type]
     FundDeleteAllJob.perform_later(@fund.id, delete_class_name, current_user.id)
-    redirect_to fund_path(@fund), notice: "Deletion of #{delete_class_name} started, please check back in a few mins"
+    job_started_flash("Deletion of #{delete_class_name}")
+    redirect_to fund_path(@fund)
   end
 
   def generate_fund_ratios
@@ -263,7 +291,7 @@ class FundsController < ApplicationController
         notice = "Invalid type specified for fund ratios generation."
       end
 
-      notice ||= "Fund ratios calculations in progress, please check back in a few mins."
+      notice ||= "Fund ratio calculation has started in the background. This can take a few minutes."
       redirect_to fund_path(@fund, tab: "fund-ratios-tab"), notice: notice
     else
       render "generate_fund_ratios"
@@ -272,7 +300,8 @@ class FundsController < ApplicationController
 
   def generate_documentation
     CapitalCommitmentDocJob.perform_later(@fund.id, nil, current_user.id, template_id: params[:template_id])
-    redirect_to fund_path(@fund), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to fund_path(@fund)
   end
 
   # DELETE /funds/1 or /funds/1.json
@@ -361,10 +390,21 @@ class FundsController < ApplicationController
         redirect_back_or_to(allocate_form_fund_path(@fund)) and return
       end
 
-      # Blocker check above confirmed no rules fire — skip the model-level re-evaluation
-      # to avoid running the rule engine twice on the same record.
-      allocation_run = WithValidationRules.skip do
-        AllocationRun.create!(entity_id: @fund.entity_id, fund_id: @fund.id, start_date:, end_date:, run_allocations:, generate_soa:, statement_for:, template_name:, fund_ratios:, user_id: current_user.id, rule_for:, tag_list:)
+      # A formula run first deletes the period's generated entries (RunFormulas#delete_existing_primary_entries).
+      # When there are any, the user confirms that in a popup ("I understand" ticked) before the run starts:
+      # the popup resubmits with confirm_replace_entries=1. Rendered after this begin block, so a view error
+      # is not reported as "Please specify the start date".
+      if run_allocations && params[:confirm_replace_entries] != "1"
+        replacement = AllocationRunReplacement.new(fund: @fund, start_date:, end_date:, rule_for:, tag_list:)
+        @replacement = replacement if replacement.replaces?
+      end
+
+      unless @replacement
+        # Blocker check above confirmed no rules fire — skip the model-level re-evaluation
+        # to avoid running the rule engine twice on the same record.
+        allocation_run = WithValidationRules.skip do
+          AllocationRun.create!(entity_id: @fund.entity_id, fund_id: @fund.id, start_date:, end_date:, run_allocations:, generate_soa:, statement_for:, template_name:, fund_ratios:, user_id: current_user.id, rule_for:, tag_list:)
+        end
       end
     rescue ActiveRecord::RecordInvalid => e
       # A model check refused the run (another run started in between, a run group, a currency
@@ -374,36 +414,55 @@ class FundsController < ApplicationController
     rescue StandardError => e
       Rails.logger.debug { "allocate: Errors #{e.message}" }
       Rails.logger.debug "allocate: Dates not sent properly"
-      redirect_back_or_to(root_path, alert: "Please specify the start_date and end_date for allocation.")
+      redirect_back_or_to(root_path, alert: "Please specify the start date and end date for the allocation.")
       return
     end
 
+    # The run would delete existing generated entries the user has not confirmed: show the Allocate form again
+    # with the "replace the existing entries?" popup open (funds/_allocation_replace_modal); nothing is created
+    return render(:allocate_form, status: :unprocessable_entity) if @replacement
+
     if start_date.present? && end_date.present?
       AccountEntryAllocationJob.perform_later(@fund.id, start_date, end_date, rule_for:, tag_list:, run_allocations:, explain:, user_id:, generate_soa:, statement_for:, template_id:, fund_ratios:, sample:, allocation_run_id: allocation_run.id)
-      redirect_to(@fund, notice: "Fund account entries allocation in progress. Please wait for a few minutes and refresh the page.")
+      job_started_flash("Allocation of fund account entries")
+      redirect_to(@fund)
     else
-      redirect_back_or_to(root_path, alert: "Please specify the start_date and end_date for allocation.")
+      redirect_back_or_to(root_path, alert: "Please specify the start date and end date for the allocation.")
     end
   end
 
+  # GET — the "Copy formulas" screen: choose another fund of this firm to copy every formula from.
+  # set_fund authorizes copy_formulas_form? (support who may edit this fund).
+  def copy_formulas_form
+    @sources = copy_formula_sources
+    @bread_crumbs[:Formulas] = fund_formulas_path(fund_id: @fund.id)
+  end
+
+  # POST — copies every formula of the chosen fund into this one. It was a GET, which runs with writes blocked
+  # (ActiveRecord::ReadOnlyError), so it had stopped working; it is now posted from the screen above.
   def copy_formulas
-    from_fund = Fund.find(params[:from_fund_id])
-    # SECURITY (finding H5): the SOURCE fund was previously loaded without authorization, letting
-    # its formulas be copied out. Authorizing show? enforces exactly the intended boundary:
-    #   - regular users may only copy from a fund in their own entity (permissioned_employee?
-    #     requires belongs_to_entity? for non-support users), and
-    #   - support users may copy cross-entity (the accepted support fallthrough — see H1).
-    # The destination (@fund) is already authorized in set_fund via copy_formulas? (update?).
+    # The source must be one the screen offers: another fund of this firm, with formulas, that the user can see.
+    # Authorizing show? as well keeps finding H5's rule (the source is never loaded unauthorized).
+    from_fund = copy_formula_sources.find_by(id: params[:from_fund_id])
+    return redirect_to(copy_formulas_form_fund_path(@fund), alert: "Choose a fund to copy from") unless from_fund
+
     authorize from_fund, :show?
 
-    from_fund.fund_formulas.order(sequence: :asc).each do |ff|
+    # Copy each formula; one that fails validation is skipped and named below, never dropped silently
+    not_copied = from_fund.fund_formulas.order(sequence: :asc).filter_map do |ff|
       new_ff = ff.dup
       new_ff.fund = @fund
       new_ff.entity_id = @fund.entity_id
-      new_ff.save
+      "#{ff.name} (#{new_ff.errors.full_messages.first})" unless new_ff.save
     end
 
-    redirect_back_or_to(fund_path(@fund), notice: "Formulas copied successfully.")
+    copied = from_fund.fund_formulas.count - not_copied.size
+    message = "#{helpers.pluralize(copied, 'formula')} copied from #{from_fund.name}"
+    if not_copied.empty?
+      redirect_to(fund_formulas_path(fund_id: @fund.id), notice: message)
+    else
+      redirect_to(fund_formulas_path(fund_id: @fund.id), alert: "#{message}; not copied: #{not_copied.first(5).join('; ')}")
+    end
   end
 
   def generate_tracking_numbers
@@ -416,7 +475,8 @@ class FundsController < ApplicationController
     end
 
     TrackingCurrencyJob.perform_later(fund_id: @fund.id, user_id: current_user.id, force: force)
-    redirect_to fund_path(@fund), notice: "Tracking currency update started, please check back in a few mins."
+    job_started_flash("Tracking currency update")
+    redirect_to fund_path(@fund)
   end
 
   # GET  - the change form (current value, target currency, consequences, typed confirmation).
@@ -497,6 +557,18 @@ class FundsController < ApplicationController
   end
 
   private
+
+  def advisor_kyc_status_filters
+    params.permit(:advisor_entity_id, :fund_id, :investor_id, :kyc_status, :agent_status, :extraction_status)
+  end
+
+  def render_advisor_kyc_status(filename, fund: nil)
+    @report = AdvisorKycStatusReport.new(user: current_user, fund:, filters: advisor_kyc_status_filters)
+    respond_to do |format|
+      format.html { render "advisor_kyc_status" }
+      format.xlsx { render xlsx: "advisor_kyc_status", filename: "#{filename}.xlsx" }
+    end
+  end
 
   # ---- evergreen-fund-on-create: choose closed-ended or open-ended on New Fund ----
 
@@ -593,6 +665,13 @@ class FundsController < ApplicationController
     @bread_crumbs = { Funds: funds_path, "#{@fund.name}": fund_path(@fund) }
   end
 
+  # The funds "Copy formulas" may copy from: the other funds of this fund's firm that the user can see and that
+  # have formulas, by name. Never another firm's fund, so a formula only ever copies inside its own firm (SB1).
+  def copy_formula_sources
+    policy_scope(Fund).where(entity_id: @fund.entity_id).where.not(id: @fund.id)
+                      .where(id: FundFormula.where(entity_id: @fund.entity_id).select(:fund_id)).order(:name)
+  end
+
   def tracking_currency_change_requested?
     fund_params.key?(:tracking_currency) &&
       fund_params[:tracking_currency].presence != @fund.tracking_currency.presence
@@ -624,7 +703,7 @@ class FundsController < ApplicationController
                                  :collected_amount, :commitment_doc_list, :master_fund_id,
                                  :tag_list,
                                  :currency, :unit_types, :units_allocation_engine, :form_type_id, :first_close_date, :last_close_date, :tracking_currency,
-                                 :esign_emails,
+                                 :esign_emails, :folio_id_prefix,
                                  # LP portfolio view picks (LpPortfolioView); the view itself is applied in assign_feature_params
                                  :lp_allocation_fund_formula_id, :lp_fmv_fund_formula_id,
                                  # Legacy switch names still accepted from JSON clients; they write the fund features

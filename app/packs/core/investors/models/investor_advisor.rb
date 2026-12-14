@@ -42,6 +42,29 @@ class InvestorAdvisor < ApplicationRecord
 
   serialize :allowed_roles, type: Array
 
+  # The advisory firms a company already works with: the firms of the advisor users on its stakeholders
+  # (Stakeholder User rows flagged is_investor_advisor - how folio advisors are recorded in the company)
+  # and of its own Fund Advisors. Only these are matched by name when an advisor is added
+  # (CreateInvestorAdvisorEntity), and they are the Onboard Stakeholder wizard's firm list.
+  def self.advisor_firms_for(entity)
+    user_ids = InvestorAccess.where(entity_id: entity.id, is_investor_advisor: true).where.not(user_id: nil).select(:user_id)
+    grant_user_ids = where(entity_id: entity.id).select(:user_id)
+    users = User.where(id: user_ids).or(User.where(id: grant_user_ids))
+    Entity.where(entity_type: "Investor Advisor")
+          .where(id: users.select(:entity_id)).or(Entity.where(entity_type: "Investor Advisor", id: users.where.not(advisor_entity_id: nil).select(:advisor_entity_id)))
+  end
+
+  # The grant made when a fund team adds an advisor to one investor's folio in a fund: the advisor
+  # acts in the LP's own entity as an investor, with read access to its KYC and stakeholder record.
+  # entity_id is always the investor's entity, never taken from a request (IDOR — Finding 1).
+  # Shared by InvestorAdvisorsController#create_for_investor and InvestorOnboard (the Onboard
+  # Stakeholder wizard) so the two ways of adding a folio advisor cannot drift apart.
+  def self.build_for_folio(investor:, fund:, email:, acting_user:)
+    new(email:, entity_id: investor.investor_entity_id, allowed_roles: ["investor"], owner_name: fund.name,
+        permissions: investor.investor_entity.permissions, extended_permissions: %i[investor_kyc_read investor_read],
+        created_by: acting_user, acting_user:)
+  end
+
   def ensure_user
     # An existing grant keeps the user it was created for (S1 follow-up). Re-finding by email on
     # every save broke editing a grant whose advisor later changed their login email: the grant's
@@ -237,6 +260,16 @@ class InvestorAdvisor < ApplicationRecord
                 end
     end
 
+    if mixed_roles?
+      issues << { severity: :warning,
+                  summary: "This grant mixes Fund Advisor and Investor Advisor roles",
+                  detail: "It gives #{roles.join(', ')}: the advisor counts as staff of #{entity_label} (tasks, " \
+                          "workflows, approvals) and also acts as an investor there. The advisor import gives " \
+                          "employee,investor when Allowed Roles is left blank.",
+                  fix: "Edit this advisor and keep only the roles they need: Investor to act for an LP, or " \
+                       "Employee / Approver / Company Admin to work in the company." }
+    end
+
     if permissions.empty?
       issues << { severity: :blocker,
                   summary: "No modules are enabled for #{entity_label}",
@@ -297,5 +330,31 @@ class InvestorAdvisor < ApplicationRecord
 
   def is_company_admin?
     Array(allowed_roles).map(&:to_s).include?("company_admin")
+  end
+
+  # The two kinds of grant this model holds, told apart by the roles it gives (the same rule as
+  # EntityStaff::STAFF_ROLES): a Fund Advisor works inside the company as staff (employee / approver /
+  # company_admin); an Investor Advisor acts for an LP (investor only). Labels only - nothing is
+  # authorized from this. docs/modules/investors/investor_advisors.md (kinds ③ and ④)
+  KIND_LABELS = { fund_advisor: "Fund Advisor", investor_advisor: "Investor Advisor" }.freeze
+
+  def kind
+    granted_roles.intersect?(EntityStaff::STAFF_ROLES) ? :fund_advisor : :investor_advisor
+  end
+
+  def kind_label
+    KIND_LABELS.fetch(kind)
+  end
+
+  # Both a staff role and the investor role - usually the advisor import's blank-roles default
+  # ("employee,investor"), which acts for the LP AND as the company's staff
+  def mixed_roles?
+    kind == :fund_advisor && granted_roles.include?("investor")
+  end
+
+  private
+
+  def granted_roles
+    Array(allowed_roles).map(&:to_s)
   end
 end

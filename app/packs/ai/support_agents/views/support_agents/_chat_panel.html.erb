@@ -1,15 +1,35 @@
 <%# The floating agent chat window on the chat kit: the "Need help?" bubble, and a window whose inside
     (support_agents/_chat_window, served by SupportAgentChatsController#index) loads when first opened.
-    Locals: support_agent, chattable, content_container_selector (optional).
+    Locals: support_agent, chattable, content_container_selector (optional), and for the Support Assistant
+    on every page (layouts/modernize; add-support-assistant business-rules § 12) — all optional, the
+    defaults keep every other window as it was:
+      bubble        Boolean  show the "Need help?" bubble (default true; false: S or the "+" menu opens it)
+      size          Symbol   :medium opens it 960px wide, 80% of the screen tall, centred (H37)
+      frame_params  Hash     extra params on the window's URL (this page, for the chip)
+      opener        Boolean  the page-wide "support-assistant:open" event (S, the "+" menu) opens it on a
+                             new conversation about this page (H38)
     @see openspec/changes/ai-chat-kit/design.md (card ① Chat screens, card ⑥ Browser behaviour) %>
+<% bubble = local_assigns.fetch(:bubble, true) %>
+<%# E52 — the page's own window for this user's Support Assistant (the agent's own page, where the layout
+    draws none): S and the "+" menu open this one instead, with this page as its chip %>
+<% sa_here = !local_assigns.key?(:opener) && respond_to?(:support_assistant_window_agent) &&
+             support_assistant_window_agent&.id == support_agent.id %>
+<% opener = local_assigns.fetch(:opener, sa_here) %>
+<% frame_params = local_assigns.fetch(:frame_params) { sa_here ? support_assistant_page_params : {} } %>
+<% frame_src = agent_chat_url(support_agent, chattable, **frame_params) %>
+<%# The layout skips a window the page itself already drew (the agent's own page): one frame id each %>
+<% (@agent_chat_panel_ids ||= []) << support_agent.id %>
 <% if support_agent.chat_enabled? %>
   <%# data-turbo-temporary: Turbo strips this element from cached snapshots so the Stimulus controller
       does not double-attach on back-nav, which would otherwise duplicate the chat bubble. Do not remove
       without a replacement fix for the duplicate-bubble issue. %>
   <div class="ai-chat-window" data-controller="ai-chat-window" data-turbo-temporary
-       data-ai-chat-window-content-container-value="<%= local_assigns.fetch(:content_container_selector, "").to_s %>">
+       data-ai-chat-window-content-container-value="<%= local_assigns.fetch(:content_container_selector, "").to_s %>"
+       data-ai-chat-window-bubble-value="<%= bubble %>"
+       <%= tag.attributes(data: { support_assistant_window: "", ai_chat_window_src_value: frame_src,
+                              action: "support-assistant:open@window->ai-chat-window#openNew" }) if opener %>>
     <div data-ai-chat-window-target="toggle" data-action="click->ai-chat-window#open" role="button"
-         class="aic-window-toggle position-fixed d-flex align-items-center gap-2" title="Chat with <%= support_agent.name %>">
+         class="aic-window-toggle position-fixed d-flex align-items-center gap-2 <%= 'd-none' unless bubble %>" title="Chat with <%= support_agent.name %>">
       <div class="bg-white shadow rounded-3 px-3 py-2 small">
         <span class="text-primary">Need help?</span> <span class="text-body-secondary">Ask <%= support_agent.name %></span>
       </div>
@@ -18,9 +38,9 @@
       </span>
     </div>
 
-    <div data-ai-chat-window-target="panel" class="aic-window d-none position-fixed bg-white shadow-lg border rounded-4 overflow-hidden"
-         data-action="mousedown->ai-chat-window#startResize mousemove->ai-chat-window#updateCursor">
-      <%= turbo_frame_tag agent_chat_frame_id(support_agent), src: agent_chat_url(support_agent, chattable), loading: :lazy,
+    <div data-ai-chat-window-target="panel" class="aic-window d-none position-fixed bg-white shadow-lg border rounded-4 overflow-hidden <%= 'aic-window-medium' if local_assigns[:size] == :medium %>"
+         data-action="mousedown->ai-chat-window#startResize mousemove->ai-chat-window#updateCursor keydown.esc@document->ai-chat-window#closeOnEscape">
+      <%= turbo_frame_tag agent_chat_frame_id(support_agent), src: frame_src, loading: :lazy,
                                                                class: "d-flex flex-column h-100" do %>
         <div class="p-3"><%= render "ai_chat/pending", text: "Loading…" %></div>
       <% end %>

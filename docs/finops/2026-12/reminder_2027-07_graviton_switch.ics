@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//IRM//FinOps reminders//EN
+BEGIN:VEVENT
+UID:graviton-2027@irm-finops
+DTSTAMP:20261208T120000Z
+DTSTART;TZID=Asia/Kolkata:20270705T100000
+DTEND;TZID=Asia/Kolkata:20270705T110000
+SUMMARY:AWS: EC2 Instance SP ends 31 Aug 2027 - prepare Graviton (t4g) switch
+DESCRIPTION:FinOps review Dec 2026 action C2.\nEC2 Instance SP (t3\, ap-south-1\, $0.24/hr) ends 2027-08-31 - from then Mumbai can move off t3.\n1. Build arm64 AMIs (app/DB/observability) and test on staging.\n2. Switch Mumbai t3 -> t4g (~20% cheaper).\n3. Replace the expiring plan with a Compute SP queued for 2027-08-31.\n4. Size it from a fresh aws:finops_dump.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:AWS: EC2 Instance SP ends 31 Aug 2027 - prepare Graviton (t4g) switch
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:AWS: EC2 Instance SP ends 31 Aug 2027 - prepare Graviton (t4g) switch
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

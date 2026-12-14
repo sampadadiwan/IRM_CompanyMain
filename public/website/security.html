@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -159,7 +149,6 @@
 </head>
 <body data-page="security">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -307,7 +281,6 @@
 </script>
 
 
-<!-- ================= HERO ================= -->
 <section class="page-hero hero-tinted tint-white">
   <div class="wrap">
     <div class="hero-panel">
@@ -331,9 +304,6 @@
   </div>
 </section>
 
-<!-- ================= TRUST ================= -->
-<!-- The same strip the product pages carry, lifted to the top of this page: it now
-     states the certifications that the diligence section used to spell out in prose. -->
 <section class="section-sm" aria-label="Security and compliance" style="padding-bottom:0">
   <div class="wrap">
     <div class="trust-row reveal">
@@ -345,7 +315,6 @@
   </div>
 </section>
 
-<!-- ================= CONTROL DOMAINS ================= -->
 <section class="section" id="controls" style="padding-top:40px">
   <div class="wrap">
     <div class="section-head reveal">
@@ -388,13 +357,6 @@
   </div>
 </section>
 
-<!-- ================= DILIGENCE PACK ================= -->
-<!-- Replaces the old certification table. The certifications are stated by the trust
-     strip under the hero rather than in prose here, so this section is just the list
-     of what we send. SOC 2 is named without a status or a date — the earlier "audit in
-     progress, targeting December 2026" wording is gone, and the FAQ below matches.
-     Hosting regions, testing cadences and any further certifications go in the
-     diligence pack once CapHive has confirmed them in writing, not on a public page. -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="split reveal">
@@ -439,7 +401,6 @@
   </div>
 </section>
 
-<!-- ================= YOUR DATA, YOUR CONTROL ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="split rev reveal">
@@ -478,7 +439,6 @@
   </div>
 </section>
 
-<!-- ================= FAQ ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -527,7 +487,6 @@
   </div>
 </section>
 
-<!-- ================= REPORT A VULNERABILITY ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -554,7 +513,6 @@
   </div>
 </section>
 
-<!-- ================= RELATED ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -573,7 +531,6 @@
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -588,7 +545,6 @@
     <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
   </div>
 </section>
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -661,16 +617,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -731,5 +678,87 @@
 
 
 <script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Resources",
+      "item": "https://caphive.com/resources.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Trust",
+      "item": "https://caphive.com/security.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is your position on SOC 2 and ISO 27001?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Our information security management system is certified against ISO/IEC 27001:2022, and we hold a SOC 2 Type II position alongside it. Ask us and we will walk your team through the control set, answer your questionnaire against it, and share the underlying material — the ISO certificate and scope statement, and our SOC 2 documentation under NDA."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where is our data hosted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On managed cloud infrastructure, in a region agreed with you at implementation. Indian and US funds frequently have different residency requirements, and the platform is designed to keep those separate rather than assume one default. We will confirm the provider and region in writing during diligence."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who at CapHive can see our data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A small number of engineering and support staff, and only where access is needed to operate the platform or resolve a request you have raised. Production access is restricted, requires an approved reason, and is logged. Client-side visibility is entirely under your control through roles and permissions. We do not need a general-purpose account inside your fund to support you."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you support SSO and multi-factor authentication?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Central identity management and multi-factor authentication are part of how we expect institutional teams to use the platform, alongside role-based access. Ask us for the current position on your identity provider and we will answer specifically."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is your incident response process?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Detect and contain, assess what data and which clients are affected, notify the clients concerned, remediate, then review what allowed it to happen. Affected clients hear from us directly rather than reading a status page."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can we run a penetration test?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Client-initiated testing is something we are willing to discuss, scoped in writing and run against a non-production environment so live fund data is never in range. We will agree the scope, the window and the reporting route before anything starts."
+      }
+    }
+  ]
+}
+</script>
 </body>
 </html>

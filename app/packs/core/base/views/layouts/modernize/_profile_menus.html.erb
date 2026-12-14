@@ -2,10 +2,12 @@
 <!-- start profile Dropdown -->
 <!-- ------------------------------- -->
 <li class="nav-item dropdown">
+    <%# The tooltip sits on an inner span covering the button: Bootstrap keeps one component per element, and the <a> is the dropdown %>
     <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="profile_menu" data-bs-toggle="dropdown"
-        aria-expanded="false" aria-haspopup="true" aria-label="Open profile menu" title="Profile menu">
+        aria-expanded="false" aria-haspopup="true" aria-label="Open profile menu">
         <i class="ti ti-user"></i>
         <div class="bg-primary rounded-circle"></div>
+        <span class="position-absolute top-0 start-0 w-100 h-100" data-bs-title="<%= t('top_menus.profile_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover"></span>
     </a>
 
     <% if current_user %>
@@ -80,6 +82,33 @@
                 <div class="w-75 d-inline-block v-middle ps-3">
                 <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t('top_menus.support_console') %></h6>
                 <span class="fs-2 d-block text-body-secondary"><%= t('top_menus.support_console_hint') %></span>
+                </div>
+            </a>
+        <% end %>
+
+        <%# Integrations health across firms (openspec/changes/integration-health-console): CapHive staff as themselves %>
+        <% if policy(:integration_health).index? %>
+            <a href="<%= integration_health_path %>" class="py-8 px-7 d-flex align-items-center" id="integration_health_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-heart-rate-monitor"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Integrations health</h6>
+                <span class="fs-2 d-block text-body-secondary">Connections that need attention, across firms</span>
+                </div>
+            </a>
+        <% end %>
+
+        <%# Simulators page (openspec/changes/integration-connections, D17): CapHive support and super users
+            acting as themselves. Policy looked up by symbol so core never names an integrations constant. %>
+        <% if policy(:integration_simulator).index? %>
+            <a href="<%= integration_simulators_path %>" class="py-8 px-7 d-flex align-items-center" id="integration_simulators_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-flask"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Simulators</h6>
+                <span class="fs-2 d-block text-body-secondary">Simulated Slack and other connections for a firm</span>
                 </div>
             </a>
         <% end %>

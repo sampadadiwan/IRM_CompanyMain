@@ -1,0 +1,46 @@
+# Zoho Books contract checks (integration-simulated-systems D8): each ZohoBooksClient read and Zoho's answer shape.
+# Organisations and the chart of accounts are in Zoho's published API (https://www.zoho.com/books/api/v3/); the
+# profitandloss and balancesheet report endpoints are not in that reference — their shapes here follow the Books web
+# app's report JSON and MUST be confirmed with the live run before the first real client (accounting-connectors Z-A4).
+# Live run with integrations.zoho_books.sandbox credentials: { credentials: { access_token }, settings: { api_domain:
+# https://www.zohoapis.in }, external_account_id: <organization_id> }.
+contracts:
+  - name: organisations the sign-in can see
+    covers: organizations
+    request:
+      method: GET
+      url: "{{settings.api_domain}}/books/v3/organizations"
+      headers: { Authorization: "Zoho-oauthtoken {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { code: number, message: string, organizations: [{ organization_id: string, name: string, currency_code: string }] } }
+  - name: chart of accounts
+    covers: accounts
+    request:
+      method: GET
+      url: "{{settings.api_domain}}/books/v3/chartofaccounts?organization_id={{connection.external_account_id}}&page=1&per_page=200"
+      headers: { Authorization: "Zoho-oauthtoken {{credentials.access_token}}", Accept: application/json }
+    expect:
+      status: 200
+      body_shape:
+        code: number
+        chartofaccounts: [{ account_id: string, account_name: string, account_code: "string?", account_type: string }]
+        page_context: { page: number, per_page: number, has_more_page: boolean }
+  - name: one month's profit and loss
+    covers: profit_and_loss
+    request:
+      method: GET
+      url: "{{settings.api_domain}}/books/v3/reports/profitandloss?organization_id={{connection.external_account_id}}&from_date=2026-10-01&to_date=2026-10-31&cash_based=false"
+      headers: { Authorization: "Zoho-oauthtoken {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { code: number, profit_and_loss: [{ name: string, total: number, account_transactions: array }], page_context: object } }
+  - name: balance sheet on a month end
+    covers: balance_sheet
+    request:
+      method: GET
+      url: "{{settings.api_domain}}/books/v3/reports/balancesheet?organization_id={{connection.external_account_id}}&to_date=2026-10-31&cash_based=false"
+      headers: { Authorization: "Zoho-oauthtoken {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { code: number, balance_sheet: [{ name: string, total: number, account_transactions: array }] } }
+  - name: another organisation is refused
+    request:
+      method: GET
+      url: "{{settings.api_domain}}/books/v3/chartofaccounts?organization_id=1"
+      headers: { Authorization: "Zoho-oauthtoken {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 401, body_shape: { code: number, message: string } }

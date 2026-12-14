@@ -1,3 +1,4 @@
+@ai
 Feature: LP Assistant Tools
   As a Limited Partner (investor)
   I want the LP Assistant tools to enforce my access scope
@@ -33,6 +34,19 @@ Feature: LP Assistant Tools
     Then the query response should include "tables not allowed"
 
   # ─── RunQueryTool: scope substitution ──────────────────────────────────────
+
+  # What the LP owes is called − collected, never arrear_amount_cents (arrear adjustments only, usually 0):
+  # an unpaid ₹1,00,000 call must come back as ₹1,00,000 owed, not "nothing due"
+  Scenario Outline: The skills' "what do I owe" queries count an unpaid call
+    Given the LP has an unpaid call of 100000 with no arrear adjustment
+    When the LP runs the "<skill>" skill's query for "<question>"
+    Then the query response should include "100000"
+
+    Examples:
+      | skill         | question                                 |
+      | capital_calls | What do I owe right now across all calls? |
+      | capital_calls | Which calls are still unpaid / upcoming?  |
+      | commitments   | What do I owe right now (arrears)?        |
 
   Scenario: Valid query is executed with LP scope substituted
     When the LP runs the query "SELECT id FROM funds WHERE entity_id IN ({ENTITY_ID}) AND id IN ({FUND_IDS})"

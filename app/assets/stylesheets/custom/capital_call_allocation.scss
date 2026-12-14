@@ -1,0 +1,12 @@
+// Allocation tab (capital-call-excluded-investors ⑦): each row's working sits in a tooltip on its final
+// amount, one line per step. Bootstrap appends tooltips to <body>, so this is keyed by the tooltip's own
+// custom class (data-bs-custom-class="allocation-working"), not by the table.
+.allocation-working .tooltip-inner {
+  max-width: 26rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.allocation-working-trigger {
+  cursor: help;
+}

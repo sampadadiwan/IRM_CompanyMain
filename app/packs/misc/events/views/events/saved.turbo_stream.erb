@@ -1,0 +1,9 @@
+<%# After a popup save or a drag-and-drop move: flash, redraw the calendar the user came from, and
+    refresh the show page's details card if that is where the popup was opened. %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", locals: { notice: @message, alert: @alert } %>
+<% if @calendar %>
+  <%= turbo_stream.replace "events_calendar", partial: "events/calendar", locals: { calendar: @calendar } %>
+<% end %>
+<% if @event&.persisted? && @alert.nil? %>
+  <%= turbo_stream.replace dom_id(@event, :details), partial: "events/details_card", locals: { event: @event } %>
+<% end %>

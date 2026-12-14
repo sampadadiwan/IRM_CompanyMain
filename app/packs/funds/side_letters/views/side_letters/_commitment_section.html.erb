@@ -1,19 +1,53 @@
-<%# Side letter card on the commitment show page.
-    Locals: capital_commitment %>
+<%# Side letter card inside the commitment show page's Side Letters tab.
+    _manager_details renders the tab only when the commitment has a side letter
+    record or a side letter document. The SLO agent's Run button and its live
+    progress (#slo_progress_wrapper, the turbo-stream target the run replaces)
+    live here so the user runs the agent and watches it in the same tab.
+    Locals: capital_commitment, slo_agent (SupportAgent or nil) %>
+<% slo_agent = local_assigns[:slo_agent] %>
 <% side_letters = SideLetter.where(capital_commitment_id: capital_commitment.id).includes(:document, :side_letter_obligations) %>
+<%# Agent controls only when the SLO agent is switched on for this tenant %>
+<% slo_enabled = slo_agent && current_user.entity&.support_agents&.set?(:side_letter_obligation_agent) %>
 <div class="card shadow-sm border-0 mb-4">
   <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
     <h5 class="mb-0 fw-bold"><i class="ti ti-file-text me-2 text-warning"></i>Side Letters</h5>
-    <% if policy(SideLetter.new(entity_id: capital_commitment.entity_id)).new? %>
-      <%= link_to new_side_letter_path(capital_commitment_id: capital_commitment.id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
-        <i class="ti ti-plus"></i> Add
+    <div class="d-flex gap-2">
+      <%# Opens the run modal rendered at page level in capital_commitments/show %>
+      <% if slo_enabled %>
+        <button type="button" id="run_slo_agent_btn" class="btn btn-outline-info d-inline-flex align-items-center"
+                data-bs-toggle="modal" data-bs-target="#run-slo-agent-commitment-modal">
+          <i class="ti ti-robot me-1"></i> Run SLO Agent
+        </button>
       <% end %>
-    <% end %>
+      <% if policy(SideLetter.new(entity_id: capital_commitment.entity_id)).new? %>
+        <%= link_to new_side_letter_path(capital_commitment_id: capital_commitment.id),
+                    class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+          <i class="ti ti-plus"></i> Add
+        <% end %>
+      <% end %>
+    </div>
   </div>
   <div class="card-body">
+    <%# Live run progress: a run's turbo stream replaces this wrapper. On load show
+        only a report that has actually run — never the empty "No recent run" panel. %>
+    <% if slo_enabled %>
+      <div id="slo_progress_wrapper">
+        <% existing_report = SupportAgentReport.find_by(owner: capital_commitment, support_agent: slo_agent) %>
+        <% if existing_report&.json_fields&.dig("run_at").present? %>
+          <%= render "support_agents/progress_panel",
+                     report: existing_report,
+                     support_agent: slo_agent,
+                     target: capital_commitment %>
+        <% end %>
+      </div>
+    <% end %>
+
     <% if side_letters.none? %>
-      <p class="text-muted mb-0">No side letters recorded for this commitment.</p>
+      <%# Tab is open because a side letter document exists but nothing is extracted yet %>
+      <p class="text-muted mb-0">
+        No side letters extracted yet.
+        <% if slo_enabled %>Click <strong>Run SLO Agent</strong> to extract the obligations from the side letter document.<% end %>
+      </p>
     <% else %>
       <table class="table table-borderless align-middle mb-0">
         <% side_letters.each do |side_letter| %>
@@ -34,7 +68,7 @@
               <%# Covenant tasks live on the obligations, not the commitment — link through %>
               <%= link_to pluralize(open_tasks.count, "open task"), side_letter_path(side_letter) %>
               <% if next_due.present? %>
-                <div class="text-muted">next due <%= next_due.strftime("%d %b %Y") %></div>
+                <div class="text-muted">next due <%= l(next_due) %></div>
               <% end %>
             </td>
           </tr>

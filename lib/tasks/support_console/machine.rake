@@ -537,13 +537,17 @@ module SupportConsoleMachine
   # Uploads <prefix>/<rev>.tar.gz, then moves <prefix>/current, then tags the previous one superseded,
   # so the machine never fetches half a file.
   def upload_bundle!(env_name, config, prefix, revision, tarball)
-    objects = Aws::S3::Resource.new(client: s3(env_name, config)).bucket(bucket(env_name))
+    client = s3(env_name, config)
+    objects = Aws::S3::Resource.new(client: client).bucket(bucket(env_name))
+    # Read the pointer first, so the previous bundle can be tagged superseded afterwards.
     previous = begin
       objects.object("#{prefix}/current").get.body.read.strip
     rescue Aws::S3::Errors::NoSuchKey
       nil
     end
-    objects.object("#{prefix}/#{revision}.tar.gz").upload_file(tarball)
+    # TransferManager, not Object#upload_file: the latter is deprecated and goes in the next
+    # aws-sdk-s3 major. Same behaviour — multipart above the threshold, raises on failure.
+    Aws::S3::TransferManager.new(client: client).upload_file(tarball, bucket: bucket(env_name), key: "#{prefix}/#{revision}.tar.gz")
     objects.object("#{prefix}/current").put(body: revision)
     return unless previous.present? && previous != revision
 
@@ -554,7 +558,7 @@ module SupportConsoleMachine
   # code/<rev>: the app code Claude reads. machine/<rev>: the relay, hook and db server with their
   # node_modules installed here, so the machine needs no npm registry.
   def publish_code!(env_name, config, revision)
-    sha = SupportConsoleCodeArchive.git("rev-parse", revision).strip
+    sha = SupportConsoleCodeArchive.resolve_commit(revision)
     act("build #{sha.first(12)} and publish code/ and machine/ to s3://#{bucket(env_name)}/") do
       Dir.mktmpdir("support-console-") do |dir|
         SupportConsoleCodeArchive.extract(sha, File.join(dir, "code"))
@@ -722,6 +726,28 @@ namespace :support_console do
       next
     end
     SupportConsoleMachine.publish_code!(env_name, config, ENV.fetch("REV", "HEAD"))
+  end
+
+  desc "Copy the machine's relay secret into the environment's credentials, for the app to sign its requests: " \
+       "support_console:app_secret[production.in] (EXECUTE=1 to apply; then commit the file and deploy)"
+  task :app_secret, [:env_name] => :environment do |_t, args|
+    env_name = args[:env_name].to_s
+    config = SupportConsoleMachine.setup!(env_name)
+    path = Rails.root.join("config/credentials/#{env_name}.yml.enc")
+    secret = SupportConsoleMachine.ssm(env_name, config)
+                                  .get_parameter(name: SupportConsoleMachine.secret_parameter(env_name), with_decryption: true).parameter.value
+    current = SupportConsoleDbAccess.credentials(env_name)[:SUPPORT_CONSOLE_RELAY_SECRET]
+    next puts "  · #{path.basename} already has this secret" if current == secret
+
+    SupportConsoleMachine.act("#{current ? 'replace' : 'add'} SUPPORT_CONSOLE_RELAY_SECRET in #{path.relative_path_from(Rails.root)}") do
+      file = ActiveSupport::EncryptedConfiguration.new(config_path: path, key_path: path.sub_ext("").sub_ext(".key"),
+                                                       env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true)
+      # Only this line changes: the rest of the file keeps its order and comments.
+      lines = file.read.lines.grep_v(/^SUPPORT_CONSOLE_RELAY_SECRET:/)
+      lines[-1] = "#{lines[-1].chomp}\n"
+      file.write("#{lines.join}SUPPORT_CONSOLE_RELAY_SECRET: #{secret}\n")
+    end
+    puts "Next: commit #{path.relative_path_from(Rails.root)}, merge it to main and deploy #{env_name}." if SupportConsoleMachine.execute?
   end
 
   desc "Where the Support Console machine is: support_console:machine_status[staging.in]"

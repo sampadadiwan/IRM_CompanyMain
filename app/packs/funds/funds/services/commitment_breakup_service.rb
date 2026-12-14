@@ -4,10 +4,13 @@ class CommitmentBreakupService
   end
 
   def call
-    original_cents = @fund.capital_commitments.sum(:orig_committed_amount_cents)
-    top_up_cents = @fund.commitment_adjustments.top_up.sum(:amount_cents)
-    fx_cents = @fund.commitment_adjustments.exchange_rate.sum(:amount_cents)
-    total_cents = @fund.capital_commitments.sum(:committed_amount_cents)
+    # Original and current commitments in one query, the top-ups and exchange-rate adjustments in another
+    original_cents, total_cents = @fund.capital_commitments
+                                       .pick(Arel.sql("SUM(orig_committed_amount_cents)"), Arel.sql("SUM(committed_amount_cents)"))
+                                       .map(&:to_d) # a decimal 0 when there are none, as sum gave
+    adjustments = @fund.commitment_adjustments.where(adjustment_type: ["Top Up", "Exchange Rate"]).group(:adjustment_type).sum(:amount_cents)
+    top_up_cents = adjustments["Top Up"] || 0
+    fx_cents = adjustments["Exchange Rate"] || 0
 
     # We might have other adjustments (like Transfer, which should net to 0 for the fund)
     # But to be safe and ensure the waterfall adds up, we can calculate 'Other'

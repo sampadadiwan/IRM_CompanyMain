@@ -44,6 +44,9 @@ class SupportConsoleQuery < ApplicationRecord
       # E13, E14, E16, E19 — why it was blocked or failed, kept short.
       reason: event["reason"].to_s.truncate(255).presence,
       flagged: event["flagged"] == true,
+      # E37 — an event that does not say comes from a machine that hid nothing.
+      hide_pii: event["hide_pii"] == true,
+      masked_count: event["masked_count"].to_i,
       row_count: event["row_count"],
       duration_ms: event["duration_ms"],
       lag_seconds: event["lag_seconds"],

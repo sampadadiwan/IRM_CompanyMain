@@ -1,5 +1,6 @@
 import BaseAgGrid from "controllers/base_ag_grid"
 import { localeDateGridOptions } from "custom/ag_locale_date_filter"
+import { emptyStateGridOptions } from "custom/empty_state"
 import { whenControllerConnected } from "custom/controller_ready"
 import * as bootstrap from "bootstrap"
 // M17 (OWASP 2026-11): investor names, initials, tags and logo URLs come from users; escape them into the cell HTML
@@ -517,6 +518,8 @@ export default class extends BaseAgGrid {
         // has to be re-declared here or date filters fall back to ag-Grid's own
         // calendar-only input.
         ...localeDateGridOptions,
+        // The shared empty-state block when the grid has no rows (custom/empty_state.js)
+        ...emptyStateGridOptions,
         rowSelection: 'multiple',
         suppressRowClickSelection: true,
         suppressCellFocus: true,
@@ -546,6 +549,8 @@ export default class extends BaseAgGrid {
           this.initTooltips();
           this.setRowIds();
         },
+        // Data load, filter, sort, page change, group expand/collapse: resize to the rows shown
+        onModelUpdated: () => this.fitHeightToRows(),
         getRowClass: (params) => {
             return params.data && params.data.id ? `deal_investor_${params.data.id}` : '';
         }
@@ -1799,6 +1804,47 @@ export default class extends BaseAgGrid {
           element.id = node.id;
         }
       }
+    });
+  }
+
+  // Total / sub-total footers only when a column sums: the fixed columns don't aggregate,
+  // only configured number columns do (numberFormatColumn, aggFunc 'sum'). Without one the
+  // footer is a blank row of "-" under the investors
+  hasAggregatedColumn() {
+    return (this.gridOptions?.columnDefs || []).some(col => col.aggFunc);
+  }
+
+  includeFooter() {
+    return this.hasAggregatedColumn();
+  }
+
+  includeTotalFooter() {
+    return this.hasAggregatedColumn();
+  }
+
+  // The grid is 800px tall (_deals_list_view.scss) so a long list scrolls inside it,
+  // but a deal with a handful of investors was left with a tall empty block. Shrink the
+  // grid to its rows: the chrome around the body viewport (row-group panel, header,
+  // horizontal scrollbar, status bar, paging) plus the rows container's height,
+  // capped at 800px. A floor keeps room for the "No Rows" overlay.
+  fitHeightToRows() {
+    const MAX_HEIGHT = 800;
+    const MIN_HEIGHT = 300;
+    const gridElement = this.getGridElement();
+    if (!gridElement) return;
+
+    // Measure after AG Grid has laid the new rows out
+    requestAnimationFrame(() => {
+      const viewport = gridElement.querySelector('.ag-body-viewport');
+      const rows = gridElement.querySelector('.ag-center-cols-container');
+      if (!viewport || !rows) return;
+      // Hidden (e.g. a pane not shown yet): nothing to measure, keep the stylesheet's height
+      if (gridElement.offsetParent === null) return;
+
+      const chrome = gridElement.offsetHeight - viewport.clientHeight;
+      const needed = Math.ceil(chrome + rows.offsetHeight);
+      const height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, needed));
+      if (gridElement.style.height !== `${height}px`) gridElement.style.height = `${height}px`;
     });
   }
 }

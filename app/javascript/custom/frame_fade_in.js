@@ -16,8 +16,8 @@ export function isFadeFrame(el) {
 export const FADED_IN_ATTR = 'data-frame-faded-in';
 
 // A frame still waiting on its first response (lazy src, no Turbo `complete` yet) is left visible
-// so its loading spinner shows; turbo:before-frame-render hides it just before the content lands.
-// Hiding it here too gave it two reveals (spinner fades in, vanishes, content fades in).
+// so its loader shows; turbo:before-frame-render hides it just before the content lands.
+// Hiding it here too gave it two reveals (loader fades in, vanishes, content fades in).
 function hasContent(frame) {
   return !frame.hasAttribute('src') || frame.hasAttribute('complete');
 }

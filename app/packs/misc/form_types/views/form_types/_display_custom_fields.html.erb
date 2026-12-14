@@ -1,7 +1,9 @@
 <% if form_custom_fields.present? %>
+    <%# present? loaded the fields, already in position order: split them here, not with two more queries %>
+    <% calculations, normal_fields = form_custom_fields.partition { |fcf| fcf.field_type == "Calculation" } %>
 
     <%# Display Normal custom fields (non-regulatory) first %>
-    <% form_custom_fields.not_calculations.order(position: :asc).each do |custom_field| %>
+    <% normal_fields.each do |custom_field| %>
         <% if custom_field %>
             <% v = model.properties ? model.properties[custom_field.name] : nil %>
             <% if v.present? %>
@@ -21,7 +23,7 @@
         <% end %>
     <% end %>
 
-    <% form_custom_fields.calculations.each do |fcf| %>
+    <% calculations.each do |fcf| %>
         <tr>
             <td>
                 <%= fcf.human_label %>

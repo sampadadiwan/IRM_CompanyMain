@@ -364,7 +364,7 @@ and after, and only runs on MySQL.
 | E6 | Not enough free disk for `OPTIMIZE` | Skip it; the freed space is still reused. |
 | E7 | An `AccountEntry` restore | Never audited: paranoia restores with `update_columns`. |
 
-Covered by `features/fund/account_entry_audit.feature` (A1–A5, P1–P3, R1–R5).
+Covered by `features/funds/ledger/account_entry_audit.feature` (A1–A5, P1–P3, R1–R5).
 
 ---
 

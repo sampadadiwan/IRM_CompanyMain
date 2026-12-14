@@ -9,7 +9,7 @@
                ingest_address: @deal_ingest_address %>
   </div>
 
-  <span>
+  <span data-controller="mobile-actions">
     <% if params[:all].blank? %>
       <%= link_to deal_path(deal, list_view: true, all: true), class: "btn btn-outline-primary" do %>
         <i class="ti ti-filter-off"></i> Clear Filters

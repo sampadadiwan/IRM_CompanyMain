@@ -1,0 +1,15 @@
+<%# H38 / E92 — at the top of Accounts (both views), only with the ledger on: mapping rules only place uploaded rows; CapHive's own
+    records follow How CapHive records events. Ledger off: no note, uploads are then the only source. %>
+<% if @ledger_on %>
+  <div class="alert alert-info d-flex align-items-start gap-2 small mb-3" id="fs_mapping_posting_note">
+    <i class="ti ti-route fs-5"></i>
+    <div class="flex-grow-1">
+      <strong>Mapping rules are for uploaded entries only.</strong> Capital calls, payments, distributions, purchases, sales and valuations need no rule:
+      CapHive records them itself, the same way for every fund. Approved <%= fl_t(:journals).downcase %> go straight to the accounts they name.
+    </div>
+    <%= link_to events_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-info text-nowrap", id: "fs_mapping_posting_rules",
+                data: { bs_toggle: "tooltip" }, title: "Every event CapHive records and the lines it works out for it, in this fund's account names" do %>
+      <i class="ti ti-building-bank"></i> How CapHive records events
+    <% end %>
+  </div>
+<% end %>

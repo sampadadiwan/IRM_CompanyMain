@@ -1,4 +1,7 @@
 class NotesController < ApplicationController
+  # Saves from the Quick Capture popup (quick=1) answer as a turbo stream; see the create action
+  include QuickCaptureResponder
+
   before_action :set_note, only: %w[show update destroy edit]
 
   # GET /notes or /notes.json
@@ -97,7 +100,12 @@ class NotesController < ApplicationController
     @note.owner_id = current_user.id if @note.owner_type == "User"
     @note.entity_id ||= @note.owner&.entity_id
     @note.user_id ||= current_user.id
-    # On should be blank by default
+    # On defaults to today: a note is usually written the day of the call or
+    # meeting it records. Still editable (backdate it for an older meeting), and
+    # a date passed in note[on] is kept. Edit keeps the saved date.
+    # A deal investor's note therefore counts as today's interaction unless the
+    # user changes it (Note#update_investor reads `on`).
+    @note.on ||= Time.zone.today
     @note.reminder = Reminder.new(entity_id: @note.entity_id)
 
     @bread_crumbs = { Notes: notes_path }
@@ -131,6 +139,12 @@ class NotesController < ApplicationController
     end
 
     authorize_note!(@note)
+
+    # Quick Capture popup (quick=1): same save, popup-style answer - an alert with a View button,
+    # or the fields again with their errors (H2; openspec/changes/quick-capture-notes-tasks-events D2)
+    if quick_capture_request?
+      return @note.save ? respond_quick_saved(@note, :note) : respond_quick_invalid(@note, :note)
+    end
 
     respond_to do |format|
       if @note.save
@@ -177,6 +191,16 @@ class NotesController < ApplicationController
 
     respond_to do |format|
       if @note.update(np)
+        # Saved from a notes list row's Edit popup (the form carries inline_frame):
+        # redraw the row and close the popup. The standalone /notes/:id/edit page
+        # submits to _top and redirects to the note, as before.
+        format.turbo_stream do
+          if params[:inline_frame] == "new_note"
+            render :update
+          else
+            redirect_to note_url(@note), notice: "Note was successfully updated."
+          end
+        end
         format.html { redirect_to note_url(@note), notice: "Note was successfully updated." }
         format.json { render :show, status: :ok, location: @note }
       else

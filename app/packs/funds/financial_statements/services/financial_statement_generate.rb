@@ -96,6 +96,13 @@ class FinancialStatementGenerate
     # X3
     raise Refused, "These statements are locked." if statement&.locked?
 
+    # Fund ledger X8: a period that starts before go-live and ends after it can't be built either way
+    begin
+      FundLedgerContext.for(@fund, start_date: @start_date, end_date: @end_date)
+    rescue FundLedgerContext::SpansGoLive => e
+      raise Refused, e.message
+    end
+
     # E28: statement lines are dated on the end date, so two sets can't share one
     same_end = FinancialStatement.where(fund_id: @fund.id, end_date: @end_date).where.not(start_date: @start_date).first
     if same_end

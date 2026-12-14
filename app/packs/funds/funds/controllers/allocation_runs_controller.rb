@@ -1,11 +1,18 @@
 class AllocationRunsController < ApplicationController
   before_action :set_allocation_run, only: %i[lock unlock mark_crashed]
 
+  # Locking only sets the flag, like FinancialStatementLock: no model validations and no validation rules.
+  # It was update(locked: true), which ran the rule engine on the run — so the retired blocker
+  # "allocation_run_already_locked" (fires on locked = true, still enabled in some databases) refused the
+  # lock itself, and a lock depended on today's valuations / FX rates, with only "Failed to lock" shown.
   def lock
-    if @allocation_run.update(locked: true)
-      flash[:notice] = "AllocationRun locked successfully."
+    if @allocation_run.locked
+      # A second click, or someone else locked it first: nothing to do, and nothing failed
+      flash[:notice] = "Allocation run #{@allocation_run.id} is already locked."
     else
-      flash[:alert] = "Failed to lock AllocationRun."
+      # Deliberately without validations: a lock must not run the rule engine (see above)
+      @allocation_run.update_columns(locked: true, updated_at: Time.current)
+      flash[:notice] = "AllocationRun locked successfully."
     end
     redirect_back_or_to(allocate_form_fund_path(@allocation_run.fund))
   end

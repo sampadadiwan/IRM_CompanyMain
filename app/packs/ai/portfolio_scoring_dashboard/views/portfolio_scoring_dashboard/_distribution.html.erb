@@ -25,11 +25,8 @@
     </div>
 
     <% if presenter.scored_reports.empty? %>
-      <div class="text-center text-muted py-5">
-        <i class="ti ti-chart-bar" style="font-size: 2rem; opacity: 0.3;"></i>
-        <p class="mt-2 mb-0">No companies scored yet.</p>
-        <small>Run the scoring agent to populate the distribution.</small>
-      </div>
+      <%= empty_state("No companies scored yet.", hint: "Run the scoring agent to populate the distribution.",
+                      icon: "chart-bar", compact: true) %>
     <% else %>
       <%# One URL per band, built server-side with the active sector/tag/basis
           filters already merged, so clicking a bar narrows rather than resets. %>

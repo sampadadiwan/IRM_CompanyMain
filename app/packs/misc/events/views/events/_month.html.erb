@@ -1,0 +1,50 @@
+<%# Month grid. Each day: date (→ day view), a "+" to add (and the empty area of the cell), up to
+    three chips and "+N more". Cells are drop targets: dropping keeps the event's time of day. %>
+<% max_shown = 3 %>
+<div class="event-month" role="grid" aria-label="<%= calendar.title %>">
+  <div class="event-month__head" role="row">
+    <% calendar.day_names.each do |name| %>
+      <div class="event-month__dayname" role="columnheader"><%= name %></div>
+    <% end %>
+  </div>
+  <% calendar.weeks.each do |week| %>
+    <div class="event-month__week" role="row">
+      <% week.each do |day| %>
+        <% events = calendar.events_on(day) %>
+        <% add_label = t("events.calendar.add_on", when: l(day, format: :long)) %>
+        <div class="event-month__day <%= 'is-outside' if calendar.outside_month?(day) %> <%= 'is-today' if calendar.today?(day) %>"
+             role="gridcell" data-date="<%= day.iso8601 %>" data-event-calendar-target="dropZone"
+             data-action="dragover->event-calendar#dragOver dragleave->event-calendar#dragLeave drop->event-calendar#drop">
+          <%= link_to "", new_event_path(new_event_params.merge(date: day.iso8601)), class: "event-month__fill",
+                      tabindex: "-1", aria: { hidden: true }, data: { turbo_frame: "event_modal" } %>
+          <div class="event-month__day-head">
+            <%= link_to day.day, events_path(calendar.params(view: "day", date: day.iso8601)),
+                        class: "event-month__date", title: l(day, format: :long),
+                        aria: { label: l(day, format: :long), current: (calendar.today?(day) ? "date" : nil) } %>
+            <%= link_to new_event_path(new_event_params.merge(date: day.iso8601)), class: "event-add",
+                        title: add_label, aria: { label: add_label }, data: { turbo_frame: "event_modal" } do %>
+              <i class="ti ti-plus" aria-hidden="true"></i>
+            <% end %>
+          </div>
+          <% deadlines = calendar.deadlines_on(day) %>
+          <div class="event-month__events">
+            <% deadlines.each do |deadline| %>
+              <%= render "events/deadline_chip", deadline: %>
+            <% end %>
+            <% events.first([max_shown - deadlines.size, 1].max).each do |event| %>
+              <%= render "events/chip", event:, calendar:,
+                         extra_class: ("event-chip--banner" if event.all_day || event.multi_day?),
+                         banner: event.multi_day? && event.start_time.to_date != day %>
+            <% end %>
+            <% hidden = events.size - [max_shown - deadlines.size, 1].max %>
+            <% if hidden.positive? %>
+              <%= link_to t("events.calendar.more", count: hidden),
+                          events_path(calendar.params(view: "day", date: day.iso8601)),
+                          class: "event-month__more", title: t("events.calendar.more_hint") %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

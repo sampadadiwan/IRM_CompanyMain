@@ -10,14 +10,27 @@ export default class extends Controller {
   static targets = ["panel", "toggle"]
   // contentContainer: a page element given .chat-open while the window is open (host pages that
   // make room for it).
-  static values = { contentContainer: { type: String, default: "" } }
+  // bubble: false where the page opens the window another way (the Support Assistant on every page: S and
+  // the breadcrumb "+" menu); closing it then leaves no bubble behind.
+  // src: the window's own URL (this page's params), kept here because an answer replaces the frame with
+  // one that has no src (H38 — S still starts afresh after a question was asked).
+  static values = { contentContainer: { type: String, default: "" }, bubble: { type: Boolean, default: true },
+                    src: { type: String, default: "" } }
 
   connect() {
     this.maximized = false
     this.onMouseMove = this.mouseMove.bind(this)
     this.onMouseUp = this.mouseUp.bind(this)
     // Opening a conversation (or New) from the Conversations view reloads the frame: show its chat.
-    this.onFrameLoad = () => this.panelTarget.classList.remove("aic-show-list")
+    // After S or the "+" menu (openNew), the box takes the focus once the new conversation has loaded
+    // (H37: ready to type). Only then — other loads (a past conversation, the LP window) keep the focus.
+    this.onFrameLoad = () => {
+      this.panelTarget.classList.remove("aic-show-list")
+      if (this.focusOnLoad) {
+        this.focusOnLoad = false
+        this.focusQuestion()
+      }
+    }
     this.panelTarget.addEventListener("turbo:frame-load", this.onFrameLoad)
   }
 
@@ -30,14 +43,46 @@ export default class extends Controller {
     this.panelTarget.classList.remove("d-none")
     this.toggleTarget.classList.add("d-none")
     this.contentContainer()?.classList.add("chat-open")
-    // A lazy frame loads once it is visible; focus the box when it is there.
+    // A lazy frame loads once it is visible; focus the box when it is there (or on frame load).
+    this.focusQuestion()
+  }
+
+  // H38 — S and the breadcrumb "+" menu: always a new conversation about this page, whatever the window
+  // showed before (past ones stay in its list). The frame is pointed at the window's URL with
+  // new_session=1 (this page's params kept, any opened conversation dropped) and loaded again.
+  openNew() {
+    const frame = this.panelTarget.querySelector("turbo-frame")
+    if (frame && this.srcValue) {
+      const url = new URL(this.srcValue, window.location.origin)
+      url.searchParams.set("new_session", "1")
+      const fresh = `${url.pathname}${url.search}`
+      this.focusOnLoad = true
+      // The same URL again (S twice) does not reload by itself
+      if (frame.getAttribute("src") === fresh && frame.complete) frame.reload()
+      else frame.src = fresh
+    }
+    this.open()
+  }
+
+  focusQuestion() {
     this.panelTarget.querySelector("[data-ai-chat-composer-target='question']")?.focus()
   }
 
   close() {
     this.panelTarget.classList.add("d-none")
-    this.toggleTarget.classList.remove("d-none")
+    if (this.bubbleValue) this.toggleTarget.classList.remove("d-none")
     this.contentContainer()?.classList.remove("chat-open")
+  }
+
+  // add-support-assistant E53 — Escape closes the open window, like its Close button, wherever the focus
+  // is (the question box included). Wired on the page (keydown.esc@document) by support_agents/_chat_panel.
+  closeOnEscape(event) {
+    // Already closed: leave Escape to whatever else the page does with it
+    if (this.panelTarget.classList.contains("d-none")) return
+    // A popup open over the page (a confirm modal, the Quick view sidebar) takes this Escape for itself
+    if (document.querySelector(".modal.show, .offcanvas.show")) return
+    event.preventDefault()
+    this.close()
   }
 
   // Conversations: swaps the thread for the list of this record's conversations (and back).

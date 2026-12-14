@@ -26,6 +26,8 @@ class ReportSpecPruner
     @spec     = spec.is_a?(Hash) ? spec.deep_stringify_keys : {}
     @entity   = entity
     @problems = []
+    # One lookup of the firm's custom fields for every candidate check (report-builder-custom-fields D2)
+    @custom_fields = ReportBuilderCustomFields.new(entity)
   end
 
   def prune
@@ -55,7 +57,7 @@ class ReportSpecPruner
 
   # The validator's first complaint about the kept spec with one more part, or nil
   def problem_with(candidate)
-    ReportSpecValidator.new(candidate).errors.first
+    ReportSpecValidator.new(candidate, entity: @entity, custom_fields: @custom_fields).errors.first
   end
 
   def try(candidate)
@@ -161,7 +163,7 @@ class ReportSpecPruner
   end
 
   def kept_config
-    ReportBuilderConfig.new("root_model" => @root.name, "joins" => @kept["joins"])
+    ReportBuilderConfig.new({ "root_model" => @root.name, "joins" => @kept["joins"] }, entity: @entity, custom_fields: @custom_fields)
   end
 
   def keep_pivots

@@ -88,6 +88,108 @@ returns as soon as the hidden field Uppy fills on success mentions the file, and
 the file after 30 s. Other fixed sleeps in front of an `expect` that already waits were removed,
 and polling checks use `eventually { ... }`.
 
+## Applied (2026-12-11): lazy landing + one browser context per worker
+
+**Where the time went.** `PROFILE_PAGES=1` (`features/support/page_load_profiler.rb`, opt-in) records
+every step/hook duration, every request the in-process server answers, and the browser's own timing
+for each page, to `tmp/page_profile/<TEST_ENV_NUMBER>.jsonl`. On
+`capital_call_requires_commitments.feature`, run in one process:
+
+- The login step was **41%** of a scenario (~1.45 s): `visit "/"` → the dashboard render (~0.28 s)
+  → the browser fetching and running **121 resources, ~13 MB**, mostly the blocking `<script>` tags in
+  `layouts/modernize/_vendor_head.html.erb` (PDFTron, AG Grid, SheetJS, Uppy, ...) → a `networkidle`
+  wait of at least 500 ms.
+- Only 26% of those resources came from the browser cache, for two reasons. The gem closes every
+  browser context after each scenario, and `cdn_asset_cache.rb`'s `context.route` disables the HTTP
+  cache of the context it is on, since Playwright turns caching off once routing is on.
+- 7 of the 11 scenarios never touched the browser again after logging in: they drive operations and
+  check the database. They paid for a browser context and the dashboard only to log in.
+
+```mermaid
+flowchart LR
+  subgraph Before
+    A1[log_in] --> B1["visit / : dashboard + 13 MB JS"] --> C1[networkidle ≥ 500 ms] --> D1[scenario steps]
+  end
+  subgraph After
+    A2[log_in] --> B2["context.request GET /features<br/>(Warden sets the cookie, no page)"] --> D2{next browser call}
+    D2 -->|visit X| E2[load X only]
+    D2 -->|find / click / current_path ...| F2["visit / + settle, as before"]
+  end
+```
+
+**Lazy landing** (`features/support/lazy_landing.rb` + `lazy_log_in` in `shared/login.rb`, on by
+default, `LAZY_LANDING=0` to turn off):
+
+1. `log_in` still queues Warden's `login_as`, then sends one request to `/features` through the
+   session's own HTTP client:
+   - under Playwright, `context.request`, which shares the browser context's cookie jar;
+   - under `rack_test`, the Rack::Test session.
+
+   `/features` is a bare redirect route, so the router answers it after Warden has run, with no
+   controller and no page. The session cookie lands where later visits send it.
+2. The Capybara session is marked "landing pending".
+3. **Worked example A:** `Im logged in as …` → `When I visit the fund page`. The visit clears the mark,
+   so the dashboard is never loaded.
+4. **Worked example B:** `Im logged in as …` → `Then I should see "Welcome"`. `has_content?` reaches
+   `Session#driver` first, which visits `/` and settles exactly as the old `log_in` did, so the
+   scenario sees the same page.
+5. If `/features` ever stops answering 302, `log_in` re-queues the login and falls back to the old
+   `visit "/"`.
+
+Gotcha found in the first full run: `Capybara::Session#reset!` resets the driver **only if the
+session is marked `@touched`**, and only visit-like calls set that mark. A login that never visited
+left the session untouched, so `Capybara.reset_sessions!` kept the user signed in, and
+`/users/sign_in` redirected to the dashboard. `lazy_landing_pending!` now marks the session touched.
+
+Second gotcha: `Capybara::Session#document` is **memoized**, and it holds the driver object itself.
+`find`, `has_content?`, `within` and `all` reach the driver through it, without going through
+`Session#driver`. A hook on `#driver` alone therefore lands only in a worker's first scenario.
+- Symptom: 12 `audit_trail_client_scope.feature` scenarios failed with "Unable to find
+  `a[href='/audits?filter=true']`".
+- Cause: the `find` ran on the unrendered response of the login request.
+- Fix: the hook is on `#document` too, which `current_scope` calls on every lookup.
+
+**One browser context per worker** (`features/support/playwright_context_reuse.rb`, on by default,
+`PW_REUSE_CONTEXT=0` to turn off):
+
+- Each Capybara driver keeps its context. Between scenarios it is scrubbed rather than closed:
+  - the app origin's localStorage, IndexedDB, service workers and cache storage (CDP
+    `Storage.clearDataForOrigin`);
+  - every page, which takes sessionStorage, page routes and exposed functions with it;
+  - cookies, permissions and extra HTTP headers.
+- What survives is the HTTP cache, and with it V8's compiled-code cache. Any scrub error falls back to
+  closing the context.
+- Separate Capybara sessions (`using_session`, magic-link sessions) have their own driver, so they
+  still have their own context and cookies.
+- `Session#reset!` counts a session whose driver holds a browser as touched, so a kept context is
+  always scrubbed, however the step reached it.
+- `cdn_asset_cache.rb` installs no route while this is on, because a route would turn the kept cache
+  off. `CDN_CACHE=1` forces the route back on.
+
+**Measured** (`features/funds/capital_calls`, 247 scenarios, `pcuc -n 4`):
+
+| Run | Wall-clock |
+|---|---|
+| Before | 582 s |
+| Context reuse only | 504 s (−13%) |
+| Context reuse + lazy landing | 440 s (−24%) |
+
+| Whole suite, `pcuc -n 4`, 10,481 scenarios | Wall-clock |
+|---|---|
+| Before | ~4 h |
+| After | **2 h 30 min (8,997 s, −37%)**; per-scenario time −33% |
+
+The 4 workers finished within 8 minutes of each other (135–142 min). Load average was ~7 on 12 cores,
+against ~19 when 5–8 workers ran under the old setup.
+
+Single file, one process: 49.6 s → 32.8 s. Resources served from cache on a scenario's first page:
+26% → 93%. Asset requests the Ruby server answers: 131 → 10 per scenario.
+
+**Also:** `factory :entity` names now come from `Faker::Company.unique.name`, and the unique pool is
+cleared before every scenario (`features/support/faker_unique_reset.rb`). Two entities in one scenario
+used to draw the same name now and then. The investor named after the second one then failed the
+unique stakeholder-name check: a random failure in `capital_call_journey_review.feature`.
+
 ## Snapshot-restore DB strategy (default)
 
 `features/support/sqlite_snapshot_database_strategy.rb`. This is now the only DB

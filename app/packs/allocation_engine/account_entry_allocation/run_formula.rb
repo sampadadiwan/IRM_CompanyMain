@@ -63,6 +63,11 @@ module AccountEntryAllocation
       when "AllocateAccountEntryIndividual-EntryType"
         AccountEntryAllocation::AllocateAccountEntries.call(ctx.merge(name_or_entry_type: "entry_type", grouped: false))
 
+      when "AllocateLedgerAccount"
+        AccountEntryAllocation::AllocateLedgerAccounts.call(ctx.merge(individual: false))
+      when "AllocateLedgerAccountIndividual"
+        AccountEntryAllocation::AllocateLedgerAccounts.call(ctx.merge(individual: true))
+
       when "AllocateMasterFundAccountEntry-Name"
         AccountEntryAllocation::AllocateMasterFundAccountEntries.call(ctx.merge(name_or_entry_type: "name", grouped: true))
       when "AllocateMasterFundAccountEntry-EntryType"

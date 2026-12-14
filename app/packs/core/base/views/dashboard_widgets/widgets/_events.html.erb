@@ -1,8 +1,10 @@
-<% 
+
+<%
   uri_params ||= {}
-  events = Event.where(entity_id: current_user.entity_id)
+  # Same visibility as the calendar (EventPolicy::Scope), soonest first; ongoing events stay until they end
+  events = Pundit.policy_scope!(current_user, Event)
   events = events.where(uri_params) if uri_params.present?
-  events = events.upcoming_events.limit(10)
+  events = events.upcoming_events.includes(:owner).order(:start_time).limit(10)
 %>
 
 <%= render(

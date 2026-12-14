@@ -1,0 +1,11 @@
+<%= render layout: "integration_connect_links/card" do %>
+  <h4 class="mb-3"><i class="ti ti-plug-connected me-1 text-primary"></i>Connect <%= @link.connector.label %></h4>
+  <p id="connect_link_request"><strong><%= @link.entity.name %></strong> asks <strong><%= @link.investor.investor_name %></strong> to connect its <%= @link.connector.label %>.</p>
+  <ul class="small text-muted">
+    <li>CapHive will read monthly profit and loss and bank balances, and never change your books.</li>
+    <li>You can remove CapHive any time in <%= @link.connector.label %> (Settings › Connected apps).</li>
+    <li>No CapHive account is needed. This link works once.</li>
+  </ul>
+  <%= button_to "Connect #{@link.connector.label}", connect_link_start_path(@token), class: "btn btn-outline-primary w-100",
+        id: "connect_link_start", form: { data: { turbo: false } } %>
+<% end %>

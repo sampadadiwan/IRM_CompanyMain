@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statements and Ledger Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================================================================================================
+   Financial statements, mapping and the fund ledger — the concepts, one at a time.
+   Linked from docs/user_guides/fund_ledger_user_guide.md and financial_statements_user_guide.md;
+   served as a static file (public/guides/fund_ledger_concepts/). Same look and keys as the story
+   deck (docs/presentations/fund_ledger/). Every concept slide answers the same five questions:
+   why it's needed · how it's set up · how it's used · what it results in · what it links to.
+   Screens: real screenshots of the demo fund Alpha AIF I (screens/*.png).
+   ================================================================================================ */
+:root {
+  --primary: #5d87ff;   --primary-soft: #ecf2ff;
+  --success: #13deb9;   --success-ink: #0b9e83;  --success-soft: #e6fffa;
+  --warning: #ffae1f;   --warning-ink: #b97700;  --warning-soft: #fef5e5;
+  --danger:  #fa896b;   --danger-ink: #d9532f;   --danger-soft: #fdede8;
+  --ink: #2a3547;       --muted: #5a6a85;        --line: #e5eaef;
+  --page: #f6f9fc;      --card: #ffffff;         --brand: #f37a2b;
+  --t-hero: 60px; --t-title: 36px; --t-lead: 22px; --t-body: 19px; --t-small: 16px; --t-tiny: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1d2433; color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+#deck { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--page); border-radius: 6px; overflow: hidden;
+  display: none; padding: 40px 60px 44px; flex-direction: column; }
+.slide.active { display: flex; }
+
+/* ---------- shared furniture ---------- */
+.chapter { font-size: var(--t-small); color: var(--primary); font-weight: 600; margin-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+.chapter .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.chapter .part { color: var(--muted); font-weight: 500; }
+h1.title { font-size: var(--t-title); line-height: 1.2; margin: 0 0 4px; font-weight: 700; letter-spacing: -0.01em; }
+.lead { font-size: var(--t-lead); color: var(--muted); line-height: 1.4; margin: 0 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+.grow { flex: 1; min-height: 0; }
+.small { font-size: var(--t-small); line-height: 1.45; }
+.muted { color: var(--muted); }
+b { font-weight: 600; }
+
+/* ---------- a concept slide: four questions on the left, the real screen on the right ---------- */
+.concept { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.qs { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: min-content; gap: 12px; align-content: start; flex: none; }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; border-top: 4px solid var(--line); }
+.q h4 { margin: 0 0 6px; font-size: var(--t-tiny); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.q ul { margin: 0; padding-left: 18px; font-size: 16px; line-height: 1.42; }
+.q li + li { margin-top: 3px; }
+.q.why { border-top-color: var(--danger); }    .q.why h4 { color: var(--danger-ink); }
+.q.setup { border-top-color: var(--warning); } .q.setup h4 { color: var(--warning-ink); }
+.q.use { border-top-color: var(--primary); }   .q.use h4 { color: var(--primary); }
+.q.result { border-top-color: var(--success); } .q.result h4 { color: var(--success-ink); }
+.q.wide { grid-column: 1 / -1; }
+.right { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; grid-auto-rows: min-content; gap: 12px 18px; align-items: start; }
+.right > .ex { grid-column: 1; grid-row: 1 / span 4; }
+.right > .shot { grid-column: 2; justify-self: start; max-width: 100%; }
+.ex { background: var(--primary-soft); border-radius: 12px; padding: 12px 16px; font-size: var(--t-small); line-height: 1.45; }
+.ex b.k { color: var(--primary); }
+.shot { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 26px rgba(42, 53, 71, .10);
+  display: inline-flex; flex-direction: column; min-height: 0; }
+/* The setup wizard's six steps as a grid of thumbnails */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.steps figure { margin: 0; }
+.steps figcaption { font-size: var(--t-small); margin-top: 6px; line-height: 1.35; }
+.steps figcaption b { color: var(--primary); }
+.steps .shot img { --shot-h: 170px; }
+.shot .bar { height: 26px; flex: none; background: #eef2f7; display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: var(--t-tiny); color: var(--muted); }
+.shot .bar i { width: 9px; height: 9px; border-radius: 50%; background: #d5dbe4; }
+.shot .bar span { margin-left: 8px; }
+.shot img { display: block; max-width: 100%; width: auto; height: auto; max-height: var(--shot-h, 430px); }
+
+.shot img { cursor: zoom-in; }
+.shot .bar .zoom { margin-left: auto; color: var(--primary); }
+/* Click a screen to see it at full size */
+#lightbox { display: none; position: fixed; inset: 0; background: rgba(15, 21, 34, .88); z-index: 10; cursor: zoom-out; padding: 24px; }
+#lightbox.open { display: grid; place-items: center; }
+#lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 10px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+#lightbox span { position: fixed; top: 14px; right: 22px; color: #c9d3e3; font-size: 14px; }
+.cap { font-size: var(--t-tiny); color: var(--muted); }
+/* What the concept links to: comes from · feeds · works with */
+.links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--t-small); }
+.links .lbl { font-weight: 700; color: var(--muted); font-size: var(--t-tiny); letter-spacing: .06em; text-transform: uppercase; margin-right: 4px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.chip em { font-style: normal; color: var(--muted); }
+.chip.from { border-color: #c9d8ff; } .chip.to { border-color: #a8efe0; } .chip.with { border-color: #ffd9a0; }
+
+/* ---------- title, map and summary slides ---------- */
+.s-title { background: linear-gradient(135deg, #ffffff 0%, var(--primary-soft) 100%); justify-content: center; padding: 56px 80px; }
+.s-title .kicker { color: var(--brand); font-weight: 700; font-size: var(--t-lead); margin-bottom: 16px; }
+.s-title h1 { font-size: var(--t-hero); line-height: 1.08; margin: 0 0 20px; letter-spacing: -0.02em; max-width: 1200px; }
+.s-title .lead { max-width: 1150px; font-size: 24px; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.g5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.tbl th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.38; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The concept map: two lanes of boxes with arrows */
+.map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 26px; align-items: stretch; }
+.map .n { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: var(--t-small); line-height: 1.35; position: relative; }
+.map .n b { display: block; font-size: var(--t-body); margin-bottom: 2px; }
+.map .n.fs { border-color: #c9d8ff; } .map .n.lg { border-color: #a8efe0; } .map .n.out { border-color: #ffd9a0; }
+.map .n .no { position: absolute; top: -10px; right: -8px; background: var(--primary); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 7px; }
+.map .n.lg .no { background: var(--success-ink); } .map .n.out .no { background: var(--warning-ink); }
+.map .n:not(.last)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; font-size: 20px; }
+.lane { font-size: var(--t-tiny); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; }
+.legend .q { flex: 1; min-width: 0; }
+.legend .q p { margin: 0; font-size: var(--t-small); line-height: 1.4; }
+
+/* ---------- engine chrome ---------- */
+#progress { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.08); z-index: 5; }
+#progress div { height: 100%; background: var(--primary); transition: width .2s; }
+#counter { position: fixed; right: 16px; bottom: 12px; color: #c9d3e3; font-size: 13px; z-index: 5; }
+#help { position: fixed; left: 16px; bottom: 12px; color: #8b97ab; font-size: 13px; z-index: 5; }
+.notes { display: none; }
+body.show-notes #notes { display: block; }
+#notes { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #0f1522; color: #e6ecf5;
+  padding: 16px 24px 28px; font-size: 16px; line-height: 1.5; z-index: 6; border-top: 2px solid var(--primary); }
+body.overview #stage { display: none; }
+#overview { display: none; padding: 24px; gap: 18px; grid-template-columns: repeat(4, 1fr); overflow: auto; height: 100%; }
+body.overview #overview { display: grid; }
+#overview .thumb { cursor: pointer; background: #fff; border-radius: 8px; overflow: hidden; position: relative; aspect-ratio: 16 / 9; outline: 3px solid transparent; }
+#overview .thumb.current { outline-color: var(--primary); }
+#overview .thumb > div { width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+#overview .thumb .slide { display: flex; }
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { background: #fff; }
+  #stage { position: static; display: block; }
+  #deck { transform: none !important; width: auto; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1600px; height: 900px; page-break-after: always; border-radius: 0; }
+  #progress, #counter, #help, #notes, #overview { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- =============================================================================================
+     Title
+     ============================================================================================= -->
+<section class="slide s-title" data-chapter="Start">
+  <div class="kicker">CapHive · Financial statements, mapping and the fund ledger</div>
+  <h1>The concepts, one at a time</h1>
+  <p class="lead">Each concept gets one slide that answers the same five questions: <b>why it's needed</b>, <b>how it's set up</b>, <b>how it's used</b>, <b>what it results in</b>, and <b>what it links to</b>. Every example and screen is from one demo fund, <b>Alpha AIF I</b>, in its first quarter on the ledger (1 Apr – 30 Jun 2026).</p>
+  <div class="g3" style="margin-top:34px; max-width:1250px">
+    <div class="card small"><b>Alpha AIF I</b><br><span class="muted">A demo Category II AIF in ₹. Financial year April–March.</span></div>
+    <div class="card small"><b>Meera Iyer</b><br><span class="muted">Fund accountant. Sets things up and <b>prepares</b> journals.</span></div>
+    <div class="card small"><b>Ravi Menon</b><br><span class="muted">CFO. <b>Approves</b> journals Meera prepares, never his own.</span></div>
+  </div>
+  <p class="small muted" style="margin-top:26px">Amounts: L = lakh = ₹1,00,000. The screens print full rupees (2 L appears as ₹2,00,000). Keys: → next · ← back · O overview · N notes · F full screen.</p>
+  <aside class="notes">Use this deck alongside the user guides: it explains what each concept is for and how it connects; the guides give every click. Go in order: each concept builds on the ones before it.</aside>
+</section>
+
+<!-- =============================================================================================
+     How to read a concept slide
+     ============================================================================================= -->
+<section class="slide" data-chapter="Start">
+  <div class="chapter"><span class="dot"></span>Before you start</div>
+  <h1 class="title">How to read each concept slide</h1>
+  <p class="lead">The same five boxes, always in the same place, so you can compare concepts side by side.</p>
+  <div class="legend grow" style="align-items:flex-start">
+    <div class="q why"><h4>Why it's needed</h4><p>The problem the concept solves. What goes wrong without it.</p></div>
+    <div class="q setup"><h4>How it's set up</h4><p>Who sets it up, on which screen, and how often (usually once per fund).</p></div>
+    <div class="q use"><h4>How it's used</h4><p>What happens every period: who does what, or what CapHive does by itself.</p></div>
+    <div class="q result"><h4>What it results in</h4><p>The figures, lines or screens it produces.</p></div>
+  </div>
+  <div class="card" style="margin-top:8px">
+    <div class="links" style="margin-top:0"><span class="lbl">Linked to</span>
+      <span class="chip from"><em>← comes from</em> the concepts it needs first</span>
+      <span class="chip to"><em>→ feeds</em> the concepts that use its result</span>
+      <span class="chip with"><em>↔ works with</em> concepts that act on the same figures</span></div>
+  </div>
+  <p class="small muted" style="margin-top:16px">On the right of each slide: one example from Alpha AIF I, and the real screen where you'll see it. <b>Click any screen to see it full size.</b></p>
+</section>
+
+<!-- =============================================================================================
+     Concept map
+     ============================================================================================= -->
+<section class="slide" data-chapter="Start">
+  <div class="chapter"><span class="dot"></span>The map</div>
+  <h1 class="title">How the concepts connect</h1>
+  <p class="lead">Financial statements and mapping turn the fund's account entries into statements. The fund ledger adds the other side of every transaction, so the Balance Sheet balances by itself.</p>
+  <div class="lane">Part 1 · Financial statements and mapping (every fund that uses statements)</div>
+  <div class="map">
+    <div class="n fs"><span class="no">1</span><b>Account entry</b>A figure the fund records: type, name, date, amount</div>
+    <div class="n fs"><span class="no">3</span><b>Mapping rule</b>Sends entries to a statement account, or excludes them</div>
+    <div class="n fs"><span class="no">2</span><b>Statement account</b>A line the statements print, with a type</div>
+    <div class="n fs"><span class="no">6</span><b>Layout</b>Where each account prints, with subtotals</div>
+    <div class="n fs"><span class="no">8</span><b>Generate</b>Works out a period's statements and saves their totals</div>
+    <div class="n out last"><span class="no">10</span><b>Lock</b>Freezes the figures as published</div>
+  </div>
+  <div class="g5" style="grid-template-columns: repeat(6, 1fr); gap: 10px 26px; margin-top:10px">
+    <div class="card small" style="padding:8px 12px"><b>4 Unmapped</b> · entries with no rule</div>
+    <div class="card small" style="padding:8px 12px"><b>5 AI draft</b> · proposes the mapping</div>
+    <div class="card small" style="padding:8px 12px"><b>7 Settings</b> · year, NAV and capital tie-outs</div>
+    <div class="card small" style="padding:8px 12px"><b>9 Checks</b> · prove the figures before Lock</div>
+    <div class="card small" style="padding:8px 12px; grid-column: span 2"><b>10 Changed since locked</b> · today's records vs the frozen figures</div>
+  </div>
+  <div class="lane">Part 2 · Fund ledger (added on top, when switched on)</div>
+  <div class="map">
+    <div class="n lg"><span class="no">13</span><b>System account</b>"This account is the Bank": CapHive fills it</div>
+    <div class="n lg"><span class="no">16</span><b>Posting rules</b>Calls, payments, distributions, trades become transactions</div>
+    <div class="n lg"><span class="no">14</span><b>Offset account</b>Gives every uploaded bill or income its other side</div>
+    <div class="n lg"><span class="no">17</span><b>Journal voucher</b>What CapHive has no record of, typed and approved</div>
+    <div class="n lg"><span class="no">19</span><b>Day book</b>Both sides of everything, worked out each time</div>
+    <div class="n out last"><span class="no">20</span><b>Bank reconciliation</b>Proves CapHive's Bank equals the bank's</div>
+  </div>
+  <div class="g5" style="grid-template-columns: repeat(6, 1fr); gap: 10px 26px; margin-top:10px">
+    <div class="card small" style="padding:8px 12px"><b>11 The ledger</b> · the idea</div>
+    <div class="card small" style="padding:8px 12px"><b>12 Setup wizard</b> · six steps, once</div>
+    <div class="card small" style="padding:8px 12px"><b>15 Start date</b> · and opening balance</div>
+    <div class="card small" style="padding:8px 12px"><b>18 Split</b> · finer detail on a fixed line</div>
+    <div class="card small" style="padding:8px 12px; grid-column: span 2"><b>21 How it all fits</b> · who does what, and when</div>
+  </div>
+  <aside class="notes">Point at the two lanes: the top lane exists with or without the ledger. The bottom lane only fills in the parts the top lane can't: the other side of each transaction, and the events CapHive already records.</aside>
+</section>
+
+<!-- =============================================================================================
+     PART 1 · FINANCIAL STATEMENTS AND MAPPING
+     1 · Account entry
+     ============================================================================================= -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 1 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Account entry: the raw figures everything is built from</h1>
+  <p class="lead">One figure the fund records in CapHive: an entry type, a name, a date and an amount.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Statements can only show what exists as a figure in CapHive.</li><li>Costs, incomes and balances (audit fee, interest, NAV) live here.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li><b>Uploaded</b> (bills, bank charges, the bank balance), or</li><li><b>generated</b> by the fund's allocation formulas (fees, NAV, allocations).</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Only <b>fund-level</b> entries count (no investor folio).</li><li>The <b>reporting date</b> decides the period, not the upload date.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The input to every statement line.</li><li>Nothing by itself: a mapping rule decides where it goes.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I uploads its audit bill: <b>Non Deal Expense · Audit Fees · ₹2,00,000 · 30/06/2026</b>, fund level. It counts in Q1 because of its reporting date.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Account entry page</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/entry.png" alt="The Audit Fees account entry: fund Alpha AIF I, reporting date 30/06/2026, entry type Non Deal Expense, amount ₹2,00,000"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip to"><em>→ feeds</em> Mapping rule (3)</span>
+    <span class="chip to"><em>→ feeds</em> Unmapped (4) when no rule covers it</span>
+    <span class="chip with"><em>↔ works with</em> Offset account (14), which gives it an other side</span></div>
+  <aside class="notes">Running-total entries (a balance uploaded every quarter, "cumulative") also work: the value at a date is the latest one on or before it. The ledger reads only movements; running totals feed statements only.</aside>
+</section>
+
+<!-- 2 · Statement account -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 2 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Statement account: a line your statements print</h1>
+  <p class="lead">A named box with a running total, and a type that says what it holds.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>A fund has hundreds of entry names but prints a few dozen lines.</li><li>The type decides balance vs movement, brackets, and how the P&amp;L closes into capital.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once per fund, on <b>Mapping › Statement accounts › + Add account</b>, from the AI draft, or from a template.</li><li>Type: asset, liability, partners' capital, income, expense, gain / loss.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Mapping rules send entries into it.</li><li><b>Flip the sign</b> if the fund uploads it the other way round.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>A figure per period: <b>this period</b>, <b>year to date</b> and <b>balance</b>.</li><li>Expenses and liabilities print in brackets.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I has 15 accounts. <b>Professional fees</b> (expense, movement) is ₹2,00,000 for Q1. <b>HDFC Current A/c 0123</b> (asset, balance) is a value at a date.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping › Statement accounts</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/mapping_accounts.png" alt="Statement accounts table with type, behaviour, offset account, this period and balance"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Mapping rule (3)</span>
+    <span class="chip to"><em>→ feeds</em> Layout (6), Checks (9)</span>
+    <span class="chip with"><em>↔ works with</em> System account (13) and Offset account (14) once the ledger is on</span></div>
+</section>
+
+<!-- 3 · Mapping rule -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 3 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Mapping rule: which entries go to which line</h1>
+  <p class="lead">"Every entry of this type (and name) goes to this account", or "is Excluded".</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Turns hundreds of entry names into a few statement lines.</li><li>Decides what is a real cost or income, and what is only a working number.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once, on <b>Mapping › Mapping rules › + Add rule</b>, or <b>Map</b> on an unmapped entry.</li><li>No name = <b>any name</b> of that type, including names uploaded later. An exact name wins.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Applied by itself every time figures are worked out.</li><li><b>💡</b> on a rule explains what comes in, what it does and what goes out.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Each account's figures.</li><li><b>Excluded</b> entries go nowhere: NAV, units, percentages, per-investor shares, and anything CapHive already records.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> 6 rules cover Alpha AIF I. <b>Non Deal Expense · Audit Fees → Professional fees</b> picks up ₹2,00,000. <b>Cash In Hand · any name → Excluded</b> keeps the bank balance out of costs.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping › Mapping rules</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/mapping_rules.png" alt="Mapping rules table: entry type, name, goes to, other side, names, amount for the period, with a bulb per rule"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Account entry (1)</span>
+    <span class="chip to"><em>→ feeds</em> Statement account (2)</span>
+    <span class="chip with"><em>↔ works with</em> Unmapped (4), AI draft (5), Offset account (14)</span></div>
+  <aside class="notes">Thousands of generated entries don't mean thousands of rules: a rule covers every row with that type and name, and an any-name Excluded rule covers a whole generated type. Watch the warning "New names excluded": it flags a name an any-name Excluded rule caught for the first time after a locked statement.</aside>
+</section>
+
+<!-- 3b · Reading a rule -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 3 · in the app <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">💡 How a rule works, in its own words</h1>
+  <p class="lead">Click the bulb at the start of any rule row. The story is written from the page's own figures.</p>
+  <div class="concept grow">
+    <div class="qs" style="grid-template-columns: repeat(3, 1fr)">
+      <div class="q use"><h4>① What comes in</h4><ul><li>The entry type and names the rule catches, and their amounts for the dates at the top of the page.</li></ul></div>
+      <div class="q setup"><h4>② What the rule does</h4><ul><li>The account it adds to, and where the other side goes (its offset account), or why there is none.</li></ul></div>
+      <div class="q result"><h4>③ What goes out</h4><ul><li>The ledger lines each entry makes (debit / credit), and the statement the account prints on.</li><li><b>See the lines</b> opens them in the Day book.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping › 💡 on "Non Deal Expense · Audit Fees"</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/rule_flow.png" alt="How this rule works popup: Audit Fees to Professional fees, debit; HDFC Current A/c 0123, credit"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Mapping rule (3)</span>
+    <span class="chip with"><em>↔ works with</em> Offset account (14), Day book (19)</span></div>
+</section>
+
+<!-- 4 · Unmapped -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 4 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Unmapped: nothing goes missing quietly</h1>
+  <p class="lead">Every fund-level entry with an amount and no rule is listed here instead of being dropped.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>A new expense name would otherwise vanish from the statements.</li><li>Makes every figure a deliberate decision: map it or exclude it.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Nothing to set up: CapHive lists it on <b>Mapping</b> by itself.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Each row has <b>Map</b> (choose an account) and <b>Exclude</b>.</li><li>Zero amounts are ignored.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li><b>Lock is blocked</b> until the list is empty.</li><li>The count shows on the Statements list ("Unmapped").</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I's Q1: <b>0 unmapped</b>, so the card says "Every entry in this period is mapped or excluded." A new "Legal Fees" upload would appear here until it has a rule.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping · the counts and the preview dates</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/mapping_top.png" alt="Mapping tab: preview dates, Suggest mapping from statements, Preview statements, counts of accounts, rules, unmapped entries and failing checks"></div>
+      <div class="shot"><img src="screens/mapping_unmapped.png" alt="Unmapped entries card: every entry in this period is mapped or excluded"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Account entry (1) with no Mapping rule (3)</span>
+    <span class="chip to"><em>→ feeds</em> Checks (9) and Lock (10)</span></div>
+</section>
+
+<!-- 5 · AI draft -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 5 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">AI mapping draft: start from last year's statements</h1>
+  <p class="lead">Upload any statements the fund already publishes; the AI proposes the accounts, layout and rules.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Building accounts, rules and layout by hand takes hours.</li><li>The fund's own statements already show its lines.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li><b>Suggest mapping from statements</b> on the Mapping tab; a PDF or Excel up to 20 MB, any period.</li><li>The AI sees the file's text and the fund's entry names. No investor data.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Review the draft: each line, the entries feeding it, and the gaps.</li><li><b>Approve</b> saves it; <b>Discard</b> saves nothing.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Statement accounts, mapping rules and layout rows.</li><li>Amounts are <b>not</b> compared: the upload is a sample of the layout, not something to reconcile.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> For Alpha AIF I, uploading last year's audited statements would propose lines like Professional fees ← Non Deal Expense · Audit Fees, and exclude working figures such as Portfolio Allocation.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping · Suggest mapping from statements</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/mapping_top.png" alt="Mapping tab top with the Suggest mapping from statements button"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip to"><em>→ feeds</em> Statement account (2), Mapping rule (3), Layout (6)</span>
+    <span class="chip with"><em>↔ works with</em> Unmapped (4): whatever the draft misses shows there</span></div>
+</section>
+
+<!-- 6 · Layout -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 6 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Layout: how each statement prints</h1>
+  <p class="lead">The rows of every statement, in print order: headings, accounts, subtotals and the net result.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>The same accounts must print as the fund's Balance Sheet, P&amp;L and Changes in Partners' Capital.</li><li>Subtotals and the net result are worked out, not uploaded.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once, on the <b>Layout</b> tab: + Heading, + Account, + Subtotal, + Net result, opening and closing capital.</li><li><b>+ Add schedule</b> for statements of your own.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>A preview beside the rows shows the statement as it will print.</li><li>An account can sit on several statements, with the same figure.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The printed statements, PDF and Excel.</li><li>The P&amp;L closes into capital: the Balance Sheet balances without a retained-earnings entry.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I's Balance Sheet: Assets (HDFC, Drawdown receivable, Investments – cost, Fair value adjustment) → Total assets; Liabilities → Total liabilities; Partners' capital.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Layout › Balance Sheet</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/layout.png" alt="Layout tab: Balance Sheet rows with types and actions, and a preview of the statement"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Statement account (2)</span>
+    <span class="chip to"><em>→ feeds</em> Generate (8), the Roll-forward check (9)</span></div>
+</section>
+
+<!-- 7 · Settings -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 7 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Settings: the year and the two tie-outs</h1>
+  <p class="lead">Three settings that shape the columns and prove the statements agree with the rest of the fund's reporting.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Year to date must start in the fund's own financial year.</li><li>Statements should agree with the NAV the fund reports, and with investors' capital accounts.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once, on <b>Settings</b>: financial year start month; the NAV entry; each investor's capital entry.</li><li>Both tie-outs are optional.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Read every time statements are worked out.</li><li>Exclude the NAV entry in the mapping so it isn't Unmapped.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Year-to-date and prior-year columns.</li><li><b>NAV tie-out</b> and <b>Partners' capital tie-out</b> checks: Passed, Failed, or Skipped when not set.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I: financial year starts in <b>April</b>. No NAV or capital entry is set yet, so both tie-outs show <b>Skipped</b>, never "Passed".</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Settings</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/settings.png" alt="Settings: financial year starts in April, NAV tie-out and partners' capital tie-out not set"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip to"><em>→ feeds</em> Checks (9)</span>
+    <span class="chip with"><em>↔ works with</em> Mapping rule (3): exclude the NAV entry</span></div>
+</section>
+
+<!-- 8 · Generate -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 8 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Preview and Generate: a period's statements</h1>
+  <p class="lead">Preview works out the statements live; Generate saves a period's set as a Draft you can review and lock.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>The statements, PDF, Excel and checks must all use the same numbers.</li><li>Preview lets you build the mapping without saving anything.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>The period's accounting allocations must have run.</li><li><b>Statements › Generate statements</b>, choosing From and To.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>A background run works the figures out; the page updates when it's done.</li><li><b>Regenerate</b> a Draft after changing data or rules.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>A <b>statement set</b> (Draft) with every statement and its checks.</li><li>Its totals saved as account entries named "FS · …" (e.g. "FS · Professional fees"), for templates.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I has two sets: <b>Q1</b> (01/04–30/06/2026), locked, 3/3 checks passed; <b>Q2</b> (01/07–30/09/2026), a Draft.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Statements</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/statements_list.png" alt="Statements tab: Generate statements form and the list of statement sets"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Mapping rule (3), Layout (6), Settings (7)</span>
+    <span class="chip to"><em>→ feeds</em> Checks (9), Lock (10)</span>
+    <span class="chip with"><em>↔ works with</em> the ledger (11): with it on, figures include both sides</span></div>
+  <aside class="notes">A draft keeps the figures of its last Generate: if data changes, press Regenerate. The "FS · " rows are output, never input: the statements and the ledger skip them, so a second Generate never counts the first one's totals.</aside>
+</section>
+
+<!-- 9 · Checks -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 9 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Checks and warnings: prove the figures before Lock</h1>
+  <p class="lead">Checks must pass (or be skipped) before Lock. Warnings don't block, but Lock asks you to confirm them.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>A missing or wrongly signed line shows up as a difference, before anything is published.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Built in. The tie-outs come from Settings; the bank reconciliation from the ledger.</li></ul></div>
+      <div class="q use wide"><h4>How it's used</h4><ul><li><b>Balance</b>: assets − liabilities − partners' capital &lt; 1.00. <b>NAV</b> and <b>Partners' capital tie-out</b>. <b>Roll-forward</b>: opening + movements = closing. <b>Nothing unmapped</b>.</li><li>Warnings: <b>Stale balance</b>, <b>No entries</b>, <b>New names excluded</b>; with the ledger also <b>Bank reconciliation</b>, <b>Holdings at cost</b> and others (20).</li></ul></div>
+      <div class="q result wide"><h4>What it results in</h4><ul><li>Passed / Failed / Skipped, with the difference; Lock enabled only when every check passed or was skipped. <b>How checks work</b> explains each one.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Q1: Balance and Roll-forward <b>Passed</b>; NAV and capital tie-outs <b>Skipped</b> (not set up).</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Statement › Checks</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/checks_q1.png" alt="Checks card: Balance passed, NAV tie-out skipped, partners' capital tie-out skipped, roll-forward passed"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Generate (8), Settings (7), Unmapped (4)</span>
+    <span class="chip to"><em>→ feeds</em> Lock (10)</span>
+    <span class="chip with"><em>↔ works with</em> Bank reconciliation (20)</span></div>
+</section>
+
+<!-- 10 · Lock and Changed since locked -->
+<section class="slide" data-chapter="1 · Statements">
+  <div class="chapter"><span class="dot"></span>Concept 10 <span class="part">· Part 1 · Financial statements and mapping</span></div>
+  <h1 class="title">Lock, and "Changed since locked"</h1>
+  <p class="lead">Lock freezes a statement set as published. Later changes to its records are shown, never applied.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>A signed statement must never change.</li><li>But a late bill dated in the period must not go unnoticed either.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li><b>Lock</b> on a Draft with every check passed or skipped (a reason is asked for if there are warnings).</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Every night CapHive compares each locked set with today's records; <b>Check now</b> does it on demand.</li><li>Journals can't be approved into a locked period.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The figures, statements, mapping and checks frozen; with the ledger, an Excel of every line ("Audit support as locked").</li><li>A <b>Changed since locked</b> badge listing locked → current figures.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Q1 was locked with HDFC at ₹30,23,000. A ₹10,000 courier bill dated 28/06/2026 was uploaded afterwards. The locked figures stay; the banner shows HDFC → <b>₹30,13,000</b> and Bank and custody charges → ₹15,000.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Statements › 01/04/2026 – 30/06/2026</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/statement_top.png" alt="Locked Q1 statement with the Changed since locked banner, the figures that changed, when they were compared, and Check now"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Checks (9), Generate (8)</span>
+    <span class="chip with"><em>↔ works with</em> Journal voucher (17): not approvable into a locked period</span>
+    <span class="chip to"><em>→ feeds</em> the next period's Continuity check</span></div>
+  <aside class="notes">To take a late record into a locked quarter: unlock, regenerate, relock. Or leave the signed quarter as it is and book an adjustment in the current period.</aside>
+</section>
+
+<!-- =============================================================================================
+     PART 2 · FUND LEDGER
+     11 · The ledger
+     ============================================================================================= -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 11 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">The fund ledger: both sides of every transaction</h1>
+  <p class="lead">With the ledger on, CapHive works out the other side of each transaction, so the Balance Sheet balances by itself.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Funds usually upload one side only (the expense). Nothing records the money leaving the bank, so the Balance Sheet can't balance.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once per fund, with the <b>Setup wizard</b> (12): six steps, then <b>Switch on</b>.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Nothing to post: lines are <b>worked out each time</b> from CapHive's records, uploaded entries and approved journal vouchers.</li><li>Sub-nav: <b>Overview · Day book · Journal vouchers · Settings</b>.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Bank, money owed by investors, TDS and fees owed: filled in.</li><li>A Day book with both sides, and a drill-down on every figure.</li></ul></div>
+    </div>
+    <div class="right" style="--shot-h: 200px">
+      <div class="ex"><b class="k">Example.</b> Alpha AIF I's ledger is <b>on from 01/04/2026</b>: 15 accounts, every system account set, 2 journal vouchers approved and 1 waiting for approval.<br><br>Only three things are ever saved: CapHive's own records, journal vouchers, and the statement totals at Generate and Lock. A line like "Bank −48 L on 25 May" is never stored, so a correction shows up everywhere at once.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Ledger › Overview</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/overview_status.png" alt="Ledger on from 01/04/2026 with the Day book, Journal vouchers and Switch off buttons"></div>
+      <div class="shot"><img src="screens/overview_stats.png" alt="Counts: accounts, system accounts set, journal vouchers approved and waiting"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← builds on</em> Statement accounts (2) and Mapping rules (3)</span>
+    <span class="chip to"><em>→ feeds</em> Generate (8) and every check (9)</span></div>
+</section>
+
+<!-- 12 · Setup wizard -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 12 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">The Setup wizard: six questions, once per fund</h1>
+  <p class="lead">One question per screen. Where a fund is in the wizard is worked out from its data, so leaving and coming back reopens the right step.</p>
+  <div class="steps grow">
+    <figure><div class="shot"><img src="screens/wizard_head_1.png" alt="Step 1: which accounts will the statements show?"></div><figcaption><b>1 Accounts.</b> Use the fund's accounts, a starter template, or copy a sister fund (13).</figcaption></figure>
+    <figure><div class="shot"><img src="screens/wizard_head_2.png" alt="Step 2: which account does what?"></div><figcaption><b>2 System accounts.</b> Which account is the Bank, Drawdown receivable, TDS payable… (13).</figcaption></figure>
+    <figure><div class="shot"><img src="screens/wizard_head_3.png" alt="Step 3: when you upload a bill, how is it settled?"></div><figcaption><b>3 Offset accounts.</b> Paid from the bank, or owed until paid (14).</figcaption></figure>
+    <figure><div class="shot"><img src="screens/wizard_head_4.png" alt="Step 4: from when, and how do we check the bank?"></div><figcaption><b>4 Start date &amp; bank.</b> Ledger start date, fees on calls, bank reconciliation (15).</figcaption></figure>
+    <figure><div class="shot"><img src="screens/wizard_head_5.png" alt="Step 5: where did the fund stand on the day before?"></div><figcaption><b>5 Opening balance.</b> The audited Balance Sheet, sent for approval (15).</figcaption></figure>
+    <figure><div class="shot"><img src="screens/wizard_head_6.png" alt="Step 6: review and switch on"></div><figcaption><b>6 Review &amp; switch on.</b> What's left, Remind approvers, Switch on.</figcaption></figure>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip to"><em>→ sets up</em> System accounts (13), Offset accounts (14), Ledger start date and opening balance (15)</span>
+    <span class="chip with"><em>↔ opened from</em> Ledger › Overview: "Start setup" / "Continue setup — step N of 6"</span></div>
+  <aside class="notes">Click any step to see it full size. The Overview shows "Continue setup — step N of 6" until the ledger is on; each step's help box links to the matching section of the user guide.</aside>
+</section>
+
+<!-- 13 · System account -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 13 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">System account: the accounts CapHive fills by itself</h1>
+  <p class="lead">One of the fund's own accounts, labelled once as "this is the Bank" (or Drawdown receivable, TDS payable…).</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>The posting rules need to know which of the fund's accounts is the Bank, which holds TDS owed, and so on.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Wizard step 2: each one is suggested by name, with a badge; <b>+ Create new</b> if the fund has none.</li><li>Its type is fixed (the Bank must be an asset).</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Nothing to do: every call, payment, distribution and trade writes to it.</li><li>A journal voucher can also write to it.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Bank, Drawdown receivable, Investments, Contributions, Distributions, TDS and fees payable, gains: always current.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> <b>Bank → HDFC Current A/c 0123.</b> When investors paid ₹95,00,000 on 15/04/2026, CapHive added +₹95,00,000 to it. Nobody typed anything.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Setup wizard › 2 System accounts</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/wizard_2.png" alt="Wizard step 2: Bank is HDFC Current A/c 0123, Drawdown receivable, Contributions, Distributions, each set"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Statement account (2)</span>
+    <span class="chip to"><em>→ feeds</em> Posting rules (16), Offset accounts (14) as a target</span>
+    <span class="chip with"><em>↔ works with</em> Journal voucher (17), Bank reconciliation (20)</span></div>
+</section>
+
+<!-- 14 · Ordinary account and offset account -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 14 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Offset account: the other side of an uploaded bill or income</h1>
+  <p class="lead">Any account that isn't a system account is ordinary: only uploads and journal vouchers fill it. Its offset account gives each entry its other side.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>An uploaded expense says what was spent, not how: paid from the bank, or still owed.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Wizard step 3, per income or expense account: <b>Paid from the bank</b> or <b>Owed</b> (choose the payable).</li><li>Later: <b>Mapping › Offset account ✎</b>.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Every entry into the account gets the same amount on the offset account, automatically.</li><li>Asset and liability accounts take none: their other side is a journal voucher.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>A balanced transaction for each entry.</li><li>None set: a <b>single-sided entry</b>; the Balance check fails and Lock is blocked.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> <b>Professional fees → paid from HDFC</b>: the ₹2,00,000 audit fee gives Professional fees +2 L and HDFC −2 L.<br><br><b>Management fee → owed, Management fee payable</b>: the ₹4,72,000 bill is owed until journal voucher #7 pays it.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Setup wizard › 3 Offset accounts</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/wizard_3.png" alt="Wizard step 3: Bank and custody charges and Professional fees paid from the bank; Management fee owed to Management fee payable"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Account entry (1) via Mapping rule (3)</span>
+    <span class="chip to"><em>→ feeds</em> System account (13): the Bank or a payable</span>
+    <span class="chip with"><em>↔ works with</em> Journal voucher (17): pays what's owed; 💡 rule story (3)</span></div>
+</section>
+
+<!-- 15 · Ledger start date and opening balance -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 15 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Ledger start date and opening balance: where the ledger starts</h1>
+  <p class="lead">The ledger counts from its start date, beginning from the audited Balance Sheet of the day before.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>CapHive's older records may be incomplete; the audited balances are the truth.</li><li>Everything before the start date is already inside them.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Wizard step 4: the start date (a financial-year start), how fees on calls are counted, and the bank balance entry.</li><li>Step 5: the opening balance, laid out as a Balance Sheet, sent for approval.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Records dated before the start date are never read.</li><li>Only the opening balance may be dated before it; the start date is fixed while the ledger is on.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The first line of every balance-sheet account's history.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Start date <b>01/04/2026</b> (FY 2026-27). Opening balance <b>JV #6</b> dated 31/03/2026, ₹4,80,00,000 each side: HDFC 50 L, Investments 400 L, Fair value adj. 30 L | Payables 5 L, Unit capital 450 L, Accumulated P&amp;L 25 L. Prepared by Meera, approved by Ravi.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Setup wizard › 4 Start date &amp; bank</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/wizard_4.png" alt="Wizard step 4: ledger start date 01/04/2026, fees called with capital, bank reconciliation entry Cash In Hand"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> the fund's audited Balance Sheet</span>
+    <span class="chip to"><em>→ feeds</em> System accounts (13), every balance</span>
+    <span class="chip with"><em>↔ works with</em> Journal voucher (17): the same approval</span></div>
+</section>
+
+<!-- 16 · Posting rules -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 16 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Posting rules: how each CapHive event becomes a transaction</h1>
+  <p class="lead">One fixed rule per kind of record: which accounts it moves, which way, and by how much.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>CapHive already records calls, payments, distributions and trades. Nobody should type them twice.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Nothing: the rules are fixed. Only the system accounts (13) are chosen.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Worked out each time someone looks; one transaction per call, distribution or trade and date.</li><li><b>See them</b> opens each event's real lines in the Day book.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Balanced transactions on the system accounts, listed on <b>Ledger › Overview › Posting rules</b>.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> The 25/05/2026 distribution: gross 50 L, TDS 2 L, paid 48 L. <b>Distributions ↓ 50 L</b>, <b>HDFC ↓ 48 L</b>, <b>TDS payable ↑ 2 L</b>. Correct the TDS to 3 L and the lines change the next time anyone looks.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Ledger › Overview › Posting rules</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/events.png" alt="Posting rules card: each event with the accounts it moves, goes up or down, and by what"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> CapHive's records and System accounts (13)</span>
+    <span class="chip to"><em>→ feeds</em> Day book (19), Generate (8)</span>
+    <span class="chip with"><em>↔ works with</em> Split (18)</span></div>
+</section>
+
+<!-- 17 · Journal voucher -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 17 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Journal voucher (JV): a transaction a person types in</h1>
+  <p class="lead">For money that moved without CapHive having a record of it. The only ledger lines actually saved as lines.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Paying the manager's fee, depositing TDS, an auditor's correction: CapHive has no event for these.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li><b>Ledger › Journal vouchers › New</b>: Debit and Credit columns, and <b>Quick fill</b> for common ones (fee paid, TDS deposited). Or <b>Import from Excel</b>.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Draft → Submit → <b>approved by a different person</b>. Only approved JVs count.</li><li>Never edited once approved: <b>Reverse</b> it instead.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>One transaction with its lines exactly as typed.</li><li>Never for something CapHive already records: it would count twice.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> <b>JV #7</b>, 10/06/2026: the Q1 management fee paid. <b>Management fee payable</b> debit ₹4,72,000 · <b>HDFC</b> credit ₹4,72,000. Prepared by Meera, approved by Ravi.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Journal vouchers › JV #7</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/journal_fee.png" alt="JV #7: management fee paid, approved, lines balanced, prepared by Meera Iyer and approved by Ravi Menon"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip with"><em>↔ works with</em> System account (13), Offset account (14): clears what's owed</span>
+    <span class="chip from"><em>← blocked by</em> Lock (10) for a locked period</span>
+    <span class="chip to"><em>→ feeds</em> Day book (19)</span></div>
+</section>
+
+<!-- 18 · Split -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 18 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Split: more detail than the posting rules give</h1>
+  <p class="lead">Moves part of one fixed line to an account you choose, for every event of that kind. It changes the label, never the total.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Funds keep back carry, admin charges or exit costs in their own custom fields; the posting rule lumps them together.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Once: <b>Posting rules › Split</b> on the line.</li><li>Pick by a fee's name, a number custom field, or a choice field's value.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>Applied to every past and future event; nothing to approve each time.</li><li>Never takes more than the line has ("Splits that didn't fit").</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The line shrinks by exactly what the split takes; the transaction still balances.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Illustration.</b> A distribution keeps back ₹50,000 of carry as the fee "Carry Paid in distribution". Without a split it sits in Management fee payable; with the split it goes to <b>Carry payable</b>. HDFC and the totals don't change.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Posting rules › Distribution</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/split_row.png" alt="Distribution row with a split: Carry payable goes up, split from Expense fee Carry Paid in distribution"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Posting rules (16)</span>
+    <span class="chip to"><em>→ feeds</em> Day book (19), Statement account (2)</span>
+    <span class="chip with"><em>↔ instead of</em> a Journal voucher (17) for recurring detail</span></div>
+</section>
+
+<!-- 19 · Day book -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 19 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Day book: both sides of everything, in one place</h1>
+  <p class="lead">Every transaction the statements count, each with its debits and credits, worked out from today's records.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>Auditors and accountants ask "what makes up this figure?".</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Nothing: <b>Ledger › Day book</b> once the ledger is on.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li>One-click periods, or dates, source, account and text. One account = its <b>account ledger</b> with a running balance.</li><li><b>Both sides</b> opens one transaction; <b>Download Excel</b>.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>Debits = credits on every row; the same lines as the statements' drill-down.</li></ul></div>
+    </div>
+    <div class="right" style="--shot-h: 250px">
+      <div class="ex"><b class="k">Example.</b> Q1 opens with JV #6, then the call (Drawdown 3, 100 L), the 15/04 collection (95 L) and the 02/05 purchase of PortCo A (120 L). Each row: <b>Debits = credits</b>.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Ledger › Day book</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/daybook_nav.png" alt="Day book: the ledger sub-nav, period buttons, counts and filters"></div>
+      <div class="shot"><img src="screens/transactions.png" alt="Day book rows: opening balance, capital call, collection and purchase, each with debit and credit lines"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> Posting rules (16), Offset accounts (14), Journal vouchers (17), Splits (18)</span>
+    <span class="chip with"><em>↔ works with</em> 💡 rule story (3): "See the lines"</span></div>
+</section>
+
+<!-- 20 · Bank reconciliation and ledger warnings -->
+<section class="slide" data-chapter="2 · Ledger">
+  <div class="chapter"><span class="dot"></span>Concept 20 <span class="part">· Part 2 · Fund ledger</span></div>
+  <h1 class="title">Bank reconciliation and ledger warnings</h1>
+  <p class="lead">The ledger's own proofs: CapHive's Bank against the bank statement, and what the posting rules can't get right by themselves.</p>
+  <div class="concept grow">
+    <div class="qs">
+      <div class="q why"><h4>Why it's needed</h4><ul><li>A payment never recorded in CapHive (a bank charge) shows up only as a cash difference.</li></ul></div>
+      <div class="q setup"><h4>How it's set up</h4><ul><li>Wizard step 4: which uploaded entry holds the bank balance; exclude it in the mapping.</li></ul></div>
+      <div class="q use"><h4>How it's used</h4><ul><li><b>Bank reconciliation</b>: Bank vs the bank balance at the period end; a difference never blocks Lock, but Lock asks why.</li><li>Warnings: <b>Holdings at cost</b>, <b>Distribution deductions</b>, <b>Splits that didn't fit</b>, <b>Portfolio income</b>, each with a button to where it's fixed.</li></ul></div>
+      <div class="q result"><h4>What it results in</h4><ul><li>The missing record found on the day, not at audit.</li></ul></div>
+    </div>
+    <div class="right">
+      <div class="ex"><b class="k">Example.</b> Previewing 1 Apr – 31 May: PortCo A was bought on 02/05/2026 and first valued on 30/06, so <b>Holdings at cost</b> says it's carried at cost in May (no paper gain or loss) until a valuation is entered.</div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="where">Mapping › Checks (1 Apr – 31 May)</span><span class="zoom">⤢ click to enlarge</span></div><img src="screens/checks_may.png" alt="Checks with the bank reconciliation and the Holdings at cost warning for PortCo A"></div>
+    </div>
+  </div>
+  <div class="links"><span class="lbl">Linked to</span>
+    <span class="chip from"><em>← comes from</em> System account Bank (13), Account entry (1): the bank balance</span>
+    <span class="chip to"><em>→ feeds</em> Checks (9), Lock (10)</span></div>
+</section>
+
+<!-- =============================================================================================
+     21 · How it all fits
+     ============================================================================================= -->
+<section class="slide" data-chapter="Summary">
+  <div class="chapter"><span class="dot"></span>Summary</div>
+  <h1 class="title">How it all fits: set up once, then every period</h1>
+  <p class="lead" style="margin-bottom:12px">Who does what, and which concepts each step relies on.</p>
+  <div class="card grow" style="padding:10px 18px; overflow:hidden">
+    <table class="tbl">
+      <thead><tr><th style="width:12%">When</th><th style="width:30%">Step</th><th style="width:14%">Who</th><th>Concepts</th><th style="width:24%">Screen</th></tr></thead>
+      <tbody>
+        <tr><td>Once</td><td>Create the statement accounts, rules and layout (or the AI draft)</td><td>Fund accountant</td><td>2 · 3 · 5 · 6</td><td>Mapping, Layout</td></tr>
+        <tr><td>Once</td><td>Set the financial year and tie-outs</td><td>Fund accountant</td><td>7</td><td>Settings</td></tr>
+        <tr><td>Once</td><td>Setup wizard: accounts, system accounts, offset accounts, start date and bank</td><td>Fund accountant</td><td>12 · 13 · 14 · 15</td><td>Ledger › Overview › Start setup</td></tr>
+        <tr><td>Once</td><td>Opening balance; a second person approves; Switch on</td><td>Accountant + CFO</td><td>15 · 17</td><td>Setup wizard steps 5–6</td></tr>
+        <tr><td>Every period</td><td>Upload bills and balances; run allocations</td><td>Fund admin</td><td>1</td><td>Account entries</td></tr>
+        <tr><td>Every period</td><td>Map or exclude any new names</td><td>Fund accountant</td><td>3 · 4</td><td>Mapping › Unmapped</td></tr>
+        <tr><td>Every period</td><td>Enter and approve journal vouchers (fees paid, TDS deposited)</td><td>Accountant + CFO</td><td>17</td><td>Ledger › Journal vouchers</td></tr>
+        <tr><td>Every period</td><td>Generate; review checks and warnings; look at the lines</td><td>Fund accountant</td><td>8 · 9 · 19 · 20</td><td>Statements, Day book</td></tr>
+        <tr><td>Every period</td><td>Lock</td><td>CFO</td><td>10</td><td>Statements</td></tr>
+        <tr><td>After</td><td>Watch for "Changed since locked"</td><td>CapHive, nightly</td><td>10</td><td>Statements</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="margin-top:12px">Every click is in the user guides: <b>Financial Statements</b> and <b>Fund Ledger</b> (User Guides in the sidebar).</p>
+</section>
+
+</div></div>
+<div id="overview"></div>
+<div id="lightbox"><img alt=""><span>Click or press Esc to close</span></div>
+<div id="progress"><div></div></div>
+<div id="counter"></div>
+<div id="help">← → move · O overview · N notes · F full screen</div>
+<div id="notes"></div>
+
+<script>
+/* ---------------------------------------- engine ----------------------------------------
+   Same keys as the story deck: arrows / space move, O overview, N notes, F full screen; #n in the URL opens slide n */
+const slides = [...document.querySelectorAll("#deck > .slide")];
+let current = 0;
+
+// Scale the 1600×900 canvas to the window, keeping its shape
+function fit() {
+  const scale = Math.min(window.innerWidth / 1600, (window.innerHeight - 8) / 900);
+  document.getElementById("deck").style.transform = `scale(${scale})`;
+}
+
+// A slide's main area (.grow) must not run past the links strip: shrink its screenshots until it fits,
+// and report any slide whose text still overflows
+function fitSlide(s) {
+  const grow = s.querySelector(".grow");
+  if (!grow) return;
+  const imgs = [...grow.querySelectorAll(".shot img")];
+  const overflowing = () => grow.scrollHeight > grow.clientHeight + 1;
+  for (let i = 0; i < 30 && imgs.length && overflowing(); i++) {
+    imgs.forEach(img => { const h = img.getBoundingClientRect().height; img.style.maxHeight = Math.floor(h * 0.94) + "px"; });
+  }
+  if (overflowing()) console.warn(`Slide ${slides.indexOf(s) + 1} still overflows by ${grow.scrollHeight - grow.clientHeight}px`);
+}
+
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, n) => s.classList.toggle("active", n === current));
+  document.querySelector("#progress div").style.width = ((current + 1) / slides.length * 100) + "%";
+  document.getElementById("counter").textContent = `${current + 1} / ${slides.length} · ${slides[current].dataset.chapter || ""}`;
+  const notes = slides[current].querySelector(".notes");
+  document.getElementById("notes").innerHTML = notes ? `<b>Notes</b><br>${notes.innerHTML}` : "<i>No notes</i>";
+  history.replaceState(null, "", `#${current + 1}`);
+}
+
+// Overview: a grid of live thumbnails; click one to go there
+function buildOverview() {
+  const ov = document.getElementById("overview");
+  ov.innerHTML = "";
+  slides.forEach((s, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb" + (i === current ? " current" : "");
+    const inner = document.createElement("div");
+    inner.appendChild(s.cloneNode(true));
+    t.appendChild(inner);
+    t.onclick = () => { document.body.classList.remove("overview"); show(i); };
+    ov.appendChild(t);
+    requestAnimationFrame(() => { inner.style.transform = `scale(${t.clientWidth / 1600})`; });
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(slides.length - 1);
+  else if (e.key.toLowerCase() === "o") { document.body.classList.toggle("overview"); if (document.body.classList.contains("overview")) buildOverview(); }
+  else if (e.key.toLowerCase() === "n") document.body.classList.toggle("show-notes");
+  else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (e.key === "Escape") { document.body.classList.remove("overview"); lightbox.classList.remove("open"); }
+});
+// A click on a screen opens it at full size; anywhere else moves the slides
+const lightbox = document.getElementById("lightbox");
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.getElementById("stage").addEventListener("click", e => {
+  const img = e.target.closest(".shot img");
+  if (img) { lightbox.querySelector("img").src = img.src; lightbox.querySelector("img").alt = img.alt; lightbox.classList.add("open"); return; }
+  if (!e.target.closest("a")) show(current + (e.clientX > window.innerWidth / 3 ? 1 : -1));
+});
+window.addEventListener("resize", fit);
+fit();
+// Fit every slide once fonts and screenshots have loaded
+Promise.all([document.fonts.ready, ...[...document.images].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))]).then(() => {
+  slides.forEach(s => { const was = s.classList.contains("active"); s.classList.add("active"); fitSlide(s); if (!was) s.classList.remove("active"); });
+  document.body.dataset.fitted = "1";
+});
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

@@ -1,6 +1,11 @@
 module CapitalRemittanceCallBasis
   extend ActiveSupport::Concern
 
+  included do
+    # A CapitalCallAllocationPlan built once by the job saving many remittances (see #apply_allocation_row)
+    attr_accessor :allocation_plan
+  end
+
   # Computes the call amount as a percentage of the commitment amount.
   # The percentage is derived from the fund's closing percentages.
   def call_basis_percentage_commitment
@@ -61,6 +66,39 @@ module CapitalRemittanceCallBasis
                   call_amount_cents = #{call_amount_cents}, \
                   folio_call_amount_cents = #{folio_call_amount_cents} \
                   for #{capital_commitment} in #{capital_call}"
+  end
+
+  # The call-level allocation's row for this remittance (CapitalCallAllocation). Jobs that save many
+  # remittances build the plan once and hand it over here; otherwise the call builds (and memoises) it.
+  # openspec/changes/capital-call-excluded-investors/design.md card ⑤ (D2, D11).
+  def apply_allocation_row
+    plan = allocation_plan || capital_call.allocation_plan
+    row = plan.row(capital_commitment_id)
+
+    # E4, E5 — nothing excluded spread to this row, no cap, no rounding: today's amount stands, no breakdown
+    unless row&.adjusted?
+      self.allocation_breakdown = nil
+      return
+    end
+
+    # D11 — the plan decides the capital part only; fees stay as the basis method added them
+    self.computed_amount_cents = row.final_cents
+    self.call_amount_cents = computed_amount_cents + capital_fee_cents + investment_amount_cents
+    if call_basis == "Percentage of Commitment"
+      self.folio_call_amount_cents = row.final_folio_cents + folio_capital_fee_cents + folio_investment_amount_cents
+      # H2, H5 — the investor's own % of commitment (13.5%), not the call's 10%
+      self.percentage = row.folio_committed_cents.positive? ? row.final_folio_cents * 100 / row.folio_committed_cents : 0
+      base_pct = capital_call.close_percentages&.dig(capital_commitment.fund_close).to_d
+    else
+      self.folio_call_amount_cents = convert_currency(fund.currency, capital_commitment.folio_currency, call_amount_cents, remittance_date)
+      # H3 — share of the amount to be called after rescaling (37.5%, not the raw 30%)
+      amount = capital_call.amount_to_be_called_cents
+      self.percentage = amount.positive? ? row.final_cents * 100 / amount : 0
+      base_pct = amount.positive? ? row.base_cents * 100 / amount : 0
+    end
+
+    # H9 — the stored working the remittance card and the Allocation tab show (D10)
+    self.allocation_breakdown = plan.breakdown_for(row, basis: call_basis, base_pct:)
   end
 
   # Computes the call amount based on an uploaded remittance.

@@ -1,3 +1,8 @@
+<%#
+  Shared file upload field partial.
+  Renders a single-file Uppy upload with filename feedback, delete icon, and re-upload support.
+  Used by file_fields() helper across KYC, secondaries, KPI, and all forms with document uploads.
+%>
 <%
     allowed_types = local_assigns[:allowed_types].presence || FileUploader::ALLOWED_TYPES
     # This is the name of the model that the form is for where documents are being attached
@@ -12,39 +17,23 @@
     required = field.required && document.nil?
 %>
 
-<div id="custom_file_<%=field_id%>" class="form-group <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %> <%= field.data_attributes&.html_safe %>
+<div id="custom_file_<%=field_id%>" class="form-group file-field <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %> <%= field.data_attributes&.html_safe %>
     data-controller="single-upload"
     data-single-upload-types-value="<%= allowed_types.to_json %>"
     data-single-upload-server-value="<%= upload_server %>">
 
     <div>
-        <!-- Create document fields for this model. Note these are nested attributes -->
-        <%= f.label field.name, document_name %> : <%= link_to "#{document.uploaded_file_name}", document.file.url(response_content_disposition: document.inline_disposition), target: "_blank" if document %>
+        <%= f.label field.name, document_name %> :
         <% idx = rand(100000) %>
 
-        <% if field.info.present? %>
-                <%= tag.i "",                                                     # empty <i> element
-                class:    "ti ti-info-triangle text-primary",
-                role:     "button",
-                tabindex: 0,
-                data: {
-                bs_toggle:    "tooltip",
-                bs_html:      true,                                   # ← allow HTML
-                bs_custom_class: "wide-tooltip",
-                bs_title:     field.info.body.to_html                # sanitised HTML
-                } %>
-        <% end %>
+        <%= custom_field_info_icon(field) %>
 
-        <!-- This is the hidden field that is used to store the document id in case of updates -->
+        <!-- Hidden field to store the uploaded file data (Shrine cache JSON) -->
         <%= f.hidden_field field_id.to_sym, name: "#{for_model}[documents_attributes][#{idx}][file]",
             data: { single_upload_target: "result" }, id: "id_#{idx}",
             class: "validate_hidden" %>
 
-        <!-- This is the actual file upload field , sometimes it is required -->
-        <%= f.file_field field.name, class: "form-control custom_field", id: field_id,
-            data: { single_upload_target: "input" }, required: required %>
-
-        <!-- This is the hidden field that is used to store if the document is required, not sent to server, used by javascript to turn on/off required flag -->
+        <!-- Tracks whether field is required (read by legacy JS, not sent to server) -->
         <%= f.text_field "document_required",  class: "form-control", value: required, hidden: true, disabled: true, name: "document_required", id: "document_required_#{field_id}" %>
 
         <!-- document_name is the name of the document -->
@@ -60,20 +49,57 @@
 
         <%= f.text_field "document_id",  class: "form-control", name: "#{for_model}[documents_attributes][#{idx}][id]", value: document&.id, hidden: true  %>
 
+        <!-- Destroy flag — marks a persisted document for deletion on form submit -->
+        <%= f.hidden_field "document_destroy", name: "#{for_model}[documents_attributes][#{idx}][_destroy]",
+            value: "", data: { single_upload_target: "destroyFlag", document_id: document&.id } %>
     </div>
 
-    <!-- Standard Uppy stuff -->
-    <div>
-        <div class="UppyInput-Progress <%=field_id%>_progress"></div>
-        <!-- static link to the thumbnail generated on attachment -->
-        <% image_src = "" %>
-        <%= image_tag image_src,
-            width: 300,
-            class: "img-thumbnail file-upload-preview",
-            data: { single_upload_target: "preview" }  %>
+    <!-- One row: Choose file button, then the file's name, size and delete icon -->
+    <div class="d-flex align-items-center gap-3">
+      <div class="flex-shrink-0">
+        <!-- Actual file upload field — hidden by Stimulus, replaced by Uppy's Choose file button,
+             which Uppy adds inside this same div -->
+        <%= f.file_field field.name, class: "form-control custom_field", id: field_id,
+            data: { single_upload_target: "input" }, required: required %>
+      </div>
+
+      <!-- File info — shown once a file is uploaded or already saved. min-width: 0 lets a long name truncate
+           instead of pushing the delete icon out of the row -->
+      <div class="d-inline-flex align-items-center gap-2 <%= 'd-none' unless document %>"
+           data-single-upload-target="fileInfo" style="min-width: 0;">
+        <%# mt-0 below: the theme gives every .text-muted an 8px top margin, which drops it off the line %>
+        <i class="ti ti-circle-check text-success" title="Uploaded"></i>
+        <% if document %>
+          <%= link_to document.uploaded_file_name,
+              document.file.url(response_content_disposition: document.inline_disposition),
+              target: "_blank", class: "small text-truncate text-decoration-none",
+              title: document.uploaded_file_name,
+              data: { single_upload_target: "fileName" } %>
+        <% else %>
+          <span class="small text-truncate" data-single-upload-target="fileName"></span>
+        <% end %>
+        <span class="small text-muted text-nowrap mt-0" data-single-upload-target="fileSize"><%= document ? number_to_human_size(document.file&.size) : '' %></span>
+        <!-- Grey, not red: removing the file is an option, not an error -->
+        <button type="button" class="btn btn-link text-muted p-0 mt-0 border-0 lh-1" data-action="click->single-upload#removeFile"
+                title="Remove file" aria-label="Remove file">
+          <i class="ti ti-trash fs-5"></i>
+        </button>
+      </div>
     </div>
 
-    <div>
-        <small class="text-muted"><%= safe_rich_text(field.help_text) %> </small>
-    </div>
+    <!-- Uppy's pop-up messages (e.g. wrong file type) — full width, so not inside the button's narrow div -->
+    <div data-single-upload-target="messages"></div>
+
+    <!-- Upload progress bar — takes space only while uploading, or if the upload fails -->
+    <div class="UppyInput-Progress <%=field_id%>_progress"></div>
+
+    <!-- Hidden image preview target (required by Uppy ThumbnailGenerator but never shown) -->
+    <%= image_tag "", width: 0, class: "d-none", data: { single_upload_target: "preview" } %>
+
+    <%# No empty line when the field has no help text of its own (many forms print theirs after this widget) %>
+    <% if field.help_text.present? %>
+      <div>
+          <small class="text-muted"><%= safe_rich_text(field.help_text) %> </small>
+      </div>
+    <% end %>
 </div>

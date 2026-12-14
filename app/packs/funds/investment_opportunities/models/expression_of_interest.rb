@@ -54,6 +54,13 @@ class ExpressionOfInterest < ApplicationRecord
     "Allocation Percentage; text-end" => "allocation_percentage; text-end",
     "Allocation Amount; text-end" => "allocation_amount; text-end"
   }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Investor Email" => "investor_email",
+    "eSign Completed" => "esign_completed",
+    "Comment" => "comment"
+  }.freeze
   LIST_COLUMNS = {
     "Created By" => "created_by_name",
     "Stakeholder" => "stakeholder_name",

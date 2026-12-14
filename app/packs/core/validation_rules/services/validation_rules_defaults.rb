@@ -90,20 +90,11 @@ module ValidationRulesDefaults
       severity: "warning",
       message_template: "Allocation run end date %{end_date} is not a quarter-end date. Please confirm this is intentional."
     },
-    {
-      name: "allocation_run_already_locked",
-      target_model: "AllocationRun",
-      description: "Blocks saving when the allocation run record is already locked.",
-      condition_tree: {
-        "op" => "AND",
-        "conditions" => [
-          { "field" => "locked", "op" => "eq", "value" => true }
-        ]
-      },
-      params: {},
-      severity: "blocker",
-      message_template: "This allocation run is locked and cannot be modified."
-    },
+    # "allocation_run_already_locked" (blocker on locked = true) was retired on 2026-12-01: it read the value
+    # being saved, so it refused the Lock button and the nightly auto-lock themselves, and it could never stop
+    # a run on a locked period (the Allocate screen checks a new run with locked: false — the real guard is
+    # AllocationRun.locked_and_overlapping). Lock now sets the flag without validations, so rows still in a
+    # database are harmless; rules:seed_defaults does not delete them.
     {
       name: "allocation_run_valuation_exists",
       target_model: "AllocationRun",

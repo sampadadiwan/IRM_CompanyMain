@@ -3,7 +3,7 @@
   <div class="p-4">
     <%= render "deal_investors/show", deal_investor: @deal_investor %>
 
-    <div class="mb-4 d-flex gap-2">
+    <div class="mb-4 d-flex gap-2" data-controller="mobile-actions">
       <% if current_user.entity_id == @deal_investor.entity_id %>
         <%= link_to "Add Investor", new_deal_investor_path("deal_investor[deal_id]": @deal_investor.deal_id, "deal_investor[entity_id]": @deal_investor.entity_id) , {class: "btn btn-outline-success", target: "_blank"}%>
       <% end %>

@@ -1,0 +1,236 @@
+# Saves an InvestorOnboarding: stakeholder → login → blank KYC → commitment → advisor, then the
+# KYC email. Each record goes through the same model/operation the individual screens use, so the
+# callbacks, access rights and folder setup behind them are unchanged.
+#
+# All or nothing: the records are created in one transaction, and anything that fails (a
+# validation, a policy check, an operation's own error) rolls every one of them back and is
+# reported on the form. The email is queued only after the commit, so it never points an LP at a
+# KYC that was rolled back.
+#
+#   result = InvestorOnboard.call(onboarding:)
+#   result = InvestorOnboard.call(onboarding:, import_upload:) # from ImportInvestorOnboarding
+#   result.success? # => true / false (errors are on onboarding.errors)
+#   result.investor, result.investor_kyc, ...
+#
+# A Tax ID already on another stakeholder's KYC is NOT refused (InvestorOnboarding.existing_tax_id_kyc):
+# the wizard only warns about it while it is typed.
+#
+# With generate_documents, the commitment's template is generated after the commit too
+# (#generate_commitment_document). Anything that stopped it is in result.warnings - the onboarding
+# itself still succeeded.
+class InvestorOnboard
+  # warnings: things that did not happen although the onboarding succeeded (e.g. a document not generated)
+  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, keyword_init: true) do
+    def success?
+      success
+    end
+  end
+
+  # import_upload: the upload whose row this is, or nil for the wizard. When given, every record
+  # created is stamped with it (import_upload_id), which is how the upload lists and, on request,
+  # deletes what it imported (ImportUpload::IMPORTED_DATA_MODELS), and the stakeholder is flagged
+  # imported, as ImportInvestor does, so it does not send the "stakeholder added" email.
+  def self.call(onboarding:, import_upload: nil)
+    new(onboarding, import_upload).call
+  end
+
+  def initialize(onboarding, import_upload = nil)
+    @import_upload = import_upload
+    @onboarding = onboarding
+    @user = onboarding.current_user
+    @entity = onboarding.entity
+    @warnings = []
+  end
+
+  def call
+    return result(false) unless onboarding.valid?
+
+    created = false
+    # requires_new: a savepoint, so the rollback still undoes everything when the caller is
+    # already in a transaction (a plain nested block would swallow the Rollback and keep the rows).
+    # DeferJobsToCommit: the operations queue jobs as they go (bank/PAN checks, remittances, the KYC
+    # workflow's notification); held until COMMIT so Sidekiq can't run one against rows not yet
+    # committed - a Noticed notification that does is discarded, not retried - and dropped on rollback.
+    DeferJobsToCommit.during do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        created = create_investor && create_user && create_kyc && create_commitment && create_advisor
+        raise ActiveRecord::Rollback unless created
+      end
+    end
+    return result(false) unless created
+
+    send_notification
+    generate_commitment_document
+    result(true)
+  end
+
+  private
+
+  attr_reader :onboarding, :user, :entity, :import_upload
+
+  # Attributes that mark a record as made by the upload; empty for the wizard
+  def import_attrs
+    import_upload ? { import_upload_id: import_upload.id } : {}
+  end
+
+  def create_investor
+    @investor = Investor.new(entity:, investor_name: onboarding.investor_name, primary_email: onboarding.primary_email,
+                             category: onboarding.category, tag_list: onboarding.tag_list, **import_attrs,
+                             imported: import_upload.present?)
+    return denied("add stakeholders") unless allowed?(@investor, :create?)
+
+    save_record(@investor, "Stakeholder")
+  end
+
+  def create_user
+    return true unless onboarding.add_user
+
+    @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
+                                          first_name: onboarding.first_name, last_name: onboarding.last_name,
+                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id, **import_attrs)
+    @investor_access.call_code = onboarding.call_code if onboarding.call_code.present?
+    # Same rule as the "Add user" screen (InvestorAccessesController#create): an advisor's login
+    # is added through the advisor step, not as the stakeholder's own user
+    @investor_access.disallow_investor_advisor = true
+    return denied("add users to this stakeholder") unless allowed?(@investor_access, :create?)
+
+    save_record(@investor_access, "User")
+  end
+
+  # The KYC form for a row / wizard with no form chosen (H-FT3): the only form of the row's KYC class,
+  # else the one tagged Default - the same rule as the KYC and commitment imports (FormType.for_blank_tag).
+  # It used to be the LATEST form, so an entity with Default + Gift silently gave every such LP Gift.
+  # With several forms and none Default there is nothing better to go on, so the latest is kept.
+  def blank_tag_form_type_id
+    form_types = entity.form_types.where(name: onboarding.kyc_class_name).order(:id).to_a
+    (FormType.for_blank_tag(form_types) || form_types.last)&.id
+  end
+
+  def create_kyc
+    form_type_id = onboarding.form_type_id || blank_tag_form_type_id
+    # PAN: the Tax ID, when given - the LP sees it already filled in on the KYC form. With PAN
+    # verification on, InvestorKycCreate's validate_pan_card queues VerifyPanJob for it (held until
+    # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
+    @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
+                                    full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails,
+                                    PAN: onboarding.pan, **import_attrs)
+    @investor_kyc.bank_change_actor = user
+    @investor_kyc.bank_change_source = "screen"
+    return denied("create KYCs") unless allowed?(@investor_kyc, :create?)
+
+    # A fund user's save skips the KYC's own validations (the LP fills it in later), so this is a blank form
+    run_operation(InvestorKycCreate.call(investor_kyc: @investor_kyc, investor_user: false, user_id: user.id), @investor_kyc, "KYC")
+  end
+
+  def create_commitment
+    return true unless onboarding.add_commitment
+
+    fund = onboarding.fund
+    return denied("add commitments to #{fund.name}") unless allowed?(fund, :update?)
+
+    @capital_commitment = CapitalCommitment.new(entity_id: fund.entity_id, fund:, investor: @investor, investor_kyc: @investor_kyc,
+                                                commitment_date: onboarding.commitment_date, fund_close: onboarding.fund_close,
+                                                unit_type: onboarding.unit_type.presence, folio_id: onboarding.folio_id,
+                                                folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount,
+                                                esign_emails: onboarding.esign_emails, **import_attrs)
+    # Generating commitment documents then makes only this template for it (CapitalCommitmentDocJob)
+    template = onboarding.commitment_template_document
+    @capital_commitment.commitment_template_name = template.name if template
+    return denied("add commitments") unless allowed?(@capital_commitment, :create?)
+
+    run_operation(CapitalCommitmentCreate.call(capital_commitment: @capital_commitment), @capital_commitment, "Commitment")
+  end
+
+  def create_advisor
+    return true unless onboarding.add_advisor
+
+    fund = onboarding.fund
+    # Same check as InvestorAdvisorsController#create_for_investor (company admin, investor and fund ours)
+    allowed = InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
+    return denied("add investor advisors") unless allowed
+
+    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
+    @investor_advisor.import_upload_id = import_upload&.id
+    # A firm picked from the company's own goes by id; "Other" passes only a name, which
+    # AddFolioInvestorAdvisor matches among the company's firms or creates as a new one
+    firm = onboarding.advisor_firm
+    params = { investor_advisor: { advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
+                                   first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
+    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
+    @investor_advisor = result[:investor_advisor] || @investor_advisor
+    run_operation(result, @investor_advisor, "Investor advisor")
+  end
+
+  # After commit only. The KYC was saved with send_kyc_form_to_user off so InvestorKycCreate did
+  # not queue SendKycFormJob inside the transaction; it is switched on here, as the "Send KYC to
+  # Stakeholder" button does, and the job clears it again once sent.
+  def send_notification
+    if onboarding.notify_kyc_required?
+      @investor_kyc.update_column(:send_kyc_form_to_user, true)
+      SendKycFormJob.perform_later(@investor_kyc.id, custom_notification_id: onboarding.kyc_required_notification_id)
+    elsif onboarding.notify_adhoc?
+      onboarding.fund.adhoc_notification(onboarding.custom_notification_id, investor_kyc_ids: [@investor_kyc.id], triggered_by_user_id: user.id)
+    end
+  end
+
+  # After commit only, like the KYC email: the job loads the commitment and its KYC from the database.
+  # The same job and arguments as "Generate <template name>" on the commitment page, so the fund's own
+  # Commitment Template rules (CapitalCommitmentDocJob#resolve_templates) and the template's document
+  # name pattern apply, and the uploader / wizard user gets the usual "Document generated" alert.
+  def generate_commitment_document
+    # Only when asked for and a commitment was made (generate_documents is ignored without one)
+    return unless onboarding.generate_documents && @capital_commitment
+
+    # Validated before saving, so the fund has it; nil only if it was deleted in the meantime
+    template = onboarding.commitment_template_document
+    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" unless template
+
+    # The new KYC is blank and never verified yet, so a template that generates only for verified KYCs
+    # (Document#require_kyc_verified, on by default) would only be refused by the job. Say why here
+    # instead of queuing a job that is bound to fail.
+    unless template.allows_generation_for?(@investor_kyc)
+      return @warnings << "#{template.name} was not generated for #{@capital_commitment}: the template generates only for verified KYCs. " \
+                          "Generate it once the KYC is verified, or switch off Generate only when KYC is verified on the template"
+    end
+
+    # The same rule as the commitment page's Generate (CapitalCommitmentPolicy#generate_documentation?). Today
+    # onboarding a commitment already needs update access on the fund, which implies it; asking the policy
+    # keeps the two from drifting apart if either rule changes.
+    return @warnings << "#{template.name} was not generated for #{@capital_commitment}: you are not allowed to generate its documents" unless allowed?(@capital_commitment, :generate_documentation?)
+
+    CapitalCommitmentDocJob.perform_later(@capital_commitment.fund_id, @capital_commitment.id, user.id, template_id: template.id)
+  end
+
+  def allowed?(record, query)
+    Pundit.policy!(user, record).public_send(query)
+  end
+
+  def denied(action)
+    onboarding.errors.add(:base, "You are not allowed to #{action}")
+    false
+  end
+
+  def save_record(record, label)
+    return true if record.save
+
+    copy_errors(record.errors.full_messages, label)
+  end
+
+  # Trailblazer results: errors are either on the record or in result[:errors]
+  def run_operation(result, record, label)
+    return true if result.success?
+
+    messages = record.errors.full_messages.presence || Array(result[:errors]).flatten.compact_blank
+    copy_errors(messages.presence || ["could not be saved"], label)
+  end
+
+  def copy_errors(messages, label)
+    messages.each { |message| onboarding.errors.add(:base, "#{label}: #{message}") }
+    false
+  end
+
+  def result(success)
+    Result.new(success:, investor: @investor, investor_access: @investor_access, investor_kyc: @investor_kyc,
+               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings)
+  end
+end

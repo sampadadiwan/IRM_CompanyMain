@@ -14,4 +14,7 @@
   <% end %>
   <%# Clear the inline edit panel %>
   <%= turbo_stream.update "fcf_edit_panel", "" %>
+  <%# Say it saved, in the page's alert area (the layouts' #user_alert) %>
+  <%= turbo_stream.update "user_alert", partial: "layouts/alerts",
+        locals: { notice: "Custom field \"#{@form_custom_field.human_label}\" was saved." } %>
 <% end %>

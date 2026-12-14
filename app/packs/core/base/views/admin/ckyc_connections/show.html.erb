@@ -1,0 +1,54 @@
+<%#
+# Show (Admin::CkycConnections) - openspec/changes/ckyc-2-0-digio, ①
+The shared admin show page plus Test connection and the three public certificates with their
+validity. Private keys are never stored or shown (D2).
+%>
+<% content_for(:title) { t("administrate.actions.show_resource", name: page.page_title) } %>
+<% connection = page.resource %>
+
+<% actions = capture do %>
+  <%= button_to "Test connection", test_connection_admin_ckyc_connection_path(connection),
+                method: :post, class: "btn btn-outline-success btn-sm", form_class: "d-inline" %>
+  <%= link_to(t("administrate.actions.edit_resource", name: page.page_title), [:edit, namespace, connection],
+              class: "btn btn-outline-primary btn-sm") if accessible_action?(connection, :edit) %>
+  <%= admin_destroy_button(connection) if accessible_action?(connection, :destroy) %>
+<% end %>
+
+<%= render layout: "card", locals: { actions: actions } do %>
+  <div class="mb-3" id="ckyc_connection_status">
+    <% badge = { "connected" => "bg-success-subtle text-success", "failed" => "bg-danger-subtle text-danger" }.fetch(connection.status, "bg-secondary-subtle text-secondary") %>
+    <span class="badge <%= badge %>"><%= CkycConnection::STATUS_LABELS.fetch(connection.status, connection.status.humanize) %></span>
+    <span class="badge bg-info-subtle text-info"><%= connection.environment.upcase %></span>
+    <span class="text-muted ms-2">FI code <%= connection.fi_code %> (entity setting)</span>
+    <% if connection.last_test_message.present? %>
+      <div class="text-danger mt-1"><%= connection.last_test_message %></div>
+    <% end %>
+  </div>
+
+  <%= render "attributes", page: page %>
+
+  <h6 class="mt-4">Certificates</h6>
+  <table class="table table-sm w-auto" id="ckyc_certificates">
+    <thead><tr><th>Certificate</th><th>Valid until</th><th></th></tr></thead>
+    <tbody>
+      <%# The certificates the stack's CKYC version uses, and any other one that is saved on the connection %>
+      <% CkycConnection::CERTIFICATES.select { |name| CkycConnection.used_certificates.include?(name) || connection.certificate_pem(name).present? }.each do |name| %>
+        <tr id="cert_<%= name %>">
+          <td><%= name == "mtls" ? "mTLS" : name.humanize %></td>
+          <td>
+            <% if (expires = connection.certificate_expires_on(name)) %>
+              <%= l(expires) %>
+              <% days = connection.days_to_expiry(name) %>
+              <% if days <= CkycConnection::EXPIRY_ALERT_DAYS %>
+                <span class="badge bg-warning-subtle text-warning"><%= days.negative? ? "Expired" : "Expires in #{days} days" %></span>
+              <% end %>
+            <% else %>
+              <span class="text-muted">Not added</span>
+            <% end %>
+          </td>
+          <td><%= link_to "Download", certificate_admin_ckyc_connection_path(connection, name:), class: "btn btn-link btn-sm" if connection.certificate_pem(name).present? %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

@@ -1,4 +1,4 @@
-@doc_gen
+@doc_gen @ai
 Feature: Call Notice Agent
   As a fund administrator
   I want to validate capital call readiness before sending notices
@@ -60,4 +60,22 @@ Feature: Call Notice Agent
     Then the agent should stop at step "check_notification_configured"
     And the step message should contain "No email notification template configured"
 
+  # ── Scheduled and Run Now runs ──────────────────────────────────────────────
+
+  # E — Edge case: a scheduled run arrives without a report. Every check used to do nothing without
+  # one, so the run "passed" having checked nothing and saved nothing; it now creates its own report.
+  Scenario: A scheduled run creates its own report and runs the checks
+    Given an investor has unverified KYC
+    When the call notice agent runs on a schedule
+    Then a call notice report should exist for the capital call
+    And the agent should stop at step "verify_investor_kyc"
+    And the final status should be "blocked"
+
+  # H — Happy path: scheduled runs check each fund's latest call while it is still open; an older call
+  # of the same fund, and a fund whose latest call is past its due date, are not checked
+  Scenario: Scheduled runs check only each fund's latest open call
+    Given the capital call is due in 10 days
+    And the fund has a newer capital call due in 20 days
+    And another fund of the firm has a latest capital call that was due 7 days ago
+    Then the call notice agent's scheduled targets should be only the newer capital call
 

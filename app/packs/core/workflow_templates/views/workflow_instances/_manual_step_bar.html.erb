@@ -1,0 +1,75 @@
+<%# Read-only step bar for a MANUAL workflow (every step a human sign-off, so not evaluated and with no
+    journey card). Shows the steps, where the workflow stands and who it is waiting on; responding still
+    happens in a pill's popup (_manual_step_info), the breadcrumb's step button or the workflow page.
+    Uses the journey card's look (cc-* classes) but none of its hooks — no journey ids, no
+    journey-status/version/complete attributes, no catch-up/reveal controllers — so the journey panel and its scripts
+    never mistake it for a journey. Pills reuse journey-step-info only to fetch and show their popup.
+    Locals: instance — the active, non-evaluated WorkflowInstance. %>
+<% steps = manual_workflow_steps(instance) %>
+<% current = steps.find { |s| s[:status].in?(%w[current error]) } %>
+<% done_count, total, percent = journey_progress(steps) %>
+<div class="card cc-journey mb-3" id="manual_workflow_card">
+  <div class="cc-journey-head">
+    <div class="cc-journey-badge"><i class="ti ti-layout-kanban" aria-hidden="true"></i></div>
+    <div>
+      <div class="cc-journey-eyebrow">Workflow</div>
+      <h6 class="cc-journey-title"><%= instance.template_name %></h6>
+    </div>
+    <div class="cc-journey-progress" data-bs-toggle="tooltip" data-bs-title="<%= "#{done_count} of #{total} steps done" %>">
+      <div class="cc-journey-count">
+        <span><%= done_count %> of <%= total %> done</span>
+        <span><%= percent %>%</span>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Workflow progress"
+           aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar bg-success" style="width: <%= percent %>%"></div>
+      </div>
+    </div>
+    <%= link_to workflow_instance_path(instance), class: "btn btn-sm btn-outline-primary",
+                target: "_blank", rel: "noopener", data: { turbo: false } do %>
+      <i class="ti ti-external-link" aria-hidden="true"></i> View
+    <% end %>
+  </div>
+
+  <%# Clicking a pill opens its popup (_manual_step_info via step_info), fetched on demand by the journey
+      popup's controller — it only fetches and shows the modal, so it carries no journey state %>
+  <div class="cc-rail" id="manual_workflow_step_bar" data-controller="journey-step-info">
+    <% steps.each_with_index do |s, idx| %>
+      <% view = JourneyHelper::JOURNEY_STEP_VIEWS.fetch(s[:status], JourneyHelper::JOURNEY_STEP_VIEWS["not_yet"]) %>
+      <% linked = idx.positive? && steps[idx - 1][:status] == "passed" %>
+      <span class="cc-step <%= view[:modifier] %> <%= "cc-step--linked" if linked %>"
+            data-manual-step-status="<%= s[:status] %>"
+            data-bs-toggle="tooltip" data-bs-html="true"
+            data-bs-title="<%= manual_workflow_step_tooltip(s) %>"
+            role="button" tabindex="0"
+            data-action="click->journey-step-info#open keydown.enter->journey-step-info#open"
+            data-journey-step-info-url-param="<%= step_info_workflow_instance_path(instance, position: s[:position]) %>"
+            aria-label="<%= "#{s[:name]} — #{JourneyHelper::JOURNEY_STATUS_WORDS[s[:status]]} — show details" %>">
+        <span class="cc-step-dot"><i class="ti <%= view[:icon] %>" aria-hidden="true"></i></span>
+        <span class="cc-step-label"><%= s[:name] %></span>
+      </span>
+    <% end %>
+  </div>
+
+  <% if current %>
+    <div class="cc-now <%= "cc-now--error" if current[:status] == "error" %>" id="manual_workflow_now">
+      <div class="cc-now-icon"><i class="ti <%= current[:status] == "error" ? "ti-alert-triangle" : "ti-progress" %>" aria-hidden="true"></i></div>
+      <div class="flex-grow-1">
+        <div class="cc-now-eyebrow">Step <%= current[:position] %> of <%= steps.size %></div>
+        <div class="cc-now-msg mb-0">
+          <strong><%= current[:name] %>:</strong>
+          <% if current[:status] == "error" %>
+            rejected<% if (r = current[:responses].last) %> — <%= r.state %> by <%= r.actor&.full_name %><% end %>.
+          <% elsif current[:waiting_on].any? %>
+            waiting on <%= current[:waiting_on].to_sentence %>.
+          <% else %>
+            all responses in.
+          <% end %>
+          <% if defined?(@workflowable_pending_step) && @workflowable_pending_step.present? %>
+            Respond with the <strong><%= @workflowable_pending_step[:name] %></strong> button at the top of the page.
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

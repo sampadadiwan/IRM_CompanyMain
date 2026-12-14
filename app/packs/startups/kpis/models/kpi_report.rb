@@ -39,6 +39,12 @@ class KpiReport < ApplicationRecord
     "For; text-col" => "entity_name; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Status; text-col" => "status; text-col",
+    "Tags; text-col" => "tag_list; text-col"
+  }.freeze
+
   TAG_LIST = {
     "Actual" => "Actual",
     "Budget" => "Budget",
@@ -140,7 +146,40 @@ class KpiReport < ApplicationRecord
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end
 
+  # Stores a workbook verdict (validation_result) for display. A check never replaces the import's verdict
+  # for the same document, nor for a file that was never saved (no document_id: picked in the uploader,
+  # checked, then abandoned): the import is what actually happened to the attached workbook, and a check
+  # cannot see failures that only happen while saving (it never looks up period reports). The stored
+  # verdict is read under a row lock, so a check and the import finishing together cannot both win.
+  # openspec/changes/fix-kpi-import-wide-row-sort/report.md (Fix B1)
+  def store_verdict!(verdict)
+    self.class.transaction do
+      stored = self.class.lock.where(id:).pick(:validation_result) || {}
+      next if stored["source"] == "import" && verdict["source"] != "import" && stored["document_id"].present? &&
+              (verdict["document_id"].blank? || stored["document_id"].to_s == verdict["document_id"].to_s)
+
+      update_columns(validation_result: verdict, validated_at: Time.current)
+    end
+  end
+
   # Portco has no non-computed KPI mappings — nothing can be imported from any workbook (§2.7).
+  # SG1 — whether the recipient of a "Fill KPI Report" link (ApplicationRecord.find_by_signed_id_for_user)
+  # may still use it. Every sender (SendPortcoNotification, KpiReportCreateShell,
+  # GeneratePeriodicKpiReportsJob) mails the portfolio company's approved contacts
+  # (Investor#notification_users), so the link works only while the recipient still is one: once
+  # the fund removes their access to the portfolio company, the link stops (SG1-X2).
+  # Worked example SG1 — docs/security/privilege_login_as_signed_links_fixes.md
+  #
+  # @param user [User] the link's recipient (already known to be active)
+  # @return [Boolean]
+  def shared_link_allowed_for?(user)
+    # A report with no portfolio company was never sent a link
+    return false if portfolio_company_id.blank?
+
+    # SG1-H1 — still an approved contact of the portfolio company
+    InvestorAccess.approved.exists?(investor_id: portfolio_company_id, user_id: user.id)
+  end
+
   def no_kpi_mappings?
     portfolio_company.present? && portfolio_company.investor_kpi_mappings.not_compute.none?
   end

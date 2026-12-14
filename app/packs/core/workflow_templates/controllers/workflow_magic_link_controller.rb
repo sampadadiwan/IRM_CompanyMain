@@ -82,6 +82,13 @@ class WorkflowMagicLinkController < ApplicationController
     # Completely unknown instance — token is garbage or instance was hard-deleted.
     return render(:invalid, status: :unprocessable_entity) unless @instance
 
+    # X6 — links never expire, so the person they name must STILL be active staff of the workflow's
+    # firm: a deactivated employee, or a Fund Advisor whose grant was removed, can no longer respond
+    # with a link they were sent earlier. openspec/changes/fund-advisor-staff-notifications/design.md
+    link_actor = User.find_by(id: @payload[:actor_id])
+    return render(:invalid, status: :unprocessable_entity) unless link_actor&.active? &&
+                                                                  EntityStaff.member?(@instance.entity, link_actor)
+
     # Instance is no longer active (complete / rejected / archived) — the workflow has
     # concluded. Find the actor's response so moved_on can show "thank you" vs "not needed".
     unless @instance.instance_active?

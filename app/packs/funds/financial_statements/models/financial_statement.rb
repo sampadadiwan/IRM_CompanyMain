@@ -28,6 +28,9 @@ class FinancialStatement < ApplicationRecord
   validate :start_on_or_before_end
 
   scope :locked, -> { where(status: "locked") }
+  # "Changed since locked" as FinancialStatementDriftJob stored it: always read as JSON (an array of lines), even by a
+  # process whose cached schema predates the column
+  attribute :drift_lines, :json
   scope :drafts, -> { where(status: "draft") }
   # Statement sets whose period overlaps start..end
   scope :overlapping, ->(start_date, end_date) { where("start_date <= ? AND end_date >= ?", end_date, start_date) }
@@ -94,6 +97,23 @@ class FinancialStatement < ApplicationRecord
     checks_list.select { |c| c["status"] == "warning" }
   end
 
+  # Fund ledger (D11): the cash check warned — Lock asks for a reason
+  def cash_warning?
+    checks_list.any? { |c| c["key"] == "cash" && c["status"] == "warning" }
+  end
+
+  # Q3 (fund ledger): the warnings that make Lock ask for a reason — a cash difference, and the ledger warnings
+  # FundLedgerWarnings::REASON_KEYS (E84, E83, E82 — H34)
+  def reason_warnings
+    checks_list.select { |c| c["status"] == "warning" && FundLedgerWarnings::REASON_KEYS.include?(c["key"]) }
+  end
+
+  def reason_required? = reason_warnings.any?
+
+  def cash_check
+    checks_list.find { |c| c["key"] == "cash" }
+  end
+
   # [lockable, reason] — X8 (unmapped), X9 (failed check), and only a ready draft
   def lockable_with_reason
     return [false, "These statements are already locked."] if locked?
@@ -104,7 +124,7 @@ class FinancialStatement < ApplicationRecord
     # X9: any failed check refuses the lock (a direct request too); skipped checks don't
     failed = failed_checks
     if failed.any?
-      labels = failed.map { |c| FinancialStatementCalculator::CHECK_LABELS[c["key"]] }
+      labels = failed.map { |c| FinancialStatementCalculator.check_label(c["key"]) }
       return [false, "Checks must pass before locking: #{labels.to_sentence} failed."]
     end
     [true, nil]
@@ -165,49 +185,54 @@ class FinancialStatement < ApplicationRecord
     @current_result ||= FinancialStatementCalculator.call(fund:, start_date:, end_date:, setting:)
   end
 
-  # Lines whose current figure differs from the frozen copy by one unit or more (E9, E10).
-  # Empty for drafts. Each: { "account", "column", "locked", "current" } (cents, display sign).
+  # "Changed since locked" (E9, E10), as FinancialStatementDriftJob last found it — screens only read this, they never
+  # recalculate. Empty for drafts and when unchanged. Each: { "account", "column", "locked", "current" } (cents,
+  # display sign). drift_checked_at says when it was last compared (nil: not checked yet).
   def drift
     return [] unless locked?
 
-    @drift ||= begin
-      accounts = FinancialStatementAccount.where(fund_id:).index_by(&:id)
-      # E9 / E10: recomputed from today's entries, compared with what was frozen at lock
-      current = current_result.figures
-      figures.filter_map do |account_id, locked_figures|
-        account = accounts[account_id]
-        next unless account
-
-        # Every figure a statement can show (an edit outside the period still changes YTD / balance);
-        # the one reported is the account's main figure when it changed, else the first that did
-        main = account.behaviour == "movement" ? "period" : "balance"
-        changed = [main, *(DRIFT_COLUMNS - [main])].select do |c|
-          # Same one-unit tolerance as the checks
-          (locked_figures[c].to_d - current.dig(account_id, c).to_d).abs >= FinancialStatementCalculator::TOLERANCE_CENTS
-        end
-        next if changed.empty?
-
-        column = changed.first
-        locked_value = locked_figures[column].to_d
-        current_value = current.dig(account_id, column).to_d
-
-        sign = FinancialStatementAccount::NEGATIVE_DISPLAY_TYPES.include?(account.account_type) ? -1 : 1
-        label = column == main ? account.name : "#{account.name} (#{DRIFT_COLUMN_LABELS[column]})"
-        { "account" => label, "column" => column, "locked" => sign * locked_value, "current" => sign * current_value }
-      end
-    end
+    Array(drift_lines).map { |d| d.merge("locked" => d["locked"].to_d, "current" => d["current"].to_d) }
   end
 
   def drifted?
     drift.any?
   end
 
-  # For the Statements list: drift needs a full calculation per locked set, so the list reuses a
-  # result for 10 minutes (the statement page itself always recomputes)
-  def drifted_cached?
-    return false unless locked?
+  # Compares the frozen figures with today's records and stores the result (FinancialStatementDriftJob only: a full
+  # recalculation of the statement — never run in a web request)
+  def check_drift!
+    return unless locked?
 
-    Rails.cache.fetch("financial_statement_drift/#{id}/#{locked_at.to_i}", expires_in: 10.minutes) { drifted? }
+    update_columns(drift_lines: compute_drift.map { |d| d.merge("locked" => d["locked"].to_s, "current" => d["current"].to_s) },
+                   drift_checked_at: Time.current)
+  end
+
+  # Lines whose current figure differs from the frozen copy by one unit or more, worked out now
+  def compute_drift
+    accounts = FinancialStatementAccount.where(fund_id:).index_by(&:id)
+    # E9 / E10: recomputed from today's entries, compared with what was frozen at lock
+    current = current_result.figures
+    figures.filter_map do |account_id, locked_figures|
+      account = accounts[account_id]
+      next unless account
+
+      # Every figure a statement can show (an edit outside the period still changes YTD / balance);
+      # the one reported is the account's main figure when it changed, else the first that did
+      main = account.behaviour == "movement" ? "period" : "balance"
+      changed = [main, *(DRIFT_COLUMNS - [main])].select do |c|
+        # Same one-unit tolerance as the checks
+        (locked_figures[c].to_d - current.dig(account_id, c).to_d).abs >= FinancialStatementCalculator::TOLERANCE_CENTS
+      end
+      next if changed.empty?
+
+      column = changed.first
+      locked_value = locked_figures[column].to_d
+      current_value = current.dig(account_id, column).to_d
+
+      sign = FinancialStatementAccount::NEGATIVE_DISPLAY_TYPES.include?(account.account_type) ? -1 : 1
+      label = column == main ? account.name : "#{account.name} (#{DRIFT_COLUMN_LABELS[column]})"
+      { "account" => label, "column" => column, "locked" => sign * locked_value, "current" => sign * current_value }
+    end
   end
 
   # The rendered statements (one per definition, rows with column values). Locked sets render their

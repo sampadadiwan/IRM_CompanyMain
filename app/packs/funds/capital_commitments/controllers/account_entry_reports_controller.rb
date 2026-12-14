@@ -175,7 +175,7 @@ class AccountEntryReportsController < ApplicationController
   # impossible and swallowing the error would only turn it into a DoubleRenderError.
   # assign_page calls AccountEntryReport#preload! precisely so this stays reachable.
   def handle_report_timeout(exception)
-    raise exception unless exception.message.match?(/max_execution_time|maximum execution time|query execution was interrupted/i)
+    raise exception unless AccountEntryReport.statement_timeout_error?(exception)
     raise exception if response_body.present?
 
     Rails.logger.warn("[AccountEntryReport] statement timeout for #{request.fullpath}: #{exception.message}")

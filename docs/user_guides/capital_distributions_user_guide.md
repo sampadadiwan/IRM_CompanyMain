@@ -437,7 +437,7 @@ The system can produce a personalised distribution notice document per payment.
 - **For one payment:** open that payment and choose **Actions → Generate Documents**. (Blocked if the investor is set to skip notices.)
 - **Per investor (per KYC):** if your fund is set to issue notices per KYC, investors with several folios get one combined notice.
 
-A **Distribution Template** must exist (at fund or commitment level; add one with the fund's **Actions → Misc → New Template**, see [Document Templates](document_templates_user_guide)), the investor must have a verified **KYC record**, and notices must be approved before they're attached to notification emails.
+A **Distribution Template** must exist (at fund or commitment level; add one with the fund's **Actions → Fund Setup → New Template**, see [Document Templates](document_templates_user_guide)), the investor must have a verified **KYC record**, and notices must be approved before they're attached to notification emails.
 
 ---
 
@@ -561,7 +561,7 @@ After the distribution is approved and its payments are completed, choose **Acti
 Choose **Actions → Generate Documents** on the distribution for every payment, or on a single payment for just that folio. A document tagged **Distribution Template** must exist on the fund or the commitment, and the folio's KYC must be verified. A user with the approver role then opens each notice from the payment's **Documents** tab and clicks **Approve**, so it is attached to the email. See [Generating Distribution Notices](#generating-distribution-notices).
 
 **How do I add a distribution notice template?**
-A distribution notice template is a Word file on the fund tagged **Distribution Template**. Open the fund → **Actions → Misc → New Template**, set **Document For** to **Distribution Template**, upload the file and save. **Actions → Generate Documents** on a distribution then builds one notice per payment. See [Document Templates](document_templates_user_guide) for merge fields.
+A distribution notice template is a Word file on the fund tagged **Distribution Template**. Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Distribution Template**, upload the file and save. **Actions → Generate Documents** on a distribution then builds one notice per payment. See [Document Templates](document_templates_user_guide) for merge fields.
 
 **How do I redeem fund units with a distribution?**
 Enter a unit price per unit class on the distribution (form fields named "[class] Unit Price"), complete the payments, then choose **Actions → Redeem Units**. The entry only appears when unit prices are set. See [Redeeming Fund Units](#redeeming-fund-units).
@@ -648,7 +648,7 @@ Generate Documents skips that payment with "Investor Kyc not verified", so there
 Only distributions created after your company's distribution journeys were set up have one. Distributions created before then keep today's page; nothing is added to them later. If none of your new distributions show a step bar, the journeys were never set up: a company admin can choose **Set up journeys → Set up capital distribution journeys** on the [workflow templates](/workflow_templates) page. See [Tracking a Distribution](#tracking-a-distribution-the-journey-step-bar).
 
 **Why are Generate notices and Approve notices shown as n/a?**
-Because the fund has no **Distribution Template**, so no notice is ever made and the email goes without one. Add a template under the fund (**Actions → Misc → New Template**, tag **Distribution Template**) and the two tasks apply from the next check. They are also n/a when investors are not emailed at all: an imported distribution, **Send Notification** off, or every commitment set to Skip Doc Gen.
+Because the fund has no **Distribution Template**, so no notice is ever made and the email goes without one. Add a template under the fund (**Actions → Fund Setup → New Template**, tag **Distribution Template**) and the two tasks apply from the next check. They are also n/a when investors are not emailed at all: an imported distribution, **Send Notification** off, or every commitment set to Skip Doc Gen.
 
 **Why did the step bar move back to an earlier task?**
 Something undid earlier work, and the panel names it, for example "Fees were recomputed after the notices were generated". Recompute Fees, a date change or a payment's figures changing make the notices out of date: unapprove them on the Documents screen, then click **Generate Documents** (approved notices are never replaced). Deleting a payment, unticking **Completed** or deleting redeemed units move back the matching task.

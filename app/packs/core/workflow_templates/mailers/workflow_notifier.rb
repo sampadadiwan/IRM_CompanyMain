@@ -17,6 +17,7 @@ class WorkflowNotifier < BaseNotifier
     "step_activation" => "Action required: %<step>s – %<record>s",
     "reminder" => "Reminder: %<step>s – %<record>s",
     "owner_reminder" => "Needs attention: %<step>s – %<record>s",
+    "owner_digest" => "Needs attention: %<count>s items are waiting on you",
     "sign_off_reset" => "Your sign-off was reset: %<step>s – %<record>s",
     "review_needed" => "Needs your review: %<step>s – %<record>s",
     "journey_complete" => "Complete: %<template>s – %<record>s"
@@ -32,6 +33,11 @@ class WorkflowNotifier < BaseNotifier
     WorkflowMailer
   end
 
+  # H8 — actors and owners are staff of the firm (WorkflowStep validations, EntityStaff)
+  def staff_notice?
+    true
+  end
+
   def email_data(notification)
     {
       notification_id: notification.id,
@@ -39,7 +45,8 @@ class WorkflowNotifier < BaseNotifier
       entity_id: params[:entity_id],
       instance_id: record.id,
       step_position: params[:step_position],
-      # Only owner_reminder / sign_off_reset carry these
+      # Only owner_reminder / sign_off_reset / owner_digest carry these
+      items: params[:items],
       message: params[:message],
       reason: params[:reason]
     }.compact
@@ -69,7 +76,8 @@ class WorkflowNotifier < BaseNotifier
     def message
       step = record.snapshot_steps.find { |s| s[:position].to_i == params[:step_position].to_i }
       format(WHATSAPP_MESSAGES.fetch(params[:email_method].to_s, "%<template>s – %<record>s"),
-             step: step&.dig(:name), template: record.template_name, record: record.workflowable.workflow_display_name)
+             step: step&.dig(:name), template: record.template_name, record: record.workflowable.workflow_display_name,
+             count: params[:items]&.size)
     end
 
     def whatsapp_message

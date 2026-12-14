@@ -8,10 +8,8 @@
 <%#    (nil in instance mode), editable (bool).                                  %>
 
 <% if steps.empty? %>
-  <div class="text-center py-5 text-muted">
-    <i class="ti ti-layout-list" style="font-size:2.5rem; opacity:0.3;"></i>
-    <p class="mt-2 mb-0">No steps defined yet.</p>
-  </div>
+  <%# Compact: on the instance page this sits inside the Workflow Steps card %>
+  <%= empty_state("No steps defined yet.", icon: "layout-list", compact: true) %>
 <% else %>
   <div data-controller="workflow-flow-view">
   <%# ── List / Graph switch — same markup, the graph is the `wffd-graph` modifier ── %>
@@ -80,12 +78,16 @@
                    else step.on_reject_rule.humanize
                    end
 
-        dot_status_class = if step.instance_mode?
-                             step.done? ? "wffd-step-dot-done" : step.current? ? "wffd-step-dot-current" : "wffd-step-dot-pending"
-                           end
-        card_status_class = if step.instance_mode?
-                              step.done? ? "wffd-card-done" : step.current? ? "wffd-card-current" : "wffd-card-pending"
-                            end
+        # Live run: done / current / skipped (journey step that doesn't apply) / pending
+        status_key = if step.instance_mode?
+                       if step.done? then "done"
+                       elsif step.current? then "current"
+                       elsif step.skipped? then "skipped"
+                       else "pending"
+                       end
+                     end
+        dot_status_class = ("wffd-step-dot-#{status_key}" if status_key)
+        card_status_class = ("wffd-card-#{status_key}" if status_key)
       %>
 
       <div class="wffd-step-wrap">
@@ -94,6 +96,9 @@
         <div class="wffd-step-dot <%= dot_status_class %>">
           <% if step.instance_mode? && step.done? %>
             <i class="ti ti-check"></i>
+          <% elsif step.instance_mode? && step.skipped? %>
+            <%# Same slash as the record's journey card uses for a step that doesn't apply %>
+            <i class="ti ti-slash"></i>
           <% else %>
             <%= step.position %>
           <% end %>
@@ -170,6 +175,16 @@
               <span class="wf-rule-badge wf-rule-info wffd-step-rule">
                 <i class="ti ti-loader"></i> In progress
               </span>
+            <% elsif step.skipped? %>
+              <%# Doesn't apply to this record: say so, and why, instead of "Pending" (it never will be) %>
+              <div>
+                <span class="wf-rule-badge wf-rule-secondary wffd-step-rule">
+                  <i class="ti ti-slash"></i> Not applicable
+                </span>
+                <% if step.skip_reason.present? %>
+                  <div class="text-muted small mt-1 wffd-skip-reason"><%= step.skip_reason %></div>
+                <% end %>
+              </div>
             <% else %>
               <span class="wf-rule-badge wf-rule-warning wffd-step-rule">
                 <i class="ti ti-clock"></i> Pending
@@ -229,11 +244,12 @@
                       data-bs-title="No owner set — reminders go to whoever created the record">
                   <i class="ti ti-user"></i>Record creator (default)
                 </span>
-              <% else %>
-                <%# Live run and nobody resolves: no one is being reminded, the template needs fixing %>
-                <span class="text-danger small d-flex align-items-center gap-1" data-bs-toggle="tooltip"
+              <% elsif step.instance_mode? && !step.done? && !step.skipped? %>
+                <%# Live run and nobody resolves: no one is being reminded. Quiet here — the page says it
+                    once, above the diagram (workflow_instances/show), instead of in red on every step. %>
+                <span class="text-muted small d-flex align-items-center gap-1 wffd-no-owner" data-bs-toggle="tooltip"
                       data-bs-title="Nobody is being reminded about this step — set an owner on the journey template">
-                  <i class="ti ti-user-off"></i>Owner unavailable
+                  <i class="ti ti-user-off"></i>No owner
                 </span>
               <% end %>
             </div>

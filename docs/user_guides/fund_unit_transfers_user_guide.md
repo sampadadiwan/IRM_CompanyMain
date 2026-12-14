@@ -210,10 +210,10 @@ No. The commitment's **Actions** dropdown has statements, documents and advisor 
 The **Units** tab only appears when the Units feature is enabled for your company; ask CapHive support to switch it on. Opening the form needs update access on the seller's commitment, and submitting it also checks update access on the buyer's.
 
 **Where do I see the result of a transfer?**
-After a successful transfer you land on the seller's commitment with the **Units** tab selected. The buyer's commitment **Units** tab shows the matching entry, both folios' **Remittances**, **Distributions** and **Adjustments** tabs show the split records, and the fund-wide list is under the fund page's **Actions → Fund Units**.
+After a successful transfer you land on the seller's commitment with the **Units** tab selected. The buyer's commitment **Units** tab shows the matching entry, both folios' **Remittances**, **Distributions** and **Adjustments** tabs show the split records, and the fund-wide list is the fund page's **Financials → Units** tab.
 
 **Is there a list of all transfers?**
-There is no dedicated transfers screen. Each transfer's unit entries carry a reason such as "Transfer from A to B. transfer_id: …", so filter the fund's **Actions → Fund Units** list by reason, or look at each folio's **Units** and **Adjustments** tabs.
+There is no dedicated transfers screen. Each transfer's unit entries carry a reason such as "Transfer from A to B. transfer_id: …", so filter the fund page's **Financials → Units** list by reason, or look at each folio's **Units** and **Adjustments** tabs.
 
 ### Creating, updating and managing transfers
 
@@ -264,7 +264,7 @@ Each account entry on the seller's folio is reduced to the retained share and a 
 No one. The transfer sends no email or in-app notification to the seller, the buyer or fund staff; you only see the on-screen success or error message. Tell the investors yourself and share updated statements if needed.
 
 **What happens if a check fails or something goes wrong midway?**
-You are returned to the form with the error message and your entries kept. The transfer runs inside a database transaction that is rolled back on failure, so the checks failing leaves nothing changed. If someone else is transferring from the same folio at the same moment you see "Another transfer is in progress for this commitment. Please try again."
+You are returned to the form with the error message and your entries kept. The transfer runs inside a database transaction that is rolled back on failure, so the checks failing leaves nothing changed. If someone else is transferring from the same folio at the same moment, your transfer waits for theirs to finish and is then checked against the units left.
 
 **What happens to future calls and distributions after a transfer?**
 New calls and distributions that use commitment percentage split by each folio's percentage, which the transfer has already updated, so the buyer receives their share automatically. Calls and distributions created before the transfer are not regenerated; only their existing records were split.

@@ -17,7 +17,9 @@ module WorkflowChecks
       def call(call)
         unless call.approved
           return fail_with(message: not_approved_message(call), action_label: "Approve",
-                           action_path: call_path(call), action_target: APPROVE_BTN)
+                           action_path: call_path(call), action_target: APPROVE_BTN,
+                           # H9, H10 — the panel shows this viewer's own approve options (capital-call-journey-fixes)
+                           approval_step: true)
         end
 
         pass(message: "Call approved", passed_since: approved_at(call))

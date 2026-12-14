@@ -34,7 +34,8 @@ export default class extends ValidationController {
         }
 
         if (!isValid) {
-            this.showErrorModal("Please correct the errors on the form before proceeding.");
+            this.revealFirstInvalid();
+            this.showErrorModal(this.invalidFieldsMessage("Please correct the errors on the form before proceeding."));
         }
 
         return isValid;

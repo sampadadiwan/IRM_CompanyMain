@@ -37,6 +37,7 @@ class EntityDashboard < Administrate::BaseDashboard
     permissions: ActiveFlagField,
     customization_flags: ActiveFlagField,
     support_agents: ActiveFlagField,
+    enabled_integrations: ActiveFlagField,
     white_label: Field::BooleanEmoji,
     custom_css: Field::String
   }.freeze
@@ -70,6 +71,7 @@ class EntityDashboard < Administrate::BaseDashboard
     category
     permissions
     support_agents
+    enabled_integrations
     customization_flags
     created_at
     updated_at
@@ -110,6 +112,7 @@ class EntityDashboard < Administrate::BaseDashboard
     activity_details_required_for_na
     permissions
     support_agents
+    enabled_integrations
     customization_flags
     entity_setting
 
@@ -136,6 +139,6 @@ class EntityDashboard < Administrate::BaseDashboard
 
   def permitted_attributes(action = nil)
     # This is to enable the custom_flags field to be editable
-    super + [{ permissions: [], customization_flags: [], support_agents: [] }] # -- Adding our now removed field to the permitted list
+    super + [{ permissions: [], customization_flags: [], support_agents: [], enabled_integrations: [] }] # -- Adding our now removed field to the permitted list
   end
 end

@@ -1,7 +1,7 @@
 // The data tool against a real local MySQL (design card ⑦). Runs only after
 // `rake support_console:local_setup` (it reads tmp/support_console/machine.env); a writable account
 // for the refusal cases comes from SUPPORT_TEST_WRITABLE_USER / SUPPORT_TEST_WRITABLE_PASSWORD.
-import { test } from "node:test"
+import { test, afterEach } from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import os from "node:os"
@@ -15,14 +15,25 @@ const machineEnv = fs.existsSync(envFile)
   : null
 const skip = machineEnv ? false : "run rake support_console:local_setup first"
 let instance = 0
+// A test that fails before its db.close() would leave the connection open, and Node running.
+const opened = []
+afterEach(async () => { for (const db of opened.splice(0)) await db.close() })
 
 // A fresh copy of lib/db.js (it keeps one connection per process) with the given environment.
 async function loadDb(overrides = {}) {
   const events = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "db-test-")), "events.ndjson")
   fs.writeFileSync(events, "")
-  Object.assign(process.env, machineEnv, { SUPPORT_EVENTS_FILE: events }, overrides)
+  // Personal data visible: hiding it has its own tests (no_pii.test.js)
+  Object.assign(process.env, machineEnv, { SUPPORT_EVENTS_FILE: events, SUPPORT_HIDE_PII: "0" }, overrides)
   const db = await import(`../lib/db.js?instance=${++instance}`)
+  opened.push(db)
   return { db, events: () => fs.readFileSync(events, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }
+}
+
+// The client with the most folders: the row-cap tests need more than 500, and local copies differ.
+async function busiestClient(db) {
+  const [[row]] = await (await db.connect()).query("SELECT entity_id AS id FROM folders GROUP BY entity_id ORDER BY COUNT(*) DESC LIMIT 1")
+  return row.id
 }
 
 // E22 — Edge case: local mode accepts a writable server only when the account's write probe is refused
@@ -48,7 +59,8 @@ test("E22 — local mode refuses an account that can write", { skip: skip || (!p
 
 test("E17 — a large result is capped at 200 rows with the full total", { skip }, async () => {
   const { db } = await loadDb({ SUPPORT_CONSOLE_LOCAL: "1" })
-  const result = await db.runLookup("SELECT a.name FROM folders a WHERE a.entity_id = 18 LIMIT 500", 18)
+  const client = await busiestClient(db)
+  const result = await db.runLookup(`SELECT a.name FROM folders a WHERE a.entity_id = ${client} LIMIT 500`, client)
   assert.equal(result.rows.length, 200)
   assert.equal(result.total_rows, 500)
   assert.equal(result.truncated, true)
@@ -91,10 +103,11 @@ test("E24 — staging accepts the writer with a refused probe; production ignore
 // E26 — Edge case: a join returning repeated column names, a WITH statement and a trailing comment all run, capped at 200
 test("E26 — joins with repeated column names, WITH and trailing comments run under the cap", { skip }, async () => {
   const { db } = await loadDb({ SUPPORT_CONSOLE_LOCAL: "1" })
-  const join = await db.runLookup("SELECT a.name, b.name FROM folders a JOIN folders b ON b.entity_id = 18 AND b.level = a.level WHERE a.entity_id = 18 LIMIT 300 -- both names", 18)
+  const client = await busiestClient(db)
+  const join = await db.runLookup(`SELECT a.name, b.name FROM folders a JOIN folders b ON b.entity_id = ${client} AND b.level = a.level WHERE a.entity_id = ${client} LIMIT 300 -- both names`, client)
   assert.equal(join.rows.length, 200)
   assert.equal(join.truncated, true)
-  const withRows = await db.runLookup("WITH c AS (SELECT name FROM folders WHERE entity_id = 18) SELECT * FROM c", 18)
+  const withRows = await db.runLookup(`WITH c AS (SELECT name FROM folders WHERE entity_id = ${client}) SELECT * FROM c`, client)
   assert.equal(withRows.rows.length, 200)
   await db.close()
 })

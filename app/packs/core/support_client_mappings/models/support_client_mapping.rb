@@ -87,13 +87,12 @@ class SupportClientMapping < ApplicationRecord
       #     which is what the support agent needs to actually help the client.
       #   - :support is retained on purpose because support workflows must keep working while
       #     switched — the :support role is what ApplicationPolicy#permissioned_employee? uses (via
-      #     its `else support?` fallthrough) to let support act across client entities for
-      #     cross-tenant support tasks (e.g. triaging, comparing, moving data between clients).
+      #     its support_mapped_to_firms? fallthrough) to let support act across the OTHER client
+      #     entities it is mapped to (e.g. triaging, comparing, moving data between mapped clients).
       #
-      # Trade-off accepted: this means a switched support user has cross-entity access beyond the
-      # single mapping. That is a deliberate, documented risk-acceptance for support operations —
-      # see docs/security/security_review_2026_07.md (finding H1). Access is still gated by the
-      # user actually holding the :support role, which is granted only to trusted internal staff.
+      # Since 2026-12-08 that reach is limited to firms with an enabled, unexpired mapping for this
+      # user that allow support, and a Login-as session never gets it (FUNDS-COV-2/3/4). See
+      # docs/security/security_review_2026_07.md (finding H1, 2026-12-08 update).
       # revert() re-adds :support so the switch/revert lifecycle stays symmetric.
       # user.remove_role(:support)
       user.add_role(:company_admin)

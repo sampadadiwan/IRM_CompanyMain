@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Portfolio Company Agent
   As a fund administrator
   I want the portfolio company agent to validate KPI submissions, documents, and valuations
@@ -34,6 +35,16 @@ Feature: Portfolio Company Agent
     When I run the portfolio company agent
     Then the portfolio agent report final status should be "blocked"
     And the portfolio agent report should have a blocking KPI issue
+
+  # E — Edge case: the fund sent a KPI request (empty shell report, no KPI rows) and the company
+  # has not answered. The shell must not count as submitted (it used to show KPI ✓).
+  Scenario: A KPI request the company has not answered is not counted as submitted
+    Given the portfolio company has only been sent a KPI request for the current period
+    And the portfolio company has a recent valuation
+    When I run the portfolio company agent
+    Then the portfolio agent report final status should be "blocked"
+    And the portfolio agent report should have a blocking KPI issue
+    And the portfolio agent KPI issue should say "requested, not yet submitted"
 
   # ── KPI reminder ─────────────────────────────────────────────────────────
 

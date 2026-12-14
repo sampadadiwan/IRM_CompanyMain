@@ -77,6 +77,19 @@
           </div>
         <% end %>
 
+        <%# E60 — the draft's Template Check (add-sablon-template-check) %>
+        <% draft_check = template_fix_report.json_fields["template_check"] %>
+        <% if draft_check.present? %>
+          <div class="mb-3" id="fix_me_template_check">
+            <% if draft_check["problem_count"].to_i.zero? %>
+              <p class="mb-0">Template check: <span class="badge bg-success-subtle text-success">No problems found</span></p>
+            <% else %>
+              <p class="mb-2">Template check: <span class="badge bg-warning-subtle text-warning"><%= pluralize(draft_check["problem_count"], "problem") %></span></p>
+              <%= render "documents/template_check_problems", problems: draft_check["problems"] %>
+            <% end %>
+          </div>
+        <% end %>
+
         <% result_doc = Document.find_by(id: template_fix_report.json_fields["result_document_id"]) %>
         <% if result_doc %>
           <%= link_to result_doc.file.url(response_content_disposition: result_doc.inline_disposition),

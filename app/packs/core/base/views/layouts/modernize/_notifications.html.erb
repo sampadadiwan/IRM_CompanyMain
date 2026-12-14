@@ -5,10 +5,12 @@
     <!-- start notification Dropdown -->
     <!-- ------------------------------- -->
     <li class="nav-item dropdown">
+        <%# The tooltip sits on an inner span covering the button: Bootstrap keeps one component per element, and the <a> is the dropdown %>
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop2" data-bs-toggle="dropdown"
-                aria-expanded="false" aria-haspopup="true" aria-label="Open notifications menu" title="Notifications">
+                aria-expanded="false" aria-haspopup="true" aria-label="Open notifications menu">
             <i class="ti ti-bell-ringing"></i>
             <div class="notification bg-primary rounded-circle"></div>
+            <span class="position-absolute top-0 start-0 w-100 h-100" data-bs-title="<%= t('top_menus.notifications_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover"></span>
         </a>
         <div class="dropdown-menu content-dd dropdown-menu-end dropdown-menu-animate-up"
                 aria-labelledby="drop2" aria-label="Notifications menu">
@@ -29,6 +31,22 @@
                             <span class="fs-2 d-block text-body-secondary">View your notification history</span>
                         </div>
                     </a>
+
+                    <%# Fund calendar: this week's fund events (one indexed COUNT on events) %>
+                    <% if current_user.curr_role == "employee" %>
+                        <% week = Time.zone.today.all_week %>
+                        <% fund_events_this_week = Event.where(entity_id: current_user.entity_id, owner_type: "Fund")
+                                                        .overlapping(week.first.in_time_zone, (week.last + 1).in_time_zone).count %>
+                        <%= link_to events_path(view: "week"), class: "py-8 px-7 d-flex align-items-center" do %>
+                            <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                                <i class="ti ti-calendar-event"></i>
+                            </span>
+                            <div class="w-75 d-inline-block v-middle ps-3">
+                                <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t("events.bell.title") %></h6>
+                                <span class="fs-2 d-block text-body-secondary"><%= t("events.bell.subtitle", count: fund_events_this_week) %></span>
+                            </div>
+                        <% end %>
+                    <% end %>
 
                     <%= link_to email_bounce_events_path, class: "py-8 px-7 d-flex align-items-center" do %>
                         <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
@@ -51,8 +69,9 @@
         <%# Help dropdown: FAQs, User Guides and Release Notes (moved here from the Company and notifications menus) %>
         <li class="nav-item dropdown">
             <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="help_menu_toggle" data-bs-toggle="dropdown"
-                    aria-expanded="false" aria-haspopup="true" aria-label="Open help menu" title="<%= t('top_menus.help') %>">
+                    aria-expanded="false" aria-haspopup="true" aria-label="Open help menu">
                 <i class="ti ti-help-circle"></i>
+                <span class="position-absolute top-0 start-0 w-100 h-100" data-bs-title="<%= t('top_menus.help') %>" data-bs-placement="bottom" data-bs-trigger="hover"></span>
             </a>
             <div class="dropdown-menu content-dd dropdown-menu-end dropdown-menu-animate-up"
                     aria-labelledby="help_menu_toggle" aria-label="Help menu" id="help_menus">

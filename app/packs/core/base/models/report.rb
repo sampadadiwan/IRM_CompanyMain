@@ -12,6 +12,8 @@ class Report < ApplicationRecord
   belongs_to :entity, optional: true
   belongs_to :user
   has_many :report_insights, dependent: :destroy
+  # entity-level-favorites D2: a report favorite follows the report and goes with it (E6)
+  has_many :favorites, dependent: :destroy
   has_one :report_schedule, dependent: :destroy
 
   attribute :template, :json
@@ -218,6 +220,20 @@ class Report < ApplicationRecord
     name
   end
 
+  # Params that don't change which rows a report shows: paging, page size, the report marker itself (D5)
+  VIEW_IGNORED_PARAMS = %w[page items report_id custom_xls_report].freeze
+
+  # Is this page the report as saved - same path and same filters? Page number, page size and sort order don't count,
+  # anything else (an added condition) does. Decides whether a favorite follows the report
+  # (entity-level-favorites H1, E4 changed filters, E5 page two).
+  def same_view?(path)
+    mine = URI.parse(url.to_s)
+    theirs = URI.parse(path.to_s)
+    mine.path == theirs.path && view_params(mine.query) == view_params(theirs.query)
+  rescue URI::InvalidURIError
+    false
+  end
+
   def is_dynamic?
     uri = URI.parse(url)
     return false if uri.query.blank?
@@ -324,6 +340,14 @@ class Report < ApplicationRecord
   end
 
   private
+
+  # A query string as a nested hash, without the params that don't change the rows, and without the ransack sort
+  def view_params(query)
+    params = Rack::Utils.parse_nested_query(query.to_s).except(*VIEW_IGNORED_PARAMS)
+    params["q"] = params["q"].except("s") if params["q"].is_a?(Hash)
+    params.delete("q") if params["q"].is_a?(Hash) && params["q"].empty?
+    params
+  end
 
   # Walks real AR reflections from root_class along a dotted relation path
   # (e.g. "fund.fund_manager") — mirrors ReportBuilderController#resolve_join_klass —

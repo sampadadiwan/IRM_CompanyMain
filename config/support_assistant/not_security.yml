@@ -1,0 +1,30 @@
+# Files whose names look like security code but are not, so the Support Assistant's code copy keeps
+# them (SupportConsoleCodeArchive.remove_excluded, variant :support_assistant). Every other file whose
+# name matches SECURITY_NAME_PATTERN (auth, token, session, password, otp, two_factor, oauth, security,
+# policy, secret, devise, doorkeeper, warden, credential) is left out of the copy.
+#
+# Add a path here only after reading the file: it must hold no sign-in, token, secret or access-control
+# logic. Reviewed 2026-12-05 against all 107 matches (openspec/changes/add-support-assistant, E22).
+#
+# X66, X67 (security fixes F3, 2026-12-06): also checked against the widened name rule (sign_in, login, magic_link,
+# signature, cross_site, csrf, allowlist, rate_limit) and the content rule (OpenSSL::HMAC, secure_compare,
+# MessageVerifier, otp_secret, valid_otp, encrypted_password); those entries are under the dated lines below.
+- app/packs/ai/support_agents/models/agent_chat_session.rb # the chat conversation model
+# --- 2026-12-06, widened name rule
+- app/assets/stylesheets/custom/login_finance_ticker.scss # sign-in page styling only
+- app/assets/stylesheets/custom/login_modern.scss # sign-in page styling only
+- app/packs/core/investor_kycs/views/ckyc_ops_mailer/login_refused.html.erb # email to ops - the CKYC host refused CapHive's API login
+- app/packs/funds/funds/views/funds/dashboard/sign_in_count.html.erb # the Investor Sign In Report screen (counts only)
+- app/packs/funds/capital_commitments/views/capital_commitment_mailer/_notify_signature_completed.html.erb # e-signing notice email
+- app/packs/funds/capital_commitments/views/capital_commitment_mailer/_notify_signature_required.html.erb # e-signing notice email
+- app/packs/funds/investment_opportunities/views/expression_of_interest_mailer/_notify_signature_completed.html.erb # e-signing notice email
+- app/packs/funds/investment_opportunities/views/expression_of_interest_mailer/_notify_signature_required.html.erb # e-signing notice email
+- app/packs/secondaries/offers/views/offer_mailer/_notify_signature_completed.html.erb # e-signing notice email
+- app/packs/secondaries/offers/views/offer_mailer/_notify_signature_required.html.erb # e-signing notice email
+- app/packs/core/documents/views/esign_signing_mailer/signature_requested.html.erb # e-signing "please sign" email
+# --- 2026-12-06, content rule
+- app/packs/core/users/models/user.rb # the User model; matches are only saved_change_to_encrypted_password? (sign-out on password change)
+- app/packs/core/documents/controllers/documents_controller.rb # the documents screens; one HMAC check of DocuSign Connect callbacks, key from settings
+- app/packs/misc/grid_view_preferences/model/grid_columns_context.rb # grid column preferences; only rescues MessageVerifier::InvalidSignature
+- app/packs/misc/investor_notices/services/investor_notice_link_interpolator.rb # the match is a comment listing User columns it refuses
+- app/packs/ai/ai_rules/services/ai_data_manager.rb # the match is a comment about a refused query shape

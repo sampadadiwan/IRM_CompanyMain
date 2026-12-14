@@ -1,5 +1,13 @@
 class ApplicationController < ActionController::Base
-  layout 'modernize'
+  # A Turbo frame request (a lazy tab, a frame link) only keeps the matching <turbo-frame> from the
+  # response, so rendering the full page around it (sidebar, topbar, favourites, notification counts)
+  # is wasted work. Give those requests a bare frame layout (layouts/turbo_frame - turbo-rails' own
+  # default, which a plain `layout 'modernize'` overrides, plus the flash read). Full pages unchanged.
+  # A named method, NOT a proc: Rails compiles every proc layout into the same method name
+  # (_layout_from_proc), so a subclass's proc layout (Evergreen::BaseController's
+  # `"evergreen_frame" if turbo_frame_request?`) would replace ours, and its nil for a full page
+  # would fall through to the stale implied layouts/application.html.erb.
+  layout :app_layout
   include Pagy::Backend
   include Pundit::Authorization
 
@@ -10,6 +18,7 @@ class ApplicationController < ActionController::Base
   include WithLocale
   include WithSetupCustomFields
   include WithTurboFlash
+  include WithFlashMessages
   include ApiPaging
   include UserGuideHelper
   # H4 (OWASP 2026-11): PDF assets load only from our own hosts, never from X-Forwarded-Host
@@ -19,10 +28,20 @@ class ApplicationController < ActionController::Base
   # controllers outside the tasks pack — a side letter, an obligation, an event —
   # so its helper is declared here rather than relying on include_all_helpers.
   helper TaskFiltersHelper
+  helper FlashAlertsHelper
+  # The shared "nothing here" block, used by views in every pack
+  helper EmptyStateHelper
+  # layouts/_breadcrumbs renders the Quick menu on every page, whatever the controller
+  helper QuickCaptureHelper
 
   # Folder foreign keys the deleted-records list may need to resolve; see
   # #referenced_folders_for.
   FOLDER_REFERENCE_COLUMNS = %w[document_folder_id data_room_folder_id folder_id].freeze
+
+  # One request = one unit of work: per-record reference lookups (validation rules, form types) are
+  # read once per action, however many records it saves (UnitOfWorkCache). Prepended so it wraps
+  # every other callback.
+  prepend_around_action :with_unit_of_work_cache
 
   before_action :prepare_exception_notifier
   before_action :validate_page_limit
@@ -81,6 +100,10 @@ class ApplicationController < ActionController::Base
   def show_deleted
     authorize controller_name.classify.constantize, :index?
     model_class = controller_name.classify.constantize
+    # Some resources get the show_deleted route but their model isn't soft-deletable (no
+    # paranoia, so no only_deleted): there is nothing to list - answer 404, not a NoMethodError 500
+    return head(:not_found) unless model_class.respond_to?(:only_deleted)
+
     @q = model_class.only_deleted.ransack(params[:q])
     @pagy, @records = pagy(policy_scope(@q.result))
     @deletion_users = deletion_users_for(model_class, @records)
@@ -90,6 +113,18 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  # The `layout :app_layout` above: Turbo frame requests get the bare frame layout, everything else
+  # the full app layout. Subclasses with their own layout rule (Evergreen, Events, FundScenarios…)
+  # override this entirely, or - when theirs returns nil - fall back to it.
+  def app_layout
+    # layouts/turbo_frame = turbo-rails' frame layout + the flash read modernize's _alerts did (see the file)
+    turbo_frame_request? ? "turbo_frame" : "modernize"
+  end
+
+  def with_unit_of_work_cache(&)
+    UnitOfWorkCache.around(&)
+  end
 
   # Folders referenced by the rows on this page, resolved in one query. The
   # Actions cell has to decide between "Restore", "Restore Record & Folder" and

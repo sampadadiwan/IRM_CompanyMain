@@ -1,6 +1,7 @@
 <%# Run history table. Locals: runs (AllocationGroupRun relation/array), show_group (bool) %>
 <% if runs.empty? %>
-  <p class="text-muted">No runs yet.</p>
+  <%# Compact: also rendered inside the NewCard of allocation_group_runs/index %>
+  <%= empty_state("No runs yet.", icon: "history", compact: true) %>
 <% else %>
   <div class="table-responsive">
     <table class="table table-bordered align-middle">

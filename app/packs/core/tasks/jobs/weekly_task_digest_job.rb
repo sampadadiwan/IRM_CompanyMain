@@ -82,9 +82,12 @@ class WeeklyTaskDigestJob < ApplicationJob
 
   # A user_id override addresses that person directly, tag or no tag — it exists for
   # the preview rake task, where the point is to see the mail.
+  # Staff of the entity (EntityStaff): employees plus Fund Advisors with a staff grant, wherever they
+  # are switched (H10); an advisor of two firms gets one digest per firm, each scoped to it (E14).
   def recipients(entity, user_id)
-    return entity.employees.where(id: user_id) if user_id.present?
+    staff = EntityStaff.users(entity)
+    return staff.where(id: user_id) if user_id.present?
 
-    entity.employees.active.with_tag(RECIPIENT_TAG)
+    staff.active.with_tag(RECIPIENT_TAG)
   end
 end

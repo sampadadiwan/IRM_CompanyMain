@@ -1,3 +1,4 @@
+@core @api
 Feature: Import pipeline, entity settings and totals — fixes from the Orios onboarding trial
   An API client (the client-onboarding agent) onboards a fund only through the website's .json
   endpoints. What it needs: to see an import's outcome and why rows failed, dates read the way the
@@ -160,14 +161,70 @@ Feature: Import pipeline, entity settings and totals — fixes from the Orios on
     Then the import of 1 row processed 1 and failed 0
     And a commitment with folio "ORI-055" exists in my fund
 
-  # X30 — Error case (P7): with several form types and no Form Tag, the row error says which tags to use
-  Scenario: X30 A blank Form Tag with several form types names them
+  # H-FT1 — Happy path: several form types, one tagged Default → a blank Form Tag uses Default.
+  # The commitment is SAVED on the form it was read against: before, a blank row failed, and a row
+  # tagged "Default" was saved on the latest form (Feeder) by WithCustomField#setup_form_type.
+  Scenario: H-FT1 A blank Form Tag uses the Default form type, and the commitment is saved on it
     Given my firm has CapitalCommitment form types tagged "Default, Feeder"
+    When I import "CapitalCommitment" rows into my fund:
+      | Fund *             | Stakeholder *      | KYC Investing Entity | Folio No * | Committed Amount (Folio Currency) * | Committed Amount (Fund Currency) | Folio Currency * | Unit Type | Fund Close  | Onboarding Completed | Notes | Commitment Date * | Investor Signatory Emails | From Currency | To Currency | Exchange Rate | As Of | Update Only | Form Tag |
+      | Acme Growth Fund I | {first_investor}   |                      | ORI-057    | 1000000                             |                                  | INR              |           | First Close | No                   |       | 2026-04-05        |                           |               |             |               |       | No          |          |
+      | Acme Growth Fund I | {first_investor}   |                      | ORI-058    | 1000000                             |                                  | INR              |           | First Close | No                   |       | 2026-04-05        |                           |               |             |               |       | No          | Default  |
+      | Acme Growth Fund I | {first_investor}   |                      | ORI-059    | 1000000                             |                                  | INR              |           | First Close | No                   |       | 2026-04-05        |                           |               |             |               |       | No          | Feeder   |
+    Then the import of 3 rows processed 3 and failed 0
+    And the commitment with folio "ORI-057" is on the form tagged "Default"
+    And the commitment with folio "ORI-058" is on the form tagged "Default"
+    And the commitment with folio "ORI-059" is on the form tagged "Feeder"
+
+  # E-FT1 — Edge case: an Update Only row with a blank Form Tag keeps the commitment's own form —
+  # the Default rule is for new commitments, it never moves a Feeder commitment onto Default
+  Scenario: E-FT1 An Update Only row with a blank Form Tag keeps the commitment's form type
+    Given my firm has CapitalCommitment form types tagged "Default, Feeder"
+    When I import "CapitalCommitment" rows into my fund:
+      | Fund *             | Stakeholder *      | KYC Investing Entity | Folio No * | Committed Amount (Folio Currency) * | Committed Amount (Fund Currency) | Folio Currency * | Unit Type | Fund Close  | Onboarding Completed | Notes | Commitment Date * | Investor Signatory Emails | From Currency | To Currency | Exchange Rate | As Of | Update Only | Form Tag |
+      | Acme Growth Fund I | {first_investor}   |                      | ORI-060    | 1000000                             |                                  | INR              |           | First Close | No                   |       | 2026-04-05        |                           |               |             |               |       | No          | Feeder   |
+    Then the import of 1 row processed 1 and failed 0
+    When I import "CapitalCommitment" rows into my fund:
+      | Fund *             | Stakeholder *      | KYC Investing Entity | Folio No * | Committed Amount (Folio Currency) * | Committed Amount (Fund Currency) | Folio Currency * | Unit Type | Fund Close  | Onboarding Completed | Notes | Commitment Date * | Investor Signatory Emails | From Currency | To Currency | Exchange Rate | As Of | Update Only | Form Tag |
+      | Acme Growth Fund I | {first_investor}   |                      | ORI-060    | 1000000                             |                                  | INR              |           | First Close | No                   | Upd   | 2026-04-05        |                           |               |             |               |       | Yes         |          |
+    Then the import of 1 row processed 1 and failed 0
+    And the commitment with folio "ORI-060" is on the form tagged "Feeder"
+
+  # H-FT2 — Happy path: the KYC import follows the same rule — Non Individual forms Default + Gift,
+  # a blank Form Tag uses Default, an explicit "Gift" uses Gift
+  Scenario: H-FT2 A blank Form Tag on a KYC row uses the Default KYC form
+    Given my firm has "NonIndividualKyc" form types tagged "Default, Gift"
+    When I import "InvestorKyc" rows into my firm:
+      | Stakeholder      | Investing Entity | Pan/Tax Id | Address | Correspondence Address | Kyc Type       | Date Of Birth | Bank Name | Branch Name | Bank Account Number | Account Type | Ifsc Code | Verified | Update Only | Send Kyc Form To User | Investor Signatory Emails | Agreement Committed Amount | Agreement Unit Type | Form Tag |
+      | {first_investor} | Blank Tag Co     | AAAPB1234C |         |                        | Non Individual |               |           |             |                     |              |           | No       | No          | No                    |                           |                            |                     |          |
+      | {first_investor} | Gift Tag Co      | AAAPG1234C |         |                        | Non Individual |               |           |             |                     |              |           | No       | No          | No                    |                           |                            |                     | Gift     |
+    Then the import of 2 rows processed 2 and failed 0
+    And the KYC "Blank Tag Co" is on the form tagged "Default"
+    And the KYC "Gift Tag Co" is on the form tagged "Gift"
+
+  # E-FT2 — Edge case: an Update Only KYC row with a blank Form Tag keeps the KYC's own form
+  # (a Gift KYC stays on Gift)
+  Scenario: E-FT2 An Update Only KYC row with a blank Form Tag keeps the KYC's form type
+    Given my firm has "NonIndividualKyc" form types tagged "Default, Gift"
+    When I import "InvestorKyc" rows into my firm:
+      | Stakeholder      | Investing Entity | Pan/Tax Id | Address | Correspondence Address | Kyc Type       | Date Of Birth | Bank Name | Branch Name | Bank Account Number | Account Type | Ifsc Code | Verified | Update Only | Send Kyc Form To User | Investor Signatory Emails | Agreement Committed Amount | Agreement Unit Type | Form Tag |
+      | {first_investor} | Stays Gift Co    | AAAPS1234C |         |                        | Non Individual |               |           |             |                     |              |           | No       | No          | No                    |                           |                            |                     | Gift     |
+    Then the import of 1 row processed 1 and failed 0
+    When I import "InvestorKyc" rows into my firm:
+      | Stakeholder      | Investing Entity | Pan/Tax Id | Address | Correspondence Address | Kyc Type       | Date Of Birth | Bank Name | Branch Name | Bank Account Number | Account Type | Ifsc Code | Verified | Update Only | Send Kyc Form To User | Investor Signatory Emails | Agreement Committed Amount | Agreement Unit Type | Form Tag |
+      | {first_investor} | Stays Gift Co    | AAAPS1234C |         |                        | Non Individual |               |           |             |                     |              |           | No       | Yes         | No                    |                           |                            |                     |          |
+    Then the import of 1 row processed 1 and failed 0
+    And the KYC "Stays Gift Co" is on the form tagged "Gift"
+
+  # X30 — Error case (P7): with several form types, none tagged Default, and no Form Tag, the row
+  # error says which tags to use
+  Scenario: X30 A blank Form Tag with several form types and no Default names them
+    Given my firm has CapitalCommitment form types tagged "Feeder, Gift"
     When I import "CapitalCommitment" rows into my fund:
       | Fund *             | Stakeholder *      | KYC Investing Entity | Folio No * | Committed Amount (Folio Currency) * | Committed Amount (Fund Currency) | Folio Currency * | Unit Type | Fund Close  | Onboarding Completed | Notes | Commitment Date * | Investor Signatory Emails | From Currency | To Currency | Exchange Rate | As Of | Update Only | Form Tag |
       | Acme Growth Fund I | {first_investor}   |                      | ORI-056    | 1000000                             |                                  | INR              |           | First Close | No                   |       | 2026-04-05        |                           |               |             |               |       | No          |          |
     And "me" sends GET "/import_uploads/{import_upload}.json"
-    Then the API answer at "row_errors.0.message" is "Error Form Tag not specified. Set Form Tag to one of: Default, Feeder."
+    Then the API answer at "row_errors.0.message" is "Error Form Tag not specified. Set Form Tag to one of: Feeder, Gift."
 
   # H29 — Happy path (P8): an investor upload without the optional Tags / City / Sector columns imports
   Scenario: H29 Optional columns may be left out

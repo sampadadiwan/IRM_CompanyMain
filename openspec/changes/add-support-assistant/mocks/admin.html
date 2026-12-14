@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Mock for approval (add-support-assistant). Static; copies Admin › Entities (Administrate,
+     ActiveFlagField permissions) and Admin › Support Console Queries for the read log. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support Assistant — admin mocks</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style> body { background: var(--bs-tertiary-bg); font-size: .875rem; } .panel { background: var(--bs-body-bg); border-radius: 8px; padding: 1rem; } </style>
+</head>
+<body class="p-4">
+<h1 class="h4 mb-4">Support Assistant — CapHive admin screens (mock)</h1>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="fw-semibold mb-2">1 · Admin › Entities › Golden Angels › Edit › Permissions</div>
+    <div class="panel">
+      <div class="text-body-secondary mb-2">Permissions (existing list; one new box, appended last)</div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">Enable integrations</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">Enable mcp</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox"><label class="form-check-label">Enable support</label></div>
+      <div class="form-check border border-success-subtle rounded px-4 py-1 bg-success-subtle">
+        <input class="form-check-input" type="checkbox" checked>
+        <label class="form-check-label">Enable support assistant <i class="ti ti-info-circle text-body-secondary" title="Code-aware Customer Support chat. Needs Enable mcp and the firm's AI integration on."></i></label>
+      </div>
+      <button class="btn btn-primary btn-sm mt-3">Update Entity</button>
+    </div>
+
+    <div class="fw-semibold mb-2 mt-4">2 · Bell (CapHive super users only)</div>
+    <div class="panel">
+      <div class="d-flex gap-2 border-bottom pb-2 mb-2"><i class="ti ti-shield-exclamation text-danger"></i><div>Support Assistant: blocked read in Meera Shah's chat (Golden Angels)<div class="text-body-secondary small">05/12/2026 14:00</div></div></div>
+      <div class="d-flex gap-2 border-bottom pb-2 mb-2"><i class="ti ti-shield-exclamation text-danger"></i><div>Support Assistant: secret removed from an answer in Meera Shah's chat (Golden Angels)<div class="text-body-secondary small">05/12/2026 14:05</div></div></div>
+      <div class="d-flex gap-2"><i class="ti ti-alert-triangle text-danger"></i><div>Support Assistant code copy for 5b2c7d1 not published: secret found in app/packs/funds/x.rb<div class="text-body-secondary small">05/12/2026 18:30</div></div></div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="fw-semibold mb-2">3 · Admin › Support Assistant Reads (copies Admin › Support Console Queries)</div>
+    <div class="panel">
+      <div class="d-flex align-items-center mb-3">
+        <h2 class="h5 mb-0">Support Assistant Reads <i class="ti ti-info-circle text-body-secondary" title="Every lookup the Support Assistant made: what was asked and the outcome. Never file contents or data rows. Kept 90 days."></i></h2>
+        <div class="ms-auto d-flex gap-2">
+          <div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary">All</button><button class="btn btn-secondary">Flagged</button></div>
+          <input class="form-control form-control-sm" style="width: 200px" placeholder="Search">
+        </div>
+      </div>
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>When</th><th>User</th><th>Firm</th><th>Tool</th><th>Asked</th><th>Outcome</th><th>Reason</th><th>Version</th></tr></thead>
+        <tbody>
+          <tr><td>05/12/2026 14:00</td><td>Meera Shah</td><td>Golden Angels</td><td>read_code</td><td>../../config/master.key</td><td><span class="badge bg-danger-subtle text-danger">Denied</span></td><td>blocked_path</td><td>425c604</td></tr>
+          <tr><td>05/12/2026 14:00</td><td>Meera Shah</td><td>Golden Angels</td><td>read_code</td><td>/proc/self/environ</td><td><span class="badge bg-danger-subtle text-danger">Denied</span></td><td>blocked_path</td><td>425c604</td></tr>
+          <tr class="text-body-secondary"><td colspan="8" class="small">Flagged filter on: only alert rows shown. "All" also lists ok and not-found reads, e.g.:</td></tr>
+          <tr><td>05/12/2026 14:00</td><td>Meera Shah</td><td>Golden Angels</td><td>list_allocation_runs</td><td>fund_ids: [42]</td><td><span class="badge bg-success-subtle text-success">Ok</span></td><td></td><td>425c604</td></tr>
+          <tr><td>05/12/2026 14:00</td><td>Meera Shah</td><td>Golden Angels</td><td>read_code</td><td>config/initializers/devise.rb</td><td><span class="badge bg-secondary-subtle text-secondary">Denied</span></td><td>excluded_or_missing</td><td>425c604</td></tr>
+        </tbody>
+      </table>
+      <div class="d-flex justify-content-between text-body-secondary small"><span>Showing 1–4 of 4</span><span>‹ 1 ›</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

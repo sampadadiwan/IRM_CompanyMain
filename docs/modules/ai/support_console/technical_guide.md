@@ -291,6 +291,38 @@ flowchart TB
    alerted (§3.10). Otherwise the hidden columns are removed and Claude gets exactly what it asked for.
    `support_console/probes/` holds the attack list, the two-firm canary and the replay that test all this.
 
+### 3.6a Hiding personal data from the AI
+
+**Why:** a lookup's rows and the question itself go to the AI provider. With the conversation's **Hide personal data
+from the AI** switch on (the default), no personal value does.
+
+```mermaid
+flowchart LR
+    Q["Question typed"] --> C["SupportConsoleQuestionCleaner<br/>names, emails, PAN → record ids"]
+    C --> R["POST /turns/hidden"]
+    R --> A["Claude"]
+    A -- "SQL" --> U["personal_use.js<br/>personal columns used<br/>only safely"]
+    U --> DB[("Replica")]
+    DB --> S["stand_ins.js<br/>values → codes"]
+    S --> L["last_check.js<br/>anything left → marker"]
+    L -- "rows" --> A
+    Y["personal_fields.yml"] -.-> C
+    Y -.-> U
+    Y -.-> L
+```
+
+- **The list:** `config/support_console/personal_fields.yml` says which columns are personal and how text columns are shown.
+  `publish_code` resolves it against `db/schema.rb` into `personal_fields.json`. A long text column in no group is never shown; a short
+  column whose name looks personal is hidden and reported by `machine_check`.
+- **The switch** is stored with the conversation's first question (`metadata["hide_pii"]`) and never changes. Without the key
+  (older conversations) personal data is visible, as before.
+- **Failing closed:** the machine hides unless `SUPPORT_HIDE_PII` is exactly `0`; without the list every hidden lookup is refused;
+  a machine on an older release answers `/turns/hidden` with 404.
+- **Adding a column?** If it holds personal data, or free text worth reading, add its name to the list.
+  `features/ai/support_console/no_pii_rollout.feature` fails when a personal-looking column is in neither list.
+- **Alert "personal data caught in X":** column `X` held an email, PAN or person's name but is in no group. Add it to `safe` or `cleaned`.
+- Design and every worked example: `openspec/changes/support-console-no-pii/`.
+
 ### 3.7 The code archive
 
 **Why:** Claude explains behaviour from the code that is **actually deployed**, without ever seeing
@@ -299,7 +331,8 @@ credentials.
 - Built by `lib/support_console_code_archive.rb` from one git revision:
   **included** `app lib config db/schema.rb db/migrate docs/… Gemfile Gemfile.lock CLAUDE.md`;
   **removed again** `config/credentials`, `master.key`, `config/deploy*`, nginx, S3, `config/support_console`,
-  `*.pem`, `*.key`, `*id_rsa*`, `.env*`. Plus `REVISION` and `tables_with_entity_id.json`.
+  `*.pem`, `*.key`, `*id_rsa*`, `.env*`. Plus `REVISION`, `tables_with_entity_id.json`,
+  `join_map.json` and `personal_fields.json`. Emails and PANs written in the code are replaced by placeholders.
 - Published to S3 by `support_console:publish_code[env]` — automatically after every deploy
   (`lib/capistrano/tasks/support_console.rake`, `after 'deploy:finished'`; non-fatal).
 - On the machine, `support-console-sync` (systemd timer, **every 5 minutes**) fetches the newest

@@ -1,0 +1,121 @@
+<%# Verify on Save — the KYC document check's status bar, with the Send To Fund button and its popups.
+    docs/kyc_doc_extractor/extract_before_form_verify_on_save.md sections 5.3–5.5.
+    Rendered from the stored state (KycVerificationGate), so a refresh or a return visit shows the latest state and
+    its next step. The verification-watch controller (show page) reloads this frame from
+    investor_kycs#verification_status when a run reports or while it runs, and opens a popup on the saver's page.
+    Everything that changes with the state sits inside the one frame, so the button can never disagree with the bar.
+    Locals: investor_kyc, gate (KycVerificationGate), investor_facing (investor login or magic link), signed_id %>
+<%
+  state      = gate.state
+  sent       = gate.sent?
+  kyc_policy = policy(investor_kyc)
+  can_send   = !sent && kyc_policy.send_to_fund?
+  sendable   = gate.sendable?(investor: investor_facing)
+  text       = verification_bar_text(gate, investor_facing:)
+  # The same list the send button's state and tooltip use (staff: blank required details only — D-K)
+  missing    = sent ? [] : gate.missing_for(investor: investor_facing)
+  notes      = sent ? [] : gate.notes
+  # Fix-it buttons: only while there is something to fix and the user may edit the KYC
+  show_edit  = !sent && kyc_policy.update? && (missing.any? || %i[issues could_not_run].include?(state))
+  show_check = !sent && %i[could_not_run out_of_date pending].include?(state) && kyc_policy.check_again?
+  # Fund staff: the issues in full (each field's saved value, what the document shows, and why) are on the Extraction
+  # Report tab, which only fund staff of this firm see (investor_kycs/_details) — one click instead of opening Edit
+  show_report = !investor_facing && current_user.present? && current_user.entity_id == investor_kyc.entity_id && !current_user.curr_role_investor? &&
+                (gate.issues.any? || notes.any?)
+  # The popup this page opens when the run it saved finishes — investor-facing pages only (staff: none)
+  auto_popup = investor_facing && can_send ? gate.auto_popup : nil
+%>
+<%= turbo_frame_tag "kyc_verification_bar_#{investor_kyc.id}" do %>
+  <div id="kyc_verification_bar" class="mb-3"
+       data-verification-version="<%= gate.version %>" data-verification-state="<%= state %>"
+       data-verification-run="<%= gate.run_id %>" data-verification-popup="<%= auto_popup %>">
+    <div class="alert alert-<%= text[:tone] %> mb-0" role="status">
+      <div class="d-flex align-items-start gap-3 flex-wrap flex-md-nowrap">
+        <%# Running: the app's "Checking…" spinner (as the KPI workbook preview); otherwise the state's icon %>
+        <% if state == :running %>
+          <span class="spinner-border spinner-border-sm flex-shrink-0 mt-1" role="status" aria-hidden="true"></span>
+        <% else %>
+          <i class="ti <%= text[:icon] %> fs-5 flex-shrink-0"></i>
+        <% end %>
+
+        <div class="flex-grow-1">
+          <% if text[:message] %>
+            <div id="kyc_verification_message"><%= text[:message] %></div>
+          <% end %>
+          <%# Live progress while the check runs: replaced in place by KycDocExtractorJob's broadcasts %>
+          <% if state == :running %>
+            <div class="text-muted"><span id="<%= KycDocExtractorJob.verification_progress_id(investor_kyc.id) %>"></span></div>
+          <% end %>
+
+          <%# Required details still missing (R4): listed whenever the page shows, a draft included %>
+          <% if missing.any? %>
+            <div id="kyc_verification_missing" class="mt-1">
+              Complete the form first — <%= pluralize(missing.size, "required detail") %> missing:
+              <%= missing.first(5).join(" · ") %><%= " · and #{missing.size - 5} more" if missing.size > 5 %>.
+            </div>
+          <% end %>
+
+          <%# Partial matches are notes, never blocking (D-A) %>
+          <% notes.each do |note| %>
+            <div class="text-muted mt-1">Note: <%= verification_issue_text(note) %>.</div>
+          <% end %>
+
+          <% if text[:next_step] %>
+            <div class="fw-semibold mt-1"><%= text[:next_step] %></div>
+          <% end %>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+          <% if show_report %>
+            <%# ?tab= opens the tab on load (tabs_controller), as the form's extraction banner does %>
+            <%= link_to investor_kyc_path(investor_kyc, tab: "extraction-report-tab"), id: "kyc_verification_details_btn",
+                        class: "btn btn-outline-secondary", data: { turbo_frame: "_top" } do %>
+              <i class="ti ti-file-analytics"></i> View details
+            <% end %>
+          <% end %>
+
+          <% if show_edit %>
+            <%= link_to edit_investor_kyc_path(investor_kyc, signed_id: signed_id.presence), id: "kyc_verification_edit_btn",
+                        class: "btn btn-outline-primary", data: { turbo_frame: "_top" } do %>
+              <i class="ti ti-edit"></i> Edit KYC
+            <% end %>
+          <% end %>
+
+          <% if show_check %>
+            <%= button_to check_again_investor_kyc_path(investor_kyc, signed_id: signed_id.presence), id: "kyc_verification_check_again_btn",
+                          method: :post, class: "btn btn-outline-secondary", form_class: "d-inline", form: { data: { turbo_frame: "_top" } } do %>
+              <i class="ti ti-refresh"></i> Check again
+            <% end %>
+          <% end %>
+
+          <% if can_send %>
+            <% if sendable %>
+              <button type="button" id="kyc_send_to_fund_btn" class="btn btn-primary"
+                      data-bs-toggle="modal" data-bs-target="#sendToFundModal">
+                <i class="ti ti-send"></i> <%= send_to_fund_label(investor_facing) %>
+              </button>
+            <% else %>
+              <%# A disabled button shows no tooltip itself, so the wrapper carries it (as the Verify button does) %>
+              <span class="d-inline-block" tabindex="0" id="kyc_send_to_fund_blocked" data-controller="scoring-tooltips">
+                <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-container="body"
+                      title="<%= gate.not_sendable_reason(investor: investor_facing) %>">
+                  <button type="button" id="kyc_send_to_fund_btn" class="btn btn-primary" disabled>
+                    <i class="ti ti-send"></i> <%= send_to_fund_label(investor_facing) %>
+                  </button>
+                </span>
+              </span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <%# The popups move with the bar: a reload after a run gives them the new issues %>
+    <% if can_send %>
+      <%= render "investor_kycs/send_to_fund_modal", investor_kyc:, gate:, investor_facing:, signed_id: %>
+      <% if investor_facing %>
+        <%= render "investor_kycs/verification_issues_modal", investor_kyc:, gate:, signed_id:, sendable:, missing: %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

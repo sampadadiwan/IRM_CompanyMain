@@ -1,0 +1,39 @@
+<%# Remove a simulated connection — "Immediate Actions" layout (users/api_tokens/_revoke_modal). H23. %>
+<div class="modal fade" id="<%= dom_id(connection, :simulator_remove) %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-trash me-1"></i> Remove <%= connection.name %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Remove</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-plug-connected-x"></i></span>
+            <div>
+              <div class="action-summary__title">The simulated connection is disconnected</div>
+              <div class="action-summary__desc">It stays listed as Disconnected, with its history, on the firm's Integrations page.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+            <div>
+              <div class="action-summary__title">Nothing outside CapHive is contacted</div>
+              <div class="action-summary__desc">A simulator has no real account to revoke.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%# A full submit (not a stream): replacing the pane under an open modal would strand its backdrop %>
+        <%= button_to "Remove", path, class: "btn btn-outline-danger", id: "confirm_simulator_remove_#{connection.id}",
+              form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

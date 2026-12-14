@@ -1,0 +1,158 @@
+// Page breadcrumbs (layouts/_breadcrumbs.html.erb): house icon › crumbs › this page, then the
+// page's action icons (favourite, events, notifications, guide, journey, workflow).
+// The card itself (tint, z-index, phone padding) is styled in minimalist_theme.scss (&.breadcrumbs).
+.breadcrumbs {
+  // Trail on the left takes whatever the icons leave; it shrinks rather than pushing them off the card
+  .breadcrumbs-trail {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .breadcrumb {
+    // Bootstrap draws a "/" divider in ::before and pads each item for it; the partial draws its own
+    // chevrons (aria-hidden), so screen readers do not read "slash" between crumbs
+    --bs-breadcrumb-divider: "";
+    --bs-breadcrumb-item-padding-x: 0;
+    margin: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .breadcrumb-item::before {
+    display: none;
+  }
+
+  // Every crumb keeps its width; only the last one (this page) gives way when space runs out
+  .breadcrumb-item,
+  .breadcrumb-fold {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .breadcrumb-item--last {
+    flex: 0 1 auto;
+  }
+
+  .breadcrumb-sep {
+    color: var(--bs-secondary-color);
+    font-size: 0.85rem;
+    // padding, not margin: scaffolds.scss zeroes margin-right on every .ti in the breadcrumbs (!important)
+    padding: 0 0.4rem;
+  }
+
+  // Labels end in "…" when long; the full name is in the title tooltip
+  .breadcrumb-text {
+    display: inline-block;
+    max-width: 20rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  a.breadcrumb-text,
+  .breadcrumb-home a {
+    color: var(--bs-body-color);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--bs-primary);
+      text-decoration: underline;
+    }
+  }
+
+  .breadcrumb-home a {
+    display: inline-flex;
+    font-size: 1.1rem;
+  }
+
+  // The last crumb (usually this page) reads as the heading of the trail; no width cap of its own,
+  // it takes what is left and truncates there
+  .breadcrumb-item--last .breadcrumb-text {
+    max-width: none;
+    color: var(--bs-heading-color);
+    font-weight: 600;
+  }
+
+  // Phones: the "…" standing in for the crumbs before the parent
+  .breadcrumb-fold-btn {
+    border: 0;
+    border-radius: 5px;
+    padding: 0 0.45rem;
+    line-height: 1.4;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+  }
+
+  // Action icons: one quiet outline style for all of them (they used to be four different fills).
+  // Matches every .round button in the bar, including the favourites heart (favorites/_button,
+  // also re-rendered by Turbo Stream) and the custom-fields button form_type_fields_controller adds.
+  // The !importants beat the utility classes (fs-5, mb-1, rounded-circle) those buttons carry.
+  // A pending workflow step (btn-warning, not .round) keeps its colour: it asks the user to act.
+  .breadcrumb-actions {
+    flex: 0 0 auto;
+  }
+
+  // #page_breadcrumbs, not .breadcrumbs: the theme's colour rules
+  // ([data-bs-theme][data-color-theme]:root .btn-secondary, public/modernize/css/styles.css) have the
+  // same class-level specificity and load after application.css, so they won over a class selector
+  &#page_breadcrumbs .breadcrumb-actions {
+    .btn.round {
+      --bs-btn-bg: transparent;
+      --bs-btn-color: var(--bs-body-color);
+      --bs-btn-border-color: var(--bs-border-color);
+      --bs-btn-hover-bg: var(--bs-primary-bg-subtle);
+      --bs-btn-hover-color: var(--bs-primary);
+      --bs-btn-hover-border-color: transparent;
+      --bs-btn-active-bg: var(--bs-primary-bg-subtle);
+      --bs-btn-active-color: var(--bs-primary);
+      --bs-btn-active-border-color: transparent;
+      --bs-btn-disabled-bg: transparent;
+      --bs-btn-disabled-color: var(--bs-body-color);
+      --bs-btn-disabled-border-color: var(--bs-border-color);
+      width: 34px;
+      height: 34px;
+      // The custom fields button carries min sizes of its own (grid_columns.scss .form-type-fields-btn)
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0;
+      margin-bottom: 0 !important;
+      border-radius: 8px !important;
+      font-size: 1.1rem !important;
+    }
+
+    // A saved favourite stays visibly "on"
+    .ti-heart-filled {
+      color: var(--bs-danger);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    // Only the parent and this page show; earlier crumbs are in the "…" menu
+    .breadcrumb-item--folded {
+      display: none;
+    }
+
+    .breadcrumb-text {
+      max-width: 7rem;
+    }
+
+    // When both do not fit, the parent gives way three times faster than this page,
+    // and this page always keeps room for a few characters
+    .breadcrumb-item:not(.breadcrumb-item--last):not(.breadcrumb-home) {
+      flex: 0 3 auto;
+    }
+
+    .breadcrumb-item--last {
+      min-width: 4.5rem;
+    }
+
+    // Moved into the "…" actions menu on phones (d-inline-flex on these is !important too)
+    .breadcrumb-wide {
+      display: none !important;
+    }
+  }
+}

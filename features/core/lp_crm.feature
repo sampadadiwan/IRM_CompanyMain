@@ -1,3 +1,4 @@
+@core @notification
 Feature: LP CRM
   Track prospective-LP relationships using existing building blocks:
   contacts are InvestorAccess records (approved=false, custom fields for details),

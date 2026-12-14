@@ -24,8 +24,8 @@ The agent has two stages:
 1. **Gets ready to read the documents.** It loads the investor's KYC record and prepares a place to collect the outcome of each field it's about to try to fill in.
 2. **Reads documents and fills in fields.** Based on which KYC form type the investor is using, the agent looks up the extraction rules configured for that form. Rules are grouped by document — so even if several form fields come from the same document, the agent only makes **one AI request per uploaded document**, asking it to pull out everything it needs in one go. For each configured field:
    - If the document the rule expects hasn't been uploaded yet, that field is marked **skipped** ("Document not uploaded").
-   - If overwrite mode is set to **Blank Only** (the default) and the field already has something typed in, it's marked **skipped** ("Field already has a value") — the investor's own typed entry is never overwritten by mistake.
-   - Otherwise, the document is sent to AI with a combined extraction prompt; on success, each field's value is written onto the KYC record and marked **extracted**. If the AI's reply leaves a field out, an empty value is written and still counted as extracted.
+   - If overwrite mode is set to **Blank Only** (the default) and the field already has something typed in, it's marked **skipped** ("Field already has a value") — the investor's own typed entry is never overwritten by mistake. One exception: if the value was read from a document that failed validation and nobody has changed it since, it is read again, so replacing the wrong document corrects it.
+   - Otherwise, the document is sent to AI with a combined extraction prompt; on success, each field's value is written onto the KYC record and marked **extracted**. If the AI's reply leaves a field out, or answers with something that means it couldn't read it (blank, "N/A", "Not visible", "null", "-"), nothing is written and the field is marked **not found**.
    - If the AI's response can't be read, or anything else goes wrong, every field tied to that document is marked **error**.
 3. All extracted values are saved together in a single save at the end. This save deliberately skips the form's normal validation rules, so a partially-filled KYC can still be saved mid-wizard without erroring out on the fields the investor hasn't reached yet.
 
@@ -37,15 +37,17 @@ This agent has no standard configuration checklist on its Edit page the way most
 
 | Setting | Type | Default | What it controls |
 |---|---|---|---|
-| Overwrite Mode | Dropdown (in the dedicated config panel) | Blank Only | **Blank Only — only fill fields that are currently empty** never overwrites data the investor already typed in. **Always — overwrite existing field values** replaces the field's value every time extraction runs, regardless of what's already there — even with an empty value if the AI returned nothing for it. |
+| Overwrite Mode | Dropdown (in the dedicated config panel) | Blank Only | **Blank Only — only fill fields that are currently empty** never overwrites data the investor already typed in. **Always — overwrite existing field values** replaces the field's value every time extraction runs, regardless of what's already there. A field the AI could not read (blank, "N/A", "Not visible"…) is never written, even in **Always** mode, so a correct value is not wiped out by an empty answer. |
 | Extraction Rules | A set of rules per KYC form type | Empty until seeded automatically | For each KYC form type (Individual / Non-Individual), an ordered list of rules. Each rule has a **Document Label** (the uploaded document to read), an **Extraction Prompt** (the instruction sent to the AI) and a **Target Field** (the KYC field the result is written into). |
 
 Extraction Rules aren't something you type into a single text box — they're managed through an editable rule table in the agent's dedicated configuration panel, with one card per KYC form type, a **+ Add Rule** button and a red **x** to remove a row. They're also seeded automatically the first time **Setup All Agents** is run for your entity, using your entity's actual Individual/Non-Individual KYC form types. The default starter rules are:
 
-- Extract the 10-character PAN from the "Upload Tax ID" document into the `PAN` field
+- Extract the 10-character PAN from the Tax ID upload into the `PAN` field
 - Extract the full permanent address from the "Upload Address Proof" document into the `address` field
 
-The default Individual KYC form type additionally gets a third starter rule that pulls the investor's full name from the "Upload Tax ID" document. This auto-seeding only happens once, the first time, and only if no rules exist yet — it will never overwrite rules you've since customized.
+The default Individual KYC form type additionally gets a third starter rule that pulls the investor's full name from the Tax ID upload.
+
+The Tax ID upload's name follows the wording of the Tax ID label in your CapHive environment: **"Upload PAN / Tax ID"** in India, **"Upload Tax ID"** in the US. The starter rules are seeded with the same name the upload form saves, so they match out of the box. This auto-seeding only happens once, the first time, and only if no rules exist yet — it will never overwrite rules you've since customized.
 
 Other things the agent reads (not configuration, just data):
 
@@ -60,7 +62,7 @@ This agent produces no report of its own, so a broken setup used to be completel
 - **No extraction rules are configured at all** — the agent would run and extract nothing. Re-run **Setup All Agents** to seed the starter rules, or add rules in the configuration panel.
 - **Rules are tied to a KYC form type that no longer exists** — this happens when form types were rebuilt after the rules were seeded. Those rules silently apply to nothing; re-run **Setup All Agents** or re-create the rules against the current form types.
 
-Also double-check that each rule's document name exactly matches the upload label on the KYC form (for example "Upload Tax ID") — a near-miss name means that rule always reports "Document not uploaded."
+Also double-check that each rule's document name exactly matches the upload label on the KYC form (for example "Upload PAN / Tax ID" in India, "Upload Tax ID" in the US). Rules seeded before December 2026 used "Upload Tax ID" everywhere, so on India entities PAN and full name were never filled in; change those rules' **Document Label** to "Upload PAN / Tax ID" — a near-miss name means that rule always reports "Document not uploaded."
 
 ## 3. Enabling the Agent
 
@@ -88,20 +90,21 @@ This agent doesn't appear in a dedicated report tab the way most agents do — t
 
 ## 6. Understanding the Report
 
-There's no "Ready" / "Blocked" status for this agent — it doesn't gate any other process. Each field the agent attempted ends up in one of three states:
+There's no "Ready" / "Blocked" status for this agent — it doesn't gate any other process. Each field the agent attempted ends up in one of four states:
 
 - **Extracted** — the value was successfully read from the document and written into the field.
 - **Skipped** — either the source document wasn't uploaded, or (in **Blank Only** mode) the field already had a value.
+- **Not found** — the AI was asked, but its answer was blank or meant "couldn't read it" ("N/A", "Not visible"…); nothing is written.
 - **Error** — the AI request failed to produce a usable result; the underlying error message is captured for troubleshooting.
 
 ## 7. Where It Can Fail
 
-- **No KYC Doc Extractor Agent enabled for the entity.** The wizard is still shown when the flag and the company-profile setting are on, but if the agent record is missing or not **Enabled**, nothing is queued and the user is left on the "Reading your documents…" screen, which never moves on. Set up the flag, the company-profile setting and an enabled agent together — these are separate switches.
+- **No KYC Doc Extractor Agent enabled for the entity.** The wizard is still shown when the flag and the company-profile setting are on, but if the agent record is missing or not **Enabled**, nothing is queued: the documents are saved and the user goes straight to the normal, empty form with no extraction. Set up the flag, the company-profile setting and an enabled agent together — these are separate switches.
 - **No extraction rules configured for this KYC's form type.** If there are no rules for the investor's specific form type, the agent records a single "skipped" result — "No extraction rules configured for this form type" — and does nothing further. This looks like "the agent did nothing" rather than an error message you'd notice. If your entity added a new KYC form type after the agent was first set up, re-run **Setup All Agents** to seed rules for it (auto-seeding only happens once, when no rules exist yet).
-- **Document name doesn't exactly match what the rule expects.** Matching is based on the document's name matching the rule's expected label exactly (trimmed, case-sensitive). If the uploaded document is named something close but not identical — say "PAN card" instead of the expected "Upload Tax ID" — the field is silently skipped with "Document not uploaded," even though a document clearly was uploaded, just under a different name.
+- **Document name doesn't exactly match what the rule expects.** Matching is based on the document's name matching the rule's expected label exactly (trimmed, case-sensitive). If the uploaded document is named something close but not identical — say "Upload Tax ID" when the upload is saved as "Upload PAN / Tax ID" — the field is silently skipped with "Document not uploaded," even though a document clearly was uploaded, just under a different name.
 - **The AI's response can't be parsed.** This is caught and recorded as an error for every field tied to that document, but the record is still saved for any other fields that succeeded — one bad document doesn't take down the whole extraction.
 - **Any other AI or network problem.** Caught, recorded as an error per field, and logged. The agent moves on to the next document rather than stopping the whole run, so one problematic document doesn't block extraction from the others.
-- **"Always" mode used on a record the investor has already partly filled in.** Every matching rule re-extracts and replaces the existing value — including anything the investor manually corrected after a previous extraction, and even with an empty value when the AI's reply leaves that field out. This is intentional for deliberate re-extraction, but it can quietly wipe out manual corrections if toggled on without realizing the consequence.
+- **"Always" mode used on a record the investor has already partly filled in.** Every matching rule re-extracts and replaces the existing value — including anything the investor manually corrected after a previous extraction. (A field the AI could not read is left alone, so an empty answer never wipes a value.) This is intentional for deliberate re-extraction, but it can quietly wipe out manual corrections if toggled on without realizing the consequence.
 - **A misconfigured target field.** If a rule's target field name doesn't match a real field on the KYC record, the value is still saved, but tucked away in a spot the form doesn't display. A typo in the target field name (for example, "full_anme" instead of "full_name") won't raise an error — it'll just look like the field never got filled, because nothing on the form is reading that misspelled key.
 - **No AI key configured, but the agent is turned on.** The extraction request will simply fail. This isn't treated as a special case — it's recorded in the server log as the same generic "error" outcome as any other failure, and the user just lands on an unfilled form with no indication that the actual cause is a missing AI key.
 - **Running the wizard and Run Now at the same time.** Both ultimately try to fill in the same record. If someone clicks **Run Now** on the agent page while a document-first wizard extraction is still running in the background for the same KYC, both will try to save the record — whichever finishes last wins, with no conflict warning.
@@ -143,10 +146,13 @@ On the agent's **Edit** page, find the card for the KYC form type and click **+ 
 Edit the row's text in the form type's card, or click the red **x** at the end of the row to remove it, then save the agent. Changes apply to the next extraction only; fields already filled stay as they are.
 
 **What should the Document Label and Target Field contain?**
-**Document Label** must match the upload's name on the KYC exactly, for example "Upload Tax ID", including capitals. **Target Field** is a KYC column such as `address`, or the name of a custom KYC field; a misspelt name saves the value where the form never shows it.
+**Document Label** must match the upload's name on the KYC exactly, including capitals: for example "Upload PAN / Tax ID" in India, "Upload Tax ID" in the US, or "Upload Address Proof". **Target Field** is a KYC column such as `address`, or the name of a custom KYC field; a misspelt name saves the value where the form never shows it.
 
 **How do I choose between Blank Only and Always?**
-Pick **Overwrite Mode** on the **Edit** page. **Blank Only** (the default) never touches a field that already has a value; **Always** replaces it on every extraction, including manual corrections.
+Pick **Overwrite Mode** on the **Edit** page. **Blank Only** (the default) never touches a value somebody typed; **Always** replaces it on every extraction, including manual corrections.
+
+**What happens to the results when extraction runs again?**
+Each field, and each document without fields, keeps only its latest result; there is no history. If a document marked **Invalid Doc** was replaced by the right one, the value read from the wrong document is read again and the mark clears, even in **Blank Only** mode. A value somebody typed is kept. If the new document cannot be read, the mark stays, because the form still holds the old value.
 
 **What keys and flags does it need?**
 The *KYC Doc Extractor Agent* flag (set by CapHive support), the agent's **Enabled** box ticked, **Enable Document-First KYC Wizard** on the company profile, and an LLM key under [**Agents → LLM Keys**](/support_agents/llm_keys). Every extraction is an AI request.
@@ -160,13 +166,16 @@ Usually not. Both run extraction for every KYC in your entity at once, which mea
 Investors abandon long KYC forms and mistype PAN numbers and addresses. With the wizard they upload documents first and only review pre-filled fields, which is faster for them and gives cleaner KYC data for your team.
 
 **What does it let me do that I cannot do otherwise?**
-It reads scanned identity and address documents with AI and writes the values straight into the KYC fields you choose, per KYC form type. Without it every field is typed in by hand.
+It reads scanned identity and address documents with AI and writes the values straight into the KYC fields you choose, per KYC form type, before the investor sees the form. Without it the investor types every field in by hand.
+
+**How is this different from Document Checks?**
+The KYC Doc Extractor fills the investor's form while they upload documents, and keeps no record. Document Checks runs when your team clicks **Check documents**, can also compare and answer questions, and stores every result for a person to settle. See [Document Checks and the KYC Doc Extractor](../document_checks_user_guide#document-checks-and-the-kyc-doc-extractor).
 
 **Who typically uses it?**
 Investor onboarding and compliance teams running LP onboarding at scale; investors experience it as the upload-first KYC screen. A company admin maintains the rules.
 
 **What happens if I don't set it up?**
-Investors fill in the KYC form manually as usual; nothing else changes. If the flag and the wizard setting are on but the agent is missing or disabled, investors can get stuck on the processing screen, so set all three together.
+Investors fill in the KYC form manually as usual; nothing else changes. If the flag and the wizard setting are on but the agent is missing or disabled, investors still see the upload screen, but their documents are only saved and the form stays empty, so set all three together.
 
 ### What happens when I…
 
@@ -197,7 +206,7 @@ Confirm the agent exists and is enabled, that an LLM key is set, and that there 
 **Overwrite Mode** is set to **Always**, which replaces every matching field on every extraction. Switch it to **Blank Only** on the agent's **Edit** page.
 
 **The investor is stuck on "Reading your documents…". What happened?**
-The job was never queued because no enabled KYC Doc Extractor agent exists, or it is still waiting in the background queue. Check the agent exists with **Enabled** ticked; the investor can reopen their KYC link, which now shows the normal form because documents are attached.
+The extraction job is still waiting in the background queue, or is still reading large documents. The page moves on by itself when the job finishes, even if it finished before the page opened. If no enabled KYC Doc Extractor agent exists, the screen is skipped altogether and the investor goes straight to the normal form. If it stays stuck, the investor can reopen their KYC link, which shows the normal form because documents are attached.
 
 **The yellow banner says no extraction rules are configured. What do I do?**
 Run **Setup All Agents** to seed the starter rules, or add rules on the **Edit** page. Until then the agent runs and extracts nothing.
@@ -205,8 +214,8 @@ Run **Setup All Agents** to seed the starter rules, or add rules on the **Edit**
 **The banner says rules reference form types that no longer exist. Why?**
 Your KYC form types were rebuilt after the rules were created, so the old rules apply to nothing. Recreate the rules in the cards for the current form types on the **Edit** page.
 
-**A field shows as extracted but it is empty. Why?**
-The AI returned no value for that field, and an empty value is still written and counted as extracted. Improve the **Extraction Prompt**, or check that the right document was uploaded under that label.
+**A field stayed empty even though its document was uploaded. Why?**
+Either the AI could not read a value (recorded as **not found** and nothing is written), or the rule's **Document Label** doesn't match the upload's name, so it reports "Document not uploaded". Check the label first ("Upload PAN / Tax ID" in India), then improve the **Extraction Prompt**.
 
 **A new KYC form type gets no extraction. Why?**
 Starter rules are only seeded once, when the agent has no rules at all. Add rules for the new form type's card on the **Edit** page.
@@ -224,6 +233,7 @@ Only in the server logs, which CapHive support can check for a specific KYC. The
 - [Support Agents](../support_agents_user_guide) — setup, LLM keys, Run Now, schedules and Execution History shared by every agent.
 - [Investor KYC](../investor_kyc_user_guide) — creating KYCs, uploading documents, submitting and verifying.
 - [KYC Onboarding Agent](kyc_onboarding_agent_user_guide) — checks KYC completeness after the investor submits.
+- [Document Checks](../document_checks_user_guide) — your team's AI check of KYC documents: fill in, compare and yes-no questions, with stored results; includes a side-by-side comparison with this agent.
 - [Custom Fields](../custom_fields_user_guide) — KYC custom fields that rules can use as target fields.
 - [LLM Configuration](../llm_configuration_guide) — the AI provider key and model every extraction uses.
 - [Entities](../entities_user_guide) — the company profile where the document-first wizard is switched on.

@@ -1,0 +1,32 @@
+<%# Second-level row under the Financial Statements tabs (fund-ledger-simplify, mocks/simplify 02/04/08).
+    The ledger's old pills (Overview · Day book · Journal vouchers · Settings) are gone: those pages are now the
+    Close the period tab, the Accounts pills, the Journal vouchers tab and ⚙ Setup. What is left:
+      - on the Accounts pages (active: accounts | mapping_rules | events | day_book): the Accounts pills —
+        Accounts · Mapping rules · How CapHive records events · All transactions (the last two only while the ledger is on)
+      - on any page: the page's own buttons, passed as the block, on the right
+    Locals: fund, setting (FundLedgerSetting, may be nil or unsaved), active %>
+<% accounts_pages = %w[accounts mapping_rules events day_book] %>
+<% ledger_on = setting&.active? %>
+<% embedded = turbo_frame_request? && params[:embedded].present? %>
+<% pill_params = embedded ? { embedded: 1 } : {} %>
+<% pill_data = embedded ? { turbo_frame: "fs_tab_content" } : { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
+<% pill = ->(key, path, icon, label, id) {
+     link_to path, class: "nav-link d-inline-flex align-items-center justify-content-center gap-1 #{'active' if active == key}", id: id, data: pill_data do
+       safe_join([tag.i(class: "ti #{icon}"), label], " ")
+     end
+   } %>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" id="fl_subnav" data-controller="tooltip">
+  <% if accounts_pages.include?(active) %>
+    <nav class="nav nav-pills" id="fs_accounts_pills">
+      <%= pill.("accounts", financial_statement_mappings_path(fund_id: fund.id, **pill_params), "ti-list-details", "Accounts", "fs_pill_accounts") %>
+      <%= pill.("mapping_rules", financial_statement_mappings_path(fund_id: fund.id, view: "rules", **pill_params), "ti-arrows-split", "Mapping rules", "fs_pill_rules") %>
+      <% if ledger_on %>
+        <%= pill.("events", events_fund_ledger_setting_path(fund_id: fund.id, **pill_params), "ti-building-bank", "How CapHive records events", "fs_pill_events") %>
+        <%= pill.("day_book", fund_ledger_transactions_path(fund_id: fund.id, **pill_params), "ti-arrows-exchange", "All transactions", "fs_pill_day_book") %>
+      <% end %>
+    </nav>
+  <% else %>
+    <span></span>
+  <% end %>
+  <div class="d-flex flex-wrap gap-2" data-controller="mobile-actions"><%= yield %></div>
+</div>

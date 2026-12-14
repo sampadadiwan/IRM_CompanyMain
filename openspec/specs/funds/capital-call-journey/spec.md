@@ -19,9 +19,9 @@ The Full journey steps, in order:
 
 | # | Step | Kind | Passes when | Not applicable when | Unlocks |
 |---|---|---|---|---|---|
-| 1 | Create remittances | system | generated calls: every commitment in the call's closes with a positive committed amount has a remittance; uploaded calls: the call has remittances and every import that created them has finished without errors. After a figures change, a successful Recompute Call must also have run since | — | — |
+| 1 | Create remittances | system | generated calls: every commitment in the call's closes with a positive committed amount, other than investors excluded from the call, has a remittance; uploaded calls: the call has remittances and every import that created them has finished without errors. After a figures change, a successful Recompute Call must also have run since | — | — |
 | 2 | Add call notice template | system | the fund has a call notice template (commitment templates only override it by name) | notices not applicable | — |
-| 3 | Generate notices | system | every notifiable remittance has a generated notice (an investor with unverified KYC gets none, so the task stays current and says so) | notices not applicable | — |
+| 3 | Generate notices | system | every notifiable remittance has a generated notice (an investor with unverified KYC gets none while the call notice template is set to "Generate only when KYC is verified", so the task stays current and says so; with that setting unticked the investor gets a notice) | notices not applicable | — |
 | 4 | Approve notices | system | no generated notice on the call is unapproved | notices not applicable | — |
 | 5 | Review email | acknowledge | confirmed after the call email template last changed | notices not applicable, or Send notices has passed | — |
 | 6 | Check preview | acknowledge | confirmed after the call email template last changed | notices not applicable, or Send notices has passed | — |
@@ -48,6 +48,14 @@ with the same rules.
 #### Scenario: Re-running seeding
 - **WHEN** seeding runs again after an admin added a CFO sign-off step to Full
 - **THEN** no template is duplicated and the admin's step is kept
+
+#### Scenario: Unticked notice template passes for unverified investors
+- **WHEN** notices are generated for a call whose notice template is unticked, while 2 investors on the call have unverified KYC
+- **THEN** those 2 investors get notices and "Generate notices" passes with "<n> notices generated"
+
+#### Scenario: Excluded investors are not waited for
+- **WHEN** a generated call over A, B, C and D excludes C, and A, B and D have remittances
+- **THEN** "Create remittances" passes with "3 remittances created"
 
 ### Requirement: Automatic launch
 A capital call created after release SHALL get the entity's default journey launched automatically. The
@@ -217,3 +225,165 @@ owners, unlocks and "Keep sign-off when moved back".
 #### Scenario: Guide covers every step
 - **WHEN** the user guide lint runs
 - **THEN** the Capital Call Journey section has an entry for each of the 11 Full and 4 Light steps and passes the FAQ lint
+
+### Requirement: Reviewing missing remittances
+On a generated call, "Create remittances" SHALL mark its failure reviewable when at least one remittance exists
+and some expected remittances are missing. It SHALL NOT be reviewable when no remittance exists, or on an upload
+call. A review SHALL stop counting when any remittance is created on the call after the review, or when the
+call's figures (percentage, amount to be called, fund closes, call date) are edited. Deleting a remittance after
+a review SHALL NOT end it. The step's refresh action SHALL be "Recompute Call".
+
+#### Scenario: Accept a deliberate shortfall
+- **WHEN** a generated call expects 12 remittances, 11 exist, and a user marks "Create remittances" reviewed with "Rohan Capital not in this call"
+- **THEN** the step passes as "Reviewed by <name>: 11 of 12 remittances created — Rohan Capital not in this call" and the journey moves to the next step
+
+#### Scenario: New remittance ends the review
+- **WHEN** after the review a new commitment joins the call's closes and its remittance is created
+- **THEN** "Create remittances" is current again with "12 of 13 remittances created"
+
+#### Scenario: Deleting another remittance keeps the review
+- **WHEN** after the review another remittance on the call is deleted
+- **THEN** "Create remittances" stays passed
+
+#### Scenario: Figures edit ends the review
+- **WHEN** after the review the call's percentage is edited
+- **THEN** "Create remittances" is current with "Remittances were calculated before the call figures changed — recompute" and a "Recompute Call" button, and adds "Mark reviewed is available after Recompute Call" only while a remittance is still missing
+
+#### Scenario: A late commitment without a remittance ends the review
+- **WHEN** after the review a new commitment joins the call and no remittance is created for it
+- **THEN** "Create remittances" is current again with the new count, and Mark reviewed is offered again
+
+#### Scenario: Editing a called investor's commitment keeps the review
+- **WHEN** after the review a commitment that has its remittance is edited
+- **THEN** "Create remittances" stays passed
+
+#### Scenario: Missing remittances created later
+- **WHEN** after the review the missing remittance is created and the call has 12 of 12
+- **THEN** "Create remittances" passes on its own with "12 remittances created"
+
+#### Scenario: Nothing created yet
+- **WHEN** a generated call expects 12 remittances and none exist
+- **THEN** "Create remittances" shows "0 of 12 remittances created" with no Mark reviewed button
+
+#### Scenario: Upload call
+- **WHEN** an upload call has no remittances
+- **THEN** "Create remittances" shows "No remittances uploaded yet" with "Upload Remittances" and no Mark reviewed button
+
+### Requirement: Create remittances button matches the problem
+"Create remittances" SHALL offer the button that fixes its current problem: "Generate Remittances" when a
+generated call has missing remittances, "Recompute Call" when the step is waiting for a recompute after a figures
+edit, and "Upload Remittances" on an upload call (unchanged). Its help popup SHALL say that Generate Remittances
+creates missing remittances and Recompute Call recalculates existing ones; it SHALL NOT say Recompute Call creates
+remittances.
+
+#### Scenario: Missing remittances
+- **WHEN** "Create remittances" is current with "11 of 12 remittances created" on a generated call
+- **THEN** the panel offers "Mark reviewed" and "Generate Remittances", and the Generate Remittances button opens the Actions menu item's confirmation
+
+#### Scenario: Waiting for a recompute with nothing missing
+- **WHEN** the call's amount is edited and every expected remittance exists
+- **THEN** "Create remittances" is current with the recompute message and a "Recompute Call" button, and passes once Recompute Call finishes without errors
+
+#### Scenario: Help popup
+- **WHEN** the user opens the "Create remittances" step popup
+- **THEN** it says Generate Remittances creates missing remittances and Recompute Call recalculates existing ones
+
+### Requirement: Generate Remittances action
+A generated (non-upload) call's Actions menu SHALL offer "Generate Remittances" to users who may update the call.
+Its confirmation SHALL state how many remittances will be created ("This will create 1 missing remittance"), or
+that none are missing. Confirming SHALL create, in the background, a remittance for every expected commitment
+without one, and SHALL NOT change existing remittances. Upload calls SHALL NOT offer it, and a direct request for
+an upload call, or by a user who may not update the call, SHALL be refused without creating anything.
+
+#### Scenario: Create the missing remittance
+- **WHEN** a call expects 12 remittances, 11 exist, and a user confirms Generate Remittances
+- **THEN** the confirmation said "This will create 1 missing remittance", one remittance is created, the other 11 are unchanged, and "Create remittances" passes
+
+#### Scenario: Nothing missing
+- **WHEN** all 12 remittances exist and the user opens Generate Remittances
+- **THEN** the confirmation says no remittances are missing, and confirming creates nothing
+
+#### Scenario: Clicked twice
+- **WHEN** the user confirms Generate Remittances twice before the first run finishes
+- **THEN** each missing remittance is created once
+
+#### Scenario: Upload call
+- **WHEN** a user opens the Actions menu of an upload call
+- **THEN** there is no Generate Remittances item, and a direct request is refused
+
+#### Scenario: Read-only user
+- **WHEN** a user who may view but not update the call sends a Generate Remittances request directly
+- **THEN** it is refused and nothing is created
+
+### Requirement: Approve call step shows what the viewer can do
+While "Approve call" is current, the panel SHALL show, for the viewing user:
+- "Approve" when the user may approve the call (it runs the Actions menu's Approve and its confirmation);
+- a greyed "Approve" with the Actions menu's reason, plus "Request approval", when the firm requires a second
+  approver and the user is an approver who prepared the call;
+- "Request approval" when the firm requires a second approver and the user may update the call but is not an
+  approver;
+- a greyed "Approve" with the tooltip "Needs the Approver role" when the firm does not require a second approver
+  and the user may update the call but is not an approver;
+- no approve control when the user may not update the call.
+
+#### Scenario: Approver who may approve
+- **WHEN** an approver who did not prepare the call views it while "Approve call" is current
+- **THEN** the panel shows "Approve", and clicking it opens the Actions menu's approve confirmation
+
+#### Scenario: Preparer with a second approver required
+- **WHEN** the firm requires a second approver and the call's preparer, who is an approver, views it
+- **THEN** the panel shows a greyed "Approve" with the same reason as the Actions menu, and "Request approval"
+
+#### Scenario: Non-approver with a second approver required
+- **WHEN** the firm requires a second approver and an editor without the Approver role views the call
+- **THEN** the panel shows "Request approval" and no Approve
+
+#### Scenario: Non-approver without a second approver required
+- **WHEN** the firm does not require a second approver and an editor without the Approver role views the call
+- **THEN** the panel shows a greyed "Approve" with the tooltip "Needs the Approver role"
+
+#### Scenario: Read-only viewer
+- **WHEN** a user who may view but not update the call views it while "Approve call" is current
+- **THEN** the panel shows the step's status line and no approve control
+
+### Requirement: Approve warnings stay short and never fail an approval
+The "call notices not generated" approval check SHALL name each investor whose remittances have no
+generated notice once, in alphabetical order, and at most 10 of them; when more investors are missing
+notices it SHALL name the first 10 followed by "and N more", where N is the number of investors not
+named. The "investors without notification subscribers" check SHALL keep the same 10-name limit.
+
+Every message shown on the call page after a single-call Approve SHALL be at most 500 characters.
+This covers the success message with its warnings, the refusal when a check is a blocker, and the
+failure message. A longer message SHALL be cut to 500 characters ending in "...". This SHALL hold
+for an entity's own wording of a check and for a warning the entity has turned into a blocker.
+
+Approving a call SHALL never end on an error page because of the length of a warning or blocker
+message. A call that was approved SHALL show the call page with the success message.
+
+#### Scenario: Investor with several remittances missing notices is named once
+- **WHEN** an investor has two commitments on a call and neither remittance has a generated notice
+- **THEN** the "call notices not generated" warning names that investor once
+
+#### Scenario: More than ten investors missing notices
+- **WHEN** 13 investors on a call have remittances with no generated notice
+- **THEN** the warning names the first 10 investors in alphabetical order followed by "and 3 more", and does not name the 11th
+
+#### Scenario: Exactly ten investors missing notices
+- **WHEN** 10 investors on a call have remittances with no generated notice
+- **THEN** the warning names all 10 and does not say "more"
+
+#### Scenario: Approving a call whose warnings are long
+- **WHEN** an approver confirms Approve on a call whose warnings together are longer than 500 characters
+- **THEN** the call is approved, the call page is shown with "Capital call was successfully approved." and the message is at most 500 characters ending in "..."
+
+#### Scenario: Short warnings are shown in full
+- **WHEN** an approver confirms Approve on a call whose only warning names 3 investors
+- **THEN** the success message shows the whole warning, unchanged
+
+#### Scenario: Entity has reworded a warning at great length
+- **WHEN** an entity's wording of the "call notices not generated" check is 5,000 characters and an approver confirms Approve
+- **THEN** the call is approved and the call page shows a success message of at most 500 characters
+
+#### Scenario: Entity has turned the warning into a blocker
+- **WHEN** an entity has made "call notices not generated" a blocker and an approve request for a call with 24 investors missing notices reaches CapHive (a direct request, or the dialog was opened before the check started firing)
+- **THEN** approval is refused, the call page shows a refusal message of at most 500 characters, and the call stays unapproved

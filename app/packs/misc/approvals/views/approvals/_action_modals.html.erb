@@ -1,0 +1,178 @@
+<%#
+  "Immediate Actions" confirmations for the approval's Approve / Send Reminder / Close buttons
+  (approvals/show). Same look as users/_reset_two_factor_modal (custom/action_summary_modal.scss).
+  Each modal's Proceed button submits exactly the PATCH the old confirm#popup button did — same
+  route, same method, Turbo on — so behaviour is unchanged; only the explanation is richer.
+  Only the modals whose action the policy offers are rendered.
+
+  Locals: approval
+%>
+<% approval_policy = policy(approval) %>
+<% due = l(approval.due_date) %>
+
+<% if approval_policy.approve? %>
+  <% access_count = approval.access_rights.count %>
+  <% pending_count = approval.approval_responses.pending.count %>
+  <div class="modal fade" id="approvalApproveModal" tabindex="-1" aria-labelledby="approvalApproveModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="approvalApproveModalLabel"><i class="ti ti-send me-1"></i> Activate Approval</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Dismiss"></button>
+        </div>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Proceed</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--green">
+              <span class="action-summary__icon"><i class="ti ti-broadcast"></i></span>
+              <div>
+                <div class="action-summary__title">The approval becomes Active</div>
+                <div class="action-summary__desc">Investors can respond from the portal<%= " or with one click from the email" if approval.response_enabled_email %> until <strong><%= due %></strong>.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--purple">
+              <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+              <div>
+                <div class="action-summary__title">Notification emails go out: <span class="badge bg-secondary"><%= pluralize(pending_count, "pending response") %></span></div>
+                <div class="action-summary__desc">Every investor with a pending response is emailed<%= ", including any documents attached to the approval" if approval.documents.exists? %>. Investors given access later are emailed as soon as their access is added.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--<%= access_count.zero? ? 'red' : 'amber' %>">
+              <span class="action-summary__icon"><i class="ti ti-users"></i></span>
+              <div>
+                <div class="action-summary__title">Check who has access: <span class="badge bg-secondary"><%= pluralize(access_count, "access right") %></span></div>
+                <div class="action-summary__desc">
+                  <% if access_count.zero? %>
+                    <strong>No investors have access yet</strong> — nobody will be notified. Add them on the <strong>Access Rights</strong> tab first.
+                  <% else %>
+                    Only investors on the <strong>Access Rights</strong> tab are notified. Make sure everyone who should respond is on it.
+                  <% end %>
+                </div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--grey">
+              <span class="action-summary__icon"><i class="ti ti-arrow-back-up-double"></i></span>
+              <div>
+                <div class="action-summary__title">Emails cannot be recalled</div>
+                <div class="action-summary__desc">Once sent, notifications stay in investors' inboxes. You can still edit the approval until it is closed or the due date passes.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= button_to approve_approval_path(approval), method: :patch, class: "btn btn-outline-success", form_class: "d-inline",
+                data: { turbo: true } do %>
+            <i class="ti ti-check"></i> Proceed
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% if approval_policy.send_reminder? %>
+  <% pending_count ||= approval.approval_responses.pending.count %>
+  <div class="modal fade" id="approvalSendReminderModal" tabindex="-1" aria-labelledby="approvalSendReminderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="approvalSendReminderModalLabel"><i class="ti ti-bell-ringing me-1"></i> Send Reminder</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Dismiss"></button>
+        </div>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Proceed</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--purple">
+              <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+              <div>
+                <div class="action-summary__title">Reminder emailed to pending investors: <span class="badge bg-secondary"><%= pluralize(pending_count, "pending response") %></span></div>
+                <div class="action-summary__desc">Only investors whose response is still Pending are reminded. Anyone who has already responded is not emailed again.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--blue">
+              <span class="action-summary__icon"><i class="ti ti-calendar-due"></i></span>
+              <div>
+                <div class="action-summary__title">Responses close on <%= due %></div>
+                <div class="action-summary__desc">The reminder points investors to the same approval; nothing about it changes.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= button_to send_reminder_approval_path(approval), method: :patch, class: "btn btn-outline-success", form_class: "d-inline",
+                data: { turbo: true } do %>
+            <i class="ti ti-bell"></i> Proceed
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% if approval_policy.close? %>
+  <div class="modal fade" id="approvalCloseModal" tabindex="-1" aria-labelledby="approvalCloseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="approvalCloseModalLabel"><i class="ti ti-lock me-1"></i> Close Approval</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Dismiss"></button>
+        </div>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Proceed</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--red">
+              <span class="action-summary__icon"><i class="ti ti-lock"></i></span>
+              <div>
+                <div class="action-summary__title">The approval is locked</div>
+                <div class="action-summary__desc">The approval can no longer be edited, deleted or closed again, and reminders can no longer be sent.</div>
+              </div>
+            </div>
+
+            <% if approval.owner %>
+              <div class="action-summary__item action-summary__item--blue">
+                <span class="action-summary__icon"><i class="ti ti-database-export"></i></span>
+                <div>
+                  <div class="action-summary__title">Follow-on processing runs for <%= approval.owner %></div>
+                  <div class="action-summary__desc">The responses are applied to the linked <%= approval.owner_type.underscore.humanize.downcase %> — for a fund, each response's approved amount is written onto the investor's existing commitment.</div>
+                </div>
+              </div>
+            <% end %>
+
+            <div class="action-summary__item action-summary__item--grey">
+              <span class="action-summary__icon"><i class="ti ti-arrow-back-up-double"></i></span>
+              <div>
+                <div class="action-summary__title">This cannot be undone</div>
+                <div class="action-summary__desc">A closed approval cannot be reopened — create a new approval if you need more responses.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= button_to close_approval_path(approval), method: :patch, class: "btn btn-outline-danger", form_class: "d-inline",
+                data: { turbo: true } do %>
+            <i class="ti ti-lock"></i> Proceed
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

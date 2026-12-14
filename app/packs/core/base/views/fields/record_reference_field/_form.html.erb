@@ -1,0 +1,7 @@
+<%# RecordReferenceField is read-only: a reference is shown, never edited %>
+<div class="field-unit__label">
+  <%= f.label field.attribute %>
+</div>
+<div class="field-unit__field">
+  <%= render "fields/record_reference_field/show", field: field %>
+</div>

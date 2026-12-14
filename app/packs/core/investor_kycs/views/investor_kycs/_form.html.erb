@@ -3,14 +3,38 @@
   # Compute dynamic step layout upfront so it can be used in both the nav and the form panels.
   # extra_step_numbers: sorted integers 4–9 for any non-regulatory custom fields assigned to those steps.
   # regulatory step is always last when present.
-  regulatory_custom_fields          = investor_kyc.form_type.present? ? investor_kyc.form_custom_fields.regulatory.includes(:rich_text_info) : []
+  regulatory_custom_fields          = investor_kyc.form_type.present? ? investor_kyc.form_custom_fields.regulatory : []
   show_regulatory_step              = regulatory_custom_fields.present? && !(current_user&.curr_role_investor? || params[:signed_id].present?)
   extra_step_numbers                = investor_kyc.form_type&.extra_step_numbers || []
   regulatory_display_step           = 3 + extra_step_numbers.count + 1
   last_non_regulatory_display_step  = 3 + extra_step_numbers.count
+
+  # The step tabs shown above each step's card (StepPills :tabs). Each step's name is the form type's own label
+  # (Customize Forms -> the form type -> Step Labels) or its default (FormType::KYC_STEP_DEFAULTS, "More details").
+  # Keys are the display step numbers used by the step-N panels below.
+  kyc_form_type = investor_kyc.form_type
+  step_name = ->(key, default) { kyc_form_type&.custom_step_label(key) || default }
+  staff_view = !(current_user&.curr_role_investor? || params[:signed_id].present?)
+  rename_hint = "Rename this step under Customize Forms → the form type → Step Labels." if staff_view
+  wizard_steps = [
+    [1, step_name.("1", FormType::KYC_STEP_DEFAULTS["1"]), "ti-id", rename_hint],
+    [2, step_name.("2", FormType::KYC_STEP_DEFAULTS["2"]), "ti-building-bank", rename_hint],
+    [3, step_name.("3", FormType::KYC_STEP_DEFAULTS["3"]), "ti-files", rename_hint]
+  ]
+  # Unnamed extra steps read "More details", numbered only when there are several
+  unnamed_extra_steps = extra_step_numbers.reject { |step_num| kyc_form_type&.custom_step_label(step_num) }
+  extra_step_numbers.each_with_index do |step_num, idx|
+    label = kyc_form_type&.custom_step_label(step_num)
+    label ||= unnamed_extra_steps.size > 1 ? "#{FormType::EXTRA_STEP_DEFAULT} #{unnamed_extra_steps.index(step_num) + 1}" : FormType::EXTRA_STEP_DEFAULT
+    wizard_steps << [3 + idx + 1, label, "ti-forms", rename_hint]
+  end
+  wizard_steps << [regulatory_display_step, step_name.("regulatory", FormType::KYC_STEP_DEFAULTS["regulatory"]), "ti-clipboard-list", rename_hint] if show_regulatory_step
+  step_pills = ->(current) { render(StepPills.new(steps: wizard_steps, current:, testid: "kyc-wizard-steps", label: "KYC form steps", variant: :tabs)) }
 %>
   <div class="row justify-content-md-center">
-    <div class="stepwizard hidden col-md-6">
+    <%# The numbered circles drive the wizard JS (wizard_controller.js navigates through them); the step pills in
+        each card are what the user sees, so the circles stay in the page but hidden %>
+    <div class="stepwizard d-none col-md-6" aria-hidden="true">
         <div class="stepwizard-row setup-panel">
             <div class="stepwizard-step">
                 <a href="#step-1" type="button" class="btn btn-outline-primary btn-outline-primary btn-outline-circle">1</a>
@@ -48,6 +72,9 @@
   kyc_locked         = investor_kyc.submission_completed? || investor_kyc.submission_verified?
   investor_facing    = is_investor || via_signed_id
   show_investor_btns = investor_facing && !kyc_locked
+  # Verify on Save: with the KYC doc extractor on, the confirmation is given in the Send To Fund popup on the KYC
+  # page, so the form has no confirm tick (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md)
+  extractor_active   = KycVerificationGate.extractor_active?(investor_kyc.entity)
 %>
 
 <% if kyc_locked && via_signed_id %>
@@ -59,6 +86,34 @@
         <% if investor_kyc.submitted_at.present? %>
           <br><small class="text-muted">Submitted on <%= l(investor_kyc.submitted_at.to_date, format: :long) %></small>
         <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%# Extraction results for inline indicators — loaded once and reused by indicator partials %>
+<% extraction_results = investor_kyc.extraction_results %>
+
+<%# Extraction summary banner + re-extract button rendered OUTSIDE the form_with to avoid
+    nested <form> issues — button_to inside form_with causes CSRF token conflicts %>
+<% if extraction_results.present? %>
+  <div class="row justify-content-md-center">
+    <%= render "investor_kycs/extraction_summary_banner",
+               extraction_results: extraction_results,
+               investor_kyc: investor_kyc %>
+  </div>
+<% elsif params[:doc_first_done].present? %>
+  <%# Fallback for doc-first redirect when no extraction results were stored %>
+  <div class="row justify-content-md-center">
+    <div class="col-12 mb-3">
+      <div class="col-md-6 mx-auto">
+        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+          <i class="ti ti-check fs-5"></i>
+          <div>
+            <strong>Fields pre-filled from your documents.</strong>
+            Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -80,26 +135,11 @@
     </div>
   <% end %>
 
-
-  <%# Banner shown after doc-first extraction ran — spans full row width then centres content %>
-  <% if params[:doc_first_done].present? %>
-    <div class="col-12 mb-3">
-      <div class="col-md-6 mx-auto">
-        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
-          <i class="ti ti-check fs-5"></i>
-          <div>
-            <strong>Fields pre-filled from your documents.</strong>
-            Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
-          </div>
-        </div>
-      </div>
-    </div>
-  <% end %>
-
   <div class="col-md-6 setup-content" id="step-1">
     <div class="">
+      <%= step_pills.(1) %>
       <div class="card">
-        <div class="card-header"> 1. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
             <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
@@ -109,12 +149,15 @@
 
             <div data-controller="investor-kycs">
 
-              <% if investor_kyc.investor_id.present? %>
+              <%# An existing KYC's investor never changes (attr_readonly): hidden. A new KYC always shows the Stakeholder
+                  select, preselected with the investor the link carried (the stakeholder page's New KYC, Fill Form
+                  Manually), so it can still be changed before the first Save %>
+              <% if investor_kyc.persisted? %>
                 <%= form.text_field :investor_id, class: "form-control", hidden: true  %>
               <% else %>
                 <div class="form-group">
                   <%= form.label :investor_id, "Stakeholder" %>
-                  <%= form.select :investor_id, investor_kyc.entity.investors.map { |i| [i.investor_name, i.id] }, { include_blank: true }, class: "form-control select2",
+                  <%= form.select :investor_id, investor_kyc.entity.investors.map { |i| [i.investor_name, i.id] }, { include_blank: true, selected: investor_kyc.investor_id }, class: "form-control select2",
                         data: {
                           investor_kycs_target: "select",
                           action: "change->investor-kycs#investor_selected"
@@ -123,16 +166,76 @@
                 </div>
               <% end %>
 
+              <%# KYC Type and Form are picked once, in the KYC list's New KYC menu ("Individual (GIFT)" names both), and
+                  shown greyed out from then on - on the new KYC screen and after every save
+                  (InvestorKyc#refuse_kyc_type_or_form_change). A link that names no type (the KYC-required emails, an
+                  EOI's New KYC) leaves the KYC Type to pick here, before the first Save (kyc_type_locked?).
+                  A disabled select is not submitted: a new KYC carries the locked values in hidden fields, plus a
+                  marker so a re-rendered form after a failed Save stays locked. An existing KYC's update drops them
+                  (policy) %>
+              <% type_locked = kyc_type_locked?(investor_kyc) %>
+              <% form_locked = kyc_form_locked?(investor_kyc) %>
               <div class="form-group">
                 <%= form.label :kyc_type %>
                 <!-- Even though this is not a custom field, its class is set to custom_field to enable other custom_fields to be dependent on this -->
-                <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", data: { action: "change->investor-kycs#kyc_type_changed" }  %>
+                <% if type_locked %>
+                  <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", disabled: true %>
+                  <% if investor_kyc.new_record? %>
+                    <%= form.hidden_field :kyc_type %>
+                    <%= hidden_field_tag :kyc_type_locked, 1 %>
+                  <% end %>
+                  <small class="form-text text-muted"><%= investor_kyc.new_record? ? "Chosen in the New KYC menu" : "Chosen when the KYC was created" %>; it can't be changed.</small>
+                <% else %>
+                  <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", data: { action: "change->investor-kycs#kyc_type_changed" }  %>
+                  <small class="form-text text-muted">It can't be changed once the KYC is saved. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
+                <% end %>
               </div>
+
+              <%# Form: which of the firm's form types (and so which custom fields) this KYC uses. Staff only
+                  (InvestorKycPolicy#view_form_type?), shown when the KYC type has two or more forms, or when the KYC
+                  is on none of them (an older generic InvestorKyc form from before the Individual / Non Individual
+                  split).
+                  Locked (picked in the New KYC menu, or an existing KYC): the KYC's form, greyed out.
+                  Not picked yet (a new KYC from a link that names no form, change_form_type?): a select; picking
+                  reloads the page with that form's custom fields and Save stores it. A KYC with no listed form gets a
+                  greyed-out first entry, so the browser does not preselect a form the user never picked %>
+              <%# current_user guard: a magic-link visitor may have none, and the policy refuses a nil user by raising %>
+              <% form_type_choices = current_user.present? && policy(investor_kyc).view_form_type? ? kyc_form_type_choices(investor_kyc) : [] %>
+              <% on_listed_form = form_type_choices.any? { |form_type| form_type.id == investor_kyc.form_type_id } %>
+              <% show_form = form_type_choices.size > 1 || (form_type_choices.any? && !on_listed_form) %>
+              <% if form_locked %>
+                <% if investor_kyc.new_record? && investor_kyc.form_type_id.present? %>
+                  <%= form.hidden_field :form_type_id %>
+                  <%= hidden_field_tag :kyc_form_locked, 1 %>
+                <% end %>
+                <% if investor_kyc.form_type.present? && show_form %>
+                  <% current_form_label = investor_kyc.form_type.name == "InvestorKyc" ? "Older shared form" : (investor_kyc.form_type.tag.presence || FormType::DEFAULT_TAG) %>
+                  <div class="form-group">
+                    <%= form.label :form_type_id, "Form" %>
+                    <%= form.select :form_type_id, options_for_select([[current_form_label, investor_kyc.form_type_id]], investor_kyc.form_type_id),
+                          {}, class: "form-control", id: "kyc_form_type", disabled: true %>
+                    <small class="form-text text-muted"><%= investor_kyc.new_record? ? "Chosen in the New KYC menu" : "Chosen when the KYC was created" %>; it can't be changed.</small>
+                  </div>
+                <% end %>
+              <% elsif policy(investor_kyc).change_form_type? && show_form %>
+                <%
+                  form_type_options = form_type_choices.map { |form_type| [form_type.tag.presence || FormType::DEFAULT_TAG, form_type.id] }
+                  form_type_options.unshift(["Choose a form", ""]) unless on_listed_form
+                %>
+                <div class="form-group">
+                  <%= form.label :form_type_id, "Form" %>
+                  <%= form.select :form_type_id,
+                        options_for_select(form_type_options, selected: on_listed_form ? investor_kyc.form_type_id : "", disabled: ""),
+                        {}, class: "form-control", id: "kyc_form_type", data: { action: "change->investor-kycs#form_type_changed" } %>
+                  <small class="form-text text-muted">Each form asks for different extra fields, and it can't be changed once the KYC is saved. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
+                </div>
+              <% end %>
 
             </div>
 
             <div class="form-group">
               <%= form.label :full_name %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "full_name", extraction_results: extraction_results %><% end %>
               <%= form.text_field :full_name, class: "form-control", maxlength: 255  %>
               <small class="form-text text-muted">Please enter full name as per the Identity Proof being attached</small>
               <% if investor_kyc.kyc_type  == "individual" %>
@@ -158,12 +261,17 @@
             <div class="form-group">
               <% label = investor_kyc.kyc_type == "individual" ? "Date Of Birth" : "Date Of Incorporation" %>
               <%= form.label :date_of_birth, label %>
-              <%= form.date_field :birth_date, class: "form-control" %>
+              <%# Extraction indicator for birth_date field %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "birth_date", extraction_results: extraction_results %><% end %>
+              <%# Required as the model has it; the date's value goes in a hidden input, which client-side validation
+                  skips, so the wizard checks this box instead (wizard_controller validateFields) %>
+              <%= form.date_field :birth_date, class: "form-control", required: is_investor %>
             </div>
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>
             <div class="form-group">
               <%= form.label :pan, pan_label %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
 
@@ -180,10 +288,10 @@
               </div>
             <% end %>
 
-            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor) %>
+            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor, extraction_results: extraction_results) %>
 
             <div class="d-flex gap-2 flex-wrap mt-2">
-              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
+              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
               <% if show_investor_btns %>
                 <%= form.button "Save Draft",
                   type: "button",
@@ -199,14 +307,16 @@
 
   <div class="col-md-6 setup-content" id="step-2">
     <div class="">
+      <%= step_pills.(2) %>
       <div class="card">
-        <div class="card-header"> 2. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
 
           <div data-controller="address-sync">
             <div class="form-group">
               <%= form.label :permanent_address, "Permanent Address" %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "address", extraction_results: extraction_results %><% end %>
               <%= form.text_area :address, class: "form-control",
                     data: { address_sync_target: "address", action: "input->address-sync#copyIfUnchanged" } %>
               <small class="form-text text-muted">Address as per the address proof attached</small>
@@ -222,6 +332,8 @@
 
           <div class="form-group">
               <%= form.label :correspondence_address %>
+              <%# Extraction indicator for correspondence address %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "corr_address", extraction_results: extraction_results %><% end %>
               <%= form.text_area :corr_address, class: "form-control",
                     data: { address_sync_target: "corrAddress", action: "input->address-sync#markAsChanged" } %>
               <small class="form-text text-muted">Please edit Correspondence Address if it is different from Permanent Address.</small>
@@ -236,39 +348,58 @@
 
           <div class="form-group">
             <%= form.label :bank_name, "Bank Name" %>
+            <%# Extraction indicator for bank name %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_name", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_name, class: "form-control", maxlength: 100  %>
             <small class="form-text text-muted">  <%= sys_t('investor_kyc.bank_instructions') %></small>
           </div>
 
           <div class="form-group">
             <%= form.label :bank_branch, "Branch Name" %>
+            <%# Extraction indicator for bank branch %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_branch", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_branch, class: "form-control", maxlength: 255  %>
           </div>
 
           <%
-            account_types = ["Savings Account", "Current Account ", "Non-Resident Ordinary (NRO) Account", "Non-Resident External (NRE) Account", "Foreign Bank Account", "Other"]
+            account_types = InvestorKyc::DEFAULT_BANK_ACCOUNT_TYPES
 
             account_types = @investor_kyc.entity.entity_setting.kyc_bank_account_types.split(",").map(&:strip) if @investor_kyc.entity.entity_setting.kyc_bank_account_types.present?
           %>
 
           <div class="form-group">
             <%= form.label :bank_account_type, "Account Type" %>
-            <%= form.select :bank_account_type, account_types, {}, class: "form-control", maxlength: 40  %>
+            <%# Extraction indicator for bank account type %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_type", extraction_results: extraction_results %><% end %>
+            <%# D23: include_blank prevents false pre-selection when extraction doesn't find an account type %>
+            <%= form.select :bank_account_type, account_types, { include_blank: true }, class: "form-control", maxlength: 40  %>
           </div>
 
           <div class="form-group">
             <%= form.label :bank_account_number %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_number", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_account_number, class: "form-control", maxlength: 40  %>
           </div>
 
           <% ifsc_label = sys_t('investor_kyc.bank_routing_number') %>
           <div class="form-group">
             <%= form.label :ifsc_code, ifsc_label %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "ifsc_code", extraction_results: extraction_results %><% end %>
             <%= form.text_field :ifsc_code, class: "form-control", maxlength: 20 %>
           </div>
 
+          <%# kyc-aba-routing-number — US deployments only: the 9-digit number NACHA payout files pay to. maxlength 11
+              leaves room for "021 000 021"; spaces and dashes are dropped on save. %>
+          <% if InvestorKyc.aba_routing_enabled? %>
+            <div class="form-group">
+              <%= form.label :aba_routing_number, "ABA Routing Number" %>
+              <%= form.text_field :aba_routing_number, class: "form-control", maxlength: 11, inputmode: "numeric", autocomplete: "off" %>
+              <small class="form-text text-muted">The 9-digit US bank routing number for ACH payments</small>
+            </div>
+          <% end %>
 
-          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor) %>
+
+          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor, extraction_results: extraction_results) %>
 
           <%# M14 E11, E44 (design card ⑦) — the box only for those allowed to tick it: a KYC approver of this firm who
               did not make an awaiting bank change. Anyone else's tick is dropped by the policy anyway. %>
@@ -282,7 +413,8 @@
           <% end %>
 
           <div class="form-group">
-            <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
             <% if show_investor_btns %>
                 <%= form.button "Save Draft",
                   type: "button",
@@ -298,8 +430,9 @@
 
   <div class="col-md-6 setup-content" id="step-3">
     <div class="">
+      <%= step_pills.(3) %>
       <div class="card">
-        <div class="card-header"> 3. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
           <% if investor_kyc.entity_id == current_user&.entity_id %>
@@ -321,7 +454,7 @@
 
           <%# Pin to step: :end — without a step, custom_form_fields renders fields from every step, so step 1/2 fields %>
           <%# would render again here and their blank copies would overwrite the user's step 1/2 edits on save %>
-          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor) %>
+          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor, extraction_results: extraction_results) %>
 
           <% unless current_user&.curr_role == "investor" || params[:signed_id].present? %>
             <div class="form-group">
@@ -342,27 +475,22 @@
             </div>
           <% end %>
 
-          <div class="form-group">
-            <%= form.label :completed_by_investor, "I confirm the all details provided are complete to the best of my knowledge."%>
-            <%= form.check_box :completed_by_investor, class: "form-check-input" %>
-          </div>
+          <%# With the extractor on, the confirmation is given in the Send To Fund popup instead %>
+          <% unless extractor_active %>
+            <div class="form-group">
+              <%= form.label :completed_by_investor, "I confirm all details provided are complete to the best of my knowledge."%>
+              <%= form.check_box :completed_by_investor, class: "form-check-input" %>
+            </div>
+          <% end %>
 
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" if there are extra dynamic steps or a regulatory step after this %>
             <% if extra_step_numbers.any? || show_regulatory_step %>
-              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
-            <% elsif show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
+              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
             <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
+              <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
             <% end %>
           </div>
 
@@ -377,27 +505,20 @@
   <% is_last_extra = idx == extra_step_numbers.count - 1 %>
   <div class="col-md-6 setup-content" id="step-<%= display_step %>">
     <div class="">
+      <%= step_pills.(display_step) %>
       <div class="card">
-        <div class="card-header"> <%= display_step %>. <%= investor_kyc.form_type.label_for_step(step_num) %> </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
-          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor) %>
+          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor, extraction_results: extraction_results) %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" unless this is the last extra step with no regulatory step following %>
             <% if !is_last_extra || show_regulatory_step %>
-              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
-            <% elsif show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
+              <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
             <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
+              <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
             <% end %>
           </div>
 
@@ -411,32 +532,23 @@
   <% if show_regulatory_step %>
   <div class="col-md-6 setup-content" id="step-<%= regulatory_display_step %>">
     <div class="">
+      <%= step_pills.(regulatory_display_step) %>
       <div class="card">
-        <div class="card-header"> <%= regulatory_display_step %>. Reporting Fields </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
           <% if regulatory_custom_fields.present? %>
             <% reg_envs = regulatory_custom_fields.pluck(:reg_env).uniq
             reg_envs.each do |reg_env| %>
 
-              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env)) %>
+              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env), extraction_results: extraction_results) %>
 
               <% end %>
           <% end %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
-            <% if show_investor_btns %>
-              <%= form.button "Save Draft",
-                type: "button",
-                class: "btn btn-outline-secondary btn-lg",
-                data: { action: "click->interim-save#interim" } %>
-              <%= form.button "Submit KYC",
-                type: "button",
-                class: "btn btn-primary btn-lg",
-                data: { action: "click->interim-save#final" } %>
-            <% else %>
-              <%= form.button t_common(:save), type: "button", class: "btn btn-outline-primary btn-lg", data: { action: "click->interim-save#submit" } %>
-            <% end %>
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <%= render "investor_kycs/form_save_buttons", form:, show_investor_btns:, extractor_active: %>
           </div>
 
         </div>

@@ -1,3 +1,4 @@
+import { showWaitingTileNow, hideWaitingTile } from "turbo_progress_bar"
 import { initSelect2 } from "custom/select2_handler"
 
 /**
@@ -29,6 +30,12 @@ document.addEventListener('click', (event) => {
   // Only intervene for links inside lazy-loaded frames (has loading attribute)
   if (!insideFrame || !insideFrame.hasAttribute('loading')) return;
 
+  // Link tab bars (controllers/index.js "Link tab bars", e.g. the Financial Statements pages embedded in
+  // the fund page's lazy Financials ▾ Statements pane) need Turbo's own frame navigation: the instant
+  // active tab, the spinner and the fade-in hang off its turbo:before-fetch-request / before-frame-render
+  // events, which this manual fetch never fires - the tab just sat there until the content appeared
+  if (insideFrame.hasAttribute('data-link-tab-frame')) return;
+
   const targetFrame = document.getElementById(targetFrameId);
   if (!targetFrame) return;
 
@@ -43,6 +50,11 @@ document.addEventListener('click', (event) => {
   event.stopImmediatePropagation();
 
   loadingFrames.add(targetFrameId);
+
+  // The waiting tile (turbo_progress_bar.js): this plain fetch fires none of the Turbo request events that
+  // normally switch it on, so a sort or page click in a fund tab (e.g. Commitments) showed nothing while it loaded
+  showWaitingTileNow();
+  targetFrame.setAttribute('aria-busy', 'true');
 
   fetch(link.href, {
     headers: {
@@ -74,5 +86,8 @@ document.addEventListener('click', (event) => {
   })
   .finally(() => {
     loadingFrames.delete(targetFrameId);
+    // Tile off on success and on failure alike, so a failed load never leaves it up
+    hideWaitingTile();
+    targetFrame.removeAttribute('aria-busy');
   });
 }, true);

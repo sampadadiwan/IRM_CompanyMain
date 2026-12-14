@@ -1,5 +1,6 @@
 // app/javascript/controllers/interim_save_controller.js
 import { Controller } from "@hotwired/stimulus"
+import { checkVisibleCustomFields } from "custom/custom_field_checks"
 
 export default class extends Controller {
   connect() {
@@ -46,8 +47,10 @@ export default class extends Controller {
   // might be preventing submission on complex wizard forms (especially for admins).
   submit(event) {
     event.preventDefault()
-    if (!this.#lockForm(event.currentTarget)) return
     const form = this.form
+    // form.submit() below fires no submit event, so the custom field rules are checked here first (KYC-X2)
+    if (!checkVisibleCustomFields(form)) return
+    if (!this.#lockForm(event.currentTarget)) return
 
     // Bypassing client-side validations and Turbo.
     form.removeAttribute("data-client-side-validations")

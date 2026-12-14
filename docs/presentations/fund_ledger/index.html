@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund Ledger Story</title>
+<!-- Same face as the app (Modernize theme); system fonts take over when offline -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================================================================================================
+   Fund ledger — the story of Alpha AIF I's first quarter on the ledger.
+   One file: slides are <section class="slide">; the engine at the bottom scales the 1600×900 canvas
+   to the window, handles keys, the overview, speaker notes, print, and draws every event slide's
+   running Balance Sheet from STORY (so the figures can't drift from one slide to the next).
+   Screens are real screenshots of the seeded dev fund (screens/*.png).
+   ================================================================================================ */
+:root {
+  /* The app's own colours (Modernize theme), so slides and screenshots read as one product */
+  --primary: #5d87ff;   --primary-soft: #ecf2ff;
+  --success: #13deb9;   --success-ink: #0b9e83;  --success-soft: #e6fffa;
+  --warning: #ffae1f;   --warning-ink: #b97700;  --warning-soft: #fef5e5;
+  --danger:  #fa896b;   --danger-ink: #d9532f;   --danger-soft: #fdede8;
+  --ink: #2a3547;       --muted: #5a6a85;        --line: #e5eaef;
+  --page: #f6f9fc;      --card: #ffffff;         --brand: #f37a2b;
+  /* One type scale for every slide */
+  --t-hero: 64px; --t-title: 40px; --t-lead: 26px; --t-body: 21px; --t-small: 17px; --t-tiny: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1d2433; color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* ---------- the stage: a 1600×900 canvas scaled to fit ---------- */
+#stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+#deck { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--page); border-radius: 6px; overflow: hidden;
+  display: none; padding: 56px 72px 64px; flex-direction: column; }
+.slide.active { display: flex; }
+
+/* ---------- shared slide furniture ---------- */
+.chapter { font-size: var(--t-small); color: var(--primary); font-weight: 600; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; }
+.chapter .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+h1.title { font-size: var(--t-title); line-height: 1.2; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+.lead { font-size: var(--t-lead); color: var(--muted); line-height: 1.4; margin: 0; }
+.body { font-size: var(--t-body); line-height: 1.5; }
+.small { font-size: var(--t-small); line-height: 1.45; }
+.muted { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; }
+.card h3 { margin: 0 0 12px; font-size: var(--t-body); font-weight: 600; }
+.grow { flex: 1; min-height: 0; }
+.row { display: flex; gap: 28px; }
+.col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: var(--t-small); font-weight: 600; }
+.pill.ok { background: var(--success-soft); color: var(--success-ink); }
+.pill.warn { background: var(--warning-soft); color: var(--warning-ink); }
+.pill.bad { background: var(--danger-soft); color: var(--danger-ink); }
+.pill.info { background: var(--primary-soft); color: var(--primary); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The "why it matters" strip at the foot of a slide */
+.value { margin-top: 20px; display: flex; gap: 16px; align-items: flex-start; background: var(--card);
+  border: 1px solid var(--line); border-left: 5px solid var(--success); border-radius: 12px; padding: 16px 22px; font-size: var(--t-body); line-height: 1.45; }
+.value b { color: var(--success-ink); white-space: nowrap; }
+/* Two-part strip: "What it is" (or "What happens") beside "Why it matters", each label above its text */
+.value:has(> div) { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 10px 22px; margin-top: 12px; font-size: var(--t-small); line-height: 1.4;
+  border-left-color: var(--primary); }
+.value > div { display: flex; flex-direction: column; gap: 2px; }
+.value > div + div { border-left: 1px solid var(--line); padding-left: 24px; margin-left: 24px; }
+.value > div b { font-size: var(--t-tiny); text-transform: uppercase; letter-spacing: .05em; }
+.value b.what { color: var(--primary); }
+
+/* ---------- title slide ---------- */
+.s-title { background: linear-gradient(135deg, #ffffff 0%, var(--primary-soft) 100%); justify-content: center; }
+.s-title .kicker { color: var(--brand); font-weight: 700; font-size: var(--t-lead); margin-bottom: 18px; }
+.s-title h1 { font-size: var(--t-hero); line-height: 1.08; margin: 0 0 22px; letter-spacing: -0.02em; max-width: 1100px; }
+.s-title .lead { max-width: 1050px; }
+.cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 48px; }
+.cast .card { padding: 18px 22px; }
+.cast .who { font-weight: 700; font-size: var(--t-body); }
+.cast .role { color: var(--muted); font-size: var(--t-small); margin-top: 4px; line-height: 1.4; }
+.readme { margin-top: 26px; font-size: var(--t-small); color: var(--muted); display: flex; gap: 10px; align-items: center; }
+
+/* ---------- event slides: what happened · the two sides · Balance Sheet after ---------- */
+.timeline { display: flex; gap: 6px; margin: 4px 0 14px; }
+.timeline span { flex: 1; font-size: var(--t-tiny); color: var(--muted); border-top: 4px solid var(--line); padding-top: 6px; }
+.timeline span.done { border-color: #b8c9ff; }
+.timeline span.now { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+/* what · sides · Balance Sheet on top; the real screen under the first two; the Balance Sheet runs down the right */
+.ev-grid { display: grid; grid-template-columns: 1fr 1fr 1.08fr; grid-template-rows: auto auto; grid-template-areas: "what sides bs" "shot shot bs";
+  gap: 16px 22px; min-height: 0; align-content: start; }
+.ev-grid > .card { padding: 18px 22px; }
+.ev-grid .body { font-size: 19px; }
+.where { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
+.where .crop { border: 1px solid var(--line); border-radius: 8px; }
+.sides .side { display: grid; grid-template-columns: 34px 1fr auto; gap: 2px 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.sides .side:last-of-type { border-bottom: 0; }
+.arrow { font-size: 26px; font-weight: 700; line-height: 1; }
+.arrow.up { color: var(--success-ink); } .arrow.down { color: var(--danger-ink); }
+.acct { font-weight: 600; font-size: var(--t-body); }
+.why { grid-column: 2 / 4; color: var(--muted); font-size: var(--t-small); }
+.amt { font-weight: 700; font-size: var(--t-body); }
+.amt.up { color: var(--success-ink); } .amt.down { color: var(--danger-ink); }
+.drcr { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: var(--t-small); color: var(--muted); }
+
+/* The running Balance Sheet (drawn by renderBalanceSheet) */
+.bs h3 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.bs table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.bs td { padding: 3px 6px; }
+.bs td.v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs tr.grp td { font-weight: 700; padding-top: 7px; color: var(--ink); }
+.bs tr.grp td.v { color: var(--ink); }
+.bs tr.line td:first-child { padding-left: 18px; color: var(--muted); }
+.bs tr.changed td { background: var(--primary-soft); color: var(--ink) !important; font-weight: 600; }
+.bs tr.changed td:first-child { border-radius: 6px 0 0 6px; } .bs tr.changed td:last-child { border-radius: 0 6px 6px 0; }
+.bs .was { color: var(--muted); font-weight: 400; font-size: var(--t-tiny); margin-right: 8px; }
+.bs .equation { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: var(--t-small); display: flex; flex-direction: column; gap: 2px; }
+.bs .equation.ok { background: var(--success-soft); color: var(--success-ink); }
+.bs .equation.bad { background: var(--danger-soft); color: var(--danger-ink); }
+
+/* ---------- screen slides: a real screenshot, numbered markers, numbered callouts ---------- */
+.sc-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px; min-height: 0; }
+.shot { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 12px 30px rgba(42, 53, 71, 0.10); }
+.shot .bar { height: 30px; background: #eef2f7; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.shot .bar i { width: 10px; height: 10px; border-radius: 50%; background: #d5dbe4; }
+.shot .bar span { margin-left: 10px; font-size: var(--t-tiny); color: var(--muted); }
+/* A crop window onto a screenshot: data-crop="x y w h" in image pixels (see cropShots) */
+.crop { position: relative; overflow: hidden; }
+.crop img { position: absolute; display: block; max-width: none; }
+.marker { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--primary);
+  color: #fff; font-weight: 700; font-size: 17px; display: grid; place-items: center; box-shadow: 0 0 0 5px rgba(93, 135, 255, 0.25); }
+.callouts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.callouts li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.callouts li > span { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 17px; }
+.callouts b { display: block; font-size: var(--t-body); margin-bottom: 2px; }
+.callouts p { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+.callouts p b { display: inline; font-size: inherit; margin: 0; color: var(--ink); }
+.then { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.then .crop { border: 1px solid var(--line); border-radius: 10px; }
+
+
+/* ---------- building blocks for the story, idea and value slides ---------- */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: 0; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; min-height: 0; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; min-height: 0; }
+/* Plain data table on a card */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.tbl th { text-align: left; font-weight: 600; color: var(--muted); padding: 7px 10px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+.tbl tr.hi td { background: var(--primary-soft); }
+/* A left-to-right flow of steps with arrows between them */
+.flow { display: flex; align-items: stretch; }
+.flow .step { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.flow .step b { display: block; font-size: var(--t-body); margin-bottom: 4px; }
+.flow .step span { font-size: var(--t-small); color: var(--muted); line-height: 1.4; display: block; }
+.flow .step.bad { border-color: #f6c3b4; background: var(--danger-soft); }
+.flow .step.good { border-color: #a8efe0; background: var(--success-soft); }
+.flow .step.info { border-color: #c9d8ff; background: var(--primary-soft); }
+.flow .to { width: 40px; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 26px; font-weight: 700; }
+/* The accounting equation as three boxes */
+.eq { display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 700; }
+.eq .box { flex: 1; padding: 18px 22px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); text-align: center; }
+.eq .box small { display: block; font-size: var(--t-small); color: var(--muted); font-weight: 500; margin-top: 4px; }
+.eq .box.owns { border-color: #c9d8ff; } .eq .box.owes { border-color: #ffd9a0; } .eq .box.inv { border-color: #a8efe0; }
+.later { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.later h4 { margin: 0 0 8px; font-size: var(--t-small); font-weight: 600; color: var(--muted); }
+.card.after { margin-top: 16px; padding: 14px 22px; font-size: var(--t-small); line-height: 1.45; color: var(--muted); }
+.card.after b { color: var(--ink); }
+.later .ex { display: block; color: var(--muted); margin-top: 2px; }
+.tip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; margin-left: 4px; vertical-align: 1px;
+  background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 700; cursor: help; position: relative; }
+.tip:hover::after, .tip:focus::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: 340px; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 400;
+  line-height: 1.45; text-align: left; z-index: 20; box-shadow: 0 8px 22px rgba(42, 53, 71, 0.25); }
+.g3 > .card:last-child .tip:hover::after, .g3 > .card:last-child .tip:focus::after { left: auto; right: -12px; transform: none; }
+/* Lists with a mark in front */
+ul.marks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: var(--t-small); line-height: 1.45; }
+ul.marks li { padding-left: 28px; position: relative; }
+ul.marks li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+ul.marks.ok li::before { content: "✓"; color: var(--success-ink); }
+ul.marks.no li::before { content: "✗"; color: var(--danger-ink); }
+ul.marks.dot li::before { content: "●"; color: var(--primary); font-size: 12px; top: 4px; }
+ul.marks b { color: var(--ink); }
+/* Agenda: the eight parts of the story */
+.agenda { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.agenda .card { padding: 18px 20px; }
+.agenda .n { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 10px; }
+.agenda b { display: block; font-size: var(--t-body); margin-bottom: 4px; }
+.agenda span { font-size: var(--t-small); color: var(--muted); line-height: 1.4; }
+/* Glossary terms */
+.terms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.terms .card { padding: 14px 18px; }
+.terms b { display: block; font-size: var(--t-body); margin-bottom: 4px; }
+.terms span { font-size: var(--t-small); color: var(--muted); line-height: 1.4; }
+/* A small caption under a screenshot */
+.cap { font-size: var(--t-tiny); color: var(--muted); margin-top: 8px; }
+/* A screenshot without the browser bar, on a card edge */
+.plain { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 22px rgba(42, 53, 71, 0.08); }
+.stack { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+/* Screenshots keep their size in a stack, and hug their crop (fitSlide may narrow a crop) */
+.stack > * { flex: none; }
+.stack > .plain, .stack > .shot { align-self: flex-start; max-width: 100%; }
+.sc-grid > .shot, .sc-grid > .plain { justify-self: start; }
+/* Cards in a sparse grid: larger text, sized to their content */
+.roomy { align-items: start; }
+.roomy ul.marks, .roomy p.small, .roomy .small { font-size: var(--t-body); }
+.arrow.flat { color: var(--muted); }
+.big { font-size: var(--t-lead); font-weight: 700; }
+.kpi { display: flex; flex-direction: column; gap: 2px; }
+.kpi .v { font-size: 34px; font-weight: 700; color: var(--primary); line-height: 1.1; }
+.kpi .l { font-size: var(--t-small); color: var(--muted); line-height: 1.35; }
+/* The trial balance, laid out like the Excel sheet it comes from */
+.xl { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.xl th { background: #eef2f7; color: var(--ink); font-weight: 600; padding: 6px 10px; border: 1px solid #d5dbe4; text-align: right; }
+.xl th:first-child, .xl th:nth-child(2) { text-align: left; }
+.xl td { padding: 4px 10px; border: 1px solid #e5eaef; text-align: right; white-space: nowrap; }
+.xl td:first-child, .xl td:nth-child(2) { text-align: left; }
+.xl td:nth-child(2) { color: var(--muted); }
+.xl tr.total td { font-weight: 700; background: var(--success-soft); }
+.xl td.hi { background: var(--primary-soft); font-weight: 600; }
+
+/* ---------- engine chrome ---------- */
+#progress { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.08); z-index: 5; }
+#progress div { height: 100%; background: var(--primary); transition: width .2s; }
+#counter { position: fixed; right: 16px; bottom: 12px; color: #c9d3e3; font-size: 13px; z-index: 5; }
+#help { position: fixed; left: 16px; bottom: 12px; color: #8b97ab; font-size: 13px; z-index: 5; }
+.notes { display: none; }
+body.show-notes #notes { display: block; }
+#notes { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #0f1522; color: #e6ecf5;
+  padding: 16px 24px 28px; font-size: 16px; line-height: 1.5; z-index: 6; border-top: 2px solid var(--primary); }
+body.overview #stage { display: none; }
+#overview { display: none; padding: 24px; gap: 18px; grid-template-columns: repeat(4, 1fr); overflow: auto; height: 100%; }
+body.overview #overview { display: grid; }
+#overview .thumb { cursor: pointer; background: #fff; border-radius: 8px; overflow: hidden; position: relative; aspect-ratio: 16 / 9; outline: 3px solid transparent; }
+#overview .thumb.current { outline-color: var(--primary); }
+#overview .thumb > div { width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+#overview .thumb .slide { display: flex; }
+
+/* ---------- print: one slide per page ---------- */
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { background: #fff; }
+  #stage { position: static; display: block; }
+  #deck { transform: none !important; width: auto; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1600px; height: 900px; page-break-after: always; border-radius: 0; }
+  #progress, #counter, #help, #notes, #overview { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- ============================================================================================
+     1 · Title
+     ============================================================================================ -->
+<section class="slide s-title" data-chapter="Start">
+  <div class="kicker">CapHive · Fund ledger</div>
+  <h1>A Balance Sheet that balances itself</h1>
+  <p class="lead">We follow one fund, Alpha AIF I, through its first quarter with the ledger switched on: every screen it uses, every figure it produces, and the work it takes off the team.</p>
+  <div class="cast">
+    <div class="card"><div class="who">Alpha AIF I</div><div class="role">Category II AIF, in ₹. Financial year April–March. Our quarter: <b>1 Apr – 30 Jun 2026</b> (Q1 FY27).</div></div>
+    <div class="card"><div class="who">Golden Capital</div><div class="role">The fund manager. Runs Alpha AIF I on CapHive.</div></div>
+    <div class="card"><div class="who">Meera Iyer</div><div class="role">Fund accountant. Sets the ledger up and <b>prepares</b> journals.</div></div>
+    <div class="card"><div class="who">Ravi Menon</div><div class="role">CFO. <b>Approves</b> what Meera prepares, never his own work.</div></div>
+  </div>
+  <div class="readme"><span class="pill info">How to read the amounts</span> L = lakh = ₹1,00,000 · 100 L = ₹1 crore. The screens print full rupees: 95 L appears as ₹95,00,000.</div>
+  <aside class="notes">Open on the promise, then introduce the four "characters". Everything in this deck is real: the screens are from a CapHive fund seeded with exactly these figures, so what the audience sees is what the product does today.</aside>
+</section>
+
+<!-- ============================================================================================
+     2 · The story in eight parts
+     ============================================================================================ -->
+<section class="slide" data-chapter="Start">
+  <div class="chapter"><span class="dot"></span>The story</div>
+  <h1 class="title">One fund, one quarter, eight parts</h1>
+  <p class="lead" style="margin-bottom:26px">Each part answers one question. The figures carry over from slide to slide: what you see at the end is the fund's real Q1 Balance Sheet.</p>
+  <div class="agenda grow">
+    <div class="card"><div class="n">1</div><b>Why</b><span>What goes wrong today when a fund keeps its books outside CapHive.</span></div>
+    <div class="card"><div class="n">2</div><b>Four ideas</b><span>The only accounting you need for the rest of the deck, in plain words.</span></div>
+    <div class="card"><div class="n">3</div><b>Go-live</b><span>Meera sets Alpha AIF I up once; Ravi approves the opening balance; the ledger is switched on.</span></div>
+    <div class="card"><div class="n">4</div><b>The quarter</b><span>Eight events, 1 Apr – 30 Jun. A live Balance Sheet shows what each one changes.</span></div>
+    <div class="card"><div class="n">5</div><b>More detail</b><span>Manual journals, approvals and splits: for what CapHive can't know by itself.</span></div>
+    <div class="card"><div class="n">6</div><b>Closing Q1</b><span>Generate, check, explain every figure, lock. A missing ₹5,000 is found on the day.</span></div>
+    <div class="card"><div class="n">7</div><b>Q2</b><span>A late bill changes a locked quarter, and CapHive refuses to let it slip through.</span></div>
+    <div class="card"><div class="n">8</div><b>Value and scope</b><span>What each person gains, and what the ledger does and doesn't cover.</span></div>
+  </div>
+  <aside class="notes">Set expectations: the deck is long because it shows every screen, but each slide makes one point. Parts 1–2 are for everyone; 3–7 are the product walk-through; 8 is the summary for decision makers.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 1 · WHY
+     3 · Half of every transaction is missing
+     ============================================================================================ -->
+<section class="slide" data-chapter="1 · Why">
+  <div class="chapter"><span class="dot"></span>Part 1 · Why</div>
+  <h1 class="title">Without the ledger, half of every transaction is missing</h1>
+  <p class="lead" style="margin-bottom:24px">Funds upload one side of a transaction: the expense, or the income. Nothing records where the money came from or went.</p>
+  <div class="g2 grow">
+    <div class="card">
+      <h3>An example: the ₹2 L audit fee</h3>
+      <div class="flow" style="margin-bottom:18px">
+        <div class="step info"><b>Meera uploads</b><span>"Audit Fees ₹2 L", as she does every quarter.</span></div>
+        <div class="to">→</div>
+        <div class="step good"><b>P&amp;L is right</b><span>Expenses go up by ₹2 L.</span></div>
+        <div class="to">→</div>
+        <div class="step bad"><b>Bank is wrong</b><span>Nothing says the ₹2 L left the bank.</span></div>
+      </div>
+      <ul class="marks dot">
+        <li>The statements think the fund still has the ₹2 L in the bank.</li>
+        <li>So <b>what the fund owns</b> is ₹2 L too high, and the Balance Sheet <b>doesn't balance</b>.</li>
+        <li>The same happens with every call, payment, distribution and trade: CapHive holds the record, but nobody writes the bank side.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What the Balance Sheet then shows</h3>
+      <table class="tbl">
+        <tr><th></th><th class="r">Should be</th><th class="r">Shows</th></tr>
+        <tr><td>Bank</td><td class="r">48 L</td><td class="r" style="color:var(--danger-ink)"><b>50 L</b></td></tr>
+        <tr><td>Everything else the fund owns</td><td class="r">430 L</td><td class="r">430 L</td></tr>
+        <tr class="total"><td>What the fund owns</td><td class="r">478 L</td><td class="r" style="color:var(--danger-ink)">480 L</td></tr>
+        <tr><td>What it owes</td><td class="r">5 L</td><td class="r">5 L</td></tr>
+        <tr><td>What belongs to investors (after the ₹2 L expense)</td><td class="r">473 L</td><td class="r">473 L</td></tr>
+        <tr class="total"><td>Owes + investors</td><td class="r">478 L</td><td class="r">478 L</td></tr>
+      </table>
+      <p class="small" style="margin:14px 0 0"><span class="pill bad">Off by ₹2 L</span> <span class="muted">Someone has to find it, by hand, every quarter.</span></p>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Today a fund uploads only one side of each transaction to CapHive: the expense, or the income.</span></div><div><b>Why it matters</b><span>The P&amp;L can look right while the Balance Sheet is wrong, and the gap only shows when someone reconciles the bank by hand.</span></div></div>
+  <aside class="notes">A single, small example. 480 owned vs 478 owed-plus-investors: the ₹2 L is the missing bank side. Every one of the fund's transactions has this problem without the ledger. The figures are simplified from Alpha AIF I's opening position.</aside>
+</section>
+
+<!-- ============================================================================================
+     4 · So the real books live elsewhere
+     ============================================================================================ -->
+<section class="slide" data-chapter="1 · Why">
+  <div class="chapter"><span class="dot"></span>Part 1 · Why</div>
+  <h1 class="title">So the real books are kept somewhere else, and typed twice</h1>
+  <p class="lead" style="margin-bottom:24px">The usual workaround: a spreadsheet or an accounting package beside CapHive.</p>
+  <div class="flow" style="margin-bottom:24px">
+    <div class="step info"><b>1 · CapHive</b><span>Calls, payments, distributions, trades, valuations: already recorded.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>2 · Export</b><span>Download each record type at quarter end.</span></div>
+    <div class="to">→</div>
+    <div class="step bad"><b>3 · Re-type</b><span>Enter both sides again in the spreadsheet or accounting package.</span></div>
+    <div class="to">→</div>
+    <div class="step bad"><b>4 · Reconcile</b><span>Tie the bank, the receivables and the capital back to CapHive.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>5 · Upload back</b><span>Closing balances go back into CapHive for the statements.</span></div>
+  </div>
+  <div class="g4 grow roomy">
+    <div class="card"><h3>Typed twice</h3><p class="small muted" style="margin:0">Every amount CapHive already holds is typed again. Each re-typing is a chance for a wrong figure.</p></div>
+    <div class="card"><h3>Out of step</h3><p class="small muted" style="margin:0">A payment corrected in CapHive after the export never reaches the books, unless someone remembers.</p></div>
+    <div class="card"><h3>No trail</h3><p class="small muted" style="margin:0">A figure on the statements can't be opened to see the records behind it. The auditor asks; someone digs.</p></div>
+    <div class="card"><h3>Who approved it?</h3><p class="small muted" style="margin:0">Adjustments made in a spreadsheet carry no record of who prepared them and who checked them.</p></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The fund's real double-entry books live in a spreadsheet or accounting package beside CapHive, fed by retyping.</span></div><div><b>Why it matters</b><span>The quarter-end close is spent re-entering and reconciling data the fund already has, not reviewing it.</span></div></div>
+  <aside class="notes">Don't name competitors or customers. This is the generic workaround; most people in the room will recognise steps 2–5. Steps 3 and 4 are the ones the ledger removes.</aside>
+</section>
+
+<!-- ============================================================================================
+     5 · What the ledger changes
+     ============================================================================================ -->
+<section class="slide" data-chapter="1 · Why">
+  <div class="chapter"><span class="dot"></span>Part 1 · Why</div>
+  <h1 class="title">What the ledger changes</h1>
+  <p class="lead" style="margin-bottom:22px">CapHive writes the other side of every transaction it already knows about. People only type what CapHive can't know.</p>
+  <div class="card grow" style="padding:10px 18px">
+    <table class="tbl" style="font-size:var(--t-body)">
+      <tr><th style="width:24%">Question</th><th style="width:38%">Without the ledger</th><th>With the ledger</th></tr>
+      <tr><td><b>Who writes the bank side?</b></td><td class="muted">A person, in a spreadsheet</td><td>CapHive, from the calls, payments, distributions and trades it records</td></tr>
+      <tr><td><b>Does the Balance Sheet balance?</b></td><td class="muted">Only after a manual reconciliation</td><td>Always: each transaction's two sides are equal, and a check proves it</td></tr>
+      <tr><td><b>Is the cash right?</b></td><td class="muted">Found out when the bank is reconciled by hand</td><td>The <b>cash check</b> compares CapHive's bank with the bank statement on every statement</td></tr>
+      <tr><td><b>Where does a figure come from?</b></td><td class="muted">Ask the person who made the spreadsheet</td><td>Click it: every line behind it, each linked to its record</td></tr>
+      <tr><td><b>Who approved an adjustment?</b></td><td class="muted">Often no record</td><td>Every journal needs a second person's approval, with an audit trail</td></tr>
+      <tr><td><b>What if something changes after sign-off?</b></td><td class="muted">Usually noticed late, or never</td><td>The locked quarter shows <b>Changed since locked</b>; the next quarter won't lock until it's resolved</td></tr>
+    </table>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>With the ledger on, CapHive writes the missing side of every transaction it already records. People type only what it can't know.</span></div><div><b>Why it matters</b><span>The books come from the same records the fund is run on, so they can't drift from them.</span></div></div>
+  <aside class="notes">This table is the promise; the rest of the deck shows each row happening on a real screen. Row 3 → the cash check slide; row 4 → drill-down; row 5 → maker–checker; row 6 → Part 7.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 2 · FOUR IDEAS
+     6 · Idea 1 — owns = owes + investors
+     ============================================================================================ -->
+<section class="slide" data-chapter="2 · Ideas">
+  <div class="chapter"><span class="dot"></span>Part 2 · Four ideas · 1 of 4</div>
+  <h1 class="title">Idea 1: what a fund owns = what it owes + what belongs to investors</h1>
+  <p class="lead" style="margin-bottom:20px">That's the Balance Sheet. Everything the fund owns is either owed to someone or belongs to its investors.</p>
+  <div class="eq" style="margin-bottom:20px">
+    <div class="box owns">480 L<small>What Alpha AIF I owns on 31 Mar 2026</small></div><span>=</span>
+    <div class="box owes">5 L<small>What it owes</small></div><span>+</span>
+    <div class="box inv">475 L<small>What belongs to its investors</small></div>
+  </div>
+  <div class="g3 grow">
+    <div class="card"><h3>Owns (assets)</h3><ul class="marks dot"><li>Bank: <b>50 L</b></li><li>Investments at what they cost: <b>400 L</b></li><li>Their value above cost: <b>30 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>Money investors still owe on a call <span class="tip" tabindex="0" data-tip="Drawdown receivable. From the day a call is due until investors pay, the unpaid part is money owed to the fund, so it is something the fund owns.">i</span><span class="ex">Called 100 L − paid 95 L = <b>5 L still owed</b></span></li></ul></div></div>
+    <div class="card"><h3>Owes (liabilities)</h3><ul class="marks dot"><li>Bills not yet paid (Payables): <b>5 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>Tax held back from a payout <span class="tip" tabindex="0" data-tip="TDS payable. The tax stays in the fund's bank, but it is the government's money until the fund deposits it.">i</span><span class="ex">Payout 50 L − paid to investors 48 L = <b>2 L owed as tax</b></span></li><li>Fees billed but not yet paid <span class="tip" tabindex="0" data-tip="Fee payable. In this story the manager's fee is billed and paid on the same day, so nothing is left owing.">i</span><span class="ex">Billed 4.72 L − paid 4.72 L = <b>0 L owed</b></span></li></ul></div></div>
+    <div class="card"><h3>Belongs to investors (partners' capital)</h3><ul class="marks dot"><li>Capital they put in: <b>450 L</b></li><li>Profit made in earlier years: <b>25 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>This quarter's profit adds to it <span class="tip" tabindex="0" data-tip="Gains: 20 L on a sale + 5 L rise in value. Costs: 4.72 L fee + 2 L audit + 0.05 L bank charge. Profit belongs to the investors, so their share grows.">i</span><span class="ex">Gains 25 L − costs 6.77 L = <b>+18.23 L</b></span></li><li>Payouts take from it <span class="tip" tabindex="0" data-tip="A payout is the investors' own money going back to them. It is not an expense, so it never touches the profit.">i</span><span class="ex">Paid out to investors = <b>−50 L</b></span></li></ul></div></div>
+  </div>
+  <div class="card after"><b>Every event keeps the two sides equal.</b> The 50 L payout: what it owns <b>−48 L</b> (cash out) = what it owes <b>+2 L</b> (tax held back) + investors' share <b>−50 L</b>. <span class="tip" tabindex="0" data-tip="After all eight events of the quarter (Part 4), on 30 Jun: what it owns 550.23 L = what it owes 7 L + investors' share 543.23 L.">i</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The Balance Sheet rule: everything the fund owns equals what it owes plus what belongs to its investors.</span></div><div><b>Why it matters</b><span>If the two sides don't match, something is missing or counted twice. The ledger keeps them equal, and the <b>Balance</b> check proves it on every statement.</span></div></div>
+  <aside class="notes">These are Alpha AIF I's audited figures on 31 Mar 2026, the day before go-live. Every event slide later has this equation at the bottom of its Balance Sheet panel, with a tick. The "Starts at 0" lines are zero on 31 Mar and appear as the quarter's events happen; each shows its own sum, and the i gives the reason. The figures come from the quarter told in Part 4. If asked for the 30 Jun totals: owned 30.23 bank + 5 still owed on the call + 480 investments at cost + 35 above cost = 550.23; owed 5 bills + 2 tax = 7; investors 450 + 100 called − 50 paid out + 25 earlier profit + 18.23 this quarter = 543.23.</aside>
+</section>
+
+<!-- ============================================================================================
+     7 · Idea 2 — every event has two sides (screens/s9_events.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="2 · Ideas">
+  <div class="chapter"><span class="dot"></span>Part 2 · Four ideas · 2 of 4</div>
+  <h1 class="title">Idea 2: every event changes two things, and CapHive writes both</h1>
+  <p class="lead" style="margin-bottom:20px">Money never appears from nowhere: if the bank goes up, something else changes by the same amount.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 742px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Ledger › How each event is recorded</span></div>
+      <!-- s9_events.png: the fund's own table of what each CapHive event writes (event and lines columns, call → sale) -->
+      <div class="crop" data-src="screens/s9_events.png" data-size="2772 2606" data-crop="0 231 1829 1417" data-width="740">
+        <div class="marker" data-at="560 342">1</div>
+        <div class="marker" data-at="560 576">2</div>
+        <div class="marker" data-at="560 1253">3</div>
+        <div class="marker" data-at="560 1478">4</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>A capital call</b><p>Investors now owe the fund (Drawdown receivable ↑), and their capital goes up (Unit capital ↑).</p></div></li>
+        <li><span>2</span><div><b>The investor pays</b><p>Bank ↑, and what they owe ↓ by the same amount.</p></div></li>
+        <li><span>3</span><div><b>An investment bought</b><p>Investments at cost ↑, Bank ↓.</p></div></li>
+        <li><span>4</span><div><b>An investment sold</b><p>Bank ↑ by the proceeds, Investments ↓ by their cost, and the difference is the gain.</p></div></li>
+      </ol>
+      <div class="card small"><b>The same table lists</b> distributions, valuations, uploaded bills and manual journals, in the fund's own account names. It's on the Ledger tab, for every fund.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Double entry: each event moves two accounts by the same amount, by one fixed rule per kind of event.</span></div><div><b>Why it matters</b><span>The rules are fixed and visible. Nobody decides, transaction by transaction, which accounts to touch.</span></div></div>
+  <aside class="notes">Accountants call this double entry. We'll use arrows (↑ ↓) instead of debit and credit; each event slide puts the debit/credit wording in one small line for the accountants in the room.</aside>
+</section>
+
+<!-- ============================================================================================
+     8 · Idea 3 — system accounts vs your accounts
+     ============================================================================================ -->
+<section class="slide" data-chapter="2 · Ideas">
+  <div class="chapter"><span class="dot"></span>Part 2 · Four ideas · 3 of 4</div>
+  <h1 class="title">Idea 3: CapHive fills some accounts itself. You fill the rest.</h1>
+  <p class="lead" style="margin-bottom:22px">A fund's chart of accounts splits into two kinds, and that split decides who does what.</p>
+  <div class="g2 grow">
+    <div class="card">
+      <h3><span class="pill info">System accounts</span>&nbsp; filled by CapHive</h3>
+      <p class="small muted" style="margin:0 0 12px">Eleven fixed parts that CapHive's own records fill. You choose which of the fund's accounts plays each part.</p>
+      <table class="tbl">
+        <tr><th>System account</th><th>Filled from</th></tr>
+        <tr><td>Bank</td><td>Payments, distributions, trades, bills paid</td></tr>
+        <tr><td>Drawdown receivable · Contributions</td><td>Capital calls and their payments</td></tr>
+        <tr><td>Investments at cost · FV adjustment</td><td>Portfolio trades and valuations</td></tr>
+        <tr><td>Realised gain · Change in unrealised gain</td><td>Sales and valuations</td></tr>
+        <tr><td>Distributions · TDS payable · Fee payable</td><td>Distribution payments</td></tr>
+        <tr><td>Other fees collected</td><td>Other Fees charged with calls</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3><span class="pill ok">Your accounts</span>&nbsp; filled by you</h3>
+      <p class="small muted" style="margin:0 0 12px">Everything CapHive has no record of: audit and legal fees, interest, bills owed, last year's profit.</p>
+      <ul class="marks dot">
+        <li><b>Uploads, as today</b>, through your mapping rules. Each account's <b>settles against</b> setting supplies the other side: the Bank (paid straight away) or a payable (paid later).</li>
+        <li><b>Manual journals</b> for one-off things: a bill paid, tax deposited, an auditor's adjustment. A second person approves each one.</li>
+        <li><b>Splits</b> to move part of an event to a more specific account, e.g. carry kept back from a distribution.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>System accounts (Bank, Drawdown receivable …) are filled by CapHive. The fund's other accounts are filled by uploads, journals and splits.</span></div><div><b>Why it matters</b><span>Most of the work moves to CapHive. People only add what CapHive can't know, and every addition is visible and approved.</span></div></div>
+  <aside class="notes">"System account" is not a user role. It says which of the fund's accounts CapHive uses as the Bank, the TDS payable and so on. The list of eleven is fixed because each one is filled by a CapHive record; anything else is the fund's own account.</aside>
+</section>
+
+<!-- ============================================================================================
+     9 · Idea 4 — worked out every time, frozen when locked
+     ============================================================================================ -->
+<section class="slide" data-chapter="2 · Ideas">
+  <div class="chapter"><span class="dot"></span>Part 2 · Four ideas · 4 of 4</div>
+  <h1 class="title">Idea 4: worked out fresh every time, frozen once locked</h1>
+  <p class="lead" style="margin-bottom:24px">The ledger isn't a second copy of the data. It's worked out from the records each time statements are generated.</p>
+  <div class="flow" style="margin-bottom:24px">
+    <div class="step info"><b>Records</b><span>Calls, payments, trades, valuations, uploads, approved journals.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Generate</b><span>CapHive works out both sides of everything since go-live.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Check</b><span>Balance, roll-forward, cash, continuity. Fix and regenerate as often as needed.</span></div>
+    <div class="to">→</div>
+    <div class="step good"><b>Lock</b><span>Figures frozen. An Excel of the ledger as it stood is filed.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Next quarter</b><span>Must start exactly where the locked one ended.</span></div>
+  </div>
+  <div class="g2 grow roomy">
+    <div class="card"><h3>Before the lock: always current</h3><ul class="marks ok"><li>Correct a payment in CapHive → the next Generate shows it. No ledger to repair.</li><li>Nothing is stored that could go stale.</li></ul></div>
+    <div class="card"><h3>After the lock: never moves</h3><ul class="marks ok"><li>Locked figures, the PDF and the Excel never change.</li><li>If records change later, CapHive <b>says so</b> (Changed since locked) and the next quarter's Continuity check stops the gap being carried forward.</li></ul></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Ledger lines are worked out from the records each time statements are generated, and frozen only when a statement is locked.</span></div><div><b>Why it matters</b><span>Drafts are always up to date and closed quarters can't change, so the ledger is always current and still auditable.</span></div></div>
+  <aside class="notes">This is the design choice that makes everything else simple: no ledger table to keep in sync. Part 7 shows the "after the lock" half in action, with a ₹10,000 bill that arrives late.</aside>
+</section>
+
+<!-- ============================================================================================
+     10 · Words used in this deck
+     ============================================================================================ -->
+<section class="slide" data-chapter="2 · Ideas">
+  <div class="chapter"><span class="dot"></span>Part 2 · Words used in this deck</div>
+  <h1 class="title">Twelve words, in plain English</h1>
+  <p class="lead" style="margin-bottom:22px">The screens use these terms. Each is explained again where it first appears.</p>
+  <div class="terms grow">
+    <div class="card"><b>Go-live</b><span>The first day the ledger counts: the start of a financial year. Here, 1 Apr 2026.</span></div>
+    <div class="card"><b>Opening balance</b><span>The audited Balance Sheet on the day before go-live, entered once as a journal.</span></div>
+    <div class="card"><b>System account</b><span>One of eleven fixed parts (Bank, Drawdown receivable…) that CapHive fills from its records.</span></div>
+    <div class="card"><b>Settles against</b><span>For an expense or income account: where its other side goes, the Bank or a payable.</span></div>
+    <div class="card"><b>Mapping rule</b><span>Sends uploaded account entries to a statement account. Already used today.</span></div>
+    <div class="card"><b>Conflict</b><span>A mapping rule feeding an account CapHive now fills itself: it would count twice.</span></div>
+    <div class="card"><b>Manual journal</b><span>Lines typed for something CapHive has no record of. Must balance; needs approval.</span></div>
+    <div class="card"><b>Maker–checker</b><span>One person prepares, a different person approves. Nobody approves their own work.</span></div>
+    <div class="card"><b>Debit / Credit</b><span>The two sides. Debit: an asset or expense up. Credit: a liability, capital or income up.</span></div>
+    <div class="card"><b>Split</b><span>A rule that moves part of an event's line to a more specific account, every time.</span></div>
+    <div class="card"><b>Cash check</b><span>CapHive's bank figure against the bank statement balance you upload.</span></div>
+    <div class="card"><b>Continuity</b><span>A quarter must open exactly where the locked quarter before it closed.</span></div>
+  </div>
+  <aside class="notes">A reference slide: skip it in a short session and come back if a word trips someone up.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 3 · GO-LIVE
+     11 · Setup: five steps, once (screens/s1_setup.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · setting up, once</div>
+  <h1 class="title">Meera opens the Ledger tab: five steps, done once per fund</h1>
+  <p class="lead" style="margin-bottom:20px">Statements → Ledger tab → Setup. Each step shows what's missing in orange and a tick when it's done.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 622px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Ledger › Setup</span></div>
+      <!-- s1_setup.png: the Setup card before go-live, 2 of 5 done -->
+      <div class="crop" data-src="screens/s1_setup.png" data-size="1318 978" data-width="620"></div>
+    </div>
+    <div class="col">
+      <table class="tbl" style="font-size:var(--t-small)">
+        <tr><th style="width:36%">Step</th><th>What Meera does for Alpha AIF I</th></tr>
+        <tr><td><b>1 · Chart of accounts</b></td><td>Already there: the 16 accounts of the fund's statements. A template (Indian AIF, VC/PE US GAAP) or another fund can be copied.</td></tr>
+        <tr><td><b>2 · System accounts</b></td><td>Says which account is the Bank (HDFC Current A/c 0123), which is Drawdown receivable, and so on.</td></tr>
+        <tr><td><b>3 · Settles against</b></td><td>For each expense: paid straight from the Bank, or owed first.</td></tr>
+        <tr><td><b>4 · Go-live and cash check</b></td><td>1 Apr 2026, and which upload is the bank statement balance.</td></tr>
+        <tr><td><b>5 · Opening balance</b></td><td>The audited Balance Sheet at 31 Mar 2026, approved by Ravi.</td></tr>
+      </table>
+      <div class="card small"><span class="pill warn">Switch on</span>&nbsp; stays disabled, with the reason in its tooltip, until all five are done.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>A one-time setup per fund: chart of accounts, system accounts, settles against, go-live date and opening balance.</span></div><div><b>Why it matters</b><span>Setup is a checklist that says what's missing. Nobody needs an accounting consultant to get a fund started.</span></div></div>
+  <aside class="notes">The screenshot is the real card mid-setup: 2 of 5 done, orange text on the steps still open. The next four slides take steps 2, 3 and 5 one at a time.</aside>
+</section>
+
+<!-- ============================================================================================
+     12 · System accounts (screens/s9_system_accounts.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · step 2</div>
+  <h1 class="title">System accounts: "this is our bank account"</h1>
+  <p class="lead" style="margin-bottom:20px">Meera tells CapHive which of the fund's accounts plays each fixed part. Then CapHive knows where every record's two sides go.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 522px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Ledger › System accounts</span></div>
+      <!-- s9_system_accounts.png: the first four rows (system account → the fund's account) -->
+      <div class="crop" data-src="screens/s9_system_accounts.png" data-size="1128 2610" data-crop="0 0 1128 1115" data-width="520">
+        <div class="marker" data-at="1000 85">1</div>
+        <div class="marker" data-at="250 375">2</div>
+        <div class="marker" data-at="720 375">3</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>"9 of 9 needed"</b><p>Only the parts this fund's records use are asked for. A part it doesn't use yet, like Other fees collected, shows "Not needed yet".</p></div></li>
+        <li><span>2</span><div><b>The fixed part: Bank</b><p>Every collection, distribution, trade and bill paid moves this account. The ⓘ explains each part.</p></div></li>
+        <li><span>3</span><div><b>The fund's own account: HDFC Current A/c 0123</b><p>Keeps its own name on the statements. <b>Change</b> picks another account; <b>Rename</b> renames it.</p></div></li>
+      </ol>
+      <div class="card small"><b>Alpha AIF I's choices:</b> Drawdown receivable · Investments – cost · Fair value adjustment · Unit capital contributed · Distributions to unitholders · Realised gain on investments · Change in unrealised gain · TDS payable u/s 194LBB · Management fee payable.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Linking each fixed part CapHive knows (bank, receivable, capital …) to one of the fund's own accounts.</span></div><div><b>Why it matters</b><span>The fund keeps its own chart of accounts and names. Setup just links them to what CapHive knows.</span></div></div>
+  <aside class="notes">A one-time mapping. If the fund opens a second bank account later, Change moves the Bank part to it from the next generation; locked quarters keep their figures.</aside>
+</section>
+
+<!-- ============================================================================================
+     13 · Settles against (screens/s2_ledger_box_mgmt_fee.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · step 3</div>
+  <h1 class="title">Settles against: where an uploaded bill's other side goes</h1>
+  <p class="lead" style="margin-bottom:20px">Meera keeps uploading expenses exactly as today. One setting per account tells CapHive whether the bill was paid or is still owed.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 582px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Mapping › Edit Management fee › Ledger box</span></div>
+      <!-- s2_ledger_box_mgmt_fee.png: the Ledger box on the Management fee account -->
+      <div class="crop" data-src="screens/s2_ledger_box_mgmt_fee.png" data-size="1002 684" data-width="580">
+        <div class="marker" data-at="980 130">1</div>
+        <div class="marker" data-at="980 350">2</div>
+        <div class="marker" data-at="980 440">3</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>Management fee → Management fee payable</b><p>The manager bills first, the fund pays later. The bill is recorded as owed; paying it later clears the payable.</p></div></li>
+        <li><span>2</span><div><b>The example says it in rupees</b><p>"An upload Bank Charges 5,000 → this account +5,000 and Bank −5,000."</p></div></li>
+        <li><span>3</span><div><b>Tax type</b><p>For income and gains only: LTCG, STCG, interest… It feeds Income by tax type at close.</p></div></li>
+      </ol>
+      <table class="tbl">
+        <tr><th>Alpha AIF I's expense accounts</th><th>Settles against</th></tr>
+        <tr><td>Professional fees (audit, legal)</td><td>Bank: paid straight away</td></tr>
+        <tr><td>Bank and custody charges</td><td>Bank</td></tr>
+        <tr><td>Management fee</td><td>Management fee payable</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>One setting per expense or income account: is an uploaded bill paid from the bank straight away, or owed until paid?</span></div><div><b>Why it matters</b><span>Meera keeps doing her uploads exactly as before. One setting per account turns each upload into a complete, balanced transaction.</span></div></div>
+  <aside class="notes">Setup step 3 shows "1 account without one" until every income and expense account has a settles-against choice. Switching on is refused while any is missing.</aside>
+</section>
+
+<!-- ============================================================================================
+     14 · The built-in walkthrough (screens/s2_how_2.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · learning it</div>
+  <h1 class="title">The app teaches the ledger on the fund's own accounts</h1>
+  <p class="lead" style="margin-bottom:20px">The bulb on System accounts opens a 13-step walkthrough of one quarter, on the fund's own Bank, investment and capital accounts.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 862px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Ledger › How CapHive fills your accounts · step 2 of 13</span></div>
+      <!-- s2_how_2.png: step 2 of the in-app slideshow, the opening balance -->
+      <div class="crop" data-src="screens/s2_how_2.png" data-size="2280 1514" data-width="860">
+        <div class="marker" data-at="1130 326">1</div>
+        <div class="marker" data-at="1990 1156">2</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>What changes, up or down</b><p>Each step lists the accounts that move, with arrows and a one-line reason. Here: the opening balance.</p></div></li>
+        <li><span>2</span><div><b>The Balance Sheet after each step</b><p>Owns = owes + investors, with a Balanced badge, like the panel on this deck's event slides.</p></div></li>
+      </ol>
+      <div class="card small"><b>The 13 steps:</b> the opening balance, a call, payments, a purchase, a sale, a distribution, bills, a journal, a revaluation… then what is fixed and what is the fund's own.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>A built-in walkthrough, opened from the bulb on System accounts, that plays one quarter on the fund's own accounts.</span></div><div><b>Why it matters</b><span>New staff learn the ledger in the product, on the fund they work on, without a separate training deck.</span></div></div>
+  <aside class="notes">This deck borrows the walkthrough's idea, a live Balance Sheet after each event. Note the walkthrough uses an example label "Accrued expenses"; Alpha AIF I's account is called "Payables".</aside>
+</section>
+
+<!-- ============================================================================================
+     15 · Opening balance (STORY step "opening"; screens/s2_opening_journal_meera.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live" data-step="opening">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · step 5</div>
+  <h1 class="title">The opening balance: last year's audited Balance Sheet, entered once</h1>
+  <p class="lead" style="margin-bottom:20px">Everything before 1 Apr is summed up by one journal dated 31 Mar 2026. The ledger starts from there.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 552px 1fr 440px; gap: 24px; min-height:0; align-content:start">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Manual journals › Journal #6 · Opening balance</span></div>
+      <!-- s2_opening_journal_meera.png: the journal's lines table (Debit = Credit = ₹4,80,00,000) -->
+      <div class="crop" data-src="screens/s2_opening_journal_meera.png" data-size="2880 3204" data-crop="657 1238 1584 1282" data-width="550">
+        <div class="marker" data-at="1180 1460">1</div>
+        <div class="marker" data-at="1250 2451">2</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>Linked to its system account</b><p>The bank line is tagged "Bank system account", so CapHive continues it from ₹50 L.</p></div></li>
+        <li><span>2</span><div><b>Balanced: ₹4.8 Cr = ₹4.8 Cr</b><p>What the fund owns (left column) equals what it owes plus investors' capital (right). It can't be saved otherwise.</p></div></li>
+      </ol>
+      <div class="card small"><b>Rules CapHive enforces:</b> once per fund · dated the day before go-live · Balance Sheet accounts only · a different person approves it (next slide).</div>
+    </div>
+    <div class="card bs" data-balance-sheet="plain" data-title="Balance Sheet at 31 Mar 2026"></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>One journal, dated the day before go-live, holding the audited Balance Sheet. Everything earlier is summed up in it.</span></div><div><b>Why it matters</b><span>The fund doesn't re-enter years of history. The audited closing figures become the ledger's starting point, checked by a second person.</span></div></div>
+  <aside class="notes">From here on, the panel on the right is the running Balance Sheet. It starts at 480 = 5 + 475 and every event slide updates it. Opening Dr/Cr: Bank 50, Investments 400, FV 30 on the left; Payables 5, Unit capital 450, Accumulated P&amp;L 25 on the right.</aside>
+</section>
+
+<!-- ============================================================================================
+     16 · Maker–checker: Ravi approves (s2_opening_journal_meera / _ravi_wide)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · maker–checker</div>
+  <h1 class="title">Meera can't approve her own journal. Ravi does.</h1>
+  <p class="lead" style="margin-bottom:18px">Every manual journal, the opening balance included, needs a second person with the Approver role. Only approved journals count.</p>
+  <div class="flow" style="margin-bottom:18px">
+    <div class="step"><b>Draft</b><span>Meera types it; Save is disabled until debits = credits.</span></div>
+    <div class="to">→</div>
+    <div class="step info"><b>Waiting for approval</b><span>Meera submits; approvers tagged Fund accounting are told.</span></div>
+    <div class="to">→</div>
+    <div class="step good"><b>Approved</b><span>Ravi approves; it counts from its date. Never edited again.</span></div>
+    <div class="to">or</div>
+    <div class="step bad"><b>Rejected → Draft</b><span>Ravi gives a reason; Meera fixes and resubmits.</span></div>
+  </div>
+  <div class="grow" style="display:grid; grid-template-columns: 1fr 300px; gap: 20px; min-height:0; align-content:start">
+    <div class="stack">
+      <div class="plain">
+        <!-- s2_opening_journal_meera.png: Meera's view, Approve disabled with the reason -->
+        <div class="crop" data-src="screens/s2_opening_journal_meera.png" data-size="2880 3204" data-crop="596 430 2227 380" data-width="1000">
+          <div class="marker" data-at="760 766">1</div>
+        </div>
+      </div>
+      <div class="plain">
+        <!-- s2_opening_journal_ravi_wide.png: after Ravi approves -->
+        <div class="crop" data-src="screens/s2_opening_journal_ravi_wide.png" data-size="3360 1800" data-crop="590 420 2730 360" data-width="1000">
+          <div class="marker" data-at="1700 480">2</div>
+          <div class="marker" data-at="840 722">3</div>
+        </div>
+      </div>
+      <ol class="callouts" style="flex-direction:row; gap:24px">
+        <li><span>1</span><div><b>Meera's view</b><p>"You prepared this journal, so someone else must approve it." Approve is greyed out.</p></div></li>
+        <li><span>2</span><div><b>Ravi approves</b><p>"Counts in statements from 31/03/2026."</p></div></li>
+        <li><span>3</span><div><b>Mistakes are reversed, never edited</b><p>Reverse makes an opposite draft, which is approved in turn.</p></div></li>
+      </ol>
+    </div>
+    <div class="plain" style="align-self:start">
+      <!-- s2_opening_journal_ravi_wide.png: the Attributes card — prepared by, approved by -->
+      <div class="crop" data-src="screens/s2_opening_journal_ravi_wide.png" data-size="3360 1800" data-crop="2436 800 874 600" data-width="298"></div>
+      <div class="cap" style="padding:0 12px 10px">Who prepared it, who approved it and when, plus the full audit trail.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Maker-checker: one person prepares a journal, and a different person with the Approver role approves it before it counts.</span></div><div><b>Why it matters</b><span>No single person can change the books. Every adjustment carries a preparer, an approver and a trail an auditor can read.</span></div></div>
+  <aside class="notes">The rule is in the policy, not in the screen: even an admin with the Approver role can't approve a journal they created or edited. Rejection needs a reason and sends the journal back to Draft; we see that on a real journal in Part 5.</aside>
+</section>
+
+<!-- ============================================================================================
+     17 · Switch on: refused, fixed, on (s3_conflicts, s4_status_on, s4_stats)
+     ============================================================================================ -->
+<section class="slide" data-chapter="3 · Go-live">
+  <div class="chapter"><span class="dot"></span>Part 3 · Go-live · switching on</div>
+  <h1 class="title">Switch on is refused once, for a good reason</h1>
+  <p class="lead" style="margin-bottom:20px">Meera clicks Switch on. CapHive finds a mapping rule that would count the fund's cash twice, and stops.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 942px 1fr">
+    <div class="stack">
+      <div class="plain">
+        <!-- s3_conflicts.png: the Conflicts card -->
+        <div class="crop" data-src="screens/s3_conflicts.png" data-size="2772 448" data-width="940">
+          <div class="marker" data-at="1990 300">1</div>
+          <div class="marker" data-at="2494 290">2</div>
+        </div>
+      </div>
+      <div class="plain">
+        <!-- s4_status_on.png: the Ledger card once switched on -->
+        <div class="crop" data-src="screens/s4_status_on.png" data-size="2772 238" data-width="940">
+          <div class="marker" data-at="620 91">3</div>
+        </div>
+      </div>
+      <div class="plain">
+        <!-- s4_stats.png: the cards under it -->
+        <div class="crop" data-src="screens/s4_stats.png" data-size="2788 144" data-width="940"></div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>The conflict</b><p>Meera's old rule sends the uploaded "Cash In Hand" balance to the Bank account. The ledger now works the Bank out itself: cash would count twice.</p></div></li>
+        <li><span>2</span><div><b>One click: "Use as bank statement balance"</b><p>The upload stops feeding the Bank and becomes what the <b>cash check</b> compares against. Other conflicts get <b>Exclude</b>.</p></div></li>
+        <li><span>3</span><div><b>On from 01/04/2026</b><p>Statements from go-live now include the other side of every transaction. Fund accounting users are emailed.</p></div></li>
+      </ol>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Before switching on, CapHive checks for anything that would be counted twice or left unbalanced, and stops with a fix button.</span></div><div><b>Why it matters</b><span>CapHive won't switch on while something would be counted twice. The problem shows with a fix button, not as a wrong figure months later.</span></div></div>
+  <aside class="notes">Switch on is also refused while an expense has no settles-against choice, or while a statement after go-live is locked (switching on would change its figures). The last strip shows the state after switching on: 15 accounts, 9 of 9 system accounts, "Both sides — every transaction".</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 4 · THE QUARTER
+     18 · 1 Apr — capital call (STORY "call")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="call">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 1 of 8</div>
+  <h1 class="title">1 Apr: Drawdown 3 falls due, ₹100 L called</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 12px">Sunrise Family Trust is called for <b>₹100 L</b> under <b>Drawdown 3</b>, due 1 Apr. No money has moved yet.</p>
+      <p class="small muted" style="margin:0 0 12px">The call is already in CapHive. <b>Nobody types anything for the ledger.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> an IOU: the investor now owes ₹100 L, and that ₹100 L counts as their capital in the fund.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The two sides, both written by CapHive</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Drawdown receivable</span><span class="amt up num">+100 L</span><span class="why">The investor owes the fund what was called.</span></div>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Unit capital contributed</span><span class="amt up num">+100 L</span><span class="why">Their capital goes up on the due date.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Drawdown receivable 100 L · Credit Unit capital contributed 100 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Capital call — Drawdown 3"</div>
+      <!-- s5_transactions.png: the capital call card, accounts and amounts -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 1688 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>A capital call falls due. CapHive records that the investor owes the fund, and that investors' capital has gone up.</span></div><div><b>Why it matters</b><span>Calls count from their due date, and what's still unpaid stays on the Balance Sheet as a receivable, so there's no separate "calls outstanding" list to keep.</span></div></div>
+  <aside class="notes">Both sides go up: the fund owns more (a receivable) and investors' capital is higher. The equation still holds: 580 = 5 + 575.</aside>
+</section>
+
+<!-- ============================================================================================
+     19 · 15 Apr — the investor pays (STORY "collection")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="collection">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 2 of 8</div>
+  <h1 class="title">15 Apr: the investor pays ₹95 L of the ₹100 L called</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 12px">Sunrise Family Trust sends <b>₹95 L</b> against <b>Drawdown 3</b>. The other <b>₹5 L</b> hasn't arrived yet.</p>
+      <p class="small muted" style="margin:0 0 12px">CapHive already has this payment: it's recorded on the capital call when the money lands. <b>Nobody types anything for the ledger.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> money moving from one pocket to another: the fund was <b>owed</b> ₹95 L, now it <b>has</b> ₹95 L. It is no richer or poorer.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The two sides, both written by CapHive</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">HDFC Current A/c 0123</span><span class="amt up num">+95 L</span><span class="why">The Bank system account: cash arrived.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">Drawdown receivable</span><span class="amt down num">−95 L</span><span class="why">The investor now owes 95 L less on the call.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Bank 95 L · Credit Drawdown receivable 95 L. Debits = credits, so the books stay balanced.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: the same two lines, as CapHive shows them</div>
+      <!-- s5_transactions.png: the "Collections — Drawdown 3" card, accounts and amounts -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 1950 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>A payment is received against the call. CapHive raises the bank and lowers what the investor owes.</span></div><div><b>Why it matters</b><span>The bank line is worked out from payments CapHive already holds: no cash figure uploaded by hand, and a missed payment doesn't wait for a reconciliation to surface.</span></div></div>
+  <aside class="notes">Point at the right-hand panel: only two lines change, and the total of what the fund owns (580 L) does not. That is the whole idea of double entry in one picture. The audience never has to say "debit": the arrows carry it. The ₹5 L still owed stays as Drawdown receivable until it's paid.</aside>
+</section>
+
+<!-- ============================================================================================
+     20 · 2 May — purchase (STORY "purchase")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="purchase">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 3 of 8</div>
+  <h1 class="title">2 May: the fund buys PortCo A for ₹120 L</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 12px">100 shares of <b>PortCo A</b> at ₹1.2 L each: <b>₹120 L</b>, paid from the bank.</p>
+      <p class="small muted" style="margin:0 0 12px">The investment team records the purchase in CapHive as usual. <b>That record is the accounting.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> cash turning into shares. The fund owns the same total; it's just held differently.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The two sides, both written by CapHive</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Investments – cost</span><span class="amt up num">+120 L</span><span class="why">What the shares cost.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">HDFC Current A/c 0123</span><span class="amt down num">−120 L</span><span class="why">Paid from the bank.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Investments – cost 120 L · Credit Bank 120 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Purchase — PortCo A"</div>
+      <!-- s5_transactions.png: the purchase card -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 2198 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>A portfolio investment (a buy). CapHive moves the money out of the bank and into investments at cost.</span></div><div><b>Why it matters</b><span>The trade and its payment are one record. The bank and the investments can't disagree, because they come from the same entry.</span></div></div>
+  <aside class="notes">What the fund owns stays at 580 L: 120 L moved from Bank to Investments. Bank is now 25 L. A split on "Paid from the bank" could send part of it elsewhere, e.g. a deal fee paid with the purchase.</aside>
+</section>
+
+<!-- ============================================================================================
+     21 · 20 May — sale (STORY "sale")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="sale">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 4 of 8</div>
+  <h1 class="title">20 May: the fund sells PortCo B for ₹60 L, a ₹20 L gain</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 10px">All 50 shares of <b>PortCo B</b> are sold for <b>₹60 L</b>. They were bought in January 2025 for <b>₹40 L</b>.</p>
+      <p class="small muted" style="margin:0 0 10px">CapHive has the sale and knows the cost of what was sold. <b>Nobody works out the gain by hand.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> 40 L of shares becoming 60 L of cash. The extra 20 L is profit, and profit belongs to the investors.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>Three lines, still balanced</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">HDFC Current A/c 0123</span><span class="amt up num">+60 L</span><span class="why">The proceeds.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">Investments – cost</span><span class="amt down num">−40 L</span><span class="why">What the sold shares cost leaves the books.</span></div>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Realised gain on investments</span><span class="amt up num">+20 L</span><span class="why">Proceeds − cost. Part of this quarter's result.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Bank 60 L · Credit Investments 40 L · Credit Realised gain 20 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Sale — PortCo B"</div>
+      <!-- s5_transactions.png: the sale card -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 2454 1640 210" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>A sale. CapHive raises the bank by the proceeds, removes the holding's cost, and books the difference as a gain.</span></div><div><b>Why it matters</b><span>The gain is worked out from the trade's own cost, with no cost-of-sales schedule to keep. Its tax type (LTCG) is set once on the account.</span></div></div>
+  <aside class="notes">PortCo B had been valued 10 L above cost on 31 Mar. That extra value is now realised, so it comes out of Fair value adjustment at the 30 Jun valuation (event 8): one figure per period, not one per trade.</aside>
+</section>
+
+<!-- ============================================================================================
+     22 · 25 May — distribution (STORY "distribution")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="distribution">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 5 of 8</div>
+  <h1 class="title">25 May: ₹50 L distributed, ₹2 L tax withheld, ₹48 L paid</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 10px"><b>Distribution 2</b>: ₹50 L gross to Sunrise Family Trust. The fund withholds <b>₹2 L</b> tax (TDS u/s 194LBB) and pays <b>₹48 L</b>.</p>
+      <p class="small muted" style="margin:0 0 10px">The completed distribution payment is in CapHive, with its tax. <b>Nobody types anything for the ledger.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> handing investors back 50 L of their money: 48 L to them now, 2 L to the government on their behalf, later.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>Gross, net and tax: three lines</h3>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">Distributions to unitholders</span><span class="amt down num">−50 L</span><span class="why">Investors' capital returned (gross).</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">HDFC Current A/c 0123</span><span class="amt down num">−48 L</span><span class="why">What was actually paid out (net).</span></div>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">TDS payable u/s 194LBB</span><span class="amt up num">+2 L</span><span class="why">Owed to the government until it's deposited.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Distributions 50 L · Credit Bank 48 L · Credit TDS payable 2 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Distribution — Distribution 2"</div>
+      <!-- s5_transactions.png: the distribution card (gross · paid (net) · tax withheld) -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 2768 1640 205" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>A completed distribution. Investors' capital goes down by the gross, the bank by the net paid, and the tax withheld is owed.</span></div><div><b>Why it matters</b><span>The tax owed shows up as a liability straight away, so it can't get lost in a bank difference. It stays there until the deposit journal clears it.</span></div></div>
+  <aside class="notes">Deducting other money from a distribution (e.g. carry kept back) also works: it goes to Fee payable, or with a split to Carry payable (Part 5). The ₹2 L is deposited on 7 Jul, in Q2: journal #10, waiting for Ravi.</aside>
+</section>
+
+<!-- ============================================================================================
+     23 · 10 Jun — the management fee (STORY "fee")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="fee">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 6 of 8</div>
+  <h1 class="title">10 Jun: the manager's ₹4.72 L fee is billed and paid</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 10px">Q1 fee <b>₹4 L + GST ₹0.72 L</b>, uploaded as today. It <b>settles against</b> Management fee payable, so it's recorded as <b>owed</b>.</p>
+      <p class="small muted" style="margin:0 0 10px">Paid 10 Jun: Meera enters <b>journal #7</b>; <b>Ravi approves it</b>.</p>
+      <p class="small" style="margin:0"><b>Think of it as</b> two steps: the bill makes a debt; paying clears it.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The bill, then the payment</h3>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">This quarter's result</span><span class="amt down num">−4.72 L</span><span class="why">The fee expense: the uploaded bill.</span></div>
+      <div class="side"><span class="arrow flat">↕</span><span class="acct">Fee payable</span><span class="amt num">±4.72 L</span><span class="why">Owed when billed, cleared when paid.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">HDFC Current A/c 0123</span><span class="amt down num">−4.72 L</span><span class="why">Journal #7: the payment.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Bill: Dr Management fee · Cr Fee payable. Paid: Dr Fee payable · Cr Bank.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Journal #7 — Management fee Q1 paid", approved</div>
+      <!-- s5_transactions.png: journal #7's card -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 3082 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>The fee bill is uploaded as today (owed to the manager). A journal records the payment, approved by someone else.</span></div><div><b>Why it matters</b><span>The quarter's only typed transaction is this payment, and it doesn't count until someone other than Meera approves it.</span></div></div>
+  <aside class="notes">Why a payable at all? Because the bill and the payment can fall in different quarters. If the fee were unpaid at 30 Jun, the Balance Sheet would show 4.72 L owed: exactly right. The panel's payable line is hidden because it nets to 0.</aside>
+</section>
+
+<!-- ============================================================================================
+     24 · 30 Jun — audit fee (STORY "audit")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="audit">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 7 of 8</div>
+  <h1 class="title">30 Jun: the ₹2 L audit fee, uploaded as always, now complete</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 10px">Meera uploads <b>"Audit Fees ₹2 L"</b>, exactly as she did before the ledger.</p>
+      <p class="small muted" style="margin:0 0 10px">Her mapping rule sends it to <b>Professional fees</b>, which <b>settles against the Bank</b>. So CapHive writes the bank side itself.</p>
+      <p class="small" style="margin:0"><b>Remember slide 3?</b> This is the transaction that used to be missing its bank side. Not any more.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>One upload, two sides</h3>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">This quarter's result</span><span class="amt down num">−2 L</span><span class="why">Professional fees expense: the upload.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">HDFC Current A/c 0123</span><span class="amt down num">−2 L</span><span class="why">The other side, from "settles against Bank".</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Professional fees 2 L · Credit Bank 2 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Entry: Non Deal Expense · Audit Fees", "settles against"</div>
+      <!-- s5_transactions.png: the audit fee entry card -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 3848 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>An expense is uploaded as today. Its settles-against setting supplies the other side: paid from the bank.</span></div><div><b>Why it matters</b><span>Nothing changes in how Meera works. The upload she already does now gives a complete, balanced transaction.</span></div></div>
+  <aside class="notes">Remember this bank figure: 30.28 L. The real bank says 30.23 L. A ₹5,000 bank charge was never uploaded; the cash check finds it in Part 6.</aside>
+</section>
+
+<!-- ============================================================================================
+     25 · 30 Jun — valuation (STORY "valuation")
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="valuation">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · event 8 of 8</div>
+  <h1 class="title">30 Jun: the holdings are revalued, ₹5 L more above cost</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <table class="tbl" style="font-size:15px">
+        <tr><th>Holding</th><th class="r">Cost</th><th class="r">31 Mar above cost</th><th class="r">30 Jun above cost</th></tr>
+        <tr><td>PortCo A</td><td class="r">120</td><td class="r">—</td><td class="r">+15</td></tr>
+        <tr><td>PortCo B (sold)</td><td class="r">—</td><td class="r">+10</td><td class="r">—</td></tr>
+        <tr><td>Others</td><td class="r">360</td><td class="r">+20</td><td class="r">+20</td></tr>
+        <tr class="total"><td>Above cost</td><td class="r">480</td><td class="r">30</td><td class="r">35</td></tr>
+      </table>
+      <p class="small muted" style="margin:8px 0 0">₹ lakh, from the valuations in CapHive. PortCo A: ₹1.35 L a share. Others: 12 holdings.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The change: 35 − 30 = +5 L</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Fair value adjustment</span><span class="amt up num">+5 L</span><span class="why">Holdings are now worth 35 L above what they cost.</span></div>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">Change in unrealised gain</span><span class="amt up num">+5 L</span><span class="why">Part of this quarter's result; not taxable until sold.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Fair value adjustment 5 L · Credit Change in unrealised gain 5 L.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions: "Valuation change since 31/03/2026", one line for the period</div>
+      <!-- s5_transactions.png: the valuation change card -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 4358 1640 150" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><div><b class="what">What happens</b><span>New valuations. CapHive raises the holdings' value above cost and records the paper gain.</span></div><div><b>Why it matters</b><span>Holdings on the Balance Sheet always match the latest valuations: cost 480 + adjustment 35 = 515 L. Nobody has to post a revaluation entry.</span></div></div>
+  <aside class="notes">+15 on PortCo A, −10 because PortCo B's extra value was realised in the sale: net +5. Valuations aren't itemised one by one; the change in "fair value minus cost" is one transaction on the period's last date.</aside>
+</section>
+
+<!-- ============================================================================================
+     26 · The quarter in one table (STORY "valuation": the books before close)
+     ============================================================================================ -->
+<section class="slide" data-chapter="4 · The quarter" data-step="valuation">
+  <div class="chapter"><span class="dot"></span>Part 4 · The quarter happens · in one table</div>
+  <h1 class="title">Eight events, one journal typed</h1>
+  <p class="lead" style="margin-bottom:20px">Everything else came from records the team was already keeping in CapHive.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 1fr 440px; gap: 24px; min-height:0; align-content:start">
+    <div class="card" style="padding:12px 20px">
+      <table class="tbl">
+        <tr><th>Date</th><th>Event</th><th>CapHive already had</th><th>Typed for the ledger</th></tr>
+        <tr><td>1 Apr</td><td>Call ₹100 L</td><td>Capital call (Drawdown 3)</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>15 Apr</td><td>Paid ₹95 L</td><td>Remittance payment</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>2 May</td><td>Buy PortCo A ₹120 L</td><td>Portfolio investment</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>20 May</td><td>Sell PortCo B ₹60 L</td><td>Portfolio investment (sale)</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>25 May</td><td>Distribute ₹50 L</td><td>Distribution payment</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>10 Jun</td><td>Fee ₹4.72 L</td><td>Fee bill (uploaded as today)</td><td><span class="pill info">Journal #7</span></td></tr>
+        <tr><td>30 Jun</td><td>Audit ₹2 L</td><td>Audit bill (uploaded as today)</td><td><span class="pill ok">Nothing</span></td></tr>
+        <tr><td>30 Jun</td><td>Revalue +₹5 L</td><td>Valuations</td><td><span class="pill ok">Nothing</span></td></tr>
+      </table>
+    </div>
+    <div class="card bs" data-balance-sheet="plain" data-title="Balance Sheet, 30 Jun"></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Eight events: seven from records the fund already keeps, one typed journal.</span></div><div><b>Why it matters</b><span>The books are ready, already balanced, the day the quarter ends.</span></div></div>
+  <aside class="notes">This is the Balance Sheet as CapHive sees it on 30 Jun: Bank 30.28 L. It balances, but balancing isn't the same as being right. Next: Meera closes the quarter, and the cash check compares 30.28 L with the bank statement.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 5 · MORE DETAIL
+     27 · Manual journals (screens/s4_journals_list.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="5 · More detail">
+  <div class="chapter"><span class="dot"></span>Part 5 · More detail · manual journals</div>
+  <h1 class="title">Manual journals: for what CapHive has no record of</h1>
+  <p class="lead" style="margin-bottom:20px">A bill paid, tax deposited, an auditor's adjustment. Alpha AIF I's journals list at the end of June:</p>
+  <div class="sc-grid grow" style="grid-template-columns: 902px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Ledger › Manual journals</span></div>
+      <!-- s4_journals_list.png: header buttons, status cards and the five journals -->
+      <div class="crop" data-src="screens/s4_journals_list.png" data-size="3360 1916" data-crop="565 420 2772 1462" data-width="900">
+        <div class="marker" data-at="2470 454">1</div>
+        <div class="marker" data-at="2752 454">2</div>
+        <div class="marker" data-at="2645 1243">3</div>
+        <div class="marker" data-at="2645 1391">4</div>
+        <div class="marker" data-at="2645 1536">5</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>New journal</b><p>Date, kind (Payment, Adjustment, Opening balance), lines in Debit or Credit. Save is disabled until they're equal.</p></div></li>
+        <li><span>2</span><div><b>Import from Excel</b><p>Many journals at once: one row per line, same Journal Ref = one journal. Same checks, same approval. A Journal Ref already imported is refused.</p></div></li>
+        <li><span>3</span><div><b>#10 TDS deposited, 7 Jul: Waiting</b><p>Approvers tagged Fund accounting, Ravi among them, are notified.</p></div></li>
+        <li><span>4</span><div><b>#8 Legal fees, #9 FV adjustment: Draft</b><p>#8 was rejected; #9 was never submitted.</p></div></li>
+        <li><span>5</span><div><b>#7 fee paid, #6 opening: Approved</b><p>Only these two count in Q1.</p></div></li>
+      </ol>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Manual journals: balanced lines typed for what CapHive has no record of, such as a bill paid or tax deposited.</span></div><div><b>Why it matters</b><span>Drafts and pending journals can't move the figures. Statements only ever use what a second person has approved.</span></div></div>
+  <aside class="notes">Five journals, two counted. The ₹50,000 legal fee and the auditor's ₹1 L adjustment are visible here but have no effect on Q1 until approved. The status cards at the top (2 Draft, 1 Waiting, 2 Approved) are the quarter-end to-do list.</aside>
+</section>
+
+<!-- ============================================================================================
+     28 · Maker–checker in practice (s4_journal_rejected, s4_journal_tds_ravi, s4_journal_new)
+     ============================================================================================ -->
+<section class="slide" data-chapter="5 · More detail">
+  <div class="chapter"><span class="dot"></span>Part 5 · More detail · approvals in practice</div>
+  <h1 class="title">Ravi rejects one journal and has another waiting</h1>
+  <p class="lead" style="margin-bottom:20px">The same rule as the opening balance, on day-to-day journals.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 1fr 352px; gap: 24px; min-height:0; align-content:start">
+    <div class="stack">
+      <div class="small muted"><b style="color:var(--ink)">Journal #8, Legal fees ₹50,000</b> · what Meera sees after Ravi rejected it</div>
+      <div class="plain">
+        <!-- s4_journal_rejected.png: title, the Rejected banner with Ravi's reason, and Meera's buttons -->
+        <div class="crop" data-src="screens/s4_journal_rejected.png" data-size="3360 1800" data-crop="590 420 2730 360" data-width="1040">
+          <div class="marker" data-at="2700 598">1</div>
+          <div class="marker" data-at="1000 722">2</div>
+        </div>
+      </div>
+      <div class="small muted"><b style="color:var(--ink)">Journal #10, TDS ₹2 L deposited</b> · what Ravi sees</div>
+      <div class="plain">
+        <!-- s4_journal_tds_ravi.png: Waiting for approval, with Approve and Reject for Ravi -->
+        <div class="crop" data-src="screens/s4_journal_tds_ravi.png" data-size="3360 1800" data-crop="530 420 2790 360" data-width="1040">
+          <div class="marker" data-at="565 722">3</div>
+        </div>
+      </div>
+      <ol class="callouts" style="flex-direction:row; gap:22px">
+        <li><span>1</span><div><b>Rejected, with a reason</b><p>"Invoice not attached; and it was paid from the operating account." Back to Draft.</p></div></li>
+        <li><span>2</span><div><b>Meera fixes it</b><p>Attach the invoice, correct the lines, Submit again.</p></div></li>
+        <li><span>3</span><div><b>Approve or Reject</b><p>Only shown to an approver who didn't prepare it.</p></div></li>
+      </ol>
+    </div>
+    <div class="col">
+      <div class="plain">
+        <!-- s4_journal_new.png: the form's "Debit or credit?" help panel -->
+        <div class="crop" data-src="screens/s4_journal_new.png" data-size="3360 2450" data-crop="2446 689 891 789" data-width="350"></div>
+      </div>
+      <div class="card small"><b>Debit or credit?</b> The journal form explains it next to the lines, with a worked example: "fee paid to the manager: Debit Management fee payable, Credit Bank".</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The approval flow for everyday journals: approve, reject with a reason, or leave waiting. Only approved ones count.</span></div><div><b>Why it matters</b><span>Errors are caught before they reach the statements, and the reason for every rejection stays on the journal.</span></div></div>
+  <aside class="notes">Rejecting needs a reason; the preparer is told. Approved journals are never edited: Reverse creates the opposite draft, which itself needs approval. A journal dated inside a locked quarter can't be approved until that quarter is unlocked.</aside>
+</section>
+
+<!-- ============================================================================================
+     29 · Splits (screens/s5_split_new.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="5 · More detail">
+  <div class="chapter"><span class="dot"></span>Part 5 · More detail · splits</div>
+  <h1 class="title">Splits: more detail than the fixed rules, without journals</h1>
+  <p class="lead" style="margin-bottom:20px">A split moves part of one line CapHive records to an account you choose, for every event of that kind.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 642px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Ledger › How each event is recorded › Add split</span></div>
+      <!-- s5_split_new.png: "How a split works — an example" panel -->
+      <div class="crop" data-src="screens/s5_split_new.png" data-size="3360 2202" data-crop="1976 689 1361 1243" data-width="640">
+        <div class="marker" data-at="2560 1277">1</div>
+        <div class="marker" data-at="2620 1522">2</div>
+        <div class="marker" data-at="2990 1647">3</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card small"><b>The example:</b> a ₹10 L distribution keeps back ₹30,000 tax, ₹50,000 carry and ₹5,000 admin charge, and pays ₹9.15 L.</div>
+      <ol class="callouts">
+        <li><span>1</span><div><b>The Bank doesn't change</b><p>₹9.15 L paid either way. A split only re-labels part of one line.</p></div></li>
+        <li><span>2</span><div><b>Without the split</b><p>All ₹55,000 of deductions sit in Fee payable.</p></div></li>
+        <li><span>3</span><div><b>With "Carry Paid in distribution" → Carry payable</b><p>₹50,000 shows as owed to the GP, ₹5,000 stays in Fee payable.</p></div></li>
+      </ol>
+      <div class="card small"><b>Lines you can split:</b> a call's Other Fees · a distribution's gross, tax or other deductions · a purchase's or sale's bank amount. <b>How much:</b> a fee by name, a number field, or a choice field's value.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>A split moves part of a line CapHive writes (e.g. carry held back from a distribution) to an account you choose.</span></div><div><b>Why it matters</b><span>Recurring detail (carry, default interest, exit costs) is set up once and applied to every past and future event, with nothing to approve each time.</span></div></div>
+  <aside class="notes">Splits vs journals: a journal is for one-off amounts CapHive has no record of; a split re-labels part of something CapHive does record, every time. A split never takes more than its line has; the rest stays and the statements warn "Splits that didn't fit". Locked statements don't change.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 6 · CLOSING Q1
+     30 · Generate the statements (screens/s4_statement_full.png — before the bank charge)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · generate</div>
+  <h1 class="title">Meera generates the Q1 statements: one click</h1>
+  <p class="lead" style="margin-bottom:18px">Statements tab → From 01/04/2026 To 30/06/2026 → Generate. Balance Sheet, P&amp;L, Changes in Partners' Capital and the checks.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 822px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › 01/04/2026 – 30/06/2026</span></div>
+      <!-- s4_statement_full.png: the Q1 set as first generated (Bank 30,28,000; cash check Differs) -->
+      <div class="crop" data-src="screens/s4_statement_full.png" data-size="3360 3742" data-crop="565 689 2772 1650" data-width="820">
+        <div class="marker" data-at="1330 776">1</div>
+        <div class="marker" data-at="2380 803">2</div>
+        <div class="marker" data-at="1900 1703">3</div>
+        <div class="marker" data-at="3060 1883">4</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>Draft</b><p>Regenerate as often as needed: each time, the ledger is worked out again from today's records.</p></div></li>
+        <li><span>2</span><div><b>Regenerate · Lock · Excel · PDF</b><p>Lock freezes the figures; Excel adds the trial balance and every figure's ledger lines.</p></div></li>
+        <li><span>3</span><div><b>Bank ₹30,28,000</b><p>Every figure of a ledger account is a link to the lines behind it.</p></div></li>
+        <li><span>4</span><div><b>Cash check: Differs</b><p>The checks run with the statements. One isn't happy.</p></div></li>
+      </ol>
+      <div class="card small"><b>Before generating:</b> the period's accounting allocation run must have finished ("Built from accounting run #1900").</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Generating statements: CapHive works out every account for the period and saves the figures with their checks.</span></div><div><b>Why it matters</b><span>The quarter's statements exist minutes after quarter end, so the close is spent reviewing figures, not building them.</span></div></div>
+  <aside class="notes">The ₹0 in the "As at 31/03/2026" column is a known display gap for ledger funds today, not missing data: the opening figures are in the ledger, as the trial balance shows. If asked, say so plainly.</aside>
+</section>
+
+<!-- ============================================================================================
+     31 · The checks panel (screens/s5_checks.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · the checks</div>
+  <h1 class="title">Six checks run with every statement</h1>
+  <p class="lead" style="margin-bottom:20px">Each one asks a plain question. "How checks work" explains them all; each ⓘ explains one.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 422px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Checks</span></div>
+      <!-- s5_checks.png: the five checks above the cash check -->
+      <div class="crop" data-src="screens/s5_checks.png" data-size="658 1582" data-crop="0 0 658 723" data-width="420">
+        <div class="marker" data-at="300 135">1</div>
+        <div class="marker" data-at="300 212">2</div>
+        <div class="marker" data-at="420 352">3</div>
+        <div class="marker" data-at="300 494">4</div>
+        <div class="marker" data-at="300 570">5</div>
+      </div>
+    </div>
+    <div class="card" style="padding:10px 18px; align-self:start">
+      <table class="tbl">
+        <tr><th style="width:4%"></th><th style="width:22%">Check</th><th>The question it answers</th><th style="width:22%">Alpha AIF I, Q1</th></tr>
+        <tr><td><b>1</b></td><td><b>Balance</b></td><td>Do assets = liabilities + partners' capital?</td><td><span class="pill ok">Passed</span></td></tr>
+        <tr><td><b>2</b></td><td><b>NAV tie-out</b></td><td>Does partners' capital equal the NAV the fund reports?</td><td><span class="pill info">Skipped</span> not set up</td></tr>
+        <tr><td><b>3</b></td><td><b>Partners' capital tie-out</b></td><td>Do the investors' capital accounts add up to it?</td><td><span class="pill info">Skipped</span> not set up</td></tr>
+        <tr><td><b>4</b></td><td><b>Roll-forward</b></td><td>Opening capital + this period's movements = closing capital?</td><td><span class="pill ok">Passed</span></td></tr>
+        <tr><td><b>5</b></td><td><b>Continuity</b></td><td>Does this period start where the last locked one ended?</td><td><span class="pill info">Skipped</span> first period</td></tr>
+        <tr><td><b>6</b></td><td><b>Cash check</b></td><td>Does CapHive's bank equal the bank statement?</td><td><span class="pill warn">Differs ₹5,000</span></td></tr>
+      </table>
+      <p class="small muted" style="margin:12px 0 4px">Also in the panel, <b>Warnings</b> for what the ledger can't get right on its own: unexplained distribution deductions, splits that didn't fit, dividends or interest from portfolio companies, an account no entry feeds.</p>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Automatic checks on every statement, each asking one plain question, such as: does the Balance Sheet balance?</span></div><div><b>Why it matters</b><span>Mistakes are caught by the system at close, with the reason shown, before anyone signs.</span></div></div>
+  <aside class="notes">Skipped means "not tested", never "passed". NAV and capital tie-outs need an entry chosen on the Settings tab. Continuity is skipped in the first ledger quarter because there is no locked quarter before it; it matters in Part 7.</aside>
+</section>
+
+<!-- ============================================================================================
+     32 · The cash check (screens/s4_checks.png, s5_checks.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · the cash check</div>
+  <h1 class="title">The cash check finds a ₹5,000 bank charge nobody uploaded</h1>
+  <p class="lead" style="margin-bottom:22px">Next to the statements, CapHive compares its own bank figure with the bank statement.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 430px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Checks</span></div>
+      <!-- s4_checks.png: the Checks panel of the Q1 set before the bank charge was uploaded (cash check part only) -->
+      <div class="crop" data-src="screens/s4_checks.png" data-size="658 1916" data-crop="10 715 648 805" data-width="428">
+        <div class="marker" data-at="40 888">1</div>
+        <div class="marker" data-at="40 1075">2</div>
+        <div class="marker" data-at="40 1241">3</div>
+        <div class="marker" data-at="330 1475">4</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>CapHive's Bank: ₹30,28,000</b><p>Worked out from every transaction since go-live: collections, purchases, the sale, the distribution, journals, bills paid. Nobody uploaded it.</p></div></li>
+        <li><span>2</span><div><b>Bank statement balance: ₹30,23,000</b><p>What the bank says, uploaded as the usual "Cash In Hand" entry. It is only compared, never counted as cash.</p></div></li>
+        <li><span>3</span><div><b>Difference: ₹5,000, "Differs"</b><p>Less cash in the bank than CapHive expects: something paid out isn't in CapHive yet.</p></div></li>
+        <li><span>4</span><div><b>See Bank's lines</b><p>Opens every line behind the bank figure, each with its other side, to spot what's absent. The Warnings panel also says "Bank and custody charges: no entries feed this line".</p></div></li>
+      </ol>
+      <div class="card then">
+        <span class="pill ok">Matches</span>
+        <div class="small"><b>Meera uploads the ₹5,000 bank charge (30 Jun) and regenerates.</b> <span class="muted">CapHive's Bank and the bank statement now both read ₹30,23,000.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The cash check compares CapHive's bank figure with the bank statement balance the fund uploads.</span></div><div><b>Why it matters</b><span>The gap is found the day the quarter is closed, with the lines to explain it, not months later by the auditor.</span></div></div>
+  <aside class="notes">Walk the markers 1 → 4. The key line: CapHive's bank figure is not uploaded, it is derived. That is what makes a comparison with the real bank meaningful. Lock is still allowed with a difference, but it asks for a written reason (see Lock, below).</aside>
+</section>
+
+<!-- ============================================================================================
+     33 · Drill-down: what's behind a figure (screens/s5_drill_bank.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · explaining a figure</div>
+  <h1 class="title">Click any figure: every line behind it, adding up to it</h1>
+  <p class="lead" style="margin-bottom:20px">Ravi clicks the Bank's ₹30,23,000 on the Balance Sheet. Eight lines, from the opening balance to the bank charge.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 722px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Balance Sheet › HDFC Current A/c 0123 › What's behind this figure</span></div>
+      <!-- s5_drill_bank.png: the drill-down popup for the Bank at 30/06/2026 -->
+      <div class="crop" data-src="screens/s5_drill_bank.png" data-size="2280 1688" data-width="720">
+        <div class="marker" data-at="700 140">1</div>
+        <div class="marker" data-at="1440 140">2</div>
+        <div class="marker" data-at="2180 140">3</div>
+        <div class="marker" data-at="1500 422">4</div>
+        <div class="marker" data-at="2240 560">5</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>The figure: ₹30,23,000</b><p>HDFC Current A/c 0123 at 30/06/2026.</p></div></li>
+        <li><span>2</span><div><b>8 lines since 31/03/2026</b><p>Opening 50 L · +95 · −120 · +60 · −48 · −4.72 · −2 · −0.05 = 30.23 L.</p></div></li>
+        <li><span>3</span><div><b>"= figure"</b><p>The lines add up to the statement. Always.</p></div></li>
+        <li><span>4</span><div><b>Other side</b><p>The accounts on the opposite side of each line's transaction: where the money came from or went.</p></div></li>
+        <li><span>5</span><div><b>Both sides</b><p>Opens that whole transaction on the Transactions page. Each line also links to its record (the call, the trade, the journal).</p></div></li>
+      </ol>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Drill-down: every figure on a statement is a link to the lines behind it, each linked to its record.</span></div><div><b>Why it matters</b><span>The auditor's "show me" takes one click: every figure leads back to the records it comes from, with nothing in between to explain.</span></div></div>
+  <aside class="notes">Works for every ledger account on every statement, not just the Bank. Valuation changes show as one line per period. The Excel download carries the same lines on its Ledger sheet.</aside>
+</section>
+
+<!-- ============================================================================================
+     34 · The Transactions page (s5_transactions.png, s5_transactions_bank.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · every transaction</div>
+  <h1 class="title">The Transactions page: the quarter's day book, both sides</h1>
+  <p class="lead" style="margin-bottom:16px">Every transaction the ledger counts, debits first, credits indented. Read only: nothing on it is typed or stored.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 822px 1fr">
+    <div class="stack">
+      <div class="plain">
+        <!-- s5_transactions.png: the page's explainer and source cards -->
+        <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="565 480 2772 360" data-width="820">
+          <div class="marker" data-at="1200 746">1</div>
+        </div>
+      </div>
+      <div class="plain">
+        <!-- s5_transactions_bank.png: one account's ledger (HDFC Current A/c 0123) with running balance -->
+        <div class="crop" data-src="screens/s5_transactions_bank.png" data-size="3360 2644" data-crop="565 1166 2772 1404" data-width="820">
+          <div class="marker" data-at="3000 1216">2</div>
+          <div class="marker" data-at="1500 2533">3</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>12 transactions, by source</b><p>6 from CapHive records · 4 uploaded entries · 2 journals. Click a card to show only that source.</p></div></li>
+        <li><span>2</span><div><b>One account's ledger</b><p>Click an account name: each transaction touching it, with its other side and a running Balance.</p></div></li>
+        <li><span>3</span><div><b>Ends on the Balance Sheet figure</b><p>Debits ₹2,05,00,000 (opening balance included) − credits ₹1,74,77,000 = ₹30,23,000.</p></div></li>
+      </ol>
+      <div class="card small"><b>Totals:</b> all 12 transactions, debits = credits = ₹9,21,49,000, <span class="pill ok">Balanced</span>. <b>Download Excel</b> builds exactly what's on screen, in the background, and emails a link.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The Transactions page (the day book): every transaction the ledger counts, with both its sides.</span></div><div><b>Why it matters</b><span>Drill-down answers "what makes up this figure"; the Transactions page answers "what did this event do", e.g. a distribution paying net from the bank and leaving the tax as TDS payable.</span></div></div>
+  <aside class="notes">Filters: From, To, Source, Account, Search. 50 per page. An uploaded entry whose account has no settles-against rule shows "One side only", and the totals show the difference: a gap can't hide here either.</aside>
+</section>
+
+<!-- ============================================================================================
+     35 · The statements (s8_bs.png, s8_pl.png) — STORY "charge": after the fix
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1" data-step="charge">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · the statements</div>
+  <h1 class="title">The Q1 statements: the same figures the story built</h1>
+  <p class="lead" style="margin-bottom:18px">After the bank charge, the Balance Sheet on screen equals this deck's running panel, line for line.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 532px 1fr 420px; gap: 22px; min-height:0; align-content:start">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Balance Sheet</span></div>
+      <!-- s8_bs.png: the Balance Sheet table at 30/06/2026 -->
+      <div class="crop" data-src="screens/s8_bs.png" data-size="2064 1468" data-crop="0 0 1700 1468" data-width="530"></div>
+    </div>
+    <div class="stack">
+      <div class="shot">
+        <div class="bar"><i></i><i></i><i></i><span>Statements › Profit &amp; Loss</span></div>
+        <!-- s8_pl.png: the P&L for the quarter -->
+        <div class="crop" data-src="screens/s8_pl.png" data-size="2064 928" data-crop="0 0 1260 928" data-width="440"></div>
+      </div>
+      <div class="card small"><b>This quarter's result, ₹18.23 L</b><br>Realised gain 20 + unrealised 5 − fee 4.72 − audit 2 − bank charge 0.05.</div>
+    </div>
+    <div class="card bs" data-balance-sheet="plain" data-title="The running panel"></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The generated Q1 statements, matching the figures built up in this deck.</span></div><div><b>Why it matters</b><span>Every figure traces back to the events that made it, here and in the product.</span></div></div>
+  <aside class="notes">Brackets on the screen mark credit balances (liabilities, distributions, expenses); the panel shows them as plain amounts in their group. The P&amp;L's prior-year column is ₹0 because Alpha had no ledger last year.</aside>
+</section>
+
+<!-- ============================================================================================
+     36 · Changes in partners' capital + income by tax type (s8_changes.png, s5_tax.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · investors' view and tax</div>
+  <h1 class="title">What happened to the investors' money, and how it's taxed</h1>
+  <p class="lead" style="margin-bottom:20px">Two more outputs of the same ledger, with nothing extra to prepare.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 742px 1fr">
+    <div class="stack">
+      <div class="shot">
+        <div class="bar"><i></i><i></i><i></i><span>Statements › Statement of Changes in Partners' Capital</span></div>
+        <!-- s8_changes.png -->
+        <div class="crop" data-src="screens/s8_changes.png" data-size="2064 510" data-crop="0 0 1650 510" data-width="740">
+          <div class="marker" data-at="900 470">1</div>
+        </div>
+      </div>
+      <div class="shot">
+        <div class="bar"><i></i><i></i><i></i><span>Statements › Income by tax type</span></div>
+        <!-- s5_tax.png -->
+        <div class="crop" data-src="screens/s5_tax.png" data-size="2068 678" data-width="740">
+          <div class="marker" data-at="1050 265">2</div>
+          <div class="marker" data-at="1050 390">3</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>475 + 100 − 50 + 18.23 = 543.23 L</b><p>Opening capital, plus the call, less the distribution, plus the quarter's result. The Roll-forward check proves this sum.</p></div></li>
+        <li><span>2</span><div><b>LTCG ₹20 L</b><p>The PortCo B sale. Realised gain's tax type is set once on the account.</p></div></li>
+        <li><span>3</span><div><b>Not taxable until realised ₹5 L</b><p>The valuation change.</p></div></li>
+      </ol>
+      <div class="card small"><b>For AIF pass-through reporting</b> (Forms 64C / 64D): fund-level totals for this period and the year to date. Accounts without a tax type show as "Not tagged".</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Two more outputs of the same ledger: the movement in partners' capital, and income by tax type.</span></div><div><b>Why it matters</b><span>The tax split comes from the same ledger as the statements, so the two always agree.</span></div></div>
+  <aside class="notes">Tax types: Interest, Dividend, STCG, LTCG, Business income, Not taxable until realised. Set on Mapping › Edit › Ledger box. The Excel has an Income by tax type sheet too.</aside>
+</section>
+
+<!-- ============================================================================================
+     37 · Trial balance (from the statements Excel's "Trial balance" sheet; ₹ lakh)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · trial balance</div>
+  <h1 class="title">The trial balance: every account, opening to closing, balanced</h1>
+  <p class="lead" style="margin-bottom:16px">The "Trial balance" sheet of the statements Excel for Alpha AIF I, Q1. Shown here in ₹ lakh; the sheet has full rupees.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 1fr 350px; gap: 22px; min-height:0; align-content:start">
+    <div class="card" style="padding:12px 14px">
+      <table class="xl">
+        <tr><th>Account</th><th>Type</th><th>Opening Dr</th><th>Opening Cr</th><th>Debits</th><th>Credits</th><th>Closing Dr</th><th>Closing Cr</th></tr>
+        <tr><td>Drawdown receivable</td><td>Asset</td><td></td><td></td><td>100.00</td><td>95.00</td><td>5.00</td><td></td></tr>
+        <tr><td>Fair value adjustment</td><td>Asset</td><td>30.00</td><td></td><td>5.00</td><td></td><td>35.00</td><td></td></tr>
+        <tr><td>HDFC Current A/c 0123</td><td>Asset</td><td class="hi">50.00</td><td></td><td class="hi">155.00</td><td class="hi">174.77</td><td class="hi">30.23</td><td></td></tr>
+        <tr><td>Investments – cost</td><td>Asset</td><td>400.00</td><td></td><td>120.00</td><td>40.00</td><td>480.00</td><td></td></tr>
+        <tr><td>Management fee payable</td><td>Liability</td><td></td><td></td><td>4.72</td><td>4.72</td><td></td><td></td></tr>
+        <tr><td>Payables</td><td>Liability</td><td></td><td>5.00</td><td></td><td></td><td></td><td>5.00</td></tr>
+        <tr><td>TDS payable u/s 194LBB</td><td>Liability</td><td></td><td></td><td></td><td>2.00</td><td></td><td>2.00</td></tr>
+        <tr><td>Accumulated P&amp;L</td><td>Partners' capital</td><td></td><td>25.00</td><td></td><td></td><td></td><td>25.00</td></tr>
+        <tr><td>Distributions to unitholders</td><td>Partners' capital</td><td></td><td></td><td>50.00</td><td></td><td>50.00</td><td></td></tr>
+        <tr><td>Unit capital contributed</td><td>Partners' capital</td><td></td><td>450.00</td><td></td><td>100.00</td><td></td><td>550.00</td></tr>
+        <tr><td>Bank and custody charges</td><td>Expense</td><td></td><td></td><td>0.05</td><td></td><td>0.05</td><td></td></tr>
+        <tr><td>Management fee</td><td>Expense</td><td></td><td></td><td>4.72</td><td></td><td>4.72</td><td></td></tr>
+        <tr><td>Professional fees</td><td>Expense</td><td></td><td></td><td>2.00</td><td></td><td>2.00</td><td></td></tr>
+        <tr><td>Change in unrealised gain</td><td>Gain / Loss</td><td></td><td></td><td></td><td>5.00</td><td></td><td>5.00</td></tr>
+        <tr><td>Realised gain on investments</td><td>Gain / Loss</td><td></td><td></td><td></td><td>20.00</td><td></td><td>20.00</td></tr>
+        <tr class="total"><td>Total</td><td></td><td>480.00</td><td>480.00</td><td>441.49</td><td>441.49</td><td>607.00</td><td>607.00</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card small"><h3>Read one row: the Bank</h3>Opened <b>50</b>. In <b>155</b>: 95 collected + 60 sale. Out <b>174.77</b>: 120 + 48 + 4.72 + 2 + 0.05. Closed <b>30.23</b>, the Balance Sheet figure.</div>
+      <div class="card small"><h3>Three totals, all balanced</h3>Opening 480 = 480 · this quarter 441.49 = 441.49 · closing 607 = 607.</div>
+      <div class="card small"><h3>Not itemised</h3>A last column, empty here, for uploaded running totals, so every row agrees with the statements.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The trial balance sheet in the statements Excel: every account's opening, debits, credits and closing.</span></div><div><b>Why it matters</b><span>The auditor's standard starting point comes out of the statements download. Nobody has to compile it.</span></div></div>
+  <aside class="notes">Figures are exactly the seeded fund's Trial balance sheet (in the Excel and in the support file filed on lock), converted to lakh. Expenses and gains show their result since go-live.</aside>
+</section>
+
+<!-- ============================================================================================
+     38 · Lock (s4_lock_modal.png, s6_locked_top.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="6 · Closing Q1">
+  <div class="chapter"><span class="dot"></span>Part 6 · Closing the quarter · lock</div>
+  <h1 class="title">Lock: the figures freeze, and the evidence is filed</h1>
+  <p class="lead" style="margin-bottom:18px">Lock says exactly what will happen first. Had Meera locked before uploading the bank charge, it would also have asked her why.</p>
+  <div class="grow" style="display:grid; grid-template-columns: 482px 1fr; gap: 26px; min-height:0; align-content:start">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Lock</span></div>
+      <!-- s4_lock_modal.png: the lock popup while the cash check still differed -->
+      <div class="crop" data-src="screens/s4_lock_modal.png" data-size="1600 1914" data-crop="0 58 1600 1662" data-width="480">
+        <div class="marker" data-at="1530 429">1</div>
+        <div class="marker" data-at="1530 1050">2</div>
+        <div class="marker" data-at="1530 1504">3</div>
+      </div>
+    </div>
+    <div class="stack">
+      <ol class="callouts">
+        <li><span>1</span><div><b>Figures frozen</b><p>Every line kept as published; Excel and PDF use them; next year's comparatives use them.</p></div></li>
+        <li><span>2</span><div><b>Checked before locking</b><p>Every check and warning, listed. Warnings must be confirmed.</p></div></li>
+        <li><span>3</span><div><b>"Why lock with a cash difference?"</b><p>10–500 characters, shown on the locked statement and printed with the checks.</p></div></li>
+      </ol>
+      <div class="plain">
+        <!-- s6_locked_top.png: the Q1 set after Meera locked it -->
+        <div class="crop" data-src="screens/s6_locked_top.png" data-size="3360 1800" data-crop="565 689 2772 235" data-width="900">
+          <div class="marker" data-at="1330 776">4</div>
+          <div class="marker" data-at="2380 803">5</div>
+        </div>
+      </div>
+      <div class="g2" style="gap:16px">
+        <div class="card small"><b>4 · Locked</b>, with who and when.</div>
+        <div class="card small"><b>5 · Ledger support as locked</b>: an Excel filed at lock, never changed: statements · checks with the reason · trial balance · every figure's lines · every transaction since go-live.</div>
+      </div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Locking freezes the statement's figures and files an Excel of the books exactly as they stood that day.</span></div><div><b>Why it matters</b><span>Lock saves the audit file as the books stood that day, even if records change later. Investors and advisors never see it.</span></div></div>
+  <aside class="notes">Meera locked after the fix, so no reason was needed for Q1. The support file is private to the fund team. Also on lock: the period's allocation runs are protected; unlocking them warns first.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 7 · Q2
+     39 · A late bill changes a locked quarter (s8_drift.png, s7_statements_index.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="7 · Q2">
+  <div class="chapter"><span class="dot"></span>Part 7 · Into Q2 · a late bill</div>
+  <h1 class="title">In August, a June courier bill turns up: ₹10,000</h1>
+  <p class="lead" style="margin-bottom:20px">Meera uploads it, dated 28 Jun. Q1 is already locked. CapHive doesn't change Q1. It says what's different.</p>
+  <div class="stack" style="margin-bottom:14px">
+    <div class="plain">
+      <!-- s8_drift.png: the "Changed since locked" banner on the Q1 statements -->
+      <div class="crop" data-src="screens/s8_drift.png" data-size="2772 204" data-width="1456"></div>
+    </div>
+  </div>
+  <div class="sc-grid grow" style="grid-template-columns: 702px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Statement sets</span></div>
+      <!-- s7_statements_index.png: the Q1 set (Locked · Changed since locked) and the Q2 draft -->
+      <div class="crop" data-src="screens/s7_statements_index.png" data-size="3360 1800" data-crop="1505 689 1832 806" data-width="700">
+        <div class="marker" data-at="2300 1344">1</div>
+        <div class="marker" data-at="2560 1082">2</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>Q1: Locked · Changed since locked</b><p>The banner above names each changed figure: Bank ₹30,23,000 → ₹30,13,000; Bank and custody charges ₹5,000 → ₹15,000.</p></div></li>
+        <li><span>2</span><div><b>Q2: Draft · 3 of 4 checks passed</b><p>The Q2 draft has picked the difference up already (next slide).</p></div></li>
+      </ol>
+      <div class="card small"><b>What doesn't change:</b> the locked Q1 figures, its PDF and Excel, and its <b>Ledger support as locked</b>. Its drill-down says the lines now come from today's records and links the file as locked.</div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Drift: a record changed under a locked quarter. CapHive keeps the signed figures and names what moved.</span></div><div><b>Why it matters</b><span>A locked quarter never changes without anyone noticing: the change is named, with the figures before and after.</span></div></div>
+  <aside class="notes">The same would happen if someone corrected a call payment or a trade dated in Q1. The ledger is derived, so it sees every such change; the lock keeps the published figures; the banner shows the difference.</aside>
+</section>
+
+<!-- ============================================================================================
+     40 · Continuity fails: the gap can't be carried forward (s9_q2_checks.png, s7_q2_top.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="7 · Q2">
+  <div class="chapter"><span class="dot"></span>Part 7 · Into Q2 · continuity</div>
+  <h1 class="title">Q2 won't lock until someone decides where the ₹10,000 belongs</h1>
+  <p class="lead" style="margin-bottom:20px">Q2 opens with the Bank at ₹30,13,000. Q1 was locked closing at ₹30,23,000. The Continuity check fails.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 462px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Q2 statements › Checks</span></div>
+      <!-- s9_q2_checks.png: Roll-forward passed, Continuity failed with both figures -->
+      <div class="crop" data-src="screens/s9_q2_checks.png" data-size="658 1736" data-crop="0 455 658 400" data-width="460">
+        <div class="marker" data-at="380 570">1</div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="plain">
+        <!-- s7_q2_top.png: the Q2 header, Lock disabled -->
+        <div class="crop" data-src="screens/s7_q2_top.png" data-size="3360 1800" data-crop="565 689 2772 235" data-width="960">
+          <div class="marker" data-at="2806 730">2</div>
+        </div>
+      </div>
+      <ol class="callouts">
+        <li><span>1</span><div><b>Continuity: Failed, difference ₹10,000</b><p>"HDFC Current A/c 0123: opening ₹30,13,000, but 01/04/2026 – 30/06/2026 was locked with closing ₹30,23,000."</p></div></li>
+        <li><span>2</span><div><b>Lock is disabled</b><p>The tooltip says why. It stays disabled until the openings match.</p></div></li>
+      </ol>
+      <div class="g2" style="gap:16px">
+        <div class="card small"><b>Fix A: it belongs in June</b><br>Unlock Q1, regenerate, relock. Q1 now shows ₹30,13,000, and a fresh support file is filed.</div>
+        <div class="card small"><b>Fix B: Q1 stays as published</b><br>Reverse the upload, and book the ₹10,000 as an adjustment journal in Q2, approved by Ravi.</div>
+      </div>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The Continuity check: each quarter must open exactly where the last locked quarter closed.</span></div><div><b>Why it matters</b><span>Quarters chain: each opens exactly where the last one closed, so a difference can't slip quietly into the next quarter.</span></div></div>
+  <aside class="notes">Note the Q2 cash check itself matches (₹30,13,000 both sides at 30 Sep): only Continuity can see that the change belongs to a quarter that is already closed. Either fix is a decision for the CFO, which is the point.</aside>
+</section>
+
+<!-- ============================================================================================
+     41 · Switching off (s4_status_on.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="7 · Q2">
+  <div class="chapter"><span class="dot"></span>Part 7 · Switching off</div>
+  <h1 class="title">Switching off is safe, and switching back on restores everything</h1>
+  <p class="lead" style="margin-bottom:22px">If a fund ever needs to step back, Switch off is on the same Ledger card.</p>
+  <div class="plain" style="margin-bottom:24px">
+    <!-- s4_status_on.png: the Ledger card with Transactions · Manual journals · Switch off -->
+    <div class="crop" data-src="screens/s4_status_on.png" data-size="2772 238" data-width="1456">
+      <div class="marker" data-at="2585 198">1</div>
+    </div>
+  </div>
+  <div class="g3 grow roomy">
+    <div class="card"><h3>Draft statements</h3><p class="small muted" style="margin:0">Regenerate from mapped entries only: exactly as before the ledger.</p></div>
+    <div class="card"><h3>Locked statements</h3><p class="small muted" style="margin:0">Keep their frozen figures and their support files. Nothing published changes.</p></div>
+    <div class="card"><h3>Setup and journals</h3><p class="small muted" style="margin:0">System accounts, rules, splits and journals are all kept. Switch on again and everything is back.</p></div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>Switching off returns drafts to upload-only statements. Locked statements, settings and journals are all kept.</span></div><div><b>Why it matters</b><span>Trying the ledger is low-risk: one fund at a time, with a clean way back, and nothing already locked ever moves.</span></div></div>
+  <aside class="notes">Users tagged Fund accounting are told when a fund's ledger is switched on or off. Funds that never switch it on are not affected at all.</aside>
+</section>
+
+<!-- ============================================================================================
+     PART 8 · VALUE AND SCOPE
+     42 · What each person gains
+     ============================================================================================ -->
+<section class="slide" data-chapter="8 · Value">
+  <div class="chapter"><span class="dot"></span>Part 8 · Value</div>
+  <h1 class="title">What each person gains</h1>
+  <p class="lead" style="margin-bottom:22px">From Alpha AIF I's first quarter on the ledger.</p>
+  <div class="g4 grow roomy">
+    <div class="card"><h3>Fund accountant</h3><ul class="marks ok"><li>Uploads stay exactly as today</li><li>Nothing re-typed: 6 of 12 transactions came straight from records</li><li>Statements minutes after quarter end</li><li>Missing items found by the checks, not by hand</li></ul></div>
+    <div class="card"><h3>CFO</h3><ul class="marks ok"><li>Approves every journal; can't be bypassed</li><li>Six checks before signing</li><li>A written reason for any locked difference</li><li>Late changes are flagged and blocked</li></ul></div>
+    <div class="card"><h3>Auditor</h3><ul class="marks ok"><li>Trial balance in the Excel</li><li>Any figure → its lines → its records</li><li>The support file as locked, unchanged</li><li>Who prepared and approved each journal</li></ul></div>
+    <div class="card"><h3>Fund manager</h3><ul class="marks ok"><li>Books from the records the fund runs on</li><li>Faster, cleaner quarter-end close</li><li>Tax split for pass-through reporting</li><li>Opt in per fund; safe to switch off</li></ul></div>
+  </div>
+  <div class="g4" style="margin-top:18px">
+    <div class="card kpi"><span class="v">1</span><span class="l">journal typed for 8 events</span></div>
+    <div class="card kpi"><span class="v">₹9.21 Cr</span><span class="l">of debits = credits, Balanced</span></div>
+    <div class="card kpi"><span class="v">₹5,000</span><span class="l">found by the cash check, on the day</span></div>
+    <div class="card kpi"><span class="v">₹10,000</span><span class="l">late change caught by Continuity</span></div>
+  </div>
+  <aside class="notes">Every number on this slide is from the seeded fund. Lead with the person in the room: accountants care about column 1, CFOs about 2, auditors about 3.</aside>
+</section>
+
+<!-- ============================================================================================
+     43 · What the ledger covers and doesn't
+     ============================================================================================ -->
+<section class="slide" data-chapter="8 · Value">
+  <div class="chapter"><span class="dot"></span>Part 8 · Scope</div>
+  <h1 class="title">What the ledger covers, and what it leaves to you</h1>
+  <p class="lead" style="margin-bottom:22px">Clear edges, so nobody assumes more than it does.</p>
+  <div class="g2 grow roomy">
+    <div class="card">
+      <h3><span class="pill ok">Both sides, automatically</span></h3>
+      <ul class="marks ok">
+        <li>Capital calls, including Other Fees charged with them</li>
+        <li>Collections against calls</li>
+        <li>Distributions: gross, net, tax withheld, reinvested, other deductions</li>
+        <li>Portfolio purchases and sales, with the realised gain</li>
+        <li>Valuations: the change in value above cost</li>
+        <li>Uploaded bills and income, through settles-against</li>
+        <li>Approved manual journals</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="pill warn">Left to you, on purpose</span></h3>
+      <ul class="marks no">
+        <li><b>Dividends or interest from portfolio companies</b>: upload them or enter a journal. The statements warn when there are any.</li>
+        <li><b>Stock conversions</b>: no entry; the new shares carry the old cost.</li>
+        <li><b>Commitment top-ups, transfers between investors</b>: no money moves for the fund.</li>
+        <li><b>Go-live</b> must be the first day of a financial year; a period can't straddle it.</li>
+        <li><b>Turning it on for a firm</b>: CapHive support enables Fund ledger; each fund then opts in.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="value"><div><b class="what">What it is</b><span>The ledger's edges: what it works out for you, and what still needs an upload, a journal or a split.</span></div><div><b>Why it matters</b><span>Every gap is either flagged by a warning or explained by a rule. None of them fails silently.</span></div></div>
+  <aside class="notes">Source: the Fund Ledger user guide, "How the figures are worked out" and "Not recorded by the ledger" (also shown on the Ledger tab under How each event is recorded).</aside>
+</section>
+
+<!-- ============================================================================================
+     44 · In one slide
+     ============================================================================================ -->
+<section class="slide s-title" data-chapter="8 · Value">
+  <div class="kicker">In one slide</div>
+  <h1 style="font-size:52px">The records the fund already keeps become balanced, checked, auditable books</h1>
+  <div class="flow" style="margin-top:30px">
+    <div class="step info"><b>Set up once</b><span>System accounts, settles-against, go-live, approved opening balance.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Run the fund</b><span>Calls, payments, trades, distributions, uploads. CapHive writes the other sides.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Add what's missing</b><span>Journals, approved by someone else. Splits for recurring detail.</span></div>
+    <div class="to">→</div>
+    <div class="step"><b>Close</b><span>Generate, check, explain any figure, lock with the evidence filed.</span></div>
+    <div class="to">→</div>
+    <div class="step good"><b>Stay closed</b><span>Late changes flagged; the next quarter must start where this one ended.</span></div>
+  </div>
+  <div class="readme" style="margin-top:30px"><span class="pill info">Read more</span> User guide: Fund Ledger (docs/user_guides/fund_ledger_user_guide.md) · In the app: Statements › Ledger tab › How CapHive fills your accounts.</div>
+  <aside class="notes">Close on the flow. Questions usually come on approvals (who is an Approver), on dividends from portfolio companies (warned, upload them), and on switching an existing fund mid-year (go-live is the next financial-year start; the opening balance is the audited Balance Sheet before it).</aside>
+</section>
+
+</div></div>
+
+<div id="overview"></div>
+<div id="notes"></div>
+<div id="progress"><div></div></div>
+<div id="counter"></div>
+<div id="help">← → move · O overview · N notes · F full screen</div>
+
+<script>
+/* =================================================================================================
+   STORY — every transaction of Alpha AIF I from the opening balance to 30 Jun 2026, in ₹ lakh.
+   Each line is signed the natural way (+ = the line goes up): assets, liabilities and investors'
+   capital up are +; an expense is a minus on "This quarter's result", income a plus.
+   Figures: openspec/changes/fund-ledger-derived/business-rules.md#shared-setup, and the seeded fund.
+   ================================================================================================= */
+const STORY = [
+  { key: "opening", label: "Opening", lines: { bank: 50, invCost: 400, fvAdj: 30, payables: 5, unitCapital: 450, accPL: 25 } },
+  { key: "call", label: "1 Apr call", lines: { drawdown: 100, unitCapital: 100 } },
+  { key: "collection", label: "15 Apr paid", lines: { bank: 95, drawdown: -95 } },
+  { key: "purchase", label: "2 May buy", lines: { invCost: 120, bank: -120 } },
+  { key: "sale", label: "20 May sale", lines: { bank: 60, invCost: -40, result: 20 } },
+  { key: "distribution", label: "25 May payout", lines: { distributions: -50, bank: -48, tds: 2 } },
+  { key: "fee", label: "10 Jun fee", lines: { feePayable: 0, result: -4.72, bank: -4.72 } },
+  { key: "audit", label: "30 Jun audit", lines: { result: -2, bank: -2 } },
+  { key: "valuation", label: "30 Jun value", lines: { fvAdj: 5, result: 5 } },
+  // Found by the cash check at close (Part 6), so it is not one of the quarter's eight events
+  { key: "charge", label: "Bank charge", timeline: false, lines: { result: -0.05, bank: -0.05 } }
+];
+// How each line is shown, grouped as the Balance Sheet groups them
+const LAYOUT = [
+  { group: "What the fund owns", lines: [["bank", "HDFC Current A/c 0123 (Bank)"], ["drawdown", "Drawdown receivable"], ["invCost", "Investments – cost"], ["fvAdj", "Fair value adjustment"]] },
+  { group: "What it owes", lines: [["payables", "Payables"], ["feePayable", "Management fee payable"], ["tds", "TDS payable"]] },
+  { group: "What belongs to investors", lines: [["unitCapital", "Unit capital contributed"], ["distributions", "Distributions to unitholders"], ["accPL", "Accumulated P&L"], ["result", "This quarter's result"]] }
+];
+
+// Balances after the step with this key (cumulative), and after the step before it
+function balancesThrough(key) {
+  const totals = {}; let before = {};
+  for (const step of STORY) {
+    before = { ...totals };
+    for (const [line, value] of Object.entries(step.lines)) totals[line] = round2((totals[line] || 0) + value);
+    if (step.key === key) break;
+  }
+  return { now: totals, before };
+}
+function round2(n) { return Math.round(n * 100) / 100; }
+// "95 L", "4.72 L", "−50 L"
+function lakh(n) { const s = Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); return (n < 0 ? "−" : "") + s + " L"; }
+
+// Draws the running Balance Sheet into a [data-balance-sheet] card, highlighting lines this step changed,
+// and checks the equation itself — a slide with wrong figures shows a red ✗ rather than hiding it
+function renderBalanceSheet(el, key) {
+  const { now, before } = balancesThrough(key);
+  // "plain" panels (opening, summaries) show the balances without "was …" highlights
+  const plain = el.dataset.balanceSheet === "plain";
+  const title = el.dataset.title || "Balance Sheet after this step";
+  let html = `<h3>${title} <span class="pill info">live</span></h3><table>`;
+  const groupTotals = [];
+  for (const g of LAYOUT) {
+    const total = round2(g.lines.reduce((s, [k]) => s + (now[k] || 0), 0));
+    groupTotals.push(total);
+    html += `<tr class="grp"><td>${g.group}</td><td class="v">${lakh(total)}</td></tr>`;
+    for (const [k, label] of g.lines) {
+      const v = now[k] || 0, was = before[k] || 0;
+      if (v === 0 && was === 0) continue; // a line with nothing yet stays off the panel
+      const changed = !plain && v !== was;
+      html += `<tr class="line${changed ? " changed" : ""}"><td>${label}</td><td class="v">${changed ? `<span class="was">was ${lakh(was)}</span>` : ""}${lakh(v)}</td></tr>`;
+    }
+  }
+  html += `</table>`;
+  const [owns, owes, investors] = groupTotals;
+  const ok = Math.abs(owns - (owes + investors)) < 0.005;
+  html += `<div class="equation ${ok ? "ok" : "bad"}"><span>Owns ${lakh(owns)} = owes ${lakh(owes)} + investors ${lakh(investors)}</span><b>${ok ? "✓ Balanced" : "✗ Not balanced"}</b></div>`;
+  el.innerHTML = html;
+  if (!ok) console.error(`Balance Sheet does not balance after ${key}`, now);
+}
+
+// The event strip across the top of an event slide: done · now · to come
+function renderTimeline(el, key) {
+  const steps = STORY.filter(s => s.key !== "opening" && s.timeline !== false);
+  const at = steps.findIndex(s => s.key === key);
+  el.innerHTML = steps.map((s, i) => `<span class="${i < at ? "done" : i === at ? "now" : ""}">${s.label}</span>`).join("");
+}
+
+// Crop windows onto screenshots: data-crop="x y w h" (image px), data-size="W H", data-width = display px.
+// Markers are placed by data-at="x y" in the same image pixels.
+function cropShots(root) {
+  root.querySelectorAll(".crop").forEach(c => {
+    if (c.dataset.done) return;
+    // The screenshot itself, positioned by layoutCrop
+    const img = document.createElement("img");
+    img.src = c.dataset.src; img.alt = "";
+    c.prepend(img);
+    const [W] = c.dataset.size.split(" ").map(Number);
+    const w = Number((c.dataset.crop || `0 0 ${W}`).split(" ")[2]);
+    layoutCrop(c, Number(c.dataset.width || w));
+    c.dataset.done = "1";
+  });
+}
+
+// Sizes one crop window to a display width: the window, the image inside it, and its markers
+function layoutCrop(c, width) {
+  const [W, H] = c.dataset.size.split(" ").map(Number);
+  const [x, y, w, h] = (c.dataset.crop || `0 0 ${W} ${H}`).split(" ").map(Number);
+  const scale = width / w;
+  c.style.width = width + "px"; c.style.height = Math.round(h * scale) + "px";
+  const img = c.querySelector("img");
+  img.style.width = W * scale + "px"; img.style.left = -x * scale + "px"; img.style.top = -y * scale + "px";
+  c.querySelectorAll(".marker").forEach(m => {
+    const [mx, my] = m.dataset.at.split(" ").map(Number);
+    m.style.left = (mx - x) * scale + "px"; m.style.top = (my - y) * scale + "px";
+  });
+}
+
+// A slide's main area (.grow) must not run into the "Why it matters" strip below it: narrow every
+// screenshot on the slide a step at a time until it fits. Text that still overflows is reported.
+function fitSlide(s) {
+  const grow = s.querySelector(".grow");
+  if (!grow) return;
+  const crops = [...grow.querySelectorAll(".crop")];
+  const overflowing = () => grow.scrollHeight > grow.clientHeight + 1;
+  // Never below 75% of the planned width: past that a screenshot stops being readable, and the
+  // overflow is the text's fault — the warning below says so, and the slide's text gets trimmed
+  const floor = c => Math.round(Number(c.dataset.width || c.offsetWidth) * 0.75);
+  for (let i = 0; i < 40 && crops.length && overflowing(); i++) {
+    const shrinkable = crops.filter(c => c.offsetWidth > floor(c));
+    if (!shrinkable.length) break;
+    shrinkable.forEach(c => layoutCrop(c, Math.max(floor(c), Math.floor(c.offsetWidth * 0.96))));
+  }
+  if (overflowing()) console.warn(`Slide ${slides.indexOf(s) + 1} still overflows by ${grow.scrollHeight - grow.clientHeight}px`);
+}
+
+/* ---------------------------------------- engine ---------------------------------------- */
+const slides = [...document.querySelectorAll("#deck > .slide")];
+let current = 0;
+
+// Fill the computed parts of every slide once
+slides.forEach(s => {
+  const key = s.dataset.step;
+  s.querySelectorAll("[data-balance-sheet]").forEach(el => renderBalanceSheet(el, key));
+  s.querySelectorAll("[data-timeline]").forEach(el => renderTimeline(el, key));
+  cropShots(s);
+});
+
+// Scale the 1600×900 canvas to the window, keeping its shape
+function fit() {
+  const scale = Math.min(window.innerWidth / 1600, (window.innerHeight - 8) / 900);
+  document.getElementById("deck").style.transform = `scale(${scale})`;
+}
+
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, n) => s.classList.toggle("active", n === current));
+  document.querySelector("#progress div").style.width = ((current + 1) / slides.length * 100) + "%";
+  document.getElementById("counter").textContent = `${current + 1} / ${slides.length} · ${slides[current].dataset.chapter || ""}`;
+  const notes = slides[current].querySelector(".notes");
+  document.getElementById("notes").innerHTML = notes ? `<b>Notes</b><br>${notes.innerHTML}` : "<i>No notes</i>";
+  history.replaceState(null, "", `#${current + 1}`);
+}
+
+// Overview: a grid of live thumbnails; click one to go there
+function buildOverview() {
+  const ov = document.getElementById("overview");
+  ov.innerHTML = "";
+  slides.forEach((s, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb" + (i === current ? " current" : "");
+    const inner = document.createElement("div");
+    inner.appendChild(s.cloneNode(true));
+    t.appendChild(inner);
+    t.onclick = () => { document.body.classList.remove("overview"); show(i); };
+    ov.appendChild(t);
+    requestAnimationFrame(() => { inner.style.transform = `scale(${t.clientWidth / 1600})`; });
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(slides.length - 1);
+  else if (e.key.toLowerCase() === "o") { document.body.classList.toggle("overview"); if (document.body.classList.contains("overview")) buildOverview(); }
+  else if (e.key.toLowerCase() === "n") document.body.classList.toggle("show-notes");
+  else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (e.key === "Escape") document.body.classList.remove("overview");
+});
+document.getElementById("stage").addEventListener("click", e => { if (!e.target.closest("a")) show(current + (e.clientX > window.innerWidth / 3 ? 1 : -1)); });
+window.addEventListener("resize", fit);
+fit();
+document.fonts.ready.then(() => {
+  slides.forEach(s => { const was = s.classList.contains("active"); s.classList.add("active"); fitSlide(s); if (!was) s.classList.remove("active"); });
+  document.body.dataset.fitted = "1";
+});
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

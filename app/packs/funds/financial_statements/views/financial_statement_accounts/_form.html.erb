@@ -2,7 +2,8 @@
 <div class="row">
   <div class="col-lg-6 mb-4">
     <%= render FormCard.new(title: account.new_record? ? "New statement account" : "Account: #{account.name}") do %>
-      <%= form_with(model: account, id: "fs_account_form") do |form| %>
+      <%= form_with(model: account, id: "fs_account_form",
+                    data: { controller: "fund-ledger-account", fund_ledger_account_taxed_value: FundLedgerAccountSetting::TAXED_TYPES.to_json }) do |form| %>
         <%= render "financial_statement_accounts/errors", record: account %>
         <%= form.hidden_field :fund_id if account.new_record? %>
         <%= hidden_field_tag :return_to, params[:return_to] %>
@@ -15,7 +16,8 @@
         </div>
         <div class="form-group mb-3">
           <%= form.label :account_type, "Type" %>
-          <%= form.select :account_type, FinancialStatementAccount::TYPE_LABELS.invert, {}, class: "form-select" %>
+          <%= form.select :account_type, FinancialStatementAccount::TYPE_LABELS.invert, {}, class: "form-select",
+                          data: { fund_ledger_account_target: "type", action: "change->fund-ledger-account#toggle" } %>
         </div>
         <div class="form-group mb-3">
           <%= form.label :behaviour %>
@@ -27,6 +29,37 @@
           <%= form.label :flip_sign, "Flip the sign of the entries", class: "form-check-label" %>
           <div class="form-text">Tick when the fund stores these entries the other way round (e.g. expenses uploaded as negatives, distributions as positives).</div>
         </div>
+        <%# Fund ledger (openspec/changes/fund-ledger-derived, mocks/mapping_settles_against.html B): settles against for
+            income / expense accounts, tax type for income / gain accounts — only for entities offering the ledger %>
+        <% if account.fund.entity.permissions.enable_fund_ledger? %>
+          <% ledger = account.ledger_setting || FundLedgerAccountSetting.new %>
+          <% system_account = account.persisted? ? account.ledger_system_accounts.first : nil %>
+          <div class="border rounded p-3 mb-3" id="fl_account_ledger" data-controller="tooltip">
+            <div class="fw-semibold mb-2"><i class="ti ti-book"></i> Ledger</div>
+            <% if system_account %>
+              <div class="small text-muted mb-2"><span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> <%= system_account.label %> system account</span>
+                filled from CapHive's records and journals.</div>
+            <% end %>
+            <div class="form-group mb-3">
+              <%= label_tag "fund_ledger_account_setting[settles_against_account_id]", class: "form-label" do %><i class="ti ti-arrows-exchange"></i> <%= fl_t(:offset_account) %> (income and expense accounts)<% end %>
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Every entry mapped here gets an equal and opposite leg on this account."></i>
+              <% targets = FinancialStatementAccount.where(fund_id: account.fund_id, account_type: FundLedgerAccountSetting::TARGET_TYPES).where.not(id: account.id).order(:name) %>
+              <%= select_tag "fund_ledger_account_setting[settles_against_account_id]",
+                             options_for_select(targets.map { |t| ["#{t.name} (#{t.type_label.downcase})", t.id] }, ledger.settles_against_account_id),
+                             include_blank: "—", class: "form-select", id: "fl_settles_against" %>
+              <div class="form-text"><%= FundLedgerSystemAccount.label("bank") %> = these bills are paid straight away. Pick a payable if they're owed and paid later; record the payment as a <%= fl_t(:journal).downcase %>.
+                <span class="d-block mt-1"><i class="ti ti-math"></i> Example: an upload "Bank Charges 5,000" → this account +5,000 and <%= FundLedgerSystemAccount.label("bank") %> −5,000.</span></div>
+            </div>
+            <div class="form-group">
+              <%= label_tag "fund_ledger_account_setting[tax_type]", class: "form-label" do %><i class="ti ti-receipt-tax"></i> Tax type (income and gain accounts)<% end %>
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Used for the Income by tax type summary (<%= fl_t(:tax_summary_hint) %>)."></i>
+              <%= select_tag "fund_ledger_account_setting[tax_type]", options_for_select(FundLedgerAccountSetting.tax_type_options, ledger.tax_type),
+                             include_blank: "—", class: "form-select", id: "fl_tax_type", data: { fund_ledger_account_target: "tax" } %>
+              <div class="form-text" data-fund-ledger-account-target="taxNote" hidden><i class="ti ti-info-circle"></i>
+                Only income and gain accounts carry a tax type, for the Income by tax type summary.</div>
+            </div>
+          </div>
+        <% end %>
         <% if account.new_record? %>
           <div class="form-check mb-3">
             <%= check_box_tag :place, "1", true, class: "form-check-input", id: "fs_place_account" %>

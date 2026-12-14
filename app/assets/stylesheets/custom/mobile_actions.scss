@@ -1,0 +1,350 @@
+// Phone-only quick bar + "More" bottom sheet built by controllers/mobile_actions_controller.js.
+//
+// DESKTOP MUST NOT CHANGE: every rule in this file sits inside the one media query below, and
+// every selector is rooted at an element, class or attribute the controller creates only below
+// this width (.mobile-actions, .mobile-actions__*, html.mobile-actions-sheet-open,
+// [data-mobile-actions-filtered]). Do not add rules outside the media query; the breakpoint must
+// stay in step with PHONE_QUERY in the controller. features/core/mobile_action_menu.feature fails
+// if a rule is added outside it. Theme colours only (Bootstrap variables), never hand-picked ones.
+@media (max-width: 767.98px) {
+  // ---- Quick bar: up to 3 tiles (the row's real buttons) + "More" ----------------------------------
+
+  // The bar takes its own full-width line in the row, with any icon-only buttons at its right end
+  .mobile-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mobile-actions__extras {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mobile-actions__bar {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-tertiary-bg);
+
+    // Each tile - a moved button/form/wrapper, or the More button - takes an equal share
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0;
+      display: block;
+    }
+
+    > * + * {
+      border-left: 1px solid var(--bs-border-color);
+    }
+
+    // The tappable element inside a tile: icon on top, label below, one line with an ellipsis
+    > .btn,
+    > * .btn,
+    > .dropdown-item,
+    > .mobile-actions__more {
+      // !important: row buttons often carry d-inline-flex (itself !important), which would put
+      // the icon beside the label instead of above it
+      display: block !important;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      // !important on padding/font-size/line-height: a global density rule sets
+      // .btn { padding/font-size: ... !important }, and the theme's .btn line-height wins on links
+      padding: 0.5rem 0.25rem !important;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--bs-body-color);
+      font-size: 0.8125rem !important;
+      font-weight: var(--bs-body-font-weight);
+      line-height: 1.3 !important;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: none;
+
+      &:hover,
+      &:focus-visible,
+      &:active {
+        background: var(--bs-info-bg-subtle);
+        color: var(--bs-info-text-emphasis);
+      }
+
+      &.disabled,
+      &:disabled {
+        opacity: 0.5;
+      }
+
+      // The icon - an <i class="ti"> child, or the button's own .ti::before - sits above the label
+      > i.ti,
+      &.ti::before {
+        display: block;
+        margin: 0 auto 0.125rem;
+        color: var(--bs-info);
+        font-size: 1.25rem;
+        line-height: 1.2;
+      }
+    }
+
+    // A tile with no icon of its own gets a neutral dot, so every tile has the same shape
+    > .btn:not(.ti):not(:has(> i.ti))::before,
+    > * .btn:not(.ti):not(:has(> i.ti))::before {
+      content: "\eb0c"; // ti-point
+      display: block;
+      font-family: "tabler-icons";
+      color: var(--bs-info);
+      font-size: 1.25rem;
+      line-height: 1.2;
+    }
+
+    // button_to's form (display: inline) and wrapper spans fill their tile
+    > form,
+    > span {
+      display: block;
+    }
+  }
+
+  // ---- The sheet: a modal <dialog> pinned to the bottom edge ----------------------------------------
+
+  // Page behind an open sheet doesn't scroll
+  html.mobile-actions-sheet-open {
+    overflow: hidden;
+  }
+
+  .mobile-actions__sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85vh;
+    margin: 0;
+    padding: 0.5rem 0 0;
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+    box-shadow: var(--bs-box-shadow-lg);
+
+    &:focus {
+      outline: none;
+    }
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+      animation: mobile-actions-slide-up 0.22s ease-out;
+    }
+
+    &::backdrop {
+      background: rgba(var(--bs-black-rgb), 0.4);
+      animation: mobile-actions-fade-in 0.22s ease-out;
+    }
+  }
+
+  // Grab handle: the visual cue that this is a sheet
+  .mobile-actions__handle {
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: 0 auto 0.5rem;
+    border-radius: 0.125rem;
+    background: var(--bs-secondary-bg);
+  }
+
+  .mobile-actions__sheet-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem 0.625rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  .mobile-actions__sheet-title {
+    color: var(--bs-heading-color);
+  }
+
+  // The scrolling area holding the search box and the cards
+  .mobile-actions__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0.75rem 0.875rem calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-actions__search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--bs-body-color);
+    }
+  }
+
+  // A card's title: same size as the rows, muted
+  .mobile-actions__group-title {
+    padding: 0.875rem 0.25rem 0.375rem;
+    color: var(--bs-secondary-color);
+  }
+
+  // A card of actions
+  .mobile-actions__group {
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+
+    .mobile-actions__group-title + & {
+      margin-top: 0;
+    }
+
+    // One row per moved item (a link, a button_to form, an <li>, a wrapper div/span)
+    > * {
+      display: block;
+      margin: 0;
+      list-style: none;
+    }
+
+    > * + * {
+      border-top: 1px solid var(--bs-border-color);
+    }
+
+    // The tappable element: icon chip, label, chevron - whether it was a .btn or a .dropdown-item
+    .dropdown-item,
+    .btn {
+      // !important beats d-inline-flex / d-block utilities the moved buttons may carry
+      display: flex !important;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      margin: 0;
+      // !important: the global density rule .btn { padding/font-size: ... !important } would
+      // otherwise make moved buttons smaller than the menu items beside them
+      padding: 0.5625rem 0.75rem !important;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--bs-body-color);
+      font-size: var(--bs-body-font-size) !important;
+      font-weight: var(--bs-body-font-weight);
+      line-height: var(--bs-body-line-height) !important;
+      text-align: start;
+      white-space: normal;
+      box-shadow: none;
+
+      &:hover,
+      &:focus-visible,
+      &:active {
+        background: var(--bs-tertiary-bg);
+      }
+
+      &.disabled,
+      &:disabled {
+        opacity: 0.5;
+      }
+
+      // Icon chip - the item's <i class="ti"> child, or its own .ti::before
+      > i.ti,
+      &.ti::before {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.875rem;
+        height: 1.875rem;
+        margin: 0;
+        border-radius: var(--bs-border-radius);
+        background: var(--bs-info-bg-subtle);
+        color: var(--bs-info-text-emphasis);
+        font-size: 1.05rem;
+      }
+
+      // Chevron at the row's end
+      &::after {
+        content: "\ea61"; // ti-chevron-right
+        margin-left: auto;
+        padding-left: 0.5rem;
+        border: 0;
+        font-family: "tabler-icons";
+        color: var(--bs-secondary-color);
+        vertical-align: middle;
+      }
+    }
+
+    // A row with no icon of its own gets a neutral chip, so every row lines up
+    .dropdown-item:not(.ti):not(:has(> i.ti))::before,
+    .btn:not(.ti):not(:has(> i.ti))::before {
+      content: "\eb0c"; // ti-point
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.875rem;
+      height: 1.875rem;
+      border-radius: var(--bs-border-radius);
+      background: var(--bs-secondary-bg);
+      color: var(--bs-secondary-color);
+      font-family: "tabler-icons";
+      font-size: 1.05rem;
+    }
+  }
+
+  // Destructive actions: their own card, last, in the danger colour
+  .mobile-actions__group--danger {
+    margin-top: 1rem;
+
+    .dropdown-item,
+    .btn {
+      color: var(--bs-danger);
+
+      > i.ti,
+      &.ti::before,
+      &:not(.ti):not(:has(> i.ti))::before {
+        background: var(--bs-danger-bg-subtle);
+        color: var(--bs-danger-text-emphasis);
+      }
+
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  // Rows and cards hidden by the sheet's search (specific enough to beat the rows' display:flex)
+  .mobile-actions__sheet .mobile-actions__body [data-mobile-actions-filtered],
+  .mobile-actions__sheet .mobile-actions__group > [data-mobile-actions-filtered] {
+    display: none !important;
+  }
+
+  @keyframes mobile-actions-slide-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes mobile-actions-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

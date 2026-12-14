@@ -1,2 +1,3 @@
-<%= render "financial_statements/tabs", fund: @fund, active: "mapping" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
 <%= render "financial_statement_mapping_rules/form", rule: @rule %>
+<% end %>

@@ -1,3 +1,4 @@
+@core @smoke
 Feature: User
   Can create and view a user as a company
 
@@ -41,11 +42,11 @@ Scenario: Updating roles as company admin leaves other roles unaffected
   Given Im logged in as a user "" for an entity "entity_type=Company;name=Role Update Co"
   And the user has role "company_admin"
   And there is a user "email=grantee@example.com;first_name=Grant;last_name=Ee" for the entity "name=Role Update Co"
-  And the user "grantee@example.com" has role "support"
+  And the user "grantee@example.com" has role "rm"
   And the user "grantee@example.com" has role "investor"
   And the user "grantee@example.com" has role "investor_advisor"
   When I update the roles of "grantee@example.com" to "approver,employee"
-  Then the user "grantee@example.com" should have the roles "approver,employee,support,investor,investor_advisor"
+  Then the user "grantee@example.com" should have the roles "approver,employee,rm,investor,investor_advisor"
   And the user "grantee@example.com" should not have the role "company_admin"
 
 Scenario: A company admin can add or remove the company admin role
@@ -62,12 +63,12 @@ Scenario: Removing all editable roles clears them even when nothing is selected
   And the user has role "company_admin"
   And there is a user "email=clearme@example.com;first_name=Clear;last_name=Me" for the entity "name=Clear Roles Co"
   And the user "clearme@example.com" has role "approver"
-  And the user "clearme@example.com" has role "support"
+  And the user "clearme@example.com" has role "rm"
   When I remove all roles from "clearme@example.com"
   Then the user "clearme@example.com" should not have the role "approver"
   And the user "clearme@example.com" should not have the role "employee"
   And the user "clearme@example.com" should not have the role "company_admin"
-  And the user "clearme@example.com" should have the roles "support"
+  And the user "clearme@example.com" should have the roles "rm"
 
 Scenario: Removing the employee role does not touch an investor role the form never showed
   Given Im logged in as a user "" for an entity "entity_type=Company;name=Investor Role Co"

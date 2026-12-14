@@ -35,12 +35,19 @@ class CapitalCallJob < ApplicationJob
   def generate(capital_call_id)
     @capital_call = CapitalCall.find(capital_call_id)
 
-    # Some calls are for specific fund closes - so only generate remittances for the commitments in that close
-    capital_commitments = @capital_call.applicable_to.includes(:investor, :investor_kyc)
+    # Some calls are for specific fund closes - so only generate remittances for the commitments in that close.
+    # H1 — investors excluded from the call get no remittance (capital-call-excluded-investors D6); a call with
+    # no exclusions keeps today's set exactly.
+    scope = @capital_call.excluded_commitment_ids.empty? ? @capital_call.applicable_to : @capital_call.participating_commitments
+    capital_commitments = scope.includes(:investor, :investor_kyc)
 
     # One count up front: the "of N" in the progress line and the completion notice
     start_progress(capital_commitments.count)
     Rails.logger.debug { "######## applicable_to record count = #{@progress[:total]}" }
+
+    # D1 — the call-level allocation, built once for the run and handed to every remittance
+    @allocation_plan = allocation_plan_or_report
+    return if @allocation_plan == :failed
 
     # Commitments that already have a remittance in this call, read once instead of one exists? per commitment.
     # Safe to read up front: this job runs on the serial queue, so nothing else adds remittances meanwhile.
@@ -50,9 +57,13 @@ class CapitalCallJob < ApplicationJob
     # the same rows updated once per remittance. Suspend the fund touch for the loops (creating remittances,
     # then generating payments and re-saving the remittances) and touch it once after - only if one of them
     # wrote something, as a belongs_to touch fires only on a save that changed something.
-    # Only Fund: CapitalRemittance#touch_investor's entity touches are a Trailblazer step whose return value
-    # decides success, and they also bust each LP's investor entity cache - both must keep running.
+    # CapitalRemittance#touch_investor is a Trailblazer step whose return value decides success: it still
+    # runs per remittance and touches each LP's investor entity; only its fund-manager entity touch is
+    # deferred to the single touch after the loops (below).
     @fund_touch_due = false
+    # Option B (2026-12-01): the fund manager's entity is touched once after the loop, not once per
+    # remittance (CapitalRemittanceAction#touch_investor, defer_entity_touch). LP entities still per row.
+    @entity_touch_due = false
     begin
       Fund.no_touching do
         create_remittances(capital_commitments, existing_commitment_ids)
@@ -63,7 +74,13 @@ class CapitalCallJob < ApplicationJob
     ensure
       # Even if a loop stopped partway, so the rows it did write still bust the fund / entity caches
       @capital_call.fund.touch if @fund_touch_due
+      # The fund's touch already reaches the entity (Fund belongs_to :entity, touch: true): touch the entity
+      # itself only when the fund was not touched
+      @capital_call.entity.touch if @entity_touch_due && !@fund_touch_due
     end
+
+    # H9, E13 — the call's stored totals for the Allocation tab
+    @capital_call.update_column(:allocation_summary, @allocation_plan.summary) if @allocation_plan
 
     # Fix the counters. Passing the call id makes that job refresh this call's stats cards on any
     # open page once the totals are right (they are stale until then — see CapitalCall#broadcast_stats_change)
@@ -99,15 +116,17 @@ class CapitalCallJob < ApplicationJob
                                    status:, verified: @capital_call.generate_remittances_verified)
 
         cr.payment_date = @capital_call.due_date if cr.verified
+        cr.allocation_plan = @allocation_plan
         # Skip the counter culture updates to avoid deadlocks
         CapitalRemittance.skip_counter_culture_updates do
-          result = CapitalRemittanceCreate.call(capital_remittance: cr)
+          result = CapitalRemittanceCreate.call(capital_remittance: cr, defer_entity_touch: true)
           if result.failure?
             Rails.logger.error { "Error creating CapitalRemittance for #{capital_commitment.investor_name} id #{capital_commitment.id}, #{cr.errors.full_messages}" }
             @progress[:failed] += 1
           else
             @progress[:created] += 1
             @fund_touch_due = true
+            @entity_touch_due = true
           end
         end
       end
@@ -140,8 +159,10 @@ class CapitalCallJob < ApplicationJob
     # H1/E8: in batches of 1,000 with what each update reads preloaded, instead of the whole call loaded
     # unbatched and every remittance fetching its commitment, investor, fund and documents on its own
     @capital_call.capital_remittances.includes(*CapitalRemittance::RESAVE_PRELOADS).find_each do |capital_remittance|
-      CapitalRemittanceUpdate.call(capital_remittance:)
+      # The fund manager's entity is touched once after the loops (option B), not by each re-save
+      CapitalRemittanceUpdate.call(capital_remittance:, defer_entity_touch: true)
       @fund_touch_due = true if capital_remittance.saved_changes?
+      @entity_touch_due = true
     end
   end
 
@@ -191,6 +212,18 @@ class CapitalCallJob < ApplicationJob
   end
 
   private
+
+  # nil for calls that don't use the allocation (older calls, Upload). A missing FX rate stops the run
+  # before any remittance is written, with the resolver's message in the log (lld.md Error Mapping).
+  def allocation_plan_or_report
+    return nil unless @capital_call.uses_allocation?
+
+    @capital_call.allocation_plan
+  rescue FxRateResolver::MissingRate => e
+    Rails.logger.error("CapitalCallJob: allocation for capital call #{@capital_call.id} stopped: #{e.message}")
+    @progress[:failed] = @progress[:total]
+    :failed
+  end
 
   # Counters for this run. The throttle clocks start now, so a call that finishes inside the first
   # interval never flashes a progress line at all — it just gets the final reload and notice.

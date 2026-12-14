@@ -30,6 +30,8 @@ class KpiReportClose < Trailblazer::Operation
   end
 
   def mark_reviewed(_ctx, kpi_report:, **)
+    # Saving the report checks its documents, which read their signatures and stamp papers one document at a time
+    ActiveRecord::Associations::Preloader.new(records: [kpi_report], associations: { documents: %i[e_signatures stamp_papers] }).call
     kpi_report.update!(status: 'reviewed')
   end
 

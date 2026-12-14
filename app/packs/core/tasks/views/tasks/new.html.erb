@@ -1,3 +1,3 @@
-<%= render NewCard.new do %>
-    <%= render "new", task: @task %>
-<% end %>
+<%# _new already wraps the form in its NewCard column; wrapping it again here halved the width twice
+    (a quarter-width form on the standalone /tasks/new page, e.g. from Quick Capture's "More options") %>
+<%= render "new", task: @task %>

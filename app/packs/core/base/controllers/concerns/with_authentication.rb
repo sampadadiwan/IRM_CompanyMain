@@ -130,8 +130,8 @@ module WithAuthentication
   # Cheap: runs only on the deny path, against at most two candidate grants.
   # Returns PLAIN TEXT. layouts/_alerts.html.erb escapes every flash (stored_and_reflected_xss.feature,
   # XSS-6), so names are not pre-escaped here — that would show "Smith &amp; Co". The switch button is
-  # not part of the text any more: with_button stores what the button needs in flash[:switch_persona]
-  # and the alerts partial draws it (see switch_persona_flash).
+  # not part of the text any more: with_button attaches it as the alert's action button
+  # (WithFlashMessages#flash_action), which the alerts partial draws.
   # Worked examples H8, E17, E18, X9, X11 — openspec/changes/fix-advisor-own-investor-access/report.md#verification
   def access_denied_message(exception, with_button: false)
     default = "Access Denied"
@@ -153,7 +153,7 @@ module WithAuthentication
 
     name = grant.entity.name
     # The button that switches and returns here, drawn by layouts/_alerts.html.erb from this flash
-    flash[:switch_persona] = switch_persona_flash(grant) if with_button && request.get?
+    switch_persona_flash_action(grant) if with_button && request.get?
     "#{default}: #{where_now}You can view this as an advisor for #{name}. Switch your persona to #{name} to view it."
   rescue StandardError => e
     Rails.logger.warn { "access_denied_message: #{e.class}: #{e.message}" }
@@ -179,14 +179,15 @@ module WithAuthentication
     grants.sort_by { |g| candidate_entity_ids.index(g.entity_id) }.find(&)
   end
 
-  # What the Access Denied alert's "Switch to <client>" button needs, as plain data. The alerts partial
-  # turns it into the persona dropdown's own form (POST /investor_advisors/switch with id), plus
-  # return_to so the advisor lands back on the page they were denied. GET requests only (checked by
-  # the caller): a denied form submission has nothing safe to return to.
-  # It used to be a button_to string appended to the flash text, which only worked while the alerts
-  # partial printed flashes raw — and that let any name in any flash run as script.
-  def switch_persona_flash(grant)
-    { "grant_id" => grant.id, "label" => "Switch to #{grant.entity.name}", "return_to" => request.fullpath }
+  # The Access Denied alert's "Switch to <client>" button: the persona dropdown's own form
+  # (POST /investor_advisors/switch with id), plus return_to so the advisor lands back on the page
+  # they were denied. GET requests only (checked by the caller): a denied form submission has nothing
+  # safe to return to. Stored as plain data and drawn by the alerts partial - it used to be a button_to
+  # string appended to the flash text, which only worked while the partial printed flashes raw.
+  def switch_persona_flash_action(grant)
+    flash_action("Switch to #{grant.entity.name}", switch_investor_advisors_path, method: :post, turbo: false,
+                                                                                  params: { id: grant.id, return_to: request.fullpath },
+                                                                                  target: :alert)
   end
 
   # The developer error email for a failing page carries ErrorReportContext.for_request under

@@ -13,7 +13,7 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800"><%= params[:title] || "Portfolio Investments" %></h1>
 
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
 
     <% if fund && policy(fund).update? %>
@@ -24,8 +24,7 @@
                     "portfolio_investment[aggregate_portfolio_investment_id]": aggregate_portfolio_investment&.id,
                     "portfolio_investment[investment_instrument_id]": aggregate_portfolio_investment&.investment_instrument_id,
                     "portfolio_investment[portfolio_company_id]": aggregate_portfolio_investment&.portfolio_company_id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-plus"></i> New Investment
       <% end %>
 
@@ -34,8 +33,7 @@
                     "import_upload[owner_type]": "Fund",
                     "import_upload[import_type]": "PortfolioInvestment",
                     "sample_upload": "PORTFOLIO_SAMPLE"),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-upload"></i> <%= t_common(:upload) %>
       <% end %>
 
@@ -86,7 +84,10 @@
 
 <% if params[:ag].present? %>
   <% fixed_ag_grid = params[:fixed_ag_grid].to_s == "true" || params[:template].to_s == "index_group" || params[:report_id].present? %>
-  <div class="table-responsive">
+  <%# overflow-visible: the AG grid scrolls its own columns. As a scroll box (table-responsive's overflow-x)
+      this wrapper added a second scrollbar under the grid, because the columns button deliberately pokes
+      0.7rem past the grid's corner (grid_columns.scss) - and it clipped that button %>
+  <div class="table-responsive overflow-visible">
     <%
 
       ransack_table_header = RansackTableHeader.new(PortfolioInvestment, q: @q, current_user: current_user, records: portfolio_investments, report_id: params["report_id"], turbo_frame: pi_turbo_frame, referrer: request.referrer, snapshot: params[:snapshot])

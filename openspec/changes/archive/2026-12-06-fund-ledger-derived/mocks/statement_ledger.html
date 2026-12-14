@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Statement, checks and drill-down mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     financial_statements/show.html.erb (status card + Regenerate / Lock / Excel / PDF outline buttons),
+     financial_statements/_statement_table.html.erb + custom/financial_statements.scss (printed-statement look),
+     financial_statements/_checks.html.erb (Checks card), custom/action_summary_modal.scss (Lock popup),
+     financial_statement_mappings preview table (drill-down). New things outlined in dashed green. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; }
+  /* custom/financial_statements.scss, copied */
+  .fs-statement-card { border: 1px solid var(--bs-border-color); border-radius: .5rem; overflow: hidden; background: #fff; }
+  .fs-statement-card__head { padding: .9rem 1.25rem .6rem; border-bottom: 1px solid var(--bs-border-color); }
+  .fs-statement-card__title { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .fs-statement-card__sub { font-size: .8rem; color: var(--bs-secondary-color); }
+  table.fs-statement { width: 100%; margin: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  table.fs-statement thead th { color: var(--bs-secondary-color); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; border-bottom: 2px solid var(--bs-border-color); padding: .6rem 1.25rem; white-space: nowrap; }
+  table.fs-statement td { padding: .35rem 1.25rem; }
+  table.fs-statement .fs-amount { text-align: right; white-space: nowrap; width: 18%; }
+  tr.fs-row-heading td { padding-top: .9rem; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); }
+  tr.fs-row-account td:first-child { padding-left: 2.25rem; }
+  tr.fs-row-account:hover td { background: var(--bs-tertiary-bg); }
+  tr.fs-row-subtotal td { font-weight: 600; } tr.fs-row-subtotal td.fs-amount { border-top: 1px solid var(--bs-border-color-translucent); }
+  .fs-negative { color: var(--bs-danger-text-emphasis); }
+  tfoot tr.fs-row-equality td { border-top: 2px solid var(--bs-border-color); padding: .6rem 1.25rem; font-size: .8rem; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+  a.fs-drill { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .action-summary__intro { border-left: 4px solid #2563eb; padding: .25rem 0 .25rem 1rem; margin-bottom: 1rem; }
+  .action-summary__list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+  .action-summary__item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: .75rem; }
+  .action-summary__icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.25rem; }
+  .action-summary__item--blue { background: #eff6ff; } .action-summary__item--blue .action-summary__icon { background: #dbeafe; color: #2563eb; }
+  .action-summary__item--amber { background: #fffbeb; } .action-summary__item--amber .action-summary__icon { background: #fef3c7; color: #d97706; }
+  .action-summary__title { font-weight: 600; line-height: 1.25; }
+  .action-summary__desc { color: #6c757d; margin-top: .25rem; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — a ledger-on fund's statement page. Alpha AIF I, Q1 FY27 (1 Apr – 30 Jun 2026), first draft:
+    bank charges of ₹5,000 haven't been uploaded yet, so the cash check warns. States: A statement + checks · B drill-down on Bank · C Lock popup with reason · D Income by tax type · E Generate refused across go-live.
+    Funds with the ledger off see this page exactly as today.
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <a href="#">Alpha AIF I</a></span></h1>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="#" class="nav-link active"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="#" class="nav-link"><i class="ti ti-arrows-split"></i> Mapping</a>
+    <a href="#" class="nav-link"><i class="ti ti-layout-list"></i> Layout</a>
+    <a href="#" class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+    <a href="#" class="nav-link"><i class="ti ti-book"></i> Ledger</a>
+  </nav>
+
+  <!-- ================= A ================= -->
+  <h5 class="mb-3">A. Q1 FY27 draft — Balance Sheet and checks</h5>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body d-sm-flex align-items-center justify-content-between">
+      <div>
+        <h4 class="mb-1">1 Apr 2026 – 30 Jun 2026 <span class="badge bg-warning-subtle text-warning"><i class="ti ti-pencil"></i> Draft</span>
+          <span class="badge bg-info-subtle text-info mock-new"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-book"></i> Ledger</span></h4>
+        <div class="text-muted small">Built from accounting run #3331 (locked) · Statements run #3340 · includes 2 approved journals</div>
+      </div>
+      <div class="d-flex gap-2 mt-2 mt-sm-0">
+        <button class="btn btn-outline-secondary"><i class="ti ti-refresh"></i> Regenerate</button>
+        <button class="btn btn-outline-success"><i class="ti ti-lock"></i> Lock</button>
+        <button class="btn btn-outline-primary"><i class="ti ti-file-spreadsheet"></i> Excel</button>
+        <button class="btn btn-outline-primary"><i class="ti ti-file-type-pdf"></i> PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="fs-statement-card mb-3">
+        <div class="fs-statement-card__head">
+          <div class="fs-statement-card__title">Statement of Assets, Liabilities and Unitholders' Funds</div>
+          <div class="fs-statement-card__sub">Alpha AIF I · ₹ · <span class="mock-new px-1"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-list-search"></i> click any figure to see what's behind it</span></div>
+        </div>
+        <table class="fs-statement">
+          <thead><tr><th></th><th class="fs-amount">30 Jun 2026</th><th class="fs-amount">31 Mar 2026</th></tr></thead>
+          <tbody>
+            <tr class="fs-row-heading"><td colspan="3">Assets</td></tr>
+            <tr class="fs-row-account"><td>Bank — HDFC Current A/c 0123</td><td class="fs-amount"><a class="fs-drill" href="#drill">30,28,000</a></td><td class="fs-amount">50,00,000</td></tr>
+            <tr class="fs-row-account"><td>Drawdown receivable</td><td class="fs-amount"><a class="fs-drill" href="#">5,00,000</a></td><td class="fs-amount">0</td></tr>
+            <tr class="fs-row-account"><td>Investments – cost</td><td class="fs-amount"><a class="fs-drill" href="#">4,80,00,000</a></td><td class="fs-amount">4,00,00,000</td></tr>
+            <tr class="fs-row-account"><td>Fair value adjustment</td><td class="fs-amount"><a class="fs-drill" href="#">35,00,000</a></td><td class="fs-amount">30,00,000</td></tr>
+            <tr class="fs-row-subtotal"><td>Total assets</td><td class="fs-amount">5,50,28,000</td><td class="fs-amount">4,80,00,000</td></tr>
+            <tr class="fs-row-heading"><td colspan="3">Liabilities</td></tr>
+            <tr class="fs-row-account"><td>Payables</td><td class="fs-amount"><a class="fs-drill" href="#">5,00,000</a></td><td class="fs-amount">5,00,000</td></tr>
+            <tr class="fs-row-account"><td>Management fee payable</td><td class="fs-amount"><a class="fs-drill" href="#">0</a></td><td class="fs-amount">0</td></tr>
+            <tr class="fs-row-account"><td>TDS payable u/s 194LBB</td><td class="fs-amount"><a class="fs-drill" href="#">2,00,000</a></td><td class="fs-amount">0</td></tr>
+            <tr class="fs-row-subtotal"><td>Total liabilities</td><td class="fs-amount">7,00,000</td><td class="fs-amount">5,00,000</td></tr>
+            <tr class="fs-row-heading"><td colspan="3">Unitholders' funds</td></tr>
+            <tr class="fs-row-account"><td>Unit capital contributed</td><td class="fs-amount"><a class="fs-drill" href="#">5,50,00,000</a></td><td class="fs-amount">4,50,00,000</td></tr>
+            <tr class="fs-row-account"><td>Distributions to unitholders</td><td class="fs-amount fs-negative"><a class="fs-drill" href="#">(50,00,000)</a></td><td class="fs-amount">0</td></tr>
+            <tr class="fs-row-account"><td>Accumulated P&amp;L</td><td class="fs-amount">43,28,000</td><td class="fs-amount">25,00,000</td></tr>
+            <tr class="fs-row-subtotal"><td>Total unitholders' funds</td><td class="fs-amount">5,43,28,000</td><td class="fs-amount">4,75,00,000</td></tr>
+          </tbody>
+          <tfoot><tr class="fs-row-equality"><td>Assets = Liabilities + Unitholders' funds</td>
+            <td class="fs-amount">5,50,28,000 = 7,00,000 + 5,43,28,000 <span class="text-success">✓</span></td>
+            <td class="fs-amount">4,80,00,000 = 5,00,000 + 4,75,00,000 <span class="text-success">✓</span></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="small text-muted mb-3">Accumulated P&amp;L 43,28,000 = 25,00,000 at 31 Mar + this quarter's result 18,28,000 (realised gain 20,00,000 + change in unrealised 5,00,000 − management fee 4,72,000 − professional fees 2,00,000).</div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">Checks</h6><a href="#" class="small"><i class="ti ti-help-circle"></i> How checks work</a>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item"><div class="d-flex justify-content-between"><span>Balance <i class="ti ti-info-circle text-muted small"></i></span><i class="ti ti-circle-check text-success"></i></div></li>
+          <li class="list-group-item"><div class="d-flex justify-content-between"><span>NAV tie-out <i class="ti ti-info-circle text-muted small"></i></span><i class="ti ti-circle-check text-success"></i></div></li>
+          <li class="list-group-item"><div class="d-flex justify-content-between"><span>Partners' capital tie-out <i class="ti ti-info-circle text-muted small"></i></span><i class="ti ti-circle-check text-success"></i></div></li>
+          <li class="list-group-item"><div class="d-flex justify-content-between"><span>Roll-forward <i class="ti ti-info-circle text-muted small"></i></span><i class="ti ti-circle-check text-success"></i></div></li>
+        </ul>
+        <div class="card-header bg-white border-top"><h6 class="mb-0 text-warning"><i class="ti ti-alert-triangle"></i> Warnings</h6></div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item small mock-new"><span class="badge bg-success mock-tag">NEW</span>
+            <strong>Cash check <i class="ti ti-info-circle text-muted" title="CapHive's bank balance compared with your bank statement balance (the Cash In Hand entry). A difference means a transaction is missing from CapHive or recorded twice."></i>:</strong>
+            CapHive's Bank 30,28,000 vs Cash In Hand 30,23,000 — difference 5,000.
+            <div class="text-muted mt-1">Less cash in the bank than CapHive expects: a payment may be missing (bank charges, stamp duty).</div>
+            <a href="#drill" class="btn btn-sm btn-outline-warning mt-2"><i class="ti ti-list-search"></i> Drill down on Bank</a>
+          </li>
+        </ul>
+        <div class="card-footer bg-white small text-muted">A difference under 1.00 passes. Warnings don't block Lock; you'll be asked to confirm them.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= B ================= -->
+  <div class="mock-state" id="drill">
+    <h5 class="mb-3">B. Drill-down on Bank (opens in a popup)</h5>
+    <div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="modal-dialog modal-xl"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> Bank — HDFC Current A/c 0123 · at 30 Jun 2026</h5><button class="btn-close"></button></div>
+        <div class="modal-body">
+          <div class="small text-muted mb-2">Every leg behind this figure since go-live (1 Apr 2026). Click a source to open it.</div>
+          <table class="table table-bordered dataTable action_table hover mb-0">
+            <thead><tr><th>Date</th><th>Source</th><th>What happened</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>31/03/2026</td><td><a href="#">Journal #12</a></td><td>Opening balance</td><td class="text-end">50,00,000</td></tr>
+              <tr><td>15/04/2026</td><td><a href="#">Drawdown 3</a></td><td>Collections from investors</td><td class="text-end">95,00,000</td></tr>
+              <tr><td>02/05/2026</td><td><a href="#">PortCo A</a></td><td>Purchase</td><td class="text-end fs-negative">(1,20,00,000)</td></tr>
+              <tr><td>20/05/2026</td><td><a href="#">PortCo B</a></td><td>Sale proceeds</td><td class="text-end">60,00,000</td></tr>
+              <tr><td>25/05/2026</td><td><a href="#">Distribution 2</a></td><td>Paid to investors (net of 2,00,000 TDS)</td><td class="text-end fs-negative">(48,00,000)</td></tr>
+              <tr><td>10/06/2026</td><td><a href="#">Journal #14</a></td><td>Management fee Q1 paid to manager</td><td class="text-end fs-negative">(4,72,000)</td></tr>
+              <tr><td>30/06/2026</td><td><a href="#">Entry: Non Deal Expense · Audit Fees</a></td><td>Professional fees, settles against Bank</td><td class="text-end fs-negative">(2,00,000)</td></tr>
+            </tbody>
+            <tfoot><tr class="fw-semibold"><td colspan="3">Closing balance (= the figure on the statement)</td><td class="text-end">30,28,000</td></tr></tfoot>
+          </table>
+          <div class="alert alert-warning small mt-3 mb-0"><i class="ti ti-bulb"></i> No bank charges this quarter — that's likely the 5,000 the cash check found. Upload them as an account entry and Regenerate.</div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-outline-primary"><i class="ti ti-download"></i> Download</button><button class="btn btn-link">Close</button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- ================= C ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">C. Lock while the cash check warns — a reason is required</h5>
+    <div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title mb-0">Lock these statements?</h5><button class="btn-close"></button></div>
+        <div class="modal-body">
+          <div class="action-summary__intro">Q1 FY27's figures are frozen. Later changes to the records behind them show as "Changed since locked".</div>
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--amber">
+              <div class="action-summary__icon"><i class="ti ti-building-bank"></i></div>
+              <div><div class="action-summary__title">Cash check: difference 5,000</div>
+                <div class="action-summary__desc">CapHive's Bank 30,28,000 vs Cash In Hand 30,23,000.</div></div>
+            </div>
+            <div class="action-summary__item action-summary__item--blue">
+              <div class="action-summary__icon"><i class="ti ti-lock"></i></div>
+              <div><div class="action-summary__title">The statements run is locked too</div>
+                <div class="action-summary__desc">Unlocking the period later warns Fund accounting, as today.</div></div>
+            </div>
+          </div>
+          <label class="form-label">Why lock with a cash difference? <span class="text-danger">*</span></label>
+          <textarea class="form-control" rows="2">Bank charges for June awaited from HDFC, ₹5,000</textarea>
+          <div class="form-text">10–500 characters. Shown on the locked statement and kept with its frozen figures.</div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-success"><i class="ti ti-lock"></i> Lock</button></div>
+      </div></div>
+    </div>
+    <p class="small text-muted mt-2 mb-1">After locking, the status card shows:</p>
+    <div class="card shadow-sm"><div class="card-body small">
+      <span class="badge bg-success-subtle text-success"><i class="ti ti-lock"></i> Locked</span> Locked on 15/07/2026 by Ravi Iyer
+      <span class="mock-new ms-2 px-1"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-message"></i> Reason: Bank charges for June awaited from HDFC, ₹5,000</span>
+    </div></div>
+  </div>
+
+  <!-- ================= D ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">D. Income by tax type (AIF pass-through) — below the statements</h5>
+    <div class="row"><div class="col-lg-6">
+      <div class="card shadow-sm mock-new"><span class="badge bg-success mock-tag">NEW</span>
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="ti ti-receipt-tax me-1"></i>Income by tax type <i class="ti ti-info-circle text-muted" title="Fund-level totals by the tax type set on each income and gain account. Each investor's share comes from the allocation run (later phase)."></i></h6>
+          <span class="small text-muted">₹</span>
+        </div>
+        <table class="table table-bordered mb-0">
+          <thead><tr><th>Tax type</th><th class="text-end">Q1 FY27</th><th class="text-end">Year to date</th></tr></thead>
+          <tbody>
+            <tr><td>LTCG</td><td class="text-end">20,00,000</td><td class="text-end">20,00,000</td></tr>
+            <tr><td>Not taxable until realised</td><td class="text-end">5,00,000</td><td class="text-end">5,00,000</td></tr>
+            <tr><td><span class="badge bg-secondary-subtle text-secondary">Not tagged</span></td><td class="text-end">0</td><td class="text-end">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ================= E ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">E. Generate refused — period crosses go-live</h5>
+    <div class="alert alert-danger mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <i class="ti ti-alert-triangle"></i> This period starts before the ledger's go-live (1 Apr 2026). Generate up to 31 Mar 2026, or from 1 Apr 2026.
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

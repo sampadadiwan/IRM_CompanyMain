@@ -1,0 +1,10 @@
+// ── Submit feedback ──────────────────────────────────────────────────────────────────────────────────
+// A clicked <input type="submit"> (what `form.submit` renders) while its form is being sent. An input holds
+// no markup, so custom/submit_feedback.js sets the spinner as its background image, drawn in the button's
+// own text colour; this makes room for it on the left, where a <button>'s .spinner-border-sm sits.
+input.btn.is-submitting {
+  padding-left: calc(var(--bs-btn-padding-x) + 1rem + 0.25rem);
+  background-repeat: no-repeat;
+  background-size: 1rem 1rem;
+  background-position: var(--bs-btn-padding-x) center;
+}

@@ -1,0 +1,72 @@
+<%#
+  One row of a WhatsApp transcript, in the chat kit's look. Locals: message (AgentChatMessage), session,
+  support_agent, documents (document id => Document), notes (chosen_menu_ids, pick_ids: see
+  WhatsappConversationsController#transcript_notes).
+    user         the investor's question → ai_chat/_question (grey bubble; who and when on hover)
+    assistant    the answer → ai_chat/_answer; its Options section was sent as buttons, so it is listed under it
+    whatsapp_out a bot message (welcome, refusal) → the answer look, labelled "WhatsApp bot"; a fund-manager menu
+                 → an event line; a document sent (E21) → a file card, as WhatsApp shows an attachment
+    whatsapp_in  a tap or message the assistant never got (menu pick, "menu", goodbye) → an event line
+%>
+<% kind = message.metadata.to_h["kind"] %>
+<% investor = session.analyst&.first_name || "Investor" %>
+<%# An event line: icon, what happened (data-transcript-text), when %>
+<% event = lambda do |icon, body|
+     tag.div(class: "d-flex justify-content-center align-items-center gap-1 small text-muted mb-4", id: dom_id(message)) do
+       safe_join([tag.i(class: "ti #{icon}"), tag.span(body, data: { transcript_text: true }),
+                  tag.span("· #{l(message.created_at)}")], " ")
+     end
+   end %>
+<% case message.role %>
+<% when "user" %>
+  <%= render "ai_chat/question", item: AiChatItem.from_agent_chat_message(message, asker: investor) %>
+<% when "whatsapp_in" %>
+  <% if notes[:pick_ids].include?(message.id) %>
+    <%# E26 — a button tapped (or an offered choice's number typed) whose full question is the next row: it did
+        reach the assistant, in full %>
+    <%= event.call("ti-hand-click", safe_join([investor, " picked “", message.content, "” · asked in full below"])) %>
+  <% else %>
+    <%# A menu pick, "menu" or a goodbye: handled by the bot, never asked %>
+    <%= event.call("ti-hand-click", safe_join([investor, " sent “", message.content, "” · not sent to the assistant"])) %>
+  <% end %>
+<% when "whatsapp_out" %>
+  <% if kind == WhatsappChatDispatcher::AGENT_MENU_KIND %>
+    <%# X4 — never the other fund managers on it. E27 — "chose" only when the investor went on with this assistant %>
+    <% if notes[:chosen_menu_ids].include?(message.id) %>
+      <%= event.call("ti-list", "Fund-manager menu · #{investor} chose #{support_agent.entity&.name}") %>
+    <% else %>
+      <%= event.call("ti-list", "Fund-manager menu · no fund manager chosen") %>
+    <% end %>
+  <% elsif kind == WhatsappChatDispatcher::DOCUMENT_KIND %>
+    <%= render "whatsapp_conversations/document_card", message:, document: documents[message.metadata.to_h["document_id"]] %>
+  <% else %>
+    <% text, = whatsapp_answer_parts(message.content) %>
+    <div class="d-flex mb-4">
+      <div class="aic-bubble border border-primary border-opacity-50 rounded-4 px-3 pt-2 bg-body">
+        <div class="small text-muted mb-1"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp bot</div>
+        <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <%# An answer in a bubble on the left, as WhatsApp shows the bot's messages (the investor's are grey on the
+      right); the buttons it offered sit under its text, inside the bubble, as on the phone %>
+  <% text, buttons = whatsapp_answer_parts(message.content) %>
+  <div class="d-flex mb-4">
+    <div class="aic-bubble border border-primary border-opacity-50 rounded-4 px-3 pt-2 bg-body">
+      <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+      <% if buttons.any? %>
+        <%# The Options the answer ended with, as the investor saw them (the chat kit's suggestion style, not
+            clickable here) %>
+        <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-2 pb-2" data-role="buttons-offered">
+          <span class="small text-muted" data-transcript-text>
+            <i class="ti ti-hand-click me-1"></i>Buttons offered<%= tag.span(":", class: "visually-hidden") %>
+          </span>
+          <% buttons.each do |button| %>
+            <span class="btn btn-sm btn-outline-secondary rounded-pill pe-none" title="<%= button %>"><%= button %></span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

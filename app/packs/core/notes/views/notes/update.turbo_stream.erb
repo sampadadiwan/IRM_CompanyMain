@@ -1,0 +1,7 @@
+<%# Edit saved from a notes list row's popup: redraw the row (same columns as its
+    list: _note reads the echoed show_owner / condensed params), close the popup,
+    and say so. Mirrors tasks/update.turbo_stream.erb. The owner can't change on
+    edit (NotesController#update), so the note stays in the list it came from. %>
+<%= turbo_stream.replace(dom_id(@note), partial: "notes/note", locals: { note: @note }) %>
+<%= turbo_stream.replace("new_note", partial: "notes/blank") %>
+<%= turbo_stream.update("user_alert", partial: "layouts/alerts", locals: { notice: "Note was successfully updated." }) %>

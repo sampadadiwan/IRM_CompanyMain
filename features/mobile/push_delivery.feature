@@ -1,6 +1,6 @@
 # LP mobile app — push notifications (design cards ⑤ ⑥). Expo is stubbed (@expo-push).
 # Worked examples: openspec/changes/lp-mobile-app/design.md#worked-examples
-@cross-region-cache @expo-push
+@cross-region-cache @expo-push @mobile
 Feature: LP mobile app push notifications
   Every investor notification can also arrive on the phone, but only where its email would go,
   never to the fund manager's own staff, and only in the categories the investor left on.

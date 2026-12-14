@@ -3,6 +3,9 @@
 <tr id="<%= dom_id approval %>">
   <%= render RansackTableRow.new(model: approval, columns:) %>
   <td>
-    <%= link_to  t_common(:show) , approval , {class: "btn btn-outline-primary ti ti-eye" }%>
+    <%= link_to approval, class: "btn btn-outline-primary",
+                data: { bs_toggle: "tooltip" }, title: "Open this approval to see its responses, documents and access" do %>
+      <i class="ti ti-eye"></i> <%= t_common(:show) %>
+    <% end %>
   </td>
 </tr>

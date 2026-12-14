@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -112,8 +102,8 @@
   };
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
-<title>The semantic layer | CapHive</title>
-<meta name="description" content="An AI assistant connected to fund data will answer confidently whether or not it understood the question. How we made a wrong question impossible to ask — and a wrong answer impossible to return quietly.">
+<title>AI on fund data: why a semantic layer matters | CapHive</title>
+<meta name="description" content="An AI assistant on fund data answers confidently whether or not it understood the question. How a semantic layer stops wrong questions and silent wrong answers.">
 <meta name="theme-color" content="#FBFAF7">
 <link rel="canonical" href="https://caphive.com/semantic-layer.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
@@ -159,7 +149,6 @@
 </head>
 <body data-page="resources">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -406,7 +380,6 @@
 </style>
 
 <article>
-  <!-- ================= HERO ================= -->
   <header class="page-hero article-hero hero-tinted tint-black tint-deep">
     <div class="wrap">
       <div class="hero-panel">
@@ -438,7 +411,6 @@
     </div>
   </header>
 
-  <!-- ================= BODY ================= -->
   <div class="article-body">
     <div class="wrap">
       <div class="article-card">
@@ -1044,9 +1016,22 @@
       </div>
     </div>
   </div>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
 </article>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -1061,7 +1046,6 @@
     <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
   </div>
 </section>
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -1134,16 +1118,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -1211,9 +1186,45 @@
   "headline": "The number was right. The question wasn't.",
   "description": "An AI assistant connected to fund data will answer confidently whether or not it understood the question. How we made a wrong question impossible to ask.",
   "datePublished": "2026-09-08",
-  "author": { "@type": "Organization", "name": "CapHive" },
-  "publisher": { "@type": "Organization", "name": "CapHive" },
-  "mainEntityOfPage": "https://caphive.com/semantic-layer.html"
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/semantic-layer.html",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-11-13"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "The semantic layer",
+      "item": "https://caphive.com/semantic-layer.html"
+    }
+  ]
 }
 </script>
 <script type="application/ld+json">
@@ -1221,20 +1232,94 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Isn't this just a better system prompt?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. A prompt is advice the model may follow. The semantic layer also generates the tool's input schema, so an invalid option cannot be expressed, and the validator every request passes through, so an invalid request is refused before it reaches the database. Two of the three enforcement points do not depend on the model cooperating." } },
-    { "@type": "Question", "name": "Isn't this the hallucination problem? Doesn't better grounding solve it?",
-      "acceptedAnswer": { "@type": "Answer", "text": "It is the opposite of hallucination. The model invents nothing; it reports faithfully on what it retrieved, so every measure of grounding scores the answer as correct. Grounding tells you the answer came from your data. It says nothing about whether the retrieval understood the question, and that second gap is what a semantic layer closes." } },
-    { "@type": "Question", "name": "Does this make answers slower?",
-      "acceptedAnswer": { "@type": "Answer", "text": "It makes them faster in practice. Validation is an in-memory check against a definition file and costs nothing measurable. The saving comes from removing round trips: the assistant is told the right field name in the error, so it corrects on the next call instead of exploring." } },
-    { "@type": "Question", "name": "Who writes the definitions?",
-      "acceptedAnswer": { "@type": "Answer", "text": "CapHive ships definitions for the whole platform. Where your firm's conventions differ — what you mean by outstanding, whether a recallable distribution counts toward DPI — those are yours to set, and the change is a text edit reviewed like any other policy change." } },
-    { "@type": "Question", "name": "Can the AI change anything in our data?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No write tool exists. Every one of the 22 tools reads. There is no create, update or delete path to disable because none was ever built." } },
-    { "@type": "Question", "name": "Does this work with ChatGPT and Gemini or only Claude?",
-      "acceptedAnswer": { "@type": "Answer", "text": "All three, plus anything else that speaks the Model Context Protocol. The definitions generate a standard tool interface, so one definition serves every assistant your firm uses now and any it adopts later." } },
-    { "@type": "Question", "name": "Can an assistant see data the person asking cannot?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. Every request runs inside the requesting user's own authorisation scope, the same one that governs what they see in the web application. Access is additionally gated at the organisation, role and client-application level, and every call is logged and attributable." } }
+    {
+      "@type": "Question",
+      "name": "Isn’t this just a better system prompt?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, and the difference is the whole point. A prompt is advice the model may follow. The definition also generates the tool’s input schema — so an invalid option cannot be composed — and the validator every request passes through — so an invalid request is refused before it reaches the database. Two of the three enforcement points do not depend on the model cooperating. A prompt-only approach has none."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Isn’t this the hallucination problem? Doesn’t better grounding solve it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is the opposite of hallucination, which is what makes it dangerous. The model invents nothing — it reports faithfully on what it retrieved. Every measure of grounding would score the answer as correct, because the answer is correct with respect to the data it was given. Grounding tells you the answer came from your data. It says nothing about whether the retrieval understood the question. That second gap is the one a semantic layer closes, and no amount of better grounding closes it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this make answers slower or more expensive?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Faster, in practice. Validation is an in-memory check against a definition and costs nothing measurable. The saving comes from removing round trips. An assistant that guesses a field name and gets an empty list will try three more variations. An assistant that gets told “that attribute doesn’t exist; use this one” corrects on the next call."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who writes the definitions — do we have to?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CapHive ships definitions covering the whole platform, so nothing is required of you to start. Where your firm’s conventions differ — what you mean by outstanding, whether a recallable distribution counts toward DPI, which fee categories belong in a management fee total — those are yours to set. It is a text edit, reviewed like any other policy change, and it applies to every assistant from that moment on. That conversation is worth having regardless of AI. Most firms discover that two teams have been answering the same question two different ways."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when you add a field or rename one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The build check fails, and the release stops. A renamed field whose definition still names the old one is exactly the drift this is designed to catch, and it is caught before the code ships rather than by a customer. Adding a queryable field to the platform does not automatically expose it to assistants. It appears when the definition says it does — which is deliberate, so the AI surface is a decision rather than a side effect."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can the assistant still get an answer wrong?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It can still reason badly about numbers it was given correctly — no vendor can honestly claim otherwise, and be sceptical of one who does. What it can no longer do is receive a confidently wrong dataset. The class of error where the filter was ignored, the sort was dropped, or two currencies were added together is closed. That is the class that produces answers no one can catch by reading them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this work with ChatGPT and Gemini, or only Claude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "All three, and anything else that speaks the Model Context Protocol. The definitions generate a standard interface, so one definition serves every assistant your firm uses today and any it adopts later, with no work on your side when that changes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can an AI assistant change anything in our data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every one of the 22 tools reads. There is no create, update or delete path to disable, because none was ever built — which is a stronger property than a write path that is switched off."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can an assistant see data the person asking cannot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every request runs inside the requesting user’s own authorisation scope — the same one that governs what they see in the web application. An analyst’s assistant sees an analyst’s data. Beyond that, an administrator enables AI access per role and, if they choose, restricts it to named client applications. Every call is logged and attributable."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when someone asks something the definitions don’t cover?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The assistant is told, specifically, that the thing it reached for is not available and what the nearest available field is. It then either answers a narrower question honestly or says it cannot answer. A refusal is a good outcome here. The alternative — the one this replaces — is a plausible number with nothing behind it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is this different from a BI semantic layer, or giving the AI SQL access?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A BI semantic layer defines measures for a dashboard a person reads. It assumes a human chose the filters and will notice if a chart looks wrong. Neither assumption holds when the consumer is a model composing its own queries. Direct SQL is worse still: it hands the model the entire schema with none of the meaning, so every trap on this page is live at once, and a mistake is a query against your production database rather than a refused tool call. This is a semantic layer built for a caller that will not notice it was misunderstood — which is why refusal, and a build-time proof that the definitions are still true, matter more here than they do in BI."
+      }
+    }
   ]
 }
 </script>

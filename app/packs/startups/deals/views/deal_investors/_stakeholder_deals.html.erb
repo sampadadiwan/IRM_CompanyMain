@@ -1,0 +1,135 @@
+<%# The stakeholder page's Deals tab (investors/_stakeholder_details): one card per deal the stakeholder is in,
+    with its status, Total, Health Score and a read-only step bar. Uses the capital-call journey's look
+    (cc-* classes, as workflow_instances/_manual_step_bar does) but none of its controllers.
+    Loaded lazily by DealInvestorsController#index (render_stakeholder_deals).
+    Locals: deal_investors (array, declined last), investor_id, declined_count, show_declined. %>
+<% frame = DealInvestorsController::STAKEHOLDER_DEALS_FRAME %>
+<%= turbo_frame_tag frame, target: "_top" do %>
+  <div id="stakeholder_deals" data-controller="tooltip">
+
+    <%# Title + the declined toggle (shown only when there is something declined to toggle) %>
+    <div class="d-sm-flex align-items-center justify-content-between mb-3">
+      <h1 class="h3 mb-0"><i class="ti ti-briefcase me-1"></i><%= t('investor_details_nav.deals') %></h1>
+      <% if declined_count.positive? %>
+        <%# Reloads this frame only (data-turbo-frame), with or without the declined deals %>
+        <%= link_to deal_investors_path(investor_id:, turbo_frame: frame, all: (!show_declined).to_s),
+                    class: "btn btn-sm btn-outline-secondary", id: "toggle_declined_deals",
+                    data: { turbo_frame: frame } do %>
+          <i class="ti <%= show_declined ? "ti-eye-off" : "ti-eye" %> me-1"></i><%= show_declined ? "Hide declined" : "Show declined (#{declined_count})" %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="alert alert-info py-2 small">
+      <i class="ti ti-info-circle me-1"></i>
+      Every deal this stakeholder is in, and the step each one has reached. Ticks are done steps, the blue dot is the
+      current step, struck-through steps were skipped. Health Score is the share of steps complete (skipped steps count
+      as not complete), the same figure as the deals grid's Health Score column. Hover a step for its due date.
+    </div>
+
+    <% if deal_investors.empty? %>
+      <%# Empty state: nothing to show (declined ones may still be behind the toggle above) %>
+      <div class="text-center text-muted py-5" id="stakeholder_deals_empty">
+        <i class="ti ti-briefcase fs-1 d-block mb-2"></i>
+        This stakeholder is not in any deal yet<%= " (apart from declined ones)" if declined_count.positive? && !show_declined %>.
+      </div>
+    <% end %>
+
+    <% deal_investors.each do |deal_investor| %>
+      <%
+        # Steps as rail entries, the current one, and the overdue days of the current one (if any)
+        steps = stakeholder_deal_steps(deal_investor)
+        current_idx = steps.index { |s| s[:status] == "current" }
+        current = steps[current_idx][:activity] if current_idx
+        overdue_days = current&.by_date.present? ? (Time.zone.today - current.by_date).to_i : 0
+        all_done = steps.any? && steps.all? { |s| s[:status].in?(%w[passed na]) }
+      %>
+      <div class="card cc-journey mb-3 stakeholder-deal" id="<%= dom_id(deal_investor, :stakeholder) %>">
+
+        <%# Header: deal + status, Total, Health Score, View %>
+        <div class="cc-journey-head">
+          <div class="cc-journey-badge"><i class="ti ti-briefcase" aria-hidden="true"></i></div>
+          <div>
+            <div class="cc-journey-eyebrow">Deal</div>
+            <h6 class="cc-journey-title">
+              <%= link_to deal_investor.deal_name, deal_path(deal_investor.deal) %>
+              <%= stakeholder_deal_status_badge(deal_investor) %>
+            </h6>
+          </div>
+          <div class="d-flex align-items-center gap-4 ms-auto small text-end">
+            <div>
+              <div class="text-muted">Total
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Primary Amount + Secondary Investment + Fee"></i>
+              </div>
+              <div class="fw-bold fs-5 text-primary deal-total"><%= money_to_currency deal_investor.total_amount, params %></div>
+            </div>
+            <div>
+              <div class="text-muted">Health Score
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Share of this deal's steps complete; skipped steps count as not complete"></i>
+              </div>
+              <%# health_score reads the preloaded steps; a deal with no steps shows a dash, not 0% %>
+              <%# The figure carries the grid's tooltip: what is still pending, or all complete %>
+              <% if steps.any? %>
+                <div class="fw-bold fs-5 deal-health-score <%= health_score_text_class(deal_investor.health_score) %>"
+                     data-bs-toggle="tooltip" data-bs-title="<%= health_score_tooltip(steps) %>"><%= deal_investor.health_score %>%</div>
+              <% else %>
+                <div class="fw-bold fs-5 deal-health-score text-muted"
+                     data-bs-toggle="tooltip" data-bs-title="No steps set up for this deal">—</div>
+              <% end %>
+            </div>
+          </div>
+          <%= link_to deal_investor_path(deal_investor), class: "btn btn-sm btn-outline-primary" do %>
+            <i class="ti ti-eye" aria-hidden="true"></i> View
+          <% end %>
+        </div>
+
+        <% if steps.any? %>
+          <%# The step rail: a pill per step, the connector into a pill green when the step before it is done %>
+          <div class="cc-rail">
+            <% steps.each_with_index do |s, idx| %>
+              <% view = JourneyHelper::JOURNEY_STEP_VIEWS.fetch(s[:status]) %>
+              <% linked = idx.positive? && steps[idx - 1][:status] == "passed" %>
+              <span class="cc-step <%= view[:modifier] %> <%= "cc-step--linked" if linked %>"
+                    data-step-status="<%= s[:status] %>"
+                    data-bs-toggle="tooltip" data-bs-title="<%= stakeholder_deal_step_tooltip(s) %>"
+                    aria-label="<%= "#{s[:activity].title} — #{JourneyHelper::JOURNEY_STATUS_WORDS[s[:status]]}" %>">
+                <span class="cc-step-dot"><i class="ti <%= view[:icon] %>" aria-hidden="true"></i></span>
+                <span class="cc-step-label"><%= s[:activity].title %></span>
+              </span>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%# Where the stakeholder stands: the current step (red when overdue), all done, or no steps %>
+        <% if current %>
+          <div class="cc-now <%= "cc-now--error" if overdue_days.positive? %>">
+            <div class="cc-now-icon"><i class="ti <%= overdue_days.positive? ? "ti-alert-triangle" : "ti-progress" %>" aria-hidden="true"></i></div>
+            <div class="flex-grow-1">
+              <div class="cc-now-eyebrow">Current step · <%= current_idx + 1 %> of <%= steps.size %></div>
+              <div class="cc-now-msg mb-0 current-step">
+                <strong><%= current.title %></strong><% if current.by_date.present? %><% if overdue_days.positive? %>, was due by <%= l(current.by_date) %>
+                  (<span class="text-danger"><%= pluralize(overdue_days, "day") %> overdue</span>)<% else %>, due by <%= l(current.by_date) %><% end %><% end %>.
+              </div>
+            </div>
+          </div>
+        <% elsif all_done %>
+          <div class="cc-now cc-now--done">
+            <div class="cc-now-icon"><i class="ti ti-circle-check" aria-hidden="true"></i></div>
+            <div class="cc-now-msg mb-0 align-self-center current-step">All steps done.</div>
+          </div>
+        <% elsif steps.empty? %>
+          <div class="cc-now">
+            <div class="cc-now-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></div>
+            <div class="cc-now-msg mb-0 align-self-center current-step">This deal has no steps set up. Add them from the deal's <strong>Steps</strong> tab.</div>
+          </div>
+        <% else %>
+          <%# Steps remain but deal_activity_id points nowhere open (e.g. its template was deleted) %>
+          <div class="cc-now">
+            <div class="cc-now-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></div>
+            <div class="cc-now-msg mb-0 align-self-center current-step">No current step is set. Open the deal to move this stakeholder onto a step.</div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

@@ -89,9 +89,10 @@ the middleware is a one-line pass-through no-op.
 Why opt-in rather than deriving from `BASE_DOMAIN`: development and the whole
 Cucumber suite run on host `localhost` with `BASE_DOMAIN=localhost:<port>` — any
 derivation would hijack every dev browser request and every test. Both production
-stacks opt in with their own domains (`caphive.com` on IN, `caphive.us` on US),
-and IN staging opts in with `altconnects.com` so the rollout can be rehearsed
-end-to-end before the production DNS cutover.
+stacks opt in with their own domains (`caphive.com` on IN, `caphive.us` on US).
+Staging does **not** opt in: the website is production-only, so `altconnects.com`
+/ `altconnects.us` serve no website (IN staging opted in during the rollout
+rehearsal; that was turned off once production was live).
 
 Per-request logic:
 
@@ -285,11 +286,11 @@ Two things to know:
 | `.env.production.in` | `WEBSITE_HOSTS=caphive.com,www.caphive.com` |
 | `.env.development` | commented example: `# WEBSITE_HOSTS=caphive.localhost,www.caphive.localhost` |
 | `.env.production.us` | `WEBSITE_HOSTS=caphive.us,www.caphive.us` |
-| `.env.staging.in` | `WEBSITE_HOSTS=altconnects.com,www.altconnects.com` |
-| `.env.staging.us` | untouched (opt in with `altconnects.us` if wanted) |
+| `.env.staging.in` | unset — no website on staging |
+| `.env.staging.us` | unset — no website on staging |
 | `config/deploy/production_in.rb` | `set :website_domain, "caphive.com"` |
 | `config/deploy/production_us.rb` | `set :website_domain, "caphive.us"` |
-| `config/deploy/staging_in.rb` | `set :website_domain, "altconnects.com"` |
+| `config/deploy/staging_in.rb` | no `:website_domain` — no website vhosts on staging |
 
 Dev testing: uncomment the `.env.development` line and browse
 `http://caphive.localhost:3001` — browsers resolve `*.localhost` to loopback per
@@ -301,12 +302,12 @@ the app.
 Playwright cannot assert status codes or observe 301s, so the feature drives the
 full middleware stack with a `Rack::Test` client that sets an explicit `Host`
 header per request — the same precedent as
-`features/step_definitions/rack_attack_404_steps.rb`. An `Around('@website')`
+`features/security/step_definitions/rack_attack_404_steps.rb`. An `Around('@website')`
 hook in `features/support/website.rb` sets
 `WEBSITE_HOSTS=caphive.test,www.caphive.test` for the scenario and restores it
 after (`.test` avoids any interaction with the suite's `BASE_DOMAIN=localhost:<port>`).
 
-Scenarios in `features/misc/website.feature`:
+Scenarios in `features/ops/website.feature`:
 
 1. Apex `/` → 200 with website index content
 2. Apex `/about.html` → 200; `/about` (extensionless) → 200

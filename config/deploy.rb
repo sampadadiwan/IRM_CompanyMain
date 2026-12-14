@@ -207,6 +207,27 @@ end
 # points at, matching the sidekiq wiring above.
 after 'deploy:published', 'guides:import_faqs'
 
+# add-support-assistant (card ⑥): each app box builds the Support Assistant's copy of the code for the
+# release just checked out — security and sign-in code left out, scanned for secrets — into
+# shared/support_assistant_code. After deploy:updated, so the copy is ready before the release goes live.
+# Deliberately non-fatal, like the FAQ reindex above: a missing or refused copy means the assistant
+# answers from the data and the guides only, never a failed deploy.
+namespace :support_assistant do
+  desc 'Build the Support Assistant code copy on every app box (non-fatal)'
+  task :build_code_copy do
+    on roles(:app) do
+      within release_path do
+        execute :rake, "support_assistant:build_code_copy RAILS_ENV=#{fetch(:stage)} " \
+                       "GIT_DIR=#{repo_path} SUPPORT_ASSISTANT_CODE_DIR=#{shared_path}/support_assistant_code"
+      rescue SSHKit::Command::Failed => e
+        warn "support_assistant: code copy not built on #{host}, continuing — the assistant answers without " \
+             "code until `rake support_assistant:build_code_copy` is run there. (#{e.message})"
+      end
+    end
+  end
+end
+after 'deploy:updated', 'support_assistant:build_code_copy'
+
 namespace :puma do
   desc 'Create Directories for Puma Pids and Socket'
   task :make_dirs do

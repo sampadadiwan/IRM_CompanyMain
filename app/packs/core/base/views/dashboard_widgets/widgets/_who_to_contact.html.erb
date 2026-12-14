@@ -1,0 +1,57 @@
+<%# Who to Contact Next — investors with no note for longer than `days`, longest silence first (2026-12-09).
+    Replaces the embedded stakeholder list of "Investors No Interaction"; same filters as that list
+    (not_interacted + categories), so "Showing n of m" equals the rows behind View all. Table markup as
+    side_letter_obligations/widgets/_due.html.erb. %>
+<% return unless insight_widget_visible? %>
+<%
+  args ||= {}
+  days = insight_int_arg(args, :days, 30)
+  limit = insight_int_arg(args, :limit, 8)
+  # The categories setting narrows the list; empty means every category except Portfolio Company
+  categories = args[:categories]
+  rows, total = ir_who_to_contact(days, categories, limit)
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div data-insight-widget="who-to-contact-next">
+    <% if rows.empty? %>
+      <%= insight_empty_state("Every investor has a note from the last #{days} days.", icon: "circle-check") %>
+    <% else %>
+      <%= insight_help_line("Investors with no note for more than #{days} days, longest silence first. Last contact is when a note was last added for the investor; Never means no note yet.") %>
+      <div class="table-responsive">
+      <table class="table table-bordered dataTable mb-0">
+        <thead>
+          <tr>
+            <%= insight_th("Investor", "Opens the investor; add a note there after you speak to them") %>
+            <%= insight_th("Category", "The investor's category, with its tags below") %>
+            <%= insight_th("Relationship owner", "The team member who manages this investor (Managed by on the investor)") %>
+            <%= insight_th("Last contact", "When a note was last added for this investor", right: true) %>
+            <%= insight_th("Days silent", "Whole days since the last contact", right: true) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |investor| %>
+            <tr data-insight-row="<%= investor.investor_name %>">
+              <td><%= link_to investor.investor_name, investor_path(investor), data: { turbo_frame: "_top" } %></td>
+              <td>
+                <%= investor.category %>
+                <% if investor.tag_list.present? %><div class="small text-muted"><%= investor.tag_list %></div><% end %>
+              </td>
+              <td><%= investor.managed_by&.full_name || tag.span("Unassigned", class: "text-muted") %></td>
+              <td class="text-end text-nowrap">
+                <%# A new investor carries a placeholder date until its first note: show Never, not a date ten years back %>
+                <% if ir_never_contacted?(investor) %>
+                  <span class="badge bg-danger-subtle text-danger">Never</span>
+                <% else %>
+                  <%= l(investor.last_interaction_date) %>
+                <% end %>
+              </td>
+              <td class="text-end" data-insight-value><%= ir_days_silent(investor) || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      </div>
+      <%= ir_list_footer("View all", ir_not_contacted_path(days, categories), rows.size, total) %>
+    <% end %>
+  </div>
+<% end %>

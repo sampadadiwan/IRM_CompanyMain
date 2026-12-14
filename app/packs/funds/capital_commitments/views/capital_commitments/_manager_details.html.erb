@@ -1,4 +1,5 @@
-<div class="associated_entity" data-controller="tabs">
+<%# mt-2: the page container leaves 16px below the buttons; 8px more = 24px (.associated_entity's own 30px made it ~46px) %>
+<div class="associated_entity mt-2" data-controller="tabs">
   <%
     # Screens grouped under each dropdown tab, filtered to what this entity/user can see
     permissions = capital_commitment.entity.permissions
@@ -16,11 +17,36 @@
       { pane: "tasks-tab", icon: "ti-list-check", label: "Tasks", hint: "Tasks on this commitment" },
       ({ pane: "workflow-tab", icon: "ti-route", label: "Workflow", hint: "Assigned workflow steps" } if policy(capital_commitment).assign_workflow?)
     ].compact
+
+    # Side Letters tab: only when the tenant may see side letters (SLO agent on)
+    # AND this commitment has a side letter — either a recorded SideLetter or a
+    # document the SLO agent would pick up (named by the agent's label or tagged
+    # "Side Letter"), since that is what the agent extracts from. The tab holds
+    # the side letter list, the Run SLO Agent button and the run's progress.
+    side_letter_count = 0
+    show_side_letters_tab = false
+    slo_agent = nil
+    # show? (not index?) so the side letters are visible only to the commitment's own entity —
+    # this partial renders for anyone who can update the commitment
+    if policy(SideLetter.new(entity_id: capital_commitment.entity_id, capital_commitment: capital_commitment)).show?
+      side_letter_count = SideLetter.where(capital_commitment_id: capital_commitment.id).count
+      slo_agent = SupportAgent.find_by(entity_id: capital_commitment.entity_id, agent_type: "SideLetterObligationAgent")
+      # Same document match the agent uses in locate_commitment_document (EXISTS, no row load)
+      show_side_letters_tab = side_letter_count.positive? ||
+        SideLetterObligationAgent.side_letter_documents(capital_commitment.documents.where(template: [nil, false]),
+                                                        SideLetterObligationAgent.doc_label(slo_agent)).exists?
+    end
   %>
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
     <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">
       <i class="ti ti-file-text me-1"></i>Documents
     </a>
+
+    <% if show_side_letters_tab %>
+      <a class="nav-link" id="side_letters_tab_link" data-bs-toggle="pill" href="#side-letters-tab">
+        <i class="ti ti-file-certificate me-1"></i>Side Letters<%= " (#{side_letter_count})" if side_letter_count.positive? %>
+      </a>
+    <% end %>
 
     <%= render "layouts/dropdown_tab", icon: "ti-cash", label: "Cash Flows", items: cash_flow_tabs %>
     <%= render "layouts/dropdown_tab", icon: "ti-book", label: "Accounting", items: accounting_tabs %>
@@ -36,6 +62,13 @@
                 owner: capital_commitment, entity: capital_commitment.entity %>
       </div>
     </div>
+
+    <%# Side letters + obligation review state + SLO agent run/progress; few per commitment, so rendered inline %>
+    <% if show_side_letters_tab %>
+      <div id="side-letters-tab" class="tab-pane fade">
+        <%= render "side_letters/commitment_section", capital_commitment: capital_commitment, slo_agent: slo_agent %>
+      </div>
+    <% end %>
 
 
     <div id="remittances-tab" class="tab-pane fade">
@@ -57,7 +90,6 @@
 
     <div id="tasks-tab" class="tab-pane fade">
       <div id="tasks" class="associated_entity">
-        <% investor = Investor.for(current_user, capital_commitment.entity).first %>
         <%= turbo_frame_tag "task_list", target: "_top", src: tasks_path(owner_id: capital_commitment.id, owner_type: "CapitalCommitment"), loading: :lazy do %>
           <%= render "/layouts/loading" %>
         <% end %>
@@ -109,7 +141,11 @@
     <%# Workflow tab — company_admin only %>
     <% if policy(capital_commitment).assign_workflow? %>
       <div id="workflow-tab" class="tab-pane fade">
-        <%= render "workflow_templates/workflow_tab", workflowable: capital_commitment %>
+        <%# Fetched when the tab is first shown (a lazy frame in a hidden pane waits until it is visible), so the
+            page itself runs none of the tab's queries; capital_commitments/workflow_tab answers in this frame %>
+        <%= turbo_frame_tag "commitment_workflow_frame", target: "_top", loading: :lazy, src: workflow_tab_capital_commitment_path(capital_commitment) do %>
+          <%= render "/layouts/loading" %>
+        <% end %>
       </div>
     <% end %>
 

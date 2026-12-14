@@ -3,6 +3,7 @@
 entity: capital_commitment
 label: Capital Commitment
 model: CapitalCommitment
+area: funds
 description: >-
   One investor's commitment to one fund, identified by a folio ID. It is the account against
   which capital is called, remitted and distributed, and it carries that investor's running

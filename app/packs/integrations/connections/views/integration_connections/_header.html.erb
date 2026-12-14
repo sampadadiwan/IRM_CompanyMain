@@ -1,0 +1,260 @@
+<%# Connection page body (stats, health banner, details, actions). Replaced in place by pause /
+    resume / disconnect (IntegrationConnectionsController#respond_with_connection). %>
+<% conn_policy = policy(connection) %>
+<% connected_to = integration_connected_to(connection) %>
+<div id="<%= dom_id(connection, :header) %>">
+  <%
+    health_label, health_colour = IntegrationConnectionsHelper::HEALTH.fetch(connection.status, [connection.status.humanize, "secondary"])
+    # integration-entitlements E1 — switched off for the firm, whatever the last status was
+    health_label, health_colour = ["Not enabled", "warning"] unless connection.provider_enabled?
+    cards = [
+      { stat: health_label, subtitle: "Health", colour: health_colour,
+        tooltip: "Whether CapHive can talk to #{connection.provider_label} right now" },
+      { stat: connection.last_success_at ? l(connection.last_success_at.to_date, format: :abbr_month_day_year) : "—",
+        subtitle: "Last success", colour: "success", tooltip: "The last time an exchange with #{connection.provider_label} worked" },
+      # integration-usability E1 — a connector that only fetches has no events: show when it next fetches
+      (if connection.connector.try(:document_storage?)
+         # document-storage-sync ② — what a storage connection has copied
+         { stat: connection.integration_record_links.where(local_type: "Document").count.to_s, subtitle: "Documents copied", colour: "primary",
+           tooltip: "CapHive documents with a copy in #{connection.provider_label}" }
+       elsif connection.connector.try(:uploads_exports?)
+         # accounting-connectors — Tally's books arrive as uploads, never fetched on a schedule
+         { stat: "By upload", subtitle: "Books arrive", colour: "primary",
+           tooltip: "#{connection.provider_label} has no cloud connection: each export uploaded here is read at once" }
+       elsif connection.connector.push_events?
+         { stat: connection.subscribed_events_list.size.to_s, subtitle: "Events subscribed", colour: "primary",
+           tooltip: "Business events this connection receives" }
+       else
+         next_at = integration_next_sync(connection)
+         { stat: next_at ? l(next_at.to_date, format: :abbr_month_day_year) : "—", subtitle: "Next sync", colour: "primary",
+           tooltip: "When CapHive next fetches from #{connection.provider_label} on its own (Sync now fetches at once)" }
+       end),
+      { stat: connection.integration_sync_runs.count.to_s, subtitle: "Activity entries", colour: "info",
+        tooltip: "Everything sent to or fetched from #{connection.provider_label}, kept after disconnect" }
+    ]
+  %>
+  <div class="row mb-2" id="integration_connection_stats">
+    <% cards.each do |card| %>
+      <%= render(NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle],
+                                          progress_bar_color: card[:colour], tooltip: card[:tooltip], fs_size: 4)) %>
+    <% end %>
+  </div>
+
+  <% if !connection.provider_enabled? %>
+    <%# integration-entitlements E1, E2 — switched off by CapHive for the firm: nothing runs; the history is kept %>
+    <div class="alert alert-warning d-flex justify-content-between align-items-center" id="integration_not_enabled_banner">
+      <span><%= connection.provider_label %> isn't enabled for your firm, so nothing is sent or fetched. Its settings and history are kept.</span>
+      <% if (asked = IntegrationEnableRequests.recent(connection.entity, connection.provider)) %>
+        <span class="small text-muted">Requested by <%= asked[:by_name] %> on <%= l(asked[:at].to_date) %></span>
+      <% elsif policy(IntegrationConnection).request_enable? %>
+        <%= button_to "Ask to enable", request_enable_integration_connections_path(provider: connection.provider),
+              class: "btn btn-outline-primary btn-sm", form: { data: { turbo: false } }, id: "integration_request_enable_banner" %>
+      <% end %>
+    </div>
+  <% elsif connection.needs_reconnect? %>
+    <div class="alert alert-danger d-flex justify-content-between align-items-center" id="integration_reconnect_banner">
+      <% if connection.connector.connect_by_form? %>
+        <span>The endpoint refused CapHive's messages on <%= l(connection.updated_at.to_date) %> (<%= connection.last_error %>). When the receiver is fixed, reconnect to resume.</span>
+      <% else %>
+        <span><%= connection.provider_label %> refused CapHive's access on <%= l(connection.updated_at.to_date) %>. Reconnect to resume.</span>
+      <% end %>
+      <% if conn_policy.reconnect? %>
+        <%= button_to "Reconnect", integration_reconnect_path(connection),
+              class: "btn btn-outline-danger btn-sm", form: { data: { turbo: false } } %>
+      <% end %>
+    </div>
+  <% elsif connection.sync_failing? %>
+    <div class="alert alert-warning" id="integration_failing_banner">
+      <%= connection.provider_label %> has been failing since <%= l(connection.first_failed_at.to_date) %>. CapHive keeps retrying.
+    </div>
+  <% elsif connection.paused? %>
+    <div class="alert alert-secondary" id="integration_paused_banner">
+      Paused by <%= connection.paused_by&.full_name || "an admin" %><%= " on #{l(connection.paused_at.to_date)}" if connection.paused_at %>. Nothing is sent or fetched while paused.
+    </div>
+  <% end %>
+
+  <%= render ToggleCard.new(title: "Connection: #{connection.name}", css_class: "show_integration_connection") do %>
+    <div class="row">
+      <!-- Left column: the connection -->
+      <div class="col-lg-8">
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header border-bottom py-3">
+            <h5 class="mb-0 fw-bold">
+              <i class="ti ti-plug-connected me-2 text-primary"></i><%= connection.name %>
+              <%= integration_simulated_badge(connection) %>
+              <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+                 title="Whether this connection is working, and what it has sent or fetched."></i>
+            </h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">System</label>
+                <div class="fs-4 fw-medium"><%= link_to connection.provider_label, integration_system_path(connection.provider), class: "text-reset", id: "integration_system_link", title: "What #{connection.provider_label} does" %></div>
+              </div>
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Connected to</label>
+                <div class="fs-4 fw-medium"><%= connected_to %></div>
+              </div>
+              <% if connection.connector.connect_by_form? %>
+                <div class="col-12">
+                  <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Address</label>
+                  <div class="fs-5 fw-medium text-break" id="integration_webhook_address"><%= connection.connector.display_address(connection) %></div>
+                </div>
+              <% end %>
+              <% if connection.external_account_name.present? && !connection.connector.connect_by_form? && connection.external_account_name != connected_to %>
+                <div class="col-md-6">
+                  <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Account</label>
+                  <div class="fs-4 fw-medium"><%= connection.external_account_name %></div>
+                </div>
+              <% end %>
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Belongs to</label>
+                <div class="fs-4 fw-medium"><%= connection.owner.is_a?(Entity) ? connection.owner.name : connection.owner.to_s %></div>
+              </div>
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Connected on</label>
+                <div class="fs-4 fw-medium"><%= l(connection.connected_at.to_date) %></div>
+              </div>
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Connected by</label>
+                <div class="fs-4 fw-medium"><%= connection.connected_by&.full_name || "CapHive" %></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: status attributes -->
+      <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header border-bottom py-3 px-4">
+            <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-list me-2 text-warning"></i>Attributes</h6>
+          </div>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+              <span class="text-muted">Health</span>
+              <span class="fw-bold text-end"><%= integration_health_badge(connection) %></span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+              <span class="text-muted">Simulated
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-container="body"
+                   title="A simulated connection never contacts the real system"></i>
+              </span>
+              <span class="fw-bold text-end"><%= display_boolean connection.simulated? %></span>
+            </li>
+            <% if connection.connector.read_back? %>
+              <%# salesforce-two-way-sync H2, E3 — CapHive is the record for the figures it sends %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4" id="integration_correct_edits">
+                <span class="text-muted">Put right edits made in <%= connection.provider_label %>
+                  <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-container="body"
+                     title="Each sync reads back the figures CapHive sent. A figure someone changed or a record someone deleted in <%= connection.provider_label %> is sent again. Off: they are only counted in Activity."></i>
+                </span>
+                <%= form_with url: correct_edits_integration_connection_path(connection), method: :patch, data: { turbo: false },
+                      id: "integration_correct_edits_form" do %>
+                  <%= hidden_field_tag :correct_edits, "0", id: nil %>
+                  <label class="ios-toggle ios-toggle--sm" for="integration_correct_edits_toggle">
+                    <input type="checkbox" role="switch" name="correct_edits" value="1" id="integration_correct_edits_toggle"
+                           <%= "checked" unless connection.settings_hash["correct_edits"] == false %> <%= "disabled" unless conn_policy.update? %>
+                           onchange="this.form.requestSubmit()">
+                    <span class="ios-toggle__track" aria-hidden="true"></span>
+                  </label>
+                <% end %>
+              </li>
+            <% end %>
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+              <span class="text-muted">Last success</span>
+              <span class="fw-bold text-end"><%= connection.last_success_at ? l(connection.last_success_at) : "—" %></span>
+            </li>
+            <% if connection.first_failed_at %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                <span class="text-muted">Failing since</span>
+                <span class="fw-bold text-end"><%= l(connection.first_failed_at) %></span>
+              </li>
+            <% end %>
+            <% if connection.paused? %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                <span class="text-muted">Paused</span>
+                <span class="fw-bold text-end"><%= l(connection.paused_at.to_date) if connection.paused_at %> by <%= connection.paused_by&.full_name || "an admin" %></span>
+              </li>
+            <% end %>
+            <% if connection.disconnected? %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                <span class="text-muted">Disconnected</span>
+                <span class="fw-bold text-end"><%= l(connection.disconnected_at.to_date) %> by <%= connection.disconnected_by&.full_name || "CapHive" %></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <%# Actions row — same place and style as capital_calls/show (buttons, then the Actions dropdown) %>
+  <div class="mt-2" id="<%= dom_id(connection, :actions_row) %>" data-controller="mobile-actions">
+    <% if conn_policy.reconnect? %>
+      <%= button_to integration_reconnect_path(connection),
+            class: "btn btn-outline-primary", form_class: "d-inline", form: { data: { turbo: false } } do %>
+        <i class="ti ti-refresh"></i> Reconnect
+      <% end %>
+    <% end %>
+    <% if conn_policy.sync_now? %>
+      <%= button_to sync_now_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :sync_now), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-refresh-dot"></i> <%= connection.connector.try(:sync_now_label) || "Sync now" %>
+      <% end %>
+    <% end %>
+    <% if conn_policy.send_all? %>
+      <%= button_to send_all_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :send_all), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-upload"></i> Send all figures
+      <% end %>
+      <%# salesforce-two-way-sync H4 — every record again, even unchanged ones %>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#<%= dom_id(connection, :resend_modal) %>"
+              id="<%= dom_id(connection, :resend_btn) %>"><i class="ti ti-repeat"></i> Resend all figures</button>
+    <% end %>
+    <% if conn_policy.test_message? %>
+      <%= button_to test_message_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :test_message), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-send"></i> Send test message
+      <% end %>
+    <% end %>
+    <% if conn_policy.rotate_secret? %>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+              data-bs-target="#<%= dom_id(connection, :rotate_modal) %>" id="<%= dom_id(connection, :rotate_btn) %>">
+        <i class="ti ti-key"></i> Rotate secret
+      </button>
+    <% end %>
+    <% if connection.simulated? && IntegrationSimulatorPolicy.new(current_user, connection.entity).simulate? %>
+      <%= link_to integration_simulator_console_path(connection), class: "btn btn-outline-primary", id: dom_id(connection, :open_console) do %>
+        <i class="ti ti-terminal-2"></i> Open console
+      <% end %>
+    <% end %>
+    <% if conn_policy.destroy? %>
+      <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal"
+              data-bs-target="#<%= dom_id(connection, :disconnect_modal) %>" id="<%= dom_id(connection, :disconnect_btn) %>">
+        <i class="ti ti-plug-connected-x"></i> Disconnect
+      </button>
+    <% end %>
+    <% if conn_policy.pause? || conn_policy.resume? %>
+      <div class="btn-group">
+        <div class="dropdown">
+          <button class="btn btn-outline-success dropdown-toggle" type="button" id="<%= dom_id(connection, :show_actions) %>"
+                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="ti ti-settings"></i> <%= t_common(:actions) %>
+          </button>
+          <div class="dropdown-menu" aria-labelledby="<%= dom_id(connection, :show_actions) %>">
+            <% if connection.paused? %>
+              <%= button_to "Resume", resume_integration_connection_path(connection), class: "dropdown-item ti ti-player-play",
+                    form: { data: { turbo_stream: true } } %>
+            <% else %>
+              <%= button_to "Pause", pause_integration_connection_path(connection), class: "dropdown-item ti ti-player-pause",
+                    form: { data: { turbo_stream: true } } %>
+            <% end %>
+            <%= link_to "Back to Integrations", integration_connections_path, class: "dropdown-item ti ti-arrow-left" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

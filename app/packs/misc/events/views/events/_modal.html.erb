@@ -1,0 +1,16 @@
+<%# Popup shell for every event popup (new, edit, details). Rendered as a layout:
+      render layout: "events/modal", locals: { size: "modal-lg" } do ... end
+    The frame itself is mounted once in <body> by layouts/modernize (never inside a card).
+    The event-modal controller shows it on connect, closes it after a successful form submit, and
+    empties the frame once hidden so the next click on the same link loads afresh. %>
+<%= turbo_frame_tag "event_modal" do %>
+  <div class="modal fade event-modal" tabindex="-1" aria-modal="true" role="dialog"
+       data-controller="event-modal"
+       data-action="turbo:submit-end->event-modal#submitEnd">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable <%= local_assigns[:size] %>">
+      <div class="modal-content">
+        <%= yield %>
+      </div>
+    </div>
+  </div>
+<% end %>

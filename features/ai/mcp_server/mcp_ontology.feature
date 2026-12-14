@@ -1,3 +1,4 @@
+@ai
 Feature: MCP tool surfaces are generated from the ontology and match their models
   As an external AI client querying CapHive over MCP
   I want the tools' advertised attributes to match what the models actually support
@@ -42,6 +43,25 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
     Then the MCP response should not be an error
     And the MCP response should include the capital call
 
+  # AEF-M1 — Error case: list_account_entries without fund_ids is refused, never totalled over every fund
+  #   Why: an all-funds read of account_entries filled the prod IN database disk (2026-12-10)
+  Scenario: Account entries are never totalled across every fund over MCP
+    When I call the list_account_entries MCP tool with aggregate "count" and query '{"name_cont": "Fee"}'
+    Then the MCP response should be an error mentioning "fund_ids"
+    And the list_account_entries tool schema should require "fund_ids"
+
+  # AEF-M2 — Error case: the in-app Fund Assistant reaches the same data manager, which refuses it too,
+  #   including a fund list that holds only blanks
+  Scenario Outline: The Fund Assistant cannot total account entries across every fund
+    When the Fund Assistant totals account entries with fund_ids <fund_ids>
+    Then the answer should be an error mentioning "fund_ids is required"
+
+    Examples:
+      | fund_ids |
+      | none     |
+      | []       |
+      | [null]   |
+
   Scenario: The generated description does not advertise attributes that do not exist
     Then the list_capital_calls tool description should not offer "status" as a filter
     And the list_capital_calls tool description should not offer "verified" as a filter
@@ -62,3 +82,22 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
 
   Scenario: Descriptions only cross-reference tools that exist
     Then every tool name referenced in a description exists
+
+  # add-support-assistant-coverage, card ① — every lookup belongs to an area of CapHive, and a catalogue or
+  # area map that gets it wrong does not load (business-rules.md § 1)
+
+  # H1 — Happy path: every lookup names an area the area map defines
+  Scenario: Every lookup belongs to a known area
+    Then every MCP lookup belongs to a known area
+
+  # X1 — Error case: a lookup that declares no area is refused when the catalogue loads, naming the lookup
+  Scenario: A lookup without an area is refused
+    Then a catalogue file whose lookup declares no area is refused, naming the lookup
+
+  # X2 — Error case: an area name the area map does not define is refused, naming the area
+  Scenario: An unknown area is refused
+    Then a catalogue file naming the area "dealz" is refused, naming the area
+
+  # X3 — Error case: an area map naming a switch that does not exist is refused, naming the area and switch
+  Scenario: An unknown switch in the area map is refused
+    Then an area map naming the user switch "enable_dealz" is refused, naming the area and the switch

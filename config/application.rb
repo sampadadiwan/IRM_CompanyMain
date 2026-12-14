@@ -43,7 +43,10 @@ module CapHive
         path_str.match?(%r{/workflow_checks(/|$)}) ||
         # doc_checks/ folders are the DocChecks:: namespace (DocChecks::Registry, DocChecks::Kyc,
         # DocChecks::RunJob), spread across the documents and investor_kycs packs
-        path_str.match?(%r{/doc_checks(/|$)})
+        path_str.match?(%r{/doc_checks(/|$)}) ||
+        # ckyc/ folders are the Ckyc:: namespace (Ckyc::Client, Ckyc::Record, Ckyc::Submit) in the
+        # investor_kycs pack - openspec/changes/ckyc-2-0-digio
+        path_str.match?(%r{/ckyc(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to
@@ -59,7 +62,7 @@ module CapHive
 
     # Changed: Added nda_configs to core view paths.
     # Why: New NdaConfig pack needs its views directory registered for template resolution.
-    core_view_paths = %w[access_rights documents entities folders notes permissions reminders tasks users investors investor_accesses valuations nudges base investor_kycs fees signature_workflows kyc_datas notifications core support_client_mappings validation_rules workflow_templates email_deliverability nda_configs mobile security_events]
+    core_view_paths = %w[access_rights documents entities folders notes permissions reminders tasks users investors investor_accesses valuations nudges base investor_kycs fees signature_workflows kyc_datas notifications core support_client_mappings validation_rules workflow_templates email_deliverability nda_configs mobile security_events quick_capture]
 
     core_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/core/#{view_path}/views")
@@ -75,7 +78,7 @@ module CapHive
 
     config.paths['app/views'].unshift("#{Rails.root}/app/packs/misc/views")
 
-    funds_view_paths = %w[funds evergreen capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives compliance maker_checker]
+    funds_view_paths = %w[funds evergreen investor_onboardings capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives compliance maker_checker payout_files]
 
     funds_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/funds/#{view_path}/views")
@@ -96,11 +99,20 @@ module CapHive
       config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/startups/#{view_path}/helpers")
     end
 
-    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat]
+    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat support_assistant]
 
     ai_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/ai/#{view_path}/views")
       config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/ai/#{view_path}/helpers")
+    end
+
+    # Integrations (openspec/changes/integration-connections): connections, activity, connectors
+    # One folder per connector (slack, …) so a connector can contribute its own Simulators tab (D17)
+    integrations_view_paths = %w[connections slack showcase capture salesforce xero xero_ledger document_storage plaid]
+
+    integrations_view_paths.each do |view_path|
+      config.paths['app/views'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/views")
+      config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/helpers")
     end
 
     # This is to enable docker to access the app running on localhost

@@ -1,0 +1,190 @@
+<%# ④ Journal form — fund-ledger-simplify phase 4 (mocks/simplify/05_journals.html B, K6, K10, L7).
+    A new journal starts from "What happened?": one flat list of common events, each with its voucher type (Payment,
+    Receipt, Journal, Contra). A choice sets the type, fills the accounts it knows (the fund's own names) and the
+    narration; "Correct a mistake" opens the reversal picker; "Something else" leaves the lines to the user. The last
+    choice is remembered per user in the browser (L7). Below: the lines as Debit / Credit (H37), and what the journal
+    does — each account's Debit / Credit and its balance now → after (from the newest generated statements). Lines are
+    a nested form; the fund-ledger-journal Stimulus controller adds / removes lines, applies a choice, and keeps the
+    "debits = credits?" line live (Save is disabled while unbalanced). %>
+<% account_types = @accounts.to_h { |a| [a.id, a.account_type] } %>
+<%# A saved line's amount in currency units, in its Debit or Credit column %>
+<% side_value = ->(line, side) do
+     next nil if line.amount_cents.blank? || (line.new_record? && line.amount_cents.to_d.zero?) || line.amount_cents.to_s == "invalid"
+     debit = FundLedgerLegs.debit?(account_types[line.financial_statement_account_id].to_s, line.amount_cents.to_d)
+     (line.amount_cents.to_d.abs / 100).to_s("F") if (side == :debit) == debit
+   end %>
+<%# The types the Type field offers: the voucher types; an older Adjustment keeps its own value (shown as Journal) %>
+<% kind_options = if journal.opening? then [[FundLedgerJournal.kind_label("opening"), "opening"]]
+                  elsif journal.kind == "reversal" then [[FundLedgerJournal.kind_label("reversal"), "reversal"]]
+                  else
+                    FundLedgerJournal::VOUCHER_TYPES.map { |k| [FundLedgerJournal.kind_label(k), k == "journal" && journal.kind == "adjustment" ? "adjustment" : k] }
+                  end %>
+<% picker = journal.new_record? && !journal.opening? %>
+<% account_option = ->(a) { ["#{a.name} (#{a.type_label.downcase}#{" · #{FundLedgerSystemAccount.label('bank')}" if a.id == @bank_account_id})", a.id] } %>
+<div class="row" data-controller="fund-ledger-journal tooltip" id="fl_journal_page"
+     data-fund-ledger-journal-types-value="<%= account_types.to_json %>"
+     data-fund-ledger-journal-balances-value="<%= @balances.to_json %>"
+     data-fund-ledger-journal-balances-at-value="<%= @balances_at ? l(@balances_at) : '' %>"
+     data-fund-ledger-journal-drcr-value="<%= FundLedgerTerms.locale == :en %>"
+     data-fund-ledger-journal-storage-key-value="fl_journal_choice_<%= current_user.id %>">
+<div class="col-lg-8 mb-4">
+  <% if picker %>
+    <%# K6: "What happened?" — one flat list, the voucher type on each %>
+    <div class="card shadow-sm mb-3" id="fl_choices">
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-help-circle"></i> What happened?
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           data-bs-title="Pick what happened: the type, the accounts and the <%= fl_t(:narration).downcase %> are filled in for you. You can change any of them."></i></h6></div>
+      <div class="card-body">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2 small">
+          <% fl_journal_choices(@system_ids, @accounts).each do |key, icon, label, help, type, debit_id, credit_id, narration| %>
+            <div class="col">
+              <button type="button" class="btn btn-outline-secondary text-start w-100 h-100 p-2" id="fl_choice_<%= key %>"
+                      data-fund-ledger-journal-target="choice" data-action="fund-ledger-journal#choose"
+                      data-fund-ledger-journal-key-param="<%= key %>" data-fund-ledger-journal-kind-param="<%= type %>"
+                      data-fund-ledger-journal-debit-param="<%= debit_id %>" data-fund-ledger-journal-credit-param="<%= credit_id %>"
+                      data-fund-ledger-journal-description-param="<%= narration %>">
+                <span class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="text-body"><i class="ti <%= icon %>"></i> <%= label %></span><%= fl_voucher_badge(type) %>
+                </span>
+                <span class="d-block text-muted"><%= help %></span>
+              </button>
+            </div>
+          <% end %>
+        </div>
+        <div class="small text-muted mt-2">A <%= FundLedgerJournal.kind_label("contra") %> needs a second bank account of the fund's own: CapHive's records (calls,
+          distributions, trades) always use the account that does the <%= FundLedgerSystemAccount.label("bank") %> job.</div>
+        <%# "Correct a mistake": an approved journal is never edited — an approver reverses it (H14) %>
+        <div class="border rounded p-2 mt-3" data-fund-ledger-journal-target="reversePanel" id="fl_reverse_panel" hidden>
+          <% if @reversible.any? %>
+            <%= form_with url: reverse_fund_ledger_journal_path(@reversible.first.first), method: :post, data: { turbo: false, fund_ledger_journal_target: "reverseForm" },
+                          class: "row g-2 align-items-end", id: "fl_reverse_form" do %>
+              <div class="col-md-7"><label class="form-label small mb-0">The approved <%= fl_t(:journal).downcase %> to reverse</label>
+                <select class="form-select form-select-sm" data-action="change->fund-ledger-journal#reversePick" id="fl_reverse_pick">
+                  <% @reversible.each do |id, date, description| %>
+                    <option value="<%= reverse_fund_ledger_journal_path(id) %>">#<%= id %> · <%= l(date) %> · <%= description.truncate(60) %></option>
+                  <% end %>
+                </select></div>
+              <div class="col-md-3"><label class="form-label small mb-0">Date of the reversal</label><%= date_field_tag :date, Time.zone.today %></div>
+              <div class="col-md-2"><%= button_tag type: "submit", class: "btn btn-sm btn-outline-secondary w-100", id: "fl_reverse_go" do %><i class="ti ti-arrow-back-up"></i> Reverse<% end %></div>
+              <div class="col-12 small text-muted">A new draft with every line the other way round; the original never changes. Someone other than you approves the reversal.
+                Then record the right amount with a new <%= fl_t(:journal).downcase %>.</div>
+            <% end %>
+          <% else %>
+            <div class="small text-muted"><i class="ti ti-info-circle"></i> An approved <%= fl_t(:journal).downcase %> is never edited: a user with the Approver role opens it and clicks
+              <strong>Reverse</strong>, then the right amount is entered as a new <%= fl_t(:journal).downcase %>.</div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <%= render FormCard.new(title: journal.new_record? ? "New #{fl_t(:journal).downcase}" : "Edit #{fl_t(:journal_abbr)} ##{journal.id}") do %>
+    <%= form_with(model: journal, id: "fl_journal_form") do |form| %>
+      <%= render "financial_statement_accounts/errors", record: journal %>
+      <%= form.hidden_field :fund_id if journal.new_record? %>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><%= form.label :journal_date do %><i class="ti ti-calendar"></i> Date
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The day the money moved. Only the opening balance may be dated before go-live — the day before it."></i><% end %>
+          <%= form.date_field :journal_date %></div>
+        <div class="col-md-8"><%= form.label :kind do %><i class="ti ti-category"></i> Type
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               data-bs-title="Payment: money left the bank. Receipt: money came in. Journal: no money moved (an accrual, a correction). <%= FundLedgerJournal.kind_label('contra') %>: between two of the fund's bank accounts."></i><% end %>
+          <%= form.select :kind, kind_options, {}, class: "form-select", disabled: journal.kind == "reversal", data: { fund_ledger_journal_target: "kind" } %></div>
+        <div class="col-md-12"><%= form.label :description do %><i class="ti ti-align-left"></i> <%= fl_t(:narration) %><% end %>
+          <%= form.text_field :description, class: "form-control", maxlength: 250, data: { fund_ledger_journal_target: "description" }, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
+      </div>
+      <table class="table table-bordered mb-2" id="fl_lines">
+        <thead><tr><th>Account</th>
+          <th style="width:20%" class="text-end">Debit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="A debit raises an asset or an expense, and lowers a liability, partners' capital, income or a gain."></i></th>
+          <th style="width:20%" class="text-end">Credit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="A credit lowers an asset or an expense, and raises a liability, partners' capital, income or a gain."></i></th>
+          <th style="width:1%"></th></tr></thead>
+        <tbody data-fund-ledger-journal-target="lines">
+          <%= form.fields_for :lines do |lf| %>
+            <tr data-fund-ledger-journal-target="line">
+              <td><%= lf.select :financial_statement_account_id, @accounts.map(&account_option), { include_blank: "Choose an account" },
+                                class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
+                <div class="small text-muted mt-1" data-fl-hint></div></td>
+              <td><%= text_field_tag "#{lf.object_name}[debit]", side_value.(lf.object, :debit), id: nil, class: "form-control form-control-sm text-end",
+                                     data: { fl_side: "debit", action: "input->fund-ledger-journal#recalc" } %></td>
+              <td><%= text_field_tag "#{lf.object_name}[credit]", side_value.(lf.object, :credit), id: nil, class: "form-control form-control-sm text-end",
+                                     data: { fl_side: "credit", action: "input->fund-ledger-journal#recalc" } %></td>
+              <td><%= lf.hidden_field :_destroy, data: { fund_ledger_journal_target: "destroy" } %>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <template data-fund-ledger-journal-target="template">
+        <tr data-fund-ledger-journal-target="line">
+          <td><%= select_tag "fund_ledger_journal[lines_attributes][NEW_LINE][financial_statement_account_id]", options_for_select(@accounts.map(&account_option)),
+                             include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
+            <div class="small text-muted mt-1" data-fl-hint></div></td>
+          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][debit]", nil, id: nil, class: "form-control form-control-sm text-end",
+                                 data: { fl_side: "debit", action: "input->fund-ledger-journal#recalc" } %></td>
+          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][credit]", nil, id: nil, class: "form-control form-control-sm text-end",
+                                 data: { fl_side: "credit", action: "input->fund-ledger-journal#recalc" } %></td>
+          <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
+        </tr>
+      </template>
+      <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="fund-ledger-journal#add" id="fl_add_line"><i class="ti ti-plus"></i> Add line</button>
+
+      <%# What this does, once approved: each account's Debit / Credit and its balance now → after (filled by the controller) %>
+      <div class="border rounded p-3 mb-3" id="fl_effect" data-fund-ledger-journal-target="effectTable" hidden>
+        <div class="fw-semibold mb-2"><i class="ti ti-eye"></i> What this does, once approved</div>
+        <table class="table table-bordered table-sm mb-2 align-middle small">
+          <thead><tr><th>Account</th><th class="text-end">Debit</th><th class="text-end">Credit</th>
+            <th class="text-end"><%= @balances_at ? "At #{l(@balances_at)} → after" : "Now → after" %>
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+                 data-bs-title="<%= @balances_at ? "Each account's balance in the newest generated statements (#{l(@balances_at)}), then with this #{fl_t(:journal).downcase} added. Regenerate the statements to see it in them." : 'Generate statements to see each balance before and after.' %>"></i></th></tr></thead>
+          <tbody data-fund-ledger-journal-target="effectRows"></tbody>
+        </table>
+        <%# The same in words: "Fee payable goes down 4,72,000.00 · Bank goes down 4,72,000.00" %>
+        <div class="small text-muted" data-fund-ledger-journal-target="effect" id="fl_effect_line"></div>
+      </div>
+      <div class="alert py-2 small" data-fund-ledger-journal-target="status" id="fl_balance_line"></div>
+
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <%= form.button type: "submit", class: "btn btn-outline-primary", id: "fl_save_journal", data: { fund_ledger_journal_target: "submit" } do %><i class="ti ti-device-floppy"></i> Save draft<% end %>
+        <% if journal.new_record? || journal.draft? %>
+          <%# Save, then send for approval in one go (approvers tagged Fund accounting are told) %>
+          <%= form.button type: "submit", name: "then_submit", value: "1", class: "btn btn-outline-primary", id: "fl_save_and_submit",
+                          data: { fund_ledger_journal_target: "submit" } do %><i class="ti ti-send"></i> Save and send for approval<% end %>
+        <% end %>
+        <% if picker %>
+          <button type="button" class="btn btn-outline-secondary" id="fl_type_lines" data-action="fund-ledger-journal#choose"
+                  data-fund-ledger-journal-key-param="other" data-fund-ledger-journal-kind-param="journal"><i class="ti ti-table"></i> Type the lines myself</button>
+        <% end %>
+        <%= link_to "Cancel", journal.new_record? ? fund_ledger_journals_path(fund_id: @fund.id) : fund_ledger_journal_path(journal), class: "btn btn-link ms-auto" %>
+      </div>
+      <div class="form-text mt-2"><i class="ti ti-paperclip"></i> Attachments (invoice, challan, auditor's letter — up to 10 MB each) are added on the journal's page after saving.</div>
+    <% end %>
+  <% end %>
+</div>
+<%# Right half: when a journal is needed, then debit or credit (collapsed) %>
+<div class="col-lg-4 mb-4">
+  <div class="card shadow-sm mb-3" id="fl_journal_when">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>Do I need a <%= fl_t(:journal).downcase %>?</h6></div>
+    <div class="card-body small">
+      Only for money CapHive has no record of. <strong>Not</strong> for calls, investor payments, distributions, trades or valuations (CapHive records them),
+      nor for bills you upload (the account's other side gives them their second line). A <%= fl_t(:journal).downcase %> counts once someone other than you approves it.
+    </div>
+  </div>
+  <div class="card shadow-sm" id="fl_journal_help">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-scale me-1 text-primary"></i>Debit or credit?</h6></div>
+    <div class="card-body small">
+      <table class="table table-sm mb-3">
+        <thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead>
+        <tbody>
+          <tr><td>Asset (Bank, receivable, investments)</td><td class="text-success">goes up</td><td class="text-danger">goes down</td></tr>
+          <tr><td>Expense</td><td class="text-success">goes up</td><td class="text-danger">goes down</td></tr>
+          <tr><td>Liability (payables, TDS)</td><td class="text-danger">goes down</td><td class="text-success">goes up</td></tr>
+          <tr><td>Partners' capital, income, gain</td><td class="text-danger">goes down</td><td class="text-success">goes up</td></tr>
+        </tbody>
+      </table>
+      <div class="text-muted">Example, the manager paid ₹4,72,000: Management fee payable Debit (what was owed goes down), the bank Credit (the bank goes down).</div>
+    </div>
+  </div>
+</div>
+</div>

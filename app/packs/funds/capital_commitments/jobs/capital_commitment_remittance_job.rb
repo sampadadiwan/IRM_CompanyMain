@@ -17,6 +17,9 @@ class CapitalCommitmentRemittanceJob < ApplicationJob
     capital_commitment.fund.capital_calls.each do |capital_call|
       # Generate the remittance only if the call is for All or this Fund Close
       next unless capital_call.applicable_to.exists?(id: capital_commitment.id)
+      # capital-call-excluded-investors D6 — an excluded investor never gets a remittance in that call.
+      # H14 — a new commitment's amount comes from the call's allocation (built by the call, memoised per call).
+      next if capital_call.excluded_commitment_ids.include?(capital_commitment.id)
       next if capital_call.call_basis == "Upload"
 
       status = capital_call.generate_remittances_verified ? "Paid" : "Pending"

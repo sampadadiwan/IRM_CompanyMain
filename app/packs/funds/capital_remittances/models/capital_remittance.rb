@@ -35,9 +35,18 @@ class CapitalRemittance < ApplicationRecord
     "Payment Date; date-col" => "payment_date; date-col"
   }.freeze
 
+  # Notification Sent: whether the investor was sent the call notice (capital-call-journey-fixes H12, E23)
   ADDITIONAL_COLUMNS = {
     "Tracking Committed; num-col" => "tracking_committed_amount; num-col",
-    "Tracking Called; num-col" => "tracking_call_amount; num-col"
+    "Tracking Called; num-col" => "tracking_call_amount; num-col",
+    "Notification Sent; text-col" => "notification_sent; text-col",
+    # Filterable fields the "Add a column" picker did not offer
+    "Stakeholder; text-col" => "investor_name; text-col",
+    "Remittance Date; date-col" => "remittance_date; date-col",
+    "Call Amount; num-col" => "call_amount; num-col",
+    "Capital Fee; num-col" => "capital_fee; num-col",
+    "Other Fee; num-col" => "other_fee; num-col",
+    "Arrear Amount; num-col" => "arrear_amount; num-col"
   }.freeze
 
   # LPs see collections on the verified basis (as the commitment counters do): a payment counts as
@@ -67,7 +76,8 @@ class CapitalRemittance < ApplicationRecord
     "collected_amount" => "Every payment recorded for this call, verified or not",
     "payment_date" => "When the payment was received",
     "call_amount" => "The amount this capital call asks for, before fees",
-    "other_fee" => "Fees charged with this call, on top of the call amount"
+    "other_fee" => "Fees charged with this call, on top of the call amount",
+    "notification_sent" => "Whether the investor has been sent the call notice (by Send Notification, or marked sent)"
   }.freeze
 
   FOR_COMMITMENT_COLUMNS = {
@@ -151,9 +161,11 @@ class CapitalRemittance < ApplicationRecord
     # The call_basis should be set from the capital_call if not already set, only in case of uploads where we may have set it already
     self.call_basis ||= capital_call.call_basis
 
+    computed = false
     # Case where we allocate based on percentage of commitment
     if call_basis == "Percentage of Commitment" && (call_amount_cents.zero? || recompute_call_amount)
       call_basis_percentage_commitment
+      computed = true
 
     # Case where the capital remittances will be uploaded manually
     elsif call_basis == "Upload"
@@ -162,6 +174,15 @@ class CapitalRemittance < ApplicationRecord
     # Special case where the call_basis is Investable Capital Percentage or Foreign Investable Capital Percentage
     elsif call_amount_cents.zero? || recompute_call_amount
       call_basis_account_entry(call_basis) && (call_amount_cents.zero? || recompute_call_amount)
+      computed = true
+    end
+
+    # capital-call-excluded-investors D2 — the call-level plan adjusts this remittance only when the amount was
+    # just worked out, and only on calls created after it shipped (E11: older calls keep today's code path)
+    if computed && capital_call.uses_allocation?
+      apply_allocation_row
+    elsif computed
+      self.allocation_breakdown = nil
     end
   end
 
@@ -348,7 +369,22 @@ class CapitalRemittance < ApplicationRecord
   # trims the decimals), so each cell is truncated the same way before adding - summing first could
   # show a paisa more. Plucks 5 columns of one LP's / one folio's rows, so it stays small.
   def self.grid_totals(scope, verified_basis:)
-    rows = scope.pluck(:call_amount_cents, :other_fee_cents, :collected_amount_cents, :verified, :status)
+    grid_totals_for_rows(scope.pluck(*GRID_TOTALS_COLUMNS), verified_basis:)
+  end
+
+  # The columns grid_totals reads, in the order grid_totals_for_rows expects them
+  GRID_TOTALS_COLUMNS = %i[call_amount_cents other_fee_cents collected_amount_cents verified status].freeze
+
+  # lp_totals for many folios in one query: { capital_commitment_id => the same totals } (a folio with no
+  # remittances is left out; callers use grid_totals_for_rows([], verified_basis: true) for it)
+  def self.lp_totals_by_commitment(scope)
+    scope.pluck(:capital_commitment_id, *GRID_TOTALS_COLUMNS)
+         .group_by(&:first)
+         .transform_values { |rows| grid_totals_for_rows(rows.map { |row| row.drop(1) }, verified_basis: true) }
+  end
+
+  # grid_totals' working, over rows already read: [call, fee, collected, verified, status] per remittance
+  def self.grid_totals_for_rows(rows, verified_basis:)
     totals = { called: 0, fees: 0, collected: 0, under_verification: 0, due: 0, overdue: 0, overdue_count: 0 }
     rows.each do |call, fee, got, verified, status|
       totals[:called] += call.truncate

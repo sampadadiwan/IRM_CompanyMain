@@ -1,0 +1,21 @@
+<%#
+  Layout for Turbo frame requests (ApplicationController#app_layout): turbo-rails' own
+  turbo_rails/frame markup, plus one thing the full modernize layout did as a side effect.
+
+  modernize renders layouts/_alerts, which reads the flash - and reading it is what clears it.
+  A frame request that renders a layout used to clear the flash that way, so this one reads it
+  too (nothing is shown: Turbo keeps only the matching <turbo-frame>). It is done here, not in a
+  controller callback, so a frame request that renders no layout at all (render partial: ...,
+  layout: false) still leaves the flash alone, exactly as before - e.g. the capital call journey
+  panel refreshing between a redirect and the page it lands on must not swallow that page's notice.
+%>
+<% flash.keys %>
+<html>
+  <head>
+    <%= csrf_meta_tags %>
+    <%= yield :head %>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>

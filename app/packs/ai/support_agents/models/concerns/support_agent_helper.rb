@@ -87,7 +87,7 @@ module SupportAgentHelper
         next if doc_label.blank? || target_field.blank?
 
         document_field_map[doc_label] ||= {}
-        document_field_map[doc_label][target_field] = prompt
+        document_field_map[doc_label][target_field] = prompt.presence || target_field.humanize
       end
     end
 
@@ -114,7 +114,11 @@ module SupportAgentHelper
     PROMPT
 
     # Send prompt along with the document URL
-    raw = llm.ask(prompt, with: [doc.file.url])
+    file_url = doc.file.url
+    Rails.logger.info { "[SupportAgent][FieldConsistency] Sending to LLM — doc=#{doc.name}, file_url=#{file_url}" }
+    Rails.logger.info { "[SupportAgent][FieldConsistency] Prompt:\n#{prompt}" }
+
+    raw = llm.ask(prompt, with: [file_url])
 
     # Clean and normalize the LLM response
     content = if raw.is_a?(RubyLLM::Message)
@@ -122,6 +126,9 @@ module SupportAgentHelper
               else
                 raw.to_s
               end
+
+    Rails.logger.info { "[SupportAgent][FieldConsistency] LLM response for #{doc.name}: #{content}" }
+
     # Strip potential ```json fences from content
     if content.is_a?(String)
       content = content.strip
@@ -129,8 +136,10 @@ module SupportAgentHelper
     end
     JSON.parse(content)
   rescue JSON::ParserError
-    # Record issue if LLM output cannot be parsed
-    ctx[:issues][:document_issues] << { type: :error, message: "Error extracting data from #{doc.name}", severity: :warning, raw: raw }
+    # Record issue if LLM output cannot be parsed. Keep the reply's text, not the RubyLLM::Message:
+    # that object's to_json recurses without end, so saving the report raised SystemStackError
+    ctx[:issues][:document_issues] << { type: :error, message: "Error extracting data from #{doc.name}", severity: :warning,
+                                        raw: content.to_s.truncate(500) }
     Rails.logger.warn("[SupportAgent] LLM parse error for document #{doc.name}, raw=#{raw.inspect}")
     nil
   end
@@ -152,20 +161,26 @@ module SupportAgentHelper
       # DB column first; fall back to json_fields for custom form fields
       model_val = model[attribute_name] || model.try(:json_fields)&.dig(attribute_name)
 
+      Rails.logger.info { "[SupportAgent][FieldConsistency] Comparing #{attribute_name} — extracted=#{extracted_val.inspect}, form_value=#{model_val.inspect}" }
+
       # Perform type-specific comparisons to reduce false mismatches.
-      matched = case model_val
-                when String
-                  extracted_val.gsub(/\s+/, "").casecmp?(model_val.gsub(/\s+/, ""))
-                when Date, Time, DateTime, ActiveSupport::TimeWithZone
-                  begin
-                    Date.local_parse(extracted_val.to_s) == model_val.to_date
-                  rescue ArgumentError, TypeError
-                    false
-                  end
-                when Numeric, Integer, Float, BigDecimal
-                  extracted_val.to_d == model_val.to_d
+      matched = if extracted_val.nil?
+                  false
                 else
-                  extracted_val.to_s == model_val.to_s
+                  case model_val
+                  when String
+                    extracted_val.to_s.gsub(/\s+/, "").casecmp?(model_val.gsub(/\s+/, ""))
+                  when Date, Time, DateTime, ActiveSupport::TimeWithZone
+                    begin
+                      Date.local_parse(extracted_val.to_s) == model_val.to_date
+                    rescue ArgumentError, TypeError
+                      false
+                    end
+                  when Numeric, Integer, Float, BigDecimal
+                    extracted_val.to_d == model_val.to_d
+                  else
+                    extracted_val.to_s == model_val.to_s
+                  end
                 end
 
       if matched

@@ -1,4 +1,7 @@
 class TasksController < ApplicationController
+  # Saves from the Quick Capture popup (quick=1) answer as a turbo stream; see the create action
+  include QuickCaptureResponder
+
   before_action :set_task, only: %i[show edit update destroy completed update_status destroy_series]
 
   # Most cards the kanban board will render in one go. The board has no
@@ -111,9 +114,12 @@ class TasksController < ApplicationController
     @task.owner_type ||= params[:owner_type]
     @task.owner_type ||= "User" if params[:embedded_task_context].blank?
     @task.owner_type = "Investor" if @task.owner_id.present? && @task.owner_type.blank?
+    assign_lp_query_entities(@task)
     @task.for_entity_id ||= current_user.entity_id
     @task.entity_id ||= current_user.entity_id
-    @task.due_date = Time.zone.today + 1.week
+    # Default a week out - unless the form was opened pre-filled (Quick Capture's "More options",
+    # H8), whose due date must survive
+    @task.due_date ||= Time.zone.today + 1.week
     @task.user = current_user
 
     @bread_crumbs = { Tasks: tasks_path }
@@ -140,6 +146,7 @@ class TasksController < ApplicationController
     normalized_params = normalized_task_params
     @task = Task.new(normalized_params)
     @task.owner_type = "Investor" if @task.owner_id.present? && @task.owner_type.blank?
+    assign_lp_query_entities(@task)
     @task.entity_id ||= current_user.entity_id
     @task.for_entity_id ||= current_user.entity_id
     @task.user = current_user
@@ -162,6 +169,12 @@ class TasksController < ApplicationController
       )
       @task.task_recurrence_rule = rule
       @task.original_start_date = @task.due_date
+    end
+
+    # Quick Capture popup (quick=1): same save, popup-style answer - an alert with a View button,
+    # or the fields again with their errors (H1, H10, X4; design.md D2)
+    if quick_capture_request?
+      return @task.save ? respond_quick_saved(@task, :task) : respond_quick_invalid(@task, :task)
     end
 
     respond_to do |format|
@@ -372,6 +385,18 @@ class TasksController < ApplicationController
   end
 
   private
+
+  # An LP's query on their own deal investor (the "Queries" button on the LP's deal card): file it in the deal's
+  # firm, addressed to the LP, as the Task model intends (entity_id = whose task, for_entity_id = who logged it), so
+  # the GP sees it in their deal tasks and the LP in theirs. Defaulting both to the LP's firm put the task outside
+  # the deal's firm and TaskPolicy#create? refused it. TaskPolicy#lp_query? checks the same shape.
+  def assign_lp_query_entities(task)
+    return unless current_user.curr_role_investor? && task.owner.is_a?(DealInvestor)
+    return unless task.owner.investor&.investor_entity_id == current_user.entity_id
+
+    task.entity_id = task.owner.entity_id
+    task.for_entity_id = current_user.entity_id
+  end
 
   # What this board covers, for the heading: every board otherwise renders as a
   # bare "Tasks Board", so a deal's board, one stakeholder's board and the

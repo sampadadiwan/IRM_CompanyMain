@@ -42,7 +42,6 @@
                                               .pluck("funds.currency",
                                                      Arel.sql("SUM(capital_commitments.committed_amount_cents)"),
                                                      Arel.sql("SUM(capital_commitments.call_amount_cents)"),
-                                                     Arel.sql("SUM(capital_commitments.collected_amount_cents)"),
                                                      Arel.sql("SUM(capital_commitments.distribution_amount_cents)"))
       # Cards are narrow, so amounts are always in Cr (INR) or M (other currencies): "₹26.00 Cr"
       short_money = ->(cents, currency) { money_to_currency(Money.new(cents, currency), { force_units: currency == "INR" ? "crores" : "million" }, short_units: true) }
@@ -51,27 +50,30 @@
         amounts = totals.map { |row| short_money.call(row[column], row[0]) }
         amounts.empty? ? "-" : amounts.join(" · ")
       end
-      called_collected = totals.empty? ? "-" : totals.map { |row| "#{short_money.call(row[2], row[0])} / #{short_money.call(row[3], row[0])}" }.join(" · ")
       commitments_path = tab_path.call("commitments-tab")
 
       cards << { path: commitments_path, stat: per_currency.call(1), subtitle: "Committed", progress_bar_color: "success", text_info: "file-certificate",
                  tooltip: "Total committed across all funds, in each fund's currency (not converted). Cr for INR, M otherwise." }
-      cards << { path: commitments_path, stat: called_collected, subtitle: "Called / Collected", progress_bar_color: "warning", text_info: "coins",
-                 tooltip: "Amount called by capital calls / amount received against them, per fund currency." }
-      cards << { path: commitments_path, stat: per_currency.call(4), subtitle: "Distributed", progress_bar_color: "info", text_info: "cash-banknote",
+      # Called only - "₹0.00 Cr / ₹0.00 Cr" (called / collected) wrapped onto two lines in a sixth-of-the-row card
+      cards << { path: commitments_path, stat: per_currency.call(2), subtitle: "Called", progress_bar_color: "warning", text_info: "coins",
+                 tooltip: "Total amount called by capital calls, per fund currency." }
+      cards << { path: commitments_path, stat: per_currency.call(3), subtitle: "Distributed", progress_bar_color: "info", text_info: "cash-banknote",
                  tooltip: "Total distributed to this stakeholder, per fund currency." }
     end
 
     # KYC: verified out of all this stakeholder's KYCs (only where the KYC tab is shown)
     if investor.entity.permissions.enable_kycs?
       kycs = policy_scope(InvestorKyc).where(investor_id: investor.id)
-      cards << { path: tab_path.call("kycs-tab"), stat: "#{kycs.where(verified: true).count} / #{kycs.count}", subtitle: "KYC Verified", progress_bar_color: "primary", text_info: "id",
+      # Verified and total in one query: the count per verified value (true / false / nil), then their sum
+      kyc_counts = kycs.group(:verified).count
+      cards << { path: tab_path.call("kycs-tab"), stat: "#{kyc_counts[true].to_i} / #{kyc_counts.values.sum}", subtitle: "KYC Verified", progress_bar_color: "primary", text_info: "id",
                  tooltip: "KYCs marked verified / all KYCs for this stakeholder." }
     end
 
     # Users: approved out of all users with access, the same list as the Users tab
-    accesses = investor.investor_accesses
-    cards << { path: tab_path.call("investors-tab"), stat: "#{accesses.where(approved: true).count} / #{accesses.count}", subtitle: "Users Approved", progress_bar_color: "danger", text_info: "users",
+    # Approved and total in one query: the count per approved value, then their sum
+    access_counts = investor.investor_accesses.group(:approved).count
+    cards << { path: tab_path.call("investors-tab"), stat: "#{access_counts[true].to_i} / #{access_counts.values.sum}", subtitle: "Users Approved", progress_bar_color: "danger", text_info: "users",
                  tooltip: "Users approved for access / all users added to this stakeholder." }
 
     cards << open_tasks_card

@@ -1,0 +1,11 @@
+<%# U1: where the user is in the CKYC/KRA lookup. Steps the entity hasn't enabled are left out.
+    locals: investor_kyc, current (:details, :kra, :otp, :review) %>
+<% entity = investor_kyc.entity %>
+<% steps = [[:details, "Details", "ti-id"]] %>
+<% steps << [:kra, "KRA", "ti-building-bank"] if entity.permissions.enable_kra? %>
+<%# A business's CKYC record is checked against its date of incorporation, with no OTP (CKYC 1.0) %>
+<% ckyc_label = investor_kyc.non_individual? && !Ckyc.v2? ? "CKYC" : "CKYC (OTP)" %>
+<% steps << [:otp, ckyc_label, "ti-device-mobile-message"] if entity.permissions.enable_ckyc? %>
+<% steps << [:review, "Review", "ti-arrows-left-right"] %>
+<% steps << [:complete, "Complete KYC", "ti-file-check"] %>
+<%= render StepPills.new(steps:, current:, testid: "lookup-steps", label: "KYC lookup steps", variant: :tabs) %>

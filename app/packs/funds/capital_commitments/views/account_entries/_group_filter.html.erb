@@ -1,29 +1,30 @@
 
 
 <div class="row" data-controller="pivot-filter">
+  <%# Each checkbox sits in a .group-filter-check box (filter_panel.scss) as tall as the group-by Select2 beside it, so the two line up %>
   <div class="form-group col-2">
-    <%= form.check_box :pivot, { class: "form-check-input", name: "pivot", checked: params[:pivot]=="true", data: { "pivot-filter-target": "pivotCheckbox", action: "change->pivot-filter#toggleFieldsVisibility" } }, "true", "false" %>
+    <div class="group-filter-check"><%= form.check_box :pivot, { class: "form-check-input", name: "pivot", checked: params[:pivot]=="true", data: { "pivot-filter-target": "pivotCheckbox", action: "change->pivot-filter#toggleFieldsVisibility" } }, "true", "false" %></div>
     <small class="form-text text-muted">Pivot.</small>
   </div>
 
   <div id="pivot-fields" class="col-10 row <%= "d-none" unless params[:pivot].present? %>" data-pivot-filter-target="pivotFields">
     <div class="form-group col">
-      <%= form.check_box :show_chart, { class: "form-check-input", name: "show_chart", checked: params[:show_chart] == "true" }, "true", "false" %>
+      <div class="group-filter-check"><%= form.check_box :show_chart, { class: "form-check-input", name: "show_chart", checked: params[:show_chart] == "true" }, "true", "false" %></div>
       <small class="form-text text-muted">Show Charts.</small>
     </div>
 
     <div class="form-group col">
-      <%= form.check_box :hide_parent, { class: "form-check-input", name: "hide_parent", checked: params[:hide_parent] == "true" }, "true", "false" %>
+      <div class="group-filter-check"><%= form.check_box :hide_parent, { class: "form-check-input", name: "hide_parent", checked: params[:hide_parent] == "true" }, "true", "false" %></div>
       <small class="form-text text-muted">Hide parent.</small>
     </div>
 
     <div class="form-group col">
-      <%= form.check_box :hide_commitment, { class: "form-check-input", name: "hide_commitment", checked: params[:hide_commitment] == "true" }, "true", "false" %>
+      <div class="group-filter-check"><%= form.check_box :hide_commitment, { class: "form-check-input", name: "hide_commitment", checked: params[:hide_commitment] == "true" }, "true", "false" %></div>
       <small class="form-text text-muted">Hide commitment.</small>
     </div>
 
     <div class="form-group col">
-      <%= form.check_box :show_breakdown, { class: "form-check-input", name: "show_breakdown", checked: params[:show_breakdown] == "true" }, "true", "false" %>
+      <div class="group-filter-check"><%= form.check_box :show_breakdown, { class: "form-check-input", name: "show_breakdown", checked: params[:show_breakdown] == "true" }, "true", "false" %></div>
       <small class="form-text text-muted">Show breakdown.</small>
     </div>
 

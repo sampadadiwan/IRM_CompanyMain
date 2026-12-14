@@ -160,7 +160,11 @@ module WithFolder
         # Check if it exists. A new level is told its parent, which is already loaded here, so its
         # same-firm check and permission copy don't load it again (Folder#parent_for_callbacks)
         level_parent = parent
-        folder = parent.children.where(entity_id:, name: folder_name, folder_type:).first_or_create { |f| f.parent_in_hand = level_parent }
+        folder = parent.children.where(entity_id:, name: folder_name, folder_type:).first_or_create do |f|
+          f.parent_in_hand = level_parent
+          # The entity is already loaded too: without this each new level fetched it again to validate itself
+          f.entity = entity if entity.id == f.entity_id
+        end
         parent = folder
       end
     end

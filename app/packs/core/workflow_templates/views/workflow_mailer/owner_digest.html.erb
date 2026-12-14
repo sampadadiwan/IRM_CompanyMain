@@ -1,0 +1,29 @@
+<h3>Hello <%= @user.full_name %>,</h3>
+
+<p>These steps you own are waiting.</p>
+
+<table style="border-collapse:collapse;width:100%">
+  <tr>
+    <th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">Record</th>
+    <th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">Step</th>
+    <th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">Waiting since</th>
+  </tr>
+  <% @rows.each do |row| %>
+    <tr>
+      <td style="padding:6px;border-bottom:1px solid #eee">
+        <%= link_to row[:name], row[:url] %><br>
+        <span style="color:#888;font-size:0.85em"><%= row[:journey] %></span>
+      </td>
+      <td style="padding:6px;border-bottom:1px solid #eee">
+        <%= row[:step] %><br>
+        <span style="color:#888;font-size:0.85em"><%= row[:status] %></span>
+      </td>
+      <td style="padding:6px;border-bottom:1px solid #eee"><%= l(row[:since].to_date) if row[:since] %></td>
+    </tr>
+  <% end %>
+</table>
+
+<p style="color:#888;font-size:0.85em;">
+  You are receiving this because you own these journey steps. Each step is reminded at most
+  <%= WorkflowAutoReminderJob::MAX_REMINDERS %> times.
+</p>

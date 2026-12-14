@@ -32,7 +32,9 @@
         <%= link_to  t_common(:show), deal_activity, class: "btn btn-outline-primary" %>
         <%= link_to  t_common(:edit), edit_deal_activity_path(deal_activity), class: "btn btn-outline-success" if policy(deal_activity).update? %>
         <% if deal_activity.Template? && policy(deal_activity).destroy? %>
-          <% derived_count = deal_activity.derived_activities.count %>
+          <%# Use the list's precomputed counts (one query for all rows); fall back to a COUNT when rendered alone %>
+          <% derived_counts = local_assigns[:derived_counts] %>
+          <% derived_count = derived_counts ? derived_counts.fetch(deal_activity.id, 0) : deal_activity.derived_activities.count %>
           <% warning_msg = "Delete template \"#{deal_activity.title}\"? This will also delete #{derived_count} linked investor step(s). This action is not reversible." %>
           <%= button_to t_common(:delete), deal_activity_path(deal_activity), method: :delete,
               class: "btn btn-outline-danger", form_class: "deleteButton",

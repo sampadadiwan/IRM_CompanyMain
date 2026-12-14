@@ -18,6 +18,16 @@ module RequiredTwoFactor
   REQUIRED_2FA_ROLES = %i[support super].freeze
 
   class << self
+    # Is the role rule in force? Always, except in development, where support / super users sign in with a
+    # password only so local work isn't gated on an authenticator. REQUIRE_2FA_IN_DEV=true turns it back on to
+    # work on the 2FA flow itself. Test, staging and production always enforce it.
+    # @return [Boolean]
+    def enforced?
+      return true unless Rails.env.development?
+
+      ActiveModel::Type::Boolean.new.cast(ENV.fetch("REQUIRE_2FA_IN_DEV", nil)) || false
+    end
+
     # The role that makes the user's two-factor required, for labels ("Support", "Super"); nil for anyone else
     # @param user [User]
     # @return [String, nil]

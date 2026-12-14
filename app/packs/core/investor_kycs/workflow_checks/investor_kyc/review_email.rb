@@ -20,6 +20,11 @@ module WorkflowChecks
       self.why = "It's the investor's first contact about KYC; the company's own email is used, or CapHive's default when there is none."
       self.effects = "Records who reviewed it. No emails are sent."
 
+      # A look at the company's own email, asked again on every KYC: on screen only, never chased by email
+      def remind?(_kyc)
+        false
+      end
+
       def call(kyc)
         notification = kyc_required_notification(kyc)
 

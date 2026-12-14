@@ -74,24 +74,6 @@ export default class extends Controller {
     if (body) window.Turbo.renderStreamMessage(body)
   }
 
-  // Clicking a card loads its edit form into the board's "new_task" frame.
-  // Bring it into view — the frame sits above the columns, so on a long board
-  // the form would otherwise open off-screen and the click look like a no-op.
-  //
-  // Bound to turbo:frame-render as well as turbo:frame-load: frame-load only
-  // fires the first time the frame loads, so opening a second card (into a frame
-  // that already holds a form) renders without ever firing it. Delegated from the
-  // board root so it keeps working after update.turbo_stream swaps the frame
-  // element itself for a blank one.
-  scrollToForm(event) {
-    const frame = event.target
-    if (!frame || frame.id !== "new_task") return
-    // Also fires when the form is cleared after a save; nothing to scroll to then
-    if (!frame.innerHTML.trim()) return
-    // Next frame, so the form is laid out before we measure where to scroll
-    requestAnimationFrame(() => frame.scrollIntoView({ behavior: "smooth", block: "start" }))
-  }
-
   // Bootstrap toast, bottom-right, dismissible and auto-hiding. Built here
   // rather than server-rendered so it survives the card's turbo_stream replace.
   showError(message) {

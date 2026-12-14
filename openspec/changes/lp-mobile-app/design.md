@@ -1107,7 +1107,7 @@ Internal audience considered: no new GP or internal alerts are added. GPs see no
 ### Testing
 
 Cucumber covers every server row: API features drive `/api/mobile/v1` with a request helper (new
-`features/step_definitions/mobile_api_steps.rb`) and stub Expo with WebMock
+`features/step_definitions/mobile/mobile_api_steps.rb`) and stub Expo with WebMock
 (`features/support/expo_push_stub.rb`). They reuse the existing fund, investor, remittance and 2FA
 steps. Maestro flows in `mobile/e2e/` cover app-only rows against a seeded staging region, with
 Digio and Expo stubbed through a dev-only flag. Traceability: every scenario and flow carries a

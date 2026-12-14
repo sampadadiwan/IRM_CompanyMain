@@ -1,0 +1,49 @@
+<%# CKYC 2.0 registry card on the KYC page (design ⑨). locals: investor_kyc, current_user. Hidden when
+    the fund has no CKYC (E48). Investors see the status only (H29). %>
+<% panel = Ckyc::Panel.new(investor_kyc, current_user, policy(investor_kyc)) %>
+<% if panel.visible? %>
+  <div class="card shadow-sm border-0 mb-4" id="ckyc_panel">
+    <div class="card-header border-bottom py-3">
+      <h5 class="mb-0 fw-bold">
+        <i class="ti ti-id-badge-2 me-2 text-primary"></i>CKYC registry
+        <i class="ti ti-info-circle text-muted ms-1" data-bs-toggle="tooltip"
+           title="The investor's record in India's Central KYC Registry, shared by every KYC with this PAN at your fund."></i>
+      </h5>
+    </div>
+    <div class="card-body">
+      <% if panel.investor? %>
+        <div class="fs-4" id="ckyc_status"><%= panel.investor_line %></div>
+      <% else %>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="ckyc_status">
+          <span class="badge fs-3 <%= panel.badge_class %>"><%= panel.label %></span>
+          <% if panel.identity&.registered? %>
+            <span class="fs-4 fw-medium">CKYC <%= panel.identity.ckyc_number %></span>
+          <% end %>
+        </div>
+        <% if panel.source_line %><div class="mb-1"><%= panel.source_line %></div><% end %>
+        <% if panel.submitted_line %><div class="text-muted mb-1"><%= panel.submitted_line %></div><% end %>
+        <% if panel.decision_line %><div class="mb-1"><span class="badge bg-warning-subtle text-warning"><%= panel.decision_line %></span></div><% end %>
+        <% if panel.submission&.remarks.present? && !panel.from_other_kyc? %>
+          <div class="mb-1"><%= panel.status.in?(%i[rejected failed]) ? "Registry said: " : "" %><%= panel.submission.remarks %></div>
+        <% end %>
+        <div class="text-muted mb-3"><strong>What's next:</strong> <%= panel.whats_next %></div>
+        <div class="d-flex flex-wrap gap-2">
+          <% if panel.show_matches_link? %>
+            <%= link_to "Review possible duplicates", matches_ckyc_submission_path(panel.submission), class: "btn btn-primary btn-sm" %>
+          <% end %>
+          <% if panel.show_details_link? %>
+            <%= link_to "Edit CKYC details", ckyc_details_investor_kyc_path(investor_kyc), class: "btn btn-outline-secondary btn-sm" %>
+          <% end %>
+          <% if (label = panel.register_label) %>
+            <%= button_to label, ckyc_register_investor_kyc_path(investor_kyc), method: :post, class: "btn btn-primary btn-sm",
+                  form: { data: { turbo: false } }, data: { disable_with: "Sending…" } %>
+          <% end %>
+          <% if panel.show_update? %>
+            <%= button_to "Update CKYC record", ckyc_update_investor_kyc_path(investor_kyc), method: :post, class: "btn btn-outline-primary btn-sm",
+                  form: { data: { turbo: false } }, data: { disable_with: "Sending…" } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

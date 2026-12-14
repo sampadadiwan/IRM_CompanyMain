@@ -102,10 +102,18 @@ shared:
      investment_date, carry, fund_close, folio_id, fund_id, entity_id, master_fund_id, feeder_fund_id,
      portfolio_company_id, investor_kyc_id, portfolio_investment_ids, entry_type, commitment_date, amount,
      fmv, unrealized_gain, cost_of_sold,
+     # 2026-12-07: a commitment's / remittance's own arrears (called and not collected, plus arrear adjustments).
+     # Plain money columns on records already inside the formula's fund, like call_amount_cents.
+     arrear_amount_cents, arrear_folio_amount_cents,
      # associations and scopes (all inside the fund / firm; master_fund and feeder_fund are in-firm since H9)
      fund, entity, parent, capital_commitment, capital_commitments, capital_remittances, capital_calls,
      capital_distributions, fund_units, commitment_adjustments, master_fund, feeder_fund, exchange_rates,
      fund_entries, for_parent_account_entries, for_aggregate_porfolio_investments, buys, pool,
+     # 2026-12-06: a distribution's own fees (only CapitalDistribution has distribution_fees, so it never leaves the
+     # distribution's firm). 19 True North feeder formulas read the master fund's "Realized Gain per tranche" fee and
+     # have no other allowed form: DistributionFee may only be pinned to @fund.id, which is the wrong (feeder) fund.
+     # docs/security/eval_entry_points_fixes.md
+     distribution_fees,
      # allocation helpers on commitments / funds / portfolio investments
      get_account_entry, get_account_entry_or_zero, quarterly, year_to_date, since_inception, period,
      for_pi_portfolio_company, for_portfolio_investments, for_aggregate_portfolio_investments,
@@ -196,7 +204,7 @@ profiles:
     self_methods: [check!, allowed_entry_names, required_custom_fields, entries_mapped_to_portfolio_investment,
                    fx_rates_present, valuations_present, fund_entries_allocated, fund_entries_tie_to_folios,
                    portfolio_allocations_tie, folio_shares_total, unit_settings_present, since_inception_matches_history,
-                   raise, puts]
+                   ledger_accounts_not_double_counted, ledger_journals_in_run, raise, puts]
 
   # CallFee#calculate_formula: locals capital_call, capital_commitment, capital_remittance
   call_fee:
@@ -232,6 +240,8 @@ fund_formula_locals:
     AllocateAccountEntry-EntryType: *allocate_entry
     AllocateAccountEntryIndividual-Name: *allocate_entry
     AllocateAccountEntryIndividual-EntryType: *allocate_entry
+    AllocateLedgerAccount: *allocate_entry
+    AllocateLedgerAccountIndividual: *allocate_entry
     AllocateForPortfolioCompany: &portco [account_entry_name, account_entry_names, allocation_run_id, bulk_records, capital_commitments_collection, for_folios, fund, fund_ids, portfolio_companies, portfolio_company]
     AllocateForPortfolioCompany-Folio: *portco
     AllocateMasterFundAccountEntry-Name: &master [account_entry, aidx, already_filtered, entries, exchange_rate, feeder_account_entry, feeder_aggregate_entry, feeder_fund_commitments_ids, fund, grouped, master_aggregate_entry, master_fund_account_entries, master_fund_account_entries_array, master_fund_account_entries_by_folio, name_or_entry_type, parent]

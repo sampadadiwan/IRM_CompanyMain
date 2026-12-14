@@ -1,0 +1,379 @@
+<%
+  onboarding = @onboarding
+  funds = current_user.entity.funds.order(:name).select { |fund| policy(fund).update? }
+  can_add_advisor = current_user.has_cached_role?(:company_admin)
+%>
+
+<div class="wizard_container" data-controller="wizard investor-onboarding tooltip"
+     data-investor-onboarding-form-types-value="<%= onboarding.kyc_form_type_options.to_json %>"
+     data-investor-onboarding-fund-fields-url-value="<%= fund_fields_investor_onboardings_path %>"
+     data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>"
+     data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>"
+     data-investor-onboarding-tax-id-check-url-value="<%= tax_id_check_investor_onboardings_path %>">
+
+  <div class="row justify-content-md-center mb-2">
+    <div class="col-md-8">
+      <h3 class="mb-0">Onboard Stakeholder</h3>
+    </div>
+  </div>
+
+  <div class="row justify-content-md-center">
+    <div class="stepwizard col-md-8">
+      <div class="stepwizard-row setup-panel">
+        <% ["What to Expect", "Stakeholder", "User", "KYC", "Commitment", "Advisor", "Notify"].each_with_index do |label, i| %>
+          <div class="stepwizard-step">
+            <a href="#step-<%= i + 1 %>" type="button" class="btn <%= 'disabled' if i.positive? %> btn-outline-primary btn-outline-circle"><%= i + 1 %></a>
+            <p><%= label %></p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <%= form_with(model: onboarding, url: investor_onboardings_path, scope: :investor_onboarding, validate: true,
+                class: "wizard_form row justify-content-md-center", data: { turbo: false }) do |form| %>
+
+    <% if onboarding.errors.any? %>
+      <div class="col-md-8">
+        <div class="alert alert-danger" id="onboarding_errors">
+          <h2><%= pluralize(onboarding.errors.count, "error") %> stopped the onboarding. Nothing was saved:</h2>
+          <ul class="mb-0">
+            <% onboarding.errors.each do |error| %>
+              <li><%= error.full_message %></li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <%# ── STEP 1 — What to Expect ───────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-1">
+      <div class="card">
+        <div class="card-header">1. What to Expect</div>
+        <div class="card-body">
+          <h4 class="fw-semibold mb-1">Get a new stakeholder their KYC in one go</h4>
+          <p class="text-muted mb-4">
+            Fill in the steps and click <strong>Onboard</strong> once at the end. Everything is saved together:
+            if any part can't be saved, <strong>nothing is created</strong> and you're shown what to fix.
+            The KYC email goes out only after everything has been saved.
+          </p>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-primary-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                  <i class="ti ti-users fs-5 text-primary-emphasis"></i>
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark">Always created</div>
+                  <div class="text-muted mt-1">The stakeholder and a blank KYC (Individual or Non Individual, in the KYC form you pick) for the LP to fill in.</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-success-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                  <i class="ti ti-toggle-right fs-5 text-success-emphasis"></i>
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark">Switch on what you need</div>
+                  <div class="text-muted mt-1">A login for the primary email, a commitment in a fund, an investor advisor on it, and the KYC email.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert alert-warning small mb-4">
+            <i class="ti ti-alert-triangle me-1"></i>
+            The KYC email needs someone to receive it: add the primary email as a user (step 3) or add an advisor (step 6).
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <button class="btn btn-outline-primary nextBtn btn-lg" type="button">Let's get started <i class="ti ti-arrow-right ms-1"></i></button>
+            <%# Many at once: the same steps, one spreadsheet row each (ImportInvestorOnboarding). Same permission as this form. %>
+            <% if policy(ImportUpload.new(entity_id: current_user.entity_id, owner: current_user.entity)).create? %>
+              <span class="text-muted">or</span>
+              <%= link_to new_import_upload_path("import_upload[import_type]": "InvestorOnboarding", "sample_upload": "INVESTOR_ONBOARDING_SAMPLE"),
+                          class: "btn btn-outline-secondary btn-lg" do %>
+                <i class="ti ti-file-import me-1"></i>Import from Excel
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 2 — Stakeholder ─────────────────────────────────────────── %>
+    <%# The stakeholder's name and primary email must be new to the firm (Investor validates both unique),
+        checked as they are typed and again on Next - investor-onboarding#checkStakeholder / guardStakeholderNext %>
+    <div class="col-md-8 setup-content" id="step-2" data-investor-onboarding-target="stakeholderStep"
+         data-action="click->investor-onboarding#guardStakeholderNext:capture">
+      <div class="card">
+        <div class="card-header">2. Stakeholder</div>
+        <div class="card-body">
+          <div class="form-group">
+            <%= form.label :investor_name, raw('<i class="ti ti-user me-1"></i>Stakeholder Name') %>
+            <%= form.text_field :investor_name, class: "form-control",
+                                data: { "investor-onboarding-target": "investorName", action: "input->investor-onboarding#checkStakeholder" } %>
+            <div class="invalid-feedback d-block d-none" id="investor_name_duplicate" data-investor-onboarding-target="investorNameDuplicate"></div>
+          </div>
+          <div class="form-group">
+            <%= form.label :primary_email, raw('<i class="ti ti-mail me-1"></i>Primary Email') %>
+            <%= form.email_field :primary_email, class: "form-control",
+                                 data: { "investor-onboarding-target": "primaryEmail",
+                                         action: "input->investor-onboarding#primaryEmailChanged input->investor-onboarding#checkStakeholder" } %>
+            <div class="invalid-feedback d-block d-none" id="primary_email_duplicate" data-investor-onboarding-target="primaryEmailDuplicate"></div>
+          </div>
+          <div class="form-group">
+            <%= form.label :category, raw('<i class="ti ti-category me-1"></i>Category') %>
+            <%= form.select :category, onboarding.investor_categories, {}, class: "form-select" %>
+          </div>
+          <div class="form-group">
+            <%= form.label :tag_list, raw('<i class="ti ti-tag me-1"></i>Tags') %>
+            <%= form.text_field :tag_list, class: "form-control", maxlength: 120 %>
+            <small class="text-muted">Comma separated, e.g. <code>HNI, Referral</code></small>
+          </div>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 3 — User ────────────────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-3">
+      <div class="card">
+        <div class="card-header">3. User</div>
+        <div class="card-body">
+          <div class="toggle-row mb-3">
+            <div>
+              <%= form.label :add_user, raw('<i class="ti ti-user-plus me-1"></i>Add the primary email as a user'), class: "toggle-row-label" %>
+              <small class="form-text text-muted d-block">Gives <strong data-investor-onboarding-target="primaryEmailLabel"><%= onboarding.primary_email.presence || "the primary email" %></strong> a login to this stakeholder, so they receive the KYC email and can fill the KYC in.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :add_user, class: "ios-toggle-input", data: { "investor-onboarding-target": "addUser", action: "investor-onboarding#refresh" } %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+
+          <div data-investor-onboarding-target="userFields">
+            <div class="row">
+              <div class="form-group col-md-6">
+                <%= form.label :first_name, raw('<i class="ti ti-id me-1"></i>First Name') %>
+                <%= form.text_field :first_name, class: "form-control" %>
+              </div>
+              <div class="form-group col-md-6">
+                <%= form.label :last_name, "Last Name" %>
+                <%= form.text_field :last_name, class: "form-control" %>
+              </div>
+            </div>
+            <div class="row">
+              <div class="form-group col-md-3">
+                <%= form.label :call_code, "Country Code" %>
+                <%= form.text_field :call_code, class: "form-control", placeholder: "91" %>
+              </div>
+              <div class="form-group col-md-9">
+                <%= form.label :phone, raw('<i class="ti ti-phone me-1"></i>Mobile Number') %>
+                <%= form.text_field :phone, class: "form-control", maxlength: 15 %>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 4 — KYC ─────────────────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-4">
+      <div class="card">
+        <div class="card-header">4. KYC</div>
+        <div class="card-body">
+          <p class="text-muted">A blank KYC is created for the stakeholder to fill in.</p>
+          <div class="form-group">
+            <%= form.label :kyc_type, raw('<i class="ti ti-id-badge me-1"></i>Type') %>
+            <%= form.select :kyc_type, InvestorKyc.kyc_types.values, {}, class: "form-select",
+                            data: { "investor-onboarding-target": "kycType", action: "investor-onboarding#kycTypeChanged" } %>
+          </div>
+          <div class="form-group" data-investor-onboarding-target="formTypeGroup">
+            <%= form.label :form_type_id, raw('<i class="ti ti-forms me-1"></i>KYC Form') %>
+            <%= form.select :form_type_id, [], {}, class: "form-select",
+                            data: { "investor-onboarding-target": "formType", selected: onboarding.form_type_id } %>
+            <small class="text-muted">The KYC forms set up for your company, e.g. GIFT or Mauritius</small>
+          </div>
+          <%# Saved on the KYC's PAN (InvestorOnboard#create_kyc). Checked as typed against the firm's KYCs
+              (investor-onboarding#checkTaxId → InvestorOnboardingsController#tax_id_check): a match is only a
+              warning, so it never holds Next or Onboard. %>
+          <div class="form-group">
+            <%= form.label :pan, raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>)) %>
+            <%= form.text_field :pan, class: "form-control", maxlength: InvestorOnboarding::PAN_MAX_LENGTH, autocomplete: "off",
+                                data: { "investor-onboarding-target": "taxId", action: "input->investor-onboarding#checkTaxId" } %>
+            <small class="text-muted d-block">PAN, EIN, SSN/TIN or other tax id. Saved on the KYC, so the investor sees it already filled in</small>
+            <div class="form-text text-warning-emphasis d-none" id="tax_id_duplicate" data-investor-onboarding-target="taxIdDuplicate"></div>
+          </div>
+          <div class="form-group">
+            <%= form.label :esign_emails, raw('<i class="ti ti-signature me-1"></i>Investor Signatory Emails <span class="text-muted fw-normal">(optional)</span>') %>
+            <%= form.text_field :esign_emails, class: "form-control", placeholder: "e.g. ravi@example.com, cfo@example.com" %>
+            <small class="text-muted">Who signs for the investor, comma separated. Also copied to the commitment, so its documents go to them for eSign</small>
+          </div>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 5 — Commitment ──────────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-5">
+      <div class="card">
+        <div class="card-header">5. Commitment</div>
+        <div class="card-body">
+          <div class="toggle-row mb-3">
+            <div>
+              <%= form.label :add_commitment, raw('<i class="ti ti-file-dollar me-1"></i>Add a commitment'), class: "toggle-row-label" %>
+              <small class="form-text text-muted d-block">Creates the stakeholder's commitment in a fund, linked to the new KYC.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :add_commitment, class: "ios-toggle-input", data: { "investor-onboarding-target": "addCommitment", action: "investor-onboarding#refresh" } %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+
+          <div data-investor-onboarding-target="commitmentFields">
+            <div class="form-group">
+              <%= form.label :fund_id, raw('<i class="ti ti-building-bank me-1"></i>Fund') %>
+              <%= form.select :fund_id, funds.map { |f| [f.name, f.id] }, { include_blank: true }, class: "form-select",
+                              data: { action: "investor-onboarding#fundChanged" } %>
+            </div>
+            <%= render "fund_fields", form:, onboarding: %>
+          </div>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 6 — Investor Advisor ────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-6">
+      <div class="card">
+        <div class="card-header">6. Investor Advisor</div>
+        <div class="card-body">
+          <% if can_add_advisor %>
+            <p class="text-muted" data-investor-onboarding-target="advisorNeedsCommitment">
+              <i class="ti ti-info-circle me-1"></i>An advisor is given access to the commitment's fund. Switch on <strong>Add a commitment</strong> in step 5 to add one.
+            </p>
+            <div data-investor-onboarding-target="advisorSection">
+              <div class="toggle-row mb-3">
+                <div>
+                  <%= form.label :add_advisor, raw('<i class="ti ti-user-star me-1"></i>Add an investor advisor'), class: "toggle-row-label" %>
+                  <small class="form-text text-muted d-block">The advisor can see this stakeholder's commitment and KYC, and receives the KYC email.</small>
+                </div>
+                <label class="ios-toggle">
+                  <%= form.check_box :add_advisor, class: "ios-toggle-input", data: { "investor-onboarding-target": "addAdvisor", action: "investor-onboarding#refresh" } %>
+                  <span class="ios-toggle-slider"></span>
+                </label>
+              </div>
+
+              <div data-investor-onboarding-target="advisorFields">
+                <div class="form-group">
+                  <%= form.label :advisor_email, raw('<i class="ti ti-mail me-1"></i>Advisor Email') %>
+                  <%= form.email_field :advisor_email, class: "form-control", data: { action: "change->investor-onboarding#advisorEmailChanged" } %>
+                  <small class="text-muted">If this advisor already works with you, their name and firm are filled in for you.</small>
+                </div>
+                <div class="row">
+                  <div class="form-group col-md-6">
+                    <%= form.label :advisor_first_name, "First Name" %>
+                    <%= form.text_field :advisor_first_name, class: "form-control", data: { "investor-onboarding-target": "advisorFirstName" } %>
+                  </div>
+                  <div class="form-group col-md-6">
+                    <%= form.label :advisor_last_name, "Last Name" %>
+                    <%= form.text_field :advisor_last_name, class: "form-control", data: { "investor-onboarding-target": "advisorLastName" } %>
+                  </div>
+                </div>
+                <%# Firms the company already works with, or "Other" for a new firm - a typed name never
+                    matches another company's record (InvestorAdvisor.advisor_firms_for, CreateInvestorAdvisorEntity) %>
+                <div class="form-group">
+                  <%= form.label :advisor_entity_id, raw('<i class="ti ti-building me-1"></i>Advisor Firm') %>
+                  <%= form.select :advisor_entity_id,
+                                  onboarding.advisor_firms.pluck(:name, :id) + [["Other (new firm)", InvestorOnboarding::NEW_FIRM]],
+                                  { include_blank: "Select the advisor's firm" },
+                                  class: "form-select",
+                                  data: { "investor-onboarding-target": "advisorEntitySelect", action: "investor-onboarding#advisorFirmChanged" } %>
+                  <small class="text-muted">Firms whose advisors already work with you. Pick <strong>Other</strong> to add a new firm.</small>
+                </div>
+                <div class="form-group" data-investor-onboarding-target="advisorEntityNameGroup">
+                  <%= form.label :advisor_entity_name, "New firm's name" %>
+                  <%= form.text_field :advisor_entity_name, class: "form-control", data: { "investor-onboarding-target": "advisorEntityName" } %>
+                </div>
+              </div>
+            </div>
+          <% else %>
+            <p class="text-muted"><i class="ti ti-lock me-1"></i>Only a company admin can add investor advisors.</p>
+          <% end %>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+        </div>
+      </div>
+    </div>
+
+    <%# ── STEP 7 — Notify ──────────────────────────────────────────────── %>
+    <div class="col-md-8 setup-content" id="step-7">
+      <div class="card">
+        <div class="card-header">7. Send KYC Notification</div>
+        <div class="card-body">
+          <div class="toggle-row mb-3">
+            <div>
+              <%= form.label :send_notification, raw('<i class="ti ti-mail-forward me-1"></i>Send the KYC email'), class: "toggle-row-label" %>
+              <small class="form-text text-muted d-block">Sent once everything is saved, to the user and advisor added above.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :send_notification, class: "ios-toggle-input", data: { "investor-onboarding-target": "sendNotification", action: "investor-onboarding#refresh" } %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+
+          <div data-investor-onboarding-target="notificationFields">
+            <div class="form-group">
+              <div class="form-check">
+                <%= form.radio_button :notification_kind, "kyc_required", class: "form-check-input", data: { action: "investor-onboarding#refresh" } %>
+                <%= form.label :notification_kind_kyc_required, "KYC required notification", class: "form-check-label" %>
+                <small class="text-muted d-block">The "Kindly update your KYC details" email with a link to the KYC.</small>
+              </div>
+              <%# The company's own KYC required emails (KYC Forms → custom notifications); the last one is what
+                  InvestorKyc#send_kyc_form sends when none is named, so it is the one preselected %>
+              <% kyc_required_notifications = onboarding.kyc_required_notifications.order(:id).to_a %>
+              <div class="form-group ms-4 mt-2" data-investor-onboarding-target="kycRequiredFields">
+                <% if kyc_required_notifications.any? %>
+                  <%= form.label :kyc_required_notification_id, raw('<i class="ti ti-mail me-1"></i>Which KYC required email') %>
+                  <%= form.select :kyc_required_notification_id,
+                                  kyc_required_notifications.map { |cn| [cn.tag.present? ? "#{cn.subject} (#{cn.tag})" : cn.subject, cn.id] },
+                                  { selected: onboarding.kyc_required_notification_id || kyc_required_notifications.last.id },
+                                  class: "form-select" %>
+                <% else %>
+                  <p class="text-muted small mb-0">
+                    <i class="ti ti-info-circle me-1"></i>CapHive's standard KYC required email is sent. Your company has no custom KYC required notifications
+                    (email method <code>notify_kyc_required</code>) to choose from.
+                  </p>
+                <% end %>
+              </div>
+              <div class="form-check mt-2" data-investor-onboarding-target="adhocOption">
+                <%= form.radio_button :notification_kind, "adhoc", class: "form-check-input", data: { action: "investor-onboarding#refresh" } %>
+                <%= form.label :notification_kind_adhoc, "Ad-hoc KYC notification", class: "form-check-label" %>
+                <small class="text-muted d-block">One of the fund's own ad-hoc KYC emails. Needs a commitment (step 5).</small>
+              </div>
+            </div>
+            <div data-investor-onboarding-target="adhocFields">
+              <%= render "adhoc_notifications", form:, onboarding: %>
+            </div>
+          </div>
+
+          <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <%= form.submit "Onboard", class: "btn btn-outline-primary btn-lg" %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

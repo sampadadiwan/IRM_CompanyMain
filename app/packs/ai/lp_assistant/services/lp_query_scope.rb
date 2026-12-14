@@ -25,7 +25,8 @@
 #   capital_calls / _distributions — the LP's funds
 #   portfolio_investments          — visible purchases only (LpPortfolioVisibility)
 #   aggregate_portfolio_investments— visible holdings only
-#   fund_ratios                    — fund-level, visible holdings / companies, or own investor / commitments
+#   fund_ratios                    — fund-level, visible holdings / companies, or own investor / commitments;
+#                                    only funds that show ratios to LPs, never Scenario Studio rows (H5-R)
 #                                    (a company's ratios and valuations have owner_type "Investor": a
 #                                    portfolio company is an investors row)
 #   investors                      — own investor rows and visible portfolio companies, never pan / json_fields
@@ -183,7 +184,18 @@ class LpQueryScope
            .or(base.where(owner_type: "Investor", owner_id: @investor_ids + visible_company_ids))
            .or(base.where(owner_type: "AggregatePortfolioInvestment", owner_id: @visible_api_ids))
            .or(base.where(owner_type: "PortfolioInvestment", owner_id: @visible_pi_ids))
-    rows.where(entity_id: @entity_id, fund_id: @fund_ids)
+    # H5-R — the same two investor rules FundRatioPolicy::Scope applies on the LP's ratio screens:
+    # only funds that show ratios to LPs, and never Scenario Studio what-ifs. IS NULL OR <> because a
+    # plain <> drops every row whose context is NULL (all real ratios).
+    rows.where(entity_id: @entity_id, fund_id: ratio_fund_ids)
+        .where("fund_ratios.computation_context_type IS NULL OR fund_ratios.computation_context_type <> ?", "FundScenario")
+  end
+
+  # The LP's funds whose "show fund ratios" switch is on — a handful of ids, read once
+  def ratio_fund_ids
+    @ratio_fund_ids ||= Fund.where(id: @fund_ids, entity_id: @entity_id)
+                            .where("funds.features & ? > 0", Fund.features.maps[:show_fund_ratios])
+                            .pluck(:id)
   end
 
   # Subquery over the real remittances table: this LP's remittances in their funds

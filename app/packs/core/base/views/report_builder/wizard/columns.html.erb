@@ -12,6 +12,18 @@
         body: "These become the columns in your exported spreadsheet, in the order you add them. Start with a few obvious ones — you can add, remove, and reorder more at any point. Edit a column's name on the right to give it a friendlier header — it saves automatically.",
         example: wizard_example_for(@config.root_model) %>
 
+  <%# The search sits outside the frame the Add buttons re-render, so what you typed survives an Add
+      (report-builder-custom-fields H12, E16); "custom" finds the firm's own fields %>
+  <div data-controller="report-builder-select">
+  <div class="row g-4 mb-3">
+    <div class="col-lg-6">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="ti ti-search"></i></span>
+        <input type="search" class="form-control" placeholder="Search columns — try &quot;custom&quot;"
+               aria-label="Search columns" data-action="input->report-builder-select#filter">
+      </div>
+    </div>
+  </div>
   <%= turbo_frame_tag "wizard_columns_panels", class: "row g-4" do %>
     <div class="col-lg-6">
       <div class="wizard-panel-card h-100">
@@ -22,10 +34,13 @@
         <div class="wizard-row-list wizard-scroll-list">
           <% @root_columns.each do |col| %>
             <% already = selected_keys.include?(col[:key]) %>
-            <div class="wizard-row-card <%= 'wizard-row-added' if already %>">
+            <div class="wizard-row-card <%= 'wizard-row-added' if already %>" data-report-builder-select-target="row"
+                 data-search-text="<%= [col[:label], ('custom' if col[:custom]), *col[:sources]].compact.join(' ').downcase %>">
               <div class="d-flex align-items-center gap-2 min-width-0">
                 <span class="wizard-row-icon"><i class="ti <%= wizard_type_icon_for(col[:raw_key]) %>"></i></span>
                 <span class="text-truncate"><%= col[:label] %></span>
+                <%= render "report_builder/custom_badge", title: col[:source_title] if col[:custom] %>
+                <% if col[:form_hint] %><span class="text-muted small">· <%= col[:form_hint] %></span><% end %>
               </div>
               <% if already %>
                 <i class="ti ti-circle-check-filled text-success fs-5 flex-shrink-0"></i>
@@ -80,6 +95,7 @@
       </div>
     </div>
   <% end %>
+  </div>
 
   <%= render "report_builder/wizard/footer_nav", next_step: "joins", next_label: "Continue" %>
 </div>

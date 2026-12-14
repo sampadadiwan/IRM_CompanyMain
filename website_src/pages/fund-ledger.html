@@ -1,0 +1,763 @@
+---
+title: "Fund ledger: double-entry books from your fund's own records | CapHive"
+description: Double-entry fund books worked out from the capital calls, payments, distributions,
+  trades and valuations CapHive already holds, closed in six steps and locked as signed.
+og_title: The fund ledger
+og_description: Double-entry fund books worked out from the capital calls, payments, distributions,
+  trades and valuations CapHive already holds, closed in six steps and locked as signed.
+data_page: resources
+og_type: article
+body_extra: |
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "The fund ledger",
+    "description": "Double-entry fund books worked out from the capital calls, payments, distributions, trades and valuations CapHive already holds, closed in six steps and locked as signed.",
+    "datePublished": "2026-12-05",
+    "author": { "@type": "Organization", "name": "CapHive" },
+    "publisher": { "@type": "Organization", "name": "CapHive" },
+    "mainEntityOfPage": "https://caphive.com/fund-ledger.html"
+  }
+  </script>
+---
+
+
+<style>
+/* page-local (kept out of caphive.css to avoid a cache-bust) */
+.prose td.n, .prose th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prose td.d{white-space:nowrap}
+.prose tr.tot td{color:var(--fg);font-weight:600;border-top:1px solid var(--fg)}
+.prose td.src{font-size:13px}
+.dgm{margin:34px 0}
+.dgm > div{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto}
+.dgm svg{display:block;width:100%;height:auto;min-width:640px}
+.dgm figcaption{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.dgm text{font-family:var(--font)}
+.d-box{fill:#FFFFFF;stroke:var(--fg);stroke-width:1.3}
+.d-box-soft{fill:var(--cream);stroke:var(--line);stroke-width:1.3}
+.d-box-hot{fill:#FFF3ED;stroke:var(--orange);stroke-width:1.3}
+.d-hub{fill:#FFFFFF;stroke:var(--orange);stroke-width:2}
+.d-t{font-size:13px;font-weight:600;fill:var(--fg)}
+.d-s{font-family:var(--mono);font-size:10.5px;fill:var(--mut);letter-spacing:.02em}
+.d-p{font-family:var(--mono);font-size:10.5px;fill:var(--orange-2);letter-spacing:.02em}
+.d-hdr{font-family:var(--mono);font-size:10px;fill:var(--mut);letter-spacing:.14em}
+.d-tag{font-size:12px;font-weight:600;fill:var(--orange-2)}
+.d-wm-cap{fill:var(--orange)}
+.d-line{stroke:var(--fg);stroke-width:1.3;fill:none}
+.d-line-hot{stroke:var(--orange);stroke-width:1.6;fill:none}
+.tbl-cap{margin-top:10px;font-size:13px;color:var(--mut)}
+
+/* HTML diagrams: one white panel each, stacking under 760px */
+.fl-fig{margin:34px 0}
+.fl-panel{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px}
+.fl-fig figcaption{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.fl-kick{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+.prose .fl-panel ul{margin:0;padding:0}
+.prose .fl-panel ul li{padding-left:0;margin:0}
+.prose .fl-panel ul li::before{display:none}
+.prose .fl-panel p, .prose .fl-panel li{font-size:13.5px;line-height:1.45}
+.tg{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-top:3px;white-space:nowrap}
+.tg-sys{color:var(--orange-2);border-color:var(--orange);background:#FFF3ED}
+.fl-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:16px;font-size:12.5px;color:var(--mut)}
+
+/* 1. chart of accounts */
+.coa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.coa-col{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--cream)}
+.coa-hd{font-size:14px;font-weight:600;color:var(--fg)}
+.coa-rule{font-family:var(--mono);font-size:10px;color:var(--mut);margin:2px 0 10px}
+.prose .coa li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line);color:var(--fg)}
+.coa .an{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1}
+.coa .tg{white-space:normal;max-width:100%}
+.coa .ab{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg);font-weight:600}
+.coa .ab.z{color:var(--mut);font-weight:400}
+
+/* 2. posting rules flow, 3. mapping lanes */
+.pf-row{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1.15fr);align-items:center;margin-bottom:12px}
+.pf-row:last-child{margin-bottom:0}
+.pf-rec{border:1px solid var(--line);background:var(--cream);border-radius:10px;padding:11px 14px}
+.pf-rec .k{font-size:13.5px;font-weight:600;color:var(--fg)}
+.pf-rec .w{font-size:12.5px;color:var(--mut);margin-top:2px}
+.pf-rec .w b{color:var(--fg);font-weight:600}
+.pf-arr{text-align:center;color:var(--orange);font-size:18px;line-height:1}
+.pf-arr::before{content:"→"}
+.pf-txn{border:1px solid var(--fg);background:#FFFFFF;border-radius:10px;padding:9px 14px}
+.pf-ln{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;font-size:13px;line-height:1.5;color:var(--fg)}
+.pf-ln .dc{font-family:var(--mono);font-size:10.5px;color:var(--mut);padding-top:2px}
+.pf-ln.cr .ac{padding-left:16px}
+.pf-ln .am{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pf-ok{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);font-family:var(--mono);font-size:10px;color:var(--orange-2);letter-spacing:.02em}
+.pf-none{font-size:13px;color:var(--mut)}
+.mp-lane{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.mp-lane:last-child{margin-bottom:0}
+.mp-hd{font-size:13.5px;font-weight:600;color:var(--fg);margin-bottom:10px}
+.mp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.mp-step{position:relative;background:var(--cream);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--fg)}
+.mp-step .lb{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.mp-step + .mp-step::before{content:"→";position:absolute;left:-17px;top:50%;transform:translateY(-50%);color:var(--orange)}
+.mp-step.stop{background:#FFF3ED;color:var(--orange-2)}
+.mp-out{margin-top:10px}
+
+/* 4. statements */
+.stmt{border:1px solid var(--line);border-radius:14px;background:#FFFFFF;padding:20px 22px;margin:20px 0}
+.stmt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.stmt-hd .t{font-size:16px;font-weight:600;color:var(--fg)}
+.stmt-hd .s{font-size:13px;color:var(--mut);margin-top:2px}
+.ill{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-2);border:1px solid var(--orange);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.stmt-scroll{overflow-x:auto}
+.prose .stmt table{display:table;width:100%;margin-top:6px}
+.prose .stmt th{padding:6px 8px;font-size:10px}
+.prose .stmt td{padding:6px 8px;border-bottom:0;font-size:14px;color:var(--fg)}
+.prose .stmt tr.h td{font-weight:600;padding-top:14px}
+.prose .stmt tr.a td:first-child{padding-left:28px;color:var(--mut)}
+.prose .stmt tr.st td{font-weight:600}
+.prose .stmt tr.st td.n{border-top:1px solid var(--fg)}
+.prose .stmt tr.gt td{font-weight:600}
+.prose .stmt tr.gt td.n{border-top:1px solid var(--fg);border-bottom:3px double var(--fg)}
+.stmt-foot{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mut)}
+.tie{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.tie > div{position:relative;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--cream);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.tie > div b{display:block;color:var(--fg);font-size:13px;margin-bottom:4px}
+.tie > div + div::before{content:"→";position:absolute;left:-17px;top:50%;transform:translateY(-50%);color:var(--orange)}
+.tie .eq{color:var(--fg);font-variant-numeric:tabular-nums}
+
+/* 5. close timeline, drill-down chain */
+.tl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:tl}
+.tl > div{border-top:3px solid var(--orange);padding-top:10px;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.tl > div b{display:block;color:var(--fg);font-size:13px;margin-bottom:4px}
+.tl > div b::before{counter-increment:tl;content:counter(tl) ". ";color:var(--orange-2);font-family:var(--mono)}
+.tl > div.lock{border-top-color:var(--fg)}
+.dd{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr) minmax(0,1.1fr) minmax(0,1fr);gap:22px}
+.dd > div{position:relative;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--cream);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.dd > div:first-child{background:#FFFFFF;border-color:var(--fg)}
+.dd > div b{display:block;color:var(--fg);font-size:13px;margin-bottom:4px}
+.dd > div + div::before{content:"→";position:absolute;left:-17px;top:50%;transform:translateY(-50%);color:var(--orange)}
+.dd .hl{color:var(--orange-2);font-weight:600}
+.dd .ln{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+
+@media (max-width:760px){
+  .coa{grid-template-columns:1fr}
+  .pf-row{grid-template-columns:1fr}
+  .pf-arr{padding:4px 0}
+  .pf-arr::before{content:"↓"}
+  .mp-steps, .tie, .dd{grid-template-columns:1fr;gap:18px}
+  .mp-step + .mp-step::before, .tie > div + div::before, .dd > div + div::before{content:"↓";left:50%;top:-15px;transform:translateX(-50%)}
+  .tl{grid-template-columns:1fr 1fr}
+  .fl-panel{padding:16px}
+  .stmt{padding:16px}
+}
+</style>
+
+<article>
+  <!-- ================= ARTICLE HERO ================= -->
+  <header class="page-hero article-hero hero-tinted tint-white">
+    <div class="wrap">
+      <div class="hero-panel">
+        <div class="article-measure">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="index.html">Home</a><span>/</span><a href="blog.html">Insights</a><span>/</span>The fund ledger
+          </nav>
+          <span class="chip-label">Fund accounting</span>
+          <h1 style="margin-top:22px">Books worked out from your records, <em>not keyed in a second time.</em></h1>
+          <p class="lede">Double-entry fund books worked out from the capital calls, payments, distributions, trades and valuations <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> already holds, closed in six steps and locked as signed.</p>
+          <div class="article-meta">
+            <time datetime="2026-12-05">Dec 5, 2026</time>
+            <span class="dot">·</span>
+            <span>18 min read</span>
+            <span class="dot">·</span>
+            <span>Fund accounting</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= ARTICLE BODY ================= -->
+  <div class="article-body">
+    <div class="wrap">
+      <div class="article-card">
+        <div class="article-measure">
+          <div class="prose">
+        <p>Quarter-end, and the same facts live in two places. The fund platform knows that Call 3 was due on 15 April and that investors paid ₹18 crore of it on 22 April. The books know it too, but only because someone typed it in again, into an accounting system or an administrator's workbook.</p>
+        <p>Two copies of one fact will drift apart. A payment date gets corrected on one side and not the other. A distribution's tax withheld is keyed as gross. Each quarter then begins with the same job: reconcile the books to the records they were copied from.</p>
+        <p><span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s fund ledger starts from a different idea. <strong>The double-entry books are worked out from the records themselves</strong>, every time someone looks. Nothing is copied, so there is no second copy to drift.</p>
+        <div class="stat-band" style="margin:34px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden"><div><strong>0</strong><span>ledger lines typed for calls, collections, distributions, trades and valuations</span></div><div><strong>2</strong><span>people on every manual journal: one prepares, another approves</span></div><div><strong>6</strong><span>steps to close a period, from &ldquo;nothing unrecorded&rdquo; to Lock</span></div></div>
+        <p>This post builds up in three layers. First the idea, with one picture and one fund. Then the parts that make it work. Then the close, and what a locked period gives your auditor. One fund runs through all three.</p>
+
+        <h2>First, the words</h2>
+        <p>Every term the rest of the post uses, defined once.</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>Term</th><th>What it means</th></tr></thead><tbody>
+          <tr><td><strong>Double entry</strong></td><td>Every transaction is recorded on at least two accounts, so its debits equal its credits. If one side is missing, the books don't balance. That gives the books a built-in error check.</td></tr>
+          <tr><td><strong>Debit and credit</strong></td><td>The two sides of a transaction. Assets and expenses go up with a debit. Liabilities, partners' capital, income and gains go up with a credit.</td></tr>
+          <tr><td><strong>Account</strong></td><td>A named box with a running total: Bank, TDS payable, Professional fees.</td></tr>
+          <tr><td><strong>Chart of accounts</strong></td><td>The fund's list of accounts. Each has a type: asset, liability, capital, income, expense, or gain/loss.</td></tr>
+          <tr><td><strong>Transaction</strong></td><td>One event and its balanced lines. &ldquo;Investors paid ₹18 crore&rdquo; is one transaction with two lines: Bank up, Drawdown receivable down.</td></tr>
+          <tr><td><strong>Posting rule</strong></td><td>A fixed rule that turns one kind of record into a transaction. For example: an investor payment always moves Bank up and Drawdown receivable down.</td></tr>
+          <tr><td><strong>Journal</strong></td><td>A transaction a person types in, for something the platform has no record of, such as paying a bill. In India it's called a journal voucher (JV), in the US a journal entry (JE).</td></tr>
+          <tr><td><strong>Ledger</strong></td><td>One account's lines over time, with a running balance.</td></tr>
+          <tr><td><strong>Day book</strong></td><td>Every transaction in date order, each with its debit and credit lines. US funds call it the journal report.</td></tr>
+          <tr><td><strong>Trial balance</strong></td><td>One row per account with its balance as a debit or a credit. The two columns must total the same. It's usually the first thing an auditor asks for.</td></tr>
+          <tr><td><strong>Offset account</strong></td><td>For an income or expense account: where the other side of its uploaded entries goes. That's Bank if the bill was paid, or a payable if it's still owed.</td></tr>
+          <tr><td><strong>Close and lock</strong></td><td>Closing a period means checking that its books are complete and agree with outside evidence. Locking freezes the figures you signed.</td></tr>
+        </tbody></table></figure>
+
+        <h2>The idea in one picture</h2>
+        <p>Numbers enter the books from three places. <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s own records go through fixed posting rules. Fund-level account entries go through your mapping rules, either uploaded or generated by an allocation run. Manual journals are typed by one person and approved by another. All three become balanced transactions. The transactions add up into accounts, and the accounts into statements.</p>
+        <figure class="dgm">
+          <div>
+<svg viewBox="0 0 900 375" role="img" aria-label="Where numbers start: CapHive records (calls, collections, distributions, trades, valuations) go through fixed posting rules; account entries (fees, bills, income, uploaded or generated) go through a mapping rule and an offset account; manual journals, typed or imported and approved by a second person, go in as approved. All three become balanced transactions where debits equal credits, worked out again each time someone looks. The transactions add up into accounts, with running balances and a trial balance, and the accounts into statements: Balance Sheet, Profit and Loss, and Changes in partners' capital. Generate runs the checks; Lock freezes the figures. Saved: your records, approved journals and statement totals at Generate and Lock. Worked out each time: transactions, lines and balances.">
+<defs>
+  <marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#101010"/></marker>
+  <marker id="fl-arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#FF4D00"/></marker>
+</defs>
+<text class="d-hdr" x="98" y="34" text-anchor="middle">WHERE NUMBERS START</text>
+<text class="d-hdr" x="415" y="34" text-anchor="middle">WORKED OUT</text>
+<text class="d-hdr" x="620" y="34" text-anchor="middle">THE BOOKS</text>
+<text class="d-hdr" x="813" y="34" text-anchor="middle">WHAT YOU SIGN</text>
+<rect class="d-box-soft" x="8" y="50" width="180" height="78" rx="10"/>
+<text class="d-t" x="22" y="72"><tspan class="d-wm-cap">Cap</tspan>Hive records</text>
+<text class="d-s" x="22" y="92">calls · collections</text>
+<text class="d-s" x="22" y="108">distributions · trades</text>
+<text class="d-s" x="22" y="124">valuations</text>
+<rect class="d-box-soft" x="8" y="140" width="180" height="78" rx="10"/>
+<text class="d-t" x="22" y="162">Account entries</text>
+<text class="d-s" x="22" y="182">fees, bills, income</text>
+<text class="d-s" x="22" y="198">uploaded or generated</text>
+<rect class="d-box-soft" x="8" y="230" width="180" height="78" rx="10"/>
+<text class="d-t" x="22" y="252">Manual journals</text>
+<text class="d-s" x="22" y="272">typed or imported</text>
+<text class="d-s" x="22" y="288">a second person approves</text>
+<path class="d-line" d="M188 89 L328 89" marker-end="url(#fl-ar)"/>
+<text class="d-p" x="258" y="82" text-anchor="middle">posting rules</text>
+<path class="d-line" d="M188 179 L328 179" marker-end="url(#fl-ar)"/>
+<text class="d-p" x="258" y="172" text-anchor="middle">mapping + offset</text>
+<path class="d-line" d="M188 269 L328 269" marker-end="url(#fl-ar)"/>
+<text class="d-p" x="258" y="262" text-anchor="middle">as approved</text>
+<rect class="d-hub" x="330" y="60" width="170" height="240" rx="12"/>
+<text class="d-t" x="415" y="160" text-anchor="middle">Balanced</text>
+<text class="d-t" x="415" y="178" text-anchor="middle">transactions</text>
+<text class="d-s" x="415" y="204" text-anchor="middle">debits = credits</text>
+<text class="d-s" x="415" y="222" text-anchor="middle">worked out again</text>
+<text class="d-s" x="415" y="240" text-anchor="middle">each time you look</text>
+<path class="d-line-hot" d="M500 179 L543 179" marker-end="url(#fl-arh)"/>
+<rect class="d-box" x="545" y="134" width="150" height="90" rx="10"/>
+<text class="d-t" x="620" y="164" text-anchor="middle">Accounts</text>
+<text class="d-s" x="620" y="186" text-anchor="middle">running balances</text>
+<text class="d-s" x="620" y="204" text-anchor="middle">trial balance</text>
+<path class="d-line-hot" d="M695 179 L733 179" marker-end="url(#fl-arh)"/>
+<rect class="d-box" x="735" y="110" width="157" height="138" rx="10"/>
+<text class="d-t" x="813" y="140" text-anchor="middle">Statements</text>
+<text class="d-s" x="813" y="164" text-anchor="middle">Balance Sheet</text>
+<text class="d-s" x="813" y="182" text-anchor="middle">Profit &amp; Loss</text>
+<text class="d-s" x="813" y="200" text-anchor="middle">Changes in partners'</text>
+<text class="d-s" x="813" y="218" text-anchor="middle">capital</text>
+<path class="d-line" d="M813 248 L813 270" marker-end="url(#fl-ar)"/>
+<rect class="d-box-hot" x="735" y="272" width="157" height="34" rx="17"/>
+<text class="d-tag" x="813" y="294" text-anchor="middle">Generate + checks</text>
+<path class="d-line" d="M813 306 L813 324" marker-end="url(#fl-ar)"/>
+<rect class="d-box-hot" x="735" y="326" width="157" height="34" rx="17"/>
+<text class="d-tag" x="813" y="348" text-anchor="middle">Lock · freeze</text>
+<text class="d-hdr" x="8" y="338">SAVED</text>
+<text class="d-s" x="110" y="338">your records · approved journals · statement totals</text>
+<text class="d-hdr" x="8" y="360">WORKED OUT</text>
+<text class="d-s" x="110" y="360">transactions · lines · balances, each time</text>
+</svg>
+          </div>
+          <figcaption>Only three things are saved: your records, approved journals, and each period's statement totals at Generate and at Lock. Everything between them is worked out again whenever someone opens a page.</figcaption>
+        </figure>
+        <p>Why does this matter? Suppose a payment date is corrected on the capital call screen. The next time anyone opens the books, the Bank line already carries the new date. There is no posted entry to find, reverse and re-post. Fixing the record fixes the books.</p>
+        <p>Locked periods are the exception, and that's deliberate. Once you sign a quarter, its figures are frozen. Later sections show what happens when a record behind a signed figure changes.</p>
+        <div class="pull"><p>Fixing the record fixes the books. There is no second copy to correct.</p></div>
+
+        <h2>One fund, one quarter</h2>
+        <p>Meet <strong>Fund I</strong>, an illustrative Indian AIF. Its financial year starts on 1 April, and it switched the ledger on from <strong>1 April 2026</strong>. Its chart of accounts comes from <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s Indian AIF template, so the account names below are that template's. All amounts are in ₹ crore.</p>
+        <p>Before go-live, its history was summarised in one <strong>opening balance journal</strong>, dated 31 March, the day before the ledger start date. The fund had ₹5.00 in the bank and ₹40.00 of investments at cost, funded by ₹45.00 of unit capital. Then the first quarter happened:</p>
+        <ul>
+          <li><strong>15 Apr</strong>: Call 3 falls due, ₹20.00 called.</li>
+          <li><strong>22 Apr</strong>: investors pay ₹18.00. The last ₹2.00 arrives on 3 July, after the quarter ends.</li>
+          <li><strong>10 May</strong>: the fund invests ₹12.00 in Company A.</li>
+          <li><strong>25 Jun</strong>: Distribution 1 is paid: ₹3.00 gross, ₹0.30 TDS withheld, ₹2.70 to investors.</li>
+          <li><strong>28 Jun</strong>: the trustee fee of ₹0.05 leaves the bank.</li>
+          <li><strong>30 Jun</strong>: the quarter's audit fee (₹0.12) and management fee (₹0.50 plus ₹0.09 GST) are recorded as fund-level account entries. The management fee is paid the same day.</li>
+          <li><strong>30 Jun</strong>: the holdings are valued at ₹6.00 above cost.</li>
+        </ul>
+        <p>Here is that quarter as the <strong>day book</strong> shows it: every transaction, its source, and its debit and credit lines.</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>Date</th><th>Transaction</th><th>Comes from</th><th>Debit</th><th>Credit</th></tr></thead><tbody>
+          <tr><td class="d">31 Mar</td><td>Opening balance</td><td class="src">Journal, typed and approved</td><td>Bank 5.00<br>Investments – cost 40.00</td><td>Unit capital contributed 45.00</td></tr>
+          <tr><td class="d">15 Apr</td><td>Capital call: Call 3</td><td class="src">The call, on its due date</td><td>Drawdown receivable 20.00</td><td>Unit capital contributed 20.00</td></tr>
+          <tr><td class="d">22 Apr</td><td>Collections: Call 3</td><td class="src">Remittance payments, on their payment date</td><td>Bank 18.00</td><td>Drawdown receivable 18.00</td></tr>
+          <tr><td class="d">10 May</td><td>Purchase: Company A</td><td class="src">Portfolio investment, on its date</td><td>Investments – cost 12.00</td><td>Bank 12.00</td></tr>
+          <tr><td class="d">25 Jun</td><td>Distribution 1</td><td class="src">Completed payments, on their payment date</td><td>Distributions to unitholders 3.00</td><td>Bank 2.70<br>TDS payable 0.30</td></tr>
+          <tr><td class="d">28 Jun</td><td>Entry: Non Deal Expense · Trustee Fees</td><td class="src">Account entry → mapping rule → offset Bank</td><td>Trustee and administration fees 0.05</td><td>Bank 0.05</td></tr>
+          <tr><td class="d">30 Jun</td><td>Entry: Non Deal Expense · Audit Fees</td><td class="src">Account entry → mapping rule → offset Bank</td><td>Professional fees 0.12</td><td>Bank 0.12</td></tr>
+          <tr><td class="d">30 Jun</td><td>Entries: Fees · Management Fee, Fees · GST on Mgmt Fee</td><td class="src">Account entries → offset Management fee payable</td><td>Management fee (incl. GST) 0.59</td><td>Management fee payable 0.59</td></tr>
+          <tr><td class="d">30 Jun</td><td>JV: Management fee paid</td><td class="src">Journal, typed and approved</td><td>Management fee payable 0.59</td><td>Bank 0.59</td></tr>
+          <tr><td class="d">30 Jun</td><td>Valuation</td><td class="src">Holdings' fair value over cost, at the statement date</td><td>Fair value adjustment 6.00</td><td>Change in unrealised gain 6.00</td></tr>
+        </tbody></table><figcaption class="tbl-cap">Fund I's first quarter in the day book. The management fee and its GST are two entries, so the day book shows them as two transactions. They're combined here to save space.</figcaption></figure>
+        <p>Look at the &ldquo;Comes from&rdquo; column. Only two of these transactions were typed by a person: the opening balance and the fee payment. The call, the collections, the purchase, the distribution and the valuation come straight from <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s records, the same records behind the call notices and distribution payments. The fees come from account entries through the fund's own mapping rules.</p>
+        <p>Notice also what's <em>not</em> in the quarter. The ₹2.00 that arrives on 3 July stays in Drawdown receivable. The Bank line appears on the day the money arrives, not the day the call was made.</p>
+        <p>Add the lines up per account and you have the <strong>trial balance</strong> at 30 June:</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>Account</th><th>Type</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>
+          <tr><td>Bank</td><td>Asset</td><td class="n">7.54</td><td class="n"></td></tr>
+          <tr><td>Drawdown receivable</td><td>Asset</td><td class="n">2.00</td><td class="n"></td></tr>
+          <tr><td>Investments – cost</td><td>Asset</td><td class="n">52.00</td><td class="n"></td></tr>
+          <tr><td>Fair value adjustment</td><td>Asset</td><td class="n">6.00</td><td class="n"></td></tr>
+          <tr><td>TDS payable</td><td>Liability</td><td class="n"></td><td class="n">0.30</td></tr>
+          <tr><td>Management fee payable</td><td>Liability</td><td class="n">—</td><td class="n">—</td></tr>
+          <tr><td>Unit capital contributed</td><td>Partners' capital</td><td class="n"></td><td class="n">65.00</td></tr>
+          <tr><td>Distributions to unitholders</td><td>Partners' capital</td><td class="n">3.00</td><td class="n"></td></tr>
+          <tr><td>Management fee (incl. GST)</td><td>Expense</td><td class="n">0.59</td><td class="n"></td></tr>
+          <tr><td>Professional fees</td><td>Expense</td><td class="n">0.12</td><td class="n"></td></tr>
+          <tr><td>Trustee and administration fees</td><td>Expense</td><td class="n">0.05</td><td class="n"></td></tr>
+          <tr><td>Change in unrealised gain</td><td>Gain / Loss</td><td class="n"></td><td class="n">6.00</td></tr>
+          <tr class="tot"><td>Total</td><td></td><td class="n">71.30</td><td class="n">71.30</td></tr>
+        </tbody></table><figcaption class="tbl-cap">Closing balances only. The trial balance <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> produces also shows each account's opening balance and the period's debits and credits, so every row reconciles from opening to closing.</figcaption></figure>
+        <h3>From the trial balance to the statements</h3>
+        <p>Every line of the trial balance lands on a statement. <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> builds three statements for each fund: the <strong>Balance Sheet</strong>, the <strong>Profit &amp; Loss</strong> and the <strong>Statement of Changes in Partners' Capital</strong>. Each one starts from a standard layout:</p>
+        <ul>
+          <li><strong>Placement by type.</strong> An asset is placed under Assets, an expense under Expenses, and so on.</li>
+          <li><strong>Brackets for expenses and liabilities.</strong> They print in brackets.</li>
+          <li><strong>No closing entry.</strong> The ledger doesn't post one. The result since the ledger started appears on the Balance Sheet as <em>Accumulated net result</em>, inside partners' capital.</li>
+        </ul>
+        <p>Here are Fund I's three statements for the quarter.</p>
+
+        <div class="stmt">
+          <div class="stmt-hd"><div><div class="t">Fund I · Balance Sheet</div><div class="s">As at 30 Jun 2026 · ₹ crore</div></div><span class="ill">Illustrative</span></div>
+          <div class="stmt-scroll"><table><thead><tr><th></th><th class="n">As at 30 Jun 2026</th></tr></thead><tbody>
+            <tr class="h"><td>Assets</td><td class="n"></td></tr>
+            <tr class="a"><td>Bank</td><td class="n">7.54</td></tr>
+            <tr class="a"><td>Drawdown receivable</td><td class="n">2.00</td></tr>
+            <tr class="a"><td>Investments – cost</td><td class="n">52.00</td></tr>
+            <tr class="a"><td>Fair value adjustment</td><td class="n">6.00</td></tr>
+            <tr class="st"><td>Total assets</td><td class="n">67.54</td></tr>
+            <tr class="h"><td>Liabilities</td><td class="n"></td></tr>
+            <tr class="a"><td>TDS payable</td><td class="n">(0.30)</td></tr>
+            <tr class="a"><td>Management fee payable</td><td class="n">—</td></tr>
+            <tr class="st"><td>Total liabilities</td><td class="n">(0.30)</td></tr>
+            <tr class="st"><td>Net assets</td><td class="n">67.24</td></tr>
+            <tr class="h"><td>Partners' capital</td><td class="n"></td></tr>
+            <tr class="a"><td>Unit capital contributed</td><td class="n">65.00</td></tr>
+            <tr class="a"><td>Distributions to unitholders</td><td class="n">(3.00)</td></tr>
+            <tr class="a"><td>Accumulated net result</td><td class="n">5.24</td></tr>
+            <tr class="st"><td>Total partners' capital</td><td class="n">67.24</td></tr>
+            <tr class="gt"><td>Total liabilities and partners' capital</td><td class="n">67.54</td></tr>
+          </tbody></table></div>
+          <div class="stmt-foot">Assets 67.54 = Liabilities 0.30 + Partners' capital 67.24 · balanced</div>
+        </div>
+
+        <div class="stmt">
+          <div class="stmt-hd"><div><div class="t">Fund I · Profit &amp; Loss</div><div class="s">1 Apr – 30 Jun 2026 · ₹ crore</div></div><span class="ill">Illustrative</span></div>
+          <div class="stmt-scroll"><table><thead><tr><th></th><th class="n">1 Apr – 30 Jun 2026</th></tr></thead><tbody>
+            <tr class="h"><td>Investment income</td><td class="n"></td></tr>
+            <tr class="a"><td>Interest income</td><td class="n">—</td></tr>
+            <tr class="a"><td>Dividend income</td><td class="n">—</td></tr>
+            <tr class="st"><td>Total income</td><td class="n">—</td></tr>
+            <tr class="h"><td>Expenses</td><td class="n"></td></tr>
+            <tr class="a"><td>Management fee (incl. GST)</td><td class="n">(0.59)</td></tr>
+            <tr class="a"><td>Professional fees</td><td class="n">(0.12)</td></tr>
+            <tr class="a"><td>Trustee and administration fees</td><td class="n">(0.05)</td></tr>
+            <tr class="st"><td>Total expenses</td><td class="n">(0.76)</td></tr>
+            <tr class="st"><td>Net investment income / (loss)</td><td class="n">(0.76)</td></tr>
+            <tr class="h"><td>Gains and losses</td><td class="n"></td></tr>
+            <tr class="a"><td>Realised gain on investments</td><td class="n">—</td></tr>
+            <tr class="a"><td>Change in unrealised gain</td><td class="n">6.00</td></tr>
+            <tr class="gt"><td>Net increase / (decrease) from operations</td><td class="n">5.24</td></tr>
+          </tbody></table></div>
+          <div class="stmt-foot">(0.76) + 6.00 = 5.24, the same figure as Accumulated net result on the Balance Sheet, because Q1 is the ledger's first quarter.</div>
+        </div>
+
+        <div class="stmt">
+          <div class="stmt-hd"><div><div class="t">Fund I · Statement of Changes in Partners' Capital</div><div class="s">1 Apr – 30 Jun 2026 · ₹ crore</div></div><span class="ill">Illustrative</span></div>
+          <div class="stmt-scroll"><table><thead><tr><th></th><th class="n">1 Apr – 30 Jun 2026</th></tr></thead><tbody>
+            <tr class="st"><td>Opening partners' capital</td><td class="n">45.00</td></tr>
+            <tr class="a"><td>Unit capital contributed</td><td class="n">20.00</td></tr>
+            <tr class="a"><td>Distributions to unitholders</td><td class="n">(3.00)</td></tr>
+            <tr class="a"><td>Net increase / (decrease) from operations</td><td class="n">5.24</td></tr>
+            <tr class="gt"><td>Closing partners' capital</td><td class="n">67.24</td></tr>
+          </tbody></table></div>
+          <div class="stmt-foot">The capital accounts show the quarter's movement here, not their balance. The opening is the opening balance journal's 45.00.</div>
+        </div>
+
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">How the four documents tie out</span>
+          <div class="tie">
+            <div><b>Trial balance</b>Debits <span class="eq">71.30</span> = credits <span class="eq">71.30</span></div>
+            <div><b>Balance Sheet</b>Total assets <span class="eq">67.54</span> = total liabilities and partners' capital <span class="eq">67.54</span></div>
+            <div><b>Profit &amp; Loss</b>Net increase from operations <span class="eq">5.24</span>, also on the Balance Sheet as Accumulated net result</div>
+            <div><b>Changes in capital</b><span class="eq">45.00 + 20.00 − 3.00 + 5.24 = 67.24</span> = Total partners' capital</div>
+          </div>
+        </div><figcaption>The statements are three views of the same account balances, so they can't disagree with each other or with the trial balance. Generate also checks this: the Balance and Roll-forward checks in the close below are these two equations.</figcaption></figure>
+        <p>The tables above are trimmed to save space. Accounts the template adds but Fund I hasn't used, such as Accumulated P&amp;L, are left out, and a dash stands for zero. On screen, every account in the layout prints, zeros included, unless removed from the layout. The Balance Sheet also has a column for the previous financial year-end. Profit &amp; Loss and the Changes statement have columns for the year to date and last year's year to date; for Fund I's first quarter, the year to date equals the quarter.</p>
+        <p>Every heading and label in a layout can be edited, and statements can be renamed. A US fund might call its Balance Sheet the Statement of Assets and Liabilities, or its Profit &amp; Loss the Statement of Operations. A US fund that starts from the VC / PE template gets that template's account names in the same layout, such as Cash, Capital contributions receivable and Partners' capital – contributions.</p>
+
+        <h2>The parts that make it work</h2>
+        <p>That's the idea. Here are the pieces behind it, in the order a fund accountant meets them.</p>
+
+        <h3>1. A chart of accounts, in your own names</h3>
+        <p>Each fund has its own chart of accounts. You can start from a template: an <strong>Indian AIF</strong> chart (Indian GAAP / Ind AS: unit capital, TDS payable, GST inside fees, stamp duty) or a <strong>VC / PE</strong> chart (US GAAP, ASC 946: partners' capital, organisation costs, due to general partner). You can also copy the chart of a sister fund, along with its mapping rules. Neither option ever changes or deletes an account the fund already has. After that, the team can add, rename or remove accounts.</p>
+        <p>Here is the Indian AIF template as Fund I uses it. The six account types are grouped, each tag says what fills the account, and the figures are Fund I's balances at 30 June.</p>
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">Fund I's chart of accounts · Indian AIF template · ₹ crore at 30 Jun</span>
+          <div class="fl-legend"><span><span class="tg tg-sys">posting rules</span> a system account: <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s records fill it</span><span><span class="tg">entries → Bank</span> filled by your account entries; the other side goes to the offset account named</span><span><span class="tg">journals</span> filled by journals</span></div>
+          <div class="coa">
+            <div class="coa-col"><div class="coa-hd">Asset</div><div class="coa-rule">goes up with a debit</div><ul>
+              <li><span class="an">Bank<span class="tg tg-sys">posting rules · Bank</span></span><span class="ab">7.54</span></li>
+              <li><span class="an">Drawdown receivable<span class="tg tg-sys">posting rules</span></span><span class="ab">2.00</span></li>
+              <li><span class="an">Investments – cost<span class="tg tg-sys">posting rules · at cost</span></span><span class="ab">52.00</span></li>
+              <li><span class="an">Fair value adjustment<span class="tg tg-sys">posting rules · FV</span></span><span class="ab">6.00</span></li>
+              <li><span class="an">Interest / dividend receivable<span class="tg">journals</span></span><span class="ab z">—</span></li>
+              <li><span class="an">TDS receivable<span class="tg">journals</span></span><span class="ab z">—</span></li>
+            </ul></div>
+            <div class="coa-col"><div class="coa-hd">Liability</div><div class="coa-rule">goes up with a credit</div><ul>
+              <li><span class="an">Management fee payable<span class="tg tg-sys">posting rules · fee payable</span></span><span class="ab z">—</span></li>
+              <li><span class="an">TDS payable<span class="tg tg-sys">posting rules</span></span><span class="ab">0.30</span></li>
+              <li><span class="an">Other fees collected<span class="tg tg-sys">posting rules</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Accrued expenses<span class="tg">journals</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Carry payable<span class="tg">journals</span></span><span class="ab z">—</span></li>
+            </ul></div>
+            <div class="coa-col"><div class="coa-hd">Partners' capital</div><div class="coa-rule">goes up with a credit</div><ul>
+              <li><span class="an">Unit capital contributed<span class="tg tg-sys">posting rules · contributions</span></span><span class="ab">65.00</span></li>
+              <li><span class="an">Distributions to unitholders<span class="tg tg-sys">posting rules · distributions</span></span><span class="ab">(3.00)</span></li>
+              <li><span class="an">Accumulated P&amp;L<span class="tg">journals</span></span><span class="ab z">—</span></li>
+            </ul></div>
+            <div class="coa-col"><div class="coa-hd">Income</div><div class="coa-rule">goes up with a credit</div><ul>
+              <li><span class="an">Interest income<span class="tg">entries → Bank</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Dividend income<span class="tg">entries → Bank</span></span><span class="ab z">—</span></li>
+            </ul></div>
+            <div class="coa-col"><div class="coa-hd">Expense</div><div class="coa-rule">goes up with a debit</div><ul>
+              <li><span class="an">Management fee (incl. GST)<span class="tg">entries → Management fee payable</span></span><span class="ab">0.59</span></li>
+              <li><span class="an">Professional fees<span class="tg">entries → Bank</span></span><span class="ab">0.12</span></li>
+              <li><span class="an">Trustee and administration fees<span class="tg">entries → Bank</span></span><span class="ab">0.05</span></li>
+              <li><span class="an">Bank and custody charges<span class="tg">entries → Bank</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Stamp duty<span class="tg">entries → Bank</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Other expenses<span class="tg">entries → Bank</span></span><span class="ab z">—</span></li>
+            </ul></div>
+            <div class="coa-col"><div class="coa-hd">Gain / Loss</div><div class="coa-rule">a gain goes up with a credit</div><ul>
+              <li><span class="an">Realised gain on investments<span class="tg tg-sys">posting rules</span></span><span class="ab z">—</span></li>
+              <li><span class="an">Change in unrealised gain<span class="tg tg-sys">posting rules</span></span><span class="ab">6.00</span></li>
+            </ul></div>
+          </div>
+        </div><figcaption>Every balance here is a trial balance figure. Distributions to unitholders is in brackets because it reduces partners' capital, which is why it sits on the debit side of the trial balance. Carry payable or any other account can also receive part of a posting rule's line through an adjustment (part 6).</figcaption></figure>
+
+        <h3>2. System accounts: the fixed jobs</h3>
+        <p>Posting rules need to know which of your accounts is the Bank, which is Drawdown receivable, and so on. You assign that once per fund. Your account can keep its own name, whether that's &ldquo;Operating account&rdquo; or &ldquo;Unit capital contributed&rdquo;. The jobs are:</p>
+        <ul>
+          <li><strong>Assets:</strong> Bank, Drawdown receivable, Investments at cost, FV adjustment.</li>
+          <li><strong>Partners' capital:</strong> Contributions, Distributions.</li>
+          <li><strong>Liabilities:</strong> TDS payable, Fee payable, Other fees collected.</li>
+          <li><strong>Gains:</strong> Realised gain, Change in unrealised gain.</li>
+        </ul>
+        <p>A fund only needs the jobs its records use. TDS payable is required only if a distribution withheld tax. The investment accounts are required only if the fund has holdings.</p>
+
+        <h3>3. Posting rules: one per kind of record</h3>
+        <p>These are fixed. Nobody edits them per fund, and each one balances by construction. The screen that lists them shows each line as &ldquo;goes up&rdquo; or &ldquo;goes down&rdquo;:</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>Event</th><th>Dated on</th><th>Lines</th></tr></thead><tbody>
+          <tr><td>Capital call</td><td>Due date</td><td>Drawdown receivable ↑ amount called. Contributions ↑ amount called. Optionally, fees called with capital go to Fee payable instead of capital. Any Other Fees (stamp duty, setup fees) go to Other fees collected.</td></tr>
+          <tr><td>Investor pays</td><td>Payment date</td><td>Bank ↑, Drawdown receivable ↓</td></tr>
+          <tr><td>Distribution paid</td><td>Each completed payment's date</td><td>Distributions ↓ gross. Bank ↓ net. TDS payable ↑ tax withheld. Contributions ↑ any amount reinvested. Fee payable ↑ anything else deducted.</td></tr>
+          <tr><td>Investment bought</td><td>Investment date</td><td>Investments at cost ↑, Bank ↓</td></tr>
+          <tr><td>Investment sold</td><td>Investment date</td><td>Bank ↑ proceeds. Investments at cost ↓ cost of what was sold. Realised gain ↑ proceeds minus cost.</td></tr>
+          <tr><td>Valuation</td><td>Each statement date</td><td>FV adjustment and Change in unrealised gain both move by the change in fair value over cost</td></tr>
+          <tr><td>Account entry</td><td>Entry date</td><td>Your income or expense account, and the same amount on its offset account</td></tr>
+          <tr><td>Journal</td><td>Journal date</td><td>Every line as typed</td></tr>
+        </tbody></table></figure>
+        <p>Here are those rules applied to Fund I's records. Each record on the left becomes the balanced transaction on the right, with no one typing it.</p>
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">From record to transaction · Fund I, Q1 · ₹ crore</span>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Capital call and its remittances</div><div class="w">Call 3 · <b>due 15 Apr</b> · 20.00 called across the investors' remittances</div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Drawdown receivable</span><span class="am">20.00</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Unit capital contributed</span><span class="am">20.00</span></div><div class="pf-ok">debits 20.00 = credits 20.00</div></div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Remittance payments</div><div class="w">Call 3 · <b>paid 22 Apr</b> · 18.00 (one transaction per call per payment date)</div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Bank</span><span class="am">18.00</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Drawdown receivable</span><span class="am">18.00</span></div><div class="pf-ok">debits 18.00 = credits 18.00</div></div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Portfolio investment: a purchase</div><div class="w">Company A · <b>invested 10 May</b> · 12.00</div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Investments – cost</span><span class="am">12.00</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Bank</span><span class="am">12.00</span></div><div class="pf-ok">debits 12.00 = credits 12.00</div></div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Distribution payments, completed</div><div class="w">Distribution 1 · <b>paid 25 Jun</b> · gross 3.00, TDS 0.30, net 2.70</div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Distributions to unitholders</span><span class="am">3.00</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Bank</span><span class="am">2.70</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">TDS payable</span><span class="am">0.30</span></div><div class="pf-ok">debits 3.00 = credits 3.00</div></div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Valuation</div><div class="w">Holdings <b>at 30 Jun</b> · fair value 6.00 over cost</div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Fair value adjustment</span><span class="am">6.00</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Change in unrealised gain</span><span class="am">6.00</span></div><div class="pf-ok">debits 6.00 = credits 6.00</div></div>
+          </div>
+          <div class="pf-row">
+            <div class="pf-rec"><div class="k">Portfolio investment: a sale</div><div class="w">Not in Fund I's quarter · proceeds <b>P</b>, cost of what was sold <b>C</b></div></div>
+            <div class="pf-arr" aria-hidden="true"></div>
+            <div class="pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Bank</span><span class="am">P</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Investments – cost</span><span class="am">C</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Realised gain on investments</span><span class="am">P − C</span></div><div class="pf-ok">debits P = credits C + (P − C)</div></div>
+          </div>
+        </div><figcaption>Each posting rule writes to system accounts, the fixed jobs from part 2. Fund I's Unit capital contributed does the Contributions job, so the call lands there. A rule can't produce an unbalanced transaction: the sale's realised gain is worked out as proceeds minus cost, precisely so that it balances.</figcaption></figure>
+        <p>A few of these choices matter to an auditor:</p>
+        <ul>
+          <li><strong>Realised gain is computed, not entered.</strong> It is always proceeds minus cost.</li>
+          <li><strong>Each paper gain reverses once.</strong> When a holding is sold, it leaves the fair-value total, so its earlier paper gain reverses exactly once.</li>
+          <li><strong>Unvalued holdings are flagged.</strong> A holding bought but not yet valued is carried at cost, and the statements say so.</li>
+          <li><strong>Distributions are recorded when paid.</strong> Approving a distribution records nothing. Each payment is recorded when it completes.</li>
+        </ul>
+        <p>The same screen also lists what is deliberately <em>not</em> recorded, and why:</p>
+        <ul>
+          <li>A stock conversion: the new shares carry the cost already paid.</li>
+          <li>Commitment top-ups and transfers between investors: no money moves for the fund.</li>
+          <li>Dividends or interest from portfolio companies: no posting rule reads these. Record them as account entries or journals. The statements remind you when the fund received any.</li>
+        </ul>
+
+        <h3>4. Account entries, mapping rules and offset accounts</h3>
+        <p>Fees, bills and income arrive as fund-level account entries, either uploaded or generated by an allocation run. A <strong>mapping rule</strong> sends each entry type and name to an income or expense account. For example, &ldquo;Non Deal Expense · Audit Fees&rdquo; goes to Professional fees. The account's <strong>offset account</strong> then takes the other side.</p>
+        <p>In Fund I, Professional fees is offset against Bank, because the audit fee was paid. Management fee (incl. GST) is offset against Management fee payable, because the fee is owed until the payment journal clears it. Here are the four ways an entry can go:</p>
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">Account entries through mapping rules · Fund I, Q1 · ₹ crore</span>
+          <div class="mp-lane">
+            <div class="mp-hd">A bill that was paid: the other side is Bank</div>
+            <div class="mp-steps">
+              <div class="mp-step"><span class="lb">Account entry</span>Non Deal Expense · Audit Fees · 0.12 · 30 Jun</div>
+              <div class="mp-step"><span class="lb">Mapping rule</span>Non Deal Expense · Audit Fees → Professional fees</div>
+              <div class="mp-step"><span class="lb">Goes to</span>Professional fees (expense)</div>
+              <div class="mp-step"><span class="lb">Offset account</span>Bank (asset): the bill was paid, so Bank goes down</div>
+            </div>
+            <div class="mp-out pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Professional fees</span><span class="am">0.12</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Bank</span><span class="am">0.12</span></div></div>
+          </div>
+          <div class="mp-lane">
+            <div class="mp-hd">A fee that is owed: the other side is a payable</div>
+            <div class="mp-steps">
+              <div class="mp-step"><span class="lb">Account entries</span>Fees · Management Fee 0.50 and Fees · GST on Mgmt Fee 0.09 · 30 Jun</div>
+              <div class="mp-step"><span class="lb">Mapping rule</span>Fees · any name → Management fee (incl. GST)</div>
+              <div class="mp-step"><span class="lb">Goes to</span>Management fee (incl. GST) (expense)</div>
+              <div class="mp-step"><span class="lb">Offset account</span>Management fee payable (liability): owed, so the payable goes up</div>
+            </div>
+            <div class="mp-out pf-txn"><div class="pf-ln"><span class="dc">Dr</span><span class="ac">Management fee (incl. GST)</span><span class="am">0.59</span></div><div class="pf-ln cr"><span class="dc">Cr</span><span class="ac">Management fee payable</span><span class="am">0.59</span></div><div class="pf-ok">later cleared by the journal &ldquo;Management fee paid&rdquo;: Dr payable 0.59, Cr Bank 0.59</div></div>
+          </div>
+          <div class="mp-lane">
+            <div class="mp-hd">A working number: excluded, no ledger line</div>
+            <div class="mp-steps">
+              <div class="mp-step"><span class="lb">Account entry</span>Cash In Hand · Cash In Hand · 7.54 · 30 Jun</div>
+              <div class="mp-step"><span class="lb">Mapping rule</span>Cash In Hand · any name → Excluded</div>
+              <div class="mp-step stop"><span class="lb">Goes to</span>Nothing: it is not a ledger line</div>
+              <div class="mp-step"><span class="lb">Used by</span>The bank reconciliation, as the bank statement balance</div>
+            </div>
+          </div>
+          <div class="mp-lane">
+            <div class="mp-hd">A name no rule covers: Unmapped</div>
+            <div class="mp-steps">
+              <div class="mp-step"><span class="lb">Account entry</span>An entry type and name with no rule</div>
+              <div class="mp-step stop"><span class="lb">Mapping rule</span>None</div>
+              <div class="mp-step stop"><span class="lb">Goes to</span>Listed as Unmapped</div>
+              <div class="mp-step stop"><span class="lb">Effect</span>Lock waits until it is mapped or excluded</div>
+            </div>
+          </div>
+        </div><figcaption>A rule matches on entry type and name, and a rule for the exact name wins over an &ldquo;any name&rdquo; rule for the same type. The offset account decides which way the other side moves. An expense that was paid moves Bank down. An expense that is owed moves a payable up. Income that was received moves Bank up.</figcaption></figure>
+        <p>Three things keep this honest:</p>
+        <ul>
+          <li><strong>Unmapped entries block the lock.</strong> An entry with no mapping rule shows as <em>Unmapped</em>, and the period can't be locked until it's mapped or excluded.</li>
+          <li><strong>A missing offset account fails a check.</strong> An income or expense account without one would record only one side, so the Balance check fails and names the account.</li>
+          <li><strong>Working numbers can be excluded.</strong> Figures such as the bank statement balance or a NAV figure can be marked <em>Excluded</em>, so they never become ledger lines.</li>
+        </ul>
+        <p>One rule covers every entry with that type and name, so thousands of generated rows usually need only a handful of rules.</p>
+
+        <h3>5. Manual journals, with two people on each</h3>
+        <p>Journals cover whatever <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> has no record of: the opening balance, paying a bill, depositing TDS, an auditor's adjustment. Each journal has a voucher type: Payment, Receipt, Journal or Contra (US: Transfer), plus the opening balance. You enter lines as debits and credits, and the form won't save unless they balance.</p>
+        <p>In Fund I, Priya prepares &ldquo;JV: Management fee paid&rdquo; and attaches the invoice. Then:</p>
+        <ul>
+          <li>She submits it, and the fund's accounting approvers get an email and an in-app notice.</li>
+          <li>Arjun approves it. Priya can't: <strong>anyone who prepared or edited a journal can never approve it</strong>, and this rule can't be switched off.</li>
+          <li>If Arjun had rejected it, he would have to give a reason, and the journal would go back to Priya as a draft.</li>
+          <li>Only approved journals count in the books.</li>
+          <li><strong>An approved journal is final.</strong> A mistake is fixed with a Reversal, a new journal with every line negated, which needs a second person too.</li>
+          <li>No journal can be approved into a locked period.</li>
+        </ul>
+        <p>Journals can also be imported from Excel. One row per line, grouped by a journal reference. Each journal is checked as a whole: if one row is wrong, that journal isn't saved, and the results file says why for every row. A reference that was already imported is refused. Whoever uploads the file counts as the preparer, so someone else approves.</p>
+
+        <h3>6. Adjustments, for detail the fixed rules don't carry</h3>
+        <p>Sometimes a fund wants more detail than a posting rule records. For example, it may want carry deducted from a distribution held in Carry payable rather than in Fee payable. An <strong>adjustment</strong> moves part of one rule's line to an account you choose. It can select by fee name, by a number custom field on the record, or by a choice custom field's value. The line it came from shrinks by exactly what moves, so an adjustment can never unbalance a transaction.</p>
+
+        <h3>7. Every line explains itself</h3>
+        <p>Every figure on a statement drills down to the ledger lines behind it, and from a line to the record that produced it. Here is the path from Fund I's Bank balance on the Balance Sheet:</p>
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">Drill-down · Fund I · ₹ crore</span>
+          <div class="dd">
+            <div><b>Balance Sheet line</b>Assets · Bank<div class="ln"><span>As at 30 Jun</span><span class="hl">7.54</span></div></div>
+            <div><b>Bank's ledger lines</b><div class="ln"><span>Opening balance</span><span>5.00</span></div><div class="ln"><span class="hl">Collections: Call 3</span><span class="hl">+18.00</span></div><div class="ln"><span>Purchase: Company A</span><span>−12.00</span></div><div class="ln"><span>Distribution 1 (net)</span><span>−2.70</span></div><div class="ln"><span>Three fee lines</span><span>−0.76</span></div><div class="ln"><span>Total</span><span>7.54</span></div></div>
+            <div><b>Both sides of the line</b>Collections: Call 3, 22 Apr<div class="ln"><span>Dr Bank</span><span>18.00</span></div><div class="ln"><span>Cr Drawdown receivable</span><span>18.00</span></div></div>
+            <div><b>The record</b>The remittance payments for Call 3, paid on 22 Apr, linked from the line's &ldquo;how was this worked out&rdquo; panel</div>
+          </div>
+        </div><figcaption>The lines always add up to the figure shown. The &ldquo;three fee lines&rdquo; are the trustee fee, the audit fee and the management fee payment: 0.05 + 0.12 + 0.59 = 0.76.</figcaption></figure>
+        <p>Every transaction also opens a &ldquo;how was this worked out&rdquo; panel in five steps. Take Fund I's 22 April collection:</p>
+        <ol>
+          <li><strong>The record:</strong> the remittance payments for Call 3, linked.</li>
+          <li><strong>The date:</strong> their payment date, 22 April.</li>
+          <li><strong>The fixed rule:</strong> investor pays, so Bank goes up and Drawdown receivable goes down.</li>
+          <li><strong>Your accounts:</strong> which of the fund's accounts does each job.</li>
+          <li><strong>Your adjustments:</strong> none, in this case.</li>
+        </ol>
+        <p>Each account also has its own ledger with a running balance. Here is Fund I's Bank:</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>Date</th><th>Transaction</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
+          <tr><td class="d">31 Mar</td><td>Opening balance</td><td class="n">5.00</td><td class="n">5.00</td></tr>
+          <tr><td class="d">22 Apr</td><td>Collections: Call 3</td><td class="n">+18.00</td><td class="n">23.00</td></tr>
+          <tr><td class="d">10 May</td><td>Purchase: Company A</td><td class="n">−12.00</td><td class="n">11.00</td></tr>
+          <tr><td class="d">25 Jun</td><td>Distribution 1 (net)</td><td class="n">−2.70</td><td class="n">8.30</td></tr>
+          <tr><td class="d">28 Jun</td><td>Entry: Non Deal Expense · Trustee Fees</td><td class="n">−0.05</td><td class="n">8.25</td></tr>
+          <tr><td class="d">30 Jun</td><td>Entry: Non Deal Expense · Audit Fees</td><td class="n">−0.12</td><td class="n">8.13</td></tr>
+          <tr><td class="d">30 Jun</td><td>JV: Management fee paid</td><td class="n">−0.59</td><td class="n">7.54</td></tr>
+        </tbody></table></figure>
+        <p>The day book and each account ledger download to Excel.</p>
+
+        <h3>8. Your market's words</h3>
+        <p>India and US deployments use the vocabulary their accountants already know:</p>
+        <figure style="margin:24px 0"><table><thead><tr><th>India</th><th>US</th></tr></thead><tbody>
+          <tr><td>Day book</td><td>Journal report</td></tr>
+          <tr><td>Journal voucher (JV)</td><td>Journal entry (JE)</td></tr>
+          <tr><td>Bank · Bank reconciliation</td><td>Cash · Cash reconciliation</td></tr>
+          <tr><td>Drawdown receivable</td><td>Capital contributions receivable</td></tr>
+          <tr><td>TDS payable</td><td>Withholding tax payable</td></tr>
+          <tr><td>Contra</td><td>Transfer</td></tr>
+        </tbody></table></figure>
+        <p>Income and gain accounts can also carry a tax tag, such as interest, dividend, short-term or long-term capital gain. The statements Excel then adds an <strong>Income by tax type</strong> sheet.</p>
+
+        <h2>Switching it on</h2>
+        <p>The ledger is optional, and you switch it on one fund at a time. A fund can keep financial statements built from account entries alone. Switching the ledger on adds the double-entry books underneath. A setup wizard walks through the steps, and <strong>Switch on is refused until each one is done</strong>:</p>
+        <ol>
+          <li><strong>Chart of accounts:</strong> from a template, a sister fund, or by hand.</li>
+          <li><strong>System accounts:</strong> every job the fund's records need.</li>
+          <li><strong>Offset accounts:</strong> one for every income and expense account.</li>
+          <li><strong>Ledger start date:</strong> the first day of a financial year, so year-to-date columns never straddle the switch. Fund I chose 1 April 2026.</li>
+          <li><strong>Opening balance:</strong> a journal dated the day before the start date, holding balance-sheet accounts only, approved by a second person. It stands in for all earlier history, so nothing before go-live is counted twice.</li>
+          <li><strong>Conflicts resolved:</strong> once the ledger is on, it fills balance-sheet accounts itself. So a mapping rule that sends an uploaded &ldquo;Cash In Hand&rdquo; entry to Bank is flagged, because Bank would count the fund's cash twice. One click resolves it. You can use that entry as the bank statement balance the reconciliation compares against, or stop counting it.</li>
+        </ol>
+
+        <h2>Closing the quarter</h2>
+        <p>Once the ledger is on, the fund's Financial Statements gain a <strong>Close the period</strong> page. It's a six-step checklist. Finished steps collapse, and open ones say what to do. Here is Fund I's first close at a glance, then step by step.</p>
+        <figure class="fl-fig"><div class="fl-panel">
+          <span class="fl-kick">Close the period · Fund I, Q1</span>
+          <div class="tl">
+            <div><b>Nothing left unrecorded</b>No unmapped entries</div>
+            <div><b>Journal vouchers approved</b>None waiting; the opening balance and the fee payment are approved</div>
+            <div><b>Bank reconciliation</b>Books 7.54 = bank 7.54, once the trustee fee is uploaded</div>
+            <div><b>Statements generated</b>Balance Sheet, Profit &amp; Loss, Changes in partners' capital</div>
+            <div><b>Checks agree</b>Balance and roll-forward pass; continuity skipped</div>
+            <div class="lock"><b>Lock</b>Figures frozen; audit support filed</div>
+          </div>
+        </div><figcaption>Lock stays refused until steps 1, 4 and 5 are done. A bank difference doesn't block the lock, but it needs a written reason.</figcaption></figure>
+
+        <h3>Step 1. Nothing left unrecorded</h3>
+        <p>No account entry is waiting for a mapping rule. Had the trustee fee arrived under a name no rule covers, it would be listed here as Unmapped, and Lock would wait. This step also gives two reminders. One is for portfolio income the posting rules don't read. The other is for distributions declared but not yet paid, which count only on their payment dates. Neither reminder holds back the lock.</p>
+
+        <h3>Step 2. Journal vouchers approved</h3>
+        <p>No journal dated in the quarter is still waiting for approval.</p>
+
+        <h3>Step 3. Bank reconciliation</h3>
+        <p>The fund uploads its bank statement balance at 30 June as a working figure: ₹7.54. Suppose the trustee fee hadn't been uploaded yet. The books would show ₹7.59, and the check would warn:</p>
+        <div class="callout"><p>Bank ₹7.59 vs the bank statement ₹7.54, a difference of ₹0.05: <em>less cash in the bank than <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> expects: a payment may be missing (bank charges, stamp duty).</em></p></div>
+        <p>Fund I's team finds the trustee fee on the bank statement and uploads it. On regenerating, the check passes. If the bank statement is older than the period end, the reconciliation sets the figures out as books, items not yet in the bank, then bank. The &ldquo;not yet in the bank&rdquo; items are the Bank lines dated after the statement.</p>
+        <p>This is the one check that compares the books with outside evidence. Every other check tests whether the books agree with themselves. A bank difference doesn't block the lock, but locking with one requires a written reason. That reason is kept with the lock and printed in the downloads.</p>
+        <div class="pull"><p>The bank reconciliation is the check that catches what nobody recorded.</p></div>
+
+        <h3>Step 4. Statements generated</h3>
+        <p>Generate works out every account's figures for the period and the year to date. It saves the totals and builds the Balance Sheet, Profit &amp; Loss and Statement of Changes in Partners' Capital. Each statement can be downloaded as PDF or Excel.</p>
+
+        <h3>Step 5. Checks agree</h3>
+        <figure style="margin:24px 0"><table><thead><tr><th>Check</th><th>Compares</th><th>Fund I, Q1</th></tr></thead><tbody>
+          <tr><td>Balance</td><td>Total assets vs liabilities + partners' capital</td><td>67.54 vs 0.30 + 67.24: passed</td></tr>
+          <tr><td>Roll-forward</td><td>Opening capital + the period's movements vs closing capital</td><td>45.00 + 20.00 − 3.00 + 5.24 = 67.24: passed</td></tr>
+          <tr><td>NAV tie-out</td><td>Partners' capital vs the uploaded NAV</td><td>Run when the fund uploads a NAV figure</td></tr>
+          <tr><td>Partners' capital tie-out</td><td>Partners' capital vs each investor's closing capital, added up</td><td>Run when set up</td></tr>
+          <tr><td>Continuity</td><td>This period's openings vs the last locked period's closings</td><td>Skipped: Q1 is the first period</td></tr>
+          <tr><td>Bank reconciliation</td><td>Bank vs the bank statement balance</td><td>Passed after step 3</td></tr>
+        </tbody></table></figure>
+        <p>A failed check blocks the lock. Ledger warnings don't block it, but some of them, like a bank difference, require a written reason before you can lock. One example is deductions from distributions that no fee or adjustment explains.</p>
+
+        <h3>Step 6. Lock</h3>
+        <p>Lock is refused while statements are still generating, while any entry is unmapped, or while any check has failed. When Fund I locks Q1, the statements run is locked as well.</p>
+
+        <h2>After the lock: what your auditor gets</h2>
+        <p>Locking keeps a <strong>frozen copy</strong> of the period: every figure, the statements as rendered, the mapping rules and the check results as they stood, plus who locked it, when, and any reason given. The locked statements always show the frozen figures.</p>
+        <p>Right after the lock, a background job also files an Excel called <strong>Audit support as locked</strong> (US: Close package as locked). It contains:</p>
+        <ul>
+          <li>the statements and their checks;</li>
+          <li>the trial balance;</li>
+          <li>the ledger lines behind every figure;</li>
+          <li>every transaction since go-live, both sides.</li>
+        </ul>
+        <p>The file goes in the firm's private folder. Investors and advisors never see it. It's downloaded from the locked statement page by people allowed to see the statements. Because it was built at lock, it doesn't change when records are corrected later.</p>
+        <p>Now suppose that in August, a legal fee invoice of ₹0.03 dated 29 June finally arrives and is uploaded. Here is what happens:</p>
+        <ul>
+          <li><strong>Q1 is flagged as changed since locked.</strong> A nightly job (or <em>Check now</em> on the statement) compares the frozen figures with today's records. Q1 is marked <em>Changed since locked</em>, and the banner names what moved: Bank, 7.54 then, 7.51 now. The signed numbers stay as signed.</li>
+          <li><strong>Q2 can't lock yet.</strong> Q2's continuity check compares Bank's opening (7.51, from today's records) with Q1's locked closing (7.54). The check fails, so Q2 can't lock.</li>
+          <li><strong>The check tells you the two ways out.</strong> Unlock and relock Q1 if the change belongs there. Or reverse it and book an adjustment journal in Q2.</li>
+        </ul>
+        <p>Either way, a person decides where the difference belongs. Nothing goes unnoticed, and the record of what was signed is never overwritten.</p>
+        <p>Unlocks are visible too. Unlocking an allocation run that overlaps a locked period returns those statements to Draft, keeps their frozen copy, and tells the fund's accounting team.</p>
+        <figure style="margin:30px 0"><table><thead><tr><th></th><th>Books re-keyed from the platform</th><th>Books worked out from the records</th></tr></thead><tbody>
+          <tr><td>A corrected payment date</td><td>Fixed in two places, if someone remembers</td><td>Fixed once, in the record</td></tr>
+          <tr><td>Calls, collections, distributions, trades</td><td>Keyed in as journals</td><td>Posting rules, no typing</td></tr>
+          <tr><td>A typed journal</td><td>Depends on the system's settings</td><td>Always two people; approved journals are final</td></tr>
+          <tr><td>&ldquo;Where does this figure come from?&rdquo;</td><td>Search the GL, then the source</td><td>Drill down to the lines, then the record</td></tr>
+          <tr><td>A change after sign-off</td><td>Found at the next audit</td><td>Flagged overnight; next period's lock waits</td></tr>
+        </tbody></table><figcaption class="tbl-cap">Two ways to keep a fund's books</figcaption></figure>
+
+        <h2>What to take from this</h2><div class="callout"><ol><li><strong>Keep one copy of each fact.</strong> If the books are re-keyed from the platform, reconciling the two becomes a standing job. Work the books out from the records instead.</li><li><strong>Type only what has no record.</strong> Opening balances, bill payments, tax deposits and audit adjustments are journals. Calls, payments, distributions and trades are not.</li><li><strong>Put two people on every typed number.</strong> Make approved journals final, so corrections are visible reversals.</li><li><strong>Compare the books with the bank, not only with themselves.</strong> The bank reconciliation is the one check that finds what nobody entered.</li><li><strong>Freeze what you sign, and watch it afterwards.</strong> A locked period should keep its support file, flag later changes, and stop the next period from locking until someone decides where the difference belongs.</li></ol></div>
+        <p>One question before you go: if your auditor picked the Bank balance off last quarter's Balance Sheet, could you show every line behind it, and the record each line came from, without opening a spreadsheet?</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- ================= RELATED ================= -->
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Where this leads</span>
+      <h2>The numbers behind the books, <em>up close.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="allocation-engine.html">
+        <div>
+          <span class="kick">Computation</span>
+          <h3>Every number carries its own receipt</h3>
+          <p>How allocation runs store the formula and the input values behind every entry.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="how-we-onboard-a-fund.html">
+        <div>
+          <span class="kick">Onboarding</span>
+          <h3>How we onboard a fund</h3>
+          <p>Your files go in as they are, and every number is tied back to your books before go-live.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="carry-and-net-irr.html">
+        <div>
+          <span class="kick">Fund finance</span>
+          <h3>The 20% in your LPA doesn&rsquo;t compute anything</h3>
+          <p>Why carry should reach performance through one explicit line item, not a percentage in a settings screen.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>

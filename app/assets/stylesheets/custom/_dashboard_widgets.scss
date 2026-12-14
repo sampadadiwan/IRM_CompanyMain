@@ -53,27 +53,14 @@
 }
 
 .dashboard-nav {
-  .nav-pills {
-    .nav-item {
-      .nav-link {
-        font-size: 0.85rem; /* Smaller font size for nav links */
-        min-width: 110px !important;
-        border-radius: 0; // square corners so the hover underline/focus outline isn't rounded by the default nav-pills shape
-        border-bottom: 2px solid transparent; // reserve space so hover underline doesn't shift height
+  // Pills as in the app's other tab bars (rounded, light-primary fill on hover from scaffolds.scss).
+  // Narrower than their 160px so more widgets fit before the rest move under "More" (nav-overflow)
+  .nav-pills .nav-item .nav-link {
+    min-width: 110px !important;
 
-        &:hover,
-        &:focus {
-          color: var(--bs-primary);
-          background-color: transparent; // override the generic .nav-link:hover light-primary fill
-          border-bottom: 2px solid var(--bs-primary) !important;
-        }
-      }
-    }
-  }
-
-  .dropdown-menu {
-    .dropdown-item {
-      font-size: 0.85rem; /* Smaller font size for dropdown items */
+    &:hover,
+    &:focus-visible {
+      color: var(--bs-primary);
     }
   }
 }

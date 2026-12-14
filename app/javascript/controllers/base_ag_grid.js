@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { formatLocaleDate } from 'custom/locale_date_format';
 import { localeDateFilterParams, localeDateGridOptions } from 'custom/ag_locale_date_filter';
+import { emptyStateGridOptions } from 'custom/empty_state';
 
 export default class BaseAgGrid extends Controller {
 
@@ -13,8 +14,25 @@ export default class BaseAgGrid extends Controller {
         customFields: String // Custom fields to be added to the grid
     }
 
+    // Tear the grid down when its element actually leaves the DOM (a real page
+    // render, or a frame swap that replaces it). Not on turbo:before-cache:
+    // Turbo also fires that for frame visits with data-turbo-action="advance"
+    // and keeps the current page on screen, so destroying there blanked live
+    // grids. The snapshot Turbo caches still holds this grid's markup; init()
+    // strips it when the cached page is restored.
     disconnect() {
-        if (this._beforeCacheHandler) document.removeEventListener('turbo:before-cache', this._beforeCacheHandler)
+        this.destroyGrid();
+    }
+
+    destroyGrid() {
+        const api = this._gridApi;
+        this._gridApi = null;
+        if (!api) return;
+        try {
+            if (api.destroy) api.destroy();
+        } catch (e) {
+            console.warn('AG Grid destroy failed', e);
+        }
     }
 
 
@@ -50,6 +68,8 @@ export default class BaseAgGrid extends Controller {
             // Typeable locale-format date filters — must be at grid level, see
             // custom/ag_locale_date_filter.js.
             ...localeDateGridOptions,
+            // The shared empty-state block when the grid has no rows (custom/empty_state.js)
+            ...emptyStateGridOptions,
             getRowId: params => params.data.id,
             defaultExcelExportParams: {
                 columnKeys: this.getExportColumns(),
@@ -150,35 +170,17 @@ export default class BaseAgGrid extends Controller {
         // setup the grid after the page has finished loading
         let gridDiv = document.querySelector(tableName);
         this.gridElement = gridDiv;
+        // A page restored from Turbo's cache (Back button, or the preview shown
+        // before a revisit renders) can still hold the markup of the previous
+        // grid instance. That markup has no event listeners, so group rows
+        // won't expand, sorting does nothing, etc. Clear it before building
+        // the live grid, otherwise the dead copy sits on top of the new one.
+        this.destroyGrid(); // init() may run more than once (lazy-loaded tabs)
+        gridDiv.querySelectorAll(':scope > .ag-root-wrapper').forEach(el => el.remove());
         this.grid = new agGrid.Grid(gridDiv, this.gridOptions);
+        this._gridApi = this.gridOptions.api;
 
         this.loadData();
-
-        // We need to destroy the grid when we leave the page, but skip
-        // destruction for hash-only navigations (Turbo snapshots the page
-        // for hash changes but no re-render will follow). This mirrors the
-        // Select2 fix which keeps instances alive for hash-only navigation.
-        var api = this.gridOptions.api;
-
-        this._beforeCacheHandler = function () {
-            try {
-                const current = new URL(location.href);
-                const cached = new URL(document.location.href);
-                const isHashOnly = current.pathname === cached.pathname && current.search === cached.search;
-                if (isHashOnly) return;
-            } catch (err) {
-                // If URL parsing fails, fall back to destroying to be safe
-            }
-
-            try {
-                if (api && api.destroy) api.destroy();
-            } catch (e) {
-                console.warn('AG Grid destroy failed during before-cache', e);
-            }
-        };
-
-        document.addEventListener('turbo:before-cache', this._beforeCacheHandler);
-
     }
 
     saveColumnVisibilityState(gridOptions, columnStateKey) {

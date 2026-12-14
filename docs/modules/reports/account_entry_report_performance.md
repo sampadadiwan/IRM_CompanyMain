@@ -175,7 +175,7 @@ handle comfortably.
 | `views/account_entry_reports/_filter_form.html.erb` | New shared partial replacing the byte-identical filter form duplicated in both report views; carries the clamped-range warning. |
 | `views/account_entry_reports/_detail_pivot.html.erb` | Wrapped in the Turbo Frame the controller matches on. |
 | `db/migrate/20260905120000_*.rb` | The covering index, built with `ALGORITHM=INPLACE, LOCK=NONE` on MySQL. |
-| `features/fund/account_entry_report_performance.feature` | Regression cover for the query budget, the clamp, the overflow page and the trend filter. |
+| `features/funds/ledger/account_entry_report_performance.feature` | Regression cover for the query budget, the clamp, the overflow page and the trend filter. |
 
 ### The request path after step 1
 

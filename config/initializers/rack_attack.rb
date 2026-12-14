@@ -195,7 +195,36 @@ module Rack
     # authenticated browsing isn't rate-limited), but they remain subject to the login and 404
     # throttles below.
     throttle('req/ip', limit: 300, period: 5.minutes) do |req|
+      # Browsers send CSP violation reports without cookies, so a signed-in user's reports look
+      # anonymous here. A few busy pages used up the whole limit, and the user got a 429 on the
+      # home and sign-in pages as soon as they logged out. Reporting is off since 2026-12-12
+      # (content_security_policy.rb), but tabs opened before that still send reports, and this must
+      # hold if it is turned back on. Reports keep their own limit below (csp_reports/ip).
+      next if req.post? && req.path == '/csp_reports'
+
+      # Signed-in users are exempt; everyone else is counted per IP
       req.ip unless logged_in?(req)
+    end
+
+    # Reading updates from the document viewer (pdf-viewer-enhancements D11): an open viewer sends about
+    # 2 a minute, so 30 a minute per IP only stops a script inflating reading time. Applies to signed-in
+    # readers too - the general throttle above exempts them.
+    throttle('page_reads/ip', limit: 30, period: 1.minute) do |req|
+      req.ip if req.post? && req.path == "/document_page_reads"
+    end
+
+    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
+    # registry service (lookup, OTP, download, consent, face check, register, update, duplicate decision).
+    # People are capped by the OTP limits per identity; this stops a script, per IP, signed in or not. 30 a
+    # minute leaves room for a fund's office behind one address (POST /kyc_datas is a KRA lookup too).
+    CKYC_PAID_CALL = %r{\A/(kyc_datas(/\d+/(send_ckyc_otp|download_ckyc_with_otp|select_ckyc_record|send_ckyc_consent_form|use_ckyc_uploaded_form|ckyc_face_auth))?|investor_kycs/\d+/(fetch_ckyc_data|ckyc_register|ckyc_update)|ckyc_submissions/\d+/decide)(\.\w+)?\z}
+
+    throttle('ckyc_calls/ip', limit: 30, period: 1.minute) do |req|
+      next unless req.path.match?(CKYC_PAID_CALL)
+      # GET only for fetch_ckyc_data (it looks up straight away) and send_ckyc_otp (routed for GET and PUT)
+      next if req.get? && !req.path.match?(/fetch_ckyc_data|send_ckyc_otp/)
+
+      client_ip(req)
     end
 
     ### Prevent Brute-Force Login Attacks ###
@@ -345,6 +374,11 @@ module Rack
     # POSTs are counted, so the staff index (a GET on the same path) is untouched.
     #
     # @see docs/modules/website/website_lead_capture.md
+    # xero-connector — founders' connect-link pages are public (the link is the credential): cap guessing
+    throttle('integration_connect_links/ip', limit: 30, period: 5.minutes) do |req|
+      client_ip(req) if req.path.start_with?('/integrations/connect/')
+    end
+
     throttle('website_leads/ip', limit: 5, period: 1.hour) do |req|
       client_ip(req) if req.post? && req.path == '/website_leads'
     end

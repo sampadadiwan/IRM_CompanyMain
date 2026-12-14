@@ -109,7 +109,9 @@
                                     data-action="documents-search#clear"><i class="ti ti-x"></i></button>
                         </div>
                         <div class="form-text">
-                            Searches document names and tags across <%= search_all_docs ? "all your folders" : "all of this fund's folders" %>. Words can be in any order.
+                            <%# A fund's tree, or another record's (holding, deal): name what is actually searched %>
+                            <% search_scope = if search_all_docs then "all your folders" elsif @folder&.owner_type == "Fund" then "all of this fund's folders" else "this folder and its subfolders" end %>
+                            Searches document names and tags across <%= search_scope %>. Words can be in any order.
                         </div>
                     <% end %>
                 <% end %>
@@ -121,7 +123,9 @@
                         @pagy, documents = pagy(documents) if params[:all].blank?
                     %>
 
-                    <%= render "documents/index", documents: documents, entity: entity, owner: @owner, folder_page: %>
+                    <%# The one folder the list shows, if any - a generated document filed elsewhere is not added to it %>
+                    <%= render "documents/index", documents: documents, entity: entity, owner: @owner, folder_page:,
+                               list_folder_id: params[:latest_first].blank? ? (params[:selected_folder_id].presence || params[:folder_id]) : nil %>
                     <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{documents_frame_id}" data-remote="true")) if @pagy %>
                 <% end %>
             </div>

@@ -10,9 +10,10 @@
     <% edit_path = edit_task_path(task, board: true, deal_id: params[:deal_id].presence) %>
     <div class="fw-semibold mb-2">
       <%# display_details falls back to the legacy details column for pre-ActionText rows.
-          Opens the edit form in the board's own frame rather than navigating
-          away: the board keeps its filters and scroll position, and saving
-          re-renders this card in place. board=true tells the update response to
+          Opens the edit form as a popup over the board (the board's "new_task"
+          frame, layouts/_frame_popup) rather than navigating away: the board
+          keeps its filters and scroll position, and saving re-renders this
+          card in place and closes the popup. board=true tells the update response to
           render a card rather than a list row; deal_id keeps a deal board's
           scope so the card can be dropped if the save moves it out. %>
       <%= link_to task.display_details.truncate(90), edit_path,

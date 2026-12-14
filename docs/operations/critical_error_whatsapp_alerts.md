@@ -241,7 +241,7 @@ the region's Grafana (`grafana/in` / `grafana/us`).
 | `app/packs/core/base/controllers/grafana_alerts_controller.rb` | uses `OpsWhatsappAlert` |
 | `features/core/critical_error_whatsapp.feature` | pager scenarios, WATI replaced by a recorder |
 | `lib/tasks/grafana_provision.rake`, `config/initializers/observability/grafana_provision.yml` | per-region webhook URL + Bearer token, strict placeholders |
-| `features/core/grafana_alert_webhook.feature` | webhook token scenarios, WATI stubbed |
+| `features/integrations/grafana_alert_webhook.feature` | webhook token scenarios, WATI stubbed |
 
 ## Grafana webhook path
 

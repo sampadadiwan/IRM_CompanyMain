@@ -1,3 +1,4 @@
+@ai
 Feature: Scheduled Agent Execution
     As a system Administrator
     I want support agents to run automatically at their scheduled times
@@ -35,4 +36,48 @@ Feature: Scheduled Agent Execution
         When the scheduler polling job runs
         Then no execution log should be created
 
+    # ── A run whose worker died (deploy, crash) must not block its schedule for good ──
+
+    # E — Edge case: a run still "queued" a day later lost its worker. The schedule never runs while a
+    # run is open, so the poll closes it as failed and tells the configured people, as a failed run would.
+    Scenario: A run left open for over a day is closed as failed and the failure is notified
+        Given the agent has a schedule with:
+            | frequency         | daily |
+            | enabled           | true  |
+            | run_at_time       | 09:00 |
+            | timezone          | UTC   |
+            | notify_on_failure | true  |
+        And an execution log of the schedule has been "queued" since 25 hours ago
+        And failure notifications are recorded
+        When the scheduler polling job runs
+        Then that execution log status should be "failed"
+        And that execution log error should mention "did not finish"
+        And a failure was notified for that execution log
+
+    # E — Edge case: a run left open for weeks (found on first deploy) is closed without an email
+    Scenario: A run left open for weeks is closed without a failure email
+        Given the agent has a schedule with:
+            | frequency         | daily |
+            | enabled           | true  |
+            | run_at_time       | 09:00 |
+            | timezone          | UTC   |
+            | notify_on_failure | true  |
+        And an execution log of the schedule has been "running" since 20 days ago
+        And failure notifications are recorded
+        When the scheduler polling job runs
+        Then that execution log status should be "failed"
+        And no failure was notified
+
+    # H — Happy path: a run that is merely in progress is left alone
+    Scenario: A run started an hour ago is left running
+        Given the agent has a schedule with:
+            | frequency | daily |
+            | enabled   | true  |
+            | run_at_time | 09:00 |
+            | timezone  | UTC   |
+        And an execution log of the schedule has been "running" since 1 hours ago
+        And failure notifications are recorded
+        When the scheduler polling job runs
+        Then that execution log status should be "running"
+        And no failure was notified
 

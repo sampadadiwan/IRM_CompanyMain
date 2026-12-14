@@ -11,10 +11,7 @@
     </div>
 
     <% if presenter.scored_reports.empty? %>
-      <div class="text-center text-muted py-5">
-        <i class="ti ti-chart-bar" style="font-size: 2rem; opacity: 0.3;"></i>
-        <p class="mt-2 mb-0"><small>No companies analyzed yet.</small></p>
-      </div>
+      <%= empty_state("No companies analyzed yet.", icon: "chart-bar", compact: true) %>
     <% else %>
       <%
         distribution = presenter.grade_distribution

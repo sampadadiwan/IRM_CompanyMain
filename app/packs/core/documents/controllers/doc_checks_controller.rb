@@ -75,7 +75,10 @@ class DocChecksController < ApplicationController
   # tile, so it can be deleted.
   def cards(entity, form)
     names = DocChecks::Registry.for(@record_type).document_names(entity)
-    saved = policy_scope(DocCheck).where(record_type: @record_type).ordered.group_by { |c| c.document_name.downcase }
+    # includes(:entity): each row's field lookup (DocCheck#field) and policy check read check.entity -
+    # one entity load for the list instead of one per check
+    saved = policy_scope(DocCheck).where(record_type: @record_type).includes(:entity).ordered
+                                  .group_by { |c| c.document_name.downcase }
     extra = saved.keys - names.map(&:downcase)
     all = names + extra.map { |key| saved[key].first.document_name }
     built = all.map do |name|

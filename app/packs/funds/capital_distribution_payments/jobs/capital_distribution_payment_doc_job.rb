@@ -1,12 +1,15 @@
 class CapitalDistributionPaymentDocJob < DocGenJob
-  # Returns the Distribution Template using the id , or but name using the model;s commitment or the fund
+  # Override wins (docs/commitment_template_overrides.md): a picked template_id only narrows the FUND's
+  # distribution templates to that one, and the payment's commitment's same-named template still wins (CO-H5).
+  # It used to be rendered as is (Document.find), for every investor, from any id at all.
   def templates(model = nil)
-    if @template_id.present?
-      [Document.find(@template_id)]
-    elsif model.present?
-      model.capital_commitment.templates("Distribution Template")
+    if model.present?
+      # One resolver per run (CommitmentTemplateResolver): same templates, a few queries in all
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Distribution Template", id: @template_id.presence)
     else
-      @fund.documents.templates.where(owner_tag: "Distribution Template")
+      # The input check: the fund's distribution templates (just the picked one, when one was picked)
+      fund_templates = @fund.documents.templates.where(owner_tag: "Distribution Template")
+      @template_id.present? ? fund_templates.where(id: @template_id) : fund_templates
     end
   end
 
@@ -24,9 +27,14 @@ class CapitalDistributionPaymentDocJob < DocGenJob
   end
 
   # Validates that the capital distribution payment is present and that the investor KYC is verified
-  def validate(capital_distribution_payment)
+  # template-kyc-verification-toggle E7: a ticked distribution template skips an unverified KYC with today's message.
+  # No KYC keeps today's "Investor Kyc not verified".
+  def validate(capital_distribution_payment, template = nil)
     return false, "No Capital Distribution Payment found" if capital_distribution_payment.blank?
-    return false, "Investor Kyc not verified" if capital_distribution_payment.investor_kyc.blank? || !capital_distribution_payment.investor_kyc.verified
+
+    investor_kyc = capital_distribution_payment.investor_kyc
+    allowed = template ? template.allows_generation_for?(investor_kyc) : investor_kyc&.verified
+    return false, "Investor Kyc not verified" unless allowed
 
     [true, ""]
   end

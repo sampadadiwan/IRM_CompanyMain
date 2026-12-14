@@ -1,4 +1,4 @@
-@security
+@security @funds
 Feature: Delete Results on the ledger is authorized - 2026-10 security review (H7)
   "Delete Results" (account_entries#delete_all) is a staff action: an LP is refused. The job then
   decides per fund, never per row and never by scanning the ledger: it keeps only the user's own funds

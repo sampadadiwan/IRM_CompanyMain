@@ -11,8 +11,22 @@ class CapitalCommitmentAction < Trailblazer::Operation
     capital_commitment.set_committed_amount
   end
 
+  # Two commitments saved at once in an auto_folio_id fund can generate the same folio ID; the
+  # unique_commitment index rejects the second, which then takes the number after it (up to 3 times).
+  # Only that index: a duplicate anywhere else (slug, a callback's insert) may come after the row
+  # was written inside an outer transaction (imports), where retrying would insert it twice.
+  FOLIO_ID_CLASH = /unique_commitment|capital_commitments\.folio_id/
+
   def save(_ctx, capital_commitment:, **)
-    capital_commitment.save
+    attempts = 0
+    begin
+      capital_commitment.save
+    rescue ActiveRecord::RecordNotUnique => e
+      raise unless capital_commitment.folio_id_auto_assigned? && FOLIO_ID_CLASH.match?(e.message) && (attempts += 1) <= 3
+
+      capital_commitment.folio_id_skip = attempts
+      retry
+    end
   end
 
   def compute_percentage(ctx, capital_commitment:, **)

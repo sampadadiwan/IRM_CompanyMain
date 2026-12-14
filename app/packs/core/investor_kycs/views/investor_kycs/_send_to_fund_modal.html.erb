@@ -1,0 +1,136 @@
+<%# Send To Fund popup (section 5.5) — the standard one, or the acknowledge one when the documents are not known to
+    be clean (issues, not checked, changed since, or the check could not finish): then it lists what is open and
+    asks for the typed "confirm" on top of the tick. InvestorKycsController#send_to_fund applies the same rules
+    again, so this popup is the explanation, not the guard. The send-to-fund controller keeps Send disabled until
+    the tick (and the typed word) are there.
+    Locals: investor_kyc, gate (KycVerificationGate), investor_facing, signed_id %>
+<%
+  ack        = gate.acknowledgement_required?
+  label      = send_to_fund_label(investor_facing)
+  state      = gate.state
+  checked_on = gate.checked_at ? l(gate.checked_at.to_date) : nil
+%>
+<div class="modal fade" id="sendToFundModal" tabindex="-1" aria-labelledby="sendToFundModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sendToFundModalLabel"><%= ack ? "#{label} anyway?" : "#{label}?" %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: send_to_fund_investor_kyc_path(investor_kyc), method: :post, id: "send_to_fund_form",
+                    data: { turbo_frame: "_top", controller: "send-to-fund", send_to_fund_ack_value: ack } do |f| %>
+        <%= hidden_field_tag :signed_id, signed_id if signed_id.present? %>
+        <div class="modal-body">
+          <%# What is still open, first: the sender acknowledges exactly this list %>
+          <% if ack %>
+            <div class="alert alert-danger mb-3" id="send_to_fund_open_issues">
+              <div class="fw-semibold mb-1">
+                <%= case state
+                    when :issues then "The document check found #{pluralize(gate.issues.size, 'issue')}:"
+                    when :could_not_run then "The document check could not finish."
+                    when :running then "The document check has not finished yet."
+                    when :out_of_date then "The details or documents changed after the last check."
+                    else "The documents have not been checked."
+                    end %>
+              </div>
+              <% if gate.issues.any? %>
+                <ul class="mb-0 ps-3">
+                  <% gate.issues.each do |issue| %>
+                    <li><%= issue[:kind] %> — <%= verification_issue_text(issue) %></li>
+                  <% end %>
+                </ul>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="border-start border-4 border-primary ps-3 py-1 mb-3">
+            <div class="fw-bold text-dark small">Immediate Actions</div>
+            <div class="text-muted small">The following will happen immediately when you click <strong><%= ack ? "#{label} anyway" : label %></strong>:</div>
+          </div>
+
+          <div class="d-flex flex-column gap-2 mb-3">
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-primary-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-primary"
+                    style="width:36px;height:36px;">
+                <i class="ti ti-lock fs-5"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark lh-sm">The KYC is locked</div>
+                <div class="text-muted small mt-1">
+                  <%= investor_facing ? "You can no longer edit it. The fund team can re-open it if something needs to change." :
+                                        "The investor can no longer edit it. Re-open it from this page if something needs to change." %>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-info-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-info"
+                    style="width:36px;height:36px;">
+                <i class="ti ti-bell-check fs-5"></i>
+              </span>
+              <div>
+                <% if investor_facing %>
+                  <div class="fw-semibold text-dark lh-sm">The fund team is notified</div>
+                  <div class="text-muted small mt-1">They review your KYC and contact you if anything else is needed.</div>
+                <% else %>
+                  <div class="fw-semibold text-dark lh-sm">No one is emailed</div>
+                  <div class="text-muted small mt-1">The KYC moves to Submitted, ready for review and verification.</div>
+                <% end %>
+              </div>
+            </div>
+
+            <% if ack %>
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-warning-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-warning"
+                      style="width:36px;height:36px;">
+                  <i class="ti ti-alert-triangle fs-5"></i>
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark lh-sm">Your acknowledgement is recorded</div>
+                  <div class="text-muted small mt-1">The fund team sees that the KYC was sent with the points above still open.</div>
+                </div>
+              </div>
+            <% else %>
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-success-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-body text-success"
+                      style="width:36px;height:36px;">
+                  <i class="ti ti-file-check fs-5"></i>
+                </span>
+                <div>
+                  <% if state == :not_required %>
+                    <div class="fw-semibold text-dark lh-sm">No automatic document checks for this form</div>
+                    <div class="text-muted small mt-1">The fund team reviews the documents.</div>
+                  <% else %>
+                    <div class="fw-semibold text-dark lh-sm">Documents checked on <%= checked_on %> — no issues</div>
+                    <div class="text-muted small mt-1">Each document matched its label, the details matched across documents, and none was too old.</div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+
+          <hr class="my-3">
+          <%# Box and text side by side with a gap — the layout of the app's confirm popup (layouts/_confirm) %>
+          <div class="d-flex align-items-start gap-3">
+            <%= check_box_tag :confirm_details, "1", false, id: "send_to_fund_confirm", class: "form-check-input m-0 flex-shrink-0",
+                              autocomplete: "off", data: { send_to_fund_target: "check", action: "change->send-to-fund#update" } %>
+            <label class="form-check-label" for="send_to_fund_confirm">I confirm all details provided are complete to the best of my knowledge.</label>
+          </div>
+
+          <% if ack %>
+            <div class="mt-3">
+              <%= label_tag :typed_confirm, %(Type "confirm" to #{label.downcase} with the points above still open), class: "form-label" %>
+              <%= text_field_tag :typed_confirm, nil, id: "send_to_fund_typed", class: "form-control", autocomplete: "off",
+                                 placeholder: "confirm", data: { send_to_fund_target: "typed", action: "input->send-to-fund#update" } %>
+            </div>
+          <% end %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= f.button ack ? "#{label} anyway" : label, type: "submit", id: "send_to_fund_submit", class: "btn btn-primary",
+                       disabled: true, data: { send_to_fund_target: "submit" } %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

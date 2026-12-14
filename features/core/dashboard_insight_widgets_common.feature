@@ -1,6 +1,7 @@
 # Worked examples (H1, H2, E1, E2, X1, X2): openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#1-rules-every-widget-follows--phase-1
+@core
 Feature: Rules every dashboard insight widget follows
-  The 17 insight widgets are offered on their dashboards only, label and explain every setting, fall back to
+  The insight widgets are offered on their dashboards only, label and explain every setting, fall back to
   defaults for bad settings, and are never shown to LPs.
 
   Background:
@@ -31,7 +32,10 @@ Feature: Rules every dashboard insight widget follows
       | Side-letter Obligations   | Investor Dashboard, Ops Dashboard                            |
       | Needs Attention           | Ops Dashboard, FM Landing Page                               |
       | Overdue Tasks by Assignee | Ops Dashboard                                                |
-      | Stuck Workflows           | Ops Dashboard                                                |
+      | Relationship Overview     | Ops Dashboard                                                |
+      | Who to Contact Next       | Ops Dashboard                                                |
+      | LP Approvals Awaiting Reply | Ops Dashboard                                              |
+      | Email Bounces             | Ops Dashboard                                                |
 
   # H2 — Happy path: every setting of a new widget shows its label and its help line
   @rack_test
@@ -59,8 +63,10 @@ Feature: Rules every dashboard insight widget follows
       | Investor Pending Actions  | Investor Dashboard             | kyc_expiry_days | KYC expiry warning (days)    | Default 60.                           |
       | Side-letter Obligations   | Ops Dashboard                  | days            | Due within (days)            | Default 30.                           |
       | Overdue Tasks by Assignee | Ops Dashboard                  | top_n           | People to show               | Default 10.                           |
-      | Stuck Workflows           | Ops Dashboard                  | days            | Waiting at least (days)      | Default 7.                            |
-      | Stuck Workflows           | Ops Dashboard                  | limit           | Rows to show                 | Default 10.                           |
+      | Who to Contact Next       | Ops Dashboard                  | days            | Not contacted for (days)     | Default 30.                           |
+      | Who to Contact Next       | Ops Dashboard                  | limit           | Rows to show                 | Default 8.                            |
+      | Coming Up                 | Ops Dashboard                  | days            | Next (days)                  | Default 30.                           |
+      | Email Bounces             | Ops Dashboard                  | days            | Last (days)                  | Default 30.                           |
  
   # E1 — Edge case: a zero setting falls back to its default (top_n 0 → 5 rows)
   @rack_test

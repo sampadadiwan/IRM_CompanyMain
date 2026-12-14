@@ -13,7 +13,7 @@
 %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800"><%= title %></h1>
-  <div class="d-flex gap-2">
+  <div class="d-flex gap-2" data-controller="mobile-actions">
     <%# The enclosing notes_frame is target: "_top", so without an explicit
         data-turbo-frame this link navigates the whole page away from the list.
         Pointing it at new_note loads the form inline instead. %>
@@ -91,7 +91,7 @@
         <th>
           Details
         </th>
-        <th>
+        <th class="action-col">
         </th>
       </tr>
     </thead>

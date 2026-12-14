@@ -8,8 +8,18 @@ class FoldersController < ApplicationController
   # GET /folders or /folders.json
   def index
     @bread_crumbs = { Folders: folders_path }
-    @folders = policy_scope(Folder).order(:full_path).includes(:parent)
+    # Search (q[full_path_cont]) and column sorts (q[s]) come through Ransack, like the notes list.
+    # The full path holds the folder's name and its parent's path, so one search covers all three columns.
+    @q = Folder.ransack(params[:q])
+    # Default order: full path, so each subfolder sits under its parent
+    @q.sorts = "full_path asc" if @q.sorts.empty?
+    # No includes(:parent): ancestry's #parent ignores the association cache (and there is no parent_id column)
+    @folders = policy_scope(@q.result)
     @folders = @folders.not_system if params[:all].blank?
+    # The page pages on the server; the JSON list stays whole, as before, for anything that reads it
+    @pagy, @folders = folders_page(@folders) if request.format.html?
+    # Load the rows once and give each its parent from one query (the row partial and FolderPolicy read it)
+    Folder.preload_parents(@folders.load)
   end
 
   # Returns a list of data_rooms for the current user
@@ -124,6 +134,14 @@ class FoldersController < ApplicationController
   end
 
   private
+
+  # Pagy raises OverflowError for a page past the end (the overflow extra is off app-wide). A stale bookmark,
+  # or a search that shrinks the list, shows the last page instead of a 500 - as ReportBuilderController clamps.
+  def folders_page(folders)
+    pagy(folders)
+  rescue Pagy::OverflowError => e
+    pagy(folders, page: e.pagy.last)
+  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_folder

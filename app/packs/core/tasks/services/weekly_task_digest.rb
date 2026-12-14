@@ -25,7 +25,11 @@ class WeeklyTaskDigest
   # unbounded table is both an unreadable email and an unbounded render.
   ROW_LIMIT = 15
 
-  Result = Struct.new(:user, :entity, :as_of, :counts, :delayed, :due_next_week, :completed, keyword_init: true) do
+  # fund_events / fund_deadlines: next week's fund calendar (events on funds, capital call due
+  # dates, distribution dates). Shown only when there is something, and never a reason on its own
+  # to send the digest - empty? still reads the task counts alone.
+  Result = Struct.new(:user, :entity, :as_of, :counts, :delayed, :due_next_week, :completed,
+                      :fund_events, :fund_deadlines, keyword_init: true) do
     # Nothing closed, nothing coming, nothing overdue — no email. A recurring
     # "you have nothing" message is the fastest way to get a sender filtered.
     # Reads the aggregate counts, never the relations (CLAUDE.md: no blank?/present?
@@ -36,6 +40,10 @@ class WeeklyTaskDigest
 
     def week_range = as_of.all_week
     def next_week_range = (as_of + 1.week).all_week
+
+    def fund_agenda?
+      Array(fund_events).any? || Array(fund_deadlines).any?
+    end
 
     # Rows that matched but did not fit under ROW_LIMIT, per section.
     def more_delayed = [counts[:delayed] - delayed.size, 0].max
@@ -80,7 +88,9 @@ class WeeklyTaskDigest
   # @param entity [Entity] the fund the digest is about
   # @param as_of [Date] treated as "today" — the send date
   def initialize(user, entity, as_of: Time.zone.today)
-    @user = user
+    # H10, E14 — a Fund Advisor switched into another firm is judged as staff of THIS one (their
+    # switched persona), so the policy scope, deadlines and events are this entity's, not the other's
+    @user = EntityStaff.as_staff(entity, user)
     @entity = entity
     @as_of = as_of
   end
@@ -106,7 +116,9 @@ class WeeklyTaskDigest
       # Delayed leads the email: it is the only section that needs action today.
       delayed: rows(scope.incomplete.where(due_date: delayed_range), :due_date, :asc),
       due_next_week: rows(scope.incomplete.where(due_date: next_week_range), :due_date, :asc),
-      completed: rows(scope.completed.where(completed_on: week_range), :completed_on, :desc)
+      completed: rows(scope.completed.where(completed_on: week_range), :completed_on, :desc),
+      fund_events: fund_events,
+      fund_deadlines: fund_deadlines
     )
   end
 
@@ -115,12 +127,33 @@ class WeeklyTaskDigest
   # Task.all, not entity.tasks: TaskPolicy::Scope resolves
   # `entity_id = ? OR for_entity_id = ?` for admins, and pre-narrowing to
   # entity.tasks would drop the for_entity arm before the policy ever sees it.
+  #
+  # E14 — then narrowed to THIS entity on both arms: the employee arm matches assigned_to_id in any
+  # firm, and a Fund Advisor is assigned tasks in several, so without it each firm's digest would
+  # also list the other firms' tasks.
   def scope
     @scope ||= TaskPolicy::Scope.new(@user, Task.all).resolve
+                                .where("tasks.entity_id = :id OR tasks.for_entity_id = :id", id: @entity.id)
   end
 
   def week_range = @as_of.all_week
   def next_week_range = (@as_of + 1.week).all_week
+
+  # Next week's fund deadlines. Side letter obligations are left out: each one already has tasks
+  # (ObligationProjection), which the Delayed / Due next week sections list - showing both would
+  # put the same obligation in the email twice.
+  def fund_deadlines
+    sources = FundDeadlines::SOURCES - %w[side_letters]
+    FundDeadlines.new(@user, sources:).between(next_week_range.first, next_week_range.last).first(ROW_LIMIT)
+  end
+
+  # Events on this entity's funds next week, through the recipient's own EventPolicy scope
+  def fund_events
+    week = next_week_range
+    Pundit.policy_scope!(@user, Event).where(entity_id: @entity.id, owner_type: "Fund")
+          .overlapping(week.first.in_time_zone, (week.last + 1).in_time_zone)
+          .includes(:owner).order(:start_time).limit(ROW_LIMIT).to_a
+  end
 
   # Half-open at today's end: a task due today is not yet delayed, matching
   # Task#delayed?. Bounded below by DELAYED_WINDOW.

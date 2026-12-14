@@ -1,0 +1,62 @@
+<%# Needs attention (fund-ledger-simplify K3): one line when all is clear; otherwise one card listing each thing to fix, with the
+    button that fixes it —
+      - uploaded rows no mapping rule takes (today's Unmapped): fixed on Mapping rules → For review
+      - ledger on: income / expense accounts with no other side (their uploads would have one side only)
+      - ledger on: counted twice — an mapping rule feeding an account the ledger fills itself (today's Conflicts)
+    Locals: can_edit, here %>
+<% unmapped = @result.unmapped %>
+<% unruled = @ledger_on ? @check.unruled : [] %>
+<% conflicts = @ledger_on ? @check.conflicts : [] %>
+<% if unmapped.empty? && unruled.empty? && conflicts.empty? %>
+  <div class="alert alert-success small py-2 d-flex align-items-center gap-2" id="fs_attention_clear">
+    <i class="ti ti-circle-check"></i>
+    <span>Nothing needs you: <span id="fs_unmapped_count">0</span> uploaded rows waiting for a rule<% if @ledger_on %>, every income and expense account has its other side, nothing counted twice<% end %>.</span>
+  </div>
+<% else %>
+  <div class="card shadow-sm mb-3 border-danger-subtle" id="fs_attention" data-controller="tooltip">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-alert-triangle text-danger"></i> Needs you</h6></div>
+    <ul class="list-group list-group-flush small">
+      <% if unmapped.any? %>
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_attention_unmapped">
+          <span class="flex-grow-1"><strong id="fs_unmapped_count"><%= unmapped.size %></strong> uploaded <%= "row".pluralize(unmapped.size) %> with no mapping rule
+            <span class="text-muted">· left off every statement until a rule places or excludes <%= unmapped.size == 1 ? "it" : "them" %>; statements can't be locked meanwhile</span></span>
+          <%= link_to financial_statement_mappings_path(fund_id: @fund.id, view: "rules", tab: "review", period_start: @period_start, period_end: @period_end),
+                      class: "btn btn-sm btn-outline-primary", id: "fs_attention_review" do %><i class="ti ti-upload"></i> Review them<% end %>
+        </li>
+      <% end %>
+      <% unruled.each do |account| %>
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_attention_unruled_<%= account.id %>">
+          <span class="flex-grow-1"><strong><%= account.name %></strong> has no other side
+            <span class="text-muted">· its uploads would have one line only; say whether they are paid from the bank or owed</span></span>
+          <%= link_to edit_financial_statement_account_path(account, return_to: here), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-arrows-left-right"></i> Set<% end if can_edit %>
+        </li>
+      <% end %>
+      <% conflicts.each do |c| %>
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_conflict_<%= c[:rule].id %>">
+          <span class="flex-grow-1"><strong><%= c[:rule].key_label %></strong> → <%= c[:account].name %> is counted twice
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= c[:why] %>"></i>
+            <span class="text-muted">· the ledger already fills <%= c[:account].name %></span></span>
+          <% if can_edit && policy(FundLedgerSetting.find_by(fund_id: @fund.id)).update? %>
+            <% if c[:bank] %>
+              <%= form_with url: resolve_conflict_fund_ledger_setting_path(fund_id: @fund.id, return_to: request.fullpath), method: :post, class: "d-inline-flex gap-1", data: { turbo: false } do %>
+                <%= hidden_field_tag :rule_id, c[:rule].id %>
+                <%= hidden_field_tag :resolution, "bank_statement" %>
+                <% if c[:rule].name.blank? %>
+                  <%= text_field_tag :entry_name, nil, class: "form-control form-control-sm", placeholder: "Entry name holding the bank balance", required: true,
+                                     id: "fs_entry_name_#{c[:rule].id}" %>
+                <% end %>
+                <%= button_tag type: "submit", class: "btn btn-sm btn-outline-primary", id: "fs_use_bank_statement_#{c[:rule].id}" do %>
+                  <i class="ti ti-building-bank"></i> Use it to check the bank
+                <% end %>
+              <% end %>
+            <% end %>
+            <%= button_to resolve_conflict_fund_ledger_setting_path(fund_id: @fund.id, rule_id: c[:rule].id, resolution: "exclude", return_to: request.fullpath),
+                          method: :post, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fs_exclude_#{c[:rule].id}", data: { turbo: false } do %>
+              <i class="ti ti-circle-off"></i> Stop counting it
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

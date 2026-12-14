@@ -1,72 +1,45 @@
 <%#
-# Show
+# Show (Admin::Users)
 
-This view is the template for the show page.
-It renders the attributes of a resource,
-as well as a link to its edit page.
-
-## Local variables:
-
-- `page`:
-  An instance of [Administrate::Page::Show][1].
-  Contains methods for accessing the resource to be displayed on the page,
-  as well as helpers for describing how each attribute of the resource
-  should be displayed.
-
-[1]: http://www.rubydoc.info/gems/administrate/Administrate/Page/Show
+The shared admin show page plus the support "Click To Login" button.
+`page` is an Administrate::Page::Show.
 %>
 
 <% content_for(:title) { t("administrate.actions.show_resource", name: page.page_title) } %>
 
-<header class="main-content__header">
-  <h1 class="main-content__page-title">
-    <%= content_for(:title) %>
-  </h1>
+<%
+  user = page.resource
+  support_client_mapping = SupportClientMapping.where(user_id: current_user.id, entity_id: user.entity_id, enabled: true).last
+  # LA1 / PE3 — no button for yourself, a super / support colleague, or a user who switched
+  # "Enable support" off (UserPolicy#login_as_target?, the rule login_as? also applies)
+  can_login_as = support_client_mapping&.allow_login_as(current_user.email) && policy(user).login_as_target?
+%>
 
-  <div>
-    <%= link_to(
-      t("administrate.actions.edit_resource", name: page.page_title),
-      [:edit, namespace, page.resource],
-      class: "btn btn-outline-primary",
-    ) if accessible_action?(page.resource, :edit) %>
+<% actions = capture do %>
+  <%= link_to(
+    t("administrate.actions.edit_resource", name: page.page_title),
+    [:edit, namespace, page.resource],
+    class: "btn btn-outline-primary btn-sm",
+  ) if accessible_action?(page.resource, :edit) %>
 
-    <%= link_to(
-      t("administrate.actions.destroy"),
-      [namespace, page.resource],
-      class: "btn btn-outline-danger",
-      method: :delete,
-      data: { confirm: t("administrate.actions.confirm") }
-    ) if accessible_action?(page.resource, :destroy) %>
+  <%# Opens the shared delete confirmation (admin/application/_destroy_modal) %>
+  <%= admin_destroy_button(page.resource) if accessible_action?(page.resource, :destroy) %>
 
-    <%
-      user = page.resource
-      support_client_mapping = SupportClientMapping.where(user_id: current_user.id, entity_id: user.entity_id, enabled: true).last
-    %>
+  <%#
+    SECURITY (finding H2): impersonation now posts to the authenticated UsersController#login_as
+    instead of minting a signed_id magic link (a leakable bearer token). The render gate mirrors
+    the server-side UserPolicy#login_as? check: allow_login_as whitelists the SUPPORT user's email,
+    so we pass current_user.email (the acting admin), not user.email (the target). Safe-navigation
+    guards the nil-mapping case.
+  %>
+  <% if can_login_as %>
+    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#loginAsModal">Click To Login</button>
+  <% end %>
+<% end %>
 
-    <%#
-      SECURITY (finding H2): impersonation now posts to the authenticated UsersController#login_as
-      instead of minting a signed_id magic link (a leakable bearer token). The render gate mirrors
-      the server-side UserPolicy#login_as? check: allow_login_as whitelists the SUPPORT user's email,
-      so we pass current_user.email (the acting admin), not user.email (the target). Safe-navigation
-      guards the nil-mapping case.
-    %>
-    <%= button_to 'Click To Login', login_as_user_path(user), method: :post, class: "btn btn-outline-primary" if page.resource.enable_support && support_client_mapping&.allow_login_as(current_user.email) %>
+<%= render layout: "card", locals: { actions: actions } do %>
+  <%= render "attributes", page: page %>
+<% end %>
 
-  </div>
-</header>
-
-<section class="main-content__body">
-  <dl>
-    <% page.attributes.each do |attribute| %>
-      <dt class="attribute-label" id="<%= attribute.name %>">
-      <%= t(
-        "helpers.label.#{resource_name}.#{attribute.name}",
-        default: page.resource.class.human_attribute_name(attribute.name),
-      ) %>
-      </dt>
-
-      <dd class="attribute-data attribute-data--<%=attribute.html_class%>"
-          ><%= render_field attribute, page: page %></dd>
-    <% end %>
-  </dl>
-</section>
+<%# Confirmation for "Click To Login"; outside the card so the modal isn't clipped %>
+<%= render "login_as_modal", user: user if can_login_as %>

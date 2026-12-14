@@ -72,6 +72,14 @@ module DocChecks
       # The fields a check may use: the allowlisted columns, then the non-file custom fields of the
       # entity's KYC forms (deduplicated by name; the first form's label wins).
       def fields_for(entity)
+        # Memoized for the request / job (UnitOfWorkCache): the check list asks this once per check row.
+        # Keyed by the KYC form type ids too, so a form type change is a new key; FormCustomField saves
+        # clear :kyc_doc_check_fields, so a field edit is seen at once.
+        UnitOfWorkCache.memo(:kyc_doc_check_fields, entity.id, kyc_form_type_ids(entity)) { build_fields(entity) }
+      end
+
+      # The allowlisted columns, then the KYC forms' non-file custom fields (frozen: the list may be shared)
+      def build_fields(entity)
         columns = COLUMNS.map do |name, opts|
           Field.new(name:, label: opts[:label], storage: :column, loose: opts[:loose] || false, date: opts[:date] || false)
         end
@@ -84,7 +92,7 @@ module DocChecks
           Field.new(name:, label: label.presence || name.to_s.humanize, storage: :json,
                     loose: name.to_s.match?(/name|address/i), date: field_type == "DateField")
         end
-        columns + custom
+        (columns + custom).freeze
       end
 
       # The field a check names, or nil when it is not (or no longer) allowed
@@ -164,7 +172,10 @@ module DocChecks
       end
 
       def kyc_form_type_ids(entity)
-        entity.form_types.where(name: FORM_TYPE_NAMES).pluck(:id)
+        # Memoized for the request / job under :form_type, which FormType saves already clear
+        UnitOfWorkCache.memo(:form_type, :kyc_form_type_ids, entity.id) do
+          entity.form_types.where(name: FORM_TYPE_NAMES).pluck(:id).freeze
+        end
       end
     end
   end

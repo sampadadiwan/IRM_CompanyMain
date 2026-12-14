@@ -6,8 +6,15 @@ class CapitalRemittancesRecomputeFeesJob < BulkActionJob
     @capital_call = CapitalCall.find(capital_call_id)
     journey_undo_started_at = Time.current
     processed_count = 0
+    # capital-call-excluded-investors D1 — one allocation for the whole recompute (nil on older calls, E11)
+    begin
+      plan = CapitalCallAllocation.call(@capital_call) if @capital_call.uses_allocation?
+    rescue FxRateResolver::MissingRate => e
+      return send_notification("Recompute stopped for capital call #{@capital_call}: #{e.message}", user_id, :danger)
+    end
     Chewy.strategy(:sidekiq) do
       @capital_call.capital_remittances.includes(:fund, :entity, { investor: :investor_entity }, { capital_commitment: :investor_kyc }, :form_type, :documents).find_each do |capital_remittance|
+        capital_remittance.allocation_plan = plan
         CapitalRemittanceUpdate.call(capital_remittance:, recompute_call_amount: true)
         processed_count += 1
       rescue StandardError => e
@@ -16,6 +23,9 @@ class CapitalRemittancesRecomputeFeesJob < BulkActionJob
         @error_msg << { msg:, folio_id: capital_remittance.folio_id, capital_remittance_id: capital_remittance.id, for: capital_remittance.capital_call }
       end
     end
+
+    # E12, E24 — the call's stored totals follow the recomputed amounts
+    @capital_call.update_column(:allocation_summary, plan.summary) if plan
 
     if @error_msg.present?
       msg = "Recompute completed for #{processed_count} records, with #{@error_msg.length} errors. Errors will be sent via email"

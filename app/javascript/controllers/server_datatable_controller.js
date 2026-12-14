@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { setupAccessiblePagination } from "controllers/datatable_accessibility"
+import { emptyStateDataTableLanguage } from "custom/empty_state"
 
 export default class ServerDatatableController extends Controller {
 
@@ -48,6 +49,8 @@ export default class ServerDatatableController extends Controller {
         },
         // "pagingType": "full_numbers",
         language: {
+          // The shared empty-state block for an empty table or a search with no match (custom/empty_state.js)
+          ...emptyStateDataTableLanguage,
           search: '',
           searchPlaceholder: "Search...",
           paginate: {

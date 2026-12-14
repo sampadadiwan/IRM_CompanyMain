@@ -40,6 +40,34 @@ module JourneyHelper
     "not_yet" => "not started", "na" => "not applicable"
   }.freeze
 
+  # How each Journey History event looks: [label, icon, theme colour]
+  JOURNEY_EVENT_STYLES = {
+    "passed" => %w[Passed check success],
+    "skipped" => ["Not applicable", "player-skip-forward", "secondary"],
+    "regressed" => ["Moved back", "arrow-back-up", "danger"],
+    "invalidated" => %w[Invalidated alert-triangle danger],
+    "rejected_step" => %w[Rejected x danger],
+    "reopened" => %w[Reopened lock-open info],
+    "recomputed" => %w[Recomputed refresh info],
+    "owner_reminded" => ["Reminder sent", "bell", "info"]
+  }.freeze
+
+  # Journey History rows, newest first; each row is an array of events. Repeats are folded so they don't
+  # bury what actually happened: back-to-back reminders about one step, and back-to-back invalidations
+  # for one reason (one email template edit invalidates both email tasks, every time it is saved).
+  def journey_history_groups(state_changes)
+    events = state_changes.select { |c| JOURNEY_EVENT_STYLES.key?(c.to_state) }.reverse
+    events.chunk_while { |a, b| journey_fold_key(a) && journey_fold_key(a) == journey_fold_key(b) }.to_a
+  end
+
+  # What two neighbouring events must share to be one row; nil for events that are never folded
+  def journey_fold_key(event)
+    case event.to_state
+    when "owner_reminded" then [event.to_state, event.step_position]
+    when "invalidated" then [event.to_state, event.note]
+    end
+  end
+
   # Fingerprint of an evaluated journey (WorkflowEvaluator results, or nil): the same results always
   # give the same value, so the page and a fresh /<plural>/:id/journey fetch can be compared without
   # comparing HTML (journey_catch_up_controller.js)
@@ -221,5 +249,42 @@ module JourneyHelper
     return "Done" if step[:passed_at].blank?
 
     "Done #{l(Time.zone.parse(step[:passed_at]), format: :abbr_date_time)}"
+  end
+
+  # Steps of a MANUAL (all-human, not evaluated) workflow for workflow_instances/_manual_step_bar.
+  # Nothing evaluates such a workflow, so each step's state comes from where the instance stands:
+  # steps before current_step_position are done, the current one is in progress (or rejected, when
+  # the instance was), later ones have not started; a complete instance has every step done.
+  # Each step also carries who has responded (state, name, date) and who it is still waiting on.
+  def manual_workflow_steps(instance)
+    steps = instance.snapshot_steps
+    responses = instance.workflow_actor_responses.active.includes(:actor).group_by(&:step_position)
+    actors = User.where(id: steps.flat_map { |s| Array(s[:actor_ids]) }.uniq).index_by(&:id)
+    current = instance.current_step_position
+
+    steps.map do |s|
+      position = s[:position].to_i
+      status = if instance.instance_complete? || position < current then "passed"
+               elsif position > current then "not_yet"
+               elsif instance.instance_rejected? then "error"
+               else "current"
+               end
+      responded = Array(responses[position])
+      waiting_ids = Array(s[:actor_ids]).map(&:to_i) - responded.map(&:actor_id)
+      { position:, name: s[:name], status:, responses: responded,
+        waiting_on: status == "current" ? waiting_ids.filter_map { |id| actors[id]&.full_name } : [] }
+    end
+  end
+
+  # Tooltip for a manual step: its state, then each response. A plain String with literal <br>s and
+  # escaped step/user text — printed into data-bs-title, same contract as journey_step_tooltip.
+  def manual_workflow_step_tooltip(step)
+    head = { "passed" => "Done", "current" => "In progress", "error" => "Rejected" }.fetch(step[:status], "Not started")
+    lines = [head]
+    step[:responses].each do |r|
+      lines << h("#{r.state} — #{r.actor&.full_name}, #{l(r.responded_at, format: :abbr_date_time)}")
+    end
+    lines << h("Waiting on #{step[:waiting_on].to_sentence}") if step[:waiting_on].any?
+    lines.join("<br>")
   end
 end

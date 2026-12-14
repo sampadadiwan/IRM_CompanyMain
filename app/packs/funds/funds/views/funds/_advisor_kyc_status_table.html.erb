@@ -1,0 +1,95 @@
+<%# The rows of an AdvisorKycStatusReport, the same on its page and in the advisor's dashboard widget.
+    Locals: report %>
+<%
+  own_rows_only = report.own_rows_only?
+  show_aml = report.aml_used?
+  show_extraction = report.extraction_used?
+  # Funds of one company need no company column
+  show_company = report.funds_by_company.many?
+  # Staff who have the Stakeholders module; an advisor has no stakeholder page to open
+  link_stakeholders = !own_rows_only && current_user.enable_investors
+
+  # DataTables' usual layout (page length and search, table, row count and pages), with the table alone
+  # in a scrolling box, so that the controls stay in view
+  side = ->(content, align) { "<'col-md-auto #{align}'#{content}>" }
+  table_layout = "<'row mt-2 justify-content-between'#{side.call('l', 'me-auto')}#{side.call('f', 'ms-auto')}>" \
+                 "<'table-responsive't>" \
+                 "<'row mt-2 justify-content-between'#{side.call('i', 'me-auto')}#{side.call('p', 'ms-auto')}>"
+%>
+<%# Amounts in full: the dashboard's own unit (Million) would differ from the page's %>
+<%# The asked-for columns first. data-responsive false: every column stays in the row and the table scrolls
+    sideways, rather than folding the last ones behind ▶. Set on the table, as it overrides the datatable
+    controller's options even where the dashboard's own controller sets the table up first. %>
+<div data-controller="datatable">
+  <table class="table table-bordered dataTable jqDataTable text-nowrap" id="advisor_kyc_status_table"
+         data-responsive="false" data-dom="<%= table_layout %>">
+    <thead>
+      <tr>
+        <th><%= advisor_kyc_heading("Advisor Entity", "The advisor's own firm") %></th>
+        <th>Advisor Name</th>
+        <th>Stakeholder</th>
+        <th><%= advisor_kyc_heading("Investing Entity", "Full name on the KYC linked to the folio") %></th>
+        <th>Folio</th>
+        <% if show_company %><th>Fund Company</th><% end %>
+        <th>Fund Name</th>
+        <th class="text-end"><%= advisor_kyc_heading("Commitment Amount", "The folio's committed amount, in the fund's currency") %></th>
+        <th><%= advisor_kyc_heading("KYC Status", "How far the KYC form has got: Not sent, Link sent, Draft saved, Completed, Verified") %></th>
+        <th><%= advisor_kyc_heading("KYC Agent Check Status", "Latest KYC agent run. Pending: not checked yet. Expired: the KYC's expiry date has passed") %></th>
+        <% if show_extraction %>
+          <th><%= advisor_kyc_heading("Document Extraction", "Worst result from reading the KYC's documents. Mismatch: two documents disagree. Stale Doc: older than allowed") %></th>
+        <% end %>
+        <th><%= advisor_kyc_heading("Agent Result", "Fields and documents that passed the latest check, out of all checked") %></th>
+        <% if show_extraction %>
+          <th><%= advisor_kyc_heading("Extraction To Review", "The fields and documents behind the Document Extraction result") %></th>
+          <th><%= advisor_kyc_heading("Extraction Counts", "Verified: a second document has the same value. Extracted: read from one document only") %></th>
+          <th>Last Extracted On</th>
+        <% end %>
+        <% unless own_rows_only %>
+          <th><%= advisor_kyc_heading("Access Approved", "No: the advisor cannot open this stakeholder's KYC until you approve them on the stakeholder's Users tab") %></th>
+        <% end %>
+        <th>KYC Type</th>
+        <th>KYC Link Sent On</th>
+        <th>KYC Submitted On</th>
+        <th>KYC Expiry Date</th>
+        <% if show_aml %><th>AML Status</th><% end %>
+        <th>Advisor Email</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% report.rows.each do |row| %>
+        <% kyc = row.kyc %>
+        <tr>
+          <td><%= row.advisor_firm&.name || "—" %></td>
+          <td><%= row.advisor.full_name %></td>
+          <td><%= link_to_if link_stakeholders, row.investor.investor_name, investor_path(row.investor) %></td>
+          <td><%= kyc ? link_to(kyc.full_name.presence || "KYC ##{kyc.id}", investor_kyc_path(kyc)) : "—" %></td>
+          <td><%= row.commitment ? link_to(row.commitment.folio_id, capital_commitment_path(row.commitment)) : "—" %></td>
+          <% if show_company %><td><%= row.fund.entity.name %></td><% end %>
+          <td><%= row.fund.name %></td>
+          <%# data-order: the table sorts on the plain figure / ISO date, not on the formatted text %>
+          <td class="text-end text-nowrap" data-order="<%= row.commitment&.committed_amount_cents.to_f %>"><%= row.commitment ? money_to_currency(row.commitment.committed_amount) : "—" %></td>
+          <td><%= advisor_kyc_status_badge(row) %></td>
+          <td><%= advisor_kyc_agent_badge(row.agent_status) %></td>
+          <% if show_extraction %><td><%= advisor_kyc_extraction_badge(row, link: !own_rows_only) %></td><% end %>
+          <td><%= row.agent_result || "—" %></td>
+          <% if show_extraction %>
+            <% extracted_on = row.extraction&.last_extracted_on %>
+            <%# The one long text: it wraps %>
+            <td class="text-wrap" style="min-width: 18rem"><%= row.extraction&.to_review || "—" %></td>
+            <td><%= row.extraction&.counts || "—" %></td>
+            <td data-order="<%= extracted_on&.iso8601 %>"><%= extracted_on ? l(extracted_on) : "—" %></td>
+          <% end %>
+          <% unless own_rows_only %>
+            <td><span class="badge <%= row.access_approved ? 'bg-success' : 'bg-danger' %>"><%= row.access_approved ? "Yes" : "No" %></span></td>
+          <% end %>
+          <td><%= kyc ? InvestorKyc.kyc_types[kyc.kyc_type] : "—" %></td>
+          <% [kyc&.link_sent_at&.to_date, kyc&.submitted_at&.to_date, kyc&.expiry_date].each do |date| %>
+            <td data-order="<%= date&.iso8601 %>"><%= date ? l(date) : "—" %></td>
+          <% end %>
+          <% if show_aml %><td><%= kyc&.aml_status.present? ? render("investor_kycs/aml_status", investor_kyc: kyc) : "—" %></td><% end %>
+          <td><%= row.advisor.email %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

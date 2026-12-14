@@ -7,9 +7,12 @@ class EoiDocJob < DocGenJob
     [@expression_of_interest]
   end
 
-  def validate(_expression_of_interest)
+  # template-kyc-verification-toggle: the opportunity template's setting decides, as on every other path
+  def validate(_expression_of_interest, template = nil)
     return false, "No Expression of Interest found" if @expression_of_interest.blank?
-    return false, "InvestorKyc not verified" if @investor_kyc.blank? || !@investor_kyc.verified
+
+    allowed = template ? template.allows_generation_for?(@investor_kyc) : @investor_kyc&.verified
+    return false, "InvestorKyc not verified" unless allowed
 
     [true, ""]
   end

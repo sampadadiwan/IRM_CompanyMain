@@ -1,5 +1,5 @@
 # Worked examples (H1, H2, H17, H18, E1-E4, E6, E7): openspec/changes/fix-portfolio-dashboard-widgets/design.md#worked-examples
-@rack_test
+@rack_test @core
 Feature: The company page and its menu follow the widgets that are switched on
   Default widgets appear only when no widget is enabled. Otherwise the page shows the enabled widgets and the menu
   lists only those with Show Menu ticked; with none ticked there is no menu row at all.

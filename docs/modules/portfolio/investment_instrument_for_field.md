@@ -50,15 +50,15 @@ regardless of the `Accept` header.
 
 ## Test coverage
 
-`features/fund/investment_instrument_form.feature` (new) covers both paths:
+`features/funds/portfolio/investment_instrument_form.feature` (new) covers both paths:
 
 - Generic new-instrument page offers a choice of portfolio company, unlocked.
 - New-instrument page opened from a portfolio company locks the field to that company, and saving
   creates the instrument against it.
 
-`features/step_definitions/investment_instrument_form_steps.rb` (new) backs those scenarios.
+`features/step_definitions/funds/investment_instrument_form_steps.rb` (new) backs those scenarios.
 
-The same test commit also updated `features/fund/capital_distributions.feature` and
-`features/step_definitions/capital_distribution.rb` for the unrelated "Create With Fees" →
+The same test commit also updated `features/funds/distributions/capital_distributions_*.feature` and
+`features/step_definitions/funds/capital_distribution.rb` for the unrelated "Create With Fees" →
 "Replicate Distribution" rename from earlier commits on this branch (`5bef0565a`, `ff061a73c`) —
 included here because it landed in the same commit, not because it's part of this feature.

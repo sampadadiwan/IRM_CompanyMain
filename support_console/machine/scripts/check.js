@@ -5,8 +5,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { connect, replicaLag, close } from "../lib/db.js"
-import { codeRevision } from "../relay/claude_command.js"
+import { codeRevision, codeReadable } from "../relay/claude_command.js"
 import { tablesWithEntityId, loadJoinMap } from "../lib/tables.js"
+import { loadPersonalFields } from "../lib/personal_fields.js"
 import { classifyClaudeError } from "../lib/claude_errors.js"
 
 const local = process.env.SUPPORT_CONSOLE_LOCAL === "1"
@@ -19,10 +20,15 @@ console.log(local ? "Support Console machine check (local mode)" : "Support Cons
 try {
   const codeDir = fs.realpathSync(process.env.SUPPORT_CONSOLE_CODE_DIR)
   line(true, `Code: ${codeRevision(codeDir).slice(0, 12)} at ${codeDir}`)
+  line(codeReadable(codeDir), codeReadable(codeDir) ? "Claude may read the code" : "Claude may not read the code: it is inside a folder that holds secrets")
   line(tablesWithEntityId(codeDir).size > 0, `Scope rules: ${tablesWithEntityId(codeDir).size} tables with entity_id`)
   // tenant-scope X8 — without the link list every table lacking entity_id is refused (fail closed)
   const linked = Object.keys(loadJoinMap(codeDir).links).length
   line(linked > 0, linked ? `Link list: ${linked} tables with links` : "Link list: join_map.json missing — tables without entity_id are refused")
+  // no-pii X1 — without the list every lookup of a conversation that hides personal data is refused
+  const list = loadPersonalFields(codeDir)
+  line(Boolean(list), list ? `Personal-fields list: ${Object.values(list.columns).reduce((n, columns) => n + Object.keys(columns).length, 0)} columns` : "Personal-fields list: personal_fields.json missing — hidden conversations cannot look anything up")
+  if (list) line(list.unlisted.length === 0, list.unlisted.length ? `Personal-looking columns not in the list (treated as personal): ${list.unlisted.join(", ")}` : "No unlisted personal-looking columns")
   line(!fs.existsSync(path.join(codeDir, "config", "credentials")), "Code archive holds no credentials")
   // X27 — the archive is an allow-list; a key file here means it was built some other way.
   const keys = ["config/deploy_id_rsa", "config/deploy_id_rsa_enc", "config/master.key"].filter((f) => fs.existsSync(path.join(codeDir, f)))

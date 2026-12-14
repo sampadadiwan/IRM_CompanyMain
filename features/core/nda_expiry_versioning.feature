@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+@core
 Feature: NDA Expiry & Versioning (Module 4)
   As a GP I want NDA acceptances to expire after a configured time period, and
   when I upload a new NDA PDF the version auto-increments so LPs must re-accept.

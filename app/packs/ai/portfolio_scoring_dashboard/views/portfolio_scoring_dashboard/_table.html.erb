@@ -51,14 +51,12 @@
       </div>
 
       <% if scoring_reports.none? %>
-        <div class="alert alert-secondary mb-0">
-          <i class="ti ti-info-circle"></i>
-          <% if status_filter.present? %>
-            No companies in this bucket.
-          <% else %>
-            No scoring reports yet. Run the scoring agent to populate the dashboard.
-          <% end %>
-        </div>
+        <% if status_filter.present? %>
+          <%= empty_state("No companies in this bucket.", icon: "search", compact: true) %>
+        <% else %>
+          <%= empty_state("No scoring reports yet.", hint: "Run the scoring agent to populate the dashboard.",
+                          icon: "report-analytics", compact: true) %>
+        <% end %>
       <% else %>
         <div class="table-responsive">
           <%# Same classes the Investors index gets from RansackTable, so the app's

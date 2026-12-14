@@ -2,7 +2,7 @@
 
 A **capital call** is how a fund draws down the capital that investors have already promised. When the fund is ready to invest or pay expenses, it "calls" a portion of each investor's commitment and asks them to wire the money by a deadline.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Generate Remittances, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
 
 This guide walks you through the full journey - issuing a call, working out each investor's share, sending notices, recording the money that comes in, and confirming receipt. No technical background is needed; everything is described in fund-operations terms.
 
@@ -17,24 +17,25 @@ This guide walks you through the full journey - issuing a call, working out each
 5. [Creating a Capital Call](#creating-a-capital-call)
 6. [How Each Investor's Amount Is Calculated (Call Basis)](#how-each-investors-amount-is-calculated-call-basis)
 7. [Calling Different Closes at Different Rates](#calling-different-closes-at-different-rates)
-8. [Adding Fees to a Call](#adding-fees-to-a-call)
-9. [Generating Investor Remittances](#generating-investor-remittances)
-10. [Generating and Approving Call Notices](#generating-and-approving-call-notices)
-11. [Approving the Capital Call](#approving-the-capital-call)
-12. [Sending the Call Notice](#sending-the-call-notice)
-13. [Understanding Remittances](#understanding-remittances)
-14. [The Remittance Status Lifecycle](#the-remittance-status-lifecycle)
-15. [Recording Investor Payments](#recording-investor-payments)
-16. [Verifying a Remittance](#verifying-a-remittance)
-17. [Bulk Actions on Remittances](#bulk-actions-on-remittances)
-18. [Working Across Currencies](#working-across-currencies)
-19. [Investor Notifications](#investor-notifications)
-20. [Allocating Fund Units](#allocating-fund-units)
-21. [Refreshing Fees After a Change](#refreshing-fees-after-a-change)
-22. [Importing Calls, Remittances and Payments](#importing-calls-remittances-and-payments)
-23. [Worked Example, End to End](#worked-example-end-to-end)
-24. [Quick Calculation Reference](#quick-calculation-reference)
-25. [Frequently Asked Questions](#frequently-asked-questions)
+8. [Excluding Investors From a Call](#excluding-investors-from-a-call)
+9. [Adding Fees to a Call](#adding-fees-to-a-call)
+10. [Generating Investor Remittances](#generating-investor-remittances)
+11. [Generating and Approving Call Notices](#generating-and-approving-call-notices)
+12. [Approving the Capital Call](#approving-the-capital-call)
+13. [Sending the Call Notice](#sending-the-call-notice)
+14. [Understanding Remittances](#understanding-remittances)
+15. [The Remittance Status Lifecycle](#the-remittance-status-lifecycle)
+16. [Recording Investor Payments](#recording-investor-payments)
+17. [Verifying a Remittance](#verifying-a-remittance)
+18. [Bulk Actions on Remittances](#bulk-actions-on-remittances)
+19. [Working Across Currencies](#working-across-currencies)
+20. [Investor Notifications](#investor-notifications)
+21. [Allocating Fund Units](#allocating-fund-units)
+22. [Refreshing Fees After a Change](#refreshing-fees-after-a-change)
+23. [Importing Calls, Remittances and Payments](#importing-calls-remittances-and-payments)
+24. [Worked Example, End to End](#worked-example-end-to-end)
+25. [Quick Calculation Reference](#quick-calculation-reference)
+26. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -121,7 +122,7 @@ flowchart LR
 
 | Task (Full) | Done when | Not applicable when | Moves back when |
 |---|---|---|---|
-| Create remittances | every commitment in the call's closes with a committed amount has a remittance (or, for an Upload call, the remittance upload has finished) | — | the call's percentage, amount, closes or date change: run **Recompute Call** |
+| Create remittances | every commitment in the call's closes with a committed amount has a remittance (or, for an Upload call, the remittance upload has finished), or someone clicked **Mark reviewed** with a reason while some were missing | — | the call's percentage, amount, closes or date change: run **Recompute Call**; after a review, a new remittance is created |
 | Add call notice template | the fund has a call notice template | the call is imported or set not to notify | the fund's template is removed |
 | Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so | as above | Recompute Call ran after the notices were made |
 | Approve notices | every generated notice is approved on the Documents screen | as above | a notice is unapproved |
@@ -145,13 +146,23 @@ flowchart LR
 
 The Full journey includes a **CFO sign-off** approval step before **Approve call**, set up with no approver. To use it, a company admin opens the Full journey under the [workflow templates](/workflow_templates), edits the **CFO sign-off** step and picks the approver(s); any one approval passes it, and a rejection sends the call back a step. Until someone is picked the step shows as n/a ("No approver set"), so no call waits on it. Approvers are fixed when a call's journey starts, so picking them affects calls created afterwards; to drop the step, delete it from the template.
 
+### When an investor is left out of a call
+
+**Create remittances** shows how many remittances exist, for example "11 of 12 remittances created".
+
+- If an investor should be in the call, click **Generate Remittances** (in the panel or the **Actions** dropdown). It creates every missing remittance and leaves the existing ones unchanged; its confirmation says how many it will create.
+- If the investor is deliberately left out (their remittance was deleted), click **Mark reviewed**, type a reason and **Save**. The task is ticked; hovering it shows who reviewed it and why.
+- The review stops counting when a new remittance is created on the call, a new investor joins without one, or the call's figures change; the task then asks again. Deleting another remittance doesn't end it.
+- After a figures change, run **Recompute Call** first. If a remittance is still missing, the panel says "Mark reviewed is available after Recompute Call".
+- **Recompute Call** recalculates existing remittances only; it never creates missing ones.
+
 ### When work is undone
 
 If someone undoes earlier work (unapproves the call, unapproves a notice, regenerates notices, marks a notice unsent, unverifies a remittance, changes the call's figures or date, runs Recompute Call, or edits the call email) the journey moves back at once and shows ↺. Sign-offs on **later** tasks that were given before the change are reset, because they no longer cover the current figures; approvers whose sign-off was reset get an email. A company admin can tick **Keep sign-off when moved back** on an approval step to opt it out.
 
 ### Reminders
 
-When a task stays current longer than its reminder interval (2 days by default), the person who created the call (or the owner set on the task) gets a daily reminder email naming the task and what is missing. Approvers of an approval step are reminded as they are today. The panel also shows how long the current task has been waiting.
+When a task stays current longer than its reminder interval (2 days by default), the person who created the call (or the owner set on the task) gets a reminder email naming the task and what is missing, at most 3 times for that task. If several records are waiting on the same person, they get one combined email. Approvers of an approval step are reminded as they are today. The panel also shows how long the current task has been waiting.
 
 ---
 
@@ -190,6 +201,8 @@ Open a **Fund**, go to its **Calls** tab and click **New Call**.
 - Fund Closes must be chosen for every basis except "Upload".
 - At least one commitment in the fund must belong to the call's fund closes ("All" means any commitment in the fund). This applies to every basis, including "Upload", and to calls created by import. Otherwise the call is not saved and you see: *"No commitments in this fund apply to this call. Add commitments for the selected fund closes before creating a capital call."* Editing an existing call is not checked.
 - If you later change the percentage, total amount or fund closes, the system re-runs generation for any folio still missing a remittance; existing remittances are not recalculated (use **Recompute Call**).
+- **Excluded investors** and **Other investors make up any shortfall** are set when the call is created and can't be changed afterwards - see [Excluding Investors From a Call](#excluding-investors-from-a-call).
+- On calls created since this feature was released, nobody is called above their undrawn commitment (their commitment minus what other calls have already called). Older calls keep their amounts, even when recomputed.
 
 ---
 
@@ -251,6 +264,34 @@ Selecting **All** applies one percentage to every investor in the fund.
 
 ---
 
+## Excluding Investors From a Call
+
+Sometimes an investor must sit out one call - for example an LP with excuse rights for a deal, or one barred from a sector. On **New Call**, step **3. Call Basis & Amounts**, pick them in **Excluded investors**. They get no remittance in that call, so no call notice, reminder or generated document for it either. The field is not shown for **Upload** calls, where the uploaded sheet already decides who pays.
+
+### Who covers the excluded investor's share
+
+Leaving someone out leaves a gap: the amount they would have paid. The checkbox **Other investors make up any shortfall** decides what happens to it:
+
+| Checkbox | What happens | Example (₹10 cr call, C's share ₹2 cr) |
+|----------|--------------|----------------------------------------|
+| Ticked | The others cover the gap in proportion to their own share | A ₹5.00 cr, B ₹3.75 cr, D ₹1.25 cr - total stays ₹10 cr |
+| Not ticked | Everyone else pays their normal share; the gap is reported as a shortfall | A ₹4.00 cr, B ₹3.00 cr, D ₹1.00 cr - total ₹8 cr, shortfall ₹2 cr |
+
+The checkbox starts ticked for **Investable Capital Percentage** calls (you typed in the amount you need) and unticked for **Percentage of Commitment** calls (a "10% call" normally means 10% for everyone). Once you tick or untick it yourself, switching the call basis keeps your choice. It only appears when there is a shortfall to decide about.
+
+### Nobody is called above their undrawn commitment
+
+On calls created since this feature was released, an investor's amount is never more than their undrawn commitment - what is left of their commitment after other calls. If covering a gap would push someone over, they are capped and the amount cut is passed to the investors who still have room (checkbox ticked) or reported as a shortfall (not ticked). If nobody has room left, the remainder shows as "no investor has undrawn commitment left". This applies even when nobody is excluded.
+
+### Seeing how each amount was worked out
+
+- **Before saving:** step 3 shows an **Allocation preview** that updates as you change the basis, closes, percentages, amount or exclusions, with the line beside the checkbox saying whether the total stays or drops and why.
+- **On the call page:** a line above the tabs says who is excluded and whether the others make up the shortfall, with a **See the Allocation tab** link. The **Edit** form shows the same read-only, in step 1 and step 3.
+- **On the call:** an **Allocation** tab lists every investor with their **Base** (normal share), **+ Excluded share**, **− Cap cut**, **+ Capped share** and **= Final** amount, plus their own % of commitment. A column appears only when it changed someone's amount. Hover over the ⓘ next to a final amount to see that investor's working step by step, and read **How these amounts were worked out** above the table for the call's rules. Cards at the top count the excluded and capped investors and show how much was called and how much went uncalled; the search box filters by investor name or folio. It appears only when someone was excluded or capped.
+- **On a remittance:** a **How this amount was worked out** card adds the lines up to **Capital called**. Investors viewing their own remittance see "other investors" instead of other investors' names.
+
+---
+
 ## Adding Fees to a Call
 
 Call fees let you bundle charges - such as management fees - into a capital call. Each fee is attached to the call and worked out per investor.
@@ -268,6 +309,7 @@ Call fees let you bundle charges - such as management fees - into a capital call
 The standard approach links a fee to a **named charge** already recorded against each investor. You give the fee a **name**, a **start date**, and an **end date**, and the system adds up every matching charge dated within that window. This is how recurring management fees and one-off upfront fees are typically applied.
 
 > For unusual fee arrangements, your CapHive support team can configure a custom calculation on your behalf. Day-count management-fee calculations are supported.
+> A fee set up this way (a formula fee) is changed or deleted by CapHive support only: on the call's edit form its Notes show read-only, marked **Formula — support only**, with no delete button. You can still edit the call's other fees as usual.
 
 ### Fee transparency
 
@@ -284,6 +326,7 @@ When you save a capital call (or change its percentage or total), the system cre
 An investor receives a remittance when:
 
 - Their commitment belongs to one of the call's selected fund closes, **and**
+- They are not one of the call's **Excluded investors**, **and**
 - They don't already have a remittance for this call. (Generation never creates duplicates - running it again is safe.)
 
 ### Generation options
@@ -310,7 +353,7 @@ A **call notice** is the personalised letter each investor receives telling them
 
 ### Prerequisites
 
-- A document template tagged **"Call Template"** must exist for the fund (or for the specific commitment). Add one with the fund's **Actions → Misc → New Template**; see [Document Templates](document_templates_user_guide).
+- A document template tagged **"Call Template"** must exist for the fund (or for the specific commitment). Add one with the fund's **Actions → Fund Setup → New Template**; see [Document Templates](document_templates_user_guide).
 - The investor must have a verified **KYC record**.
 - If your fund is set to send notices "per KYC", investors with several folios receive a single combined notice instead of one per folio.
 
@@ -826,7 +869,13 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Calls
 The call page shows a stats strip and the call details, then **Edit**, **Delete** and an **Actions** dropdown, then the tabs **Remittances** (default), **Notification** (this call's own email templates), **Workflow** (company admins only, when workflow templates are enabled) and **Reconciliation** (only when the Remittance Reconciliation agent is enabled). See [Understanding Remittances](#understanding-remittances).
 
 **Where are the approve, notify, allocate-units and recompute actions?**
-Open the call and click the **Actions** dropdown next to Edit and Delete. It contains **Generate Documents** and **View Generated Documents** (unapproved calls only), **Approve** (or **Unapprove** once approved, approvers only), **Send Notification** (approved calls), **Allocate Units** (approved calls with unit prices), **Recompute Call**, and **Run Call Notice Check** / **Run Reconciliation**, which show a lock icon until the matching support agent is enabled for your company.
+Open the call and click the **Actions** dropdown next to Edit and Delete. It contains **Generate Documents** and **View Generated Documents** (unapproved calls only), **Generate Remittances** (creates any missing remittances; not on Upload calls), **Approve** (or **Unapprove** once approved, approvers only), **Send Notification** (approved calls), **Allocate Units** (approved calls with unit prices), **Recompute Call**, and **Run Call Notice Check** / **Run Reconciliation**, which show a lock icon until the matching support agent is enabled for your company.
+
+**A call deliberately leaves an investor out. How do I finish its journey?**
+On the call's journey, **Create remittances** shows something like "11 of 12 remittances created". Click **Mark reviewed**, type why (for example "Rohan Capital is not in this call") and **Save**. The task is ticked and the journey moves on. A new remittance on the call, or a change to the call's figures, asks for the review again. See [When an investor is left out of a call](#when-an-investor-is-left-out-of-a-call).
+
+**Does Recompute Call create missing remittances?**
+No. **Recompute Call** recalculates the amounts and fees of the remittances that already exist. To create missing ones, use **Actions → Generate Remittances**; its confirmation says how many it will create.
 
 **Where do I see and work on the remittances of a call?**
 Open the call; its **Remittances** tab (the default tab) lists one row per folio. Click a row to open the remittance, where the **Actions** dropdown offers **Verify / Unverify**, **Allocate Fund Units**, **Generate Documents**, **Send Call Notification / Send Call Reminder** and **Create Arrears Adjustment**, and the **Payments** tab has the **New Payment** button. See [Understanding Remittances](#understanding-remittances).
@@ -874,7 +923,7 @@ On the [remittance search page](/capital_remittances), filter to the verified re
 On the [remittance search page](/capital_remittances), filter to the remittances (for example one capital call), then choose **Bulk Actions → Mark Notification Unsent** so the next **Send Notification** includes them again, or **Mark Notification Sent** so it skips them. Neither sends an email.
 
 **How do I add a capital call notice template?**
-A call notice (drawdown notice) template is a Word file on the fund tagged **Call Template**. Open the fund → **Actions → Misc → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the file and save. **Actions → Generate Documents** on a call then builds one notice per remittance from it. See [Document Templates](document_templates_user_guide) for merge fields.
+A call notice (drawdown notice) template is a Word file on the fund tagged **Call Template**. Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the file and save. **Actions → Generate Documents** on a call then builds one notice per remittance from it. See [Document Templates](document_templates_user_guide) for merge fields.
 
 **How do I change the wording of the call notice document?**
 Edit the Word file, then open the fund's **Documents** tab, open the **Call Template** document, click **Edit**, upload the new file and save. Keep the same name and **Document For**. Unapproved calls can then be regenerated with **Actions → Generate Documents**. For the email text instead, see [Custom Notification Templates](#custom-notification-templates).
@@ -1024,6 +1073,48 @@ Investors with an outstanding remittance who have not yet been notified and whos
 Each remittance is tied to one commitment (folio): the commitment's called and collected amounts are updated from its remittances, and its **Units** tab shows units allocated from those remittances. A call only covers commitments in the closes you selected. See [Allocating Fund Units](#allocating-fund-units).
 
 ---
+
+**How do I leave an investor out of one capital call (excused investor)?**
+On **New Call**, step **3. Call Basis & Amounts**, pick the stakeholder's folio in **Excluded investors** before you save. They get no remittance, notice or reminder for that call. You can't exclude anyone after the call is created - create the call again with the right exclusions.
+
+**Why can't I change the excluded investors on an existing call?**
+Exclusions are fixed when the call is created, like the call basis and closes, because the other investors' amounts were worked out around them. The call page and the **Edit** form show them read-only. Delete the call and create it again if they are wrong.
+
+**What does "Other investors make up any shortfall" do?**
+When ticked, investors who still have undrawn commitment cover the share of excluded investors and of investors capped at their commitment, in proportion to their own share, so the call collects its full amount. When not ticked, everyone pays their normal share and the gap is shown as a shortfall.
+
+**Why don't I see the "Other investors make up any shortfall" checkbox?**
+It only appears when the preview finds a shortfall - someone is excluded, or someone would be called above their undrawn commitment. It is also hidden for **Upload** calls, which don't use the preview.
+
+**Why is an investor called more than the call percentage?**
+They are covering an excluded or capped investor's share because **Other investors make up any shortfall** was ticked. Their remittance's **How this amount was worked out** card shows the extra lines, and the remittance percentage is their own percentage of commitment.
+
+**Why is an investor's call lower than everyone else's percentage?**
+On calls created since this feature was released, nobody is called above their undrawn commitment, so an investor who has almost drawn their full commitment is capped. The cut is shown on their remittance's breakdown card and on the call's **Allocation** tab.
+
+**Does capping at undrawn commitment change my existing calls?**
+No. Calls created before this feature was released keep exactly the amounts they had, even when you click **Recompute Call**. Only calls created since then are capped.
+
+**What happens when I exclude an investor from a call?**
+No remittance is created for them, so they get no call notice, reminder or generated document, and the journey's **Create remittances** step does not wait for them. Depending on the checkbox, the others cover their share or it shows as a shortfall. The rest of their commitment and their other calls are unchanged.
+
+**Where can I see how each investor's call amount was worked out?**
+Open the call and choose the **Allocation** tab, or open a remittance and read its **How this amount was worked out** card. Before saving, step 3 of the new call form shows an **Allocation preview**. The tab and card appear only when someone was excluded or capped.
+
+**Why is there no Allocation tab on my call?**
+The tab appears only on calls created since this feature was released where an investor was excluded or capped. On an ordinary call everyone simply pays their normal share, so there is nothing extra to explain.
+
+**What does the shortfall on the Allocation tab mean?**
+It is the money the call did not call: the share of excluded investors when the checkbox was not ticked, amounts cut by the cap, or amounts nobody had room to cover. It is shown so you can decide how to fund it, for example in another call.
+
+**Do excluded investors still pay the call's fees?**
+No. Excluding an investor removes their whole remittance, fees included. Fees for the other investors are worked out as usual and are never shared out.
+
+**Can investors see who else was excluded?**
+No. An investor's own remittance shows "other investors" in its breakdown instead of names, and investors cannot open the call's **Allocation** tab.
+
+**What happens to an investor who joins the fund after a call with exclusions?**
+They get a remittance in the call, including their share of the excluded investors' amount. The other investors' amounts don't change until you click **Recompute Call**, which shares the gap out again across everyone.
 
 ## Related Guides
 

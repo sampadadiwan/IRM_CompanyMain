@@ -1,0 +1,61 @@
+# Ontology for ImportUpload as exposed over MCP (add-support-assistant, new tool 11).
+---
+entity: import_upload
+label: Import Upload
+model: ImportUpload
+area: imports
+description: >-
+  One bulk upload of a spreadsheet (investors, commitments, remittances…) and what happened to it:
+  how many rows were processed and how many failed, with the first errors.
+
+fields:
+  name:
+    type: string
+    description: The upload's name.
+    sortable: true
+  import_type:
+    type: string
+    description: What was imported, e.g. "InvestorKyc" or "CapitalCommitment".
+    sortable: true
+  status:
+    type: text
+    description: Where the import stands, or the error it stopped on.
+    sortable: false
+  total_rows_count:
+    type: integer
+    description: Rows in the file.
+    sortable: true
+    aggregatable: false
+  processed_row_count:
+    type: integer
+    description: Rows imported.
+    sortable: true
+    aggregatable: false
+  failed_row_count:
+    type: integer
+    description: Rows that failed.
+    sortable: true
+    aggregatable: false
+  created_at:
+    type: datetime
+    description: When the file was uploaded.
+    sortable: true
+    groupable: false
+
+returned_only:
+  id:
+    type: integer
+    description: Upload ID.
+  errors:
+    type: string
+    description: The first few row errors, shortened.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the upload.
+
+tools:
+  list_import_uploads:
+    kind: list
+    summary: >-
+      Use it for "why didn't my upload work" questions: row counts and the first errors of each
+      upload. Sort by "created_at desc" for the latest.

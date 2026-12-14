@@ -1,4 +1,8 @@
-<%= render ToggleCard.new(title: "Approval: #{approval.title}", css_class: "show_approval") do %>
+<% own_firm = current_user && current_user.entity_id == approval.entity_id %>
+<%= render ToggleCard.new(title: "Approval: #{approval.title}", css_class: "show_approval") do |card| %>
+  <% card.with_header do %>
+    <span class="me-2"><%= render "/approvals/lifecycle_badge", approval: %></span>
+  <% end %>
   <div class="row g-0 p-3" id="<%= dom_id approval %>">
     <!-- Left Column: Main Info -->
     <div class="col-lg-8 pe-4">
@@ -6,34 +10,52 @@
       <!-- Approval Details -->
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-header  border-bottom py-3">
-          <h5 class="mb-0 fw-bold "><i class="ti ti-check me-2 text-primary"></i>Approval Details</h5>
+          <h5 class="mb-0 fw-bold "><i class="ti ti-checkup-list me-2 text-primary"></i>Approval Details</h5>
         </div>
         <div class="card-body">
           <div class="row g-4">
             <div class="col-md-6">
-              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Entity</label>
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><i class="ti ti-building me-1"></i>Entity</label>
               <div class="fs-4 fw-medium "><%= approval.entity.name %></div>
             </div>
 
             <div class="col-md-6">
-              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Title</label>
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><i class="ti ti-heading me-1"></i>Title</label>
               <div class="fs-4 fw-medium "><%= approval.title %></div>
             </div>
 
             <div class="col-md-6">
-              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Due By</label>
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1"
+                     data-bs-toggle="tooltip" title="The last day investors can respond. From the day after, responses, edits, reminders and Close are blocked.">
+                <i class="ti ti-calendar-due me-1"></i>Due By <i class="ti ti-info-circle"></i>
+              </label>
               <div class="fs-4 fw-medium "><%= l approval.due_date %></div>
+              <% days_left = (approval.due_date - Time.zone.today).to_i %>
+              <% unless approval.locked %>
+                <small class="<%= days_left.negative? ? 'text-danger' : (days_left <= 2 ? 'text-warning' : 'text-muted') %>">
+                  <% if days_left.negative? %>
+                    <i class="ti ti-alert-triangle"></i> Passed <%= pluralize(-days_left, "day") %> ago
+                  <% elsif days_left.zero? %>
+                    <i class="ti ti-clock-exclamation"></i> Due today — last day to respond or close
+                  <% else %>
+                    <i class="ti ti-clock"></i> <%= pluralize(days_left, "day") %> left
+                  <% end %>
+                </small>
+              <% end %>
             </div>
 
-            <% if current_user && current_user.entity_id == approval.entity_id %>
+            <% if own_firm %>
               <div class="col-md-6">
-                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Response Status</label>
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1"
+                       data-bs-toggle="tooltip" title="The options investors choose from. Pending is the starting state and is not offered as an answer.">
+                  <i class="ti ti-list-check me-1"></i>Response Status <i class="ti ti-info-circle"></i>
+                </label>
                 <div class="fs-4 fw-medium "><%= approval.response_status %></div>
               </div>
             <% end %>
 
             <div class="col-12">
-              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Details</label>
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><i class="ti ti-file-description me-1"></i>Details</label>
               <div class="fs-4 fw-medium "><%= approval.agreements_reference %></div>
             </div>
           </div>
@@ -44,7 +66,7 @@
         <!-- Other Details Card -->
         <div class="card shadow-sm border-0 mb-4">
         <div class="card-header  border-bottom py-3">
-            <h5 class="mb-0 fw-bold "><i class="ti ti-settings me-2 text-warning"></i>Other Details</h5>
+            <h5 class="mb-0 fw-bold "><i class="ti ti-forms me-2 text-warning"></i>Other Details</h5>
         </div>
         <div class="card-body">
                 <table class="table table-borderless mb-0">
@@ -62,28 +84,37 @@
          <!-- Attributes -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header  border-bottom py-3 px-4">
-            <h6 class="mb-0 fw-bold  d-flex align-items-center"><i class="ti ti-list me-2 text-warning"></i>Attributes</h6>
+            <h6 class="mb-0 fw-bold  d-flex align-items-center"><i class="ti ti-adjustments me-2 text-warning"></i>Attributes</h6>
             </div>
             <ul class="list-group list-group-flush">
-                <% if current_user && current_user.entity_id == approval.entity_id %>
+                <% if own_firm %>
                     <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-                        <span class="text-muted">Approved</span>
+                        <span class="text-muted" data-bs-toggle="tooltip"
+                              title="Yes once an Approver has activated the approval and investors have been notified.">
+                          <i class="ti ti-rosette-discount-check me-1"></i>Approved <i class="ti ti-info-circle"></i>
+                        </span>
                         <span class="fw-bold "><%= display_boolean approval.approved %></span>
                     </li>
                 <% end %>
 
                 <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-                    <span class="text-muted">Show KYCs in Approval</span>
+                    <span class="text-muted" data-bs-toggle="tooltip"
+                          title="Investors see their KYC details (name, PAN) in the email and on the approval, to confirm identity at the point of consent.">
+                      <i class="ti ti-id me-1"></i>Show KYCs in Approval <i class="ti ti-info-circle"></i>
+                    </span>
                     <span class="fw-bold "><%= display_boolean approval.enable_approval_show_kycs %></span>
                 </li>
 
                  <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-                    <span class="text-muted">Enable response links in email</span>
+                    <span class="text-muted" data-bs-toggle="tooltip"
+                          title="The email carries one-click response buttons, so investors can respond without logging in.">
+                      <i class="ti ti-mail-fast me-1"></i>Enable response links in email <i class="ti ti-info-circle"></i>
+                    </span>
                     <span class="fw-bold "><%= display_boolean approval.response_enabled_email %></span>
                 </li>
             </ul>
         </div>
-        <% if current_user && current_user.entity_id == approval.entity_id %>
+        <% if own_firm %>
           <!-- Response Stats -->
           <div class="card shadow-sm border-0 mb-4">
               <div class="card-header  border-bottom py-3">
@@ -92,11 +123,28 @@
               <div class="card-body p-0">
                    <% status_count = approval.approval_responses.group(:status).count %>
                    <% response_statuses = approval.response_status&.split(",") || [] %>
+                   <% total_responses = status_count.values.sum %>
+                   <% answered = total_responses - (status_count["Pending"] || 0) %>
+
+                   <% if total_responses.positive? %>
+                     <div class="px-4 pt-3" data-bs-toggle="tooltip"
+                          title="<%= answered %> of <%= total_responses %> responses are no longer Pending">
+                       <div class="d-flex justify-content-between small text-muted mb-1">
+                         <span>Responded</span>
+                         <span><%= answered %> / <%= total_responses %></span>
+                       </div>
+                       <div class="progress" style="height: 6px;">
+                         <div class="progress-bar bg-success" role="progressbar"
+                              style="width: <%= (answered * 100.0 / total_responses).round %>%;"
+                              aria-valuenow="<%= answered %>" aria-valuemin="0" aria-valuemax="<%= total_responses %>"></div>
+                       </div>
+                     </div>
+                   <% end %>
 
                    <ul class="list-group list-group-flush">
                    <% response_statuses.each do |status| %>
                       <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-                          <span class="text-muted"><%= status %></span>
+                          <span class="text-muted"><i class="ti <%= ApprovalResponseDecorator.status_icon(status) %> me-1"></i><%= status %></span>
                           <span class="fw-bold  <%= status.downcase %>_count"><%= status_count[status] || 0 %></span>
                       </li>
                    <% end %>

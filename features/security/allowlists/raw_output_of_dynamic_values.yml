@@ -91,10 +91,10 @@ app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | "<s
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? 'app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | stale_deals.map { |d| "#{h d[:deal_name]}: #{d[:stale_days]} days since last activity." }.join("<br>").html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? 'app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | tasks_due.map { |t| "#{h t.title} — due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''''}" }.join("<br>").html_safe'
-: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? 'app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | tasks_overdue.map { |t| "#{h t.title} — was due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''''}" }.join("<br>").html_safe'
-: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | tasks_due.map { |t| "#{h t.display_details.truncate(80)} — due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''''}" }.join("<br>").html_safe'
+: 'Email view: mail clients do not run scripts. Reviewed 2026-12-08 when the line changed from t.title to t.display_details: the task text goes through h, the date comes from I18n.l, and the only raw HTML is the literal <br>.'
+? 'app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | tasks_overdue.map { |t| "#{h t.display_details.truncate(80)} — was due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''''}" }.join("<br>").html_safe'
+: 'Email view: mail clients do not run scripts. Reviewed 2026-12-08 when the line changed from t.title to t.display_details: the task text goes through h, the date comes from I18n.l, and the only raw HTML is the literal <br>.'
 ? 'app/packs/ai/support_agents/views/esign_monitor_mailer/stuck_documents_report.html.erb | "The <strong>E-Sign Monitor</strong> has completed its scan for <strong>#{h @entity&.name}</strong> and found #{total_issues} item#{total_issues == 1 ? '''' : ''s''} that need#{total_issues == 1 ? ''s'' : ''''} attention.".html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? app/packs/ai/support_agents/views/remittance_reconciliation_mailer/reconciliation_report.html.erb | Array(d["reasoning"]).map { |r| h(r) }.join("<br>").html_safe
@@ -107,18 +107,22 @@ app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | "<s
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? 'app/packs/ai/support_agents/views/rta_reconciliation_mailer/reconciliation_report.html.erb | pending.map { |p| "Folio #{h p[:folio_number]}: #{h p[:detail]}" }.join("<br>").html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/ai/support_agents/views/support_agents/_kyc_dashboard_table.html.erb | raw(pagy_bootstrap_nav(pagy, anchor_string: %(data-turbo-frame="kyc-dashboard-table")))'
+: Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/ai/support_agents/views/support_agents/_presentation_report_detail.html.erb | "<span class=\"badge #{cls}\" style=\"font-size:0.72rem;\">#{h cat}</span>".html_safe'
 : Developer-built markup; the interpolated values pass through h() (escaped) — fixed 2026-11-05.
 ? 'app/packs/ai/support_agents/views/support_agents/_presentation_report_detail.html.erb | "<span class=\"badge #{cls}\" style=\"font-size:0.72rem;\">#{h label}</span>".html_safe'
 : Developer-built markup; the interpolated values pass through h() (escaped) — fixed 2026-11-05.
+? 'app/packs/ai/support_agents/views/whatsapp_conversations/index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}")))'
+: Pagy pagination HTML built by the gem from page numbers; frame is the literal "whatsapp_conversations" set in the same view; no user text.
+app/packs/ai/support_agents/views/whatsapp_conversations/index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-'app/packs/core/base/views/admin/application/index.html.erb | raw(pagy_bootstrap_nav(@pagy, param_name: ''_page''))': Pagy pagination HTML built by the gem from page numbers; no user text.
+'app/packs/core/base/views/admin/application/_pager.html.erb | <%== ( pagy_bootstrap_nav(pagy, param_name: param_name) ) %>': Pagy pagination HTML built by the gem from page numbers (shared footer for admin index and has_many tables); no user text.
 app/packs/core/base/views/dashboard_widgets/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/core/base/views/doorkeeper/authorizations/new.html.erb | raw(t(''doorkeeper.authorizations.new.prompt'', client_name: content_tag(:strong, class: ''text-info'') { @pre_auth.client.name }))'
 : Translation text from config/locales (developer-written).
-'app/packs/core/base/views/fields/has_many/_show.html.erb | raw(pagy_bootstrap_nav(@pagy, param_name: "#{field_name}[page]"))': Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/layouts/_audit_timeline_tab.html.erb | <%== ( pagy_bootstrap_nav(pagy) ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/layouts/deleted_index.html.erb | <%== ( pagy_bootstrap_nav(@pagy) ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/outlook_addin/oauth_start.html.erb | raw(json_escape(@token_payload.to_json)): JSON for a script/data attribute from our own records; ActiveSupport escapes <, > and & in to_json (escape_html_entities_in_json), so a value cannot close the tag.
@@ -133,6 +137,8 @@ app/packs/core/components/number_stats_component.html.erb | "style=\"#{@css_styl
 app/packs/core/components/ransack_table.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/doc_check_results/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/document_mailer/email_link.html.erb | @msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/core/documents/views/document_page_reads/index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="reading_activity")))'
+: Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/core/documents/views/documents/_index_cards.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame_id}")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/documents/_index_cards.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -144,11 +150,19 @@ app/packs/core/documents/views/documents/index.html.erb | raw(pagy_info(@pagy)):
 app/packs/core/email_deliverability/views/email_bounce_events/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/entities/views/entities/widgets/_funds.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/entities/views/entities/widgets/_funds.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/core/entities/views/market_data/runs/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/core/folders/views/folders/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/core/folders/views/folders/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/investor_accesses/views/investor_accesses/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/investor_kycs/views/investor_kyc_mailer/kyc_required_reminder.html.erb | @investor_kyc.notification_msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 app/packs/core/investor_kycs/views/investor_kyc_mailer/notify_kyc_required.html.erb | @investor_kyc.notification_msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? app/packs/core/investor_kycs/views/investor_kycs/_investor_kyc.html.erb | t('investor_kyc_actions.complete_kyc_details').html_safe
+? app/packs/core/investor_kycs/views/investor_kycs/_actions.html.erb | t('investor_kyc_actions.complete_kyc_details').html_safe
 : Translation text from config/locales (developer-written).
+? 'app/packs/core/investor_kycs/views/investor_kycs/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_frame))'
+: Pagy pagination HTML built by the gem from page numbers; pager_frame is built from the literal frame id "investor_kycs_frame". No user text.
+? 'app/packs/core/investor_kycs/views/investor_kycs/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, size: 0, anchor_string: pager_frame))'
+: Pagy pagination HTML built by the gem from page numbers; pager_frame is built from the literal frame id "investor_kycs_frame". No user text.
+app/packs/core/investor_kycs/views/investor_kycs/_index.html.erb | raw(pagy_info(@pagy)): Pagy "Displaying items x-y of z" text built by the gem from counts; no user text.
 app/packs/core/investors/views/investor_advisors/_personas.html.erb | raw(investor_advisors.to_json): JSON for a script/data attribute from our own records; ActiveSupport escapes <, > and & in to_json (escape_html_entities_in_json), so a value cannot close the tag.
 ? 'app/packs/core/investors/views/investors/_show.html.erb | raw(@investor.tag_list.split(",")&.collect{|tag| link_to(tag, search_investors_path(query: tag))}.join(", "))'
 : Each tag goes through link_to, which escapes it; only the ", " joiner is raw.
@@ -195,6 +209,7 @@ app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.htm
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? app/packs/funds/funds/views/data_quality_mailer/quality_report.html.erb | "This is an automated data quality report from the nightly integrity check for <strong>#{h @fund.name}</strong>. Review and resolve any issues below to keep your fund data accurate and your investors informed.".html_safe
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+app/packs/funds/financial_statements/views/fund_ledger_journals/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/data_quality_mailer/quality_report.html.erb | section[:help].html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 app/packs/funds/funds/views/fund_formulas/show.html.erb | @fund_formula.formula.html_safe: Fund formulas are support-only to write (FundFormulaPolicy, C2).
 app/packs/funds/funds/views/fund_ratio_run_templates/runs.html.erb | "Runs for &ldquo;#{h @template.name}&rdquo;".html_safe: Developer-built markup; the interpolated values pass through h() (escaped) — fixed 2026-11-05.
@@ -205,8 +220,8 @@ app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-is-bas
 app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-metric-currency=\"#{metric_currency}\"".html_safe: metric_currency is captured by /\(([A-Z]{3})\)$/ (three capitals) and is_base is a boolean; no user text.
 ? 'app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "#{@ctx[:stakeholder_summary][:period_lps]} LP(s) &middot; #{@ctx[:stakeholder_summary][:period_portfolio_companies]} Portfolio Compan#{@ctx[:stakeholder_summary][:period_portfolio_companies] == 1 ? ''y'' : ''ies''}".html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering the period ending <strong>#{@ctx[:effective_date]}</strong>.".html_safe
-: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering <strong>#{l(@ctx[:period_start])} to #{l(@ctx[:effective_date])}</strong>.".html_safe'
+: 'Email view. Reviewed 2026-12-05: the entity name passes through h() (escaped) and both dates are l() of Date values; no user text unescaped.'
 ? 'app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -218,6 +233,8 @@ app/packs/funds/investment_opportunities/views/investment_opportunities/_index.h
 ? 'app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/funds/investor_onboardings/views/investor_onboardings/new.html.erb | raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>))'
+: Developer-built markup; the one interpolated value (the Tax ID label) passes through ERB::Util.html_escape (escaped).
 ? app/packs/funds/portfolios/views/aggregate_portfolio_investments/_stats_for_multiple_portfolio_companies.html.erb | stimulus_data.map { |k, v| "#{k}=\"#{h v}\"" }.join(" ").html_safe
 : Developer-built markup; the interpolated values pass through h() (escaped) — fixed 2026-11-05.
 ? app/packs/funds/portfolios/views/aggregate_portfolio_investments/_stats_for_portfolio_company.html.erb | "data-controller=\"portfolio-stats-currency\" data-portfolio-stats-currency-portfolio-company-id-value=\"#{portfolio_company.id}\" data-portfolio-stats-currency-current-path-value=\"#{h request.fullpath}\"".html_safe
@@ -228,11 +245,12 @@ app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%=
 app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%== ( roadmap_icon(sections_ok) ) %>: Helper returns a fixed icon span chosen in code.
 app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%== ( roadmap_icon(templates_ok) ) %>: Helper returns a fixed icon span chosen in code.
 app/packs/funds/portfolios/views/stock_conversions/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/integrations/connections/views/integration_simulator_console/_records.html.erb | <%== ( ''style="min-width: 18rem"'' if rule["type"] == "json" ) %>'
+: 'A conditional string literal: the only possible outputs are the fixed attribute text or nil; no user data reaches it.'
 app/packs/misc/form_custom_fields/views/form_custom_fields/_check_box.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_data_list.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_date_field.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_file.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
-app/packs/misc/form_custom_fields/views/form_custom_fields/_form_custom_field.html.erb | f.reg_env.html_safe: reg_env is validated against FormCustomField::REGULATORY_ENVS (a fixed list), so it holds no user text.
 app/packs/misc/form_custom_fields/views/form_custom_fields/_header.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_money.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_multi_select.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
@@ -241,6 +259,7 @@ app/packs/misc/form_custom_fields/views/form_custom_fields/_radio.html.erb | fie
 app/packs/misc/form_custom_fields/views/form_custom_fields/_select.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_text_area.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_text_field.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
+app/packs/misc/form_types/views/form_types/_custom_form_fields.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_types/views/form_types/_custom_field_on_index.html.erb | f.reg_env.html_safe: reg_env is validated against FormCustomField::REGULATORY_ENVS (a fixed list), so it holds no user text.
 app/packs/misc/import_uploads/views/import_uploads/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/misc/incoming_emails/views/incoming_emails/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.

@@ -141,6 +141,12 @@ locals {
       # Show what got installed (helps debugging AMI builds)
       "mysql --version || true",
 
+      # Keep MySQL out of unattended-upgrades: a mysql-server upgrade restarts
+      # mysqld, which took prod down on 2026-11-12 and 2026-12-08. MySQL gets
+      # upgraded by hand in a planned window instead. A separate file, so a
+      # package update to 50unattended-upgrades never prompts over it.
+      "printf '%s\\n' 'Unattended-Upgrade::Package-Blacklist {' '    \"mysql-\";' '    \"percona-\";' '};' | sudo tee /etc/apt/apt.conf.d/51irm-unattended-blacklist >/dev/null",
+
 
       # (Optional) Allow remote connections; uncomment if you want root@'%' to work right away
       "[ -f /etc/mysql/mysql.conf.d/mysqld.cnf ] && sudo sed -i 's/^[[:space:]]*bind-address[[:space:]]*=.*/bind-address = 0.0.0.0/' /etc/mysql/mysql.conf.d/mysqld.cnf || true",

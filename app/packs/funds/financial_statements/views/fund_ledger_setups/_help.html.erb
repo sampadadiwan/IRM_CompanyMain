@@ -1,0 +1,14 @@
+<%# A Setup wizard step's help box: report_builder/wizard/_help_box's look, plus a link to the user guide section that
+    explains the step in full. Locals: title, body, example (optional), guide (the guide section's anchor), guide_label
+    (optional) %>
+<div class="wizard-help-box d-flex gap-3 align-items-start mb-4" id="fl_setup_help">
+  <div class="wizard-help-icon flex-shrink-0 d-flex align-items-center justify-content-center"><i class="ti ti-bulb"></i></div>
+  <div class="flex-grow-1">
+    <div class="fw-bold mb-1"><%= title %></div>
+    <div class="text-muted small mb-0"><%= body %></div>
+    <% if local_assigns[:example].present? %>
+      <div class="wizard-help-example mt-2 small"><i class="ti ti-sparkles me-1"></i><%= example %></div>
+    <% end %>
+    <div class="small mt-2"><%= fl_guide_link(guide, local_assigns[:guide_label] || "Read more in the user guide", id: "fl_setup_guide_link") %></div>
+  </div>
+</div>

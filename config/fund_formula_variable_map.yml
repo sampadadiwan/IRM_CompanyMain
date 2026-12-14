@@ -64,6 +64,12 @@ rules:
   AllocateAccountEntry-EntryType:
     inherits: AllocateAccountEntry
 
+  AllocateLedgerAccount:
+    inherits: AllocateAccountEntry
+
+  AllocateLedgerAccountIndividual:
+    inherits: AllocateAccountEntry
+
   AllocateAccountEntryIndividual-EntryType:
     inherits: AllocateAccountEntry
 

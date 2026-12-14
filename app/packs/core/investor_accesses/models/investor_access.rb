@@ -7,6 +7,52 @@ class InvestorAccess < ApplicationRecord
   # reuse the standard WithCustomField machinery instead of adding columns.
   include WithCustomField
 
+  # Configure Grids: the plain columns a firm may show in the Stakeholder Users list. Defining this is what turns
+  # on the Configure Grids button for an "InvestorAccess" custom form and the columns icon on the list
+  # (FormTypePolicy#configure_grids?, RansackTableHeader#grid_columns_allowed?).
+  STANDARD_COLUMNS = {
+    "Stakeholder" => "investor_name",
+    "First Name" => "first_name",
+    "Last Name" => "last_name",
+    "Email" => "email",
+    "Cc" => "cc",
+    "Phone" => "phone",
+    "Approved" => "approved",
+    "Email Enabled" => "email_enabled",
+    "WhatsApp Enabled" => "whatsapp_enabled",
+    "Investor Advisor" => "is_investor_advisor",
+    "Notification Topics" => "tag_list"
+  }.freeze
+
+  # List-only cells (links, badges) built by InvestorAccessDecorator — offered in the columns editor too
+  GRID_COLUMNS = {
+    "Stakeholder (link)" => "investor_link",
+    "User (link)" => "user_link",
+    "Type" => "access_type",
+    "Email (with cc)" => "email_with_cc",
+    "Email Enabled (with topics)" => "email_enabled_with_topics",
+    "Phone (with code)" => "phone_with_code",
+    "WhatsApp Enabled (User)" => "user_whatsapp_enabled",
+    "Granted By" => "granter_name"
+  }.freeze
+
+  # The list's columns until a firm picks its own — the same columns the hand-built table had
+  LIST_COLUMNS = {
+    "Stakeholder" => "investor_link",
+    "User" => "user_link",
+    "Type" => "access_type",
+    "Email" => "email_with_cc",
+    "Email Enabled" => "email_enabled_with_topics",
+    "Phone" => "phone_with_code",
+    "WhatsApp Enabled (Entity)" => "whatsapp_enabled",
+    "WhatsApp Enabled (User)" => "user_whatsapp_enabled",
+    "Approved" => "approved",
+    "Granted By" => "granter_name"
+  }.freeze
+
+  # On an investor's own page the stakeholder column would repeat the page's investor, so it is dropped
+  INVESTOR_PAGE_EXCLUDED_COLUMNS = %w[investor_link investor_name].freeze
+
   attr_accessor :call_code
 
   # Set by InvestorAccessesController#create only, so the UI "add investor access" form

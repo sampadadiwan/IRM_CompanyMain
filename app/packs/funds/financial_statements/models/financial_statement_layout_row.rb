@@ -55,7 +55,13 @@ class FinancialStatementLayoutRow < ApplicationRecord
 
     errors.add(:subtotal_of, "must list at least one row") if subtotal_ids.empty?
     # Sign aside, every referenced row must be on this statement
-    foreign = subtotal_row_ids - FinancialStatementLayoutRow.where(financial_statement_definition_id:).pluck(:id)
+    # The statement's rows: from memory when they are loaded (seeding / AI approve append rows in a loop), else one query
+    statement_row_ids = if definition&.layout_rows&.loaded?
+                          definition.layout_rows.filter_map(&:id)
+                        else
+                          FinancialStatementLayoutRow.where(financial_statement_definition_id:).pluck(:id)
+                        end
+    foreign = subtotal_row_ids - statement_row_ids
     errors.add(:subtotal_of, "can only add rows of the same statement") if foreign.any?
     # A subtotal can't include itself (the presenter only reads subtotals above it, so no cycle renders)
     errors.add(:subtotal_of, "can't include the subtotal itself") if id && subtotal_row_ids.include?(id)

@@ -13,6 +13,9 @@ class PortfolioCashflowsController < ApplicationController
       :portfolio_company_id,
       :import_upload_id
     )
+    # Step 3: preload what each row reads - its fund (money currency) and holding (grid columns) - one
+    # query each instead of one per row. preload, not includes, so the list's own query is unchanged.
+    @portfolio_cashflows = @portfolio_cashflows.preload(:fund, :aggregate_portfolio_investment)
   end
 
   # GET /portfolio_cashflows/1 or /portfolio_cashflows/1.json

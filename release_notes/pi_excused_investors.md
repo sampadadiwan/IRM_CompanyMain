@@ -28,7 +28,7 @@
     *   The `Investor` policy has been relaxed to allow `investor_advisor` roles to view investor details if they have a general `show?` permission, providing more flexible access.
 
 5.  **Testing**:
-    *   A test step in `features/step_definitions/investor.rb` related to checking investor entity name on the details page was commented out, likely to accommodate the changes in user/entity active status or investor policy.
+    *   A test step in `features/step_definitions/shared/investor.rb` related to checking investor entity name on the details page was commented out, likely to accommodate the changes in user/entity active status or investor policy.
 
 6.  **Impact**:
     *   **Data Integrity:** The `excused_folio_ids` feature introduces new data storage and validation for portfolio investments.

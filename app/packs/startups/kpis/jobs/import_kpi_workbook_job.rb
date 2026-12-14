@@ -35,7 +35,7 @@ class ImportKpiWorkbookJob < ApplicationJob
     # Persist the structured verdict on the report so the fund's page and the portco's panel show
     # the outcome of the actual import (same shape as the pre-save KpiWorkbookReader#validate result).
     # 'document_id' lets the edit page trust this verdict for the attached document (see _xlsx_preview).
-    kpi_report.update_columns(validation_result: @kpi_reader.result.merge('source' => 'import', 'document_id' => kpi_file&.id), validated_at: Time.current)
+    kpi_report.store_verdict!(@kpi_reader.result.merge('source' => 'import', 'document_id' => kpi_file&.id))
 
     if @kpi_reader.error_msg.present?
       # error_msg carries blocking errors plus the legacy-emailed warnings (missing KPIs etc.);

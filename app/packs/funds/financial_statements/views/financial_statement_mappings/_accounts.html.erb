@@ -1,0 +1,91 @@
+<%# The accounts, as the statements print them (fund-ledger-simplify K3, D6): a Balance Sheet card and a Profit & Loss card, each
+    split into the site's groups (Tally's on the India site, Xero / QuickBooks classes on the US site) worked out from the
+    account's type and its system job. With the ledger on: Filled by (the four sources, as icons with tooltips) and, for income
+    and expense accounts, the Other side (offset account). Balances with Dr / Cr on the India site. Locals: can_edit, here %>
+<% figures = @result.figures %>
+<% account_index = @accounts.index_by(&:id) %>
+<% by_group = @accounts.group_by { |a| fla_group(a, @kinds[a.id]) } %>
+<% balance_groups, pnl_groups = fla_groups.partition { |key, _label| FundLedgerAccountsHelper::FLA_BALANCE_GROUPS.include?(key) } %>
+<% if @accounts.empty? %>
+  <%= empty_state("No accounts yet.",
+                  hint: safe_join(["Add the lines your statements print (e.g. ", tag.em("Professional fees", class: "fst-normal"),
+                                   ", an expense), or use ", tag.strong("Suggest mapping from statements"), " above."]),
+                  icon: "list-details", id: "fs_accounts") %>
+<% else %>
+  <div id="fs_accounts" data-controller="tooltip">
+    <% [["fs_accounts_balance", "ti-scale", "Balance Sheet", "A value at the end of the period: the opening plus the period's lines", balance_groups],
+        ["fs_accounts_pnl", "ti-chart-line", "Profit & Loss", "A total for the period; the profit goes into investors' capital", pnl_groups]].each do |card_id, icon, title, hint, groups| %>
+      <% next if groups.none? { |key, _| by_group[key].present? } %>
+      <% pnl = card_id == "fs_accounts_pnl" %>
+      <div class="card shadow-sm mb-3" id="<%= card_id %>">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <h6 class="mb-0"><i class="ti <%= icon %>"></i> <%= title %> <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="<%= hint %>"></i></h6>
+          <% if @ledger_on %><span class="small text-muted">Filled by: <%= fla_sources_legend %></span><% end %>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-bordered mb-0 align-middle small" id="<%= card_id == 'fs_accounts_balance' ? 'fs_accounts_table' : 'fs_accounts_pnl_table' %>">
+            <thead><tr>
+              <th>Account</th><th>Type</th>
+              <th>Behaviour <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Balance: a value at the date. Movement: a total for the period."></i></th>
+              <% if @ledger_on %>
+                <th>Filled by <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Where this account's figures come from: CapHive's own records, uploads, approved journal vouchers, or adjustments (splits). Hover an icon for exactly what."></i></th>
+                <% if pnl %>
+                  <th>Other side <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+                      data-bs-title="Where the second line of every upload into this account goes: paid from the bank, or owed until paid. A setting on the account, not a rule; journals don't use it. Accounting term: <%= fl_t(:offset_account).downcase %>."></i></th>
+                <% end %>
+              <% end %>
+              <th class="text-end">This period</th>
+              <th class="text-end"><%= pnl ? "Since inception" : "Balance" %>
+                <% if fla_india? && !pnl %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Dr for what the fund owns, Cr for what it owes and investors' capital (a negative balance shows on the other side)."></i><% end %></th>
+              <% if can_edit || @ledger_on %><th>Actions</th><% end %>
+            </tr></thead>
+            <tbody>
+              <% groups.each do |key, label| %>
+                <% rows = by_group[key] %>
+                <% next if rows.blank? %>
+                <tr class="table-light" id="fs_group_<%= key %>"><td colspan="9"><%= label %></td></tr>
+                <% rows.each do |account| %>
+                  <% f = figures[account.id] || {} %>
+                  <% kind = @kinds[account.id] %>
+                  <tr id="fs_account_<%= account.id %>">
+                    <td><%= @ledger_on ? link_to(account.name, financial_statement_account_path(account), target: "_top") : account.name %>
+                      <%# The job badge, unless it would just repeat the account's own name %>
+                      <% if kind && FundLedgerSystemAccount.label(kind).casecmp(account.name).nonzero? %><span class="badge bg-info-subtle text-info" data-bs-toggle="tooltip" data-bs-title="Does CapHive's <%= FundLedgerSystemAccount.label(kind) %> job: <%= FundLedgerSystemAccount.help(kind).downcase_first %>"><%= FundLedgerSystemAccount.label(kind) %></span><% end %>
+                      <%= tag.span("sign flipped", class: "badge bg-light text-muted") if account.flip_sign %></td>
+                    <td><%= account.type_label %></td>
+                    <td><%= account.behaviour.humanize %></td>
+                    <% if @ledger_on %>
+                      <td class="text-nowrap"><% Array(@filled_by[account.id]).each do |source, detail| %><%= fla_source_icon(source, detail) %><% end %>
+                        <% if @filled_by[account.id].blank? %><span class="text-muted" data-bs-toggle="tooltip" data-bs-title="Nothing feeds this account yet">—</span><% end %></td>
+                      <% if pnl %><td><%= fs_other_side(account, settles: @settles, accounts: account_index, return_to: here, can_edit:) %></td><% end %>
+                    <% end %>
+                    <td class="text-end fs-preview-period"><%= fs_amount(f["period"], @fund) %></td>
+                    <td class="text-end"><%= pnl ? fs_amount(f["balance"], @fund) : fla_balance(f["balance"], account, @fund) %></td>
+                    <% if can_edit || @ledger_on %>
+                      <td class="text-nowrap">
+                        <% if @ledger_on %>
+                          <%= link_to financial_statement_account_path(account), class: "btn btn-sm btn-outline-primary", target: "_top", id: "fs_account_ledger_#{account.id}" do %><i class="ti ti-book"></i> Ledger<% end %>
+                        <% end %>
+                        <% if can_edit %>
+                          <%= link_to edit_financial_statement_account_path(account, return_to: here), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Edit<% end %>
+                          <%= button_to financial_statement_account_path(account, return_to: here), method: :delete, class: "btn btn-sm btn-outline-danger", form_class: "d-inline",
+                                        data: { action: "click->confirm#popup", turbo: false, method: :delete, title: "Delete #{account.name}?",
+                                                msg: "The account is removed. This is refused while a rule or a statement row still uses it." } do %><i class="ti ti-trash"></i> Delete<% end %>
+                        <% end %>
+                      </td>
+                    <% end %>
+                  </tr>
+                <% end %>
+              <% end %>
+              <% if pnl %>
+                <% profit = pnl_groups.flat_map { |key, _| Array(by_group[key]) }.sum { |a| ((figures[a.id] || {})["period"] || 0).to_d * (a.account_type == "expense" ? -1 : 1) } %>
+                <tr class="table-light" id="fs_pnl_total"><td colspan="<%= @ledger_on ? 5 : 3 %>"><strong>Profit this period</strong>, which goes into investors' capital</td>
+                  <td class="text-end"><strong><%= fs_amount(profit, @fund) %></strong></td><td></td><% if can_edit || @ledger_on %><td></td><% end %></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

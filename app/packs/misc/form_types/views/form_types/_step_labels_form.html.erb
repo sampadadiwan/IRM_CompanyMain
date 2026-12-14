@@ -7,18 +7,28 @@
     </div>
   <% end %>
 
-  <p class="text-muted small mb-3">Labels shown in the card header for wizard steps 4–9. Leave blank to use the default "Step N" label.</p>
+  <p class="text-muted small mb-3">
+    <i class="ti ti-info-circle"></i>
+    <% if form_type.kyc? %>
+      Names shown in the step tabs at the top of the KYC form. Leave a box blank to keep the default shown in it.
+      Extra steps 4–9 only appear when this form type has custom fields on them.
+    <% else %>
+      Names for wizard steps 4–9. Leave a box blank to keep the default.
+    <% end %>
+  </p>
 
   <div class="row">
-    <% (4..9).each do |n| %>
+    <% form_type.renamable_steps.each do |key, default| %>
+      <% caption = key == "regulatory" ? "Reporting step" : "Step #{key}" %>
       <div class="col-md-4 form-group mb-2">
-        <label for="form_type_step_labels_<%= n %>">Step <%= n %> Label</label>
+        <label for="form_type_step_labels_<%= key %>"><%= caption %></label>
         <input type="text"
-               id="form_type_step_labels_<%= n %>"
-               name="form_type[step_labels][<%= n %>]"
-               value="<%= form_type.step_labels&.fetch(n.to_s, '') %>"
+               id="form_type_step_labels_<%= key %>"
+               name="form_type[step_labels][<%= key %>]"
+               value="<%= form_type.step_labels&.fetch(key, '') %>"
                class="form-control"
-               placeholder="Step <%= n %>">
+               maxlength="<%= FormType::STEP_LABEL_MAX %>"
+               placeholder="<%= default %>">
       </div>
     <% end %>
   </div>

@@ -1,0 +1,61 @@
+# Ontology for Deal as exposed over MCP (add-support-assistant-coverage, card ④ — deal lookups).
+---
+entity: deal
+label: Deal
+model: Deal
+area: deals
+description: >-
+  A fundraise or investment round the firm runs with a pipeline of investors (e.g. "Nova Robotics
+  Series B"): its target amount, status and dates.
+
+fields:
+  name:
+    type: string
+    description: The deal's name.
+    sortable: true
+  status:
+    type: enum
+    values: [Open, Closed]
+    description: Whether the deal is still running.
+    sortable: true
+  tags:
+    type: string
+    description: Tags the firm put on the deal.
+  start_date:
+    type: date
+    description: When the deal started.
+    sortable: true
+  end_date:
+    type: date
+    description: When the deal is due to close.
+    sortable: true
+  archived:
+    type: boolean
+    description: Whether the deal is archived.
+  created_at:
+    type: datetime
+    description: When the deal was created in CapHive.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Deal ID — pass it as deal_id to list_deal_pipeline and list_deal_steps.
+  amount:
+    type: string
+    description: >-
+      The target amount, formatted in the deal's currency (returned only, not filterable; change history
+      lists it as amount_cents).
+  stagnant_days:
+    type: integer
+    description: Days without activity after which the firm treats a pipeline row as stuck.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the deal.
+
+tools:
+  list_deals:
+    kind: list
+    summary: >-
+      Use it to find a deal by name before asking for its pipeline, or for "which deals are open"
+      questions.

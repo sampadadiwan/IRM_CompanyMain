@@ -4,7 +4,8 @@ class KpiDateUtils
   # the fund's EntitySetting, then the geo default (EntitySetting.geo_default_month_offset_for_fy).
   def self.resolve_fiscal_year_start_month(portco, entity_id)
     offset = portco.try(:json_fields)&.dig("month_offset_for_fy").presence
-    offset ||= EntitySetting.find_by(entity_id:)&.month_offset_for_fy.presence
+    # Memoized per request / job: cumulation asks once per KPI name, and the answer is the same for all of them
+    offset ||= UnitOfWorkCache.memo(:fy_month_offset, entity_id) { EntitySetting.find_by(entity_id:)&.month_offset_for_fy }.presence
     (offset.presence || EntitySetting.geo_default_month_offset_for_fy).to_i + 1
   end
 

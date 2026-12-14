@@ -1,0 +1,28 @@
+<%# One close step (fund-ledger-simplify K1, mocks/simplify/01_close.html). Open (a card with a header and the step's body —
+    the block) when the step needs someone; otherwise one line: the title, a short summary and its buttons.
+    Locals: step (FundLedgerClose::Step), badge (status badge HTML or nil), open (default: not done),
+            summary (one-line text / HTML), actions (buttons HTML, one-line mode) %>
+<% open = local_assigns.fetch(:open, !step.done) %>
+<% summary = local_assigns[:summary] %>
+<% actions = local_assigns[:actions] %>
+<div class="card shadow-sm mb-2 <%= 'border-danger-subtle' if open && !step.done %>" id="fl_close_<%= step.key %>" data-step-open="<%= open %>" data-controller="tooltip">
+  <% if open %>
+    <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1"><%= fl_close_step_title(step, badge) %></div>
+    </div>
+    <div class="card-body small"><%= yield %></div>
+  <% else %>
+    <%# One line: done (a tick) or not reached yet (the number) %>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 small">
+      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+        <%= fl_close_step_title(step, nil) %>
+        <% if summary.present? %><span class="text-muted">· <%= summary %></span><% end %>
+        <%= badge %>
+      </div>
+      <%= actions %>
+    </div>
+    <%# A done step can still have detail to show on request (step 5's comparisons) %>
+    <% body = yield %>
+    <% if body.present? %><div class="px-3 pb-2 small"><%= body %></div><% end %>
+  <% end %>
+</div>

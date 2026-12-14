@@ -14,6 +14,9 @@
   answers = messages.select { |m| m.role == "assistant" }
   tokens = answers.sum { |m| (m.metadata&.dig("usage") || {}).values_at("input", "output", "cache_read", "cache_write").sum(&:to_i) }
   cost = answers.sum { |m| m.metadata&.dig("cost_usd").to_f }
+  # no-pii — chosen once, with the first question; a new conversation starts hidden.
+  first_question = messages.find { |m| m.role == "user" }
+  hide_pii = SupportConsolePersonalFields.hidden?(first_question)
   # H14 / H18 — the follow-ups above the box (ai_chat/_follow_ups) read the thread as kit items.
   items = messages.map { |m| AiChatItem.from_agent_chat_message(m) }
 %>
@@ -28,8 +31,19 @@
     <% end %>
   <% end %>
 <% end %>
-<% above = render("ai_chat/follow_ups", items: items, id: "support-console-follow-ups", running: running) %>
+<%# the follow-ups under the box %>
+<% below = render("ai_chat/follow_ups", items: items, id: "support-console-follow-ups", running: running) %>
 <% extras = capture do %>
+  <% unless first_question %>
+    <%# no-pii H22, H23, E82 — only before the first question; the hidden 0 is what an unticked switch sends. %>
+    <%= hidden_field_tag :hide_pii, "0", id: nil %>
+    <label class="ios-toggle ios-toggle--sm text-nowrap mb-2" for="support-console-hide-pii"
+           title="On: names, emails, PAN and bank details are replaced before the AI sees them. Off: the AI sees them. You can't change this later in the conversation.">
+      <%= check_box_tag :hide_pii, "1", true, id: "support-console-hide-pii", role: "switch" %>
+      <span class="ios-toggle__track" aria-hidden="true"></span>
+      <span class="ios-toggle__label small text-muted">Hide personal data from the AI</span>
+    </label>
+  <% end %>
   <%# E29 — Sonnet (faster, cheaper; the default) or Opus (deeper) for this question. %>
   <%= select_tag :model, options_for_select([["Sonnet", "sonnet"], ["Opus", "opus"]], model),
                  class: "form-select form-select-sm border-0 bg-transparent shadow-none w-auto text-muted aic-model",
@@ -47,6 +61,9 @@
       <i class="ti ti-arrow-back-up me-1"></i>Your question is back in the box — press Enter to try again.
     <% else %>
       Answers cite the code and the rows behind them
+      <% if hide_pii %>
+        · Don't type personal details — paste the record's link or id instead.
+      <% end %>
     <% end %>
     <% if last_answer && !running && (lag || code_rev) %>
       <%# E18 — lag above 60 s is highlighted. Lag is unknown without replica status (local mode, or no REPLICATION CLIENT grant). %>
@@ -63,4 +80,4 @@
                                hidden: { session_id: session&.id }, question_id: "support-console-question",
                                ask_id: "support-console-ask", value: failed_question, running: running,
                                placeholder: (session ? "Ask a follow-up" : "Ask anything about #{entity.name}"),
-                               before: before, above: above, extras: extras, stop_button: stop_button, footer: footer %>
+                               before: before, below: below, extras: extras, stop_button: stop_button, footer: footer %>

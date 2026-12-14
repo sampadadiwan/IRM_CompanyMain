@@ -40,7 +40,7 @@
           </table>
         </div>
         <% if @version.checks.empty? %>
-          <p class="text-muted">No checks yet<%= editable ? " — use Describe in words, or add them on the Definition tab." : "." %></p>
+          <%= empty_state(editable ? "No checks yet — use Describe in words, or add them on the Definition tab." : "No checks yet.", icon: "checklist") %>
         <% end %>
   <% elsif pane == "duties" %>
 
@@ -67,13 +67,13 @@
             </table>
           </div>
         <% else %>
-          <p class="text-muted">No duties in this version.</p>
+          <%= empty_state("No duties in this version.", icon: "checklist") %>
         <% end %>
   <% elsif pane == "test" %>
     <%= cmp_explainer("Test run on today's data — nothing is stored and no register item opens.") %>
     <% funds = @test_funds || [] %>
     <% if @preview.nil? && funds.empty? %>
-      <p class="text-muted" id="test_no_funds">No fund you may test this version on.</p>
+      <%= empty_state("No fund you may test this version on.", icon: "building-bank", id: "test_no_funds") %>
     <% elsif @preview.nil? %>
       <%= form_with url: test_run_compliance_pack_version_path(@version), method: :post, class: "row g-3", id: "version_test_form",
                     data: { turbo_frame: "version_test_pane" } do %>

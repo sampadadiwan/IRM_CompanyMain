@@ -1,0 +1,1 @@
+ALTER TABLE ckyc_users ADD COLUMN token_version BIGINT NOT NULL DEFAULT 0;

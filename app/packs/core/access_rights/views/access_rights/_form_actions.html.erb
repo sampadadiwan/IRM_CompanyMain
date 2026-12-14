@@ -1,0 +1,13 @@
+<%# Save + Close for every Access Rights form. In the popup Close dismisses it
+    (frame_popup_controller.js); on the page it drops the form card
+    (access_controller.js#close), as before.
+    Locals: form, check_required (Grant Access forms run access#checkRequiredFilled) %>
+<div class="form-group">
+  <%= form.submit t_common(:save), { class: "btn btn-outline-primary",
+                                     data: (local_assigns[:check_required] ? { action: "click->access#checkRequiredFilled" } : {}) } %>
+  <% if access_right_form_in_popup? %>
+    <button type="button" class="btn btn-outline-danger" data-action="frame-popup#close">Close</button>
+  <% else %>
+    <a class="btn btn-outline-danger" data-action="click->access#close">Close</a>
+  <% end %>
+</div>

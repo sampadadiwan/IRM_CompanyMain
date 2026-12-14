@@ -17,7 +17,7 @@
 #        views #503 deleted; interests#finalize / offers#generate_esign_link were routed to no action; and
 #        FundRatio.for_portfolio_companies filtered owner_type 'PortfolioCompany', which no row has.
 # Design: docs/security/security_review_2026_10.md (cards H5, L13, L14, C3)
-@security
+@security @core @import
 Feature: Security review 2026-10 follow-ups
 
   # ---- F1 Customer Support Agent SQL tool ----------------------------------------------------
@@ -90,9 +90,11 @@ Feature: Security review 2026-10 follow-ups
       When the support agent of "Artha Capital" runs the query "SELECT name, notes FROM capital_calls WHERE entity_id IN ({ENTITY_ID})"
       Then the query response should include "tables not allowed: notes — if you meant a column of that name, write it as alias.column"
 
-    # F1-H — Happy path (drift guard): the system prompt's example query returns the fund manager's own funds
-    Scenario: F1-H The system prompt's example query returns the fund manager's funds
-      When the support agent of "Artha Capital" runs the example query of its system prompt
+    # F1-H — Happy path: the example query the SQL tool's prompt used to document returns the fund manager's
+    # own funds. (add-support-assistant D7: the chat no longer offers FmRunQueryTool or documents SQL; the
+    # class is kept and still checked here.)
+    Scenario: F1-H The documented example query returns the fund manager's funds
+      When the support agent of "Artha Capital" runs the query "SELECT name FROM funds WHERE entity_id IN ({ENTITY_ID}) AND id IN ({FUND_IDS})"
       Then the assistant answer should name "Artha Fund I"
       And the assistant answer should not name "Zeta Fund I"
 
@@ -282,7 +284,9 @@ Feature: Security review 2026-10 follow-ups
 
     # F5-5a — Edge case: portfolio company ratios are owner_type 'Investor' rows; both skills' examples return the visible company's, never the hidden one's
     Scenario Outline: F5-5a The portfolio company ratio examples return the visible portfolio company
-      Given the fund "Growth Fund I" has a latest "MOIC" ratio "1.60 x" for the portfolio company "Acme Robotics"
+      # The assistant reads ratios only of funds that show them to LPs (H5-R, lp_assistant_run_query.feature)
+      Given the fund "Growth Fund I" shows ratios to LPs "yes"
+      And the fund "Growth Fund I" has a latest "MOIC" ratio "1.60 x" for the portfolio company "Acme Robotics"
       And the fund "Growth Fund I" has a latest "MOIC" ratio "1.10 x" for the portfolio company "Bluefin Health"
       When LP "Ravi Menon" runs the "<skill>" skill example "<question>"
       Then the assistant answer should name "Acme Robotics, 1.60 x"

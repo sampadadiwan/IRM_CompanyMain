@@ -26,6 +26,16 @@ Good questions name the thing you can see and ask *why*: "Why does Ravi K show a
 
 Shortcuts: **Ctrl+K** (Cmd+K on a Mac) starts a new chat; **/** puts the cursor in the question box.
 
+## Hiding personal data from the AI
+
+A new conversation has a switch beside the question box: **Hide personal data from the AI**. It is on unless you turn it off, and it can't be changed after the first question. The header then shows **Personal data hidden** or **Personal data visible to the AI**.
+
+| With personal data hidden | What you see |
+|---|---|
+| Names, emails, phone numbers, PAN and bank details in the client's records | The assistant gets codes instead. It can still tell whether two values match, or one is missing or badly formed. In an answer they show as **hidden name**, **hidden PAN** and so on |
+| Personal details you type in a question | Replaced by the record before sending: "Anil Mehta" becomes "KYC #501". A line under your question lists what was replaced |
+| Investors, KYCs, commitments, remittances and distribution payments linked in an answer | The person's name appears beside the link. CapHive adds it; the assistant never receives it |
+
 ## Conversations
 
 Each conversation belongs to one client. The left sidebar lists that client's conversations, newest first, grouped **Today**, **Yesterday**, **Previous 7 days** and **Older**; hover one to see who started it and when. **Search chats** appears once a client has more than five. Follow-up questions in a conversation remember what was already found. Conversations are deleted 90 days after their last message.
@@ -45,7 +55,7 @@ Under the box: **Code version** is the version of CapHive the answer was based o
 
 ## What is recorded
 
-Every lookup the assistant makes is recorded with who asked, the client, the statement, whether it ran, was refused or failed, and how many rows came back — not the rows themselves. CapHive super users review this record, and are alerted in their notifications if a lookup ever returned another client's data.
+Every lookup the assistant makes is recorded with who asked, the client, the statement, whether it ran, was refused or failed, whether personal data was hidden, and how many rows came back — not the rows themselves. CapHive super users review this record, and are alerted in their notifications if a lookup ever returned another client's data, or held personal data that should have been hidden.
 
 ## Frequently Asked Questions
 
@@ -104,6 +114,12 @@ It stops itself after 15 minutes with no questions, to avoid running all day for
 **What is "Conversation: 64k tokens · ≈ $0.41" in the footer?**
 How much work Claude has done in this conversation so far: the tokens it read and wrote across every answer, and what that would cost at Claude's API prices. It is an estimate for comparison. On the subscription the console uses, the actual charge is a flat monthly plan, so a long conversation mainly uses up more of the plan's limits. Answers from before this was recorded are not counted.
 
+**How do I let the assistant see names and other personal details?**
+Start a new conversation and turn off **Hide personal data from the AI** before your first question. Do this only when the answer depends on the value itself, such as a misspelt name in an import. The header and the record of lookups show that personal data was visible, and that you chose it.
+
+**Why can't I change "Hide personal data from the AI" in an open conversation?**
+The assistant re-reads the whole conversation on every follow-up, so anything it saw earlier would be sent again. Start a new conversation instead.
+
 ### Why use the Support Console
 
 **Why use the Support Console instead of asking an engineer?**
@@ -119,6 +135,9 @@ Check them: every answer ends with **Where this comes from**, naming the code it
 
 **What happens when I ask a question?**
 The assistant reads CapHive's code and looks up the client's records, read-only, then writes the answer. Each lookup is recorded with your name and the client. Nothing in the client's data changes and no one is notified.
+
+**What happens when I type a person's name or email?**
+With personal data hidden, it is replaced by that person's record before the question is sent, and a line under your question says so. A name that belongs to none of the client's records is sent as you typed it, so paste the record's link or id instead.
 
 **What happens when I ask it to fix something?**
 It explains what the fix would be and says it cannot make it. The Support Console has no way to change data, re-run anything or send messages; the fix is done in CapHive by the client or an engineer.
@@ -136,6 +155,15 @@ No. The console is internal to CapHive and sends nothing to the client or its in
 CapHive super users. Every lookup is recorded with who asked, the client, the statement and how many rows came back — not the rows themselves — and super users are alerted if a lookup ever returned another client's data.
 
 ### Troubleshooting and edge cases
+
+**Why does an answer say "hidden name" or "hidden PAN"?**
+Personal data is hidden from the assistant in this conversation, so it only has a code for that value. Open the linked record to see the real one.
+
+**Why does the assistant say it can't see how a name is spelt?**
+It can tell that two names differ, not how. Open both records to compare them, or start a new conversation with **Hide personal data from the AI** turned off.
+
+**Why does an older conversation say "Personal data visible to the AI"?**
+It was started before the switch existed, and carries on as it was. Start a new conversation to hide personal data.
 
 **Why does the Support Console say it is unavailable right now?**
 "The Support Console is unavailable right now. Try again in a few minutes." means the assistant's service could not be reached or could not read the data. Your question is put back in the box; press Enter to try again a little later.

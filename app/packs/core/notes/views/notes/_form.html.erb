@@ -5,9 +5,15 @@
   # list" from "opened as its own /notes/new page" — both submit from inside that
   # frame. Only the inline load *arrives* as a frame request, so decide here and
   # carry the answer in the form.
-  inline_frame = turbo_frame_request_id == "new_note"
+  # The popup's failed save comes back from its body frame (new_note_body), so
+  # both ids count: NotesHelper#note_form_in_popup?
+  inline_frame = note_form_in_popup?
 %>
-<%= render FormCard.new(title: "Note") do %>
+<%# in_frame: inside layouts/_frame_popup (notes/new, notes/edit), whose popup /
+    inline card already carries the title — a FormCard here would draw a second
+    card inside it. The plain wrapper keeps FormCard's dynamic_form class. %>
+<% in_frame = local_assigns[:in_frame] %>
+<% form_body = capture do %>
 
 <%# Standalone page: escape the frame so create's redirect navigates the page as
     it always has. Turbo would otherwise hunt for a new_note frame in the
@@ -51,6 +57,12 @@
     effective_owner_type = note.owner_type.presence
     effective_owner_type ||= "User" if note_context.blank?
     note.owner_type = effective_owner_type
+    # D11 (openspec/changes/quick-capture-notes-tasks-events) — a note on a fund, a capital call or
+    # any record other than the three this form can pick (User / Investor / Deal Investor), e.g. via
+    # Quick Capture's "More options": show what it is linked to, read-only, and keep the owner hidden.
+    # Without this the pickers below fall back to "User" and an investor list and lose the record.
+    linked_record_owner = effective_owner_type.present? && !effective_owner_type.in?(%w[User Investor DealInvestor]) &&
+                          note.owner.present?
 
     investor_owner_options = current_user.entity.investors.includes(:investor_entity).sort_by { |investor| investor.investor_name }.map { |investor| [investor.investor_name, investor.id] }
     owner_options = nil
@@ -95,7 +107,21 @@
     end
   %>
 
-  <div data-controller="note-owner">
+  <% if linked_record_owner %>
+    <%= form.hidden_field :owner_type %>
+    <%= form.hidden_field :owner_id %>
+    <div class="form-group">
+      <label class="form-label" for="note_linked_record">
+        Linked to
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-trigger="hover"
+           title="The record this note is attached to. It can't be changed once the note is saved."></i>
+      </label>
+      <%= text_field_tag :linked_record, quick_capture_record_label(note.owner), id: "note_linked_record",
+                                                                                class: "form-control", disabled: true %>
+    </div>
+  <% else %>
+  <%# A row: Owner Type | For (or Name — the two toggle, one shows) %>
+  <div class="row" data-controller="note-owner">
     <%# Opened from a deal or deal investor tab, the owner type is fixed by that
         tab — submit it hidden instead of showing a greyed-out select that looks
         editable. Outside those tabs (e.g. editing an existing note) the disabled
@@ -104,7 +130,7 @@
       <%= form.hidden_field :owner_type %>
       <%= form.hidden_field :entity_id %>
     <% else %>
-      <div class="form-group">
+      <div class="form-group col-md-6">
         <%= form.label :owner_type, "Owner Type" %>
         <%= form.select :owner_type,
           owner_type_options,
@@ -127,7 +153,7 @@
       <% if owner_locked && restricted_embedded_context %>
         <%= form.hidden_field :owner_id %>
       <% else %>
-        <div class="form-group <%= show_for_field ? '' : 'd-none' %>" data-note-owner-target="ownerForGroup">
+        <div class="form-group col-md-6 <%= show_for_field ? '' : 'd-none' %>" data-note-owner-target="ownerForGroup">
           <%= form.label :owner_id, "For" %>
           <%= form.select :owner_id,
             owner_options,
@@ -145,11 +171,12 @@
       <%= form.hidden_field :owner_id %>
     <% end %>
 
-    <div class="form-group <%= show_name_field ? '' : 'd-none' %>" data-note-owner-target="ownerNameGroup">
+    <div class="form-group col-md-6 <%= show_name_field ? '' : 'd-none' %>" data-note-owner-target="ownerNameGroup">
       <%= form.label :owner_name, "Name" %>
       <%= text_field_tag :owner_name, owner_name_value, class: "form-control", disabled: true %>
     </div>
   </div>
+  <% end %>
 
   <%# LP CRM: which person at the LP this note was with. Options come from the
       LP's recorded contacts (InvestorAccess rows, approved or not) — see
@@ -159,10 +186,12 @@
       stakeholder page and the deal investor tab both pass owner_id); on the
       generic /notes/new page the owner is picked client-side and we keep the
       MVP free of extra JS. %>
+  <%# A row: Touch Point (when the owner has contacts) | On %>
+  <div class="row">
   <% if note.owner.respond_to?(:touch_point_options) %>
     <% touch_point_options = note.owner.touch_point_options %>
     <% if touch_point_options.present? %>
-      <div class="form-group">
+      <div class="form-group col-md-6">
         <%= form.label :touch_point_id, "Touch Point" %>
         <%= form.select :touch_point_id, touch_point_options, { selected: note.touch_point_id, include_blank: true }, class: "form-control" %>
         <small class="text-muted">Who at the stakeholder this note was with.</small>
@@ -170,10 +199,11 @@
     <% end %>
   <% end %>
 
-  <div class="form-group">
+  <div class="form-group col-md-6">
     <%= form.label :on %>
     <%= form.date_field :on, class: "form-control"  %>
-    <small>The date as of which the information in this note is applicable.</small>
+    <small class="text-muted">The date this note's information applies to.</small>
+  </div>
   </div>
 
   <div class="form-group">
@@ -188,34 +218,40 @@
   </div>
 
   <%= form.fields_for :reminder do |reminder_subform| %>
-
-      <div class="form-group">
+    <%# A row: Reminder Emails | Reminder Date %>
+    <div class="row">
+      <div class="form-group col-md-6">
         <%= reminder_subform.label :email, "Reminder Emails" %>
         <%= reminder_subform.text_field :email, class: "form-control"  %>
         <small class="text-muted">Comma separated emails to send reminder to.</small>
       </div>
 
-      <div class="form-group">
+      <div class="form-group col-md-6">
         <%= reminder_subform.label :due_date, "Reminder Date" %>
         <%= reminder_subform.date_field :due_date, class: "form-control"  %>
       </div>
+    </div>
 
   <% end %>
 
   <div class="form-group d-flex gap-2">
     <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
-    <%# Only the inline flow has a frame to clear — opened as a full page there is
-        nothing to cancel back to. %>
+    <%# Only the popup has something to close — opened as a full page there is
+        nothing to go back to. Closing empties the new_note frame
+        (frame_popup_controller.js), inline in a side panel too. %>
     <% if inline_frame %>
-      <button type="button" class="btn btn-outline-secondary"
-              data-controller="frame-clear"
-              data-frame-clear-frame-value="new_note"
-              data-action="frame-clear#clear">Cancel</button>
+      <button type="button" class="btn btn-outline-danger" data-action="frame-popup#close">Close</button>
     <% end %>
   </div>
 <% end %>
+<%# (Two stray closing divs used to sit here, unmatched in this form — harmless
+    inside FormCard, but inside the popup they closed its body frame early.) %>
+<% end %>
 
-  </div>
-</div>
-
+<% if in_frame %>
+  <div class="dynamic_form"><%= form_body %></div>
+<% else %>
+  <%= render FormCard.new(title: "Note") do %>
+    <%= form_body %>
+  <% end %>
 <% end %>

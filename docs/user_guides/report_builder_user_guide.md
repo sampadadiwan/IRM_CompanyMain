@@ -73,9 +73,9 @@ flowchart LR
 
 | Step | What you do |
 |---|---|
-| **Columns** | Click **Add** next to each column you want. **Your columns so far** lists them in order; edit a name there to change the column's header. |
+| **Columns** | Click **Add** next to each column you want. Type in the search box above the list to narrow it (type *custom* to see only your company's custom fields); what you typed stays after each **Add**. **Your columns so far** lists them in order; edit a name there to change the column's header. |
 | **Related Data** | Optional. **Add** related data such as the investors' commitments or KYC records; every related row is rolled into your report. |
-| **Summarize** | Only when related data was added. **Add** its columns and choose how to combine several rows into one — **Sum**, **Count**, **Average**, **Minimum**, **Maximum**, **Latest** or **List** (hover an option for an example). The total shown is the one the report uses: amounts start on **Sum**, dates on **Latest**. **Pivot instead** turns one related column into a column per category. |
+| **Summarize** | Only when related data was added. **Add** its columns (the search box above narrows every related list, and stays after each **Add**) and choose how to combine several rows into one — **Sum**, **Count**, **Average**, **Minimum**, **Maximum**, **Latest** or **List** (hover an option for an example). The total shown is the one the report uses: amounts start on **Sum**, dates on **Latest**. **Pivot instead** turns one related column into a column per category. |
 | **Filters** | Optional. Pick a field, an operator and a value, and click **Add Filter** — for the report's own rows or for each related data. |
 | **Sort** | Optional. Choose the column and **Ascending** or **Descending**, then **Save & Review & Finish**. |
 | **Review** | The name, the number of columns, related data and filters, the columns and the sort. **Open My Report** opens the report page; **Open in builder** at the top opens the report builder. |
@@ -166,6 +166,10 @@ The preview loads with the page and shows up to 20 rows. **Every change updates 
 ## Adding and Arranging Columns
 
 - **Add several at once** — on the **Columns** tab, tick the columns you want and click **Add selected (n)**. Columns are grouped by source (**About the investor**, **From capital commitments**, …) and then by kind (**Amounts**, **Dates**, **Yes/No**, **Names & text**). The search box filters the list. Columns already in the report show ticked with **Added**.
+- **Your company's custom fields** — fields your company added to a form (e.g. a KYC's *Risk rating*) are listed with the other columns, tagged **Custom**, and work like any other column: sort, total (numbers and amounts) and export. Related data with one record per row (a commitment's KYC, investor or fund) offers its custom fields too. Type *custom* in a search box to list only them.
+  - Fields from all of a table's forms are listed — for KYCs the Individual and Non-individual forms in every tag — and a field on several forms is listed once.
+  - When a field is on only some forms, they show beside it in grey (e.g. *· Non individual*, *· Individual (SEBI)*); hover **Custom** for the full list. Type a form name or tag in the search box to find its fields.
+  - A multi-select shows its choices as *Equity, Debt*. When forms give a field different types, its values show exactly as entered.
 - **Related columns bring their related data** — ticking a column from a related source that isn't on the report yet adds that related data too.
 - **Two fields with the same name** — when two fields share a label, the field name appears beside each in grey so you can tell them apart. Internal id and cents fields are not listed.
 - **Each preview column has a menu** — click the ▾ beside a column's header to **Rename** it (a blank name puts the original back), change its **Total** (related data with several rows per row only), **Move** it left or right, or **Remove** it. A formula column's menu opens it on the **Formulas** tab.
@@ -634,6 +638,12 @@ Only amounts, numbers and **Sum** or **Count** totals are added up. **Average**,
 
 **Why does the totals row say "Total (this page)"?**
 The report page shows one page of rows at a time and totals the rows you can see, so it says so. The Excel export always totals every row.
+
+**Why can't I find one of our custom fields?**
+Custom fields are offered only for the report's own rows and for one-per-row related data, so a field on related data with **many** rows per row (e.g. a KYC report's commitments) is not listed — start the report from that table instead (a report on **Capital commitment** with the **Investor KYC** added gives one row per commitment with its KYC's custom fields). File uploads, headings and layout fields hold no value to show, so they are never offered. A field deleted from the form is no longer offered either; a column already in the report then shows blank, and the report check says so.
+
+**What happened to Configure Grids on a builder report?**
+A builder report's page shows **Edit columns** instead; it opens the report builder on its **Columns** tab, where the report's columns are managed. An old Configure Grids link for a builder report opens the same place.
 
 **Why can't I add some fields (like Carry) as columns?**
 Some fields can be searched but have no value to show on a row. They are offered as filters only, so a column is never silently blank.

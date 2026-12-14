@@ -69,9 +69,12 @@ module NotificationExtensions
     # true, or the recipient is an investor advisor authorized by the model's own show? policy - this
     # last check does not require the recipient to currently be switched into the model's entity,
     # since an investor advisor's access does not depend on which persona they're switched into.
+    # A Fund Advisor who is staff of the model's firm is emailed exactly as its employees are, wherever
+    # they are switched (fund_advisor_staff?) - but, like the advisor override, never against a named
+    # contact's own opt-out on this folio.
     enabled = model.entity_id == recipient.entity_id ||
               folio_channel_enabled?(:email_enabled) ||
-              (!named_contact_on_folio? && investor_advisor_show_enabled)
+              (!named_contact_on_folio? && (fund_advisor_staff? || investor_advisor_show_enabled))
 
     # X3 - the skip happens in deliver_by's config.if, before any mailer runs, so no skip_reason is
     # ever written. Log which folio and access decided it, so "Email sent: No" can be traced.
@@ -124,6 +127,23 @@ module NotificationExtensions
   rescue StandardError => e
     ExceptionNotifier.notify_exception(e, data: investor_advisor_show_failure_report(e))
     false
+  end
+
+  # A Fund Advisor who is staff of the model's firm (a grant on it with employee / approver /
+  # company_admin, EntityStaff) gets the firm's emails as its employees do: the first branch of
+  # email_enabled lets an employee through on the entity match alone, and an advisor's entity_id is
+  # wherever they last switched, so without this a staff email addressed to an advisor working in
+  # another client was dropped. Recipients are still chosen by each notifier; this only stops the
+  # delivery gate from refusing a staff member it was addressed to. Not judged by the record's show?
+  # policy: EntityPolicy#update? refuses every advisor, so a company-owned task would never reach one.
+  # H5, H8, E2, E11 — openspec/changes/fund-advisor-staff-notifications/design.md (card ⑤, D4)
+  #
+  # Only for staff notices (event.staff_notice?: tasks, workflows). KYC and investor-side notices keep
+  # the advisor's show? check below: their notifiers rely on it to leave out advisors without KYC or
+  # fund access (investor_kyc_notification_delivery.feature).
+  def fund_advisor_staff?
+    event.respond_to?(:staff_notice?) && event.staff_notice? &&
+      model.respond_to?(:entity) && model.entity.present? && EntityStaff.member?(model.entity, recipient)
   end
 
   # The data block of the ExceptionNotifier email for a failed advisor check: enough to troubleshoot
@@ -275,7 +295,7 @@ Rails.application.config.to_prepare do
 
   Noticed::Notification.class_eval do
     def self.ransackable_attributes(_auth_object = nil)
-      %w[created_at user_email email_sent read_at whatsapp whatsapp_sent subject skip_reason skip_reported_at].sort
+      %w[created_at user_email email_sent read_at whatsapp whatsapp_sent subject skip_reason skip_reported_at bounced_at].sort
     end
 
     def self.ransackable_associations(_auth_object = nil)

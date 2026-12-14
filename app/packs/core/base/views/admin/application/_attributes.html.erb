@@ -1,0 +1,21 @@
+<%#
+  The attribute list of an Administrate show page, as a two-column table like the app's own
+  show pages. `page` is an Administrate::Page::Show.
+%>
+<div class="table-responsive">
+  <table class="table table-bordered admin-attributes mb-0">
+    <tbody>
+      <% page.attributes.each do |attribute| %>
+        <tr>
+          <th scope="row" class="attribute-label" id="<%= attribute.name %>">
+            <%= t(
+              "helpers.label.#{resource_name}.#{attribute.name}",
+              default: page.resource.class.human_attribute_name(attribute.name),
+            ) %>
+          </th>
+          <td class="attribute-data attribute-data--<%= attribute.html_class %>"><%= render_field attribute, page: page %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

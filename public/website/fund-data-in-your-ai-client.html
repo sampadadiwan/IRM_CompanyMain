@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -112,7 +102,7 @@
   };
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
-<title>Fund data in your AI client | CapHive</title>
+<title>Connect your AI assistant to fund data over MCP | CapHive</title>
 <meta name="description" content="Twenty-two read-only tools, your own API key, your own model. Why the most useful AI feature we shipped this year has no interface of its own.">
 <meta name="theme-color" content="#FBFAF7">
 <link rel="canonical" href="https://caphive.com/fund-data-in-your-ai-client.html">
@@ -159,7 +149,6 @@
 </head>
 <body data-page="resources">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -308,7 +282,6 @@
 
 
 <article>
-  <!-- ================= ARTICLE HERO ================= -->
   <header class="page-hero article-hero hero-tinted tint-black tint-deep">
     <div class="wrap">
       <div class="hero-panel">
@@ -331,7 +304,6 @@
     </div>
   </header>
 
-  <!-- ================= ARTICLE BODY ================= -->
   <div class="article-body">
     <div class="wrap">
       <div class="article-card">
@@ -366,7 +338,7 @@
         <ol><li><strong>The platform gate</strong> — whether your firm has MCP access at all. Commercial, controlled by us.</li><li><strong>Your gate</strong> — which roles inside your firm can connect, and which AI clients are permitted. Self-serve, controlled by your own admin, changeable without a support ticket.</li></ol>
         <p>That second gate includes an option most firms don't expect: you can extend access to the <strong>investor role</strong>. An LP asking their own AI client about their own capital account, scoped to exactly their own folio. Most firms will start with employees only — but the model supports it, and the scoping is the same code either way.</p>
         <div class="pull"><p>"Read-only" is a promise. "No write tool exists" is an architecture. Ask any vendor which of the two they're offering.</p></div>
-        <h2>⚙️ Under the hood: no secrets to distribute</h2>
+        <h2>Under the hood: no secrets to distribute</h2>
         <p>The part I'd want to know about if I were evaluating this.</p>
         <p>Connecting doesn't involve a client ID or a client secret. The AI client registers itself dynamically — <strong>OAuth 2.0 Dynamic Client Registration, RFC 7591</strong> — and authorises with <strong>PKCE</strong>, the flow designed for public clients that can't keep a secret.</p>
         <p>This sounds like plumbing. It's actually the security property that matters most operationally.</p>
@@ -381,20 +353,33 @@
         <p><strong>Model choice is yours.</strong> When a better or cheaper model ships — and one will, within months — you switch. You don't wait for our release cycle, and you don't get switched without being told.</p>
         <p><strong>The data-residency conversation gets simpler.</strong> You're contracting with the model provider directly, under your own terms, rather than asking us to explain a sub-processor relationship in an LP's diligence questionnaire.</p>
         <div class="pull"><p>If your AI features run on your vendor's key, your AI cost, your model, and your data-processing terms are all decisions someone else makes for you.</p></div>
-        <h2>📊 The impact</h2>
+        <h2>The impact</h2>
         <p>Before: a cross-fund question meant an export, a workbook, and an analyst's afternoon — or a screenshot pasted into a consumer AI tool with no governance at all.</p>
         <p>After: the question is asked in the client the team already uses, against <strong>22 read-only tools</strong>, scoped to the asker's own permissions, with <strong>every call logged</strong> and <strong>zero write paths</strong> exposed.</p>
         <p>The measurable shift isn't time saved on any single query. It's this: <strong>the number of times fund data leaves your controlled environment to answer a question goes to zero</strong> — because the governed path is now easier than the clipboard.</p>
         <h2>What to take from this</h2><div class="callout"><ol><li><strong>Assume your team is already using AI on your data.</strong> The useful question isn't whether to allow it. It's whether the path they're using is one you can audit.</li><li><strong>"Read-only" should mean no write tool exists.</strong> Ask any vendor to describe the write path they've disabled. If they can describe one, it's a configuration, not an architecture.</li><li><strong>Scoping must reuse the product's own permissions.</strong> A connector with its own service account and its own permission model is a second access-control system to keep in sync — and it will drift.</li><li><strong>Prefer dynamic registration over shared secrets.</strong> Any credential a human has to copy between systems is a credential that ends up somewhere it shouldn't.</li><li><strong>Don't let an LLM compute your numbers.</strong> Retrieval, comparison, and drafting: yes. Arithmetic that reaches an LP: no. Keep the calculation in the system that can show its work.</li></ol></div>
-        <h2>See it on your own structure</h2><p>If you want to see what your own funds look like from inside your AI client — same permissions your team already has, nothing new granted — DM me and I'll set up a walkthrough on your structure.</p><p>Worth doing even if you don't take it further: it makes the governance conversation concrete in a way a policy document never does.</p><div class="callout"><p>Question for the operators here: has your firm written down what your team is allowed to paste into an AI tool? Not what the policy should be — whether the policy exists. My sense is that most firms are one quarter behind their own staff on this.</p></div>
+        <h2>See it on your own structure</h2><p>If you want to see what your own funds look like from inside your AI client — same permissions your team already has, nothing new granted — write to us at <a href="mailto:hello@caphive.com">hello@caphive.com</a> and we'll set up a walkthrough on your structure.</p><p>Worth doing even if you don't take it further: it makes the governance conversation concrete in a way a policy document never does.</p>
           </div>
         </div>
       </div>
     </div>
   </div>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
 </article>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -410,7 +395,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -483,16 +467,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -560,9 +535,45 @@
   "headline": "Fund data in your AI client",
   "description": "Twenty-two read-only tools, your own API key, your own model. Why the most useful AI feature we shipped this year has no interface of its own.",
   "datePublished": "2026-08-09",
-  "author": { "@type": "Organization", "name": "CapHive" },
-  "publisher": { "@type": "Organization", "name": "CapHive" },
-  "mainEntityOfPage": "https://caphive.com/fund-data-in-your-ai-client.html"
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/fund-data-in-your-ai-client.html",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-11-13"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Fund data in your AI client",
+      "item": "https://caphive.com/fund-data-in-your-ai-client.html"
+    }
+  ]
 }
 </script>
 </body>

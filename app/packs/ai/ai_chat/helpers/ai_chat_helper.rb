@@ -52,9 +52,21 @@ module AiChatHelper
   # "Label: value" — the shape of one Key figures bullet (the label is usually bold).
   FIGURE_ITEM = /\A\s*([^:]{1,60}?)\s*:\s*(.+)\z/m
 
+  # Key figures are drawn as cards only when they are headline numbers: at most this many, each value
+  # short. More, or a sentence for a value (a finding per record), stays a plain list (E41).
+  FIGURE_CARDS_MAX = 4
+  FIGURE_VALUE_MAX = 32
+
   # The data-* a chart in a :rich answer needs (MarkdownHelper's chart renderer); nothing else may
   # attach behaviour.
   RICH_DATA_ATTRIBUTES = %w[data-controller data-chart-renderer-spec-value data-chart-renderer-target].freeze
+  # X71 — the only classes a :rich answer may carry itself: the chart wrapper's sizing (MarkdownHelper's
+  # "ai-chart ai-chart--pie"). Every other class an answer wrote is dropped, so text planted in data cannot
+  # draw a page-covering overlay ("position-fixed top-0 w-100 h-100 …"); decorate_answer_elements adds the
+  # Bootstrap classes afterwards from fixed lists.
+  RICH_CLASS_TOKEN = /\Aai-chart(?:--[A-Za-z-]+)?\z/
+  # X71 — an absolute link opens in a new tab and carries no opener, referrer or ranking
+  OUTSIDE_LINK_REL = "noopener noreferrer nofollow"
 
   # Record pages an answer may link to in :strict mode (X45): a record's show page on this site, by
   # numeric id. Anything else relative stays text — an answer steered by client data must not be able to
@@ -63,6 +75,10 @@ module AiChatHelper
                              capital_distribution_payments investors investor_kycs account_entries
                              portfolio_investments valuations kpi_reports documents deals].freeze
   RECORD_LINK_PATH = %r{\A/(?:#{RECORD_LINK_RESOURCES.join('|')})/\d+\z}
+
+  # A hidden personal value as the AI writes it: ‹PAN·a91c0b7e-44d1›, ‹EMAIL› or ‹HIDDEN›.
+  HIDDEN_VALUE = /‹([A-Z_]+)[^‹›]*›/
+  HIDDEN_ABBREVIATIONS = %w[PAN IFSC DOB SSN EIN].freeze
 
   # The renderer's two modes (design card ④): :strict keeps X24 for the Support Console; :rich is
   # MarkdownHelper#markdown_to_html's allow-list (charts kept) for the other chat screens.
@@ -123,9 +139,10 @@ module AiChatHelper
   # @param mode [Symbol] :strict (Support Console, X24) or :rich (charts allowed, E8)
   # @param ask_buttons [Boolean] give each Questions-card item an Ask button (H16) — every kit thread
   #   handles them (ai_chat_thread#askNow)
+  # @param record_names [Hash{String => String}] record path → name to show beside its links
   # @return [ActiveSupport::SafeBuffer]
   # @raise [ArgumentError] for an unknown mode
-  def ai_answer_html(text, mode:, ask_buttons: true)
+  def ai_answer_html(text, mode:, ask_buttons: true, record_names: {})
     fragment = Nokogiri::HTML5.fragment(ai_chat_markdown(text, mode).to_s)
 
     # Element-level classes first, so the sections built below carry them along.
@@ -149,8 +166,21 @@ module AiChatHelper
       heading.replace(block)
     end
 
+    if mode == :strict
+      hidden_value_badges(fragment)
+      name_record_links(fragment, record_names)
+    end
+
     # The input was already sanitized by answer_markdown_html; only our own fixed markup was added.
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety
+  end
+
+  # One step of how an answer was worked out, with hidden personal values named as in the answer.
+  #
+  # @param step [String]
+  # @return [String]
+  def ai_chat_step(step)
+    step.to_s.gsub(HIDDEN_VALUE) { "[#{hidden_value_label(Regexp.last_match(1))}]" }
   end
 
   # H14 — the suggested next questions at the end of an answer, for the composer's buttons.
@@ -198,6 +228,54 @@ module AiChatHelper
   # @return [Boolean]
   def follow_ups_heading?(heading)
     heading.text.strip.match?(FOLLOW_UPS_HEADING)
+  end
+
+  # no-pii H20 — hidden personal values as badges: their codes mean nothing to a person.
+  #
+  # @param fragment [Nokogiri::HTML5::DocumentFragment]
+  def hidden_value_badges(fragment)
+    fragment.xpath(".//text()[contains(., '‹')]").each do |node|
+      parts = node.text.split(/(‹[A-Z_]+[^‹›]*›)/)
+      next if parts.one?
+
+      node.replace(Nokogiri::XML::NodeSet.new(fragment.document, parts.map { |part| hidden_value_node(fragment.document, part) }))
+    end
+  end
+
+  def hidden_value_node(document, part)
+    kind = part[HIDDEN_VALUE, 1]
+    return Nokogiri::XML::Text.new(part, document) unless kind
+
+    badge = Nokogiri::XML::Node.new("span", document)
+    badge["class"] = "badge bg-secondary-subtle text-secondary"
+    badge["title"] = "Personal data is hidden from the AI"
+    badge.content = hidden_value_label(kind)
+    badge
+  end
+
+  # Abbreviations keep their capitals: "hidden PAN", "hidden name".
+  def hidden_value_label(kind)
+    return "hidden" if kind == "HIDDEN"
+
+    "hidden #{HIDDEN_ABBREVIATIONS.include?(kind) ? kind : kind.downcase.tr('_', ' ')}"
+  end
+
+  # no-pii H24 — the person's name after each link to their record. The AI never had it.
+  #
+  # @param fragment [Nokogiri::HTML5::DocumentFragment]
+  # @param record_names [Hash{String => String}]
+  def name_record_links(fragment, record_names)
+    return if record_names.empty?
+
+    fragment.css("a[href]").each do |link|
+      name = record_names[link["href"]]
+      next unless name
+
+      label = Nokogiri::XML::Node.new("span", fragment.document)
+      label["class"] = "text-muted"
+      label.content = " (#{name})"
+      link.add_next_sibling(label)
+    end
   end
 
   # Bootstrap classes on the plain markdown elements, wherever they sit in the answer.
@@ -311,6 +389,8 @@ module AiChatHelper
       [li, label, value] if label && value.present?
     end
     return nil if figures.empty?
+    # Not headline numbers (too many, or a sentence as a value): the section stays a plain list
+    return nil if figures.size > FIGURE_CARDS_MAX || figures.any? { |_li, _label, value| value.strip.length > FIGURE_VALUE_MAX }
 
     section = ai_chat_node(doc, "div")
     # The heading stays, so the cards are introduced like every other section — rebuilt as a
@@ -329,14 +409,16 @@ module AiChatHelper
     section
   end
 
-  # One Key figures card: value large, label underneath, primary accent along the top.
+  # One Key figures tile: a light, compact box — the value at the answer's own size, the label small and
+  # muted underneath (no shadow, no coloured accent: figures support the answer, they do not shout).
   def answer_stat_card(doc, label, value)
     col = ai_chat_node(doc, "div", "col-sm-6 col-lg-3 d-flex")
-    card = ai_chat_node(doc, "div", "card m-2 border-top stat-card-accent border-primary shadow-sm flex-fill")
-    card_body = ai_chat_node(doc, "div", "card-body")
-    figure = ai_chat_node(doc, "h2", "fs-6 fw-normal mb-1")
+    card = ai_chat_node(doc, "div", "card m-1 border bg-body-tertiary shadow-none flex-fill aic-figure")
+    card_body = ai_chat_node(doc, "div", "card-body px-3 py-2")
+    # aic-figure-value / aic-figure-label: what the PPT export reads (ppt_export_controller.js)
+    figure = ai_chat_node(doc, "div", "fw-semibold mb-0 aic-figure-value")
     figure.content = value.strip
-    caption = ai_chat_node(doc, "span", "card-subtitle mb-0 text-primary")
+    caption = ai_chat_node(doc, "div", "small text-body-secondary aic-figure-label")
     caption.content = label.strip
     card_body.add_child(figure)
     card_body.add_child(caption)
@@ -547,12 +629,14 @@ module AiChatHelper
   # @param text [String] the answer's markdown
   # @return [ActiveSupport::SafeBuffer] MarkdownHelper's HTML without the answer's own ids, and with
   #   data-* only for the chart renderer (X40) — an answer must not take the place of the page's
-  #   own elements (e.g. id="assistant-composer") or attach other Stimulus controllers.
+  #   own elements (e.g. id="assistant-composer") or attach other Stimulus controllers — and without
+  #   the answer's own classes (X71).
   def rich_answer_markdown(text)
     fragment = Nokogiri::HTML5.fragment(markdown_to_html(text).to_s)
     fragment.traverse do |node|
       next unless node.element?
 
+      # X40 — no ids of the answer's own
       node.remove_attribute("id")
       node.attribute_nodes.each do |attr|
         next unless attr.name.start_with?("data-")
@@ -560,8 +644,37 @@ module AiChatHelper
         keep = RICH_DATA_ATTRIBUTES.include?(attr.name) && (attr.name != "data-controller" || attr.value == "chart-renderer")
         node.remove_attribute(attr.name) unless keep
       end
+      # X71 — classes: only the chart wrapper's (a planted chart-renderer element gets no other class either)
+      rich_answer_classes(node)
+      # X71 — outside links: new tab, no opener or referrer
+      outside_link_attributes(node) if node.name == "a"
     end
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety
+  end
+
+  # X71 — keeps only RICH_CLASS_TOKEN classes on a node; drops the attribute when none is left.
+  def rich_answer_classes(node)
+    return unless node["class"]
+
+    kept = node["class"].split.grep(RICH_CLASS_TOKEN)
+    kept.any? ? node["class"] = kept.join(" ") : node.remove_attribute("class")
+  end
+
+  # X71 — an absolute http(s) link opens in a new tab with OUTSIDE_LINK_REL.
+  # H40 — an app link (a record's view_link such as /tasks/12) keeps its href and opens as a whole-page
+  # visit: the chat window is a <turbo-frame>, so without data-turbo-frame="_top" Turbo would load the
+  # record page into the frame, find no matching frame in it and show the frame-error card instead.
+  def outside_link_attributes(node)
+    href = node["href"].to_s.strip
+
+    # Outside the app: a new tab that cannot reach back to this page
+    if href.match?(%r{\Ahttps?://}i)
+      node["target"] = "_blank"
+      node["rel"] = OUTSIDE_LINK_REL
+    # Inside the app (a path from the site root, not a protocol-relative //host link): leave the frame
+    elsif href.start_with?("/") && !href.start_with?("//")
+      node["data-turbo-frame"] = "_top"
+    end
   end
 
   # @param text [String] the answer's markdown

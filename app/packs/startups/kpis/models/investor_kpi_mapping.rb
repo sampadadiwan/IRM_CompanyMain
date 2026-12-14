@@ -162,6 +162,21 @@ class InvestorKpiMapping < ApplicationRecord
     end
   end
 
+  # Whether any of the company's mappings has a complete RAG rule (see rag_configured?). Asked on every approved KPI
+  # save, so memoized per request / job and forgotten whenever a mapping changes.
+  # The fund's whole mapping set counts too, in case a KPI is linked to another company's mapping: skipping must
+  # never lose a status, so any doubt means the cascade runs.
+  def self.rag_rules_for?(investor_id, entity_id)
+    UnitOfWorkCache.memo(:kpi_rag_rules, investor_id, entity_id) do
+      unscoped.where(investor_id: investor_id).or(unscoped.where(entity_id: entity_id)).where.not(rag_direction: nil)
+              .where.not(rag_red_threshold: nil).where.not(rag_green_threshold: nil).exists?
+    end
+  end
+
+  after_save { UnitOfWorkCache.clear(:kpi_rag_rules) }
+  after_destroy { UnitOfWorkCache.clear(:kpi_rag_rules) }
+  after_rollback { UnitOfWorkCache.clear(:kpi_rag_rules) }
+
   def rag_configured?
     rag_direction.present? && rag_red_threshold.present? && rag_green_threshold.present?
   end

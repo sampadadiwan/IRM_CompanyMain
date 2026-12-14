@@ -8,10 +8,10 @@
     </div>
 
     <% if @ready_reports.empty? %>
-      <div class="text-center py-4">
-        <i class="ti ti-file-report display-4 text-muted mb-3 d-block"></i>
-        <h5 class="mb-2">No report types are ready yet</h5>
-        <p class="text-muted mb-4">You need at least one Portfolio Report with sections and an output template.</p>
+      <%= empty_state("No report types are ready yet",
+                      hint: "You need at least one Portfolio Report with sections and an output template.",
+                      icon: "file-report", compact: true) %>
+      <div class="text-center pb-4">
         <%= link_to new_portfolio_report_path, class: "btn btn-primary me-2", target: "_blank", rel: "noopener" do %>
           <i class="ti ti-plus me-1"></i>Create a Report Type
         <% end %>
@@ -78,7 +78,7 @@
           </div>
 
           <% if @portfolio_companies.empty? %>
-            <div class="alert alert-secondary">No portfolio companies found for your entity.</div>
+            <%= empty_state("No portfolio companies found for your entity.", icon: "building", compact: true) %>
           <% else %>
             <div class="row" data-bulk-generate-target="companyList">
               <% @portfolio_companies.each do |pc| %>

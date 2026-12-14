@@ -1,0 +1,14 @@
+<%# Status of a CKYC/KRA fetch, with what it means for the user. locals: kyc_data %>
+<% status = kyc_data.status.to_s %>
+<% icon, css, hint =
+     case status.downcase
+     when "success"  then ["ti-circle-check", "bg-success-subtle text-success-emphasis", "The registry returned this investor's details. You can select them to fill the KYC."]
+     when "otp sent" then ["ti-message-2", "bg-info-subtle text-info-emphasis", "An OTP was sent to the investor's mobile. Enter it to download the CKYC record."]
+     when "unavailable" then ["ti-plug-connected-x", "bg-warning-subtle text-warning-emphasis", "The registry didn't respond last time. Nothing is wrong with the details: try Re-fetch again in a few minutes."]
+     when "not configured" then ["ti-settings-x", "bg-warning-subtle text-warning-emphasis", "KRA isn't set up on our Digio account yet, so the details weren't checked. Tell support; Re-fetch works again once Digio has fixed it."]
+     when ""         then ["ti-clock", "bg-secondary-subtle text-secondary-emphasis", "Not fetched yet, or the PAN / date of birth / mobile changed since the last fetch. Use Re-fetch."]
+     else                 ["ti-alert-circle", "bg-danger-subtle text-danger-emphasis", "The last fetch did not succeed. Check the details and use Re-fetch, or continue without this data."]
+     end %>
+<span class="badge <%= css %>" data-bs-toggle="tooltip" title="<%= hint %>">
+  <i class="ti <%= icon %>"></i> <%= status.presence || "Not fetched" %>
+</span>

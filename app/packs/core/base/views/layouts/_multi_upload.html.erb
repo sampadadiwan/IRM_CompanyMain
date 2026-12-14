@@ -1,5 +1,6 @@
 <% owner_tag ||= nil %>
-<div class="form-group mb-3" data-controller="multiple-upload"
+<%# upload-dropzone scopes the restyle in custom/upload_dropzone.scss to this Dashboard only %>
+<div class="form-group mb-3 upload-dropzone" data-controller="multiple-upload"
                     data-multiple-upload-types-value="<%= FileUploader::ALLOWED_TYPES.to_json %>"
                     data-multiple-upload-server-value="<%= upload_server %>"
                     data-multiple-upload-drop-here-value="<%= title %>"

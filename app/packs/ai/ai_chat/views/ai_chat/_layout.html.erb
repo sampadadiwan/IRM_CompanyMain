@@ -3,7 +3,7 @@
   screen's thread (usually a Turbo Frame) is the block. Locals:
     rows        AiChatRows             the conversation list
     frame       String                 Turbo Frame the rows and New chat load into
-    new_url     String                 New chat link
+    new_url     String, nil            New chat link (nil: a read-only screen, no New chat)
     new_frame   String, nil            where New chat opens (default: frame; "_top" for a full page)
     active_id   Integer, nil           the open conversation's id
     footer_note String, nil            appended to the list's count line (e.g. "kept 90 days")

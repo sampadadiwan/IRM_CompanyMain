@@ -1,3 +1,12 @@
+<%# Favorites › View All (entity-level-favorites ⑥): my favorites and those pinned for everyone in this firm.
+    Edit / Delete only where FavoritePolicy allows (J3.1); titles open through favorites#open (D6). %>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">
+    Favorites
+    <i class="ti ti-info-circle fs-5 text-muted" data-bs-toggle="tooltip"
+       title="Your favorites and those pinned for everyone in <%= current_user.entity&.name %>"></i>
+  </h1>
+</div>
 
 <div class="table-responsive" data-controller="datatable">
 
@@ -6,6 +15,7 @@
         <tr>
             <th>Id</th>
             <th>Title</th>
+            <th>Shown to</th>
             <th>By</th>
             <th>Created At</th>
             <th>Actions</th>
@@ -13,13 +23,22 @@
     </thead>
     <tbody>
         <% @favorites.each do |favorite| %>
-        <tr>
+        <% favorite_policy = policy(favorite) %>
+        <tr id="<%= dom_id(favorite) %>">
             <td><%= favorite.id %></td>
-            <td><%= link_to favorite.title, favorite.url %></td>
+            <td><%= link_to favorite.title, open_favorite_path(favorite) %></td>
+            <td><%= favorite.level.entity? ? "Everyone" : "Only me" %></td>
             <td><%= link_to favorite.user.to_s, favorite.user %></td>
             <td><%= l(favorite.created_at) %></td>
             <td>
-                <%= button_to t_common(:delete), favorite, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
+                <div class="d-flex gap-2">
+                    <% if favorite_policy.edit? %>
+                        <%= link_to t_common(:edit), edit_favorite_path(favorite), class: "btn btn-outline-primary" %>
+                    <% end %>
+                    <% if favorite_policy.destroy? %>
+                        <%= button_to t_common(:delete), favorite, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
+                    <% end %>
+                </div>
             </td>
         </tr>
         <% end %>

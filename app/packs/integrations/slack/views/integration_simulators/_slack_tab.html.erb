@@ -1,0 +1,8 @@
+<%# Slack's Simulators tab (D17): the common controls plus what the Slack simulator stands in for.
+    Phase 3 adds "Fire an event" here, showing the message the simulator would have posted. %>
+<div class="alert alert-secondary small mb-3" id="simulator_slack_note">
+  Simulated Slack connections run CapHive's real Slack code against a mock of Slack's API: sign-in shows a copy of
+  Slack's permission page, messages land in the <strong>#simulated</strong> channel of a "Simulated workspace", and
+  every request is logged. Nothing is sent to Slack.
+</div>
+<%= render "integration_simulators/generic_tab", tab: tab, entity: entity %>

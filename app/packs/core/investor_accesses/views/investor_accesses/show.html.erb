@@ -1,5 +1,11 @@
+<%# Centred column (NewCard, col-md-6) like notes/show: a handful of short label/value
+    rows, so a full-width table left the values far from their labels %>
+<%= render NewCard.new do %>
 <%= render ToggleCard.new(title: @investor_access.user, css_class: "show_ia", state: "show") do %>
 
+  <%# Every field the form and the Users list have. The badge cells come from the list's decorator,
+      so this page and the list read the same. %>
+  <% decorated = @investor_access.decorate %>
   <table class="table table-bordered dataTable">
 
     <tr>
@@ -20,10 +26,42 @@
     </tr>
     <tr>
       <td>
+        Type
+      </td>
+      <td>
+        <%= decorated.access_type %>
+      </td>
+    </tr>
+    <tr>
+      <td>
         Email
       </td>
       <td>
         <%= @investor_access.email %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Cc
+      </td>
+      <td>
+        <%= @investor_access.cc %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Phone
+      </td>
+      <td>
+        <%= decorated.phone_with_code if @investor_access.user&.phone.present? %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Notification Topics
+      </td>
+      <td>
+        <%= decorated.notification_topics %>
       </td>
     </tr>
     <tr>
@@ -34,12 +72,29 @@
         <%= display_boolean @investor_access.email_enabled %>
       </td>
     </tr>
+    <%# WhatsApp goes out only when both are on: the firm's switch for this user, and the user's own %>
+    <tr>
+      <td>
+        WhatsApp Enabled (Entity)
+      </td>
+      <td>
+        <%= display_boolean @investor_access.whatsapp_enabled %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        WhatsApp Enabled (User)
+      </td>
+      <td>
+        <%= display_boolean decorated.user_whatsapp_enabled %>
+      </td>
+    </tr>
     <tr>
       <td>
         Approved
       </td>
       <td>
-        <%= @investor_access.approved ? "Yes" : "No" %>
+        <%= display_boolean @investor_access.approved %>
       </td>
     </tr>
     <tr>
@@ -60,13 +115,14 @@
 
   </table>
 
-  <div>
+  <div data-controller="mobile-actions">
     <%= link_to  t_common(:edit) , edit_investor_access_path(@investor_access), {class: "btn btn-outline-primary" } %>
     <%= button_to t_common(:delete) , @investor_access, method: :delete, class: "btn btn-outline-danger" , form_class: "deleteButton"%>
   </div>
 
 
   <% end %>
+<% end %>
 
 <%# LP CRM per-person view: notes and tasks recorded with this contact, shown as
     tabs — same nav-pills + lazy turbo-frame design as investors/_stakeholder_details.
@@ -77,16 +133,17 @@
   <div class="associated_entity" data-controller="tabs">
     <nav id="investor_access_tabs" class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
       <a id="contact_notes_tab" class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#notes-tab">
-        Notes
+        <%# Tab icons match the stakeholder page's Notes / Tasks menu items %>
+        <i class="ti ti-notes me-1"></i>Notes
       </a>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab">
-        Tasks
+        <i class="ti ti-list-check me-1"></i>Tasks
       </a>
       <%# Advisors only: @advisor_access_rights is set by the controller solely
           when this access belongs to a user with the investor_advisor role %>
       <% if @advisor_access_rights %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#fund-access-tab">
-          Fund Access
+          <i class="ti ti-building-bank me-1"></i>Fund Access
         </a>
       <% end %>
     </nav>
@@ -158,7 +215,7 @@
                     <% end %>
                   <% else %>
                     <tr>
-                      <td class="text-col" colspan="2">No fund access rights found for this advisor.</td>
+                      <td colspan="2"><%= empty_state("No fund access rights found for this advisor.", icon: "lock", compact: true) %></td>
                     </tr>
                   <% end %>
                 </tbody>

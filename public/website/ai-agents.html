@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -159,7 +149,6 @@
 </head>
 <body data-page="ai-agents">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -307,7 +281,6 @@
 </script>
 
 
-<!-- ================= HERO ================= -->
 <section class="page-hero hero-tinted tint-black">
   <div class="wrap">
     <div class="hero-panel">
@@ -320,15 +293,12 @@
           onboarding and portfolio analysis to compliance checklists and querying structured and
           unstructured data.
         </p>
-        <!-- the artefact this module produces: the exchange itself. Tab switching is
-             handled by the shared [data-tabs] behaviour in assets/js/caphive.js —
-             with JavaScript off, the first panel stays visible. -->
       <div class="hero-cta" style="margin-top:40px">
         <a class="btn btn-primary" href="contact.html">
           Setup a Demo
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a class="btn btn-outline" href="#agents">See all sixteen agents</a>
+        <a class="btn btn-outline" href="#agents">See all twenty-one agents</a>
       </div>
         </div>
         <div data-tabs>
@@ -410,16 +380,12 @@
   </div>
 </section>
 
-<!-- ================= THE AGENTS =================
-     This section is generated from the agent-*.html pages themselves, so the
-     directory cannot drift from them. Re-run scratchpad/gen_agent_index.py after
-     adding, renaming or recategorising an agent page. -->
 <section class="section" id="agents">
   <div class="wrap">
     <div class="section-head reveal">
       <span class="chip-label">The agents</span>
-      <h2>16 agents, <em>each with one job.</em></h2>
-      <p>These are not one assistant with sixteen names. Each has its own scope, its own
+      <h2>21 agents, <em>each with one job.</em></h2>
+      <p>These are not one assistant with twenty-one names. Each has its own scope, its own
       permissions and its own record of what it did — and each says plainly whether it uses
       a model or is just checking your records. Open one for the summary, or read its full guide.</p>
     </div>
@@ -553,6 +519,54 @@
         <details class="agent-card">
           <summary>
             <span class="kick">Finance &middot; Agent</span>
+            <h3>Fund Stats Agent</h3>
+            <p class="one">The Fund Stats Agent compiles a periodic statistics digest for a fund and emails it to the people you choose.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">For each fund it reports commitments, capital calls and collections, and portfolio investments with their fair market value, alongside firm-wide counts of stakeholders, KYC records and documents generated in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One fund per run &mdash; a firm-wide run works through each fund separately</li>
+            <li><b>Uses AI</b> — No &mdash; it counts and totals your records and never calls an AI model</li>
+            <li><b>Output</b> — One statistics email per fund, to your chosen recipients or every active user in your firm</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-fund-stats.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
+            <h3>LP Assistant</h3>
+            <p class="one">The LP Assistant is a chat window on your investors' <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> dashboard that answers questions about their own investment with&hellip;</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">your firm. An investor can ask what they have committed, called and paid, when the next capital call is due, what they have received in distributions, how the fund is performing, what it holds, or where their latest statement is &mdash; and every answer is built only from that investor's records, with download links for the documents they are allowed to open.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — The signed-in investor's own funds with one fund manager</li>
+            <li><b>Uses AI</b> — Yes &mdash; every answer is written by the AI model set on the agent</li>
+            <li><b>Output</b> — Chat answers with tables, charts on request and document download links</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-lp-assistant.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
+            <h3>Remittance Reconciliation Agent</h3>
+            <p class="one">The Remittance Reconciliation Agent reconciles an uploaded bank statement against one capital call's outstanding remittances in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">It reads every deposit narration, works out which investor sent the money, checks the sending account against that investor's KYC record and the amount against what is due, and sorts each deposit into a review queue &mdash; recording payments only for unambiguous matches, and only if you switch that on.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One capital call per bank statement upload</li>
+            <li><b>Uses AI</b> — No &mdash; deposits are matched by bank-specific narration rules, account numbers and name similarity</li>
+            <li><b>Output</b> — A deposit-by-deposit review queue on the capital call, plus an optional email summary</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-remittance-reconciliation.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
             <h3>RTA Reconciliation Agent</h3>
             <p class="one">The RTA Reconciliation Agent reconciles an uploaded registrar and transfer agent unit statement PDF against your fund's own unit&hellip;</p>
           </summary>
@@ -577,6 +591,22 @@
         <details class="agent-card">
           <summary>
             <span class="kick">Portfolio &middot; Agent</span>
+            <h3>CP/CS Extraction Agent</h3>
+            <p class="one">The CP/CS Extraction Agent reads the investment agreement on a portfolio investment &mdash; the SHA, SSA or SPA &mdash; and&hellip;</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">pulls out every condition precedent and condition subsequent, each with the clause it came from. Nothing is tracked until counsel approves it; approved items become dated tasks in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, with due-date alerts for their owners.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One portfolio investment, or every investment with a tagged agreement</li>
+            <li><b>Uses AI</b> — Yes &mdash; AI reads the investment agreement, so an AI provider key is required</li>
+            <li><b>Output</b> — CP/CS items in the Obligation Matrix for counsel review, then tracked tasks and alerts once approved</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-cp-cs-extraction.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Portfolio &middot; Agent</span>
             <h3>Investor Presentation Analyst</h3>
             <p class="one">The Investor Presentation Analyst reads a portfolio company&rsquo;s investor presentations across reporting periods, extracts&hellip;</p>
           </summary>
@@ -588,6 +618,22 @@
             <li><b>Output</b> — 8&ndash;12 grounded pre-board questions and a 0&ndash;100 accountability score</li>
             </ul>
             <a class="btn btn-primary btn-sm agent-read" href="agent-presentation-analyst.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Portfolio &middot; Agent</span>
+            <h3>Portfolio Assistant</h3>
+            <p class="one">The Portfolio Assistant is a chat window that answers questions about your portfolio companies from the records already in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">It covers valuations, investment transactions, cap tables, KPIs, performance ratios and documents. On a portfolio company&rsquo;s page it answers about that company alone. On the portfolio-wide pages it answers across every portfolio company you are allowed to see, with tables, charts and links back to the underlying records.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One portfolio company or your whole portfolio, depending on the page you open it from</li>
+            <li><b>Uses AI</b> — Yes &mdash; on every question, using the model set on the agent</li>
+            <li><b>Output</b> — Chat answers with tables, charts and record links; it never changes your data</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-portfolio-assistant.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
         </details>
         <details class="agent-card">
@@ -723,7 +769,6 @@
   </div>
 </section>
 
-<!-- ================= HOW THE AGENTS WORK ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -752,7 +797,6 @@
   </div>
 </section>
 
-<!-- ================= GOVERNANCE ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -766,7 +810,6 @@
         <h3>Role-based permissions</h3>
         <p>An agent sees exactly what the person invoking it is entitled to see — no fund, investor or deal outside that scope.</p>
       </div>
-      <!-- TODO: verify / replace with real detail before launch — confirm the model-training and vendor position with your DPA before publishing this card -->
       <div class="f-card reveal" data-delay="1">
         <div class="f-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 11V8a6 6 0 0112 0v3M5 11h14v9H5v-9z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h3>No training on your data</h3>
@@ -782,7 +825,6 @@
         <h3>Human-in-the-loop approvals</h3>
         <p>Capital movement, investor communication and anything filed externally require an explicit human approval step.</p>
       </div>
-      <!-- TODO: verify / replace with real detail before launch — confirm which hosting regions are actually offered -->
       <div class="f-card reveal" data-delay="4">
         <div class="f-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.4 2.5 15.6 0 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h3>Data residency options</h3>
@@ -797,7 +839,6 @@
   </div>
 </section>
 
-<!-- ================= FAQ ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap-narrow">
     <div class="section-head reveal">
@@ -829,7 +870,6 @@
       <details>
         <summary>Is our data used to train models?</summary>
         <div>
-          <!-- TODO: verify / replace with real detail before launch — align this answer with the model-vendor terms in your DPA -->
           <p>No. Your data is used to answer your questions. It is not used to train models, and it is not pooled with other clients' data.</p>
           <p>Our data processing terms set this out in writing. See <a href="security.html">Security &amp; Trust</a> for the wider control set.</p>
         </div>
@@ -845,7 +885,6 @@
   </div>
 </section>
 
-<!-- ================= RELATED ================= -->
 <section class="section" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -881,7 +920,6 @@
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -897,7 +935,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -970,16 +1007,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -1040,5 +1068,53 @@
 
 
 <script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Where do the agents get their data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From your CapHive tenant. Fund books, capital events, investor records, portfolio company updates and the documents held in deal rooms and investor files. Where you have connected banks, custodians or other systems through our integrations, the agents read the records those feeds create — not the external systems directly."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can an agent send an LP notice on its own?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. An agent can draft the notice, compute each investor's figures and assemble the distribution list. Release requires a named person to approve it. The same rule applies to anything that moves money or is filed with a regulator."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when it is unsure?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It says so, and shows what it could not resolve — a missing document, an unaudited number, a figure that two records disagree on. An agent that cannot ground an answer in a record returns the gap rather than a guess."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is our data used to train models?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Your data is used to answer your questions. It is not used to train models, and it is not pooled with other clients' data. Our data processing terms set this out in writing. See Security & Trust for the wider control set."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which structured and unstructured sources can it query?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Structured: fund and investor ledgers, capital accounts, capital events, fee and waterfall computations, portfolio metrics and deal records. Unstructured: subscription packs, side letters, KYC files, company update decks and reports, and the documents held in a deal room — read within the permissions of the person asking."
+      }
+    }
+  ]
+}
+</script>
 </body>
 </html>

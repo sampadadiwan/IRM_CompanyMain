@@ -1,0 +1,39 @@
+<%#
+  The live allocation on the new-call form (capital-call-excluded-investors design ①, D12).
+  Rendered by CapitalCallsController#allocation_preview into the "allocation_preview" frame.
+  locals: capital_call (unsaved), plan (CapitalCallAllocationPlan or nil), errors (exclusion messages)
+  Worked examples H10, E17, E19, E22, E23, X5.
+%>
+<%= turbo_frame_tag "allocation_preview" do %>
+  <% currency = capital_call.fund.currency %>
+  <% if errors.any? %>
+    <div class="alert alert-danger py-2 mb-0" data-shortfall-possible="false">
+      <% errors.each do |message| %><div><%= message %></div><% end %>
+    </div>
+  <% elsif plan.nil? || plan.rows.empty? %>
+    <div data-shortfall-possible="false"></div>
+  <% else %>
+    <% lines = allocation_lines_from_plan(plan) %>
+    <% total_line = allocation_total_line(called_cents: plan.called_cents, shortfall: plan.shortfall,
+                                          excluded_names: plan.excluded_rows.map(&:investor_name),
+                                          capped_names: allocation_capped_names(plan), currency:) %>
+    <% allocation_units!(plan.target_cents, currency) %>
+    <% participants = plan.participants.size %>
+    <div data-shortfall-possible="<%= plan.shortfall_possible? %>" data-total-line="<%= total_line %>">
+      <div class="fw-semibold mb-2"><i class="ti ti-table me-1"></i>Allocation preview</div>
+      <% unless plan.shortfall_possible? %>
+        <div class="small text-muted mb-2">No shortfall — every investor pays their base share</div>
+      <% end %>
+      <%= render "capital_calls/allocation_table",
+                 lines:, currency:, compact: true,
+                 totals: { base: plan.target_cents,
+                           excluded: plan.participants.sum(BigDecimal(0), &:excluded_share_cents) - plan.excluded_rows.sum(BigDecimal(0), &:base_cents),
+                           cut: plan.rows.sum(BigDecimal(0), &:cap_cut_cents),
+                           capped: plan.rows.sum(BigDecimal(0), &:capped_share_total),
+                           rounding: plan.rows.sum(BigDecimal(0), &:rounding_cents),
+                           final: plan.called_cents },
+                 footer: [("Showing 50 of #{participants} investors — totals cover all" if participants > 50),
+                          ("The call's Allocation tab breaks each change down after you save." if plan.shortfall_possible?)].compact.join(" ") %>
+    </div>
+  <% end %>
+<% end %>

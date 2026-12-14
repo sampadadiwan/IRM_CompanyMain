@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock 2 — Download Payout File</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="mock.css" rel="stylesheet">
+</head>
+<body>
+<div class="page">
+  <a href="index.html" class="small text-decoration-none"><i class="ti ti-arrow-left"></i> All mocks</a>
+
+  <!-- ───────────── 2a. Actions menu ───────────── -->
+  <div class="mock-title">2a. Distribution › Actions: the new item, in its three states</div>
+  <div class="mock-sub">Same actions row and dropdown as today (<code>capital_distributions/show</code>). A greyed item explains itself in a tooltip.</div>
+
+  <div class="d-flex gap-2 mb-2">
+    <a class="btn btn-outline-primary"><i class="ti ti-edit"></i> Edit</a>
+    <a class="btn btn-outline-danger"><i class="ti ti-trash"></i> Delete</a>
+    <a class="btn btn-outline-secondary dropdown-toggle">Actions</a>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="small text-muted mb-1"><span class="callout">①</span>Approved + active format</div>
+      <ul class="dropdown-menu show-static">
+        <li><span class="dropdown-item text-muted"><i class="ti ti-check me-1"></i>Approve (done)</span></li>
+        <li><a class="dropdown-item" href="#"><i class="ti ti-checks me-1"></i>Mark Payments Completed</a></li>
+        <li class="is-new"><a class="dropdown-item" href="#"><i class="ti ti-download me-1"></i>Download Payout File</a></li>
+        <li><a class="dropdown-item" href="#"><i class="ti ti-mail me-1"></i>Send Payment Notifications</a></li>
+      </ul>
+    </div>
+    <div class="col-md-4">
+      <div class="small text-muted mb-1">Not approved, or format awaiting confirmation</div>
+      <ul class="dropdown-menu show-static">
+        <li class="is-new"><span class="dropdown-item disabled" title="Approve the distribution before downloading a payout file"><i class="ti ti-download me-1"></i>Download Payout File <i class="ti ti-info-circle"></i></span></li>
+      </ul>
+      <div class="small text-muted mt-2">Tooltip: "Approve the distribution before downloading a payout file" / "This fund's payout file format is awaiting confirmation"</div>
+    </div>
+    <div class="col-md-4">
+      <div class="small text-muted mb-1">Fund has no format yet</div>
+      <ul class="dropdown-menu show-static">
+        <li class="is-new"><a class="dropdown-item" href="payout-format.html"><i class="ti ti-file-settings me-1"></i>Set up this fund's payout file format first</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ───────────── 2b. Preview popup ───────────── -->
+  <div class="mock-title">2b. Download Payout File popup <span class="callout">②</span></div>
+  <div class="mock-sub">The preview reads in the future tense ("will be in this file"). Nothing is recorded until you click Download File. Totals are the sums of the rows shown.</div>
+
+  <div class="static-modal is-new">
+    <div class="modal-dialog modal-xl"><div class="modal-content shadow">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title"><i class="ti ti-download me-1"></i>Download Payout File — Q3 2026 Income</h5>
+          <div class="small text-muted">Format: NACHA · confirmed by Anil Rao on Dec 10, 2026</div>
+        </div>
+        <button class="btn-close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 align-items-end mb-3">
+          <div class="col-md-3"><label class="form-label">Effective date <i class="ti ti-info-circle text-muted" title="The date your bank should pay. It becomes the payment date when you mark the payments completed."></i></label>
+            <input class="form-control" value="12/11/2026"></div>
+          <div class="col-md-9 small text-muted"><i class="ti ti-info-circle me-1"></i>Preview: nothing is recorded until you click <b>Download File</b>. Then these payments are held in Batch #1 so they can't go into another file.</div>
+        </div>
+
+        <h6 class="fw-bold mt-2"><i class="ti ti-circle-check text-success me-1"></i>Will be in this file: 3 payments · $1,000,000.00</h6>
+        <table class="table table-bordered table-sm align-middle">
+          <thead class="table-light"><tr><th>Investor</th><th>Folio</th><th>Routing</th><th>Account</th><th>Type</th><th class="num">Net payable</th></tr></thead>
+          <tbody>
+            <tr><td>Meera Shah</td><td>AGF-0012</td><td class="mono">021000021</td><td class="mono">••4421</td><td>Checking</td><td class="num">$400,000.00</td></tr>
+            <tr><td>Oak Trust LLC</td><td>AGF-0031</td><td class="mono">121000358</td><td class="mono">••9910</td><td>Checking</td><td class="num">$350,000.00</td></tr>
+            <tr><td>R. Iyer</td><td>AGF-0044</td><td class="mono">026009593</td><td class="mono">••1187</td><td>Savings</td><td class="num">$250,000.00</td></tr>
+          </tbody>
+          <tfoot><tr class="fw-bold"><td colspan="5">Total</td><td class="num">$1,000,000.00</td></tr></tfoot>
+        </table>
+
+        <h6 class="fw-bold mt-4"><i class="ti ti-circle-minus text-secondary me-1"></i>Left out: 3 payments · $250,000.00</h6>
+        <table class="table table-bordered table-sm align-middle">
+          <thead class="table-light"><tr><th>Investor</th><th class="num">Net payable</th><th>Why it is left out</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Blue Pine LP</td><td class="num">$120,000.00</td><td>Bank change awaiting a second approver</td><td><a href="#">Open KYC</a>. Another KYC approver verifies it.</td></tr>
+            <tr><td>Harbor Family Office</td><td class="num">$80,000.00</td><td>Routing number 02100002 is not valid</td><td><a href="#">Open KYC</a>. Enter the 9-digit ABA number.</td></tr>
+            <tr><td>Cedar Partners</td><td class="num">$50,000.00</td><td>Account type 'NRO Account' is not set up for ACH</td><td>Pay by wire, or map the type on <a href="payout-format.html">Payout File Format</a></td></tr>
+          </tbody>
+          <tfoot><tr class="fw-bold"><td>Total</td><td class="num">$250,000.00</td><td colspan="2"></td></tr></tfoot>
+        </table>
+        <div class="small text-muted">Distribution total: $1,000,000.00 + $250,000.00 = $1,250,000.00 (matches the Payments tab)</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary">Cancel</button>
+        <button class="btn btn-primary"><i class="ti ti-download me-1"></i>Download File (3 payments) <span class="callout ms-1">③</span></button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="mock-title">2c. When nothing is ready</div>
+  <div class="static-modal is-new">
+    <div class="modal-dialog modal-lg"><div class="modal-content shadow">
+      <div class="modal-body">
+        <h6 class="fw-bold"><i class="ti ti-circle-check text-success me-1"></i>Will be in this file: 0 payments</h6>
+        <div class="text-muted small mb-3">Every payment is completed or already in open Batch #1. See the <b>Payout Files</b> tab.</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary">Close</button><button class="btn btn-primary" disabled>Nothing ready to pay</button></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

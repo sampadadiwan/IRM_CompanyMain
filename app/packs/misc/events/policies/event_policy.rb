@@ -34,4 +34,13 @@ class EventPolicy < ApplicationPolicy
   def update?
     edit?
   end
+
+  # Drag-and-drop reschedule on the calendar
+  def move?
+    update?
+  end
+
+  def destroy?
+    update?
+  end
 end

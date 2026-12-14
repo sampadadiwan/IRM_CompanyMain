@@ -159,7 +159,7 @@ sequenceDiagram
 
 **Fix:** GET shows a confirm card; only its POST saves. The email path refuses after the due date.
 Links in emails already sent keep working (same URL, now lands on the card).
-**Tests:** `features/misc/approval.feature` — scanner-open, option-not-offered, past-due scenarios;
+**Tests:** `features/core/approval.feature` — scanner-open, option-not-offered, past-due scenarios;
 the existing "Provide approval response" outline now clicks Confirm.
 
 ### A3 — Any status string accepted as an answer (Medium)

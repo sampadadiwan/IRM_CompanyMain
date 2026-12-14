@@ -203,6 +203,12 @@ if ENV['TEST_ENV_NUMBER'].present?
   # request, ~300-400 MB per worker per full run. Re-apply the configured level to the new logger.
   Rails.logger.level = Rails.application.config.log_level
   ActiveRecord::Base.logger = Rails.logger
+  # The framework loggers were captured from the boot-time Rails.logger (log/test.log), so without
+  # these every worker's request lines (Processing / Completed ... (N queries) / Rendered) went to one
+  # shared, interleaved file while its SQL went here - a request could not be matched to its queries.
+  ActionController::Base.logger = Rails.logger
+  ActionView::Base.logger = Rails.logger
+  ActiveJob::Base.logger = Rails.logger
 end
 
 # LOGS=<level> (debug/info/warn/error/fatal) overrides the log level for this run, e.g.
@@ -268,7 +274,10 @@ module IRMUtils
     start_time = Time.now
     begin
       yield
-    rescue RSpec::Expectations::ExpectationNotMetError, ActiveRecord::RecordNotFound, Capybara::ElementNotFound => e
+    # A stale element (the driver's invalid_element_errors) means the page re-rendered under a held node
+    # (a Turbo frame swap, an innerHTML refresh) - the same "not there yet" as ElementNotFound, so retry it
+    rescue RSpec::Expectations::ExpectationNotMetError, ActiveRecord::RecordNotFound, Capybara::ElementNotFound,
+           *Capybara.current_session.driver.invalid_element_errors => e
       raise e if Time.now - start_time >= timeout
       # Poll interval of eventually's bounded retry, not a fixed wait - stays
       sleep 0.5

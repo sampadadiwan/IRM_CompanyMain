@@ -23,6 +23,9 @@ module DocumentScope
                    .merge(InvestorAccess.approved_for_user(user))
                    # LPs never see the stray import zips (fund users still do, via their own entity scope)
                    .not_import_archive
+                   # Another stakeholder's own-record documents never reach this user, even through a
+                   # cascaded folder grant - DocumentPolicy::LP_OWNED_DOCUMENT_CONDITION (DOCUMENTS-COV-1/2)
+                   .where(DocumentPolicy::LP_OWNED_DOCUMENT_CONDITION)
 
       # B3 (b): an advisor switched into a client lists only what they can open - see
       # DocumentPolicy.ids_a_switched_advisor_can_open. Everyone else is unchanged.
@@ -32,6 +35,17 @@ module DocumentScope
       else
         candidates
       end
+    }
+
+    # SQL twin of DocumentPolicy#not_generated_or_approved: drops generated documents still awaiting
+    # approval (from a template, not a signed copy, not approved). An LP's for_investor list ANDed
+    # with this is exactly what DocumentPolicy#show_investor? lets them open. A NULL owner_tag is
+    # "not Signed", as in Document#subject_to_approval?. That check is case-sensitive Ruby, while
+    # MySQL's default collation compares case-insensitively - so a binary compare there, or an unapproved
+    # "signed" document would be listed and then refuse to open.
+    scope :not_pending_approval, lambda {
+      signed = connection_db_config.adapter.match?(/mysql|trilogy/) ? "CAST(documents.owner_tag AS BINARY) = 'Signed'" : "documents.owner_tag = 'Signed'"
+      where("documents.from_template_id IS NULL OR #{signed} OR documents.approved = ?", true)
     }
 
     scope :entity_documents, lambda { |user, entity_id|

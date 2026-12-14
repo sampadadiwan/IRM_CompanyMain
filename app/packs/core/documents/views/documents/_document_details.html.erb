@@ -1,4 +1,5 @@
-<div class="associated_entity" data-controller="tabs">
+<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it %>
+<div class="associated_entity mt-0" data-controller="tabs">
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
 
       <% if document.entity_id == current_user&.entity_id %>
@@ -17,15 +18,20 @@
         </a>
         <% end %>
 
+      <% end %>
+
+      <%# The owning firm's staff (and its parent group company's) - the same rule as review comments
+          and the reading notice (pdf-viewer-enhancements D1) %>
+      <% if viewer_fund_side?(document, nil) %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#viewed-by-tab">
           <i class="ti ti-eye me-1"></i>Viewed By
         </a>
+      <% end %>
 
-        <% if document.entity.enable_data_rooms && current_user.has_cached_role?(:company_admin) %>
+      <% if document.entity_id == current_user&.entity_id && document.entity.enable_data_rooms && current_user.has_cached_role?(:company_admin) %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#shares-tab">
           <i class="ti ti-share me-1"></i>Shares
         </a>
-        <% end %>
       <% end %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab">
         <i class="ti ti-checklist me-1"></i>Tasks
@@ -64,11 +70,17 @@
 
         <% end %>
 
-        <% if document.entity_id == current_user&.entity_id %>
+        <% if viewer_fund_side?(document, nil) %>
           <div id="viewed-by-tab" class="tab-pane fade">
-            <p class="text-muted small mb-2"><i class="ti ti-info-circle"></i> Who has opened this document, and when.</p>
+            <p class="text-muted small mb-2">
+              <i class="ti ti-info-circle"></i> Who has opened this document, how often, and how much of it they read
+              <i class="ti ti-info-circle text-muted" data-bs-title="Pages and time are recorded in the viewer while the reader's browser tab is in front. Readers outside your firm are told this is recorded."></i>
+            </p>
+            <%# One row per person: opens + pages read + time - loaded when the tab is opened (design card ⑧) %>
             <div id="viewed_by" class="associated_entity">
-              <%= render "/viewed_bies/index", viewed_bies: policy_scope(document.viewed_bies) %>
+              <%= turbo_frame_tag "reading_activity", src: document_page_reads_path(document_id: document.id), loading: :lazy do %>
+                <%= render "/layouts/loading" %>
+              <% end %>
             </div>
           </div>
         <% end %>
@@ -83,7 +95,6 @@
         <% end %>
 
         <div id="tasks-tab" class="tab-pane fade">
-          <p class="text-muted small mb-2"><i class="ti ti-info-circle"></i> Tasks raised against this document.</p>
           <div id="tasks" class="associated_entity">
             <% investor = Investor.for(current_user, document.entity).first if !policy(document).update? %>
 

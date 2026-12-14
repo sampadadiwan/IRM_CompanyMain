@@ -33,7 +33,9 @@ There are two kinds of advisor record, and one person can hold both:
 | Kind | Set up from | Belongs to | When switched in, the advisor… |
 |---|---|---|---|
 | **Advisor for an investor** | the investor's commitment → **Actions → Add Investor Advisor**, or the fund's advisor import | the investor's (client's) entity | acts as that investor, for the funds shared with them |
-| **Advisor for your organisation** | Company menu → **Advisors** → **New Investor Advisor** | your own entity | works as a member of your team, with the record's **Allowed Roles** and permissions |
+| **Advisor for your organisation** | Company menu → **Advisors** → **New Fund Advisor** | your own entity | works as a member of your team, with the record's **Allowed Roles** and permissions |
+
+**Giving each kind access to funds is different.** An *advisor for your organisation* needs only your company's say-so: grant them a fund on its **Access** tab (**Grant Access → Fund Advisor**), or many funds at once from the advisor's page → **Fund Access**. An *advisor for an investor* needs two things: the advisor record on the investor's entity (the investor lets them act for it) **and** access to each fund recorded for that investor, plus a Stakeholder User link to the investor. The commitment's **Add Investor Advisor** sets up all three, one fund at a time; **Fund Access** does not apply to them.
 
 An advisor's own firm can also be one of your investors — a family office that invests, for example. For that investment they are simply one of the investor's users, like their colleagues; see [When the advisor's own firm is also your investor](#when-the-advisors-own-firm-is-also-your-investor).
 
@@ -96,7 +98,7 @@ flowchart TD
 4. On save, the system creates the advisor's account and firm entity (if they're new), creates the advisor record under the investor's entity, and grants access to that specific fund for that investor.
 5. The active company admins of the investor's entity get an in-app notification and email. The advisor is not sent an invitation; they sign in from the login page with **Log in with an email link instead** or **Reset Password**.
 
-You can repeat this on other funds' commitments to widen what a given advisor can see. To load many advisors at once, use **Import → Import Investor Advisors** on the fund page. The Company menu → **Advisors** page (**New Investor Advisor**) only links a user who already holds the Investor Advisor role to your own entity; it cannot create a new advisor login.
+You can repeat this on other funds' commitments to widen what a given advisor can see. To load many advisors at once, use **Import → Import Investor Advisors** on the fund page. The Company menu → **Advisors** page (**New Fund Advisor**) only links a user who already holds the Investor Advisor role to your own entity; it cannot create a new advisor login.
 
 ---
 
@@ -125,13 +127,27 @@ An advisor's notifications do not depend on which persona they are in when you p
 - **Email:** sent unless that row has **Email enabled** turned off. An opt-out on their own firm's row is respected, even when they also advise your organisation.
 - **Links:** a link in a notice opens the page in whatever persona they are in. If that persona can't see it, they get the message with a **Switch to …** button described in [How Advisor Access Works](#how-advisor-access-works).
 
+**Advisors for your organisation are part of your team for internal emails.** An advisor whose record under Company menu → **Advisors** has the *employee*, *approver* or *company admin* role is offered with your employees as a task assignee and a workflow actor or owner, and gets your internal emails wherever they are working:
+
+| Internal email | Who gets it |
+|---|---|
+| Task assigned or updated | The assignee |
+| Workflow step active, reminder, review needed, sign-off reset | The step's actors and owner |
+| Approval requested, approval withdrawn (maker–checker) | Advisors whose record has *approver* and who can edit the fund, unless they prepared the record |
+| Maker–checker turned off | Advisors with *approver* or *company admin* |
+| Weekly task digest | Advisors tagged "Tasks" — one digest per company, listing that company's tasks |
+
+- Their roles in your organisation are the ones on **their record with you**. Being *approver* at another client does not make them one here.
+- They get the same internal emails as your employees; opening the record still needs the switch into your organisation.
+- An advisor with only the *investor* or *rm* role, a deleted advisor record, or a deactivated user gets none of these.
+
 ---
 
 ## KYCs and KYC Emails for Advisors
 
 An advisor sees your KYCs, and gets your **KYC Submitted**, **KYC Updated** and **Updates Requested** emails, under the same rule as your employees — but judged by their **advisor grant** on your organisation (Company menu → **Advisors** → the advisor → **Edit**), not by their own login. It does not matter which company they are switched into at the time: an advisor working in another client's account, or back in their own firm, still gets your KYC emails.
 
-An advisor sees a KYC, and gets its emails, when the grant has **Enable Kycs** on, its **Allowed Roles** include *employee* or *company_admin*, and at least one of these is true: the roles include *company_admin*; the grant has **Investor Kyc Read** or **Investor Kyc Update**; the advisor has access to a fund the KYC is committed to (the fund's **Access** tab → **Grant Access** → **Select Advisor**). A KYC with no commitment yet has no fund to check, so fund access alone never reveals it — the grant needs *company_admin*, **Investor Kyc Read** or **Investor Kyc Update**.
+An advisor sees a KYC, and gets its emails, when the grant has **Enable Kycs** on, its **Allowed Roles** include *employee* or *company_admin*, and at least one of these is true: the roles include *company_admin*; the grant has **Investor Kyc Read** or **Investor Kyc Update**; the advisor has access to a fund the KYC is committed to (the fund's **Access** tab → **Grant Access** → **Select Fund Advisor**). A KYC with no commitment yet has no fund to check, so fund access alone never reveals it — the grant needs *company_admin*, **Investor Kyc Read** or **Investor Kyc Update**.
 
 | Advisor grant set up with | KYC on a fund they can access | KYC on another fund | KYC with no commitment yet |
 |---|---|---|---|
@@ -168,6 +184,9 @@ To protect your data and keep clients separate, an advisor **cannot**:
 
 ### Navigation and getting there
 
+**What is the difference between a Fund Advisor and an Investor Advisor on screen?**
+Both are people from another firm, and both are added as advisor records. A **Fund Advisor** works inside your company: their record has the *employee*, *approver* or *company admin* role, and the Advisors list, the fund **Access** tab (**Grant Access → Fund Advisor**) and task and workflow pickers show them as Fund Advisors. An **Investor Advisor** acts for one of your investors with the *investor* role, and appears on that investor's **Users** tab as Investor Advisor. A record with both kinds of role shows **Fund Advisor + Investor**, and its Health Check warns about it.
+
 **Where do I add an advisor for one of my investors?**
 Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Commitments** tab and open the investor's commitment. Then **Actions → Add Investor Advisor**, which opens the **Investor Advisor** form for that investor and fund. See [Setting Up an Advisor](#setting-up-an-advisor).
 
@@ -178,10 +197,40 @@ Company menu (the **house icon** at the top right, tooltip "Company menu") → [
 Open the fund and use **Import → Import Investor Advisors**, which opens the import form (import type **InvestorAdvisor**) with a sample sheet. The **Import** button shows only if you can edit the fund.
 
 **Where can I see which funds an advisor can access for an investor?**
-Open the stakeholder → **Users** tab; advisors are marked **Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
+Open the stakeholder → **Users** tab; advisors are marked **Investor Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
+
+**Where do I see how far each advisor has got with their KYCs?**
+Open the fund → **Reports → Advisor KYC Status** (for an evergreen fund, **Actions → Advisor KYC Status**). It has one row per advisor and folio: advisor entity and name, stakeholder, investing entity, folio, commitment amount, **KYC Status** and **KYC Agent Check Status**. Scroll the table sideways for the rest, such as the KYC's sent, submitted and expiry dates. Filter by advisor entity, KYC status or agent check; **Download** gives the same rows in Excel.
+
+**What does Document Extraction mean in Advisor KYC Status?**
+It is the worst result the KYC document extractor found on that KYC: **Invalid Doc**, **Mismatch** (two documents disagree), **Partial Match**, **Stale Doc** (older than allowed), **No Issues**, or **Not Run**. **Extraction To Review** lists the fields to check. Fund staff can click the badge to open the KYC's **Extraction Report** tab. Running the extraction again replaces the earlier result, so each KYC has one. Advisors see the result and the field names, but not the values read from the documents or that tab.
+
+**Why is there no Document Extraction column in Advisor KYC Status?**
+The extractor has not run on any KYC in the report. The column, its filter and its card appear once it has run on at least one.
+
+**Where does an advisor see the status of their clients' KYCs?**
+On their dashboard, in the **Advisor KYC Status** list below **Funds**. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. Only advisors see the list, and only while switched into a client.
+
+**Which KYCs does the Advisor KYC Status list on the advisor's dashboard show?**
+Those of the fund company and the client picked in the top bar. Choose **Every stakeholder** and click **Filter** to see all their clients in that company. Picking another company or client changes the list. If no fund company is picked, it shows every company and client.
+
+**Why does an advisor not see the Advisor KYC Status list on their dashboard?**
+They may not be switched into a client. Otherwise, your company has its own **LP Landing Page** layout, which shows only the widgets you added: add **Advisor KYC Status** on the [**Dashboard Widgets**](/dashboard_widgets) page. Without a layout of your own, the list is there already.
+
+**Why is a client missing from the advisor's Advisor KYC Status?**
+It shows only what the advisor would see by switching to each client in turn. A client is left out if the fund has not approved the advisor for it, or if the advisor has no access to that fund for that client.
+
+**Why can't the advisor open a KYC listed in Advisor KYC Status?**
+The KYC belongs to a client other than the one they are switched into. The "Access Denied" message has a button that switches them to that client and opens the KYC.
 
 **How does an advisor switch into a client's view?**
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
+
+**Where do I give an advisor of my organisation access to several funds at once?**
+Company menu → [**Advisors**](/investor_advisors) → **Show** on the advisor → **Fund Access**. Tick the funds, pick the permissions and click **Grant access**. It works like the employee screen: it only adds access, and funds the advisor already has are left as they are. You need the company admin role and funds enabled.
+
+**Why don't I see Fund Access on an advisor?**
+It shows only for advisors of your own organisation whose **Allowed Roles** include *employee* or *company_admin*, and only to company admins with funds enabled. Advisors added for an investor from a commitment don't get it, because their access also has to be recorded for that investor; use **Add Investor Advisor** on each commitment instead.
 
 ### Creating, updating and managing advisors
 
@@ -192,7 +241,7 @@ On the commitment page, **Actions → Add Investor Advisor**, enter **Advisor em
 Repeat **Actions → Add Investor Advisor** from that fund's commitment with the same email. CapHive reuses the advisor's account and advisor record and adds access to the new fund.
 
 **How do I add an advisor to my own entity from the Advisors page?**
-Company menu → [**Advisors**](/investor_advisors) → **New Investor Advisor**, enter the **Email** of a user who already has the Investor Advisor role, choose their **Permissions**, **Extended Permissions** and **Allowed Roles**, and **Save**. This form cannot create a new advisor login; use the commitment flow or the import for new people.
+Company menu → [**Advisors**](/investor_advisors) → **New Fund Advisor**, enter the **Email** of a user who already has the Investor Advisor role, choose their **Permissions**, **Extended Permissions** and **Allowed Roles**, and **Save**. This form cannot create a new advisor login; use the commitment flow or the import for new people.
 
 **How do I change what an advisor can do?**
 For advisor records in your own entity: Company menu → **Advisors** → **Show** on the advisor → **Edit**. Adjust **Permissions**, **Extended Permissions** (for example *Investor Kyc Read*) and **Allowed Roles** (the roles they take on when switched in), then **Save**. The **Email** can't be changed on an existing record. Only company admins can grant the `company_admin` role to an advisor.
@@ -221,6 +270,12 @@ Fund operations or IR teams add advisors when an LP asks for their wealth manage
 The **New Users** form on a stakeholder refuses anyone who holds the Investor Advisor role, unless that stakeholder is the advisor's own firm, and a regular investor login can belong to only one investor firm. People acting for several investors must be set up as advisors from the commitment, which also shares the fund with them.
 
 ### What happens when I …
+
+**What happens when I grant an advisor funds from Fund Access?**
+One access entry per ticked fund is created in your company, naming the advisor, with **Read** plus the permissions you ticked. When the advisor next switches into your company they see those funds, like an employee would. An email per fund goes out only if the email toggle is on.
+
+**Can an advisor for an investor be given funds from Fund Access?**
+No. Their access has to be recorded for the investor they act for, not for your company, and they also need to be a Stakeholder User of that investor. **Actions → Add Investor Advisor** on the investor's commitment in each fund does all of that.
 
 **Does an advisor get our KYC emails while switched into another company?**
 Yes. The **KYC Submitted**, **KYC Updated** and **Updates Requested** emails follow the advisor's grant on your organisation, not the company they are in. If the grant can see the KYC, the email reaches them whether they are in your organisation, another client's or their own firm. See [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).
@@ -273,7 +328,7 @@ The notifications page is not available to an advisor while they are switched in
 The advisor was set up for this investor before and that record was deleted; the old record still blocks a new one with the same email. Ask CapHive support to restore the advisor record rather than creating a new one.
 
 **Why does an advisor not get our KYC emails?**
-Open Company menu → **Advisors** → the advisor and check the grant: **Enable Kycs** must be on, **Allowed Roles** must include *employee* or *company_admin*, and the grant needs **Investor Kyc Read**, **Investor Kyc Update** or access on the KYC's fund (the fund's **Access** tab → **Select Advisor**). The advisor's own login settings and the company they are switched into make no difference.
+Open Company menu → **Advisors** → the advisor and check the grant: **Enable Kycs** must be on, **Allowed Roles** must include *employee* or *company_admin*, and the grant needs **Investor Kyc Read**, **Investor Kyc Update** or access on the KYC's fund (the fund's **Access** tab → **Select Fund Advisor**). The advisor's own login settings and the company they are switched into make no difference.
 
 **Why does an advisor get KYC emails for funds they do not cover?**
 Their grant has **Investor Kyc Read** or **Investor Kyc Update**, or *company_admin* in **Allowed Roles**, each of which covers every KYC in your organisation. Turn those off on the grant and give access on the right funds' **Access** tabs instead.
@@ -283,6 +338,15 @@ Yes. Add them from a commitment in each fund you want to share; their access exp
 
 **Does the advisor need a separate login for each client?**
 No. They keep one identity and switch personas to move between their own firm and each client organisation that has granted them access.
+
+**Why is an advisor listed on a folio they don't handle in Advisor KYC Status?**
+Advisor access is given per stakeholder and fund, not per folio. If the stakeholder has several folios in the fund, every one of their advisors is listed on every folio.
+
+**Why does Advisor KYC Status say Access Approved: No?**
+The advisor's row on the stakeholder's **Users** tab is not approved, so the advisor cannot open that stakeholder's KYC and their own report is empty. Approve them there.
+
+**Why is someone missing from Advisor KYC Status?**
+The report lists Investor Advisors, who act for a stakeholder. Fund Advisors, who work inside your company, are left out, and so is an advisor who was never given access to this fund.
 
 **Can an advisor see my other investors?**
 No — only the specific investors and funds explicitly shared with them.
@@ -294,7 +358,7 @@ Delete the advisor's row on the stakeholder's **Users** tab; their fund access i
 Their normal identity and permissions are restored, and your organisation's data is no longer visible to them.
 
 **Saving says "No existing user found in the system. Advisor has not been setup."**
-The **New Investor Advisor** form on the Advisors page only links an existing advisor login. Add the person through **Actions → Add Investor Advisor** on a commitment, or the fund import, which create the login for you.
+The **New Fund Advisor** form on the Advisors page only links an existing advisor login. Add the person through **Actions → Add Investor Advisor** on a commitment, or the fund import, which create the login for you.
 
 **Saving says "User has not been setup as an investor advisor."**
 That email belongs to a regular CapHive user (for example an investor or fund employee), who cannot be made an advisor. Use a different email for the advisor role, or ask CapHive support.

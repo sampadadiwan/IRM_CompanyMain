@@ -1,5 +1,5 @@
 ---
-title: The allocation engine | CapHive
+title: "Fund allocation engine with a full audit trail | CapHive"
 description: Allocation runs that generate a hundred thousand numbers in minutes —
   each one storing the formula and the actual input values that produced it.
 og_title: The allocation engine
@@ -78,7 +78,7 @@ body_extra: |
         <p>And every run is a record: who ran it, for what period, with which formulas, how long each formula took (to the millisecond), and whether it succeeded. The Previous Runs page is a run ledger; every entry links back to its run and its formula.</p>
         <p>Then there's the other direction: a period you never want to change again. <strong>Lock the run</strong>, and the engine refuses to execute anything overlapping those dates. Not a policy. A refusal.</p>
         <div class="pull"><p>Re-running replaces; locking refuses. Those two behaviours are what "closed books" means when software takes them seriously.</p></div>
-        <h3>⚙️ Under the hood: the close runs in a sealed room</h3>
+        <h3>Under the hood: the close runs in a sealed room</h3>
         <p>The engineering here is what makes the guarantees above real:</p>
         <ul><li><strong>A private compute copy.</strong> Each run snapshots the fund's data — 15 tables — into an isolated scratch database. The heavy quarter-end computation happens there, never contending with the live platform your team is using. Two funds can close simultaneously without touching each other.</li><li><strong>Fail-closed isolation.</strong> The scratch models are physically unable to reach the primary database — the connection layer raises a safety violation rather than fall through. Not "instructed not to." Unable.</li><li><strong>Verified migration back.</strong> Finished entries return to the primary database in 5,000-row transactional batches, each batch flagged as migrated only after it lands, with a final sweep that catches anything a failure left behind.</li><li><strong>Numeric guardrails.</strong> A formula that divides by zero or produces a non-finite value fails loudly with the formula text and the LP named — it cannot silently write garbage.</li><li><strong>Attribution everywhere.</strong> Every generated row is attributed to the user who triggered the run, and the formulas themselves carry full change history — who edited what, when, from what to what.</li></ul>
         <figure style="margin:30px 0"><table><thead><tr><th></th><th>The workbook close</th><th>The engine close</th></tr></thead><tbody><tr><td>Where the logic lives</td><td>One person's spreadsheet</td><td>Named, ordered, versioned rules</td></tr><tr><td>Re-running a period</td><td>New tab, duplicate risk</td><td>Replaces its own entries</td></tr><tr><td>"Walk me through this number"</td><td>Archaeology</td><td>Receipt stored on the entry</td></tr><tr><td>Who changed the fee logic</td><td>Unknown</td><td>Full change history, attributed</td></tr><tr><td>A closed quarter</td><td>A promise</td><td>Locked — the engine refuses</td></tr></tbody></table><figcaption style="margin-top:10px;font-size:13px;color:var(--mut)">spreadsheet close vs engine close</figcaption></figure>
@@ -96,7 +96,6 @@ body_extra: |
         <ol><li>Could you re-run last quarter today and get the same entries?</li><li>Can any fee number on an LP statement show the formula that produced it?</li><li>…and the actual values that went into it?</li><li>Do you know who last changed the fee logic, and what it said before?</li><li>Is it <em>impossible</em> — not just forbidden — to overwrite a closed quarter?</li><li>Could you answer an auditor's "walk me through this" in one click?</li></ol>
         <h2>What to take from this</h2><div class="callout"><ol><li>Write fund economics as rules, not workbook cells. The logic must outlive its author — that's true whether or not you ever buy software for it.</li><li>Make every generated number store its inputs at creation time. A receipt reconstructed later is an alibi, not evidence.</li><li>Re-runs should replace, never duplicate. Idempotent periods are what make corrections cheap enough to actually do.</li><li>Lock closed periods in software, not in policy. A promise can be broken at 11pm before a deadline; a refusal can't.</li><li>Test the logic on a sample first — three LPs, read every receipt, then run the fund.</li></ol></div>
         <p>One question before you go: if an auditor picked one number off your last quarterly statement, how long would the full walk-through take — and how many people would it involve?</p>
-        <p>— <em>Fund Ops, Unstacked #2: one <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> feature, properly explained, each time.</em></p>
           </div>
         </div>
       </div>

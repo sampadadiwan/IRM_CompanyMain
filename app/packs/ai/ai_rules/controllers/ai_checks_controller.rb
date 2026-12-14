@@ -56,10 +56,12 @@ class AiChecksController < ApplicationController
       # Run the compliance checks
       if params[:parent_id].present?
         AiFundChecksJob.perform_later(params[:parent_type], params[:parent_id], current_user.id, for_classes, rule_type, schedule)
-        redirect_to @parent, notice: "Compliance checks are being run in the background. Please check in a few mins"
+        job_started_flash("Compliance checks")
+        redirect_to @parent
       elsif params[:owner_id].present?
         AiChecksJob.perform_later(params[:owner_type], params[:owner_id], current_user.id, rule_type, schedule)
-        redirect_to @owner, notice: "Compliance checks are being run in the background. Please check in a few mins"
+        job_started_flash("Compliance checks")
+        redirect_to @owner
       end
     else
       render :run_checks

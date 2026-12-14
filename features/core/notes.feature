@@ -1,3 +1,4 @@
+@core
 Feature: Note
   Can create and view a note as a company
 

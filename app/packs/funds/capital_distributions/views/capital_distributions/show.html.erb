@@ -1,5 +1,6 @@
 <%= render "/capital_distributions/stats", capital_distribution: @capital_distribution %>
-<div class="container-fluid p-3">
+<%# pt-3 only: the details card's own mb-4 (24px) is the gap down to the buttons; a bottom padding made it 40px %>
+<div class="container-fluid px-3 pt-3">
   <%# Distribution journey (step bar + what's needed now); nothing renders for distributions without one.
       Worked examples H3, E6 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#worked-examples %>
   <%= render "/capital_distributions/journey", record: @capital_distribution, journey: @journey, instance: nil %>
@@ -41,7 +42,9 @@
             <% if @capital_distribution.distribution_date %>
             <div class="col-md-6">
               <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Distribution Date</label>
-              <div class="fs-4 fw-medium "><%= l @capital_distribution.distribution_date %></div>
+              <div class="fs-4 fw-medium "><%= l @capital_distribution.distribution_date %>
+                <%= render "events/remind_me_link", fund: @capital_distribution.fund, date: @capital_distribution.distribution_date,
+                           source: "capital_distribution", title: t("events.deadlines.distribution", name: @capital_distribution.title.presence || "##{@capital_distribution.id}") %></div>
             </div>
             <% end %>
 
@@ -80,6 +83,22 @@
                   <span class="text-muted">Gross Distribution</span>
                   <span class="fw-bold "><%= money_to_currency @capital_distribution.gross_amount, params %></span>
               </li>
+              <%# Gross → net: what was kept back, by fee name, added up from the payments' fee rows (each payment page lists its own) %>
+              <% deductions = capital_distribution_deduction_breakdown(@capital_distribution) %>
+              <% if deductions.any? %>
+                <li class="list-group-item py-3 px-4" id="capital_distribution_deductions">
+                  <div class="text-muted mb-1">Kept back from the gross</div>
+                  <div class="small text-muted bg-light p-2 rounded">
+                    <% deductions.each do |type, name, cents, count| %>
+                      <div class="d-flex justify-content-between">
+                        <span><%= name %> <span class="badge bg-secondary-subtle text-secondary"><%= type %></span>
+                          <span title="Payments with this fee" data-bs-toggle="tooltip">(<%= pluralize(count, "investor") %>)</span></span>
+                        <span>(<%= currency_from_cents(cents, @capital_distribution.fund.currency, params) %>)</span>
+                      </div>
+                    <% end %>
+                  </div>
+                </li>
+              <% end %>
               <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
                   <span class="text-muted">Net Distribution</span>
                   <span class="fw-bold "><%= money_to_currency @capital_distribution.distribution_amount, params %></span>
@@ -223,7 +242,8 @@
   <% end %>
 </div>
 
-<div class="container-fluid px-3 pb-3" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip">
+<%# pb-2 (8px) + #progress_panel_new's pb-3 (16px) = 24px down to the tabs, the stats-to-card gap %>
+<div class="container-fluid px-3 pb-2" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip mobile-actions">
   <% if policy(@capital_distribution).update? %>
     <%= link_to edit_capital_distribution_path(@capital_distribution), class: "btn btn-outline-primary" do %>
       <i class="ti ti-edit"></i> <%= t_common(:edit) %>
@@ -294,6 +314,10 @@
                 <% end %>
               <% end %>
 
+              <%# distribution-payout-files ⑦ — Download Payout File: enabled, greyed with the reason, or set up the format
+                  first (H22, E71–E73); US servers only %>
+              <%= render "payout_batches/download_item", capital_distribution: @capital_distribution if PayoutFileFormat.site_enabled? %>
+
               <% if policy(@capital_distribution).redeem_units? %>
                 <%= button_to redeem_units_capital_distribution_path(@capital_distribution), id: "capital_distribution_redeem_units_btn",
                       method: :patch, class: "dropdown-item", form_class: "deleteButton",
@@ -353,7 +377,7 @@
 
 
                 <%= link_to new_capital_distribution_path("capital_distribution[fund_id]": @capital_distribution.fund_id, clone_from_id: @capital_distribution.id, clone_mode: "fees"),
-                      class: "dropdown-item", data: { turbo: false, bs_toggle: "tooltip", bs_container: "body", bs_title: "Start a blank new distribution with just this one's fee rows copied in" } do %>
+                      class: "dropdown-item", data: {  bs_toggle: "tooltip", bs_container: "body", bs_title: "Start a blank new distribution with just this one's fee rows copied in" } do %>
                   <i class="ti ti-copy"></i>Replicate Distribution
                 <% end %>
               <% end %>

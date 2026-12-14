@@ -3,13 +3,13 @@
 <li class="nav-item dropdown">
 
     <% if current_user && current_user.entity %>
+        <%# The tooltip sits on an inner span covering the button: Bootstrap keeps one component per element, and the <a> is the dropdown %>
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop3" data-bs-toggle="dropdown"
-            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu" title="Company menu">
+            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu">
             <i class="ti ti-home"></i>
             <div class="bg-primary rounded-circle"></div>
+            <span class="position-absolute top-0 start-0 w-100 h-100" data-bs-title="<%= t('top_menus.company_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover"></span>
         </a>
-        <!-- Hidden field with entity_type -->
-        <%= hidden_field_tag :current_entity_type, current_user.entity.entity_type %>
     <% end %>
 
 
@@ -131,7 +131,7 @@
                 </span>
                 <div class="w-75 d-inline-block v-middle ps-3">
                 <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t('top_menus.market_data', default: "Market Data") %></h6>
-                <span class="fs-2 d-block text-body-secondary"><%= t('top_menus.manage_market_data', default: "Rate and price feeds, fund defaults") %></span>
+                <span class="fs-2 d-block text-body-secondary"><%= t('top_menus.manage_market_data', default: "Rate and price feeds") %></span>
                 </div>
             </a>
             <% end %>
@@ -154,7 +154,22 @@
                 </span>
                 <div class="w-75 d-inline-block v-middle ps-3">
                 <h6 class="mb-1 fs-3 fw-semibold lh-base">Security Events</h6>
-                <span class="fs-2 d-block text-body-secondary">Sign-ins, role and support access, exports</span>
+                <span class="fs-2 d-block text-body-secondary">Sign-ins, access and exports</span>
+                </div>
+            </a>
+            <% end %>
+
+            <%# Settings › Integrations (openspec/changes/integration-connections). Policy looked up by
+                symbol so core never names an integrations constant. Company admins of firms with
+                Integrations or market data on. %>
+            <% if policy(:integration_connection).index? %>
+            <a href="<%= integration_connections_path %>" class="py-8 px-7 d-flex align-items-center" id="integrations_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-plug-connected"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Integrations</h6>
+                <span class="fs-2 d-block text-body-secondary">Slack, Teams and data feeds</span>
                 </div>
             </a>
             <% end %>
@@ -169,7 +184,7 @@
                 </span>
                 <div class="w-75 d-inline-block v-middle ps-3">
                 <h6 class="mb-1 fs-3 fw-semibold lh-base">Compliance</h6>
-                <span class="fs-2 d-block text-body-secondary">Fund limits, register and duties</span>
+                <span class="fs-2 d-block text-body-secondary">Limits, register and duties</span>
                 </div>
             </a>
             <% end %>

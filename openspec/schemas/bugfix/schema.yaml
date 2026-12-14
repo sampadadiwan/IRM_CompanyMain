@@ -212,15 +212,15 @@ artifacts:
 
       ## 1. Reproduce
 
-      - [ ] 1.1 Write features/login/token_expiry.feature covering X1 and X2 from the report's
+      - [ ] 1.1 Write features/auth/login/token_expiry.feature covering X1 and X2 from the report's
             Verification table, and run
-            `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/login/token_expiry.feature`
+            `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/auth/login/token_expiry.feature`
             to confirm BOTH fail against current code. Record the failure output.
 
       ## 2. Fix
 
       - [ ] 2.1 Widen the token lifetime in CrossSiteLink (report: Fix, row 1)
-      - [ ] 2.2 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/login/token_expiry.feature`
+      - [ ] 2.2 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/auth/login/token_expiry.feature`
             and confirm X1 and X2 now pass before starting phase 3
       ```
     requires:

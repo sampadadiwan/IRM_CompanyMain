@@ -1,0 +1,29 @@
+<%# The Quick view sidebar (breadcrumb + menu → Quick view; design.md card ⑦). Loaded only when
+    opened, into the layout's quick_view frame. quick_view_controller slides it in, empties the frame
+    once it is closed, and refreshes the body after a Quick add save made while it is open. %>
+<%= turbo_frame_tag "quick_view" do %>
+  <%# No backdrop, page scroll kept: a side panel, not a modal. That also leaves Bootstrap's focus trap
+      off, which would otherwise pull the cursor out of the Quick add popup opened by "+ Add" (H21) %>
+  <%# 520px rather than Bootstrap's 400px default: room for a task line, its due date and assignee %>
+  <div class="offcanvas offcanvas-end quick-view shadow" tabindex="-1" aria-labelledby="quick_view_title"
+       style="--bs-offcanvas-width: 520px;"
+       data-bs-scroll="true" data-bs-backdrop="false"
+       data-controller="quick-view"
+       data-quick-view-body-url-value="<%= quick_view_quick_capture_path(owner_type: params[:owner_type], owner_id: params[:owner_id], part: 'body') %>">
+    <%# Primary header with white text, like the Quick add popup; one font size throughout %>
+    <div class="offcanvas-header bg-primary text-white py-3">
+      <div class="offcanvas-title fs-5 mb-0 d-flex align-items-center gap-2" id="quick_view_title">
+        <i class="ti ti-layout-sidebar-right" aria-hidden="true"></i><%= t("quick_capture.quick_view.title") %>
+        <% if @owner %>
+          <span class="opacity-75">· <%= quick_capture_record_name(@owner) %></span>
+        <% end %>
+        <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-trigger="hover"
+           title="<%= t('quick_capture.quick_view.hint') %>" aria-label="<%= t('quick_capture.quick_view.hint') %>"></i>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="<%= t_common(:cancel) %>"></button>
+    </div>
+    <div class="offcanvas-body bg-body-tertiary">
+      <%= render "quick_captures/quick_view_body" %>
+    </div>
+  </div>
+<% end %>

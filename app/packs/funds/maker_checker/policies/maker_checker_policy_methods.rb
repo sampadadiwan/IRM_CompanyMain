@@ -33,6 +33,13 @@ module MakerCheckerPolicyMethods
     !record.approved && update? && record.maker_checker_on? && !record.maker_checker_exempt? && !approve?
   end
 
+  # The journey's approve step (capital-call-journey-fixes E21, E22): someone who may edit the record but has no
+  # Approver role and no Request approval to fall back on (the setting is off) sees a greyed Approve with
+  # "Needs the Approver role" there, instead of a button that does nothing. The Actions menu is unchanged.
+  def approve_needs_role?
+    !record.approved && update? && !user.has_cached_role?(:approver) && !request_approval?
+  end
+
   private
 
   # D9 — the policy user, and the CapHive support person behind an impersonated session

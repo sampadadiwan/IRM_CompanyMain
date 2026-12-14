@@ -2,6 +2,8 @@ namespace :admin do
   resources :validation_rules
   resources :validation_rule_overrides
   resources :support_console_queries, only: %i[index show]
+  # add-support-assistant (card ⑧): the read log, super users only
+  resources :support_assistant_reads, only: %i[index show]
 
   namespace :paper_trail do
     resources :versions, except: :index
@@ -19,6 +21,13 @@ namespace :admin do
   resources :quick_link_steps
   resources :users
   resources :entities
+  # CKYC 2.0 hosted connections (openspec/changes/ckyc-2-0-digio, ①)
+  resources :ckyc_connections do
+    member do
+      post :test_connection
+      get :certificate
+    end
+  end
   resources :documents
   resources :investments
   resources :aggregate_investments

@@ -11,6 +11,11 @@
                     "#{@model.model_name.element}": record.decorate,
                     columns: @ransack_table_header.columns, actions_column: @ransack_table_header.actions_column %>
         <% end %>
+        <%# The shared empty state. Checked after the loop, on the rows it already loaded: no extra query.
+            Not for a jqDataTable: DataTables rejects a colspan row and draws the same block itself (custom/empty_state.js) %>
+        <% if @records.empty? && !@table_css_class.to_s.include?("jqDataTable") %>
+          <tr><td colspan="<%= empty_colspan %>"><%= helpers.empty_state(empty_message, icon: empty_searched? ? "search" : "inbox", compact: true) %></td></tr>
+        <% end %>
     </tbody>
     </table>
 

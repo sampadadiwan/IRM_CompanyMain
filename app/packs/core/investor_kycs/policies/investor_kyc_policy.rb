@@ -109,11 +109,19 @@ class InvestorKycPolicy < ApplicationPolicy
                 address corr_address bank_account_number ifsc_code bank_branch bank_account_type bank_name type
                 expiry_date esign_emails comments completed_by_investor phone form_type_id send_kyc_form_to_user
                 agreement_unit_type agreement_committed_amount]
+    # kyc-aba-routing-number — the ABA routing number only where the screens offer it (US); India's saves drop it
+    fields << :aba_routing_number if InvestorKyc.aba_routing_enabled?
     fields << :pan_verified if (user.curr_role == "employee" || support?) && !signed_id_access?
     # E12 — Verify by a KYC save only for whoever may press Verify on this KYC
     fields << :verified if may_send_verification_flag?(:toggle_verified?)
     # E11 — the Bank Verified tick only for whoever may tick it (confirm_bank_details?)
     fields << :bank_verified if may_send_verification_flag?(:confirm_bank_details?)
+    # The KYC type and its form are picked once, on the new KYC screen: an existing KYC's update drops them (the
+    # edit screen shows them greyed out; InvestorKyc refuses a change from anywhere else). record is the class
+    # (no KYC loaded yet) on create
+    fields -= %i[kyc_type type form_type_id] if record.is_a?(InvestorKyc) && record.persisted?
+    # An investor can't move their saved KYC to another investor or firm
+    fields -= %i[investor_id entity_id] if record.is_a?(InvestorKyc) && record.persisted? && user&.curr_role_investor?
     fields + [{ documents_attributes: Document::NESTED_ATTRIBUTES, properties: {} }]
   end
 
@@ -226,8 +234,11 @@ class InvestorKycPolicy < ApplicationPolicy
     kyc_approver? && user.entity.entity_setting.aml_enabled
   end
 
+  # Copying CKYC/KRA data writes the KYC's name and addresses, so it needs the same right as editing the
+  # KYC: a verified KYC can't be changed this way. (It was create?(:investor_kyc_update), which let the
+  # data be written onto a verified KYC and then bounced the user off the edit page with "access denied".)
   def assign_kyc_data?
-    create?(:investor_kyc_update)
+    update?
   end
 
   def compare_kyc_datas?
@@ -259,10 +270,37 @@ class InvestorKycPolicy < ApplicationPolicy
     create? && record.entity.permissions.enable_ckyc?
   end
 
+  # CKYC 2.0 predicates below are dark unless CKYC_VERSION=2 (restore-ckyc-1-0, X10).
+  # CKYC 2.0 registration details (phase 5): the fund's own team with the KYC update right; never the
+  # investor, since the officer and KYC mode are the fund's statements
+  def ckyc_details?
+    Ckyc.v2? && permissioned_employee?(:investor_kyc_update) && record.entity.permissions.enable_ckyc?
+  end
+
+  def update_ckyc_details?
+    ckyc_details?
+  end
+
+  # CKYC 2.0 register / update / resubmit (design ⑨): fund users who can verify the KYC (X25), never
+  # the investor (X28)
+  def ckyc_register?
+    Ckyc.v2? && user.present? && !user.curr_role_investor? && kyc_approver? && record.entity.permissions.enable_ckyc?
+  end
+
+  def ckyc_update?
+    ckyc_register?
+  end
+
+  # District list for the CKYC 2.0 address fields (class-level, like index?)
+  def ckyc_districts?
+    Ckyc.v2? && index?
+  end
+
   def update?
     return true if signed_id_investor?
 
-    (create?(:investor_kyc_update) || support?) && !record.verified
+    # Support only in firms it may act in (SUP-4); an LP's own KYC goes through investor_owns_kyc?
+    (create?(:investor_kyc_update) || support_for?(record)) && !record.verified
   end
 
   # Used to send notification to fund that kyc needs updates
@@ -275,8 +313,27 @@ class InvestorKycPolicy < ApplicationPolicy
     permissioned_employee?(:investor_kyc_read)
   end
 
+  # The Workflow tab, loaded when opened: shown to whoever may assign a workflow (WorkflowablePolicyMethods)
+  def workflow_tab?
+    assign_workflow?
+  end
+
   def esign_emails?
     permissioned_employee?(:investor_kyc_read)
+  end
+
+  # The KYC form's Form select and its ?form_type_id= reload (which of the firm's form types, i.e. which custom
+  # fields, this KYC uses): the firm's staff who may create (new KYC) or edit it. Never LPs or magic links - the
+  # GP decides which form applies, an LP must not be able to pick a shorter one.
+  def change_form_type?
+    # Picked once, on a new KYC: an existing KYC's form is frozen (see view_form_type? for the greyed-out display)
+    view_form_type? && record.new_record? && create?
+  end
+
+  # The KYC form's Form field, greyed out on an existing KYC: the firm's staff see which form the KYC is on; LPs and
+  # magic links never see it
+  def view_form_type?
+    !(user.nil? || signed_id_access? || user.curr_role_investor?)
   end
 
   def edit?
@@ -299,7 +356,7 @@ class InvestorKycPolicy < ApplicationPolicy
 
   # same as update except doesnt check verified
   def update_reporting_fields?
-    (create?(:investor_kyc_update) && !user.curr_role_investor?) || support?
+    (create?(:investor_kyc_update) && !user.curr_role_investor?) || support_for?(record)
   end
 
   def destroy?
@@ -308,6 +365,29 @@ class InvestorKycPolicy < ApplicationPolicy
 
   def request_updates?
     permissioned_employee?(:investor_kyc_update) && !record.verified
+  end
+
+  # Verify on Save / Send To Fund (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md).
+  # Sending is a status change of the KYC: whoever may update it — the investor (login or magic link) or the
+  # fund's staff, who see the same button labelled "Mark as Submitted".
+  def send_to_fund?
+    update?
+  end
+
+  # Running the document check again: whoever may save the KYC, until it is sent. After that there is nothing left
+  # to fix before sending, and each run costs AI calls (a fund staff Save still re-checks a sent KYC, R10)
+  def check_again?
+    update? && !record.submission_completed? && !record.submission_verified?
+  end
+
+  # Re-opening a sent KYC for edits: the fund staff who may request updates, and only once it was sent
+  def reopen?
+    request_updates? && record.submission_completed?
+  end
+
+  # The status bar of the document check: whoever may see the KYC page it sits on
+  def verification_status?
+    show?
   end
 
   def investor_pending?

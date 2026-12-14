@@ -1,3 +1,4 @@
+@core
 Feature: Turbo frame session expiry and error handling
   When a session expires, or a turbo frame response is broken,
   the user must be informed instead of being left with a silently dead frame.

@@ -1,0 +1,54 @@
+<%# ⑤ → ⑧ Drill-down (H18, E40, E41), fund-ledger-simplify K8 (mocks/simplify/06_statement.html, the trace panel): every line
+    behind one figure, in the popup's frame. Tally's drill path (statement → group → account), the subtotals by source,
+    then the shared lines component (fund_ledger_transactions/_lines) — the same table as the account's ledger and All
+    transactions. The closing balance is the figure on the statement. %>
+<%= turbo_frame_tag "fl_legs_frame" do %>
+ <div class="modal fade" id="fl_legs_modal" data-controller="modal tooltip" tabindex="-1" aria-hidden="true">
+  <%# Wider than modal-xl: the lines component has eight columns (as the account page) %>
+  <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width: min(1480px, 96vw);"><div class="modal-content">
+   <% when_label = { "period" => "this period", "ytd" => "year to date", "balance" => "at #{l(@financial_statement.end_date)}" }[@column] %>
+   <% kind = FundLedgerSystemAccount.where(fund_id: @fund.id, financial_statement_account_id: @account.id).pick(:kind) %>
+   <% opening_id = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").pick(:id) %>
+   <div class="modal-header">
+     <h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> <%= @account.name %> · <%= fl_balance(@legs[:total_cents], @account, @fund) %> <span class="text-muted fs-6"><%= when_label %></span></h5>
+     <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+   <div class="modal-body">
+  <div id="fl_legs">
+    <%# Tally's drill path: the statement, the account's group, the account (each a level the reader came through) %>
+    <% statement_name, group, account_name = fl_account_drill_path(@account, kind) %>
+    <nav aria-label="Drill path" class="small mb-2" id="fl_legs_path"><ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><%= statement_name %> <span class="text-muted">· <%= @financial_statement.period_label %></span></li>
+      <li class="breadcrumb-item"><%= group %></li>
+      <li class="breadcrumb-item active"><%= account_name %></li>
+    </ol></nav>
+    <%# Review A3 / E90: on a locked set that changed since, these lines are today's — the support as locked is the signed one %>
+    <% if @financial_statement.locked? && @financial_statement.drifted? %>
+      <div class="alert alert-warning small" id="fl_legs_live_note"><i class="ti ti-alert-triangle"></i>
+        These lines are worked out from today's records, which changed after these statements were locked, so one line makes up the difference.
+        <% if FundLedgerLockSupportJob.document_for(@financial_statement) %>
+          The lines as locked are in <%= link_to fl_t(:audit_support), support_financial_statement_path(@financial_statement), target: "_blank", rel: "noopener", data: { turbo: false } %>.
+        <% end %>
+      </div>
+    <% end %>
+    <% items = fl_line_items_from_legs(@legs[:legs], @other_sides, opening_id, @fund, account: @account) %>
+    <% one_page = @legs[:pages] == 1 %>
+    <%# The shared lines component. A balance figure counts from the ledger start date's eve, so its first line is the
+        opening balances journal and there is no separate opening row; a period / year-to-date figure has none either %>
+    <%= render "fund_ledger_transactions/lines", items:, account: @account, fund: @fund, opening_cents: nil, table_id: "fl_legs_table", closing_id: "fl_legs_total",
+               closing_label: one_page ? "Closing = the figure on the statement" : "This page (page #{@legs[:page]} of #{@legs[:pages]})" %>
+    <div class="d-flex flex-wrap align-items-center gap-2 small">
+      <%= link_to financial_statement_account_path(@account), class: "btn btn-sm btn-outline-secondary", target: "_top", id: "fl_legs_account" do %><i class="ti ti-book"></i> Open the account<% end %>
+      <span class="text-muted">Both sides opens the whole transaction in <%= fl_t(:day_book) %>; a No. opens the record or <%= fl_t(:journal).downcase %>.</span>
+    </div>
+    <% if @legs[:pages] > 1 %>
+      <nav class="d-flex gap-2 align-items-center small mt-2" id="fl_legs_pager">
+        <% if @legs[:page] > 1 %><%= link_to "← Previous", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] - 1) %><% end %>
+        <span>Page <%= @legs[:page] %> of <%= @legs[:pages] %> · the balance column restarts on each page</span>
+        <% if @legs[:page] < @legs[:pages] %><%= link_to "Next →", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] + 1) %><% end %>
+      </nav>
+    <% end %>
+  </div>
+   </div>
+  </div></div>
+ </div>
+<% end %>

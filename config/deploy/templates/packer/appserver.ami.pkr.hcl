@@ -132,7 +132,7 @@ build {
       "sudo apt-get install --yes pandoc",
 
       // RVM
-      "echo INSTALLING- RVM and Ruby 4.0.6",
+      "echo INSTALLING- RVM and Ruby 4.0.10",
       // rustc must be present when rvm compiles Ruby, or Ruby is built without YJIT
       // (config.yjit then silently does nothing; config/initializers/yjit_check.rb warns)
       "sudo apt-get install -y curl gnupg build-essential rustc",
@@ -142,7 +142,7 @@ build {
       // "curl -sSL https://get.rvm.io | bash",
       // "curl -sSL https://get.rvm.io | bash -s stable --rails"
       // intalling ruby along with rvm as rvm is not recognized as a package unless the terminal is reopened
-      "curl -sSL https://get.rvm.io | bash -s stable --ruby=4.0.6",
+      "curl -sSL https://get.rvm.io | bash -s stable --ruby=4.0.10",
 
 
       // docker
@@ -159,9 +159,23 @@ build {
       "sudo apt-get install --yes libmysqlclient-dev",
       // "sudo systemctl start mysql.service",
       // libreoffice
-      "echo INSTALLING- LibreOffice",
-      "sudo add-apt-repository ppa:libreoffice/ppa",
-      "sudo apt install --yes libreoffice",
+      // Pinned official TDF build in /opt, not the PPA: the PPA moves to whatever is newest, and
+      // prod must run the version we tested. 24.2.7.2 (the March 2026 pin) hangs forever on some
+      // merged documents (commitment template 126711, Dec 2026); 26.2.7.3 converts them in seconds.
+      // Prod IN and US app boxes run exactly this since 2026-12-10. To change the version, change it here
+      // AND on the running boxes, which keep older builds in /opt for rollback via the symlink.
+      "echo INSTALLING- LibreOffice 26.2.7.3",
+      // Runtime libraries the TDF build links against (the PPA package used to pull these in).
+      // Jammy (22.04) package names, matching source_ami_filter above; 24.04 renames two of them
+      // (libcups2t64, libglib2.0-0t64).
+      "sudo apt-get install --yes --no-install-recommends libxml2 libxslt1.1 libnss3 libcairo2 libcups2 libdbus-1-3 libx11-6 libx11-xcb1 libxext6 libxrender1 libxinerama1 libsm6 libice6 libglib2.0-0 fontconfig libfreetype6",
+      "cd /tmp && wget -q https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.7.3/deb/x86_64/LibreOffice_26.2.7.3_Linux_x86-64_deb.tar.gz",
+      "cd /tmp && tar -xzf LibreOffice_26.2.7.3_Linux_x86-64_deb.tar.gz",
+      "sudo dpkg -i /tmp/LibreOffice_26.2.7.3_Linux_x86-64_deb/DEBS/*.deb || sudo apt-get -f install --yes",
+      // The app runs `soffice` from PATH; /usr/local/bin comes before /usr/bin
+      "sudo ln -sfn /opt/libreoffice26.2/program/soffice /usr/local/bin/soffice",
+      "soffice --version",
+      "rm -rf /tmp/LibreOffice_26.2.7.3_Linux_x86-64_deb /tmp/LibreOffice_26.2.7.3_Linux_x86-64_deb.tar.gz",
       // No monit: puma and sidekiq are supervised by their systemd units
       // (installed by cap IRM:setup / deploy). monit running alongside them
       // could launch duplicate copies — see monit:retire in config/deploy.rb.

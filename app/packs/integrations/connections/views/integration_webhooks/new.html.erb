@@ -1,0 +1,64 @@
+<%# Add a webhook endpoint (integration-webhook-out H1, X1–X3) or a Teams channel (teams-alerts D1): a name
+    and an HTTPS address. A simulated one needs only a name; its address is CapHive's simulated host (D10). %>
+<% text = provider.form_text %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      <%= simulated? ? text[:simulated_title] : text[:title] %>
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="CapHive will POST the events you choose to this address."></i>
+    </h1>
+    <%= link_to integration_connections_path, class: "btn btn-outline-secondary" do %>
+      <i class="ti ti-arrow-left"></i> Back to Integrations
+    <% end %>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <% if @error %>
+            <div class="alert alert-danger" id="integration_webhook_error"><%= @error %></div>
+          <% end %>
+          <%= form_with url: integration_webhooks_path, method: :post, data: { turbo: false }, id: "integration_webhook_form" do %>
+            <%= hidden_field_tag :simulated, "1" if simulated? %>
+            <%= hidden_field_tag :provider, provider.key %>
+            <div class="mb-3">
+              <%= label_tag :name, "Name", class: "form-label" %>
+              <%= text_field_tag :name, @name, class: "form-control", maxlength: 100, required: true,
+                    placeholder: text[:name_placeholder], id: "integration_webhook_name" %>
+              <div class="form-text">How the endpoint is listed in Integrations and in alerts.</div>
+            </div>
+            <% unless simulated? %>
+              <div class="mb-3">
+                <%= label_tag :url, "Address", class: "form-label" %>
+                <%= url_field_tag :url, @url, class: "form-control", maxlength: WebhookAddress::MAX_LENGTH, required: true,
+                      placeholder: text[:placeholder], id: "integration_webhook_url" %>
+                <div class="form-text"><%= text[:address_help] %></div>
+              </div>
+            <% else %>
+              <p class="text-muted small" id="integration_webhook_simulated_hint">
+                The simulated <%= provider.key == "teams" ? "channel" : "receiver" %> runs inside CapHive<%= ": it checks each message's signature" if provider.signs_messages? %> and lists what arrived in the simulator console. Nothing is sent to the internet.
+              </p>
+            <% end %>
+            <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "integration_webhook_add" do %>
+              <i class="ti ti-plus"></i> <%= text[:button] %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body small">
+          <h6 class="fw-bold">What happens next</h6>
+          <ol class="mb-0 ps-3">
+            <% text[:next_steps].each do |step| %>
+              <li><%= sanitize step, tags: %w[strong] %></li>
+            <% end %>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

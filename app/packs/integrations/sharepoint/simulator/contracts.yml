@@ -1,0 +1,79 @@
+# What SharepointClient relies on from Microsoft Graph (integration-simulated-systems D8; document-storage-sync ⑤).
+# Each contract names the client method it covers; the shapes are Graph's documented answers (driveItem, drive,
+# site, uploadSession, and its { error: { code, message } } error body).
+contracts:
+  - name: The signed-in user
+    covers: me
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/me", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, displayName: string, userPrincipalName: string } }
+  - name: The user's OneDrive
+    covers: locations
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/me/drive", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, name: string, driveType: string } }
+  - name: Sites the user can reach
+    covers: locations
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/sites?search=*", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { value: [{ id: string, displayName: string }] } }
+  - name: A site's document libraries
+    covers: site_drives
+    request:
+      method: GET
+      url: "https://graph.microsoft.com/v1.0/sites/simulated.sharepoint.com%2C40e4ee6c-5c8e-5d01-a9f2-80b06e0b8f71%2C00000000-0000-0000-0000-000000000000/drives"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 404, body_shape: { error: { code: string, message: string } } }
+  - name: A library's top-level folders
+    covers: folders
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/root/children", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { value: [{ id: string, name: string, folder: "object?", file: "object?" }] } }
+  - name: A folder by id
+    covers: folder_name
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMINVESTORDOCS000000000000000AA", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, name: string, folder: { childCount: number }, parentReference: { driveId: string } } }
+  - name: A child folder by path
+    covers: child_folder
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/root:/Investor%20Documents:", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, name: string, folder: object } }
+  - name: A missing child by path is itemNotFound
+    covers: child_file
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMINVESTORDOCS000000000000000AA:/No%20such%20file.pdf:", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 404, body_shape: { error: { code: string, message: string } } }
+  - name: A folder created with conflictBehavior fail
+    covers: create_folder
+    request:
+      method: POST
+      url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/root/children"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { name: "Investor Documents", folder: {}, "@microsoft.graph.conflictBehavior": fail }
+    expect: { status: 409, body_shape: { error: { code: string, message: string } } }
+  - name: A file by id
+    covers: file_exists?
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMREADME0000000000000000000000AA", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, name: string, size: number, file: { mimeType: string, hashes: object }, eTag: string } }
+  - name: A small file uploaded to a folder by path
+    covers: upload_new
+    request:
+      method: PUT
+      url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMINVESTORDOCS000000000000000AA:/Contract%20check.txt:/content?@microsoft.graph.conflictBehavior=fail"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: text/plain }
+      body: "contract check"
+    expect: { status: 201, body_shape: { id: string, name: string, size: number, file: object, parentReference: { driveId: string, id: string } } }
+  - name: A new version of a file
+    covers: upload_version
+    request:
+      method: PUT
+      url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMREADME0000000000000000000000AA/content"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: text/plain }
+      body: "version two"
+    expect: { status: 200, body_shape: { id: string, name: string, size: number, file: object } }
+  - name: An upload session for a large file
+    covers: create_upload_session
+    request:
+      method: POST
+      url: "https://graph.microsoft.com/v1.0/drives/b!SIMfundops00000000000000000000000/items/01SIMINVESTORDOCS000000000000000AA:/Large%20contract%20check.pdf:/createUploadSession"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { item: { "@microsoft.graph.conflictBehavior": fail, name: "Large contract check.pdf" } }
+    expect: { status: 200, body_shape: { uploadUrl: string, expirationDateTime: string, nextExpectedRanges: array } }
+  - name: A request without a valid token
+    covers: me
+    request: { method: GET, url: "https://graph.microsoft.com/v1.0/me", headers: { Authorization: "Bearer expired" } }
+    expect: { status: 401, body_shape: { error: { code: string, message: string } } }

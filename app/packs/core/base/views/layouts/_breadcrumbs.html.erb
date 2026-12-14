@@ -3,53 +3,142 @@
  if @bread_crumbs
 %>
 
-  <div class="card bg-secondary-subtle shadow-none position-relative mb-4 breadcrumbs">
+  <%
+    # The trail, worked out once: each crumb's label, its link (nil = not a page of its own,
+    # e.g. "New" / "Edit") and whether it is the page being shown
+    crumbs = @bread_crumbs.to_a.map { |tag, link| [tag.to_s, link.presence] }
+    last_index = crumbs.size - 1
+    # A crumb is "this page" when it is the last one AND points here (or nowhere). Some controllers
+    # end the trail on a parent while rendering a sub-page, so the last crumb stays a link then
+    here = lambda do |link|
+      link.nil? || (URI.parse(link.to_s).path == request.path rescue false)
+    end
+    # On a phone only the parent and this page are shown; the crumbs before the parent fold into
+    # a "..." menu (the folded items are hidden by CSS below md, see custom/breadcrumbs.scss)
+    folded = last_index >= 2 ? crumbs.first(last_index - 1) : []
+  %>
+
+  <%# id: the Financial Statements tabs swap only a frame and replace this card by id with a Turbo Stream %>
+  <div class="card bg-secondary-subtle shadow-none position-relative mb-4 breadcrumbs" id="page_breadcrumbs">
     <div class="card-body px-4 py-3">
-      <div class="row align-items-center">
-        <div class="col-md-10 col-sm-10" >
+      <%# The trail takes what the action icons leave; the icons stay on one line %>
+      <div class="d-flex align-items-center gap-3 breadcrumbs-row">
+        <nav aria-label="breadcrumb" class="breadcrumbs-trail">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item breadcrumb-home">
+              <a href="/" title="Home" aria-label="Home"><i class="ti ti-home" aria-hidden="true"></i></a>
+            </li>
 
-          <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="/">Home</a></li>
-              <% @bread_crumbs.each do |tag, link| %>
-                <li class="breadcrumb-item">
-                  <span class="breadcrumb-dot" aria-hidden="true" role="presentation">&bull;</span>
-                  <a href="<%= link %>"><%= tag %></a>
-                </li>
-              <% end %>
-            </ol>
-          </nav>
-        </div>
+            <%# Phones: one "..." standing in for the crumbs before the parent %>
+            <% if folded.any? %>
+              <li class="breadcrumb-fold dropdown d-md-none">
+                <i class="ti ti-chevron-right breadcrumb-sep" aria-hidden="true"></i>
+                <button type="button" class="breadcrumb-fold-btn" data-bs-toggle="dropdown" aria-expanded="false"
+                        aria-label="Show the earlier pages in this trail">&hellip;</button>
+                <ul class="dropdown-menu">
+                  <% folded.each do |label, link| %>
+                    <li>
+                      <% if link %>
+                        <a class="dropdown-item" href="<%= link %>"><%= label %></a>
+                      <% else %>
+                        <span class="dropdown-item-text"><%= label %></span>
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ul>
+              </li>
+            <% end %>
 
-        <div class="col-md-2 col-sm-2">
+            <% crumbs.each_with_index do |(label, link), i| %>
+              <% last = i == last_index %>
+              <% current = last && here.call(link) %>
+              <%# breadcrumb-text marks the crumb's label for app_palette_controller (recent pages) %>
+              <li class="breadcrumb-item<%= ' breadcrumb-item--last' if last %><%= ' breadcrumb-item--folded' if i < folded.size %>"
+                  <%= 'aria-current="page"'.html_safe if current %>>
+                <i class="ti ti-chevron-right breadcrumb-sep" aria-hidden="true"></i>
+                <% if link && !current %>
+                  <a class="breadcrumb-text" href="<%= link %>" title="<%= label %>"><%= label %></a>
+                <% else %>
+                  <%# This page, or a crumb with no page of its own ("New", "Edit"): text, not a link %>
+                  <span class="breadcrumb-text" title="<%= label %>"><%= label %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ol>
+        </nav>
 
+        <div class="d-flex flex-nowrap align-items-center gap-1 breadcrumb-actions">
 
-            <%= button_to favorites_path,
-              method: :post,
-              params: {
-                favorite: {
-                  title: favorite_title,
-                  url: favorite_url
-                }
-              },
-              "data-bs-toggle": "tooltip",
-              title: "Add to Favorites",
-              id: "add-to-favorites-button",
-              class: "fs-5 btn mb-1 btn-danger rounded-circle round d-inline-flex align-items-center justify-content-center" do %>
-              <i class="ti ti-heart"></i>
+            <%# The favorites heart (entity-level-favorites ①); on a page with a Filter it sits in the Filter's header instead %>
+            <% if current_user && !@favorite_heart_in_filter %>
+              <%= render "favorites/button", url: favorite_url, title: favorite_title,
+                                             report: favorite_target_report(favorite_url), style: :breadcrumb %>
             <% end %>
 
             <% owner_id = @owner_id || params[:id] %>
-            <% if owner_id.present? %>
-              <%= link_to events_path(owner_type: @owner_type || controller_name.classify, owner_id: @owner_id || params[:id]), "data-bs-toggle": "tooltip", title: "Add an event", class: "fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center", method: :get  do %>
-                <i class="ti ti-calendar"></i>
-              <% end %>
+            <% event_owner = nil %>
+            <% upcoming = [] %>
+            <%# Events for this record: add one in a popup (event_modal frame below) or open its calendar.
+                Not on the events pages themselves - an event has no events of its own. %>
+            <% if owner_id.present? && controller_name != "events" %>
+              <% event_owner = { owner_type: @owner_type || controller_name.classify, owner_id: } %>
+              <%# Investors have no Quick view, so on a fund page their events button also shows what is coming up
+                  (EventsHelper#fund_upcoming): a count badge, and the next events / deadlines at the top of its menu.
+                  Fund-side users see these in Quick view, which loads only when opened: no queries here %>
+              <% upcoming = fund_upcoming(@fund) if !quick_capture_available? && event_owner[:owner_type] == "Fund" && controller_name == "funds" && @fund %>
+            <% end %>
+            <%# Fund-side users: the "+" Quick menu (add a task / an event, view this record's tasks, notes
+                and calendar) replaces the events button - openspec/changes/quick-capture-notes-tasks-events
+                design.md D6. Investors keep the events button as it was (E13). %>
+            <% if quick_capture_available? %>
+              <%= render "layouts/quick_menu", event_owner: %>
+            <% elsif event_owner %>
+              <%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries it %>
+              <div class="dropdown d-inline-block breadcrumb-wide">
+                <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Events"
+                        title="<%= upcoming.any? ? t('events.breadcrumb.upcoming_title', count: upcoming.size) : 'Events: add one or open the calendar' %>">
+                  <i class="ti ti-calendar-plus"></i>
+                  <% if upcoming.any? %>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"
+                          aria-label="<%= t('events.breadcrumb.upcoming_title', count: upcoming.size) %>"><%= upcoming.size %></span>
+                  <% end %>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end events-breadcrumb-menu">
+                  <%= render "events/breadcrumb_upcoming", upcoming: %>
+                  <li>
+                    <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2", aria: { label: "Add an event" },
+                                data: { turbo_frame: "event_modal" } do %>
+                      <i class="ti ti-calendar-plus"></i>Add an event
+                    <% end %>
+                  </li>
+                  <li>
+                    <%= link_to events_path(event_owner), class: "dropdown-item d-flex align-items-center gap-2", aria: { label: "View calendar" } do %>
+                      <i class="ti ti-calendar-month"></i>View calendar
+                    <% end %>
+                  </li>
+                </ul>
+              </div>
+            <% end %>
 
+            <%# Notifications sent for this record: a show page opts in by setting @notifications_record
+                (InvestorKyc). Fund users only — investors see just their own notifications anyway. %>
+            <% notifications_url = if @notifications_record && current_user && !current_user.curr_role_investor? && policy(Noticed::Notification).index?
+                                     notifications_path(all: true, entity_id: @notifications_record.entity_id,
+                                                        q: { event_record_type_eq: @notifications_record.class.base_class.name,
+                                                             event_record_id_eq: @notifications_record.id })
+                                   end %>
+            <% if notifications_url %>
+              <%= link_to notifications_url,
+                          id: "record-notifications-button", "data-bs-toggle": "tooltip", title: "Notifications sent for this record",
+                          class: "fs-5 btn mb-1 btn-primary rounded-circle round d-inline-flex align-items-center justify-content-center breadcrumb-wide" do %>
+                <i class="ti ti-bell"></i>
+              <% end %>
             <% end %>
 
             <% guide_path = current_user_guide_path %>
             <% if guide_path %>
-              <%= link_to guide_path, target: "_blank", "data-bs-toggle": "tooltip", title: "User Guide", class: "fs-5 btn mb-1 btn-info rounded-circle round d-inline-flex align-items-center justify-content-center" do %>
+              <%= link_to guide_path, target: "_blank", "data-bs-toggle": "tooltip", title: "User Guide", class: "fs-5 btn mb-1 btn-info rounded-circle round d-inline-flex align-items-center justify-content-center breadcrumb-wide" do %>
                 <i class="ti ti-info-circle"></i>
               <% end %>
             <% end %>
@@ -128,9 +217,95 @@
               <%= link_to workflow_instance_path(@workflowable_instance),
                     "data-bs-toggle": "tooltip",
                     title: "View active workflow",
-                    class: "fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center" do %>
+                    class: "fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center breadcrumb-wide" do %>
                 <i class="ti ti-layout-kanban"></i>
               <% end %>
+            <% end %>
+
+            <%# Phones only: the buttons marked breadcrumb-wide above, as one "..." menu so the trail
+                keeps room to be read. The heart, the journey icon and a pending workflow step stay out. %>
+            <% observer_workflow = !(defined?(@workflowable_pending_step) && @workflowable_pending_step.present?) &&
+                                   defined?(@workflowable_instance) && @workflowable_instance.present? %>
+            <% if event_owner || quick_capture_available? || notifications_url || guide_path || observer_workflow %>
+              <div class="dropdown d-inline-block d-md-none">
+                <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions" title="More actions">
+                  <i class="ti ti-dots"></i>
+                  <%# The upcoming-events count stays visible on the menu button (investors only, see above) %>
+                  <% if upcoming.present? %>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"><%= upcoming.size %></span>
+                  <% end %>
+                </button>
+                <%# breadcrumb-more-menu: form_type_fields_controller adds its "Custom fields" item here %>
+                <ul class="dropdown-menu dropdown-menu-end breadcrumb-more-menu">
+                  <% if quick_capture_available? %>
+                    <%# The Quick menu's Add task / note / event on phones (quick_capture/views/layouts/_quick_menu) %>
+                    <li>
+                      <%= link_to quick_capture_url("task"), class: "dropdown-item d-flex align-items-center gap-2",
+                                  data: { turbo_frame: "event_modal" } do %>
+                        <i class="ti ti-checkbox"></i><%= t("quick_capture.menu.add_task") %>
+                      <% end %>
+                    </li>
+                    <li>
+                      <%= link_to quick_capture_url("note"), class: "dropdown-item d-flex align-items-center gap-2",
+                                  data: { turbo_frame: "event_modal" } do %>
+                        <i class="ti ti-notes"></i><%= t("quick_capture.menu.add_note") %>
+                      <% end %>
+                    </li>
+                    <li>
+                      <%= link_to quick_capture_url("event"), class: "dropdown-item d-flex align-items-center gap-2",
+                                  data: { turbo_frame: "event_modal" } do %>
+                        <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %>
+                      <% end %>
+                    </li>
+                    <% if (quick_view_url = quick_capture_quick_view_url) %>
+                      <li>
+                        <%= link_to quick_view_url, class: "dropdown-item d-flex align-items-center gap-2",
+                                    data: { turbo_frame: "quick_view" } do %>
+                          <i class="ti ti-layout-sidebar-right"></i><%= t("quick_capture.menu.quick_view") %>
+                        <% end %>
+                      </li>
+                    <% end %>
+                  <% end %>
+                  <% if event_owner %>
+                    <% unless quick_capture_available? %>
+                      <li>
+                        <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2",
+                                    data: { turbo_frame: "event_modal" } do %>
+                          <i class="ti ti-calendar-plus"></i>Add an event
+                        <% end %>
+                      </li>
+                    <% end %>
+                    <li>
+                      <%= link_to events_path(event_owner), class: "dropdown-item d-flex align-items-center gap-2" do %>
+                        <i class="ti ti-calendar-month"></i>View calendar
+                        <% if upcoming.present? %><span class="badge rounded-pill bg-danger ms-auto"><%= upcoming.size %></span><% end %>
+                      <% end %>
+                    </li>
+                  <% end %>
+                  <% if notifications_url %>
+                    <li>
+                      <%= link_to notifications_url, class: "dropdown-item d-flex align-items-center gap-2" do %>
+                        <i class="ti ti-bell"></i>Notifications sent
+                      <% end %>
+                    </li>
+                  <% end %>
+                  <% if guide_path %>
+                    <li>
+                      <%= link_to guide_path, target: "_blank", class: "dropdown-item d-flex align-items-center gap-2" do %>
+                        <i class="ti ti-info-circle"></i>User guide
+                      <% end %>
+                    </li>
+                  <% end %>
+                  <% if observer_workflow %>
+                    <li>
+                      <%= link_to workflow_instance_path(@workflowable_instance), class: "dropdown-item d-flex align-items-center gap-2" do %>
+                        <i class="ti ti-layout-kanban"></i>View active workflow
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ul>
+              </div>
             <% end %>
 
         </div>

@@ -51,7 +51,7 @@
         <span class="ms-auto fw-normal" data-form-type-fields-form-target="count"></span>
       </label>
       <% if @fields.empty? %>
-        <p class="text-muted small" data-form-type-fields-empty>No custom fields yet — add one below.</p>
+        <%= empty_state("No custom fields yet — add one below.", icon: "forms", compact: true, data: { form_type_fields_empty: true }) %>
       <% end %>
       <ul class="grid-columns-list" data-form-type-fields-form-target="list">
         <% @fields.each do |field| %>

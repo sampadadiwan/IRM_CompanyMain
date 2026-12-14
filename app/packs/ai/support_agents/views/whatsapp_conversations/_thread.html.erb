@@ -1,0 +1,43 @@
+<%#
+  One WhatsApp conversation on the chat kit's thread (ai_chat/_thread), as assistants/_thread lays out a chat:
+  the header names the assistant (back to its WhatsApp Conversations tab) and the investor, with the user, the
+  masked number and when it started; the rows are _transcript_row. Read-only, so the question box is a note.
+  Lives inside the "whatsapp-thread" frame. Locals: session, messages, support_agent, investor_name,
+  documents (document id => Document, for the file cards), notes (WhatsappConversationsController#transcript_notes).
+%>
+<% user = session.analyst %>
+<% header = capture do %>
+  <%= link_to support_agent.name, support_agent_path(support_agent, tab: "whatsapp_conversations"),
+              class: "text-muted text-nowrap", data: { turbo_frame: "_top" } %>
+  <i class="ti ti-chevron-right text-muted small"></i>
+  <span class="text-body text-truncate" id="whatsapp_conversation_title"><%= investor_name || user&.full_name %></span>
+  <span class="text-muted text-truncate d-none d-md-inline">
+    · <%= user&.full_name %>
+    · <span title="Only the last 4 digits are shown"><%= masked_whatsapp_number(user) %></span>
+    · started <%= l(session.created_at) %>
+    · <%= pluralize(messages.size, "message") %>
+  </span>
+  <%# Read-only page: the guide link is its only action %>
+  <div class="ms-auto"><%= user_guide_info_icon %></div>
+<% end %>
+<% empty_state = capture do %>
+  <%= render "ai_chat/empty_state", title: "No messages", text: "Nothing was sent in this conversation." %>
+<% end %>
+<% read_only = capture do %>
+  <div class="text-center small text-body-secondary pb-3 pt-2" id="whatsapp_read_only">
+    <i class="ti ti-lock me-1"></i>Read-only: the investor's WhatsApp conversation with <%= support_agent.name %>. It cannot be replied to from here.
+  </div>
+<% end %>
+<div class="d-flex flex-column h-100 position-relative">
+  <%= render layout: "ai_chat/thread",
+             locals: { id: "whatsapp_transcript", scroller_id: "whatsapp-messages",
+                       data: { session_id: session.id,
+                               session_url: support_agent_whatsapp_conversation_path(support_agent, session),
+                               first_question: messages.find { |message| message.role == "user" }&.content,
+                               session_meta: "#{user&.full_name} · #{ai_chat_when(session.updated_at)}" },
+                       header:, empty: messages.empty?, empty_state:, composer: read_only } do %>
+    <% messages.each do |message| %>
+      <%= render "whatsapp_conversations/transcript_row", message:, session:, support_agent:, documents:, notes: %>
+    <% end %>
+  <% end %>
+</div>

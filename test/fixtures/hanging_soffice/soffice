@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for a LibreOffice that never finishes a conversion (LOT-E1, LOT-E3 in
+# features/documents/doc_gen_libreoffice_timeout.feature). Like the real `soffice`, a
+# launcher that starts a long-running child (soffice.bin there, sleep here) and waits on it,
+# so the test proves the whole process group is stopped, not just the launcher.
+sleep 86399 &
+wait

@@ -2,8 +2,6 @@
 class GenerateSectionContentJob < ApplicationJob
   queue_as :default
 
-  DOCUMENT_FOLDER_PATH = "/tmp/test_documents".freeze
-
   # Generate content for each report section.
   #
   # @param report_id [Integer] report ID
@@ -16,85 +14,43 @@ class GenerateSectionContentJob < ApplicationJob
     Rails.logger.info "=== Report folder: #{report.folder&.name} ==="
     Rails.logger.info "=== Folder documents count: #{report.folder&.documents&.count} ==="
 
-    # Downloaded documents to local folder
-    download_folder_documents(report.folder)
+    # Work on a private copy of this report's own documents (never a shared folder), deleted afterwards
+    AiReportDocuments.with_local_copy(report) do |documents_dir|
+      @document_paths = collect_document_paths(documents_dir)
+      # OPTIMIZATION: Load documents ONCE at the start, cache for all sections
+      cached_documents_context = load_documents_once(documents_dir)
 
-    @document_paths = collect_document_paths(DOCUMENT_FOLDER_PATH)
-    # OPTIMIZATION: Load documents ONCE at the start, cache for all sections
-    cached_documents_context = load_documents_once(DOCUMENT_FOLDER_PATH)
+      Rails.logger.info "=== Documents loaded once: #{cached_documents_context.length} chars ==="
 
-    Rails.logger.info "=== Documents loaded once: #{cached_documents_context.length} chars ==="
+      report.ai_report_sections.each do |section|
+        # Skip if already has content
+        next if section.content_html.present?
 
-    # DEBUG: Save extracted text to file for inspection
-    save_extracted_text_for_inspection(cached_documents_context, report_id)
+        begin
+          Rails.logger.info "Generating: #{section.section_type}"
 
-    report.ai_report_sections.each do |section|
-      # Skip if already has content
-      next if section.content_html.present?
+          next if section.section_type == "Custom Charts"
 
-      begin
-        Rails.logger.info "Generating: #{section.section_type}"
-
-        next if section.section_type == "Custom Charts"
-
-        # SPECIAL HANDLING: Investment Fit section
-        if section.section_type == "Investment Fit Evaluation"
-          generate_investment_fit_section(report, section, cached_documents_context)
-        else
-          # All other sections use PortfolioReportAgent with cached documents
-          generate_text_section(report, section, cached_documents_context)
-          Rails.logger.info "  → Generating text content for #{section.section_type}"
+          # SPECIAL HANDLING: Investment Fit section
+          if section.section_type == "Investment Fit Evaluation"
+            generate_investment_fit_section(report, section, cached_documents_context)
+          else
+            # All other sections use PortfolioReportAgent with cached documents
+            generate_text_section(report, section, cached_documents_context)
+            Rails.logger.info "  → Generating text content for #{section.section_type}"
+          end
+        rescue StandardError => e
+          Rails.logger.error "Error: #{section.section_type}: #{e.message}"
         end
-      rescue StandardError => e
-        Rails.logger.error "Error: #{section.section_type}: #{e.message}"
-      end
 
-      sleep(2) # Rate limiting
+        sleep(2) # Rate limiting
+      end
     end
 
     Rails.logger.info "=== Completed generation for report #{report_id} ==="
   end
 
   private
-
-  # Download folder documents to local disk for processing.
-  #
-  # @param folder [Folder, nil] document folder
-  # @return [void]
-  def download_folder_documents(folder)
-    return if folder.nil?
-
-    FileUtils.rm_rf(DOCUMENT_FOLDER_PATH)
-    FileUtils.mkdir_p(DOCUMENT_FOLDER_PATH)
-
-    return if folder.nil?
-
-    Rails.logger.info "[GenerateSectionContentJob] Downloading documents for folder ID: #{folder.name}"
-
-    supported_extensions = %w[.pdf .txt .md .docx .xlsx .xls .pptx .ppt .csv]
-
-    folder.documents.each do |doc|
-      next if doc.file.blank?
-
-      begin
-        # filename = doc.file.original_filename
-        filename = File.basename(doc.file.original_filename).gsub(/[^0-9A-Za-z.\-_]/, '_')
-
-        extension = File.extname(filename).downcase
-        next unless supported_extensions.include?(extension)
-
-        file_path = File.join(DOCUMENT_FOLDER_PATH, filename)
-
-        doc.file.open do |io|
-          File.binwrite(file_path, io.read)
-        end
-
-        Rails.logger.info "[GenerateSectionContentJob] Downloaded: #{filename}"
-      rescue StandardError => e
-        Rails.logger.error "[GenerateSectionContentJob] Failed to download #{doc.name}: #{e.message}"
-      end
-    end
-  end
 
   # Auto-generate charts for a section if chartable data exists.
   #
@@ -374,28 +330,6 @@ class GenerateSectionContentJob < ApplicationJob
     section.update(content_html: html)
 
     Rails.logger.info "  ✓ Generated #{section.agent_chart_ids.count} charts"
-  end
-
-  # Save extracted text to disk for inspection.
-  #
-  # @param text [String] extracted text
-  # @param report_id [Integer] report ID
-  # @return [void]
-  def save_extracted_text_for_inspection(text, report_id)
-    file_path = "/tmp/generated_txt.txt"
-
-    # Ensure text is string
-    sanitized_text = text.to_s
-
-    # Write to file
-    File.open(file_path, "w") do |f|
-      f.puts "=== Extracted Text for Report ID: #{report_id} ==="
-      f.puts sanitized_text
-    end
-
-    Rails.logger.info "[DEBUG] Extracted text saved to #{file_path}"
-  rescue StandardError => e
-    Rails.logger.error "[ERROR] Failed to save extracted text: #{e.message}"
   end
 
   # Generate text using PortfolioReportAgent with cached documents

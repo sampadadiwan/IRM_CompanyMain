@@ -1,0 +1,23 @@
+<%# Row / header Actions dropdown. Every item is re-checked by the policy at the endpoint (item 16). %>
+<% conn_policy = policy(connection) %>
+<div class="dropdown d-inline-block">
+  <button class="btn btn-outline-success btn-sm dropdown-toggle" type="button" id="<%= dom_id(connection, :actions) %>"
+          data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>Actions</button>
+  <%# strategy fixed: the menu floats over the table's .table-responsive box instead of being clipped by it (one-row tables) %>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="<%= dom_id(connection, :actions) %>">
+    <li><%= link_to "Open", integration_connection_path(connection), class: "dropdown-item", data: { turbo_frame: "_top" } %></li>
+    <% if conn_policy.pause? && !connection.paused? %>
+      <li><%= button_to "Pause", pause_integration_connection_path(connection), class: "dropdown-item", form: { data: { turbo_stream: true } } %></li>
+    <% end %>
+    <% if conn_policy.resume? && connection.paused? %>
+      <li><%= button_to "Resume", resume_integration_connection_path(connection), class: "dropdown-item", form: { data: { turbo_stream: true } } %></li>
+    <% end %>
+    <% if conn_policy.reconnect? %>
+      <li><%= button_to "Reconnect", integration_reconnect_path(connection), class: "dropdown-item", form: { data: { turbo: false } } %></li>
+    <% end %>
+    <% if conn_policy.destroy? %>
+      <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"
+                  data-bs-target="#<%= dom_id(connection, :disconnect_modal) %>">Disconnect</button></li>
+    <% end %>
+  </ul>
+</div>

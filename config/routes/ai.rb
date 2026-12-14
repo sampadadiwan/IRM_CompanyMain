@@ -21,6 +21,8 @@ resources :support_agents do
     get 'step_details'
     get 'deal_steps'
     get 'kyc_run_output'
+    # What one run produced (Execution History row, loaded when opened)
+    get 'execution_logs/:log_id/report', action: :execution_report, as: :execution_report
   end
 
   # Agent Schedule routes
@@ -28,6 +30,9 @@ resources :support_agents do
     get :executions, on: :collection
     get 'executions/:execution_id', action: :execution, as: :execution, on: :collection
   end
+
+  # whatsapp-assistant-trust card ⑥ — the LP Assistant's WhatsApp conversations (read-only)
+  resources :whatsapp_conversations, only: %i[index show]
 
   # Generic chat routes — the floating chat window (support_agents/_chat_panel) on the chat kit
   resources :chats, controller: 'support_agent_chats', only: %i[index create destroy] do

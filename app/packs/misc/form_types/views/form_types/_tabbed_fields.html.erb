@@ -8,18 +8,22 @@
   tab_order = FormCustomField.steps.sort_by { |_, v| v }.map(&:first).select { |s| grouped[s].present? }
 %>
 
-<%# nav-fill gives every tab equal share of the row width %>
-<ul class="nav nav-tabs nav-fill mb-3" id="fcfStepTabs" role="tablist">
+<%# Slim, subtle step pills: left-aligned, small padding; the active pill is a light primary tint (the Bootstrap
+    nav-pills variables, overridden on this nav only) rather than the solid blue block nav-fill tabs gave %>
+<ul class="nav nav-pills gap-2 mb-3" id="fcfStepTabs" role="tablist"
+    style="--bs-nav-pills-link-active-bg: var(--bs-primary-bg-subtle); --bs-nav-pills-link-active-color: var(--bs-primary);
+           --bs-nav-link-padding-y: 0.3rem; --bs-nav-link-padding-x: 0.85rem; --bs-nav-link-color: var(--bs-secondary-color);">
   <% tab_order.each_with_index do |step_name, idx| %>
     <li class="nav-item" role="presentation">
-      <button class="nav-link <%= idx == 0 ? 'active' : '' %>"
+      <button class="nav-link border <%= idx == 0 ? 'active' : '' %>"
               id="tab-<%= step_name %>"
               data-bs-toggle="tab"
               data-bs-target="#pane-<%= step_name %>"
               type="button"
               role="tab">
         <%= step_tab_label(step_name, form_type) %>
-        <span class="badge bg-secondary ms-1"><%= grouped[step_name].size %></span>
+        <%# Field count: a quiet grey badge, not a second blue block %>
+        <span class="badge bg-secondary-subtle text-secondary ms-1"><%= grouped[step_name].size %></span>
       </button>
     </li>
   <% end %>

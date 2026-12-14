@@ -784,22 +784,10 @@ module AccountEntryAllocation
       formulas_in_scope(ctx).where(rule_type: RunChecks::KINDS.fetch(kind))
     end
 
+    # The formulas this run picks by "For" and tags. Shared with the Allocate screen's "replace the existing
+    # entries?" popup (AllocationRunReplacement), so the count the user confirms is what this run deletes
     def formulas_in_scope(ctx)
-      fund     = ctx[:fund]
-      rule_for = ctx[:rule_for]
-      tag_list = ctx[:tag_list]
-
-      formulas = FundFormula.enabled.where(fund_id: fund.id).order(sequence: :asc).includes(:fund, :entity)
-      formulas = formulas.where(rule_for: rule_for) if rule_for.present?
-      formulas = formulas.with_tags(tag_list.split(",")) if tag_list.present?
-      # Statement formulas only run when the run asks for them by tag: an untagged accounting run must
-      # neither regenerate nor delete statement lines (worked example E12 —
-      # openspec/changes/fund-financial-statements/design.md#worked-examples)
-      unless tag_list.to_s.split(",").map(&:strip).include?(FundFormula::FINANCIAL_STATEMENTS_TAG)
-        # Explicit NULL branch: NOT IN / <> is never true for a legacy formula with no rule_type
-        formulas = formulas.where("fund_formulas.rule_type IS NULL OR fund_formulas.rule_type <> ?", "GenerateFinancialStatementLines")
-      end
-      formulas
+      AllocationFormulaScope.call(ctx[:fund], rule_for: ctx[:rule_for], tag_list: ctx[:tag_list])
     end
 
     # @return [Boolean] false when any check failed, which sends the operation down the failure track

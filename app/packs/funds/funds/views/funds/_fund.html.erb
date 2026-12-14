@@ -16,7 +16,6 @@
                 label: "View sign in report for #{fund.name}"
               } %>
     <% end %>
-    <%= link_to "New Commitment", new_capital_commitment_path("capital_commitment[fund_id]": fund.id, "capital_commitment[investor_id]": params[:investor_id]), class: "btn btn-outline-success ti ti-plus" if params[:new_commitment].present? %>
     <% if params[:debug].present? %>
       <%= link_to "Analytics" , fund_path(id: fund.id, charts: true) , {class: "btn btn-outline-success" }%>
       <%= link_to "Remittances" , last_fund_path(id: fund.id, entry: "CapitalCall") , {class: "btn btn-outline-primary" }%>

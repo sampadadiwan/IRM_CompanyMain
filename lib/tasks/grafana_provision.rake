@@ -155,7 +155,10 @@ class GrafanaProvisioner
   # broken contact point in place — the way the WhatsApp webhook ran for months with an
   # ignored header and an empty token. authorization_credentials is a secure field that
   # Grafana never returns; secureFields only says whether it is set.
-  VERIFIED_WEBHOOK_SETTINGS = %i[url httpMethod authorization_scheme].freeze
+  VERIFIED_WEBHOOK_SETTINGS = %i[url httpMethod authorization_scheme username].freeze
+  # Secure fields: Grafana never returns the value, only secureFields.<name> == true.
+  # password carries the token today (Bearer is broken in 9.3.2, see grafana_provision.yml).
+  VERIFIED_WEBHOOK_SECURE_FIELDS = %i[authorization_credentials password].freeze
 
   def verify_webhook_contact_points!(resolved_points)
     config = get('/api/alertmanager/grafana/config/api/v1/alerts')
@@ -174,8 +177,13 @@ class GrafanaProvisioner
         raise "Contact point '#{cp[:name]}' on #{@cfg[:url]}: #{key} is #{live.dig('settings', key.to_s).inspect}, " \
               "expected #{settings[key].inspect} — the update was rejected"
       end
-      credentials_missing = settings.key?(:authorization_credentials) && live.dig('secureFields', 'authorization_credentials') != true
-      raise "Contact point '#{cp[:name]}' on #{@cfg[:url]}: authorization_credentials is not set — the update was rejected" if credentials_missing
+      # Every secure field the spec sends must be stored on the live contact point
+      VERIFIED_WEBHOOK_SECURE_FIELDS.each do |key|
+        next unless settings.key?(key)
+        next if live.dig('secureFields', key.to_s) == true
+
+        raise "Contact point '#{cp[:name]}' on #{@cfg[:url]}: #{key} is not set — the update was rejected"
+      end
 
       puts "  Verified: #{cp[:name]} -> #{live.dig('settings', 'url')}"
     end

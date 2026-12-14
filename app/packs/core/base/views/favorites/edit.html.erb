@@ -1,0 +1,4 @@
+<%# Edit favorite (entity-level-favorites H3, H4): rename; company admins pin their own favorites for everyone %>
+<%= render FormCard.new(title: "Edit favorite") do %>
+  <%= render "favorites/form", favorite: @favorite %>
+<% end %>

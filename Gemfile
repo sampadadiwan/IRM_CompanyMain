@@ -3,6 +3,8 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
 gem 'docusign_esign', '~> 4.0.0.rc1'
 gem 'faraday'
+# plaid-bank-feed: Plaid's webhook signatures (ES256 JWT). Already a dependency of other gems; named because CapHive calls it directly
+gem 'jwt', '~> 2.10'
 gem 'faraday-typhoeus'
 
 # Gem for segmenting paragraphs into sentences
@@ -151,7 +153,10 @@ gem 'counter_culture'
 
 gem 'roo', '~> 3.0'
 
-gem 'ransack'
+# 6.0.x only: 6.1.0 changes predicate behaviour (multi-value drops, negative
+# collection subqueries, cont on non-text) — upgrade deliberately, with the
+# mcp_ontology.feature drift guard, not as part of a security bump.
+gem 'ransack', '~> 6.0.1'
 gem "view_component"
 
 # Validates using javascript
@@ -294,7 +299,6 @@ group :test do
 end
 
 gem "marginalia"
-# gem 'newrelic_rpm'
 gem 'aws-sdk-wafv2', require: false
 gem 'eqn'
 gem 'friendly_id'

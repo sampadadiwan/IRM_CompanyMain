@@ -12,8 +12,10 @@ module DeliveryMethods
       entity = notification.event.entity
       recipient = notification.recipient
 
-      # Employees only: an investor (or anyone from another entity) is never messaged from here
-      employee = recipient.entity_id == entity.id
+      # Staff only: employees, and Fund Advisors with a staff grant on the entity wherever they are
+      # switched (H9, EntityStaff). An investor, an investor-only advisor or anyone from another
+      # entity is never messaged from here.
+      employee = EntityStaff.member?(entity, recipient)
       # Same switches every WhatsApp send honours: the entity's permission and the user's own opt-in
       allowed = entity.permissions.enable_whatsapp? && recipient.whatsapp_enabled && recipient.phone.present?
       message = notification.whatsapp_message.to_s.strip if notification.respond_to?(:whatsapp_message)

@@ -1,3 +1,4 @@
+@core @security
 Feature: Security C6 - who can create a user, and which grants a new user picks up
   The New User form posts to Devise registrations#create, which now authorizes the request with
   UserPolicy#create? (a company admin of the new user's firm, or support), never carries the
@@ -63,11 +64,13 @@ Feature: Security C6 - who can create a user, and which grants a new user picks 
     Then the user "rohan@kavya.example" is created in my entity
     And the unclaimed grant is linked to the user "rohan@kavya.example"
 
-  # C6-X — Exception: support can create a user without being a company admin
+  # C6-X — Exception: support mapped to the firm can create a user without being a company admin
+  # (PE1: support creates users only in a firm it has an enabled mapping to)
   @security @rack_test
   Scenario: C6-X Support creates a user
     Given Im logged in as a user "first_name=Sam" for an entity "name=Artha;entity_type=Investment Fund"
     And the user has role "support"
+    And the support user is mapped to my firm
     When I post a new user "c6-x@artha.example" with password "Secret#2026x"
     Then the user "c6-x@artha.example" is created in my entity
     And the user "c6-x@artha.example" can log in with password "Secret#2026x"

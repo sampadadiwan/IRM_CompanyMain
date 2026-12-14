@@ -60,8 +60,9 @@ module AggregatePortfolioInvestmentDashboardHelper
   end
 
   def portfolio_gain_breakdown_chart(fund, compact: false)
-    realized = fund.aggregate_portfolio_investments.sum(:gain_cents) / 100.0
-    unrealized = fund.aggregate_portfolio_investments.sum(:unrealized_gain_cents) / 100.0
+    # Both totals in one query (none when the fund has no investments: 0)
+    sums = fund.aggregate_portfolio_investments.pick(Arel.sql("SUM(gain_cents)"), Arel.sql("SUM(unrealized_gain_cents)"))
+    realized, unrealized = sums.map { |cents| cents.to_d / 100.0 } # to_d: a decimal 0, as sum gave
 
     data = { "Realized Gains" => realized, "Unrealized Gains" => unrealized }.sort_by { |_, v| -v }
 

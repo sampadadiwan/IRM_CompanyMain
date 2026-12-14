@@ -45,7 +45,6 @@
 
   <%= render 'kyc_dashboard_type_columns',
         type_stats: type_stats,
-        top_failures: kyc_dashboard[:top_failures],
         support_agent: support_agent %>
 
   <%# Single-KYC step progress panel — run_with_steps turbo_stream replaces this
@@ -63,4 +62,7 @@
           pagy: kyc_dashboard[:pagy],
           doc_ratios: kyc_dashboard[:doc_ratios] %>
   </turbo-frame>
+
+  <%# Top Failure Reasons — below the table %>
+  <%= render 'kyc_dashboard_top_failures', top_failures: kyc_dashboard[:top_failures] %>
 </div>

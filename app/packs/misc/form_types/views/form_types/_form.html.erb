@@ -1,4 +1,6 @@
 <% if params[:debug].present? && !@form_type.new_record? %>
+  <%# id: the target of a flagged field's "Rename it" (form_custom_field_body), which also prefills Old Name (?rename=) %>
+  <div id="rename_fcf">
   <%= render FormCard.new(title: "Rename Custom Field: #{@form_type.name}") do %>
     <div class="alert alert-info">
       Renaming a custom field will change the name of the field and the data stored for that custom field. Please do this only during off peak hours as it loads the DB with updates
@@ -6,23 +8,28 @@
     <form action="/form_types/<%= @form_type.id %>/rename_fcf" method="post" class="row">
       <input type="hidden" name="_method" value="patch">
       <input type="hidden" name="id" value="<%= @form_type.id %>">
-      <div class="col-5"><input type="text" name="old_name" class="form-control" placeholder="Old Name"></div>
+      <div class="col-5"><input type="text" name="old_name" class="form-control" placeholder="Old Name" value="<%= params[:rename] %>"></div>
       <div class="col-5"><input type="text" name="new_name" class="form-control" placeholder="New Name"></div>
       <div class="col-1"><button type="submit" class="btn btn-outline-primary ti ti-device-floppy"></button></div>
     </form>
   <% end %>
+  </div>
 <% end %>
 
 <%#
   The custom form editor: the fields listed on the left (grouped by wizard step, drag to reorder), one field's settings
   on the right, one Save for everything. Only the screen changed: every field is still a nested
   form_custom_fields_attributes row with the inputs it always had (form_types/_form_custom_fields), so
-  FormTypesController#update and form_type_params receive exactly what they did before. With JavaScript off the list is
-  hidden and every field's settings show stacked, as the old page did.
+  FormTypesController#update and form_type_params receive exactly what they did before.
+
+  A saved field's settings are fetched when it is opened (FormTypesController#field_pane); the page itself carries only
+  each field's id, position and step plus the facts the list shows. Rendering every field's settings up front made large
+  KYC forms (236+ fields, ~6 MB of HTML) take ~25 s to open. JavaScript is needed to open a field's settings.
 %>
 <%= render FormCard.new(title: "Customize: #{[@form_type.name.presence || 'New', @form_type.tag.presence].compact.join(' · ')}") do %>
 
-  <%= form_with(model: form_type, validate: true) do |form| %>
+  <%# leave-guard off: fcf-editor asks before leaving with a popup of its own (custom/leave_guard.js) %>
+  <%= form_with(model: form_type, validate: true, data: { leave_guard: "off" }) do |form| %>
     <% if form_type.errors.any? %>
       <div class="alert alert-danger">
         <h2><%= pluralize(form_type.errors.count, "error") %> prohibited this form_type from being saved:</h2>
@@ -47,19 +54,17 @@
       shown_fields = form_type.form_custom_fields.sort_by do |fcf|
         [FormCustomField.steps[fcf.step] || FormCustomField.steps["end"], fcf.position || Float::INFINITY]
       end
-      shown_fields = shown_fields.reject do |fcf|
-        # Calculation/GridColumns are always hidden from non-support users, regardless of debug params
-        (fcf.field_type.in?(FormCustomField::HIDDEN_FIELDS) && !current_user.support?) ||
-          # Other internal fields are hidden unless support/debug/internal params
-          (fcf.internal && !(current_user.support? || params[:debug].present? || params[:internal].present?))
-      end
+      # Calculation/GridColumns only for support, whatever the params; other internal fields for support or with
+      # ?debug / ?internal (FormTypeEditorHelper#fcf_shown_in_editor?)
+      shown_fields = shown_fields.select { |fcf| fcf_shown_in_editor?(fcf) }
     %>
 
     <%= form.hidden_field :entity_id %>
 
     <div class="fcf-editor" data-controller="fcf-editor"
          data-fcf-editor-users-value="<%= fcf_user_options(form_type).to_json %>"
-         data-fcf-editor-steps-value="<%= fcf_step_options(form_type).to_json %>">
+         data-fcf-editor-steps-value="<%= fcf_step_options(form_type).to_json %>"
+         data-fcf-editor-conditions-value="<%= fcf_condition_fields(form_type).to_json %>">
 
       <%# Header: which record type the form is for, and its tag %>
       <div class="row g-2 align-items-end mb-3">
@@ -125,7 +130,8 @@
               <% end %>
               <span class="small text-muted ms-auto fcf-legend">
                 <i class="ti ti-asterisk"></i> required · <i class="ti ti-lock"></i> read only · <i class="ti ti-filter"></i> filter ·
-                <i class="ti ti-git-branch"></i> conditional · <i class="ti ti-users"></i> some users
+                <i class="ti ti-git-branch"></i> conditional · <i class="ti ti-users"></i> some users ·
+                <i class="ti ti-alert-triangle text-warning"></i> same name as a standard field
               </span>
             </div>
           </div>
@@ -134,14 +140,17 @@
         <%# Right: one field's settings at a time %>
         <div class="col-xl-8">
           <div class="fcf-detail-card border rounded p-3">
-            <div class="text-muted text-center py-5 fcf-js d-none" data-fcf-editor-target="empty">
-              <i class="ti ti-forms fs-1 d-block mb-2"></i>
-              No custom fields yet. Press <b>Add Field</b> to add the first one.
+            <%# The wrapper stays: fcf-editor toggles its d-none, and fcf-js hides it until the editor is ready %>
+            <div class="fcf-js d-none" data-fcf-editor-target="empty">
+              <%= empty_state("No custom fields yet.", hint: safe_join(["Press ", tag.b("Add Field"), " to add the first one."]),
+                              icon: "forms", compact: true) %>
             </div>
             <div id='form_custom_fields'>
               <% shown_fields.each do |fcf| %>
-                <%= form.fields_for :form_custom_fields, fcf do |field| %>
-                  <%= render 'form_custom_fields', f: field, form_type: %>
+                <%# Indexed by the field's id (a new one, after a failed save, by its place): the settings fetched later
+                    are named the same way, so Save sends one entry per field %>
+                <%= form.fields_for :form_custom_fields, fcf, child_index: fcf.id || "new_#{fcf.object_id}" do |field| %>
+                  <%= render 'form_custom_fields', f: field, form_type:, lazy: fcf_lazy_pane?(fcf) %>
                 <% end %>
               <% end %>
             </div>

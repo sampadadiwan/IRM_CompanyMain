@@ -31,10 +31,8 @@ class SoaGenerator
         generate(capital_commitment, start_date, end_date, fund_doc_template_path, fund_doc_template)
 
         # Upload the generated document
-        upload(fund_doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder, user_id: user_id, as_of: Time.zone.parse(end_date).to_date)
-
-        # Notify the user if user_id is provided
-        notify(fund_doc_template, capital_commitment, user_id) if user_id
+        upload(fund_doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder,
+               user_id: user_id, as_of: Time.zone.parse(end_date).to_date, name_tokens: { start_date:, end_date: })
       ensure
         # Cleanup temporary files and directories
         cleanup
@@ -47,11 +45,6 @@ class SoaGenerator
   end
 
   private
-
-  def notify(fund_doc_template, capital_commitment, user_id)
-    msg = "Investor Statement #{fund_doc_template.name} generated for #{capital_commitment.investor_name}. Please refresh the page."
-    send_notification(msg, user_id)
-  end
 
   def prepare_context(capital_commitment, start_date, end_date)
     capital_commitment.start_date = Time.zone.parse(start_date)

@@ -68,7 +68,9 @@
             </tr>
             <tr>
               <td class="align-top">Next Due</td>
-              <td><%= @obligation.next_due_date&.strftime("%d %b %Y") || (@obligation.armed? ? "On event" : content_tag(:span, "—", class: "text-muted")) %></td>
+              <td><%= (@obligation.next_due_date && l(@obligation.next_due_date)) || (@obligation.armed? ? "On event" : content_tag(:span, "—", class: "text-muted")) %>
+                <%= render "events/remind_me_link", fund: @obligation.fund, date: @obligation.next_due_date, source: "side_letter_obligation",
+                           title: t("events.deadlines.obligation", name: @obligation.title) if @obligation.fund %></td>
             </tr>
             <tr>
               <td class="align-top">Owner</td>
@@ -147,7 +149,7 @@
           <hr>
 
           <%# Contextual actions, mirroring the agent page's Edit / Run Now / Delete row %>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap gap-2" data-controller="mobile-actions">
             <% if @obligation.pending_review? %>
               <%= button_to approve_side_letter_obligation_path(@obligation), method: :patch,
                             class: "btn btn-success", form: { data: { turbo: false } } do %>
@@ -191,7 +193,7 @@
   </div>
 
 
-   <div class="mt-3">
+   <div class="mt-3" data-controller="mobile-actions">
     <% if @obligation.side_letter.present? %>
       <%= link_to side_letter_path(@obligation.side_letter), class: "btn btn-outline-secondary" do %>
         <i class="ti ti-arrow-left"></i> Back to Side Letter
@@ -252,7 +254,7 @@
                 </tr>
               <% end %>
               <% if @fulfillments.none? %>
-                <tr><td colspan="5" class="text-center text-muted py-3">No fulfillments recorded yet.</td></tr>
+                <tr><td colspan="5"><%= empty_state("No fulfillments recorded yet.", icon: "checklist", compact: true) %></td></tr>
               <% end %>
             </tbody>
           </table>
@@ -307,7 +309,7 @@
                 </tr>
               <% end %>
               <% if @reminders.none? %>
-                <tr><td colspan="4" class="text-center text-muted py-3">No alerts sent yet.</td></tr>
+                <tr><td colspan="4"><%= empty_state("No alerts sent yet.", icon: "bell", compact: true) %></td></tr>
               <% end %>
             </tbody>
           </table>

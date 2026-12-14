@@ -25,6 +25,8 @@ class EntitiesController < ApplicationController
   def search
     authorize Entity, :search?
     query = params[:query].presence || params[:term]
+    # A blank search lists nothing (the view iterates @entities, which stayed nil and raised)
+    @entities = []
     if query.present?
       query += "*"
       # The firms this user's firm has as stakeholders (deduplicated in SQL)
@@ -42,6 +44,13 @@ class EntitiesController < ApplicationController
     end
 
     render "index", locals: { vc_view: true }
+  end
+
+  # GET /entities/:id/investor_view: a leftover route + template with no action and no links; the template
+  # rendered with no data and raised (500). Answer 404 until it is wired up or removed.
+  def investor_view
+    skip_authorization
+    head :not_found
   end
 
   # GET /entities/1 or /entities/1.json

@@ -1,172 +1,617 @@
-.table-calendar {
-  table-layout: fixed; 
-  width: 100%; 
+// Events calendar (app/packs/misc/events/views/events). Month grid, week/day hour grid, event
+// chips coloured by owner type (EventsHelper#event_color), and the popup's details list.
+//
+// Colours are tokens on .events-page / the chips, redefined for [data-bs-theme=dark]; structural
+// colours lean on Bootstrap's --bs-* variables so they follow the theme.
+
+// Chip colours come from the theme's semantic colours (--bs-primary, --bs-success, ...), which
+// each data-color-theme overrides, so the calendar follows the active theme. Text and accent
+// bar use the theme colour exactly as it is; the chip background is a translucent tint of it.
+$event-tints: primary, secondary, success, info, warning, danger, dark;
+
+.events-page,
+.event-modal,
+.events-widget,
+.events-calendar {
+  --ev-border: var(--bs-border-color, #e5e7eb);
+  --ev-muted-bg: var(--bs-tertiary-bg, #f8fafc);
+  --ev-outside-bg: var(--bs-secondary-bg, #f1f3f6);
+  --ev-today-bg: rgba(59, 130, 246, 0.07);
+  --ev-today-fg: var(--bs-primary, #2563eb);
+  --ev-drop-bg: rgba(59, 130, 246, 0.16);
+  --ev-now: #ef4444;
+  --hour-h: 48px;
+
+  [data-bs-theme=dark] & {
+    --ev-today-bg: rgba(96, 165, 250, 0.12);
+    --ev-drop-bg: rgba(96, 165, 250, 0.25);
+  }
 }
 
-.calendar-cell {
-  width: 14.28%; 
-  height: 100px; 
-  position: relative;
-  vertical-align: top;
-  border: 1px solid #dee2e6; 
+@each $name in $event-tints {
+  .event-chip--#{$name},
+  .event-dot--#{$name} {
+    --chip-bar: var(--bs-#{$name});
+  }
+
+  .event-chip--#{$name} {
+    --chip-bg: #{"rgba(var(--bs-#{$name}-rgb), 0.14)"};
+    --chip-fg: var(--bs-#{$name});
+
+    [data-bs-theme=dark] & {
+      --chip-bg: #{"rgba(var(--bs-#{$name}-rgb), 0.24)"};
+    }
+  }
 }
 
-.date-number {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  font-size: 16px;
-  z-index: 1;
+// --bs-dark stays near-black in dark mode, so entity chips would vanish on the dark background
+[data-bs-theme=dark] .event-chip--dark { --chip-fg: var(--bs-body-color); --chip-bar: var(--bs-secondary-color); }
+
+// ── toolbar ────────────────────────────────────────────────────────────────
+.events-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  &__actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
 }
 
-.events {
-  margin-top: 20px; 
-  padding: 5px;
-  text-align: left;
-  overflow-y: auto; 
-  max-height: 70px; 
+.events-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  &__period { display: flex; align-items: center; gap: 0.75rem; }
+  &__title { font-weight: 600; white-space: nowrap; }
+  &__filters {
+    // Lift the filter row (and the Deadlines menu inside it) above the calendar card below:
+    // without its own z-index the open menu was painted under the month grid in Chromium, even
+    // with z-index 99999 on the menu itself (measured in a headless browser).
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-left: auto;
+    .ios-toggle { white-space: nowrap; }
+  }
+  &__search { width: 13rem; }
 }
 
-.events::-webkit-scrollbar {
-  width: 4px; 
+.events-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px dashed var(--ev-border);
+  border-radius: 0.75rem;
+  background: var(--ev-muted-bg);
+
+  > .ti { font-size: 1.75rem; color: var(--bs-secondary-color, #6b7280); }
+  &--widget { border: 0; background: transparent; }
 }
 
-.events::-webkit-scrollbar-thumb {
-  background-color: #888; 
-  border-radius: 10px; 
-}
+.events-card { overflow: hidden; }
 
-.events::-webkit-scrollbar-thumb:hover {
-  background-color: #555; 
-}
+// Embedded in a record's tab (fund / deal / stakeholder pages) the pane has no gutter of its own,
+// so the toolbar and month grid ran edge to edge; give them the page's side margins.
+.events-calendar--embedded { padding-inline: 1.5rem; }
 
-.event-item {
-  background-color: rgb(66, 133, 244);
-  border-radius: 4px;
-  padding: 2px 4px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  word-wrap: break-word;
-  display: block;
-  color: white;
-}
-
-.calendar-cell.bg-secondary {
-  background-color: #e9ecef !important;
-}
-
-.bg-skyblue {
-  background-color: rgb(211, 232, 255) !important;
-}
-
-.table-week-calendar {
-  table-layout: fixed;
-  width: 100%;
-}
-
-.week-calendar-cell {
-  width: 14.28%;
-  height: 400px;
-  position: relative;
-  vertical-align: top;
-  border: 1px solid #dee2e6;
-}
-
-.week-date-number {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  font-size: 14px;
-  font-weight: bold;
-  z-index: 1;
-}
-
-.week-events {
-  margin-top: 20px;
-  padding: 5px;
-  text-align: left;
-  max-height: 110px;
-}
-
-.week-calendar-cell.bg-secondary {
-  background-color: #e9ecef !important;
-}
-
-.week-calendar-cell.bg-skyblue {
-  background-color: skyblue !important;
-}
-
-/* Day View Specific Styles */
-.table-day-calendar {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.time-slot-column-day {
-  width: 120px; /* Adjust width as needed */
-  height: 40px; /* Adjust height here */
+.event-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--chip-bar, #6b7280);
   vertical-align: middle;
-  text-align: center;
-  background-color: #f8f9fa; /* Light background for clarity */
+  margin-right: 0.25rem;
 }
 
-.events-cell-day {
-  position: relative;
-}
-
-.events-list-day {
+// ── chips ──────────────────────────────────────────────────────────────────
+.event-chip {
   position: relative;
   z-index: 2;
-}
-
-.event-item-day {
-  margin-bottom: 5px;
-  font-size: 14px; /* Adjust font size as needed */
-}
-
-.no-events-day {
-  color: #888;
-  font-style: italic;
-}
-
-.card-header-day {
-  background-color: #e9ecef;
-}
-
-.fc-button-group .fc-button {
-  background-color: #007bff;
-  color: white;
-  border: 1px solid #007bff;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  margin-right: 5px;
-  transition: background-color 0.3s ease, color 0.3s ease;
-  text-decoration: none;
-}
-
-.fc-button-group .fc-button:hover {
-  background-color: #0056b3;
-  color: white;
-}
-
-.fc-button-group .fc-button-active {
-  background-color: #0056b3;
-  color: white;
-  border-color: #0056b3;
-  cursor: default;
-}
-
-.fc-button-group-right {
   display: flex;
-  justify-content: flex-end;
-  margin-right: 10px;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  margin-bottom: 2px;
+  padding: 1px 6px 1px 8px;
+  border-radius: 4px;
+  border-left: 3px solid var(--chip-bar);
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: grab;
+  transition: filter 0.1s ease, box-shadow 0.1s ease;
+
+  &:hover, &:focus-visible { color: var(--chip-fg); filter: brightness(0.96); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+  &:focus-visible { outline: 2px solid var(--chip-bar); outline-offset: 1px; }
+
+  &__time { font-weight: 600; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  &__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__badge { margin-left: auto; flex-shrink: 0; opacity: 0.8; }
+
+  // All-day / multi-day banners look like every other chip (light tint + accent bar); only bolder
+  &--banner { font-weight: 600; }
+
+  &--block {
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100%;
+    margin: 0;
+    padding: 2px 6px;
+    overflow: hidden;
+    .event-chip__time { font-weight: 400; opacity: 0.85; }
+    .event-chip__title { font-weight: 600; }
+    .event-chip__badge { position: absolute; top: 3px; right: 4px; }
+  }
+
+  &.is-dragging { opacity: 0.4; }
+  &.is-saving { opacity: 0.6; pointer-events: none; }
 }
 
-.tooltip {
-  display: none;
-  position: absolute;
-  background-color: grey;
-  border: 1px solid #ccc;
-  padding: 5px;
+// "+" on hover in a cell / slot
+.event-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  color: var(--bs-primary, #2563eb);
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 0.1s ease, background 0.1s ease;
+
+  &:hover { background: var(--ev-today-bg); }
+  &:focus-visible { opacity: 1; }
+}
+
+// ── month ──────────────────────────────────────────────────────────────────
+.event-month {
+  &__head, &__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+  &__dayname {
+    padding: 0.5rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bs-secondary-color, #6b7280);
+    border-bottom: 1px solid var(--ev-border);
+  }
+
+  &__day {
+    position: relative;
+    min-height: 7.25rem;
+    padding: 0.25rem 0.35rem 0.35rem;
+    border-right: 1px solid var(--ev-border);
+    border-bottom: 1px solid var(--ev-border);
+    min-width: 0;
+
+    &:nth-child(7n) { border-right: 0; }
+    &:hover .event-add { opacity: 1; }
+    &.is-outside { background: var(--ev-outside-bg); .event-month__date { opacity: 0.55; } }
+    &.is-today { background: var(--ev-today-bg); }
+    &.is-drop-target { background: var(--ev-drop-bg); }
+  }
+
+  // The empty area of a cell: click to add on that day
+  &__fill { position: absolute; inset: 0; z-index: 0; }
+
+  &__day-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.2rem;
+    pointer-events: none;
+    > a { pointer-events: auto; }
+  }
+
+  &__date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { background: var(--ev-muted-bg); }
+    .is-today & { background: var(--ev-today-fg); color: #fff; }
+  }
+
+  &__events { position: relative; z-index: 1; pointer-events: none; > * { pointer-events: auto; } }
+
+  &__more {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0 4px;
+    color: var(--bs-secondary-color, #6b7280);
+  }
+}
+
+// ── week / day hour grid ───────────────────────────────────────────────────
+.event-grid {
+  --gutter-w: 4.5rem;
+
+  &__row { display: grid; grid-template-columns: var(--gutter-w) repeat(var(--days), minmax(0, 1fr)); }
+  &__gutter { border-right: 1px solid var(--ev-border); }
+
+  &__head { border-bottom: 1px solid var(--ev-border); }
+  &__dayhead {
+    padding: 0.4rem;
+    text-align: center;
+    border-right: 1px solid var(--ev-border);
+    &:last-child { border-right: 0; }
+
+    a { display: inline-flex; flex-direction: column; align-items: center; color: inherit; text-decoration: none; }
+    &.is-today .event-grid__daynum { background: var(--ev-today-fg); color: #fff; }
+  }
+  &__dayname { font-size: 0.75rem; text-transform: uppercase; color: var(--bs-secondary-color, #6b7280); }
+  &__daynum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  &__allday {
+    border-bottom: 2px solid var(--ev-border);
+    .event-grid__gutter { display: flex; align-items: center; justify-content: flex-end; padding-right: 0.5rem; }
+  }
+  &__allday-cell {
+    min-height: 1.9rem;
+    padding: 3px;
+    border-right: 1px solid var(--ev-border);
+    min-width: 0;
+    &:last-child { border-right: 0; }
+    &.is-drop-target { background: var(--ev-drop-bg); }
+  }
+
+  // ~10 hours visible; the controller scrolls to 08:00 (or just before now)
+  &__body { max-height: calc(var(--hour-h) * 10.5); overflow-y: auto; }
+
+  &__hour-label {
+    height: var(--hour-h);
+    padding-right: 0.5rem;
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color, #6b7280);
+    transform: translateY(-0.5em);
+    &:first-child { visibility: hidden; }
+  }
+
+  &__col {
+    position: relative;
+    border-right: 1px solid var(--ev-border);
+    min-width: 0;
+    &:last-child { border-right: 0; }
+    &.is-today { background: var(--ev-today-bg); }
+  }
+
+  &__slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--hour-h);
+    border-bottom: 1px solid var(--ev-border);
+    color: var(--bs-primary, #2563eb);
+    text-decoration: none;
+
+    .ti { opacity: 0; transition: opacity 0.1s ease; }
+    &:hover { background: var(--ev-muted-bg); .ti { opacity: 0.7; } }
+    &:focus-visible .ti { opacity: 1; }
+    &.is-drop-target { background: var(--ev-drop-bg); }
+  }
+
+  &__block {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--start) * var(--hour-h) / 60 + 1px);
+    height: calc(var(--len) * var(--hour-h) / 60 - 2px);
+    left: calc(100% * var(--lane) / var(--lanes) + 2px);
+    width: calc(100% / var(--lanes) - 4px);
+  }
+
+  &__now {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    top: calc(var(--start) * var(--hour-h) / 60);
+    border-top: 2px solid var(--ev-now);
+    pointer-events: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: -6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ev-now);
+    }
+  }
+}
+
+// While dragging, chips stop catching the pointer so the slot/cell underneath is the drop target
+.events-calendar.is-dragging .event-chip:not(.is-dragging) { pointer-events: none; }
+
+// ── popup header ───────────────────────────────────────────────────────────
+// Every .modal-header is the theme blue (scaffolds.scss), so muted grey text vanishes on it
+.event-modal__sub { color: var(--bs-secondary-color, #6b7280); }
+.modal-header .event-modal__sub { color: rgba(255, 255, 255, 0.88); }
+.modal-header .event-dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.event-modal .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(2); }
+
+// ── details popup / show page ──────────────────────────────────────────────
+.event-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1rem;
+  margin: 0;
+
+  dt {
+    font-weight: 500;
+    color: var(--bs-secondary-color, #6b7280);
+    white-space: nowrap;
+    .ti { margin-right: 0.35rem; }
+  }
+  dd { margin: 0; min-width: 0; }
+  &__description p:last-child { margin-bottom: 0; }
+}
+
+// ── dashboard widget ───────────────────────────────────────────────────────
+.events-widget {
+  &__date {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    background: var(--chip-bg);
+    color: var(--chip-fg);
+    line-height: 1.1;
+  }
+  &__month { font-size: 0.65rem; text-transform: uppercase; font-weight: 600; }
+  &__day { font-size: 1.05rem; font-weight: 700; }
+}
+
+@media (max-width: 767.98px) {
+  .events-nav__filters { margin-left: 0; width: 100%; }
+  .events-nav__search { flex: 1 1 auto; width: auto; }
+  .event-month__day { min-height: 4.5rem; }
+  .event-month .event-chip__time { display: none; }
+  .event-grid { --gutter-w: 3rem; }
+}
+
+// ── fund deadlines (read-only, from capital calls / distributions) ─────────
+.event-chip--deadline {
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--chip-bar);
+  border-left: 3px solid var(--chip-bar);
+  .event-chip__icon { flex-shrink: 0; }
+}
+
+// Overdue deadline (side letter obligation, compliance duty, register item past its date) - the
+// markup adds .event-chip--danger alongside this marker class
+.event-chip--overdue { font-weight: 600; }
+
+// scaffolds.scss sets every .dropdown-menu to z-index 2, which the calendar's own cells and chips
+// (z-index 1-2, later in the page) draw over. Double class so it wins over that later rule.
+.dropdown-menu.events-sources-menu {
   z-index: 1000;
+  min-width: 17rem;
+  .dropdown-item { cursor: pointer; }
+}
+
+// Calendar icon next to a fund date - quiet until hovered
+.event-remind-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  font-size: 1rem;
+  color: var(--bs-secondary-color, #6b7280);
+  opacity: 0.55;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: opacity 0.1s ease, color 0.1s ease;
+
+  &:hover, &:focus-visible { opacity: 1; color: var(--bs-primary, #2563eb); }
+}
+
+// Breadcrumb calendar button on fund pages: upcoming-count badge and the list in its menu
+.events-badge { font-size: 0.6rem; padding: 0.25em 0.45em; }
+.events-breadcrumb-menu { min-width: 18rem; max-width: 24rem; }
+
+// Upcoming item in that menu: title on the first line, date (and investor) on the second
+.events-menu-item {
+  white-space: normal;
+
+  &__marker { flex-shrink: 0; margin-top: 0.4rem; }
+  &__body { min-width: 0; flex: 1 1 auto; line-height: 1.3; }
+}
+
+// ── calendar subscription popup (event_feeds/_body) ────────────────────────
+$feed-tints: (
+  blue:   (bg: #eff6ff, fg: #2563eb, dark-bg: rgba(59, 130, 246, 0.18), dark-fg: #93c5fd),
+  purple: (bg: #f3e8ff, fg: #9333ea, dark-bg: rgba(168, 85, 247, 0.18), dark-fg: #d8b4fe),
+  green:  (bg: #dcfce7, fg: #16a34a, dark-bg: rgba(34, 197, 94, 0.18), dark-fg: #86efac),
+  grey:   (bg: #e2e8f0, fg: #475569, dark-bg: rgba(148, 163, 184, 0.18), dark-fg: #cbd5e1)
+);
+
+@mixin feed-tint($name) {
+  $t: map-get($feed-tints, $name);
+  background: map-get($t, bg);
+  color: map-get($t, fg);
+  [data-bs-theme=dark] & { background: map-get($t, dark-bg); color: map-get($t, dark-fg); }
+}
+
+.feed-section { margin-bottom: 1.25rem; }
+
+.feed-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.65rem;
+
+  &__badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+    @each $name, $_ in $feed-tints { &--#{$name} { @include feed-tint($name); } }
+  }
+}
+
+// App cards: neutral, with the brand colour only on the round icon
+$feed-apps: (
+  google:  (brand: #4285f4),
+  outlook: (brand: #0f6cbd),
+  apple:   (brand: #1f2937)
+);
+
+.feed-apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  @media (max-width: 575.98px) { grid-template-columns: 1fr; }
+}
+
+.feed-app {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ev-border);
+  border-radius: 0.6rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  transition: box-shadow 0.15s, border-color 0.15s;
+
+  @each $name, $a in $feed-apps {
+    &--#{$name} {
+      --app-brand: #{map-get($a, brand)};
+    }
+  }
+  &--apple { [data-bs-theme=dark] & { --app-brand: #e5e7eb; } }
+
+  &:hover, &:focus-visible {
+    border-color: var(--app-brand);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    color: var(--bs-body-color);
+  }
+
+  &__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.15rem;
+    background: var(--app-brand);
+    color: #fff;
+  }
+  &--apple &__icon { [data-bs-theme=dark] & { color: #111827; } }
+
+  &__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  &__name { font-weight: 600; font-size: 0.875rem; }
+  &__sub { font-size: 0.75rem; color: var(--bs-secondary-color, #6b7280); }
+}
+
+.feed-url {
+  background: var(--ev-muted-bg);
+  user-select: all;
+}
+
+.feed-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  [data-bs-theme=dark] & { background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+  .ti { margin-top: 0.15rem; }
+}
+
+.feed-manual {
+  summary {
+    cursor: pointer;
+    color: var(--bs-secondary-color, #6b7280);
+    width: max-content;
+    &:hover { color: var(--bs-body-color); }
+  }
+  &__steps {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 0.75rem;
+    margin: 0.5rem 0 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--ev-muted-bg);
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+  }
+}
+
+.feed-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--ev-border);
+  color: var(--bs-secondary-color, #6b7280);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  li { display: flex; align-items: center; gap: 0.6rem; }
+
+  &__icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    @each $name, $_ in $feed-tints { &--#{$name} { @include feed-tint($name); } }
+  }
 }

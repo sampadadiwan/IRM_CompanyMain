@@ -1,5 +1,5 @@
 <%= render FormCard.new(title: "FAQ : #{@faq_entry.guide_title}") do %>
-  <div class="d-flex flex-wrap gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2 mb-3" data-controller="mobile-actions">
     <%= link_to "Edit", edit_faq_entry_path(@faq_entry), class: "btn btn-outline-primary" %>
     <% unless @faq_entry.published? %>
       <%= button_to "Publish", publish_faq_entry_path(@faq_entry), method: :patch, class: "btn btn-outline-success" %>
@@ -46,12 +46,17 @@
   <table class="table table-bordered">
     <thead><tr><th>When</th><th>Who</th><th>Changes</th></tr></thead>
     <tbody>
-      <% @faq_entry.audits.reorder(created_at: :desc).limit(20).each do |audit| %>
+      <%# Kept in a local so the empty check below reads the rows the loop loaded: still one query %>
+      <% history = @faq_entry.audits.reorder(created_at: :desc).limit(20) %>
+      <% history.each do |audit| %>
         <tr>
           <td><%= l(audit.created_at) %></td>
           <td><%= audit.user&.full_name %></td>
           <td><%= audit.audited_changes.keys.map(&:humanize).to_sentence %></td>
         </tr>
+      <% end %>
+      <% if history.empty? %>
+        <tr><td colspan="3"><%= empty_state("No changes recorded yet.", icon: "history", compact: true) %></td></tr>
       <% end %>
     </tbody>
   </table>

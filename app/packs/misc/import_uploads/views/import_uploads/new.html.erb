@@ -6,6 +6,11 @@
 
 <%= render "xlsx_preview", import_upload: @import_upload %>
 
+<%# How an import type works, when it has its own help (import_uploads/help/_<type>.html.erb) %>
+<% if @import_upload.import_type.present? && lookup_context.exists?("import_uploads/help/#{@import_upload.import_type.underscore}", [], true) %>
+  <%= render "import_uploads/help/#{@import_upload.import_type.underscore}" %>
+<% end %>
+
 <% if @import_upload.import_type.blank? %>
     <%= render NewCard.new(col_md: "col-lg-5") do %>
         <%= render FormCard.new(title: "Templates") do %>

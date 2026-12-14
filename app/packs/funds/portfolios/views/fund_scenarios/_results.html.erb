@@ -1,0 +1,152 @@
+<%# Rendered on the page and broadcast by FundScenarioRunJob - no current_user or policy calls here. %>
+<% result = fund_scenario.current_result %>
+<% shown = result&.ok? ? result : fund_scenario.last_ok_result %>
+<div id="<%= dom_id(fund_scenario, :results) %>" class="d-flex flex-column gap-3" data-controller="tooltip">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <%= scenario_status_chip(fund_scenario, result) unless result.nil? && shown.nil? %>
+    <% if shown %>
+      <span class="fs-meta">
+        <span>Computed <%= l(shown.computed_at, format: :abbr_date_time) %></span>
+        <% if shown.horizon_date && shown.horizon_date != fund_scenario.as_of_date %>
+          <span>Scenario values measured on <strong><%= l(shown.horizon_date) %></strong>
+            <%= scenario_help("The latest date any assumption reaches. The scenario's figures are worked out as of this date; the base figures as of #{l(fund_scenario.as_of_date)}.") %></span>
+        <% end %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if result&.status == "failed" %>
+    <div class="alert alert-danger mb-0">Couldn't compute this scenario: <%= result.error_message %></div>
+  <% end %>
+
+  <% if shown.nil? %>
+    <div class="fs-panel p-4 text-center text-muted">
+      <% if result.nil? %>
+        <div class="mb-2">These results haven't been computed yet.</div>
+        <%= button_to "Compute results", run_fund_scenario_path(fund_scenario), method: :post, class: "btn btn-primary" %>
+      <% elsif result.status == "failed" %>Fix the problem above, then change an assumption or use More › Recompute.<% else %>Computing base and scenario figures. This usually takes a few seconds and updates here by itself.<% end %>
+    </div>
+  <% else %>
+    <% if shown != result && result&.pending? %>
+      <div class="small text-muted">Showing the previous results until the new ones are ready.</div>
+    <% elsif result.nil? %>
+      <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+        These results are from before the latest change.
+        <%= button_to "Compute now", run_fund_scenario_path(fund_scenario), method: :post, class: "btn btn-sm btn-outline-primary" %>
+      </div>
+    <% end %>
+
+    <div class="fs-kpis">
+      <% FundScenariosHelper::SCENARIO_METRIC_LABELS.each do |key, label| %>
+        <% b = shown.base_fund[key]; s = shown.scenario_fund[key] %>
+        <%# Colour follows good/bad (RVPI is neutral); the arrow always shows the real direction %>
+        <% dir = scenario_delta_dir(key, b, s, neutral: key == "rvpi") %>
+        <div class="card border-top stat-card-accent border-<%= FundScenariosHelper::SCENARIO_DIR_COLORS[dir] %> shadow-sm fs-kpi fs-kpi--<%= dir %>">
+          <div class="fs-kpi__head">
+            <span class="fs-kpi__label"><%= label %> <%= scenario_help(FundScenariosHelper::SCENARIO_METRIC_HELP[key]) %></span>
+            <span class="fs-kpi__icon" aria-hidden="true"><i class="ti <%= FundScenariosHelper::SCENARIO_METRIC_ICONS[key] %>"></i></span>
+          </div>
+          <span class="fs-kpi__value"><%= scenario_metric(key, s) %></span>
+          <div class="fs-kpi__foot">
+            <span class="fs-kpi__change"><% unless b.nil? || s.nil? %><i class="ti <%= FundScenariosHelper::SCENARIO_DIR_ICONS[scenario_delta_dir(key, b, s)] %>" aria-hidden="true"></i><% end %><%= scenario_delta(key, b, s, neutral: key == "rvpi") %></span>
+            <span class="fs-kpi__base">from <%= scenario_metric(key, b) %></span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <% Array(shown.warnings).each do |w| %>
+      <div class="alert alert-warning py-2 mb-0 small"><i class="ti ti-alert-triangle"></i> <%= w %></div>
+    <% end %>
+
+    <div class="fs-panel">
+      <div class="fs-panel__head">
+        <span>What moves the fund
+          <%= scenario_help("Starts from the base figure and adds each assumption's effect in the order they are applied, ending at the scenario figure. Green bars raise the figure, red bars lower it. Switch between IRR, TVPI and DPI above the chart.") %>
+          <span class="fs-sub">each assumption's effect, in order</span></span>
+        <%# data-tab-inline: an in-card switcher, so no window-height padding or scroll-to-top (controllers/index.js) %>
+        <ul class="nav nav-pills nav-sm" role="tablist" data-tab-inline>
+          <% %w[irr tvpi dpi].each_with_index do |key, i| %>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link py-1 px-2 <%= 'active' if i.zero? %>" data-bs-toggle="pill" data-bs-target="#<%= dom_id(fund_scenario, "bridge_#{key}") %>" type="button" role="tab" aria-selected="<%= i.zero? %>"><%= key.upcase %></button>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      <div class="tab-content">
+        <% %w[irr tvpi dpi].each_with_index do |key, i| %>
+          <div class="tab-pane <%= 'show active' if i.zero? %>" id="<%= dom_id(fund_scenario, "bridge_#{key}") %>" role="tabpanel">
+            <% bridge = scenario_bridge(shown, key) %>
+            <% if bridge.nil? %>
+              <div class="p-3 small text-muted">Not available for this fund.</div>
+            <% else %>
+              <div class="fs-bridge">
+                <% bridge[:rows].each do |row| %>
+                  <% cls = row[:type] == :step ? (row[:to] >= row[:from] ? "up" : "down") : row[:type] %>
+                  <div class="fs-bridge__row">
+                    <div class="fs-bridge__label" title="<%= row[:label] %>">
+                      <%= scenario_kind_badge(row[:kind], row[:kind] == "time" ? "Time" : nil) if row[:kind] %>
+                      <%= row[:type] == :step ? row[:label].split(" · ").last : row[:label] %>
+                    </div>
+                    <div class="fs-bridge__track"><div class="fs-bridge__bar fs-bridge__bar--<%= cls %>" style="<%= scenario_bar_style(row, bridge[:min], bridge[:max]) %>"></div></div>
+                    <div class="fs-bridge__value">
+                      <% if row[:type] == :step %><%= scenario_delta(key, row[:from], row[:to]) %><% else %><span class="<%= row[:type] == :base ? 'fs-base' : 'fs-scen' %>"><%= scenario_metric(key, row[:to]) %></span><% end %>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="fs-panel">
+      <div class="fs-panel__head"><span>Portfolio companies
+        <%= scenario_help("Each company's return from the fund's point of view: what the fund paid in, what it got back, and what the holding is worth at the end. Companies no assumption touches keep their base figures.") %></span>
+        <span class="fs-sub"><i class="ti ti-pointer"></i> Click a name for its cash flows</span></div>
+      <div class="table-responsive">
+        <table class="table fs-table mb-0">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th class="text-end">Base IRR <%= scenario_help("IRR from actuals on the as-of date") %></th>
+              <th class="text-end">Scenario IRR <%= scenario_help("IRR with this scenario's assumptions") %></th>
+              <th class="text-end">Change <%= scenario_help("Scenario IRR minus base IRR, in percentage points") %></th>
+              <th class="text-end">Base MOIC <%= scenario_help(FundRatio::RATIO_HELP["MOIC"]) %></th>
+              <th class="text-end">Scenario MOIC</th>
+              <th>Affected by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows = shown.base_companies.map { |id, b| [id, b, shown.scenario_companies[id] || b] }.sort_by { |_, b, s| [s["changed"] ? 0 : 1, b["name"].to_s] } %>
+            <% rows.each do |id, b, s| %>
+              <tr>
+                <td><%= link_to b["name"] || "Company #{id}", fund_scenario_path(fund_scenario, tab: "flows", company_id: id), data: { turbo_frame: "_top" } %></td>
+                <td class="text-end fs-base"><%= scenario_metric("irr", b["irr"]) %></td>
+                <td class="text-end fs-scen"><%= scenario_metric("irr", s["irr"]) %></td>
+                <td class="text-end"><%= s["changed"] ? scenario_delta("irr", b["irr"], s["irr"]) : "" %></td>
+                <td class="text-end fs-base"><%= scenario_metric("moic", b["moic"]) %></td>
+                <td class="text-end fs-scen"><%= scenario_metric("moic", s["moic"]) %></td>
+                <td>
+                  <% if s["changed"] %>
+                    <% kinds = fund_scenario.assumptions.select { |a| a.enabled && a.portfolio_company_id.to_s == id.to_s }.map(&:kind).uniq %>
+                    <% kinds.each { |k| %><%= scenario_kind_badge(k) %> <% } %>
+                  <% else %>
+                    <span class="small text-muted">Unchanged</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="small text-muted">
+      IRR is the fund-level gross XIRR (calls, distributions and terminal value), as on the fund's ratios. Fees and carry are not modelled.
+      Terminal values are held flat from the as-of date to the date each figure is measured on.
+    </div>
+  <% end %>
+  <%# Publish confirmation lives here so its counts and ready state follow the results %>
+  <%= render "fund_scenarios/publish_modal", fund_scenario: fund_scenario %>
+</div>

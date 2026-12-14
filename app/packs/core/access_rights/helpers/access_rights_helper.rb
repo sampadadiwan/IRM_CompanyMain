@@ -1,4 +1,29 @@
 module AccessRightsHelper
+  # The Grant Access / Edit forms open as a popup when loaded into a list's
+  # "new_access_right" frame (access_rights/_form_shell). A save that fails
+  # validation comes back from the popup's body frame and must stay a popup too.
+  # Anything else (the standalone /new or /edit page) keeps the page card.
+  def access_right_form_in_popup?
+    turbo_frame_request_id.in?(%w[new_access_right new_access_right_body])
+  end
+
+  # Edit (permissions only) is offered on a grant to a specific user — an
+  # employee or fund advisor. ApplicationPolicy reads the permissions only from
+  # such a grant; on a stakeholder / category / tag grant they do nothing, so
+  # editing them there would change nothing.
+  # The policy check is AccessRightPolicy#edit? (-> update? -> the owner's
+  # update?). A list's rows mostly share one owner, so the answer is memoised
+  # per owner rather than re-run for every row.
+  def access_right_editable?(access_right)
+    return false if access_right.user_id.blank? || access_right.deleted_at.present?
+
+    @access_right_editable ||= {}
+    key = [access_right.entity_id, access_right.owner_type, access_right.owner_id]
+    return @access_right_editable[key] if @access_right_editable.key?(key)
+
+    @access_right_editable[key] = policy(access_right).edit?
+  end
+
   def initialize_from_params(access_right_params)
     access_rights = []
     # owner = nil
@@ -109,9 +134,16 @@ module AccessRightsHelper
 
     if access_right_params[:tag_list].present?
       # We get multiple categories to be given access at the same time
-      access_right_params[:tag_list].split(",").each do |tag|
-        # Get the investors with this category for the entity
-        current_user.entity.investors.where("tag_list like :tag", { tag: "%#{tag.strip}%" }).find_each do |investor|
+      # Blank pieces dropped: an empty tag became LIKE '%%' and granted every investor of the firm
+      access_right_params[:tag_list].split(",").map(&:strip).compact_blank.uniq(&:downcase).each do |tag|
+        wanted = tag.downcase
+        # Get the investors with this tag for the entity. The LIKE is only a prefilter ("Fund I" is inside
+        # "Fund II"): keep investors carrying exactly this tag, read the way tags are read everywhere
+        # (comma-split, stripped), ignoring case like the column's collation.
+        # Worked example CORE-COV-1 — features/security/tag_grant_exact_match.feature
+        current_user.entity.investors.where("tag_list like :tag", { tag: "%#{tag}%" }).find_each do |investor|
+          next unless investor.tag_list.to_s.split(",").any? { |t| t.strip.downcase == wanted }
+
           # For each investor, create an access right
           access_right = AccessRight.new(access_right_params)
           # We will remove the category and add the investor_id

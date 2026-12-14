@@ -6,6 +6,8 @@
 # @see AgentSchedulerNotifier
 class AgentSchedulerMailer < SupportAgentBaseMailer
   helper ApplicationHelper
+  # result_summary_sentence: the run result in words, as on the Execution History tab
+  helper SupportAgentsHelper
 
   before_action :set_execution_context
 

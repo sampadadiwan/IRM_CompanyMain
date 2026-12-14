@@ -149,7 +149,7 @@
     Fund Formula Dependencies side panel's frame, and without it Turbo would look for a
     matching frame in the edit/patch response, find none, and silently do nothing. Set
     per-action rather than on the frame, which would break the frame's own loading. %>
-<div>
+<div data-controller="mobile-actions">
   <%= link_to  t_common(:edit), edit_fund_formula_path(@fund_formula), {class: "btn btn-outline-primary", data: {turbo_frame: "_top"}} if policy(@fund_formula).update? %>
   <%= button_to t_common(:delete), @fund_formula, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} if policy(@fund_formula).destroy? %>
   <%= link_to "Generate AI Description", generate_ai_description_fund_formula_path(@fund_formula), {class: "btn btn-outline-info ti ti-robot-face", data: {turbo_frame: "_top"}} if policy(@fund_formula).generate_ai_description? %>

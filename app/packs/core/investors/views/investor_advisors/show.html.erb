@@ -47,8 +47,15 @@
   </tr>
 
 </table>
-<div>
+<div data-controller="mobile-actions">
   <%= link_to  t_common(:edit), edit_investor_advisor_path(@investor_advisor), {class: "btn btn-outline-primary"} %>
+  <%# Grant this advisor access to many funds at once (InvestorAdvisors::FundAccessesController) %>
+  <% if policy(@investor_advisor).manage_fund_access? %>
+    <%= link_to edit_investor_advisor_fund_access_path(@investor_advisor), class: "btn btn-outline-primary", id: "investor_advisor_fund_access_link",
+                data: { bs_toggle: "tooltip" }, title: "Give #{@investor_advisor.user.full_name} access to several funds in one go" do %>
+      <i class="ti ti-lock-open"></i> Fund Access
+    <% end %>
+  <% end %>
   <%= button_to t_common(:delete), @investor_advisor, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
 </div>
 

@@ -3,6 +3,7 @@
 entity: capital_distribution
 label: Capital Distribution
 model: CapitalDistribution
+area: funds
 description: >-
   A fund-level event returning capital to investors. Each distribution generates one capital
   distribution payment per applicable folio, which is where investor-level amounts live.

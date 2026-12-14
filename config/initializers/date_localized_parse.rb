@@ -19,6 +19,22 @@ class Date
     Date.parse(str) # Fallback to default parse if strptime fails
   end
 
+  # First day of the period containing `date` — the start that end_of_period closes
+  def self.beginning_of_period(period, date = Time.zone.today)
+    case period.to_s.downcase
+    when 'month'
+      date.beginning_of_month
+    when 'quarter'
+      date.beginning_of_quarter
+    when 'half year', 'half_year', 'halfyear'
+      Date.new(date.year, date.month <= 6 ? 1 : 7, 1)
+    when 'year'
+      date.beginning_of_year
+    else
+      raise ArgumentError, "Invalid period: #{period.inspect}"
+    end
+  end
+
   def self.end_of_period(period, date = Time.zone.today)
     case period.to_s.downcase
     when 'month'

@@ -209,9 +209,13 @@ module ApplicationHelper
     nil
   end
 
+  # Column types, plus the kind ("date" / "number") of the current company's filterable custom
+  # fields; a custom field named like a real column keeps the column's type. Checks for the method
+  # rather than naming WithCustomField, so core doesn't depend on the misc pack's constant
   def attribute_types_for(klass)
     ransackable = klass.ransackable_attributes
-    klass.columns_hash.slice(*ransackable).transform_values(&:type)
+    types = klass.columns_hash.slice(*ransackable).transform_values(&:type)
+    klass.respond_to?(:cf_filter_kinds) ? klass.cf_filter_kinds.merge(types) : types
   end
 
   public
@@ -291,6 +295,19 @@ module ApplicationHelper
     JSON.parse(obj)
   rescue JSON::ParserError, TypeError
     nil
+  end
+
+  # "On this page" entries for the command palette (app_palette_controller.js).
+  #   page_actions(title: @fund.name, actions: [{ label: "New Commitment", url: ..., icon: "ti-circle-plus" }])
+  # Rendered as inert JSON (json_escape keeps "</script>" in a name from closing the tag);
+  # the palette only ever sets these labels with textContent. Gate the call on the same
+  # permission as the page's own buttons - the palette offers whatever it is given.
+  def page_actions(title:, actions:)
+    payload = { title: title.to_s, actions: actions.map { |a| { label: a[:label].to_s, url: a[:url].to_s, icon: a[:icon] }.compact } }
+    # rubocop:disable Rails/OutputSafety -- json_escape has already neutralised <, > and &; HTML-escaping
+    # instead would leave &quot; in the script body and break JSON.parse
+    tag.script(ERB::Util.json_escape(payload.to_json).html_safe, type: "application/json", data: { page_actions: true })
+    # rubocop:enable Rails/OutputSafety
   end
 
   def json2table(json, table_options: nil)
@@ -450,7 +467,7 @@ module ApplicationHelper
   # Scoped to the render on purpose. A longer-lived cache is NOT safe here: the
   # investor-advisor switch changes the user's entity and roles mid-session, and
   # an entry that outlives it answers with pre-switch permissions (SEC-12 in
-  # features/advisor/investor_advisor.feature catches exactly that).
+  # features/core/investor_advisor.feature catches exactly that).
   def task_permits?(task, question)
     @task_policy_memo ||= {}
     key = [task.owner_type, task.owner_id, task.entity_id, task.for_support, question]

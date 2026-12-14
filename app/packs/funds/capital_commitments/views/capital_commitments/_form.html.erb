@@ -14,7 +14,22 @@
       <% end %>
 
       <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
-      <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
+      <% if capital_commitment.new_record? %>
+        <%# The fund the form was opened from; from a stakeholder's Commitments tab, the first one the user
+            may create in (CapitalCommitmentsController#new). Choosing another reloads the form for it
+            (commitment_fund_controller.js): fund closes, unit types, currency and custom fields below
+            all come from the fund. %>
+        <div class="form-group" data-controller="commitment-fund"
+             data-commitment-fund-url-value="<%= new_capital_commitment_path %>"
+             data-commitment-fund-form-type-id-value="<%= capital_commitment.form_type_id %>">
+          <%= form.label :fund_id %>
+          <%= form.select :fund_id, policy(capital_commitment).creatable_funds.map { |f| [f.name, f.id] }, {},
+                          class: "form-select", data: { action: "change->commitment-fund#reload" } %>
+        </div>
+      <% else %>
+        <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
+      <% end %>
+
 
 
       <div data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>" data-commitmentselect-employee-url-value="<%= investor_accesses_path %>"
@@ -22,7 +37,7 @@
             data-commitmentselect-email-param-value="investor_kyc_id">
 
         <div class="form-group">
-          <%# can also check if params have investor_id and assign to commitment then disable - but this scenario is not possible currently as new commitment button takes to funds path %>
+          <%# Preselected when opened from a stakeholder page's Commitments tab (capital_commitments/_index_header) %>
           <% disabled = capital_commitment.persisted? && capital_commitment.investor_id.present? ? "disabled" : nil %>
           <%= form.label :investor_id %>
           <%= form.select :investor_id, capital_commitment.entity.investors.not_portfolio_companies.not_advisors.order(:investor_name).map{|i| [i.investor_name, i.id]}  ,{include_blank: "Select Investor"}, { disabled: disabled, class: 'form-control select2', data: { action: "change->commitmentselect#change" } }  %>
@@ -62,8 +77,17 @@
 
       <div class="form-group">
         <%= form.label :folio_id, "Folio Id" %>
-        <%= form.text_field :folio_id, class: "form-control"  %>
-        <small class="text-muted">Clients have a Folio Id / Number</small>
+        <% if capital_commitment.new_record? && capital_commitment.fund.auto_folio_id? %>
+          <%# validate: false — the form has client-side validations (validate: true above), which copy the model's
+              folio_id presence rule into the browser and would block a blank folio before the server can assign one
+              (CapitalCommitment#assign_folio_id). The server still enforces presence after assigning. %>
+          <%= form.text_field :folio_id, class: "form-control", validate: false,
+                              placeholder: "Assigned automatically on save (#{capital_commitment.fund.next_folio_id})" %>
+          <small class="text-muted">Leave blank to use the fund's next folio ID, or type one to use your own</small>
+        <% else %>
+          <%= form.text_field :folio_id, class: "form-control"  %>
+          <small class="text-muted">Clients have a Folio Id / Number</small>
+        <% end %>
       </div>
 
       <div class="form-group">

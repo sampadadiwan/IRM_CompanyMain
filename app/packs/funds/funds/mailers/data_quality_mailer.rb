@@ -8,6 +8,25 @@
 class DataQualityMailer < ApplicationMailer
   helper SupportAgentEmailHelper
 
+  # The quality email as HTML, rebuilt from a run's saved report (the agent saves health_score,
+  # check_results and each check's issues on it), for the agent's Execution History. Same
+  # template and layout as the email; nothing is sent and recipients don't matter.
+  #
+  # @param report [SupportAgentReport] a DataQualityAgent report on a Fund
+  # @return [String] the email's HTML document
+  def self.report_html(report)
+    data = report.json_fields || {}
+    mailer = new
+    # The same instance variables #quality_report sets from the run's ctx
+    mailer.instance_variable_set(:@support_agent, report.support_agent)
+    mailer.instance_variable_set(:@fund, report.owner)
+    # Read back from JSON, statuses are strings: the template compares symbols (:pass, :skipped)
+    mailer.instance_variable_set(:@check_results, Array(data["check_results"]).map { |c| c.symbolize_keys.merge(status: c["status"].to_s.to_sym) })
+    mailer.instance_variable_set(:@issues, %i[commitment_issues valuation_issues fx_issues].index_with { |key| Array(data[key.to_s]) })
+    mailer.instance_variable_set(:@health_score, data["health_score"].to_i)
+    mailer.render_to_string(template: "data_quality_mailer/quality_report", layout: "mailer")
+  end
+
   # @param support_agent [SupportAgent] agent record with json_fields["email"] recipients
   # @param fund [Fund] the fund this report covers
   # @param ctx [Hash] contains :check_results, :issues, :health_score

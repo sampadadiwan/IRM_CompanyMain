@@ -22,7 +22,7 @@
             <th style="font-size:0.78rem;">Type</th>
             <th style="font-size:0.78rem;">Template</th>
             <th style="font-size:0.78rem;">Status</th>
-            <th style="font-size:0.78rem;">Step</th>
+            <th style="font-size:0.78rem;">Current task</th>
             <th style="font-size:0.78rem;">Launched</th>
             <th></th>
           </tr>
@@ -47,7 +47,7 @@
               </td>
               <td>
                 <span class="badge bg-light text-dark border" style="font-size:0.72rem;">
-                  <%= inst.workflowable_type&.humanize %>
+                  <%= workflowable_type_label(inst.workflowable_type) %>
                 </span>
               </td>
               <td style="font-size:0.85rem;"><%= inst.template_name %></td>
@@ -57,8 +57,9 @@
                   <i class="ti <%= st_icon %>"></i><%= inst.status.humanize %>
                 </span>
               </td>
+              <%# The step's name (or "All done" / "Stopped at …"), not a bare step number %>
               <td class="text-muted" style="font-size:0.85rem;">
-                Step <%= inst.current_step_position %>
+                <%= workflow_instance_task_label(inst) %>
               </td>
               <td class="text-muted" style="font-size:0.82rem;">
                 <%= time_ago_in_words(inst.created_at) %> ago
@@ -74,9 +75,6 @@
     </div>
   </div>
 <% else %>
-  <div class="text-center text-muted py-5">
-    <i class="ti ti-workflow" style="font-size:3rem; opacity:0.25;"></i>
-    <p class="mt-3 mb-0">No workflow instances found.</p>
-  </div>
+  <%= empty_state("No workflow instances found.", icon: "workflow") %>
 <% end %>
 <% end %>

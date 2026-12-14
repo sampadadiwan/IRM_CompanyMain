@@ -1,0 +1,9 @@
+<%# One connector's tab. A connector can contribute its own partial (integration_simulators/_<key>_tab);
+    otherwise the generic tab is used (D17). %>
+<%= turbo_frame_tag tab.frame_id do %>
+  <% if lookup_context.exists?(tab.custom_partial, [], true) %>
+    <%= render tab.custom_partial, tab: tab, entity: entity %>
+  <% else %>
+    <%= render "integration_simulators/generic_tab", tab: tab, entity: entity %>
+  <% end %>
+<% end %>

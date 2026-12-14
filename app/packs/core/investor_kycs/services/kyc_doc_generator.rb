@@ -8,6 +8,13 @@ class KycDocGenerator
   include CurrencyHelper
   include DocumentGeneratorBase
 
+  # The merge data a KYC template is filled with, images aside, for the Template Check's record check
+  # (TemplateContextRegistry, add-sablon-template-check card ⑦). prepare_context reads no instance state,
+  # so it runs on an instance that generates nothing.
+  def self.context_for(investor_kyc, start_date, end_date, fund_id = nil)
+    allocate.send(:prepare_context, investor_kyc, start_date, end_date, fund_id)
+  end
+
   # Parse options to extract fund_id, capital_commitment_id, and file_name
   def parse_options(options)
     fund_id = options[:fund_id]
@@ -49,10 +56,12 @@ class KycDocGenerator
         if capital_commitment_id.present?
           # Attach the generated document to the capital commitment
           capital_commitment = CapitalCommitment.find(options[:capital_commitment_id])
-          upload(doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder, user_id: user_id, as_of: Time.zone.parse(end_date).to_date)
+          upload(doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder,
+                 user_id: user_id, as_of: Time.zone.parse(end_date).to_date, name_tokens: { start_date:, end_date: })
         else
           # Attach the generated document to the investor KYC
-          upload(doc_template, investor_kyc, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), as_of: Time.zone.parse(end_date).to_date)
+          upload(doc_template, investor_kyc, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"),
+                 as_of: Time.zone.parse(end_date).to_date, name_tokens: { start_date:, end_date: })
         end
       elsif options.present? && options[:capital_commitment_id].present?
         capital_commitment = CapitalCommitment.find(options[:capital_commitment_id])
@@ -61,17 +70,12 @@ class KycDocGenerator
       else
         upload(doc_template, investor_kyc, user_id: user_id)
       end
-      notify(doc_template, investor_kyc, user_id) if user_id
     ensure
       cleanup
     end
   end
 
   private
-
-  def notify(doc_template, investor_kyc, user_id)
-    send_notification("#{doc_template.name} generated for #{investor_kyc.full_name}. Please refresh the page.", user_id)
-  end
 
   def prepare_context(investor_kyc, start_date, end_date, fund_id)
     # Get the currency of the investor's entity

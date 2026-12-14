@@ -1,0 +1,161 @@
+<%# The Quick view sidebar's three sections: the record's 5 open tasks due soonest, 5 latest notes and
+    next 5 events (QuickCapturesController#load_quick_view). Its own frame, so a Quick add save can
+    refresh just this (quick_view_controller#refresh). Links leave the frame (_top); "Add" and event
+    rows open in the popup frame (event_modal), over the sidebar.
+    Look: one light card per section with a coloured icon (Tasks primary, Notes warning/amber, Events success),
+    a count pill, tooltips that say what each part shows; colour only for what needs a glance
+    (overdue = danger, happening now = success). Bootstrap theme colours only.
+    Sizes match a show page's right-hand column (e.g. documents/show "What users can do"): h5 section
+    titles, body-size rows and empty text, one step smaller (`small`) only for a row's detail line. %>
+<%= turbo_frame_tag "quick_view_body", target: "_top" do %>
+  <% if @owner.nil? %>
+    <%# X9 — not a record the user can open (or one Quick add can't attach to) %>
+    <div class="text-center text-muted py-5" id="quick_view_not_found">
+      <i class="ti ti-lock fs-1 d-block mb-2" aria-hidden="true"></i>
+      <%= t("quick_capture.quick_view.not_found") %>
+    </div>
+  <% else %>
+    <% owner_params = { owner_type: @owner.class.polymorphic_name, owner_id: @owner.id } %>
+    <% today = Time.zone.today %>
+    <% sections = [
+         { key: "task", items: @tasks, count: @tasks_count, see_all: tasks_path(owner_params), icon: "ti-checkbox", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["task"] },
+         { key: "note", items: @notes, count: @notes_count, see_all: notes_path(owner_params), icon: "ti-notes", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["note"] },
+         { key: "event", items: @events, count: @events_count, see_all: events_path(owner_params), icon: "ti-calendar-event", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["event"] }
+       ] %>
+    <% sections.each do |section| %>
+      <% key = section[:key] %>
+      <section class="card border shadow-none mb-3" id="quick_view_<%= key %>s">
+        <div class="card-body p-3">
+          <%# Section header: coloured icon, title (tooltip: what it lists), count pill, + Add %>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-<%= section[:color] %>-subtle text-<%= section[:color] %>"
+                  style="width: 2rem; height: 2rem;" aria-hidden="true">
+              <i class="ti <%= section[:icon] %>"></i>
+            </span>
+            <h5 class="mb-0" data-bs-toggle="tooltip" data-bs-trigger="hover"
+                title="<%= t("quick_capture.quick_view.#{key}s.hint") %>">
+              <%= t("quick_capture.quick_view.#{key}s.title") %>
+            </h5>
+            <span class="badge rounded-pill bg-<%= section[:color] %>-subtle text-<%= section[:color] %> fw-normal py-0 px-2">
+              <%= t("quick_capture.quick_view.#{key}s.count", count: section[:count]) %>
+            </span>
+            <%# Add: the Quick add popup on this tab, linked to this record %>
+            <%= link_to new_quick_capture_path(owner_params.merge(tab: key)),
+                        class: "btn btn-sm btn-outline-#{section[:color]} py-0 ms-auto", data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" },
+                        title: t("quick_capture.quick_view.add_hint.#{key}") do %>
+              <i class="ti ti-plus" aria-hidden="true"></i> <%= t("quick_capture.quick_view.add") %>
+            <% end %>
+          </div>
+
+          <% if section[:items].empty? %>
+            <%# E17 — empty: what to do next, not a grey paragraph %>
+            <div class="d-flex align-items-center gap-2 text-muted py-2">
+              <i class="ti ti-mood-empty" aria-hidden="true"></i>
+              <span><%= t("quick_capture.quick_view.#{key}s.empty") %></span>
+            </div>
+          <% else %>
+            <ul class="list-unstyled mb-0">
+              <% section[:items].each do |item| %>
+                <%# Body size on the row, like the show page's list rows; its detail line is `small` %>
+                <li class="d-flex gap-2 py-2 border-top">
+                  <% case key %>
+                  <% when "task" %>
+                    <%# H18 — status icon, text, due (Overdue / Today pill), assignee %>
+                    <% overdue = item.delayed? %>
+                    <% due_today = item.due_date == today %>
+                    <i class="ti <%= overdue ? 'ti-alert-circle text-danger' : 'ti-circle text-primary' %> mt-1" aria-hidden="true"></i>
+                    <div class="flex-grow-1 min-w-0">
+                      <%= link_to item.display_details.truncate(90), task_path(item), class: "d-block text-body text-truncate fw-normal",
+                                                                                      title: item.display_details.truncate(300) %>
+                      <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <% if overdue %>
+                          <span class="badge rounded-pill bg-danger-subtle text-danger fw-normal py-0 px-2" data-bs-toggle="tooltip"
+                                title="<%= t('quick_capture.quick_view.tasks.overdue_hint') %>"><%= t("quick_capture.quick_view.tasks.overdue") %></span>
+                        <% elsif due_today %>
+                          <span class="badge rounded-pill bg-primary-subtle text-primary fw-normal py-0 px-2"><%= t("quick_capture.quick_view.tasks.today") %></span>
+                        <% end %>
+                        <span><i class="ti ti-calendar-due me-1" aria-hidden="true"></i><%= item.due_date ? l(item.due_date) : t("quick_capture.quick_view.tasks.no_due") %></span>
+                        <% if item.assigned_to %>
+                          <span data-bs-toggle="tooltip" title="<%= t('quick_capture.quick_view.tasks.assigned_hint') %>">
+                            <i class="ti ti-user me-1" aria-hidden="true"></i><%= item.assigned_to.full_name %>
+                          </span>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% when "note" %>
+                    <%# H12 — first words, date, author, tags %>
+                    <i class="ti ti-note text-<%= QuickCaptureHelper::QUICK_CAPTURE_COLORS["note"] %> mt-1" aria-hidden="true"></i>
+                    <div class="flex-grow-1 min-w-0">
+                      <% text = item.details.to_plain_text %>
+                      <%= link_to text.truncate(90), note_path(item), class: "d-block text-body text-truncate fw-normal", title: text.truncate(300) %>
+                      <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <% if item.on %><span><i class="ti ti-calendar me-1" aria-hidden="true"></i><%= l(item.on) %></span><% end %>
+                        <% if item.user %><span><i class="ti ti-user me-1" aria-hidden="true"></i><%= item.user.full_name %></span><% end %>
+                        <% item.tags.to_s.split(",").map(&:strip).compact_blank.first(3).each do |tag| %>
+                          <span class="badge rounded-pill bg-secondary-subtle text-secondary fw-normal py-0 px-2"><%= tag %></span>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% when "event" %>
+                    <%# H19 — a calendar tile (day + month), title, when; "Now" while it is on %>
+                    <% happening = item.start_time <= Time.zone.now %>
+                    <div class="text-center rounded bg-success-subtle text-success lh-sm py-1 flex-shrink-0 small" style="width: 2.5rem;"
+                         title="<%= l(item.start_time.to_date, format: :long) %>" data-bs-toggle="tooltip">
+                      <div><%= item.start_time.day %></div>
+                      <div><%= l(item.start_time.to_date, format: "%b") %></div>
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                      <%= link_to item.title, event_path(item), class: "d-block text-body text-truncate fw-normal", title: item.title,
+                                                                data: { turbo_frame: "event_modal" } %>
+                      <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <% if happening %>
+                          <span class="badge rounded-pill bg-success text-white fw-normal py-0 px-2"><%= t("quick_capture.quick_view.events.now") %></span>
+                        <% end %>
+                        <span><i class="ti ti-clock me-1" aria-hidden="true"></i><%= event_time_range(item) %></span>
+                      </div>
+                    </div>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+
+          <% if key == "event" && @deadlines.present? %>
+            <%# H22 — a fund's deadlines in the next 30 days, linked to where they come from %>
+            <div class="text-muted mt-3 mb-1" data-bs-toggle="tooltip" data-bs-trigger="hover"
+                 title="<%= t('quick_capture.quick_view.deadlines.hint') %>" id="quick_view_deadlines">
+              <i class="ti ti-flag me-1" aria-hidden="true"></i><%= t("quick_capture.quick_view.deadlines.title") %>
+            </div>
+            <ul class="list-unstyled mb-0">
+              <% @deadlines.each do |deadline| %>
+                <%# Body size on the row, like the show page's list rows; its detail line is `small` %>
+                <li class="d-flex gap-2 py-2 border-top">
+                  <i class="ti <%= deadline.icon %> <%= deadline.overdue? ? 'text-danger' : 'text-muted' %> mt-1" aria-hidden="true"></i>
+                  <div class="flex-grow-1 min-w-0">
+                    <%= link_to deadline.title, fund_deadline_path(deadline), class: "d-block text-body text-truncate fw-normal",
+                                                                             title: [deadline.title, deadline.detail].compact.join(" · ") %>
+                    <div class="small d-flex flex-wrap align-items-center gap-2 <%= deadline.overdue? ? 'text-danger' : 'text-muted' %>">
+                      <% if deadline.overdue? %>
+                        <span class="badge rounded-pill bg-danger-subtle text-danger fw-normal py-0 px-2"><%= t("events.deadlines.overdue") %></span>
+                      <% end %>
+                      <span><i class="ti ti-calendar-due me-1" aria-hidden="true"></i><%= l(deadline.date) %></span>
+                      <% if deadline.detail %><span><%= deadline.detail %></span><% end %>
+                    </div>
+                  </div>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+
+          <% if section[:count].positive? %>
+            <%= link_to section[:see_all], class: "btn btn-sm btn-light w-100 mt-2", id: "quick_view_see_all_#{key}s",
+                                           data: { bs_toggle: "tooltip", bs_trigger: "hover" },
+                                           title: t("quick_capture.quick_view.#{key}s.see_all_hint") do %>
+              <%= t("quick_capture.quick_view.see_all", count: section[:count]) %> <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+<% end %>

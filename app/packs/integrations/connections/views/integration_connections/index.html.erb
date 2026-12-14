@@ -1,0 +1,82 @@
+<%# Settings › Integrations (openspec/changes/integration-connections, design card ⑧). Copies the
+    capital_calls/_index header + stats + table layout. %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Integrations
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Connect CapHive to the other systems your firm uses. Each connection shows whether it's working and what it has sent or fetched."></i>
+    </h1>
+    <% if @show_connections && policy(:integration_simulator).index? %>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <%= link_to integration_simulators_path, class: "btn btn-outline-primary d-inline-flex align-items-center",
+              id: "integration_simulators_link",
+              data: { bs_toggle: "tooltip", bs_title: "Try a connector with a simulated connection: nothing is sent to the real system" } do %>
+          <i class="ti ti-flask me-1"></i> Simulators
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render "integration_connections/stats", connections: @connections, feeds: @feeds %>
+
+  <% if @show_connections %>
+    <%# Two tabs: the catalogue first (the default), then the firm's connections and built-in feeds.
+        ?tab=connections opens the second. %>
+    <% active = params[:tab].presence_in(%w[connections available]) || "available" %>
+    <div data-controller="tabs" id="integration_index_tabs">
+      <nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+        <a class="nav-link <%= 'active' if active == 'available' %>" data-bs-toggle="pill" href="#available"
+           id="integration_tab_available" role="tab"><i class="ti ti-apps me-1"></i>Available systems <span class="badge rounded-pill text-bg-light border ms-1" id="integration_tab_available_count"><%= @providers.size %></span></a>
+        <a class="nav-link <%= 'active' if active == 'connections' %>" data-bs-toggle="pill" href="#connections"
+           id="integration_tab_connections" role="tab"><i class="ti ti-plug-connected me-1"></i>Connections <span class="badge rounded-pill text-bg-light border ms-1" id="integration_tab_connections_count"><%= @connections.size %></span></a>
+      </nav>
+      <div class="tab-content">
+        <div id="available" class="tab-pane fade <%= 'show active' if active == 'available' %>" role="tabpanel">
+          <div class="row g-3" id="integration_catalogue">
+            <% @providers.each do |provider| %>
+              <%= render "integration_connections/catalogue_card", provider: provider %>
+            <% end %>
+          </div>
+        </div>
+        <div id="connections" class="tab-pane fade <%= 'show active' if active == 'connections' %>" role="tabpanel">
+          <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+              <% if @connections.empty? %>
+                <%# One message, not message + hint: connections.feature asserts the two sentences as one string %>
+                <%= empty_state("No connections yet. Connect a system from Available systems to get started.",
+                                icon: "plug-connected", compact: true, id: "integration_connections_empty") %>
+              <% else %>
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0" id="integration_connections_table">
+                    <thead>
+                      <tr>
+                        <th>System</th>
+                        <th>Connected to</th>
+                        <th>Belongs to</th>
+                        <th>Health</th>
+                        <th>Last activity</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <%= render partial: "integration_connections/connection", collection: @connections, as: :connection %>
+                    </tbody>
+                  </table>
+                </div>
+              <% end %>
+            </div>
+          </div>
+          <%= render "integration_connections/built_in_feeds", feeds: @feeds if @feeds.any? %>
+        </div>
+      </div>
+    </div>
+  <% elsif @feeds.any? %>
+    <%= render "integration_connections/built_in_feeds", feeds: @feeds %>
+  <% end %>
+</div>
+
+<%# Disconnect confirmations live outside the cards (modals inside .card stacking contexts flicker) %>
+<% @connections.select { |connection| policy(connection).destroy? }.each do |connection| %>
+  <%= render "integration_connections/disconnect_modal", connection: connection %>
+<% end %>

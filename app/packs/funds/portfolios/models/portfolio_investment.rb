@@ -159,7 +159,11 @@ class PortfolioInvestment < ApplicationRecord
     "Entity Currency FMV; num-col" => "entity_currency_fmv; num-col",
     "Cost Of Sold Per Share; num-col" => "cost_of_sold_per_share; num-col",
     "Sale Price Per Share; num-col" => "sale_price_per_share; num-col",
-    "Sector; text-col" => "sector; text-col"
+    "Sector; text-col" => "sector; text-col",
+    # Filterable fields the "Add a column" picker did not offer
+    "Net Quantity; num-col" => "net_quantity; num-col",
+    "Sold Quantity; num-col" => "sold_quantity; num-col",
+    "Snapshot Date; date-col" => "snapshot_date; date-col"
   }.freeze
 
   ADDITIONAL_COLUMNS_FROM = %w[fund aggregate_portfolio_investment portfolio_company valuation].freeze

@@ -1,4 +1,6 @@
 class UsersController < ApplicationController
+  # Roles column badges (UserDecorator#role_names) - named here so it never depends on helper :all
+  helper RoleBadgesHelper
   # Shared 2FA mode dispatch, also used by Users::SessionsController for password login.
   include TwoFactorDispatch
 
@@ -205,8 +207,10 @@ class UsersController < ApplicationController
     # Security fix (Finding 5): Capture the support user identity before any sign_in call
     # changes current_user. We need both the id (for the audit session) and the full object
     # (to run the allow_login_as check).
-    support_user    = current_user&.has_cached_role?(:support) ? current_user : nil
-    support_user_id = support_user&.id
+    # LA3 — a signed-in super user is staff here too: without the :super check they were signed in
+    # as the client with no support_user_id and no support.signed_in_as event (LA3-X2)
+    staff = current_user&.has_cached_role?(:support) || current_user&.has_cached_role?(:super)
+    support_user = staff ? current_user : nil
 
     unless params[:signed_id]
       # M11 S2b / E7
@@ -234,18 +238,18 @@ class UsersController < ApplicationController
     # administrator configured on the mapping. Now we look up the active mapping for this
     # support user and the target user's entity and reject the login if the support user's
     # email is not whitelisted (or if login delegation is disabled on the mapping entirely).
-    if support_user.present?
-      mapping = SupportClientMapping.find_by(
-        user_id: support_user_id,
-        entity_id: @user.entity_id,
-        enabled: true
-      )
-      unless mapping&.allow_login_as(support_user.email)
-        # M11 S2b / E8 — the support user is Done by; the client user is the account
-        record_magic_link_failure("delegation_refused", user: @user, actor: support_user)
-        redirect_to root_path, alert: "Login delegation not permitted for this account."
-        return
-      end
+    #
+    # LA3 — staff opening their OWN link is an ordinary sign-in, not support access
+    support_user = nil if support_user&.id == @user.id
+    support_user_id = support_user&.id
+    # LA3 — one rule for both doors: the link decides with the same UserPolicy#login_as? as the
+    # Login as button, so it also gets the actor's own two-factor (D7, LA3-X1), the advisor's home
+    # firm (R5) and the target-role rule (LA1), on top of the mapping allowlist (Finding 5).
+    if support_user.present? && !UserPolicy.new(support_user, @user).login_as?
+      # M11 S2b / E8 — the support user is Done by; the client user is the account
+      record_magic_link_failure("delegation_refused", user: @user, actor: support_user)
+      redirect_to root_path, alert: "Login delegation not permitted for this account."
+      return
     end
 
     # Security (Finding 7 follow-up): the link itself never carries a destination — see
@@ -309,8 +313,9 @@ class UsersController < ApplicationController
       message = policy(@user).login_as_refusal_message
       raise if message.blank?
 
-      # The alerts partial draws a "Set up now" button from this plain flag (the alert text stays escaped)
-      flash[:two_factor_setup] = true
+      # M8 — the alert offers the fix, the same "Set up now" as the banner (drawn by the alerts partial)
+      flash_action("Set up now", start_two_factor_setup_user_path(current_user), method: :post, turbo: false,
+                                                                                 id: "two_factor_setup_alert_button", target: :alert)
       redirect_to root_path, alert: message
       return
     end
@@ -624,16 +629,44 @@ class UsersController < ApplicationController
     # the model refuses it anyway (User#existing_phone_change_must_be_verified). A user with
     # no number yet can still have one added here.
     scalar_fields -= %i[phone call_code] if action_name == "update" && @user.phone_in_database.present?
+    # PE3 — "Enable support" is the user's own opt-out of Login as; only they may change it
+    # (UserPolicy#change_enable_support?), so nobody else's form submission can switch it back on
+    scalar_fields -= %i[enable_support] unless @user&.persisted? && policy(@user).change_enable_support?
 
+    # CKYC 2.0's verifying-officer details are set by company admins only
+    admin_fields = scalar_fields + (Ckyc.v2? ? User::CKYC_OFFICER_KEYS : [])
     permitted = if current_user.has_cached_role?(:company_admin)
-                  params.require(:user).permit(*scalar_fields,
-                                               role_name: [], permissions: [], extended_permissions: [], properties: {}, preferences: {})
+                  params.require(:user).permit(*admin_fields, role_name: [], permissions: [], extended_permissions: [],
+                                                              properties: {}, preferences: {})
                 else
                   params.require(:user).permit(*scalar_fields, properties: {})
                 end
 
     permitted[:preferences] = sanitized_preferences if current_user.has_cached_role?(:company_admin) && params.dig(:user, :preferences, :dashboard).present?
 
+    protect_ckyc_officer(permitted)
+  end
+
+  # CKYC 2.0: the CkycOfficer tag and the officer's details (json_fields ckyc_officer_*) put a person on CERSAI
+  # registrations, so only a company admin changes them. Anyone else's submission keeps them as they were, and
+  # a properties hash (which replaces json_fields whole) never drops them. Without CKYC 2.0 (CKYC_VERSION=2)
+  # nobody changes them (E17).
+  def protect_ckyc_officer(permitted)
+    admin = Ckyc.v2? && current_user.has_cached_role?(:company_admin)
+    unless admin
+      if permitted.key?(:tag_list)
+        tags = permitted[:tag_list].to_s.split(",").map(&:strip) - [User::CKYC_OFFICER_TAG]
+        tags << User::CKYC_OFFICER_TAG if @user&.ckyc_officer?
+        permitted[:tag_list] = tags.join(",")
+      end
+      User::CKYC_OFFICER_KEYS.each { |key| permitted.delete(key) }
+    end
+    if permitted.key?(:properties)
+      kept = (@user&.json_fields || {}).slice(*User::CKYC_OFFICER_KEYS)
+      submitted = permitted[:properties].to_h
+      submitted = submitted.except(*User::CKYC_OFFICER_KEYS) unless admin
+      permitted[:properties] = kept.merge(submitted)
+    end
     permitted
   end
 

@@ -1,0 +1,52 @@
+<%# A form opened into a page's turbo-frame, shown as a popup (frame_popup_controller.js).
+    Shared: Tasks use it today; reuse it for any "New / Edit opens in a frame" form.
+
+    Usage - render it from the view that answers the frame request, with the form as the
+    block (ERB tags written as [% %] here, since a real one would end this comment):
+
+      [% if turbo_frame_request? %]
+        [%= render layout: "layouts/frame_popup",
+                   locals: { frame_id: "new_task", title: "New Task", icon: "ti-plus" } do %]
+          [%= render "form", task: task, in_frame: true %]
+        [% end %]
+      [% else %]
+        ... the standalone page, unchanged ...
+      [% end %]
+
+    Locals:
+      frame_id      - the page's frame the link targets (data-turbo-frame), e.g. "new_task"
+      title, icon   - popup heading and its Tabler icon class
+      size          - Bootstrap modal size, default "modal-lg"
+      body_frame_id - default "<frame_id>_body"; see below
+
+    What the caller must do:
+      * Its save answers with a turbo_stream that replaces (or empties) frame_id - that
+        closes the popup. Tasks: create/update.turbo_stream replace('new_task', blank).
+      * Its Close button: data-action="frame-popup#close" (the header X is built in).
+
+    Why the inner body frame: the form sits in it, so it submits into it. A save that
+    fails validation re-renders the same view, and Turbo swaps in only this body - the
+    popup stays open showing the errors instead of closing and reopening. The request
+    still carries a Turbo-Frame header, so turbo_frame_request? stays true. %>
+<% size = local_assigns.fetch(:size, "modal-lg") %>
+<% body_frame_id = local_assigns.fetch(:body_frame_id, "#{frame_id}_body") %>
+<%= turbo_frame_tag frame_id do %>
+  <div class="modal fade frame-popup" tabindex="-1" aria-labelledby="<%= frame_id %>_popup_title" aria-hidden="true"
+       data-controller="frame-popup">
+    <div class="modal-dialog <%= size %> modal-dialog-scrollable" data-frame-popup-target="dialog">
+      <div class="modal-content" data-frame-popup-target="content">
+        <div class="modal-header" data-frame-popup-target="header">
+          <h5 class="modal-title" id="<%= frame_id %>_popup_title" data-frame-popup-target="title">
+            <% if local_assigns[:icon] %><i class="ti <%= icon %> me-1"></i><% end %><%= title %>
+          </h5>
+          <button type="button" class="btn-close" aria-label="Close" data-action="frame-popup#close"></button>
+        </div>
+        <div class="modal-body" data-frame-popup-target="body">
+          <%= turbo_frame_tag body_frame_id do %>
+            <%= yield %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,34 @@
+<%# Built-in data feeds (design D15): market data feeds the firm runs, read-only, status from the
+    latest market_data_runs row. Managed in Market Data settings as before. H19, E39–E43. %>
+<div class="card shadow-sm border-0 mb-4" id="integration_built_in_feeds">
+  <div class="card-body">
+    <h5 class="card-title mb-3">
+      Built-in data feeds
+      <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+         title="Public market data sources CapHive reads on a schedule. No sign-in is needed; switch them on or off in Market Data settings."></i>
+    </h5>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Feed</th><th>Schedule</th><th>Last run</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          <% feeds.each do |feed| %>
+            <tr id="integration_feed_<%= feed.kind %>_<%= feed.provider %>">
+              <td><%= feed.label %></td>
+              <td class="text-muted small"><%= feed.schedule %></td>
+              <td><%= feed.run ? l(feed.run.run_date) : "—" %></td>
+              <td>
+                <span class="badge bg-<%= feed.badge %>-subtle text-<%= feed.badge %>"><%= feed.status_label %></span>
+                <% if feed.detail %><span class="text-muted small ms-1"><%= feed.detail %></span><% end %>
+              </td>
+              <td class="text-end">
+                <%= link_to "Settings", market_data_settings_path, class: "btn btn-outline-secondary btn-sm" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,3 +1,4 @@
+@secondaries @import
 Feature: Secondary Sale
   Can create and view a sale as a company
 
@@ -26,6 +27,29 @@ Scenario Outline: Sale Allocation
   	|sale                                     |
   	|name=Grand Sale;price_type=Price Range;min_price=500000;max_price=1100000|
     
+# Secondaries documents keep their built-in names: a document name pattern on the template is ignored
+# (features/documents/generated_document_name.feature)
+@import
+Scenario Outline: A document name pattern on the SPA template does not rename the SPAs
+  Given Im logged in as a user "first_name=Emp1" for an entity "entity_type=Company"
+  Given the user has role "company_admin"
+  Given there is a sale "<sale>"
+  And the sale has an allocation SPA template
+  And the template "SPA" has the document name pattern "{template}"
+  And Given I upload an investors file for the company
+  And Given I upload an investor access file for employees
+  And Given I upload a offer file "offers_allocate.xlsx"
+  And when the offers are approved
+  And given I upload an interests file "interests_allocate.xlsx"
+  Then when the allocation is done
+  And when the allocations are verified "true"
+  And when the allocations SPA generation is triggered
+  Then the SPAs must be generated for each verified allocation
+
+  Examples:
+  	|sale                                     |
+  	|name=Grand Sale;price_type=Price Range;min_price=500000;max_price=1100000|
+
 @import
 Scenario Outline: Import Allocations
   Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Company"

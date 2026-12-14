@@ -335,7 +335,22 @@ artifacts:
           and job the change adds, with the rule that nothing inside a row loop queries (no per-row
           exists?/count/find_by, querying policy checks or un-preloaded associations; access checks
           and nav/card counts loaded once per request). Each phase gate runs its features under
-          Prosopite (`PROSOPITE=1`) and fixes every N+1 in the change's code.
+          Prosopite (`PROSOPITE=1`) and fixes every N+1 in the change's code AND in existing code the
+          change's pages and jobs call. The budget table follows four rules (learned on the fund
+          ledger, Nov 2026, where one "Both sides" popup ran 160 queries and the "Changed since
+          locked" badge recalculated every locked statement on each list view):
+          1. **Every page, frame, popup and job is a row** — including list pages that show a
+             computed badge or status per row. No open terms ("≤ 12 + holdings"): bound the
+             per-item cost of anything the change calls (holdings, locked sets, events).
+          2. **Budgets are tests.** Each row gets a Cucumber scenario that opens the page and
+             asserts "runs at most N database queries", on data with more than a handful of the
+             items that could grow (holdings, events, locked sets), so a growing count fails.
+          3. **A page builds only what it shows.** Filters (one transaction, one account, one
+             source) decide what is worked out, not just what is displayed.
+          4. **Ask: does this get slower as the data grows?** If a page would recalculate
+             something heavy per view or per row (a statement, a valuation, a comparison), it
+             runs in a job (nightly and/or a "Check now" button) that stores its result, and the
+             page shows the stored result with when it was worked out.
         - **Architecture and design patterns** (CORE — never omitted): a table Pattern | How this
           design applies it | Existing example reused | Where (box / class). One row per item below;
           a row may say "not needed — reason". Items:

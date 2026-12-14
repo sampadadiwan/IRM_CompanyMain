@@ -4,7 +4,7 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800"><%= SafeHtml.ui_markup(title) %></h1>
   <% if toolbar == "Yes" %>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <%= user_guide_info_icon %>
       <%# Analytics Toggle Button - hidden for investors %>
       <% if fund && !current_user.curr_role_investor? %>
@@ -13,6 +13,32 @@
                 aria-expanded="false" aria-controls="commitmentAnalytics">
           <i class="ti ti-chart-bar"></i> Analytics
         </button>
+      <% end %>
+      <%# Stakeholder page Commitments tab: no fund in context. New Commitment lists the commitment form
+          types, like New KYC; the form then asks for the fund, with this stakeholder already selected %>
+      <% if fund.nil? && params[:investor_id].present? && !current_user.curr_role_investor? &&
+            policy(CapitalCommitment.new(entity_id: current_user.entity_id)).new_without_fund? %>
+        <% form_types = FormType.where(entity_id: current_user.entity_id, name: "CapitalCommitment").to_a %>
+        <% commitment_link = ->(form_type) { new_capital_commitment_path("capital_commitment[investor_id]": params[:investor_id], "capital_commitment[form_type_id]": form_type&.id) } %>
+        <% if form_types.many? %>
+          <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
+                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="ti ti-plus"></i> New Commitment
+            </button>
+            <div class="dropdown-menu">
+              <% form_types.each do |form_type| %>
+                <%= link_to form_type.tag.presence || form_type.id, commitment_link.call(form_type),
+                            class: "dropdown-item d-flex align-items-center", data: { turbo: false } %>
+              <% end %>
+            </div>
+          </div>
+        <% else %>
+          <%= link_to commitment_link.call(form_types.first), class: "btn btn-outline-primary d-inline-flex align-items-center",
+                      data: { turbo: false } do %>
+            <i class="ti ti-plus"></i> New Commitment
+          <% end %>
+        <% end %>
       <% end %>
       <%# Actions for users with fund update permissions %>
       <% if fund && policy(fund).update? %>
@@ -43,11 +69,20 @@
           <%= link_to new_capital_commitment_path("capital_commitment[fund_id]": fund.id, "capital_commitment[form_type_id]": form_types.first&.id),
                       class: "btn btn-outline-primary d-inline-flex align-items-center",
                       data: {
-                        turbo: false,
+                        
                         bs_toggle: "tooltip",
                         bs_title: "Create a new capital commitment for the fund"
                       } do %>
             <i class="ti ti-plus"></i> New Commitment
+          <% end %>
+        <% end %>
+        <%# Onboard Stakeholder wizard, starting with this fund's commitment switched on %>
+        <% if policy(Investor.new(entity_id: current_user.entity_id)).create? %>
+          <%= link_to new_investor_onboarding_path(fund_id: fund.id),
+                      class: "btn btn-outline-primary d-inline-flex align-items-center",
+                      data: {  bs_toggle: "tooltip",
+                              bs_title: "New stakeholder, user, KYC and commitment in this fund, and send the KYC - in one go" } do %>
+            <i class="ti ti-user-check"></i> Onboard Stakeholder
           <% end %>
         <% end %>
         <%# Generate Documents Dropdown %>
@@ -117,7 +152,7 @@
                     ),
                     class: "btn btn-outline-primary d-inline-flex align-items-center",
                     data: {
-                      turbo: false,
+                      
                       bs_toggle: "tooltip",
                       bs_title: "Bulk upload Commitment details for all investors"
                     } do %>

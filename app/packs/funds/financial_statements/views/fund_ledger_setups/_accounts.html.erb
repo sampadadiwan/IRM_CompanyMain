@@ -1,0 +1,104 @@
+<%# Q1 — Which accounts? (W1; fund-ledger-simplify K9). Opens, while nothing is answered yet, with "What to expect" (a
+    centred intro, tinted cards with an icon) — then the one question: which statement accounts the ledger fills. Three choices as stacked row cards (Report Builder look): the accounts the fund has, a template, or a sister
+    fund's chart. Template and copy post to FundLedgerSettingsController#apply_template / #copy_chart (same checks,
+    same security tests) and come back to Q2 (return_to). Nothing the fund has is changed or deleted. %>
+<% can_continue = @accounts.any? %>
+<% next_path = fund_ledger_setup_path(fund_id: @fund.id, step: "bank") %>
+<% by_type = @accounts.group_by(&:account_type).transform_values(&:size) %>
+
+<% if !@setting.enabled && @progress.done_count.zero? %>
+  <%# What to expect: what the ledger does, what you need — before the first question %>
+  <div class="text-center mb-4" id="fl_setup_intro">
+    <div class="wizard-hero-icon mx-auto mb-3 d-flex align-items-center justify-content-center"><i class="ti ti-book"></i></div>
+    <h3 class="fw-bolder mb-2">Let's set up the ledger for <%= @fund.name %></h3>
+    <p class="text-muted mb-0 mx-auto" style="max-width: 640px">
+      Once it is on, CapHive works out the other side of every transaction — the bank, money investors owe, tax and fees
+      owed — so the Balance Sheet balances on its own. Four short questions; your answers are saved as you go.</p>
+  </div>
+  <div class="row g-4 mb-4" id="fl_setup_expect">
+    <% [["bg-primary-subtle", "text-primary-emphasis", "ti-list-details", "Your accounts", "A template, a sister fund's chart, or the accounts on the Accounts tab."],
+        ["bg-success-subtle", "text-success-emphasis", "ti-file-certificate", "The audited Balance Sheet", "For the day before the ledger starts — it becomes the opening balance."],
+        ["bg-info-subtle", "text-info-emphasis", "ti-user-check", "An approver", "Someone tagged Fund accounting approves the opening balance before it starts."]].each do |bg, fg, icon, title, text| %>
+      <div class="col-md-4">
+        <div class="fl-expect <%= bg %> d-flex align-items-start gap-3">
+          <span class="fl-expect-icon"><i class="ti <%= icon %> <%= fg %>"></i></span>
+          <div><div class="fw-semibold text-dark"><%= title %></div><div class="text-muted small mt-1"><%= text %></div></div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <div class="small text-muted text-center mb-4"><i class="ti ti-shield-check text-success"></i>
+    Nothing changes for this fund's statements until you switch the ledger on in question 4 — and Switch off undoes it.</div>
+<% end %>
+
+<%= render "fund_ledger_setups/help", guide: "setting-up-a-fund-once", guide_label: "Setting up a fund, step by step",
+           title: "The ledger fills your statement accounts",
+           body: "Start from a ready-made chart, copy a sister fund's, or keep the accounts you already have. Nothing you already have is changed or deleted — accounts with the same name are skipped.",
+           example: "Example: the Indian AIF chart adds accounts such as Bank, Drawdown receivable, #{FundLedgerSystemAccount.label('tds_payable')} and Management fee, and already knows which one is the Bank — so question 2 is mostly done for you." %>
+
+<div class="wizard-panel-card" id="fl_setup_accounts">
+  <div class="wizard-panel-card-header d-flex align-items-center gap-2">
+    <span class="wizard-card-icon"><i class="ti ti-list-details"></i></span>
+    <h6 class="mb-0">Choose a starting point</h6>
+  </div>
+  <div class="p-4 d-flex flex-column gap-3">
+    <%# Keep what the fund has — first, as the usual answer when it has accounts %>
+    <div class="wizard-row-card fl-row <%= 'wizard-row-added' if can_continue %>" id="fl_setup_keep">
+      <div class="fl-row-top">
+        <span class="wizard-row-icon"><i class="ti ti-check"></i></span>
+        <span class="fl-row-title">Use the accounts I have
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+             data-bs-title="The accounts already on this fund's Accounts tab. Question 2 asks which of them is the bank and how bills are settled; add accounts later with Add account on the Accounts tab."></i></span>
+        <% if can_continue %><span class="badge bg-success-subtle text-success-emphasis"><%= pluralize(@accounts.size, "account") %></span><% end %>
+      </div>
+      <div class="small text-muted">
+        <% if can_continue %>
+          <%= by_type.map { |type, n| "#{n} #{FinancialStatementAccount::TYPE_LABELS[type].to_s.downcase.pluralize(n)}" }.join(" · ") %> ·
+          <%= link_to financial_statement_mappings_path(fund_id: @fund.id), target: "_blank", rel: "noopener" do %>see them on the Accounts tab <i class="ti ti-external-link"></i><% end %>
+        <% else %>
+          <span class="text-danger">No accounts yet — start from a template or copy a fund.</span>
+        <% end %>
+      </div>
+    </div>
+
+    <%# A template: the select and its button, with each template's own description %>
+    <div class="wizard-row-card fl-row">
+      <div class="fl-row-top">
+        <span class="wizard-row-icon"><i class="ti ti-template"></i></span>
+        <span class="fl-row-title">Start from a template
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+             data-bs-title="Creates the template's accounts the fund doesn't have yet (same name = skipped), sets the system accounts and offset accounts the template knows, and places each account on the statements. Nothing existing is changed."></i></span>
+      </div>
+      <%= form_with url: apply_template_fund_ledger_setting_path(fund_id: @fund.id, return_to: next_path), method: :post, data: { turbo: false },
+                    class: "d-flex flex-wrap gap-2", id: "fl_setup_template_form" do %>
+        <%= select_tag :template, options_for_select(FundLedgerChartBuilder.templates.map { |key, t| ["#{t[:name]} — #{t[:accounts].size} accounts", key] }),
+                       class: "form-select flex-grow-1", style: "max-width: 26rem", id: "fl_setup_template" %>
+        <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "fl_setup_apply_template" do %><i class="ti ti-template"></i> Use this template<% end %>
+      <% end %>
+      <ul class="list-unstyled small text-muted mb-0">
+        <% FundLedgerChartBuilder.templates.each_value do |t| %><li><strong><%= t[:name] %>:</strong> <%= t[:description] %></li><% end %>
+      </ul>
+    </div>
+
+    <%# Copy from a sister fund of the same entity the user can edit (X15 / X16 checked by copy_chart) %>
+    <div class="wizard-row-card fl-row">
+      <div class="fl-row-top">
+        <span class="wizard-row-icon"><i class="ti ti-copy"></i></span>
+        <span class="fl-row-title">Copy from another fund
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+             data-bs-title="For a sister fund set up the same way. Mapping rules are matched to this fund's accounts by name; a rule this fund already has is kept. Journals, the opening balance, the start date and the switch are never copied."></i></span>
+      </div>
+      <%= form_with url: copy_chart_fund_ledger_setting_path(fund_id: @fund.id, return_to: next_path), method: :post, data: { turbo: false },
+                    class: "d-flex flex-wrap gap-2", id: "fl_setup_copy_form" do %>
+        <% if @copy_sources.any? %>
+          <%= select_tag :source_fund_id, options_for_select(@copy_sources.map { |f| [f.name, f.id] }), class: "form-select flex-grow-1", style: "max-width: 26rem",
+                         id: "fl_setup_copy_source" %>
+          <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "fl_setup_copy" do %><i class="ti ti-copy"></i> Copy<% end %>
+        <% else %>
+          <div class="small text-muted">No other <%= @fund.entity.name %> fund you can edit.</div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
+<%= render "fund_ledger_setups/footer", back: nil, next_label: "Continue with these accounts", next_path: (next_path if can_continue) %>

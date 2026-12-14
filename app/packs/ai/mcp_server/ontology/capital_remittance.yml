@@ -3,10 +3,18 @@
 entity: capital_remittance
 label: Capital Remittance
 model: CapitalRemittance
+area: funds
 description: >-
   One investor's share of one capital call — generated per applicable commitment when a call
   is created. This is where investor-level called/collected amounts and payment status live;
-  the capital call itself only carries fund-level totals.
+  the capital call itself only carries fund-level totals. Each remittance has its own Call
+  Notice: the document generated for this investor in this call from the fund's "Call Template",
+  filed against the remittance (owner_tag "Generated") and emailed by Send Notification. "Why
+  didn't X get the call notice" is a question about X's remittance in that call, not the call.
+  It is not sent while the call is not approved, the call is set not to send notices, the
+  commitment has Skip Doc Gen set to Yes, the generated notice is pending approval, or none of the
+  investor's contacts is subscribed to Capital Call notifications. list_documents does not list
+  call notices; use notification_sent here and list_notifications (record_type CapitalRemittance).
 
 relationships:
   capital_call:
@@ -58,8 +66,10 @@ fields:
   notification_sent:
     type: boolean
     description: >-
-      Whether the call notice has been emailed to the investor. One-way — it is never reset,
-      so it records that a notice went out, not that the current notice did.
+      Whether this remittance's Call Notice has been emailed to the investor (set by Send
+      Notification). The team can also mark remittances sent or unsent in bulk (after a call
+      correction, or when a notice bounced), so it says the notice is considered sent, not
+      which version went out.
     sortable: true
   payment_date:
     type: date

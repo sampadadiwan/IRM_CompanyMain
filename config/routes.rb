@@ -58,6 +58,7 @@ Rails.application.routes.draw do
   draw :ai
   draw :mobile
   draw :compliance
+  draw :integrations
 
   devise_for :users, controllers: {
     # We no longer allow users to register on their own
@@ -97,6 +98,8 @@ Rails.application.routes.draw do
     # Change an existing mobile number, confirmed by a code emailed to the user:
     # create sends the code, show asks for it, update checks it (Users::PhoneChangesController).
     resource :phone_change, only: %i[show create update], module: :users
+    # Grant one employee access to many funds at once (Users::FundAccessesController).
+    resource :fund_access, only: %i[edit update], module: :users
 
     get 'cross_site_login', on: :collection
     get 'redirect_to_subdomain', on: :collection

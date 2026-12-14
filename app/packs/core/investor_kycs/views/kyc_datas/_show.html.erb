@@ -1,5 +1,6 @@
 <% datatype = kyc_data.source&.upcase || "KYC" %>
-<%= render ToggleCard.new(title: "#{datatype} Data: #{kyc_data.full_name}", css_class: "show_inv_entities_#{datatype}") do %>
+<% registry = kyc_data.ckyc? ? "CKYC" : "KRA" %>
+<%= render ToggleCard.new(title: "#{datatype} Data: #{kyc_data.full_name}", css_class: "show_inv_entities_#{datatype}", state: local_assigns.fetch(:state, "show")) do %>
 
   <table class="table table-bordered dataTable">
     <tr>
@@ -17,7 +18,7 @@
         Investor Kyc
       </td>
       <td>
-        <%= link_to kyc_data.investor_kyc.to_s, kyc_data.investor_kyc %>
+        <%= link_to kyc_data.investor_kyc.to_s, investor_kyc_path(kyc_data.investor_kyc, **kyc_link_params) %>
         <br>
         <% if kyc_data.investor_kyc.verified %>
           <span class="badge bg-success">Verified</span>
@@ -33,11 +34,7 @@
       </td>
       <td>
         <%= kyc_data.PAN %>
-        <% if kyc_data.pan_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.pan_match, what: "PAN", registry: %>
       </td>
     </tr>
 
@@ -46,12 +43,9 @@
         DOB
       </td>
       <td>
-        <%= kyc_data.birth_date ? l(kyc_data.birth_date) : "" %>
-        <% if kyc_data.birth_date_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <% shown_dob = kyc_data.birth_date&.to_date || kyc_data.response_birth_date %>
+        <%= shown_dob ? l(shown_dob) : "" %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.birth_date_match, what: "date of birth", registry: %>
       </td>
     </tr>
 
@@ -60,7 +54,7 @@
         Status
       </td>
       <td>
-        <%= kyc_data.status %>
+        <%= render "/kyc_datas/status_badge", kyc_data: %>
       </td>
     </tr>
 
@@ -70,11 +64,7 @@
       </td>
       <td>
         <%= kyc_data.full_name %>
-        <% if kyc_data.full_name_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.full_name_match, what: "name", registry: %>
       </td>
     </tr>
 
@@ -85,6 +75,9 @@
       </td>
       <td>
         <%= kyc_data.ckyc_number %>
+        <% if Ckyc.v2? && kyc_data.ckyc_1_0_record? %>
+          <span class="badge bg-secondary-lt ms-1" data-bs-toggle="tooltip" title="This record was fetched with Digio's older CKYC API, before CKYC 2.0. Look it up again to refresh it.">Fetched from CKYC 1.0</span>
+        <% end %>
       </td>
     </tr>
     <% else %>
@@ -111,6 +104,9 @@
     <tr>
       <td>
         Phone
+        <% if kyc_data.ckyc? %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The mobile number the CKYC OTP is sent to. It must be the one registered with CKYC."></i>
+        <% end %>
       </td>
       <td>
         <%= kyc_data.phone %>
@@ -123,11 +119,7 @@
       </td>
       <td>
         <%= kyc_data.corr_address %>
-        <% if kyc_data.corr_address_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.corr_address_match, what: "correspondence address", registry: %>
       </td>
     </tr>
 
@@ -137,11 +129,7 @@
       </td>
       <td>
         <%= kyc_data.perm_address %>
-        <% if kyc_data.address_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.perm_address_match, what: "permanent address", registry: %>
       </td>
     </tr>
 

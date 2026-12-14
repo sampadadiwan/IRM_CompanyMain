@@ -1,6 +1,7 @@
 <%# Health badge and panel: "All good" or the number of warnings, and a list of what will look wrong, each
     with a Fix button opening the tab that fixes it. Replaced with every builder change. H14, H15, E14–E18. %>
-<% health   = ReportBuilderHealthCheck.new(report: @report, entity: current_user.entity, user: current_user) %>
+<% health   = ReportBuilderHealthCheck.new(report: @report, entity: current_user.entity, user: current_user,
+                                          custom_fields: report_custom_fields) %>
 <% items    = health.items %>
 <% warnings = health.warnings_count %>
 <%= turbo_frame_tag "report_builder_health" do %>

@@ -1,3 +1,4 @@
+@ai
 Feature: The MCP endpoint answers every JSON-RPC message with a single JSON body
   As an external AI client talking to CapHive over MCP
   I want unsupported protocol features declined with a JSON-RPC error

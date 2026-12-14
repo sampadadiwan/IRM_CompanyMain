@@ -4,7 +4,8 @@
     target ||= "_top"
 %>
 <% if access_right.present? %>
-<tr>
+<%# The row id lets an Edit save redraw this row in place (access_rights/update.turbo_stream) %>
+<tr id="<%= dom_id(access_right) %>">
     <td>
         <% if access_right.user_id.present? %>
             <%= link_to access_right.user.full_name, user_path(access_right.user), target: target %>
@@ -38,6 +39,15 @@
     </td>
 
     <td>
+        <%# Edit = the four permissions, on a grant to a specific user only
+            (AccessRightsHelper#access_right_editable?); a popup in the page's
+            "new_access_right" frame, saved back into this row %>
+        <% if access_right_editable?(access_right) %>
+          <%= link_to edit_access_right_path(access_right, partial_to_use: "deals/access_rights_row"),
+                      class: "btn btn-outline-success", data: { turbo_frame: "new_access_right" } do %>
+            <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+          <% end %>
+        <% end %>
         <%= button_to "Delete #{access_right.owner_type} Access", access_right_path(access_right, back_to: request.original_url), method: :delete, class: "btn btn-outline-danger" ,
         form_class: "deleteButton" , data: {msg: "This will remove #{access_right.owner_type} access for this investor. Proceed?", action: "click->confirm#popup" , turbo: false } %>
     </td>

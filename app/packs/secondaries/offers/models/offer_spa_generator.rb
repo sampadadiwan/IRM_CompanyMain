@@ -13,7 +13,7 @@ class OfferSpaGenerator
       create_working_dir(offer)
       generate(offer, template, template_path)
       generated_document_name = "#{template.name} #{offer.full_name}"
-      upload(template, offer, nil, nil, nil, generated_document_name, user_id: user_id)
+      upload(template, offer, nil, nil, nil, generated_document_name, user_id: user_id, name_pattern: false)
     ensure
       cleanup
     end

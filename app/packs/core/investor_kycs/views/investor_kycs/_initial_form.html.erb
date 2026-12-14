@@ -1,45 +1,135 @@
-<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path, html: { data: {turbo: false} }, method: :post) do |form| %>
+<% kra_enabled = @investor_kyc.entity.permissions.enable_kra? %>
+<% ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc? %>
+<%# CKYC 1.0 (the live one) asks for the investor's mobile; CKYC 2.0 doesn't (restore-ckyc-1-0, J1.1) %>
+<%# A business has no OTP: CKYC 1.0 checks its date of incorporation instead of a mobile %>
+<% ckyc_business = ckyc_enabled && !Ckyc.v2? && @investor_kyc.non_individual? %>
+<% ckyc_mobile = ckyc_enabled && !Ckyc.v2? && !ckyc_business %>
+<% registries = [("KRA" if kra_enabled), ("CKYC" if ckyc_enabled)].compact.to_sentence %>
+
+<% dob_label = @investor_kyc.non_individual? ? "date of incorporation" : "date of birth" %>
+
+<%= render NewCard.new(col_md: "col-md-8") do %>
+<%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :details %>
+<%= render FormCard.new(title: "<i class='ti ti-id-badge-2'></i> Look up #{registries}") do %>
+
+<div class="alert alert-info d-flex align-items-start gap-2" role="status">
+  <i class="ti ti-id-badge-2 fs-5"></i>
+  <div>
+    <strong>Fill this KYC from <%= registries %></strong>
+    <div class="small mt-1">
+      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled || ckyc_business %><%= " and mobile number" if ckyc_mobile %>.
+      We'll look up their existing KYC record so you can pre-fill name and addresses instead of typing them.
+      <% if ckyc_business %>CKYC checks the date of incorporation against its record; no OTP is needed.<% elsif ckyc_mobile %>CKYC also sends an OTP to the investor's mobile, so keep them at hand.<% elsif ckyc_enabled %>CKYC may send an OTP to the investor's registered mobile or email, so keep them at hand.<% end %>
+      Nothing is copied into the KYC until you choose to.
+    </div>
+  </div>
+</div>
+
+<% field_error = ->(attr) { @investor_kyc.errors[attr].first } %>
+<% if @investor_kyc.errors.any? %>
+  <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+    <i class="ti ti-alert-circle fs-5"></i>
+    <div>
+      <strong>Please fix these before we look up the registries:</strong>
+      <ul class="mb-0 mt-1 small">
+        <% @investor_kyc.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
+
+<%# The lookup guard and Back token apply to both KRA and CKYC flows. %>
+<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path(**kyc_link_params), html: { data: { turbo: false, controller: "submit-once" } }, method: :post) do |form| %>
   <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
   <% options = {include_blank: true}%>
 
+  <%# E4: token so Back + Next updates the KYC this form already created (InvestorKycsController#new_kyc_lookup) %>
+  <% unless @investor_kyc.persisted? %>
+    <% lookup_token, continuing_kyc = new_kyc_lookup(@investor_kyc) %>
+    <%= hidden_field_tag :lookup_token, lookup_token %>
+    <%# The form the KYC was started on (the list's "Individual (Default)" style links, or the type switch's Default
+        form): without it the lookup's save picked a form itself and put a new Individual KYC on the generic one %>
+    <%= form.hidden_field :form_type_id if @investor_kyc.form_type_id.present? %>
+    <% if continuing_kyc %>
+      <div class="small text-muted mb-3" data-testid="continuing-kyc">
+        <i class="ti ti-info-circle"></i>
+        You started a KYC for this investor at <%= l(continuing_kyc.created_at) %>; <strong>Next</strong> continues it.
+        <%= link_to "Start a separate KYC instead", new_investor_kyc_path(request.query_parameters.merge(fresh: 1)) %>
+      </div>
+    <% end %>
+  <% end %>
+
   <% if @investor_kyc.persisted? %>
   <%= form.text_field :id, class: "form-control", hidden: true, value: @investor_kyc.id %>
-  <% options = {selected: @investor_kyc.investor.investor_name} %>
+  <% options = {selected: @investor_kyc.investor_id} %>
   <% end %>
-  <% disabled = current_user.curr_role_investor? %>
+  <%# An investor fills their own KYC: no picker, and never the fund's other investors in the page %>
+  <% if current_user.curr_role_investor? %>
+    <%= form.hidden_field :investor_id if @investor_kyc.new_record? %>
+  <% else %>
   <div class="form-group">
     <%= form.label :investor_id %>
-    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", disabled: disabled , required: true %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :PAN %>
-    <%= form.text_field :PAN, class: "form-control"  %>
-  </div>
-
-  <% if @investor_kyc.entity.permissions.enable_kra? %>
-  <div class="form-group">
-    <%= form.label :date_of_birth %>
-    <%= form.date_field :birth_date, class: "form-control"  %>
-    <small class="form-text text-muted"> Required for KRA </small>
+    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", required: true,
+          data: { placeholder: "Select an investor" } %>
   </div>
   <% end %>
 
-  <% if @investor_kyc.entity.permissions.enable_ckyc? %>
   <div class="form-group">
-    <%= form.label :mobile_number %>
-    <%= form.text_field :phone, class: "form-control" %>
-    <small class="form-text text-muted"> Required to send CKYC OTP. Please enter mobile number without country code (it is assumed to be +91).</small>
+    <%= form.label :PAN do %>
+      PAN
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="10 characters, e.g. ABCDE1234F. Lower case is converted to capitals."></i>
+    <% end %>
+    <%= form.text_field :PAN, class: "form-control text-uppercase#{' is-invalid' if field_error.(:PAN)}", maxlength: 15, autocomplete: "off",
+          placeholder: "ABCDE1234F", pattern: "\\s*[A-Za-z]{5}\\s*[0-9]{4}\\s*[A-Za-z]\\s*",
+          title: "A PAN is 5 letters, 4 digits and 1 letter, e.g. ABCDE1234F" %>
+    <% if field_error.(:PAN) %><div class="invalid-feedback d-block">PAN <%= field_error.(:PAN) %></div><% end %>
+    <small class="form-text text-muted">Leave blank to skip <%= registries %> and fill the KYC by hand.</small>
+  </div>
+
+  <% if kra_enabled || ckyc_business %>
+  <div class="form-group">
+    <%= form.label :birth_date do %>
+      <%= dob_label.capitalize %><% unless ckyc_enabled %> <span class="text-danger">*</span><% end %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= kra_enabled ? "KRA only returns a record when the PAN and #{dob_label} both match what the investor gave their KRA." : "CKYC only returns a company's record when the date of incorporation matches it." %>"></i>
+    <% end %>
+    <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}"  %>
+    <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label.capitalize %> <%= field_error.(:birth_date) %></div><% end %>
+    <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for <%= [("KRA" if kra_enabled), ("CKYC" if ckyc_business)].compact.join(" and ") %><%= " when a PAN is entered" unless ckyc_enabled %>.</small>
   </div>
   <% end %>
 
+  <% if ckyc_mobile %>
+  <div class="form-group">
+    <%= form.label :phone do %>
+      Mobile number
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Must be the mobile registered with CKYC (usually the one given to their bank). The OTP is sent there."></i>
+    <% end %>
+    <div class="input-group">
+      <span class="input-group-text">+91</span>
+      <%= form.text_field :phone, class: "form-control#{' is-invalid' if field_error.(:phone)}", inputmode: "numeric", autocomplete: "tel-national",
+            placeholder: "98200 12345", pattern: "[0-9\\s+\\-]{10,16}",
+            title: "A 10-digit Indian mobile number" %>
+    </div>
+    <% if field_error.(:phone) %><div class="invalid-feedback d-block">Mobile number <%= field_error.(:phone) %></div><% end %>
+    <small class="form-text text-muted"><i class="ti ti-device-mobile-message"></i> Required to send the CKYC OTP.</small>
+  </div>
+  <% end %>
 
   <div class="form-group" hidden='hidden'>
     <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control", id: "kyc_type", hidden: true %>
   </div>
 
-  <div class="form-group">
-    <%= form.submit "Next", {class: "btn btn-outline-primary"}%>
-    <%= form.submit "Continue without CKYC/KRA", {class: "btn btn-outline-primary"}%>
+  <div class="form-group d-flex flex-wrap gap-2">
+    <%= button_tag type: "submit", name: "commit", value: "Next", class: "btn btn-primary",
+          data: { bs_toggle: "tooltip" }, title: "Saves the KYC and looks it up in #{registries}" do %>
+      Next <i class="ti ti-arrow-right"></i>
+    <% end %>
+    <%# The value stays "Continue without CKYC/KRA" - compare_kyc_datas and API callers match on it; only the label names the registries switched on (H5) %>
+    <%= button_tag type: "submit", name: "commit", value: "Continue without CKYC/KRA", class: "btn btn-outline-secondary",
+          formnovalidate: true, data: { bs_toggle: "tooltip" }, title: "Saves the KYC and goes straight to the full form, without a #{registries} lookup" do %>
+      <i class="ti ti-player-skip-forward"></i> Continue without <%= ckyc_enabled ? "CKYC/KRA" : "KRA" %>
+    <% end %>
   </div>
+<% end %>
+<% end %>
 <% end %>

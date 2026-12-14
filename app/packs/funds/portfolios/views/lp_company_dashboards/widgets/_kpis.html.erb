@@ -7,7 +7,7 @@
 <%= render(WidgetCardComponent.new(widget:, args:, widget_size: widget.widget_size)) do %>
   <% if rows.empty? %>
     <%# E56 — only Budget (or no) KPIs loaded %>
-    <div class="text-muted p-3 lp-kpis-empty">No KPIs reported yet.</div>
+    <%= empty_state("No KPIs reported yet.", icon: "report-analytics", compact: true) %>
   <% else %>
     <div class="table-responsive">
       <table class="table table-bordered mb-0 lp-kpis">

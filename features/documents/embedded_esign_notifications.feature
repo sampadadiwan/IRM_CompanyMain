@@ -1,3 +1,4 @@
+@documents @notification
 Feature: Signers are told when it is their turn
   A signer who is a platform user, for an entity with Embedded eSigning on, gets a bell entry and an email when it
   becomes their turn to sign, once per signature request. Nothing here can fail a send or a webhook.

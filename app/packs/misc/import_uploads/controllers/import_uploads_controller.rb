@@ -65,8 +65,8 @@ class ImportUploadsController < ApplicationController
   # PATCH/PUT /import_uploads/1 or /import_uploads/1.json
   def update
     respond_to do |format|
-      # R1: an existing import keeps its owner's entity; entity_id from the request is ignored.
-      if @import_upload.update(import_upload_params.except(:entity_id))
+      # R1: an existing import keeps its owner's entity; EV4: and its type and file too — only the name is editable
+      if @import_upload.update(import_upload_update_params)
         format.html { redirect_to import_upload_url(@import_upload), notice: "Import upload was successfully updated." }
         format.json { render :show, status: :ok, location: @import_upload }
       else
@@ -89,7 +89,10 @@ class ImportUploadsController < ApplicationController
   def delete_data
     ImportUploadDeleteAllJob.perform_later(@import_upload.id, current_user.id)
     respond_to do |format|
-      format.html { redirect_to import_upload_path(@import_upload), notice: "Imported data deletion started. It will take a few mins." }
+      format.html do
+        job_started_flash("Deletion of the imported data")
+        redirect_to import_upload_path(@import_upload)
+      end
       # funds-json-api-hardening phase 3, G10 (H18): a bearer-token caller gets a JSON 202, not a 302
       format.json { render json: { id: @import_upload.id, status: "deletion_started" }, status: :accepted }
     end
@@ -114,5 +117,13 @@ class ImportUploadsController < ApplicationController
     params.require(:import_upload).permit(:name, :entity_id, :owner_id, :owner_type,
                                           :user_references, :import_type, :import_file,
                                           :status, :error_text)
+  end
+
+  # EV4 (docs/security/eval_entry_points_fixes.md) — editing an upload renames it, nothing else. Its type, file,
+  # owner, entity and status were fixed when it was created (and imported); changing the type or file afterwards
+  # would side-step ImportUploadPolicy#create?'s support-only rule (H7) the day anything re-runs an upload. The edit
+  # form still posts its hidden fields and file box; they are dropped here. Tests: EV4-X1, EV4-H1.
+  def import_upload_update_params
+    params.require(:import_upload).permit(:name)
   end
 end

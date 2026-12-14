@@ -234,5 +234,5 @@ end
 
 ### Cucumber Tests
 
-Feature file: `features/startup/kpi_currency_conversion.feature`
-Step definitions: `features/step_definitions/kpi_currency_conversion_steps.rb`
+Feature file: `features/startups/kpi_currency_conversion.feature`
+Step definitions: `features/step_definitions/startups/kpi_currency_conversion_steps.rb`

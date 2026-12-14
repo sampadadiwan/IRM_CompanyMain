@@ -4,21 +4,71 @@ module WithCustomField
   # Custom field types whose values are compared as numbers (filters, auto-assignment rules)
   NUMERIC_FIELD_TYPES = %w[NumberField Money].freeze
 
+  # Shape of a NumberField/Money value: an optional minus sign, then either digits with an
+  # optional fraction ("2", "0.02", "2.") or a bare fraction (".02"). The bare fraction is what a
+  # browser number input submits when the user types ".02" — rejecting it made a valid value
+  # fail with "must be a number".
+  NUMERIC_VALUE_PATTERN = /\A-?(\d+(\.\d*)?|\.\d+)\z/
+
+  # Filter panel input kind per custom field type. "date" reuses the date input standard date
+  # columns get; "number" is a token of its own so standard numeric columns keep the text input
+  CF_FILTER_KINDS = { "DateField" => "date" }.merge(NUMERIC_FIELD_TYPES.index_with("number")).freeze
+
   # Serialises list-filter registration (register_cf_ransackers): Puma threads share the model class,
   # and an unguarded read-merge-write could drop another company's concurrent entry or ransacker —
   # silently unfiltering that company's search for the request
   CF_FILTER_LOCK = Mutex.new
 
   # The SQL for one custom field's value: json_fields ->> '$.key', fully qualified with the model's
-  # table (so JOINs to other tables with a json_fields column stay unambiguous). ->> yields text, so
-  # numeric: true casts it — otherwise gt/lt compare strings and "9" > "10". The cast differs by
-  # adapter: MySQL in production, SQLite in tests.
-  def self.json_value_node(table, key, numeric: false)
-    value = Arel::Nodes::InfixOperation.new('->>', table[:json_fields], Arel::Nodes.build_quoted("$.#{key}"))
-    return value unless numeric
+  # table (so JOINs to other tables with a json_fields column stay unambiguous).
+  # An empty value (missing key, JSON null, "") is SQL NULL, so it never satisfies a comparison:
+  # MySQL's ->> gives the text 'null' for a JSON null, and a cast turns '' or 'null' into 0.
+  #   as: :text   - the value as text
+  #   as: :number - cast to a number, otherwise gt/lt compare strings and "9" > "10". The cast
+  #                 differs by adapter: MySQL in production, SQLite in tests
+  #   as: :date   - the first 10 characters, so "2025-01-01T00:00:00+05:30" compares as 2025-01-01
+  # Worked examples H3, H4, E4–E6, E8–E10 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def self.json_value_node(table, key, as: :text)
+    raw = Arel::Nodes::InfixOperation.new('->>', table[:json_fields], Arel::Nodes.build_quoted("$.#{key}"))
+    value = Arel::Nodes::NamedFunction.new("NULLIF", [
+                                             Arel::Nodes::NamedFunction.new("NULLIF", [raw, Arel::Nodes.build_quoted("null")]),
+                                             Arel::Nodes.build_quoted("")
+                                           ])
 
-    cast_type = ActiveRecord::Base.lease_connection.adapter_name.match?(/sqlite/i) ? "REAL" : "DECIMAL(20,4)"
-    Arel::Nodes::NamedFunction.new("CAST", [value.as(Arel.sql(cast_type))])
+    case as
+    when :text
+      value
+    when :number
+      cast_type = ActiveRecord::Base.lease_connection.adapter_name.match?(/sqlite/i) ? "REAL" : "DECIMAL(20,4)"
+      Arel::Nodes::NamedFunction.new("CAST", [value.as(Arel.sql(cast_type))])
+    when :date
+      Arel::Nodes::NamedFunction.new("SUBSTR", [value, Arel::Nodes.build_quoted(1), Arel::Nodes.build_quoted(10)])
+    else
+      raise ArgumentError, "unknown custom field value kind: #{as.inspect}"
+    end
+  end
+
+  ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
+
+  # One Date custom-field value as "YYYY-MM-DD", or the value unchanged when it is empty or can't
+  # be read as a date (validate_date_field then rejects it). Text is read with Date.parse, exactly
+  # as validate_date_field reads it, so "20/02/2025" is 20 Feb and a record page shows the same
+  # date before and after. A date-time keeps its own date part — no time-zone shift.
+  # Worked examples H6, E11, E12, X1 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def self.normalize_date_value(value)
+    case value
+    when nil then value
+    # Before Date: DateTime is a Date, and its iso8601 carries the time
+    when Time, DateTime then value.to_date.iso8601
+    when Date then value.iso8601
+    else
+      return value if value.blank? || (value.is_a?(String) && ISO_DATE.match?(value))
+
+      Date.parse(value.to_s).iso8601
+    end
+  # ArgumentError covers Date::Error (its subclass), raised by Date.parse for unreadable text
+  rescue ArgumentError, TypeError, RangeError
+    value
   end
 
   included do
@@ -69,6 +119,8 @@ module WithCustomField
       skip_cf_before_save != true && form_type_id.present? && form_custom_fields.calculations.exists?
     }
 
+    # Before the format and uniqueness checks, so "20/02/2025" and "2025-02-20" are one value
+    before_validation :normalize_custom_date_fields, if: -> { form_type.present? && skip_cf_before_save != true }
     validate :check_required_custom_fields, if: -> { form_type.present? && skip_cf_before_save != true }
     validate :check_custom_field_formats,   if: -> { form_type.present? && skip_cf_before_save != true }
 
@@ -99,7 +151,8 @@ module WithCustomField
     # attribute name swapped (WorkflowRuleMatcher).
     # Worked example E2 — openspec/changes/workflow-rule-condition-builder/design.md#worked-examples
     ransacker :json_field_number, type: :decimal, args: %i[parent ransacker_args] do |parent, args|
-      WithCustomField.json_value_node(parent.table, args, numeric: true)
+      # Empty values no longer cast to 0, so they never match a rule (E7)
+      WithCustomField.json_value_node(parent.table, args, as: :number)
     end
 
     # Custom ransacker for searching JSON fields
@@ -124,7 +177,13 @@ module WithCustomField
 
     def setup_form_type
       # Ensure that the form type is set, if not already present
-      self.form_type ||= entity.form_types.where(name: self.class.name).last
+      return if form_type
+
+      # A bulk save (a call's remittances, an import) asked this once per record - every time when the
+      # entity has no form type, as nil never sticks. Read once per request / job (UnitOfWorkCache,
+      # cleared when a FormType is saved). An unsaved entity has no id to key on: query as before.
+      lookup = -> { entity.form_types.where(name: self.class.name).last }
+      self.form_type = entity&.persisted? ? UnitOfWorkCache.memo(:form_type, entity_id, self.class.name, &lookup) : lookup.call
     end
 
     # This is used to perform all the custom calculations
@@ -154,16 +213,21 @@ module WithCustomField
     end
 
     # One ransacker per name, shared by every company. It decides at query time whether to compare
-    # as a number, from the CURRENT company's field type — the same name can be a number for one
-    # company and text for another. A name that is already a real ransacker (e.g. an amount) is
-    # left alone.
+    # as a date, a number or text, from the CURRENT company's field type — the same name can be a
+    # number for one company and text for another. A name that is already a real ransacker (e.g.
+    # an amount) is left alone.
+    # Worked examples H3, H4, E4, E5 — openspec/changes/fix-custom-field-date-money-filters/design.md
     def self.define_cf_ransacker(name)
       return if _ransackers.key?(name)
 
       model = self
       ransacker(name.to_sym) do |parent|
-        numeric = NUMERIC_FIELD_TYPES.include?(model.cf_filter_field(name)&.dig(:field_type))
-        WithCustomField.json_value_node(parent.table, name, numeric:)
+        field_type = model.cf_filter_field(name)&.dig(:field_type)
+        as = if field_type == "DateField" then :date
+             elsif NUMERIC_FIELD_TYPES.include?(field_type) then :number
+             else :text
+             end
+        WithCustomField.json_value_node(parent.table, name, as:)
       end
     end
 
@@ -175,6 +239,17 @@ module WithCustomField
 
     def self.cf_filter_field(name)
       _cf_filter_fields.dig(Current.user&.entity_id, name.to_s)
+    end
+
+    # The filter panel's value input for the current company's registered filter fields:
+    # { "kyc_date" => "date", "placement_fee" => "number" }. Fields of any other type are left
+    # out and keep the text input. Reads the registration only — no query.
+    # Worked examples H1, H5, E2 — openspec/changes/fix-custom-field-date-money-filters/design.md
+    def self.cf_filter_kinds
+      _cf_filter_fields.fetch(Current.user&.entity_id, {}).filter_map do |name, field|
+        kind = CF_FILTER_KINDS[field[:field_type]]
+        [name, kind] if kind
+      end.to_h
     end
   end
 
@@ -270,42 +345,53 @@ module WithCustomField
   end
   # rubocop:enable Rails/SkipsModelValidations
 
-  # This is used to get the required fields for the form type
-  # It also checks for any conditions on the fields
-  # and only returns the fields which are required based on the conditions
-  # Example: If a field is required only if another field has a certain value
-  # then it checks for that condition and returns the field only if the condition is met
-  # Returns required fields for given type.
-  # By default applies condition_on logic, but can ignore conditions to match DB query
+  # The custom fields that are required on this record right now, optionally of one field_type.
+  # A conditional field is required only when its condition is met, i.e. only when the form
+  # would show it (form_custom_fields_controller.js#valueChanged hides and clears it otherwise).
+  # A field whose driving field is blank is not required, whatever its criteria: the form hides
+  # every conditional field on load and reveals one only when its driver has a value.
   def required_fields_for(field_type: nil)
-    json_fields || {}
+    condition_values = custom_field_condition_values
     # Use form_type.form_custom_fields (direct has_many on FormType) to avoid loading
     # the has_many :through target on this model — see check_custom_field_formats for the
     # full explanation. Falls back to form_custom_fields only if form_type is not loaded.
     source = form_type&.form_custom_fields || form_custom_fields
 
     source.select do |fcf|
+      # Only required fields, of the requested type if one was given
       next false unless fcf.required?
       next false if field_type && fcf.field_type != field_type
 
-      debug_prefix = "#{fcf.name} (id=#{fcf.id}, type=#{fcf.field_type}, required=#{fcf.required?})"
-
-      if fcf.condition_on.present?
-        cond_val = json_fields[fcf.condition_on]
-        Rails.logger.debug { "  -> Has condition_on: #{fcf.condition_on}, criteria=#{fcf.condition_criteria}, params=#{fcf.condition_params}, value_in_json=#{cond_val.inspect}" }
-        if cond_val.present?
-          result = satisfies_condition?(fcf, json_fields)
-          Rails.logger.debug { "  -> #{debug_prefix} Condition evaluated, result=#{result ? 'including' : 'excluding'}" }
-          result
-        else
-          Rails.logger.debug { "  -> #{debug_prefix} Driving field not set, result=including" }
-          true
-        end
-      else
-        Rails.logger.debug { "  -> #{debug_prefix} No condition_on, result=including" }
-        true
-      end
+      # Required only if the field is shown: unconditional, or its condition is met
+      custom_field_condition_met?(fcf, condition_values)
     end
+  end
+
+  # Values a custom field's condition_on is evaluated against: the record's json_fields, with
+  # the standard fields a condition may depend on (see FormCustomField#condition_on_custom_field)
+  # overlaid, as those live in their own columns and not in json_fields.
+  def custom_field_condition_values
+    (json_fields || {}).merge(standard_condition_values)
+  end
+
+  # True when the form would show fcf: it has no condition, or its condition is satisfied.
+  def custom_field_condition_met?(fcf, condition_values = custom_field_condition_values)
+    # No condition: always shown
+    return true if fcf.condition_on.blank?
+
+    # Driver blank: hidden, as the form's connect() hides all conditional fields and only
+    # re-evaluates drivers that have a value (so even a "not_eq" field stays hidden)
+    return false if condition_values[fcf.condition_on].blank?
+
+    # Driver set: same matching rules as the form's JS (see satisfies_condition?)
+    satisfies_condition?(fcf, condition_values)
+  end
+
+  # Standard (non custom) attributes that a custom field's condition_on may name, as
+  # { "name" => value }. Overridden by models that expose one (Document#template,
+  # Investor#category, InvestorKyc#kyc_type).
+  def standard_condition_values
+    {}
   end
 
   def check_required_custom_fields
@@ -350,8 +436,24 @@ module WithCustomField
 
   private
 
+  # Every write path that validates (forms, imports, API, assistant tools) stores Date custom
+  # fields as "YYYY-MM-DD", so filters compare them as dates. Reads the form type's fields in
+  # memory — the same association required_fields_for loads — and writes only changed values,
+  # so a record whose dates are already standard is not marked changed.
+  # Worked examples H6, H7, E13, X2 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def normalize_custom_date_fields
+    form_type.form_custom_fields.each do |fcf|
+      next unless fcf.field_type == "DateField" && json_fields.key?(fcf.name)
+
+      value = json_fields[fcf.name]
+      normalized = WithCustomField.normalize_date_value(value)
+      json_fields[fcf.name] = normalized unless normalized == value
+    end
+  end
+
   def validate_numeric_field(fcf, val, rules, error_msg)
-    unless /\A-?\d+(\.\d+)?\z/.match?(val.to_s)
+    # Shape check first: a non-numeric string would silently become 0 under to_d
+    unless NUMERIC_VALUE_PATTERN.match?(val.to_s)
       errors.add(:base, error_msg || "#{fcf.human_label} must be a number")
       return
     end

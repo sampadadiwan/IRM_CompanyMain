@@ -15,7 +15,7 @@
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <% if rows.empty? %>
     <%# E44 — nothing expiring %>
-    <%= insight_empty_state("No open contracts expire in the next #{days} days.") %>
+    <%= insight_empty_state("No open contracts expire in the next #{days} days.", icon: "calendar") %>
   <% else %>
     <%= insight_help_line("Open derivative contracts that expire in the next #{days} days, and any already past expiry but still open, soonest first.") %>
     <%# Table markup as the regular app tables (tasks/_index.html.erb) %>

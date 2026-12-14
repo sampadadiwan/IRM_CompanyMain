@@ -12,6 +12,28 @@
 #   @fund_reports         = query.fund_reports
 #   @portfolio_reports    = query.portfolio_reports
 class AgentReportsQuery
+  # The agents whose output already has a results tab on the agent's page: the query that
+  # loads it, the tab partial, its collection local, the tab's label and ?tab= value.
+  # The Execution History shows a run's output with the same tab, limited to that run's records.
+  RESULTS_TABS = {
+    "CashFlowAssistantAgent" => { query: :fund_reports, partial: "support_agents/fund_reports_tab", local: :fund_reports, label: "Fund Reports", tab: "fund_reports" },
+    "PortfolioCompanyAgent" => { query: :portfolio_reports, partial: "support_agents/portfolio_reports_tab", local: :portfolio_reports, label: "Portfolio Agent Reports", tab: "portfolio_reports" },
+    "PortfolioScoringAgent" => { query: :scoring_reports, partial: "support_agents/scoring_reports_tab", local: :scoring_reports, label: "Scoring Reports", tab: "scoring_reports" },
+    "DealsReportAgent" => { query: :deal_reports, partial: "support_agents/deal_reports_tab", local: :deal_reports, label: "Deal Reports", tab: "deal_reports" },
+    "DealManagementAgent" => { query: :deal_reports, partial: "support_agents/deal_reports_tab", local: :deal_reports, label: "Deal Reports", tab: "deal_reports" },
+    "NoteSummarizerAgent" => { query: :note_summaries, partial: "support_agents/note_summaries_tab", local: :note_summaries, label: "Note Summaries", tab: "note_summaries" },
+    "PresentationAnalystAgent" => { query: :presentation_reports, partial: "support_agents/presentation_reports_tab", local: :presentation_reports, label: "Presentation Reports", tab: "presentation_reports" },
+    "RtaReconciliationAgent" => { query: :rta_reports, partial: "support_agents/rta_reconciliation_reports_tab", local: :rta_reports, label: "Reconciliation History", tab: "rta_reports" }
+  }.freeze
+
+  # The results tab for an agent type (see RESULTS_TABS), or nil when it has none.
+  #
+  # @param agent_type [String]
+  # @return [Hash, nil]
+  def self.results_tab(agent_type)
+    RESULTS_TABS[agent_type]
+  end
+
   # @param support_agent [SupportAgent] the agent whose reports to load
   # @param params [Hash, ActionController::Parameters] request params (may contain +owner_id+)
   def initialize(support_agent, params = {})
@@ -228,7 +250,8 @@ class AgentReportsQuery
         successful: row["successful"].to_i,
         failed: row["failed"].to_i,
         partial: row["partial"].to_i,
-        expired: row["expired"].to_i
+        expired: row["expired"].to_i,
+        needs_attention: row["failed"].to_i + row["partial"].to_i + row["expired"].to_i
       }
     end
     result
@@ -282,13 +305,13 @@ class AgentReportsQuery
 
   # Returns a paginated, filtered collection of completed InvestorKycs for
   # the dashboard table. Eager-loads :investor (for name column) and
-  # :support_agent_report (for status/result columns) to prevent N+1.
+  # :kyc_onboarding_agent_report (for status/result columns) to prevent N+1.
   #
   # @param filter_params [Hash] :status, :kyc_type, :q, :fund_id,
   #   :date_from, :date_to, :page
   # @return [Array(Pagy, Array<InvestorKyc>)]
   def kyc_filtered_records(filter_params = {})
-    scope = kyc_base_scope.includes(:investor, :support_agent_report)
+    scope = kyc_base_scope.includes(:investor, :kyc_onboarding_agent_report)
     scope = apply_kyc_filters(scope, filter_params)
 
     Pagy.new(count: scope.count, page: (filter_params[:page] || 1).to_i, limit: 5)
@@ -452,6 +475,21 @@ class AgentReportsQuery
   def apply_kyc_status_filter(scope, status)
     return scope.where("investor_kycs.expiry_date < CURDATE()") if status == "expired"
 
+    # needs_attention includes expired, so it joins before the not-expired exclusion
+    if status == "needs_attention"
+      joined = scope.joins(
+        "LEFT JOIN support_agent_reports AS sar " \
+        "ON sar.owner_type = 'InvestorKyc' " \
+        "AND sar.owner_id = investor_kycs.id " \
+        "AND sar.latest = true " \
+        "AND sar.support_agent_id = #{ActiveRecord::Base.connection.quote(@support_agent.id)}"
+      )
+      return joined.where(
+        "(sar.id IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(sar.json_fields, '$.final_status')) != 'ready') " \
+        "OR investor_kycs.expiry_date < CURDATE()"
+      )
+    end
+
     # All non-expired statuses exclude expired KYCs
     scope = scope.where(KYC_NOT_EXPIRED)
 
@@ -501,6 +539,6 @@ class AgentReportsQuery
   #
   # @return [Hash]
   def empty_type_stats
-    { validated: 0, pending: 0, successful: 0, failed: 0, partial: 0, expired: 0 }
+    { validated: 0, pending: 0, successful: 0, failed: 0, partial: 0, expired: 0, needs_attention: 0 }
   end
 end

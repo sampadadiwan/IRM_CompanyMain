@@ -1,9 +1,17 @@
 class ImportAccountEntry < ImportUtil
   STANDARD_HEADERS = ["Fund", "Folio No", "Reporting Date", "Entry Type", "Name", "Amount (Folio Currency)", "Amount (Fund Currency)", "Notes", "Rule For", "Parent Type", "Parent Id"].freeze
+  # Optional columns that put an entry back exactly as it was - its original id, the formula and allocation run
+  # that generated it, the run's explanation and the tracking amount. A sheet without them imports as before.
+  # Kept out of STANDARD_HEADERS so the upload template users download does not show them.
+  RESTORE_HEADERS = ["Id", "Fund Formula Id", "Allocation Run Id", "Explanation", "Tracking Amount"].freeze
   attr_accessor :account_entries
 
   def standard_headers
-    STANDARD_HEADERS
+    STANDARD_HEADERS + RESTORE_HEADERS
+  end
+
+  def optional_standard_headers
+    RESTORE_HEADERS
   end
 
   # Older templates may still carry an Investor column - ignore it so it does not become a custom field
@@ -43,6 +51,8 @@ class ImportAccountEntry < ImportUtil
 
       # Note this could be an entry for a commitment or for a fund (i.e no commitment)
       account_entry = AccountEntry.find_or_initialize_by(entity_id: import_upload.entity_id, folio_id:, fund:, capital_commitment:, investor:, reporting_date:, entry_type:, rule_for:, name:, amount_cents: fund_amount_cents, folio_amount_cents:, parent_type:, parent_id:, ref_id:, cumulative:)
+
+      apply_restore_columns(account_entry, user_data, fund) if account_entry.new_record?
 
       if account_entry.new_record? && account_entry.valid?
 
@@ -93,6 +103,57 @@ class ImportAccountEntry < ImportUtil
     raise "Capital Commitment not found in fund #{fund.name} for folio #{folio_id}" if folio_id.present? && capital_commitment.nil?
 
     [folio_id, name, entry_type, reporting_date, period, investor_name, folio_amount_cents, fund_amount_cents, fund, capital_commitment, investor, rule_for, parent_type, parent_id, ref_id, cumulative]
+  end
+
+  # Sets the RESTORE_HEADERS values on a new entry. Each one is applied only when its cell has a value.
+  def apply_restore_columns(account_entry, user_data, fund)
+    id = user_data["Id"].presence
+    if id
+      raise "Account entry #{id} already exists" if AccountEntry.exists?(id: id.to_i)
+
+      account_entry.id = id.to_i
+    end
+
+    formula_id = user_data["Fund Formula Id"].presence
+    if formula_id
+      raise "Fund formula #{formula_id} not found in fund #{fund.name}" unless fund_formula_ids(fund).include?(formula_id.to_i)
+
+      account_entry.fund_formula_id = formula_id.to_i
+    end
+
+    run_id = user_data["Allocation Run Id"].presence
+    if run_id
+      raise "Allocation run #{run_id} not found in fund #{fund.name}" unless allocation_run_ids(fund).include?(run_id.to_i)
+
+      account_entry.allocation_run_id = run_id.to_i
+      # Only an allocation run makes an entry with a run, so the entry goes back as generated - the flag that
+      # separates it from uploaded entries
+      account_entry.generated = true
+    end
+
+    # The download writes the explanation as a JSON array of steps
+    explanation = user_data["Explanation"].presence
+    if explanation
+      steps = JSON.parse(explanation)
+      raise "Explanation must be a JSON array of steps" unless steps.is_a?(Array)
+
+      account_entry.explanation = steps
+    end
+
+    # Exact text in the fund's tracking currency, like the other amount columns
+    tracking = user_data["Tracking Amount"].presence
+    account_entry.tracking_amount_cents = tracking.to_d * 100 if tracking
+  rescue JSON::ParserError
+    raise "Explanation is not valid JSON"
+  end
+
+  # Loaded once per fund, not per row - a restore sheet can run to tens of thousands of rows
+  def fund_formula_ids(fund)
+    (@fund_formula_ids ||= {})[fund.id] ||= fund.fund_formulas.pluck(:id).to_set
+  end
+
+  def allocation_run_ids(fund)
+    (@allocation_run_ids ||= {})[fund.id] ||= fund.allocation_runs.pluck(:id).to_set
   end
 
   def validate_parent_presence(account_entry)

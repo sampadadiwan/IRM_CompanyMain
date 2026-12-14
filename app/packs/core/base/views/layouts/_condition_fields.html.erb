@@ -1,14 +1,24 @@
 
   <%
     # Whether this row's already-selected attribute (if any, e.g. on reload after a
-    # date filter was submitted) is a date/datetime column, so the right value input
-    # variant starts visible without waiting for an attribute-select change event.
+    # date filter was submitted) is a date/datetime column or a Date custom field, so the
+    # right value input variant starts visible without waiting for an attribute-select
+    # change event. Custom fields carry the kinds "date" / "number" as strings.
+    # Worked examples H5, E1 — openspec/changes/fix-custom-field-date-money-filters/design.md
     current_attribute_name = f.object.attributes.first&.name
     current_attribute_type = current_attribute_name &&
       ransack_filter_attribute_types(@q.klass, associations)[current_attribute_name]
-    current_attribute_is_date = %i[date datetime timestamp].include?(current_attribute_type)
+    # "is blank" / "is null" / "is not null" take true or false (false inverts them), but an
+    # empty text box made Ransack drop the condition and the row vanished on reload — so these
+    # get a true / false choice instead, which always submits a value (filter_controller.js
+    # swaps it in on a predicate change).
+    # Worked examples E16–E19 — openspec/changes/fix-custom-field-date-money-filters/design.md
+    current_predicate_valueless = %w[blank null not_null].include?(f.object.predicate&.name)
+    current_attribute_is_date = !current_predicate_valueless &&
+      %w[date datetime timestamp].include?(current_attribute_type.to_s)
+    current_attribute_is_number = !current_predicate_valueless && current_attribute_type.to_s == "number"
   %>
-  <div class="row form-group">
+  <div class="row form-group" data-valueless="<%= current_predicate_valueless %>">
     <%# include_blank carries the prompt: an empty select otherwise gives no hint of
         what the row wants first %>
     <%= f.attribute_fields do |a| %>
@@ -19,18 +29,25 @@
     <%= f.predicate_select({only: [:cont, :not_cont, :eq, :not_eq, :gt, :gteq, :lt, :lteq, :blank, :null, :not_null], default: :eq}, {class: "form-control col predicate-select"}) %>
 
     <%
-      # Invariant: exactly one of the text/date value inputs below must be enabled —
-      # both share the same Ransack-generated `name`, so an enabled/enabled or
-      # disabled/disabled pair would submit two values or none. current_attribute_is_date
-      # is the single source of truth for this initial render; filter_controller.js's
-      # toggleValueField is the equivalent single source of truth once the user changes
-      # the attribute select — keep both in sync if this logic ever changes.
+      # Invariant: exactly one of the text/date/true-false value inputs below must be enabled —
+      # they share the same Ransack-generated `name`, so two enabled inputs or none would
+      # submit two values or none. current_predicate_valueless and current_attribute_is_date
+      # are the single source of truth for this initial render; filter_controller.js's
+      # toggleValueField / applyValueless are the equivalent once the user changes the attribute
+      # or predicate select — keep both in sync if this logic ever changes.
     %>
     <%= f.value_fields do |v| %>
-      <div class="value-field-text col <%= "d-none" if current_attribute_is_date %>">
-        <%= v.text_field :value, class: "form-control", placeholder: "Value", disabled: current_attribute_is_date %>
+      <div class="value-field-text col <%= "d-none" if current_attribute_is_date || current_predicate_valueless %>">
+        <%= v.text_field :value, class: "form-control", placeholder: "Value",
+                         disabled: current_attribute_is_date || current_predicate_valueless,
+                         type: (current_attribute_is_number ? "number" : "text"), step: ("any" if current_attribute_is_number) %>
       </div>
       <%= ransack_date_value_field(v, active: current_attribute_is_date) %>
+      <div class="value-field-bool col <%= "d-none" unless current_predicate_valueless %>">
+        <%= v.select :value, [%w[true true], %w[false false]],
+                     { selected: (v.object.value.to_s == "false" ? "false" : "true") },
+                     class: "form-control", id: "#{v.field_id(:value)}_bool", disabled: !current_predicate_valueless %>
+      </div>
     <% end %>
 
     <span class="col-auto condition-actions">

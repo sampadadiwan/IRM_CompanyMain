@@ -1,13 +1,14 @@
 # Wizard Form Patterns
 
 IRM has a reusable multi-step wizard pattern built on one generic Stimulus controller and
-one shared stylesheet. Three forms use it today:
+one shared stylesheet. Four forms use it today:
 
 | Wizard | Files | Notable extras |
 |---|---|---|
 | KPI Report | `app/packs/startups/kpis/views/kpi_reports/_form.html.erb` | Async server-side upload validation panel (step 3); no Review & Save step — last step submits directly |
 | Custom Notification | `app/packs/core/notifications/views/custom_notifications/_form.html.erb` | Classic-form toggle; the one wizard with a live Review & Save summary step (§3) |
 | Capital Call | `app/packs/funds/capital_calls/views/capital_calls/_form.html.erb` | Classic-form toggle; no Review & Save step; one partial shared by both `new` and `edit` (§8), with a call-date-change confirmation flow wired in only on edit |
+| Capital Distribution | `app/packs/funds/capital_distributions/views/capital_distributions/_form.html.erb` | Modelled on Capital Call: classic-form toggle, no Review & Save step, one partial for `new` and `edit`; amounts are disabled on edit and the distribution-date-change confirmation is wired in only on edit |
 
 **The Review & Save step (§3) is optional — default to skipping it.** KPI Report and Capital
 Call both end their last step with a plain Back/Save row, same as any other step. Custom
@@ -434,7 +435,7 @@ Two established ways to deal with this, both already in the codebase:
    only if click-through is flaky for your wizard.
 
 2. **Switch to Classic mode first, if your wizard has the toggle from §4** — this is what
-   `features/step_definitions/custom_notification_ui.rb`'s shared navigation step does:
+   `features/step_definitions/core/custom_notification_ui.rb`'s shared navigation step does:
 
    ```ruby
    When('I click {string} in the new notification dropdown') do |option|
