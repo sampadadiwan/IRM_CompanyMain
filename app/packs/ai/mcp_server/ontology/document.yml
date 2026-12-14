@@ -7,9 +7,9 @@ area: documents
 description: >-
   A file filed against a portfolio company or one of its KPI reports — agreements, reports,
   certificates. The extracted text is returned on each row, so documents can be read as well
-  as listed. Not a capital call's notices: each investor's Call Notice is a
-  document filed against their capital remittance (see capital_remittance), and this tool does not
-  list it.
+  as listed. Not fund documents: an investor's agreement, KYC papers, call notice or distribution
+  notice is filed on their commitment, KYC, remittance or distribution payment, and
+  list_record_documents lists those.
 
 relationships:
   owner:

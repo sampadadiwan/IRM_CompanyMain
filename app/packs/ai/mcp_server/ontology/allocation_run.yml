@@ -27,8 +27,9 @@ fields:
   status:
     type: text
     description: >-
-      Blank until the run starts, "Pending" while its formulas run, "Success" when done, or the
-      error the run stopped on.
+      Blank until the run starts, "Pending" while its formulas run, "Success" when every formula
+      finished, or the error the run stopped on. "Success" means it finished, not that its figures
+      were checked.
     sortable: true
   locked:
     type: boolean
@@ -59,7 +60,7 @@ tools:
   list_allocation_runs:
     kind: list
     summary: >-
-      Use it for "why is this fee / expense what it is" questions: which run produced the entries,
-      for which period, and whether it succeeded. Then list_fund_formulas for the rules it ran.
+      Use it to find a fund's runs: which periods, whether they finished, whether they are locked. For
+      whether a run's figures are right or why it failed, use diagnose_allocation_run with the run's id.
     params:
       fund_ids:

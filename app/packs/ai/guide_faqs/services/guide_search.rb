@@ -18,10 +18,16 @@
 class GuideSearch
   STRONG_MATCH_RATIO = 2.0 / 3
   MAX_RESULTS = 5
+  # Most rows the database fallback ranks in Ruby
+  MAX_CANDIDATES = 500
 
   # Filler words passed through from the question. They match every entry and would otherwise
   # outvote the real keywords. "where" is deliberately kept: it carries navigation intent.
-  STOP_WORDS = %w[a an and are can do does for how i in is it my of on or the to what with].freeze
+  # "not" is dropped because the guides are matched by word stem: it also found "notice" and "note". The
+  # words after it ("sent", "generated") are what name the problem. "t" is left over from didn't and can't.
+  STOP_WORDS = %w[a an and are as at be been but by can could did didn do does doesn for from had has have how i if in is
+                  isn it its me my no not now of on or our should so still t than that the their them then there these they
+                  this those to us was wasn we were what when which who why will with would you your].freeze
 
   Hit = Data.define(:entry_id, :guide_key, :guide_title, :faq_group, :question, :answer, :score, :strong) do
     # @return [String] in-app URL of the entry on its guide page
@@ -74,7 +80,9 @@ class GuideSearch
 
     if elasticsearch?
       begin
-        return Result.new(hits: elasticsearch_hits(keywords), backend: :elasticsearch, terms: terms)
+        # The same terms as the database search: the index analyzer has no stop-word filter, so a filler word in
+        # the raw question would count towards the score and the two-thirds "strong" rule
+        return Result.new(hits: elasticsearch_hits(terms.join(" ")), backend: :elasticsearch, terms: terms)
       rescue StandardError => e
         Rails.logger.warn("[GuideSearch] Elasticsearch failed, using database fallback: #{e.class}: #{e.message}")
       end
@@ -125,6 +133,8 @@ class GuideSearch
   def database_hits(terms)
     expansions = GuideSearchSynonym.expansions
     patterns = terms.index_with { |t| self.class.term_pattern(t, expansions) }
+    # The words as typed, without their synonyms, for the tie-break
+    literal_patterns = terms.map { |t| self.class.term_pattern(t, {}) }
     candidates(terms, expansions).filter_map do |entry|
       title = GuideCatalog.title(entry.guide_key)
       heading_hits = patterns.values.count { |p| [entry.question, entry.keywords, title].any? { |text| text.to_s.match?(p) } }
@@ -134,20 +144,37 @@ class GuideSearch
       Hit.new(entry_id: entry.id, guide_key: entry.guide_key, guide_title: title, faq_group: entry.faq_group,
               question: entry.question, answer: entry.answer, score: (heading_hits * 3) + answer_hits,
               strong: heading_hits >= (terms.size * STRONG_MATCH_RATIO).ceil)
-    end.sort_by { |hit| [-hit.score, hit.guide_key, hit.entry_id] }.first(MAX_RESULTS)
+    end.sort_by { |hit| [-hit.score, *tie_break(hit, patterns.values, literal_patterns)] }.first(MAX_RESULTS)
   end
 
-  # Narrows to entries containing any term or synonym stem, so only matching rows are loaded.
+  # Orders hits with the same score the way Elasticsearch would, not by guide name (which put every "agents/…"
+  # guide first): a match in the question counts most (its field has the highest boost), then the words as typed
+  # before their synonyms, then the shorter question, where the same words say more. The id only keeps it stable.
+  #
+  # @return [Array<Integer>]
+  def tie_break(hit, patterns, literal_patterns)
+    [-patterns.count { |p| hit.question.match?(p) }, -literal_patterns.count { |p| hit.question.match?(p) },
+     hit.question.length, hit.entry_id]
+  end
+
+  # Narrows to entries containing any term or synonym stem, so only matching rows are loaded. One common word
+  # ("capital") matches more than MAX_CANDIDATES of them, so the rows with the most matching words come first:
+  # without an order, the best entry could be cut before it was ranked.
   #
   # @return [ActiveRecord::Relation<FaqEntry>]
   def candidates(terms, expansions)
     stems = terms.flat_map { |t| [t, *expansions.fetch(t, [])] }.map { |w| self.class.stem(w) }.uniq
     table = FaqEntry.arel_table
-    condition = stems.map do |s|
+    conditions = stems.map do |s|
       like = "%#{FaqEntry.sanitize_sql_like(s)}%"
       table[:question].matches(like).or(table[:keywords].matches(like)).or(table[:answer].matches(like))
-    end.reduce(:or)
-    FaqEntry.published.where(audience: @audiences).where(condition)
-            .select(:id, :guide_key, :faq_group, :question, :keywords, :answer).limit(500)
+    end
+    # A question match weighs more than one anywhere in the entry, as it does in the score
+    question_matches = stems.map { |s| table[:question].matches("%#{FaqEntry.sanitize_sql_like(s)}%") }
+    matched = (conditions + question_matches + question_matches)
+              .map { |condition| Arel::Nodes::Case.new.when(condition).then(1).else(0) }
+              .reduce { |total, one| Arel::Nodes::Addition.new(total, one) }
+    FaqEntry.published.where(audience: @audiences).where(conditions.reduce(:or)).order(matched.desc, table[:id].asc)
+            .select(:id, :guide_key, :faq_group, :question, :keywords, :answer).limit(MAX_CANDIDATES)
   end
 end

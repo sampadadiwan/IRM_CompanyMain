@@ -252,7 +252,7 @@ Sometimes the agent determines it cannot fully answer your question. When this h
 - **You can continue chatting** in the same session — the agent will still answer your new questions.
 - Each subsequent response will include a note at the top: *"Note: Your earlier query has been escalated to our support team and is being reviewed."* This reminds you that the escalated issue is still being handled by the support team.
 - The support team will review your escalated question and may contact you directly. The platform does not email you automatically.
-- Once the support team resolves the escalation, the note will no longer appear.
+- Once the support team resolves or dismisses the escalation, the note will no longer appear.
 
 You do **not** need to start a new conversation after an escalation — the agent remains available to help with other questions while the escalated issue is being reviewed separately.
 

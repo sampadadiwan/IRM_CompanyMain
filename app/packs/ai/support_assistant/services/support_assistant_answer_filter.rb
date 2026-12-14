@@ -30,14 +30,32 @@ class SupportAssistantAnswerFilter
   MOSTLY_CODE = "I couldn't explain this without showing internal details. Please contact support."
   REMOVED = "[removed]"
 
-  # Rule 1 — a sentence that explains who may see or do what
+  # Rule 1 — a sentence that explains who may see or do what. It must be about a person's access, role or
+  # permission: the state of a record ("you cannot edit Drawdown 5 because it is approved; only unapproved calls
+  # are allowed to change") and an e-sign role label are ordinary answers and pass. The gaps stop at a full stop,
+  # semicolon, line or table cell, so two separate statements are never read as one.
+  #
+  # "can't", "doesn't have", "lacks" — something a person or a record is without, or may not do
+  NEGATIVE = /\b(?:can(?:no|['’])t|cannot|unable to|not able to|isn['’]t able to|doesn['’]t have|does not have|don['’]t have|do not have|lacks?|isn['’]t allowed|is not allowed|not allowed to|isn['’]t authori[sz]ed|is not authori[sz]ed|not authori[sz]ed)\b/i
+  # A role that grants something, not the label a signatory carries in a document template
+  ROLE = /\broles?\b(?!\s+(?:labels?|names?|tags?|in the (?:template|document)))/i
+  # The words that make it about access. "Rights" alone may be voting or pro-rata rights, so it needs its context
+  GRANT = /(?:\b(?:access|permissions?|(?:edit|view|admin|user) rights?|(?:the|any|enough|sufficient|necessary|required) rights|rights? to (?:see|view|open|edit|approve))\b|#{ROLE})/i
+  # Who is being described, when the wording alone does not say
+  PERSON = /\b(?:you|he|she|they|(?:[\w-]+ )?(?:users?|admins?|administrators?|approvers?|employees?|advisors?|managers?|roles?))\b/i
+  REFUSED = /\b(?:isn['’]t|aren['’]t|not)\s+(?:allowed|authori[sz]ed|permitted)\b/i
+
   ACCESS_EXPLAINED = [
-    # "can't see it because…", "doesn't have access", "lacks the permission", "isn't allowed to view"
-    /\b(?:can(?:no|['’])t|cannot|unable to|not able to|isn['’]t able to|doesn['’]t have|does not have|don['’]t have|do not have|lacks?|isn['’]t allowed|is not allowed|not allowed to|isn['’]t authori[sz]ed|is not authori[sz]ed|not authori[sz]ed)\b[^.\n|]{0,80}\b(?:access|permissions?|roles?|rights?|authori[sz]ed|allowed|visible)\b/i,
-    # "you need the Approver role", "requires the KYC permission"
-    /\b(?:need|needs|require|requires|required)\b[^.\n|]{0,30}\b(?:role|permission|access right)s?\b/i,
+    # "can't see it because his role…", "doesn't have access", "lacks the permission"
+    /#{NEGATIVE}[^.;\n|]{0,80}#{GRANT}/i,
+    # "can't open it as only admins are allowed"
+    /#{NEGATIVE}[^.;\n|]{0,80}\bonly\b[^.;\n|]{0,40}#{PERSON}[^.;\n|]{0,20}\ballowed\b/i,
+    # "can't approve it because you aren't authorised", "can't find it as it is not visible to you"
+    /#{NEGATIVE}[^.;\n|]{0,60}(?:#{PERSON}[^.;\n|]{0,15}#{REFUSED}|\bvisible to you\b)/i,
+    # "you need the Approver role", "requires the KYC permission"; a signatory's role is a template label
+    /(?<!signatory )(?<!signatories )(?<!signer )(?<!signers )\b(?:need|needs|require|requires|required)\b[^.;\n|]{0,30}(?:\b(?:permission|access right)s?\b|#{ROLE})/i,
     # "his investor access isn't approved", "the role was not granted"
-    /\b(?:access|permission|role)s?\b[^.\n|]{0,40}\b(?:isn['’]t|is not|wasn['’]t|was not|not)\b[^.\n|]{0,20}\b(?:approved|granted|enabled|assigned|given)\b/i,
+    /(?:\b(?:access|permission)s?\b|#{ROLE})[^.;\n|]{0,40}\b(?:isn['’]t|is not|wasn['’]t|was not|not)\b[^.;\n|]{0,20}\b(?:approved|granted|enabled|assigned|given)\b/i,
     # "only approved LP users can see", "only visible to"
     /\bonly (?:visible|available|shown) to\b/i
   ].freeze

@@ -62,7 +62,7 @@ class LlmService
         context: custom_context
       )
       # RubyLLM's own usage row says neither which client a call was for nor which API key paid for it
-      chat.usage_recorder = ->(entry) { record_usage(entry, entity:, owner:, config: custom_context.config) }
+      chat.run = LlmUsageRun.new { |entry| record_usage(entry, entity:, owner:, config: custom_context.config) }
       chat
     else
       # Default configuration without entity-specific API keys

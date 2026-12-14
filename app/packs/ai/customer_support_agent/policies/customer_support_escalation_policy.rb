@@ -7,14 +7,14 @@
 # @see CustomerSupportEscalationsController
 # @see CustomerSupportEscalation
 class CustomerSupportEscalationPolicy < ApplicationPolicy
-  # @return [Boolean] true if user is a support team member
+  # @return [Boolean] true if user is support for the escalation's firm
   def show?
-    support?
+    support_for?(record)
   end
 
-  # @return [Boolean] true if user is a support team member
+  # @return [Boolean] true if user is support for the escalation's firm
   def update?
-    support?
+    support_for?(record)
   end
 
   class Scope < ApplicationPolicy::Scope
@@ -23,8 +23,8 @@ class CustomerSupportEscalationPolicy < ApplicationPolicy
     # @return [ActiveRecord::Relation] escalations for the user's mapped entities
     def resolve
       if user.support?
-        mapped_entity_ids = SupportClientMapping.where(user: user, enabled: true).pluck(:entity_id)
-        scope.where(entity_id: mapped_entity_ids)
+        # Same firms as support_for?, so the list never shows a row that will not open
+        scope.where(entity_id: CsFeedbackReviewPolicy.mapped_firm_ids(user))
       else
         scope.none
       end

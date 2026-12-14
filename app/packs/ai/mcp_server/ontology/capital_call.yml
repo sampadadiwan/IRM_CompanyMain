@@ -64,7 +64,11 @@ fields:
     type: money
     stored_as: collected_amount_cents
     currency: the fund's own currency
-    description: Capital actually received against this call so far.
+    description: >-
+      Capital received against this call from VERIFIED remittances only. A payment that is recorded
+      but whose remittance is not yet verified is not in this figure, so it can be lower than the sum
+      of the payments. To see the gap, list the call's remittances and compare verified with
+      collected_amount on each.
     sortable: true
     aggregatable: true
   percentage_called:

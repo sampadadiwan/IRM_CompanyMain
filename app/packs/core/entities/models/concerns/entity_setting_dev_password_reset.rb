@@ -6,16 +6,16 @@
 # The file name says "password", so SupportConsoleCodeArchive's name rule drops it from that copy.
 module EntitySettingDevPasswordReset
   # Run after restoring a production dump for development (docs/operations/prod_restore.md, step 4): sandbox mode,
-  # 2FA and WhatsApp off, root passwords reset, and — P1, OWASP review 2026-11 — every investor's personal data
-  # (PAN, bank account, date of birth, KYC provider responses, identity custom fields, and the same values in
-  # history) replaced by DevPiiScrubber, so no restored copy keeps real values on a developer's machine.
+  # 2FA and WhatsApp off, root passwords reset. With scrub_pii: true it also — P1, OWASP review 2026-11 — replaces
+  # every investor's personal data (PAN, bank account, date of birth, KYC provider responses, identity custom
+  # fields, and the same values in history) using DevPiiScrubber. Without it the restored copy keeps real values.
   #
   # Runs under Chewy.strategy(:bypass): saving the root users below fires Chewy's search-index callbacks, and Chewy
   # refuses with Chewy::UndefinedUpdateStrategy unless a strategy is declared. The Rails console declares one, a
   # `rails runner` script doesn't (that is how the 2026-11-09 run on the 33066 copy failed). :bypass skips
   # re-indexing, which is right for a restored copy: its Elasticsearch isn't production's and may not be running.
   # The PII scrub is unaffected either way (raw SQL, no callbacks).
-  def disable_all(reset: false)
+  def disable_all(reset: false, scrub_pii: false)
     return unless development_copy?
 
     Chewy.strategy(:bypass) do
@@ -44,7 +44,7 @@ module EntitySettingDevPasswordReset
       end
 
       # P1 — scrub investors' personal data in this restored copy (guards itself: local development DB only)
-      DevPiiScrubber.new.call
+      DevPiiScrubber.new.call if scrub_pii
     end
   end
 

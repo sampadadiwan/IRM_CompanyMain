@@ -74,7 +74,7 @@ Given("Orbit Capital has Alpha Growth Fund I with Call #3 for the bank feed") do
   set_entity_flag(@entity, :enable_integrations)
   @entity.support_agents.set!(:capital_remittance_reconciliation_agent)
   @remit_agent = FactoryBot.create(:support_agent, entity: @entity, agent_type: "RemittanceReconciliationAgent", name: "Remittance Reconciliation",
-                                                   enabled: true, llm_model: "gemini-3.7-flash",
+                                                   enabled: true, llm_model: "gemini-3.8-flash",
                                                    json_fields: { "auto_apply_exact" => "Yes", "send_report" => "Yes", "notify_email" => "ops@orbit.example",
                                                                   "tolerance_amount" => "0" })
   @fund = plaid_create_fund("Alpha Growth Fund I", "USD")

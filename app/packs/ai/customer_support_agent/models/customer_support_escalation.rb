@@ -29,6 +29,14 @@ class CustomerSupportEscalation < ApplicationRecord
     agent_chat_session.update!(status: "active")
   end
 
+  # Closes the escalation without an answer. The conversation is freed as resolve! frees it: otherwise every
+  # later answer keeps the "has been escalated" note and the user can never escalate again.
+  # @return [Boolean]
+  def dismiss!
+    update!(status: "dismissed")
+    agent_chat_session.update!(status: "active")
+  end
+
   # @return [Boolean]
   def open?
     status == "open"

@@ -15,7 +15,7 @@ issue_desc = ARGV[1] || <<~DESC.strip
   2. Numbering and indenting of 5.3 has changed
   3. spacing and indenting inside 4.2.6 has changed
 DESC
-model = ARGV[2] || "gemini-3.7-flash"
+model = ARGV[2] || "gemini-3.8-flash"
 entity_id = ARGV[3]
 
 full_template_path = File.expand_path(template_path, Rails.root)

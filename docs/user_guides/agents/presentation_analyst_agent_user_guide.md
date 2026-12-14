@@ -40,7 +40,7 @@ A small chat panel on the agent's own page (turned on by **Setup All Agents**) l
 | Max periods to analyze | Number | 8 | The maximum number of the most recent reporting periods scanned. Anything below 1 quietly falls back to 8. |
 | KPI report tag | Select (Actual/Budget/IC) | Actual | Which type of KPI report is scanned for presentation documents. |
 | Comparison strategy | Select (All periods/Sliding window) | All periods | "All periods" sends every extracted period to the AI in one go — most accurate, since it sees the whole arc at once. "Sliding window" instead makes one comparison per adjacent pair of periods — cheaper as the number of periods grows, but less holistic. |
-| AI Model | Text | gemini-3.7-flash | The agent's **AI Model** field, which the agent actually uses. Needs to support a very large context window (roughly 500K tokens or more). The separate **LLM model** configuration field is stored but never read. See the note below. |
+| AI Model | Text | gemini-3.8-flash | The agent's **AI Model** field, which the agent actually uses. Needs to support a very large context window (roughly 500K tokens or more). The separate **LLM model** configuration field is stored but never read. See the note below. |
 
 **Why the AI model matters here.** The Extract Intelligence step sends each presentation's full text to the AI with no shortening at all — the whole design assumes a model that can handle roughly a million tokens of context, which is what the default model provides. If you switch to a smaller-context model: long presentations may get silently cut off or rejected by the AI provider, extraction quality will degrade or fail document-by-document (each failure is handled quietly and logged, not shown as a hard error), and the cross-period comparison step — when using "All periods" mode — sends every period's extracted data in one request, which can itself get close to a smaller model's limits even though the original documents are no longer part of that payload (only the extracted summaries are).
 
@@ -55,7 +55,7 @@ Two additional on/off switches exist behind the scenes beyond the fields above: 
 
 1. CapHive support turns on the `presentation_analyst_agent` support-agent flag for your entity.
 2. An AI provider key needs to be set up at Company menu (house icon, top right) → **Agents** → [**LLM Keys**](/support_agents/llm_keys) — every meaningful step in this agent relies on the AI.
-3. The default model set in **AI Model** (gemini-3.7-flash) supports a roughly 1-million-token context window — keep it unless you have a specific reason to switch and a comparably large-context replacement in mind; see the failure-mode note above.
+3. The default model set in **AI Model** (gemini-3.8-flash) supports a roughly 1-million-token context window — keep it unless you have a specific reason to switch and a comparably large-context replacement in mind; see the failure-mode note above.
 4. Running the agent, from any screen, requires the **Company Admin** role.
 
 ## 4. Accessing and Running the Agent
@@ -154,7 +154,7 @@ Attach each presentation to the portfolio company's KPI report for that period, 
 On the agent's **General** tab click **Edit** and change **Presentation document names**, **Max periods to analyze**, **KPI report tag**, **Comparison strategy** or **AI Model**, then save. Only a Company Admin can edit; changes apply from the next run. See [Inputs](#2-inputs).
 
 **How do I change the AI model the agent uses?**
-Set the **AI Model** field on the agent's **Edit** page; new agents get `gemini-3.7-flash`. The separate **LLM model** configuration field is stored but not read by the agent, so changing only that field has no effect.
+Set the **AI Model** field on the agent's **Edit** page; new agents get `gemini-3.8-flash`. The separate **LLM model** configuration field is stored but not read by the agent, so changing only that field has no effect.
 
 **How do I schedule the analyst before board meetings?**
 Open the **Schedule** tab, tick **Enable scheduled runs for this agent**, choose **Frequency** (daily, weekly, monthly, bimonthly, quarterly or half-yearly), **Run On**, **Run At** and **Timezone**, set **Notify When** and **Notification Recipients**, and click **Save Schedule**. Setup prepares a monthly run on the 1st at 06:00 Asia/Kolkata but leaves it disabled. See [Scheduling](#5-scheduling).
