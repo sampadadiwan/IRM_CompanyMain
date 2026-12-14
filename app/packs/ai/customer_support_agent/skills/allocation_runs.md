@@ -41,7 +41,7 @@ When the user gave a figure, the lookup returns the conclusion. Use it; never ch
 
 | Verdict | Say |
 |---|---|
-| same_figure | The two agree |
+| same_figure | The two agree, or agree to the rounding of the figure the user gave (then say the difference) |
 | run_needs_attention | What is wrong with the run, and that this figure may change once it is fixed |
 | basis_differs | Both bases in one line each, the two figures, and that the fund's documents decide which is right |
 | cannot_tell | What was ruled out, what is still unexplained, and the one thing needed to decide |

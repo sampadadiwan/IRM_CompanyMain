@@ -11,8 +11,10 @@ module AllocationReview
     NOT_INPUTS = %w[updated_at lock_version document_folder_id slug import_upload_id notes notification_sent compliant
                     esign_required esign_completed esign_provider esign_link esign_emails payment_proof_data].freeze
 
-    def initialize(fund, start_date:, end_date:, since:)
+    # @param rules [Array<String>] the text of the run's rules: some data is loaded for every run and read by few
+    def initialize(fund, start_date:, end_date:, since:, rules: [])
       @fund = fund
+      @rules = rules
       @start_date = start_date
       @end_date = end_date
       @since = since
@@ -48,13 +50,24 @@ module AllocationReview
         "Commitments" => CapitalCommitment.where(funds),
         "Commitment adjustments" => CommitmentAdjustment.where(funds),
         "Remittances" => CapitalRemittance.where(funds),
+        "Remittance payments" => CapitalRemittancePayment.where(funds),
         "Distribution payments" => CapitalDistributionPayment.where(funds),
         "Unit settings" => FundUnitSetting.where(funds),
+        "Fund units" => FundUnit.where(funds),
+        # Its history leaves out what a revaluation recomputes, so only people's edits count
+        "Portfolio investments" => PortfolioInvestment.where(funds),
         # Entries people uploaded or typed for the period: fund and date lead the index
         "Uploaded entries" => AccountEntry.where(funds).where(reporting_date: @start_date..@end_date, generated: false),
         "Valuations" => Valuation.where(owner_type: "Investor", owner_id: company_ids, valuation_date: ..@end_date),
         "Exchange rates" => ExchangeRate.where(entity_id: @fund.entity_id, as_of: ..@end_date)
-      }
+      }.merge(kycs)
+    end
+
+    # KYCs are edited all the time for reasons of their own, so they count only when a rule reads them
+    def kycs
+      return {} unless @rules.any? { |rule| rule.to_s.include?("investor_kyc") }
+
+      { "Investor KYCs" => InvestorKyc.where(id: CapitalCommitment.where(fund_id: @fund.id).unscope(:order).where.not(investor_kyc_id: nil).select(:investor_kyc_id)) }
     end
 
     def company_ids

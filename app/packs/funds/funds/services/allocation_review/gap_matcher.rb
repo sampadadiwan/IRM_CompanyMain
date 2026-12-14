@@ -9,9 +9,13 @@ module AllocationReview
   class GapMatcher
     Candidate = Struct.new(:reason, :explains, :folio_ids, :assumes, :kind, keyword_init: true)
 
-    # How a rule that charges by the day may count it differently from the user's sheet
-    DAY_COUNTS = { "a 360-day year instead of 365" => Rational(360, 365), "365 days instead of a 360-day year" => Rational(365, 360),
-                   "365 days instead of 366" => Rational(365, 366), "366 days instead of 365" => Rational(366, 365) }.freeze
+    # How the user's sheet may divide the year differently from the run. The year is what the days are divided by,
+    # so a shorter year gives a larger figure: fee × 90/360 is the run's fee × 90/365 times 365/360.
+    DAY_COUNTS = { "a 360-day year, where the run uses 365 days" => Rational(365, 360), "a 365-day year, where the run uses 360 days" => Rational(360, 365),
+                   "a 365-day year, where the run uses 366 days" => Rational(366, 365), "a 366-day year, where the run uses 365 days" => Rational(365, 366) }.freeze
+    # A reason must account for nearly all of the gap. With a rounded figure, being within the rounding is not
+    # enough: there almost any small reason brings the rest under it.
+    MAX_LEFT = BigDecimal("0.1")
     # A folio is charged like the rest when its rate is this close to the usual one
     SAME_RATE = BigDecimal("0.01")
 
@@ -51,7 +55,7 @@ module AllocationReview
 
     def describe(parts)
       left = gap - parts.sum(&:explains)
-      { fits: left.abs <= @typed.tolerance_cents, unexplained: @facts.amount(@name, left),
+      { fits: left.abs <= @typed.tolerance_cents && left.abs <= gap.abs * MAX_LEFT, unexplained: @facts.amount(@name, left),
         reasons: parts.map do |part|
           { reason: part.reason, explains: @facts.amount(@name, part.explains), only_if: part.assumes,
             folios: part.folio_ids&.first(5)&.map { |id| @facts.folio_ref(id) }, folios_count: part.folio_ids&.size }.compact
@@ -63,7 +67,7 @@ module AllocationReview
       list = [Candidate.new(reason: "Your figure has the opposite sign", explains: @system * 2, kind: :total)]
       @siblings.each { |name, cents| list << Candidate.new(reason: "Your figure matches #{name}, which covers a different period", explains: @system - cents.to_d, kind: :total) }
       DAY_COUNTS.each do |words, ratio|
-        list << Candidate.new(reason: "Your figure counts #{words}", explains: @system - (@system * ratio.to_r), assumes: "the rule charges by the day", kind: :total)
+        list << Candidate.new(reason: "Your figure uses #{words}", explains: @system - (@system * ratio.to_r), assumes: "the rule charges by the day", kind: :total)
       end
       list
     end

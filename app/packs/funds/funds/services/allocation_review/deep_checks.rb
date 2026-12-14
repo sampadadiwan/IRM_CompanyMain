@@ -84,8 +84,9 @@ module AllocationReview
       joined.present? && joined <= @facts.previous_run.end_date
     end
 
+    # What was as odd the period before never gets here (standing), so a folio with an amount then was normal then
     def add_symptom(name, figure, id, kind, cents)
-      @symptoms[formula_id_for(name, figure, id)][id] ||= { kind:, cents: }
+      @symptoms[formula_id_for(name, figure, id)][id] ||= { kind:, cents:, normal_before: before(name)[id].to_d.nonzero?.present? }
     end
 
     # The rule behind a folio's figure. When several write the name: the one that wrote this folio's entry, else

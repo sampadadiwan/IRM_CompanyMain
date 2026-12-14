@@ -76,6 +76,8 @@ module AllocationReview
       cents = formula_ids.map { |root| commitment_ids.sum { |id| @symptoms[root][id][:cents].to_d.abs } }.max
       { "kind" => kind.to_s, "formula_id" => formula_id, "sequence" => formula.sequence, "formula" => formula.name,
         "also_at" => (formula_ids - [formula_id]).map { |id| @by_id[id].name }.first(MAX_KNOCK_ON), "also_at_count" => formula_ids.size - 1,
+        # How many had a normal figure of this name in the period before
+        "normal_before" => commitment_ids.count { |id| @symptoms[formula_id][id][:normal_before] },
         "folios_affected" => commitment_ids.size, "folio_ids" => commitment_ids.first(MAX_FOLIOS),
         # Out by how much, against what the other folios' rate would give
         "cents" => cents.positive? ? cents.round(2).to_s : nil,

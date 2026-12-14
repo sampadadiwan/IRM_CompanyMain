@@ -11,6 +11,9 @@ module AllocationReview
   class RunFacts
     # Prefixes of the running totals the engine adds beside a figure
     RUNNING_TOTALS = ["Quarterly", "YTD", "Since Inception"].freeze
+    # The columns of a rule that decide its figures; a new description changes nothing
+    RULE_COLUMNS = %w[formula rule_type entry_type meta_data sequence enabled roll_up generate_ytd_qtly tag_list rule_for].freeze
+    MAX_SIMILAR = 8
     Folio = Struct.new(:id, :folio_id, :committed_cents, :unit_type, :commitment_date, :feeder_fund_id, keyword_init: true)
 
     attr_reader :run, :fund
@@ -51,9 +54,33 @@ module AllocationReview
       same.first if same.one?
     end
 
+    # Names of this run that share a word with the one asked for, the closest first
+    def similar_names(name)
+      words = name.to_s.downcase.scan(/[[:alnum:]]{3,}/).map { |word| word.delete_suffix("s") }
+      known_names.map { |known| [known, words.count { |word| known.downcase.include?(word) }] }.select { |_, hits| hits.positive? }
+                 .sort_by { |known, hits| [-hits, known.size] }.first(MAX_SIMILAR).map(&:first)
+    end
+
+    # What this run wrote, and the names its rules give that it did not write
+    def known_names = @known_names ||= written_names.values.flatten.union(formula_by_name.keys)
+
     # The running totals ("Quarterly …") belong to the rule of the figure they total
     def formula_for(name)
-      formula_by_name[name] || formula_by_name[name.to_s.sub(/\A(?:#{RUNNING_TOTALS.join('|')}) /o, "")]
+      formula_by_name[name] || formula_by_name[self.class.without_prefix(name)]
+    end
+
+    # "Quarterly Management Fees" → "Management Fees"
+    def self.without_prefix(name) = name.to_s.sub(/\A(?:#{RUNNING_TOTALS.join('|')}) /o, "")
+
+    # { formula id => [its columns changed since the run] }, from the change history; only columns that decide the
+    # figure count. A change made afterwards means today's rule is not the one the run followed.
+    def changed_columns
+      @changed_columns ||= Audited.audit_class.where(auditable_type: "FundFormula", auditable_id: formulas.map(&:id), action: "update")
+                                  .where("created_at > ?", finished_at).select(:id, :auditable_id, :audited_changes)
+                                  .each_with_object({}) do |audit, changed|
+        columns = audit.audited_changes.to_h.keys & RULE_COLUMNS
+        changed[audit.auditable_id] = changed.fetch(audit.auditable_id, []) | columns if columns.any?
+      end
     end
 
     def names_of(formula)
@@ -63,13 +90,14 @@ module AllocationReview
       listed.presence || [formula.name]
     end
 
-    # Every folio the engine would load for this run, by id
+    # Every folio the engine would load for this run, by id, with the commitment it had at the period end
     def folios
       @folios ||= begin
         scope = CapitalCommitment.where(fund_id: fund.id)
         scope = test_folio_ids ? scope.where(id: test_folio_ids) : scope.where(commitment_date: ..run.end_date)
         scope.pluck(:id, :folio_id, :committed_amount_cents, :unit_type, :commitment_date, :feeder_fund_id)
              .to_h { |values| [values[0], Folio.new(**Folio.members.zip(values).to_h)] }
+             .each_value { |folio| folio.committed_cents = folio.committed_cents.to_d - changed_later.fetch(folio.id, 0) }
       end
     end
 
@@ -109,13 +137,22 @@ module AllocationReview
       period_entries(dates).not_cumulative.where(name: name).where.not(capital_commitment_id: nil).group(:capital_commitment_id).sum(:amount_cents)
     end
 
-    # The last finished run before this one's period, of the same kind
+    # The last finished run before this one's period, of the same kind. "Both" is stored as blank by the Allocate
+    # screen and as nothing by a template, so the two are the same kind.
     def previous_run
       return @previous_run if defined?(@previous_run)
 
-      @previous_run = AllocationRun.where(fund_id: fund.id, run_allocations: true, rule_for: run.rule_for).successful
-                                   .where(end_date: ...run.start_date).order(end_date: :desc, id: :desc).first
+      runs = AllocationRun.where(fund_id: fund.id, run_allocations: true, rule_for: run.rule_for.presence || [nil, ""]).successful
+      runs = statements_run? ? runs.where(tag_list: FundFormula::FINANCIAL_STATEMENTS_TAG) : self.class.without_statements(runs)
+      @previous_run = runs.where(end_date: ...run.start_date).order(end_date: :desc, id: :desc).first
     end
+
+    # Making the financial statements also stores a run, dated on the last day only. It is not a period's allocation.
+    def self.without_statements(runs)
+      runs.where("allocation_runs.tag_list IS NULL OR allocation_runs.tag_list <> ?", FundFormula::FINANCIAL_STATEMENTS_TAG)
+    end
+
+    def statements_run? = run.tag_list == FundFormula::FINANCIAL_STATEMENTS_TAG
 
     # When the run wrote its last entry: the nearest thing to when it ended, and later than its start when the same
     # run was repeated. A run that wrote nothing counts from when it was started.
@@ -141,10 +178,12 @@ module AllocationReview
     # An entry's amount in its own kind: a percentage rule stores the percentage itself
     def amount(name, cents)
       return nil if cents.nil?
-      return "#{cents.to_d.round(6).to_s('F').sub(/\.?0+\z/, '')}%" if percentage?(name)
+      return self.class.percent(cents) if percentage?(name)
 
       money(cents)
     end
+
+    def self.percent(number) = "#{number.to_d.round(6).to_s('F').sub(/\.?0+\z/, '')}%"
 
     # A technical name as a reader would say it: "fee_rate_pct" → "Fee rate pct"
     def self.words(text) = text.to_s.delete("@`").tr("_", " ").squish.upcase_first
@@ -161,6 +200,13 @@ module AllocationReview
     def date(value) = value && I18n.l(value.to_date)
 
     private
+
+    # { commitment id => cents } added to the commitment after the period end (top-ups, transfers, exchange rates):
+    # the folio did not have them yet, so a past period is never measured against them
+    def changed_later
+      @changed_later ||= CommitmentAdjustment.where(fund_id: fund.id, adjustment_type: CommitmentAdjustmentShared::ADJUST_COMMITMENT_TYPES)
+                                             .where("as_of > ?", run.end_date).group(:capital_commitment_id).sum(:amount_cents)
+    end
 
     # Folio-level entries, else fund-level ones, else a running total as it stood last. Never two of them: the
     # same amount is stored again at each level.

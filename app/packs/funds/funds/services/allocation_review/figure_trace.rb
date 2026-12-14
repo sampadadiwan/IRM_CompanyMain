@@ -4,7 +4,7 @@ module AllocationReview
   # unexplained, and which conclusion the evidence supports. All arithmetic is done here.
   class FigureTrace
     MAX_FOLIOS = 10
-    MAX_NAMES = 8
+    MAX_ENTRIES = 5
     MAX_FEEDS = 12
 
     # @param user [User] entries are read through their own access
@@ -21,7 +21,7 @@ module AllocationReview
     # @return [Hash] the trace, or { error: } / { which_figure: [...] } when the question is not clear yet
     def call
       @name = resolve_name
-      return { which_figure: similar_names, message: "No figure of this run has exactly that name" } unless @name
+      return { which_figure: @facts.similar_names(@asked_name), message: "No figure of this run has exactly that name" } unless @name
 
       @typed = @user_figure && TypedAmount.parse(@user_figure, subunit: @facts.percentage?(@name) ? 1 : @facts.subunit, percentage: @facts.percentage?(@name))
       return { error: "user_figure is not one clear amount" } if @user_figure && !@typed
@@ -35,16 +35,7 @@ module AllocationReview
 
     # ── The name ─────────────────────────────────────────────────────────────
 
-    # What this run wrote, and the names its rules give that it did not write
-    def names = @names ||= @facts.written_names.values.flatten.union(@facts.formula_by_name.keys)
-
     def resolve_name = @facts.resolve(@asked_name)
-
-    def similar_names
-      words = @asked_name.downcase.scan(/[[:alnum:]]{3,}/).map { |word| word.delete_suffix("s") }
-      names.map { |name| [name, words.count { |word| name.downcase.include?(word) }] }.select { |_, hits| hits.positive? }
-           .sort_by { |name, hits| [-hits, name.size] }.first(MAX_NAMES).map(&:first)
-    end
 
     # ── The fund's total ─────────────────────────────────────────────────────
 
@@ -86,8 +77,27 @@ module AllocationReview
       return { name: @name, message: "This folio has no entry with this name. Use why_no_allocation_entry.", folio: @facts.folio_ref(id), formula: formula_ref } unless amounts.key?(id)
 
       { name: @name, folio: @facts.folio_ref(id), amount: shown(amounts[id]), share_of_commitment: rate(id, amounts), usual_share_of_commitment: usual_rate(amounts),
-        working: tree_for(id)&.call, formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
+        working: tree_for(id)&.call, **entries_behind(id), formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
         .merge(compare_with_typed(amounts[id], { id => amounts[id] })).compact
+    end
+
+    # One folio may have several entries of a name, one for each investment or company. The amount is all of them
+    # and a working is one entry's, so the reader is told which it is.
+    def entries_behind(id)
+      return {} if entries_count(id) < 2
+
+      rows = entries_of(id).reorder(Arel.sql("ABS(amount_cents) DESC")).limit(MAX_ENTRIES).pluck(:id, :parent_name, :amount_cents)
+      { working_covers: "only the largest of the #{entries_count(id)} entries that make up this amount", entries_count: entries_count(id),
+        largest_entries: rows.map { |entry_id, parent, cents| { for: parent.presence, amount: shown(cents), view_link: "/account_entries/#{entry_id}" }.compact } }
+    end
+
+    def entries_count(id) = (@entries_count ||= {})[id] ||= entries_of(id).count
+
+    # The folio's entries of this name, through the user's own access
+    def entries_of(commitment_id)
+      Pundit.policy_scope(@user, AccountEntry)
+            .where(fund_id: @run.fund_id, capital_commitment_id: commitment_id, name: @name, allocation_run_id: @run.id,
+                   reporting_date: @run.start_date..@run.end_date, cumulative: false)
     end
 
     # The second folio beside the first: the terms whose values differ
@@ -95,6 +105,12 @@ module AllocationReview
       return nil unless @compare_folio_id
 
       other = commitment_id(@compare_folio_id)
+      # With several entries each, the two workings may be of different investments and say nothing side by side
+      if [id, other].any? { |folio| entries_count(folio) > 1 }
+        return { folio: @facts.folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
+                 note: "The amounts are each made up of several entries, so the workings are not compared term by term" }.compact
+      end
+
       mine = tree_for(id)&.terms.to_a.index_by { |term| term[:term] }
       theirs = tree_for(other)&.terms.to_a.index_by { |term| term[:term] }
       { folio: @facts.folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
@@ -122,14 +138,18 @@ module AllocationReview
       return {} unless @typed
 
       matcher = GapMatcher.new(@facts, name: @name, system_cents:, typed: @typed, amounts: @folio_id ? {} : amounts, siblings: sibling_totals)
-      found = matcher.call
-      same = matcher.gap.abs <= @typed.tolerance_cents
-      { your_figure: shown(@typed.cents), difference: shown(matcher.gap), explanations: found, conclusion: conclusion(same, found) }
+      # A figure typed too roughly for this gap is asked for again; reasons for a gap that may not exist would mislead
+      found = @typed.too_rough_for?(matcher.gap) ? [] : matcher.call
+      { your_figure: shown(@typed.cents), difference: shown(matcher.gap), explanations: found, conclusion: conclusion(matcher.gap, found) }
     end
 
     # The one conclusion the evidence supports. The assistant may word it, not change it.
-    def conclusion(same, found)
-      return { verdict: "same_figure", say: "The two figures agree" } if same
+    def conclusion(gap, found)
+      if gap.abs <= @typed.tolerance_cents
+        exact = gap.abs < @facts.rounding(@name)
+        return { verdict: "same_figure", say: exact ? "The two figures agree" : "The two figures agree to the rounding of the user's figure; the difference is shown" }
+      end
+      return { verdict: "cannot_tell", say: "The user's figure is rounded so much that it may or may not be the run's figure", needed: "The user's figure in full" } if @typed.too_rough_for?(gap)
 
       problems = Diagnosis.new(@run).problems_for(upstream_ids)
       return { verdict: "run_needs_attention", say: "The run has a problem that can change this figure", problems: problems.first(5).pluck(:what) } if problems.any?
@@ -143,8 +163,8 @@ module AllocationReview
 
     # The same figure over the other windows the engine totals
     def sibling_totals
-      base = @name.sub(/\A(?:#{RunFacts::RUNNING_TOTALS.join('|')}) /o, "")
-      siblings = ([base] + RunFacts::RUNNING_TOTALS.map { |prefix| "#{prefix} #{base}" }) & names
+      base = RunFacts.without_prefix(@name)
+      siblings = ([base] + RunFacts::RUNNING_TOTALS.map { |prefix| "#{prefix} #{base}" }) & @facts.known_names
       (siblings - [@name]).index_with { |name| @folio_id ? @facts.folio_amounts(name)[commitment_id(@folio_id)] : @facts.total(name) }.compact
     end
 
@@ -194,10 +214,7 @@ module AllocationReview
     def tree_for(commitment_id)
       @trees ||= {}
       @trees[commitment_id] ||= begin
-        entry = Pundit.policy_scope(@user, AccountEntry)
-                      .where(fund_id: @run.fund_id, capital_commitment_id: commitment_id, name: @name, allocation_run_id: @run.id,
-                             reporting_date: @run.start_date..@run.end_date, cumulative: false)
-                      .select(*EntryTree::COLUMNS).reorder(Arel.sql("ABS(amount_cents) DESC")).first
+        entry = entries_of(commitment_id).select(*EntryTree::COLUMNS).reorder(Arel.sql("ABS(amount_cents) DESC")).first
         EntryTree.new(@facts, entry) if entry && Pundit.policy(@user, entry).explanation_node?
       end
     end

@@ -2,6 +2,8 @@ module AllocationReview
   # An amount as a person types it, in cents, with how far off a figure may be and still be "the same":
   #   "2,31,50,000"  → 2,31,50,000.00, within 1.00
   #   "2.31 crore"   → 2,31,00,000.00, within 50,000 (half of the last digit they typed)
+  #   "1 crore"      → 1,00,00,000.00, within 1,00,000: half of that digit is 50 lakh, far too wide to call
+  #                    two figures the same, so never more than a hundredth of the amount
   class TypedAmount
     UNITS = { "crore" => 10_000_000, "crores" => 10_000_000, "cr" => 10_000_000, "lakh" => 100_000, "lakhs" => 100_000, "lac" => 100_000,
               "million" => 1_000_000, "mn" => 1_000_000, "m" => 1_000_000, "billion" => 1_000_000_000, "bn" => 1_000_000_000,
@@ -11,6 +13,8 @@ module AllocationReview
     # "Rs." is taken as a word with its dot, so that dot is never read as a decimal point.
     PATTERN = %r{\A(?<minus>[-(]?)\s*(?:[a-z]++\.?\s*)*+\p{Sc}?\s*(?<minus2>[-(]?)\s*(?<number>\d[\d,]*(?:\.(?<places>\d+))?)\s*(?<unit>[a-z]+|%)?\)?\.?(?:/-)?\z}i
     MAX_LENGTH = 60
+    # The most a figure may be off and still be called the same, as a share of it
+    MAX_SHARE = BigDecimal("0.01")
 
     attr_reader :cents, :tolerance_cents
 
@@ -35,12 +39,15 @@ module AllocationReview
     def initialize(number, unit, places:, subunit:, negative:, percentage:)
       @cents = number * unit * subunit * (negative ? -1 : 1)
       # Half of the last digit typed
-      half_digit = BigDecimal(unit) * subunit / (10**places) / 2
+      @half_digit = BigDecimal(unit) * subunit / (10**places) / 2
       # Only a figure given in crores or millions, or a percentage, is taken as rounded; plain digits are meant exactly
       @rounded = percentage || unit != 1
-      @tolerance_cents = @rounded ? half_digit : BigDecimal(subunit)
+      @tolerance_cents = @rounded ? [@half_digit, @cents.abs * MAX_SHARE].min : BigDecimal(subunit)
     end
 
     def rounded? = @rounded
+
+    # Typed so roughly that this gap may be nothing but the rounding: "1 crore" beside 1.40 crore
+    def too_rough_for?(gap) = @rounded && gap.abs > @tolerance_cents && gap.abs <= @half_digit
   end
 end

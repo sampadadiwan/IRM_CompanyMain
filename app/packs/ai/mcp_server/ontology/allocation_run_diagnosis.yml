@@ -73,6 +73,9 @@ tools:
       rule: The rule in words, read from the working of one folio.
       working: For one folio, each term of the rule and the value the run used.
       prior_period: The same figure in the period before, and the change.
+      working_covers: >-
+        Present when the folio's amount is made up of several entries: the working is that of the largest one
+        only. Say so, and use largest_entries for the others.
       difference: The run's figure less the user's.
       explanations: Reasons that account for the whole difference. Only_if is an assumption to state.
       conclusion: >-
@@ -105,6 +108,8 @@ tools:
       available: Whether there is anything to compare with; reason says why not.
       moved: The figures that moved most, before and now. "follows" names the figures it reads that moved too.
       folios: With name, the folios that moved most, and how many are new or gone.
+      unchanged: With name, that figure when it did not move.
+      which_figure: Names to offer the user when the name did not match.
       days: The days in each period, for a figure charged by the day.
 
   why_no_allocation_entry:
@@ -133,4 +138,5 @@ tools:
       reason: The first condition that was not met.
       what_to_do: How to put it right.
       already_checked: The conditions that were met.
+      running_total: A since-inception total that is there although the period has no entry. It is not the missing entry.
       found: True when there is an entry after all.

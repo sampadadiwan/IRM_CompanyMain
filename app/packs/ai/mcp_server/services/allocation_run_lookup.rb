@@ -18,7 +18,9 @@ module AllocationRunLookup
     # The fund's latest run that ran formulas; statement-only runs have no figures
     runs = runs.where(fund_id: fund_id.to_i, run_allocations: true)
     runs = runs.where(end_date: Date.iso8601(period_end.to_s)) if period_end.present?
-    run = run_that_wrote(runs, name) || runs.order(id: :desc).first
+    # Making the financial statements stores a run too. It is the answer only to a question about a statement
+    # figure, or when the fund has no other.
+    run = run_that_wrote(runs, name) || AllocationReview::RunFacts.without_statements(runs).order(id: :desc).first || runs.order(id: :desc).first
     run ? [run, nil] : [nil, "No allocation run found for that fund and period, or no access"]
   rescue Date::Error
     [nil, "period_end must be a date as YYYY-MM-DD"]

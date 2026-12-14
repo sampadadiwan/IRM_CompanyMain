@@ -12,12 +12,13 @@ module AllocationReview
     MAX_LATER_RUNS = 40
     # A run that reached less than this share of the folios is worth mentioning
     FEW = 0.5
-    # The columns of a rule that decide its figures; a new description changes nothing
-    RULE_COLUMNS = %w[formula rule_type entry_type meta_data sequence enabled roll_up generate_ytd_qtly tag_list rule_for].freeze
+    # Run-wide findings that put a figure in doubt although the run itself has no fault
+    INCOMPLETE = %w[running replaced].freeze
+    # Folios short of an amount: enough to explain a total that is too low
+    GAPS = %w[zero missing].freeze
 
     # Results of the run checker that need no mention
     NOTHING_TO_SAY = %w[pass skipped].freeze
-    NOT_SO_BEFORE = "it was not so in the period before".freeze
     WHAT_IS_ODD = { "zero" => "is zero", "missing" => "has no entry", "outlier" => "is out of line with the other folios" }.freeze
 
     def initialize(run)
@@ -42,7 +43,9 @@ module AllocationReview
     def problems_for(formula_ids)
       (live_findings + stored_findings).select do |finding|
         about = finding[:formula_ids] || [finding[:formula_id]].compact
-        finding[:severity] == "problem" && (about.empty? || about.intersect?(formula_ids))
+        next about.intersect?(formula_ids) if GAPS.include?(finding[:kind])
+
+        (finding[:severity] == "problem" || INCOMPLETE.include?(finding[:kind])) && (about.empty? || about.intersect?(formula_ids))
       end
     end
 
@@ -75,10 +78,12 @@ module AllocationReview
       @run.unfinished? && !@run.crashed? ? "Still running" : "Stopped without reporting"
     end
 
+    # The run checker's own result counts as much as what is found here: a failed check is never "nothing wrong"
     def overall(findings)
       severities = findings.pluck(:severity)
-      return "problems found" if severities.include?("problem")
-      return "something to check" if severities.include?("check")
+      return "problems found" if severities.include?("problem") || @report&.failed?
+      return "something to check" if severities.include?("check") || @report&.warned?
+      return "nothing wrong found so far; the full check stopped with an error" if @report&.errored?
 
       full_check[:done] ? "nothing wrong found" : "nothing wrong found so far; the full check has not been run"
     end
@@ -177,13 +182,7 @@ module AllocationReview
                formulas: changed.first(MAX_ROWS).map { |formula| @facts.formula_ref(formula) }, formula_ids: changed.map(&:id))]
     end
 
-    # From the change history; only changes to a column that decides the figure count
-    def changed_formulas
-      audits = Audited.audit_class.where(auditable_type: "FundFormula", auditable_id: @facts.formulas.map(&:id), action: "update")
-                      .where(created_at: @facts.finished_at..).select(:id, :auditable_id, :audited_changes)
-      ids = audits.select { |audit| audit.audited_changes.to_h.keys.intersect?(RULE_COLUMNS) }.to_set(&:auditable_id)
-      @facts.formulas.select { |formula| ids.include?(formula.id) }
-    end
+    def changed_formulas = @facts.formulas.select { |formula| @facts.changed_columns.key?(formula.id) }
 
     # Formulas added since, and formulas that wrote entries in this run and would not be picked today: switched
     # off, deleted, or tagged differently
@@ -199,7 +198,7 @@ module AllocationReview
 
     # An edit is not always to a value a rule reads, so this is something to check, not a fault
     def inputs_changed
-      edited = EditsSince.new(@run.fund, start_date: @run.start_date, end_date: @run.end_date, since: @facts.finished_at).call
+      edited = EditsSince.new(@run.fund, start_date: @run.start_date, end_date: @run.end_date, since: @facts.finished_at, rules: @facts.formulas.map(&:formula)).call
       return [] if edited.empty?
 
       [finding("check", "input_changed", "Some of the fund's data was edited after this run. If an edit changed a value a formula uses, run the period again", edited:)]
@@ -226,12 +225,21 @@ module AllocationReview
       common = cause["in_common"]
       why = common && "#{common['what']} is #{common['theirs']} on them#{", and #{common['others']} on most others" if common['others'].present?}"
       finding("check", cause["kind"], "#{cause['formula']} #{WHAT_IS_ODD.fetch(cause['kind'])} for #{folios} #{'folio'.pluralize(folios)}",
-              same_at: cause["also_at"].presence, same_at_count: cause["also_at_count"].to_i.nonzero?, compared_with_before: (NOT_SO_BEFORE if stored["previous_run_id"]),
+              same_at: cause["also_at"].presence, same_at_count: cause["also_at_count"].to_i.nonzero?, compared_with_before: against_before(cause["normal_before"], folios),
               what_they_have_in_common: why, formula_id: cause["formula_id"],
               formula: { sequence: cause["sequence"], name: cause["formula"], view_link: "/fund_formulas/#{cause['formula_id']}" },
               folios: cause["folio_ids"].map { |id| @facts.folio_ref(id) }, folios_affected: folios,
               about: @facts.money(cause["cents"]),
               also_moves: cause["knock_on"].presence, also_moves_count: cause["knock_on_count"])
+    end
+
+    # How many of the folios had a normal figure the period before. The rest joined since, or the figure is new,
+    # so nothing is known of how they were.
+    def against_before(normal, folios)
+      return if normal.nil?
+      return "there is no earlier figure to compare with" if normal.zero?
+
+      normal == folios ? "this was different in the period before" : "this was different in the period before for #{normal} of them; the others have no earlier figure"
     end
 
     # Said once, as background: it was so in the period before too
