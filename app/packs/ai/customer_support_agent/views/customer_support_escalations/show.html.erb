@@ -25,7 +25,7 @@
                   else 'Agent'
                   end %>
             </strong>
-            <span class="text-muted small ms-2"><%= l(msg.created_at, format: :time_only) %></span>
+            <span class="text-muted small ms-2"><%= l(msg.created_at, format: :abbr_date_time) %></span>
             <div class="mt-1 <%= msg.role == 'assistant' ? 'markdown-body' : '' %>"><%= render_markdown(msg.content) %></div>
           </div>
         <% end %>

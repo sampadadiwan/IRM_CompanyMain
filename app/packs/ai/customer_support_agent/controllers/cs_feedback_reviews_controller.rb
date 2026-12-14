@@ -23,7 +23,7 @@ class CsFeedbackReviewsController < ApplicationController
     authorize :cs_feedback_review
 
     @tab = params[:tab].presence || "feedbacks"
-    @mapped_entity_ids = SupportClientMapping.where(user: current_user, enabled: true).pluck(:entity_id)
+    @mapped_entity_ids = CsFeedbackReviewPolicy.mapped_firm_ids(current_user)
 
     # Feedback queue — always count for tab badge, only load records for active tab
     feedbacks = policy_scope(AgentChatMessageFeedback)
