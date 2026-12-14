@@ -249,8 +249,9 @@ jobs:
           TAGS="${{ inputs.tags }}"
           FEATURES="${{ inputs.features }}"
 
-          # Use ci_rerun profile (no FailuresLogger — incompatible with Cucumber 12 on Ruby 4)
-          CUKE_OPTS="-p ci_rerun"
+          # No profile — FailuresLogger is incompatible with Cucumber 12 on Ruby 4.
+          # All options inline; JSON report + rerun file + progress formatter.
+          CUKE_OPTS="--format progress"
           CUKE_OPTS="$CUKE_OPTS --format json --out tmp/cucumber_results/report_\$TEST_ENV_NUMBER.json"
           CUKE_OPTS="$CUKE_OPTS --format rerun --out tmp/cucumber_results/rerun_\$TEST_ENV_NUMBER.txt"
           CUKE_OPTS="$CUKE_OPTS --require features --require cucumber_dashboard"
@@ -265,7 +266,6 @@ jobs:
               echo "Skipping AI features. Running: $FEATURES"
             else
               FEATURES="features"
-              CUKE_OPTS=$(echo "$CUKE_OPTS" | sed 's/-p ci_rerun/-p ci/')
             fi
           fi
 
