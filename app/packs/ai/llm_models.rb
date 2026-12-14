@@ -29,10 +29,16 @@ module LlmModels
     gemini: {
       key_field: :gemini_api_key,
       label: "Google Gemini",
+      # Gemini 4 Neon is newer than the list bundled with ruby_llm 2.2.3: a server needs
+      # `rake irm:ruby_llm:refresh_models` (then a restart) or it fails with "Unknown model".
       models: [
-        ["Gemini 3.1 Pro",   "gemini-3.1-pro-preview"],
-        ["Gemini 3 Flash",   "gemini-3-flash-preview"],
-        ["Gemini 3.7 Flash", "gemini-3.7-flash"]
+        ["Gemini 4 Carbon",   "gemini-4-carbon"],
+        ["Gemini 4 Neon",     "gemini-4-neon"],
+        ["Gemini 4 Hydrogen", "gemini-4-hydrogen"],
+        # The default for new agents (SupportAgent#llm_model)
+        ["Gemini 3.8 Flash",  "gemini-3.8-flash"],
+        ["Gemini 3.7 Flash",  "gemini-3.7-flash"],
+        ["Gemini 3 Flash",    "gemini-3-flash-preview"]
       ]
     },
     openrouter: {

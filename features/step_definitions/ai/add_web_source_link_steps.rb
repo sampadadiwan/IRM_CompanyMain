@@ -15,7 +15,7 @@ When('I enable web search for the section') do
   })
 
   # Mock LLM response
-  mock_chat = double('chat', :usage_recorder= => nil)
+  mock_chat = double('chat', :run= => nil)
   allow(RubyLLM).to receive(:chat).and_return(mock_chat)
   allow(mock_chat).to receive(:ask).and_return(
     double(content: '<p>Recent market analysis shows growth.</p><p><strong>Sources:</strong></p><ul><li><a href="https://example.com">Source</a></li></ul>')

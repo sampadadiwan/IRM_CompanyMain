@@ -111,7 +111,7 @@ Click **Fix Me**, describe the problem under **What's wrong?** (for example "cla
 The **company_admin** role and at least one AI provider key for your entity under Company menu (house icon, top right) → **Agents** → [**LLM Keys**](/support_agents/llm_keys). With no key, the dialog shows "No LLM provider is configured for this entity" and **Run Fix Me** is disabled.
 
 **How do I pick which AI model is used?**
-The **Model** list in the Fix Me dialog shows the models of every provider that has a key, preselected with the agent's own model (`gemini-3.7-flash` when the agent is first created, or your entity's default). Pick a different one for a single run if needed.
+The **Model** list in the Fix Me dialog shows the models of every provider that has a key, preselected with the agent's own model (`gemini-3.8-flash` when the agent is first created, or your entity's default). Pick a different one for a single run if needed.
 
 **How do I put the fixed draft into use?**
 Download it with **Download fixed draft**, review it, then open the original template, click **Edit** and upload the fixed file in place of the old one, and save. Until you do, the original template keeps generating documents exactly as before.
