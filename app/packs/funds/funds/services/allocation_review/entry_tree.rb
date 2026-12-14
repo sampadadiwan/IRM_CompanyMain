@@ -11,25 +11,10 @@ module AllocationReview
     # What these rules give is not an amount of money: a percentage, or a value other rules read during the run
     NOT_MONEY = %w[Percentage GenerateCustomField].freeze
 
-    # The entry page's breakdown lists "a / (b * c)" as a, ÷ b, × c. Here each factor of a divisor is divided by,
-    # so the rule in words is the rule that ran: a ÷ b ÷ c.
-    class Breakdown < AccountEntryExplanation
-      private
-
-      def flatten_product(node, op, out)
-        node = unwrap(node)
-        return out << [node, op] unless node.type == :send && %i[* /].include?(node.children[1]) && node.children.size == 3
-
-        flatten_product(node.children[0], op, out)
-        divided = (node.children[1] == :/) ^ (op == :divide)
-        flatten_product(node.children[2], divided ? :divide : :multiply, out)
-      end
-    end
-
     def initialize(facts, entry)
       @facts = facts
       @entry = entry
-      @explanation = Breakdown.new(entry)
+      @explanation = AccountEntryExplanation.new(entry)
     end
 
     def call

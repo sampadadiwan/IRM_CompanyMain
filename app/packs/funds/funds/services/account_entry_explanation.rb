@@ -440,7 +440,7 @@ class AccountEntryExplanation
     terms = []
     flatten_sum(node, sign, terms)
     children = terms.filter_map { |term, term_sign| build(term, sign: term_sign, seen: seen) }
-    Node.new(kind: :sum, label: children.map { |c| (c.subtracted? ? "− " : "+ ") + c.label }.join(" ").delete_prefix("+ "),
+    Node.new(kind: :sum, label: children.map { |c| addend_label(c) }.join(" ").delete_prefix("+ "),
              value: lookup(node), sign: sign, children: children, expression: source_of(node),
              money: children.any? && children.all?(&:money?))
   end
@@ -466,9 +466,9 @@ class AccountEntryExplanation
     end
     label = children.each_with_index.map do |c, i|
       if i.zero?
-        c.label
+        factor_label(c)
       else
-        "#{c.divisor? ? '÷' : '×'} #{c.label}"
+        "#{c.divisor? ? '÷' : '×'} #{factor_label(c)}"
       end
     end.join(" ")
     # Money times rate is money; money divided by money, or rate by rate, is not.
@@ -477,11 +477,27 @@ class AccountEntryExplanation
              expression: source_of(node), money: money_factors == 1 && children.select(&:divisor?).none?(&:money?))
   end
 
+  # One term of a sum, with its sign. A sum inside a sum already carries any minus on its own terms.
+  def addend_label(child)
+    return "+ (#{child.label})" if child.kind == :sum
+
+    "#{child.subtracted? ? '−' : '+'} #{child.label}"
+  end
+
+  # One factor, in brackets where leaving them out would say another rule: "(Base − Y) × 2" is not "Base − Y × 2"
+  def factor_label(child)
+    return "(#{child.label})" if child.kind == :sum || (child.kind == :product && child.divisor?)
+
+    child.subtracted? ? "(− #{child.label})" : child.label
+  end
+
   def flatten_product(node, op, out)
     node = unwrap(node)
     if node.type == :send && %i[* /].include?(node.children[1]) && node.children.size == 3
       flatten_product(node.children[0], op, out)
-      flatten_product(node.children[2], node.children[1] == :/ ? :divide : :multiply, out)
+      # Inside a divisor the two swap: a / (b * c) is a ÷ b ÷ c, and a / (b / c) is a ÷ b × c
+      divided = (node.children[1] == :/) ^ (op == :divide)
+      flatten_product(node.children[2], divided ? :divide : :multiply, out)
     else
       out << [node, op]
     end
