@@ -28,6 +28,12 @@ module AdvisorKycStatusReportHelpers
     expect(result.success?).to be(true), result[:errors].to_s
   end
 
+  # Found by its heading: the widget has fewer columns than the report's page
+  def akr_folio_cells
+    column = all("#advisor_kyc_status_table thead th").map { |th| th.text.strip }.index("Folio") + 1
+    all("#advisor_kyc_status_table tbody tr td:nth-child(#{column})").map(&:text)
+  end
+
   def akr_rows
     all("#advisor_kyc_status_table tbody tr").map(&:text)
   end
@@ -193,13 +199,12 @@ Then('the advisor KYC report shows these rows') do |table|
 end
 
 Then('the advisor KYC report shows only folio {string}') do |folio_id|
-  folios = all("#advisor_kyc_status_table tbody tr td:nth-child(5)").map(&:text)
-  expect(folios).to eq([folio_id])
+  expect(akr_folio_cells).to eq([folio_id])
 end
 
 Then('the advisor KYC report shows only folios {string}') do |folio_ids|
   expect(page).to have_css("#advisor_kyc_status_table tbody tr", count: folio_ids.split(",").size)
-  expect(all("#advisor_kyc_status_table tbody tr td:nth-child(5)").map(&:text)).to match_array(folio_ids.split(","))
+  expect(akr_folio_cells).to match_array(folio_ids.split(","))
 end
 
 Then("the advisor KYC report's Committed card is the total of folios {string}") do |folio_ids|

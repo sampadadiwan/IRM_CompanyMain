@@ -1,8 +1,10 @@
 <%# The rows of an AdvisorKycStatusReport, the same on its page and in the advisor's dashboard widget.
-    Locals: report %>
+    Locals: report, widget (optional: the advisor's dashboard widget, which leaves out the advisor's
+    own columns and the KYC's details, and ends each row with the advisor's next action) %>
 <%
+  widget = local_assigns.fetch(:widget, false)
   own_rows_only = report.own_rows_only?
-  show_aml = report.aml_used?
+  show_aml = !widget && report.aml_used?
   show_extraction = report.extraction_used?
   # Funds of one company need no company column
   show_company = report.funds_by_company.many?
@@ -25,8 +27,10 @@
          data-responsive="false" data-dom="<%= table_layout %>">
     <thead>
       <tr>
-        <th><%= advisor_kyc_heading("Advisor Entity", "The advisor's own firm") %></th>
-        <th>Advisor Name</th>
+        <% unless widget %>
+          <th><%= advisor_kyc_heading("Advisor Entity", "The advisor's own firm") %></th>
+          <th>Advisor Name</th>
+        <% end %>
         <th>Stakeholder</th>
         <th><%= advisor_kyc_heading("Investing Entity", "Full name on the KYC linked to the folio") %></th>
         <th>Folio</th>
@@ -47,20 +51,26 @@
         <% unless own_rows_only %>
           <th><%= advisor_kyc_heading("Access Approved", "No: the advisor cannot open this stakeholder's KYC until you approve them on the stakeholder's Users tab") %></th>
         <% end %>
-        <th>KYC Type</th>
-        <th>KYC Link Sent On</th>
-        <th>KYC Submitted On</th>
-        <th>KYC Expiry Date</th>
-        <% if show_aml %><th>AML Status</th><% end %>
-        <th>Advisor Email</th>
+        <% if widget %>
+          <th><%= advisor_kyc_heading("Action", "What you can do next: complete a KYC not yet sent to the fund, or request updates when its agent check failed or expired") %></th>
+        <% else %>
+          <th>KYC Type</th>
+          <th>KYC Link Sent On</th>
+          <th>KYC Submitted On</th>
+          <th>KYC Expiry Date</th>
+          <% if show_aml %><th>AML Status</th><% end %>
+          <th>Advisor Email</th>
+        <% end %>
       </tr>
     </thead>
     <tbody>
       <% report.rows.each do |row| %>
         <% kyc = row.kyc %>
         <tr>
-          <td><%= row.advisor_firm&.name || "—" %></td>
-          <td><%= row.advisor.full_name %></td>
+          <% unless widget %>
+            <td><%= row.advisor_firm&.name || "—" %></td>
+            <td><%= row.advisor.full_name %></td>
+          <% end %>
           <td><%= link_to_if link_stakeholders, row.investor.investor_name, investor_path(row.investor) %></td>
           <td><%= kyc ? link_to(kyc.full_name.presence || "KYC ##{kyc.id}", investor_kyc_path(kyc)) : "—" %></td>
           <td><%= row.commitment ? link_to(row.commitment.folio_id, capital_commitment_path(row.commitment)) : "—" %></td>
@@ -82,12 +92,16 @@
           <% unless own_rows_only %>
             <td><span class="badge <%= row.access_approved ? 'bg-success' : 'bg-danger' %>"><%= row.access_approved ? "Yes" : "No" %></span></td>
           <% end %>
-          <td><%= kyc ? InvestorKyc.kyc_types[kyc.kyc_type] : "—" %></td>
-          <% [kyc&.link_sent_at&.to_date, kyc&.submitted_at&.to_date, kyc&.expiry_date].each do |date| %>
-            <td data-order="<%= date&.iso8601 %>"><%= date ? l(date) : "—" %></td>
+          <% if widget %>
+            <td><%= render "funds/advisor_kyc_action", row:, report: %></td>
+          <% else %>
+            <td><%= kyc ? InvestorKyc.kyc_types[kyc.kyc_type] : "—" %></td>
+            <% [kyc&.link_sent_at&.to_date, kyc&.submitted_at&.to_date, kyc&.expiry_date].each do |date| %>
+              <td data-order="<%= date&.iso8601 %>"><%= date ? l(date) : "—" %></td>
+            <% end %>
+            <% if show_aml %><td><%= kyc&.aml_status.present? ? render("investor_kycs/aml_status", investor_kyc: kyc) : "—" %></td><% end %>
+            <td><%= row.advisor.email %></td>
           <% end %>
-          <% if show_aml %><td><%= kyc&.aml_status.present? ? render("investor_kycs/aml_status", investor_kyc: kyc) : "—" %></td><% end %>
-          <td><%= row.advisor.email %></td>
         </tr>
       <% end %>
     </tbody>
