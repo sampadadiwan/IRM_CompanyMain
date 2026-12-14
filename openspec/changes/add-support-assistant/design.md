@@ -1204,7 +1204,7 @@ erDiagram
 | 14 | File names from data | Code paths from the LLM go through `PathGuard` (realpath, no symlinks) | ⑤ | X18–X24 |
 | 15 | Hosts and URLs | `view_link` built from routes, not stored hosts | ④ | N/A — existing helper |
 | 16 | Enforce at the endpoint | Same policy rule for button, POST, job, WhatsApp | ② | X2, X5, X10, X11 |
-| 17 | Impersonation | Panel hidden for `:support` (exists); if a support user is signed in as a client, the gate refuses (role check on real user `support_user_id`) | ② | X7 |
+| 17 | Impersonation | If a support user is signed in as a client ("Login as", `support_user_id`), the panel is hidden and the gate refuses. Support's own login in the firm is allowed (changed 2026-12-14) | ② | X7, H41 |
 | 18 | Second person on money | N/A — read-only | — | — |
 | 19 | Verification flags | N/A — no flags written | — | — |
 | 20 | Security events | Permission toggle is a CapHive admin action already recorded by the entity audit; flagged reads use the notifier, not `SecurityEvents` (not a credential/role change) | ②⑧ | H2 |

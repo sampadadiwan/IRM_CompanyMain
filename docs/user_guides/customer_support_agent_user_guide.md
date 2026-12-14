@@ -389,7 +389,7 @@ The next question is not sent and the chat says *"You've reached today's limit o
 The background work stopped before it finished, for example during a CapHive release. Nothing was changed; ask the question again.
 
 **Why can't I see the Support Assistant when a colleague can?**
-It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden when CapHive support is logged in as you.
+It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden while CapHive support is logged in as you, so they never open your conversations; CapHive support's own login in your organisation can use it.
 
 **Why does the assistant say it can't look up deal records (or open-ended fund records) for me?**
 That part of CapHive is switched off for your organisation, or it is not in your module access, so the assistant is not given those lookups at all. It cannot read the records and will not guess figures for them; it offers to pass the question to CapHive support instead. Ask your company admin to add the module to your access, or CapHive to switch the feature on for your organisation. The change applies from your next question. See [What the Support Assistant can look up](#what-the-support-assistant-can-look-up).

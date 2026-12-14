@@ -50,7 +50,7 @@ flowchart LR
 
 | Part | Where | What it does |
 |---|---|---|
-| Gate | `SupportAgentPolicy#support_assistant?`, `McpGovernance`, permission `enable_support_assistant` | Every switch must be on (CapHive permission, firm's AI client integration, the user's role); impersonated and `:support` sessions are refused |
+| Gate | `SupportAgentPolicy#support_assistant?`, `McpGovernance`, permission `enable_support_assistant` | Every switch must be on (CapHive permission, firm's AI client integration, the user's role); support using "Login as" is refused (X7), support's own login in the firm is allowed (H41) |
 | Background turn | `SupportAssistantTurnJob`, `SupportAgentChatsController#create` | Saves the question and a "Working…" placeholder, answers in Sidekiq, broadcasts to `[session, :support_assistant]`; 50 questions per user per day |
 | Brain | `FmCsChatProvider` (`runs_in_background?`) | Explain-only prompt, fixed access reply, user guides + past messages + escalation + data tools + code tools; `FmRunQueryTool` no longer offered |
 | Data tools | `McpToolBridge`, `McpToolRegistry`, `app/packs/ai/mcp_server/tools/support_tools/` | The same MCP tools an AI client gets, called in-process as the user; 12 new ones (below) |

@@ -94,6 +94,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H1 | All switches on | Shared setup | Meera opens the dashboard | **Need help? Ask Customer Support** shows; the window's empty state lists the three why-suggestions | SA: Window shown when every switch is on | sa/gate.feature |
 | H2 | CapHive switches it on | Golden Angels without Enable Support Assistant | Priya ticks it in Admin › Entities › Edit › Save | Saved; Meera now sees the button; the entity audit records the change | SA: CapHive admin turns the permission on | sa/gate.feature |
+| H41 | Support's own login in the firm (added 2026-12-14) | Sam's own login works in Golden Angels, with an allowed role | Sam opens the dashboard | The button shows; the conversations and the 50 questions a day are Sam's own | SA: Window shown when every switch is on | sa/gate.feature |
 
 ### Edge cases
 
@@ -111,7 +112,7 @@ flowchart LR
 | X4 | Client AI integration off | `mcp_enabled` false | Meera opens the dashboard | No button | SA: Window hidden when a switch is off | sa/gate.feature |
 | X5 | Role not allowed | — | Kiran opens the dashboard, then POSTs directly | No button; POST "Access Denied" | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X6 | Agent or chat disabled | Customer Support agent disabled | Meera opens the dashboard | No button (as today) | SA: Window hidden when a switch is off | sa/gate.feature |
-| X7 | Support signed in as a client | Sam signed in as Meera | opens the dashboard | No button | SA: Window hidden when a switch is off | sa/gate.feature |
+| X7 | Support signed in as a client ("Login as") | Sam signed in as Meera | opens the dashboard | No button: the window would open Meera's conversations and save Sam's questions as hers | SA: Window hidden when a switch is off | sa/gate.feature |
 | X8 | Other firm's agent | — | Bina POSTs to Golden Angels' agent | "Access Denied"; nothing saved | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X9 | Extra parameters | — | Meera POSTs with `entity_id=27`, `tools=run_query`, `support_agent_id` of Blue Peak in the body | Only message/session/request id used; answer as normal for Golden Angels | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X10 | Switched off mid-turn | Meera asked; Priya unticks before the job starts | the job runs | "Not answered: this assistant is no longer available"; no LLM call | SA: The job re-checks the switches | sa/gate.feature |

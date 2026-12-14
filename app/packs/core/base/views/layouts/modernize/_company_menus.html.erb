@@ -216,7 +216,8 @@
 
         <% end %>
 
-        <% if current_user.entity.support_agents.any? %>
+        <%# The Support Assistant is licensed by its own permission, not by a support_agents flag: a firm with only that opens Agents too %>
+        <% if current_user.entity.support_agents.any? || current_user.entity.permissions.enable_support_assistant? %>
             <a href="<%= support_agents_path %>" class="py-8 px-7 d-flex align-items-center">
                 <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
                 <i class="ti ti-robot"></i>

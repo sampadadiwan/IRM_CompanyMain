@@ -154,8 +154,16 @@ Given("Meera holds the RM role") do
   @user.add_role(:rm)
 end
 
+# X7 — "Login as": Meera's account with the support user's id in the session (UsersController#login_as), set on
+# the next request the way Warden's login_as signs a user in
 Given("Meera is signed in as CapHive support") do
-  # user.support? — a CapHive support user working in the client's firm
+  support_user = FactoryBot.create(:user, entity: FactoryBot.create(:entity, entity_type: "Investment Fund"))
+  support_user.add_role(:support)
+  Warden.on_next_request { |proxy| proxy.raw_session[:support_user_id] = support_user.id }
+end
+
+# H41 — CapHive support's own login in the firm: the support role, nobody impersonated
+Given("Meera's login is CapHive support's own login in the firm") do
   @user.add_role(:support)
 end
 

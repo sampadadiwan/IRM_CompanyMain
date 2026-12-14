@@ -415,7 +415,7 @@ Steps 1 and 3 → `:blocked` (flagged); others → `:missing`.
 | 14 File names from data | `PathGuard` (realpath confinement; symlinks deleted at build) | `path_guard.rb`, `support_assistant_code_copy.rb` | X18–X24 |
 | 15 Hosts and URLs | `view_link` route helpers (existing in MCP tools) | tools | — |
 | 16 Enforce at the endpoint | `support_assistant?` in controller, job, dispatcher, dashboard | as listed | X2, X5, X10, X11 |
-| 17 Impersonation | gate refuses when `support_user_id` present or role `:support` | `support_agent_policy.rb` | X7 |
+| 17 Impersonation | gate refuses when `support_user_id` is present ("Login as"); support's own login in the firm is allowed | `support_agent_policy.rb` | X7, H41 |
 | 20 Security events | none new (entity audit records the permission change) | — | H2 |
 | 21 PII and secrets | no new PII column; `argument_summary` truncation; filter masks firm keys | `support_assistant_read.rb`, filter | E26, X30, X31 |
 | 23 Front end | existing chat-kit markdown sanitiser | `ai_chat` helper | E24 |

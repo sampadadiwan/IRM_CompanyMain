@@ -139,8 +139,10 @@ class SupportAgentPolicy < ApplicationPolicy
     return false unless record.agent_type == "CustomerSupportAgent" && record.enabled && record.chat_enabled?
     # X8 — the agent's firm is the user's own firm (no group-company reach-through for a chat)
     return false unless record.entity_id == user.entity_id
-    # X7 — CapHive support, or support signed in as a client, never gets it
-    return false if user.support?
+    # X7 — support using "Login as" never gets it: the window would open the client's own conversations, use
+    # up their daily questions and save support's questions as theirs. H41 — support's own login in the firm
+    # is let through: its conversations and its count are its own, and the lookups run as that login
+    return false if user.support_user_id.present?
     # X64 — the GP team's assistant only: an investor persona or an RM is scoped to other firms' funds
     # (FundBasePolicy for_investor / for_rm), so it is refused here as the window already hides it
     # (SupportAssistantWindowHelper) — a direct post, the job and WhatsApp included

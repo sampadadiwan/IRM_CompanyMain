@@ -34,11 +34,17 @@ Feature: Support Assistant gate
     When Meera opens her dashboard
     Then the dashboard does not offer the Support Assistant
 
-  # X7 — Error case: CapHive support working in the firm does not get the firm's assistant
+  # X7 — Error case: CapHive support using "Login as" does not get the assistant of the user they act as
   Scenario: CapHive support signed in as the firm
     Given Meera is signed in as CapHive support
     When Meera opens her dashboard
     Then the dashboard does not offer the Support Assistant
+
+  # H41 — Happy path: CapHive support's own login in the firm gets it, like the firm's own users
+  Scenario: CapHive support's own login in the firm
+    Given Meera's login is CapHive support's own login in the firm
+    When Meera opens her dashboard
+    Then the dashboard offers the Support Assistant
 
   # X69 — Error case: the switch goes off during a WhatsApp session; the next question is refused without asking the model.
   # Two questions first: from the second one the session is active, which is where the gate was not asked before

@@ -889,7 +889,7 @@ No notification is sent, added, changed or suppressed:
 | 14 | File names from data | N/A — none | — | — |
 | 15 | Hosts and URLs | `view_link` values are relative paths built from ids | ④ | H6 |
 | 16 | Enforce at the endpoint | Gate at the registry: hidden tools are absent from the MCP server, not just the prompt | ③ | X6 |
-| 17 | Impersonation | Support users never get the assistant (existing); `/mcp` tokens unchanged | ⑦ | — (existing X7) |
+| 17 | Impersonation | Support using "Login as" never gets the assistant (support's own login in the firm does, since 2026-12-14); `/mcp` tokens unchanged | ⑦ | — (existing X7) |
 | 18 | Second person on money | N/A — nothing approved or changed | — | — |
 | 19 | Verification flags | N/A — none written | — | — |
 | 20 | Security events | N/A — no role, credential or export change | — | — |
