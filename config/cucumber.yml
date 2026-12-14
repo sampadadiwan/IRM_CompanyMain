@@ -16,3 +16,5 @@ parallel: --format progress --format ParallelTests::Cucumber::FailuresLogger --o
 # suite instead of just the failures. Pass `-o "-p parallel_rerun"` to avoid that.
 # Failures land in a separate file so the list you are feeding in is not clobbered.
 parallel_rerun: --format progress --format ParallelTests::Cucumber::FailuresLogger --out tmp/cucumber_failures_rerun.log
+ci: --format progress
+ci_rerun: --format progress

@@ -1,8 +1,11 @@
 # On-demand Cucumber test runner on GitHub Actions.
 # Trigger from the Actions tab or CLI:
-#   gh workflow run cucumber.yml --ref your-branch
-#   gh workflow run cucumber.yml --ref main -f tags="@notification"
-#   gh workflow run cucumber.yml --ref main -f features="features/core/document.feature"
+#   gh workflow run cucumber.yml --ref cucumber-ci
+#   gh workflow run cucumber.yml --ref cucumber-ci -f tags="@notification"
+#   gh workflow run cucumber.yml --ref cucumber-ci -f features="features/core/document.feature"
+#
+# Progress is published to a GitHub Gist every 15 seconds.
+# Read the gist URL from the "Create progress gist" step output.
 name: Cucumber Tests
 
 on:
@@ -16,6 +19,11 @@ on:
         description: 'Feature path (e.g. features/core/document.feature)'
         required: false
         default: ''
+      skip_ai:
+        description: 'Skip AI features (features/ai/)'
+        required: false
+        type: boolean
+        default: true
       workers:
         description: 'Number of parallel workers (max 4)'
         required: false
@@ -107,15 +115,143 @@ jobs:
           mkdir -p /tmp/cucumber_progress
           touch tmp/parallel_runtime_cucumber.log
 
+      - name: Create progress gist
+        id: gist
+        env:
+          GH_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          INITIAL=$(cat <<JSONEOF
+          {
+            "status": "running",
+            "run_id": "${{ github.run_id }}",
+            "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "branch": "${{ github.ref_name }}",
+            "tags": "${{ inputs.tags }}",
+            "features": "${{ inputs.features || 'all' }}",
+            "skip_ai": "${{ inputs.skip_ai }}",
+            "workers": ${{ inputs.workers }},
+            "started_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "scenarios": [],
+            "summary": {"passed": 0, "failed": 0, "skipped": 0, "pending": 0, "total": 0}
+          }
+          JSONEOF
+          )
+
+          GIST_RESPONSE=$(gh gist create --public -f cucumber_progress.json - <<< "$INITIAL" 2>&1)
+          GIST_URL=$(echo "$GIST_RESPONSE" | grep -oP 'https://gist\.github\.com/\S+')
+          GIST_ID=$(basename "$GIST_URL")
+
+          echo "gist_id=$GIST_ID" >> "$GITHUB_OUTPUT"
+          echo "gist_url=$GIST_URL" >> "$GITHUB_OUTPUT"
+          echo "::notice::Progress gist: $GIST_URL"
+          echo "::notice::Raw JSON: https://gist.githubusercontent.com/${{ github.actor }}/$GIST_ID/raw/cucumber_progress.json"
+
+      - name: Write gist updater script
+        run: |
+          cat > /tmp/update_gist.py << 'PYEOF'
+          import json, glob, subprocess, sys, time, os
+
+          GIST_ID = sys.argv[1]
+          PROGRESS_DIR = '/tmp/cucumber_progress'
+
+          def parse_workers():
+              scenarios = []
+              summary = {'passed': 0, 'failed': 0, 'skipped': 0, 'pending': 0, 'total': 0}
+              features_seen = {}
+              worker_status = {}
+
+              for f in sorted(glob.glob(os.path.join(PROGRESS_DIR, 'worker_*.jsonl'))):
+                  wid = f.split('worker_')[1].split('.')[0]
+                  worker_status[wid] = {'status': 'running', 'current': ''}
+
+                  for line in open(f):
+                      try:
+                          d = json.loads(line)
+                          evt = d.get('type', '')
+
+                          if evt == 'scenario_start':
+                              worker_status[wid]['current'] = d.get('scenario', '')
+
+                          elif evt == 'scenario_end':
+                              status = d.get('status', 'skipped')
+                              summary[status] = summary.get(status, 0) + 1
+                              summary['total'] += 1
+                              scenarios.append({
+                                  'feature': d.get('feature', ''),
+                                  'scenario': d.get('scenario', ''),
+                                  'line': d.get('line', 0),
+                                  'status': status,
+                                  'duration_s': d.get('duration_s', 0),
+                                  'error': d.get('error', None),
+                                  'worker': int(wid)
+                              })
+                              worker_status[wid]['current'] = ''
+
+                          elif evt == 'feature_start':
+                              feat = d.get('feature', '')
+                              features_seen[feat] = d.get('feature_name', feat)
+
+                          elif evt == 'worker_end':
+                              worker_status[wid]['status'] = 'done'
+
+                      except Exception:
+                          pass
+
+              return scenarios, summary, features_seen, worker_status
+
+          def update_gist(gist_id):
+              scenarios, summary, features, workers = parse_workers()
+
+              progress = {
+                  'status': 'running',
+                  'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                  'scenarios': scenarios,
+                  'summary': summary,
+                  'features': features,
+                  'workers': workers
+              }
+
+              content = json.dumps(progress, indent=2)
+
+              tmp_file = '/tmp/gist_update.json'
+              with open(tmp_file, 'w') as f:
+                  f.write(content)
+
+              subprocess.run(
+                  ['gh', 'gist', 'edit', gist_id, '-f', 'cucumber_progress.json', tmp_file],
+                  capture_output=True, timeout=10
+              )
+
+          if __name__ == '__main__':
+              update_gist(sys.argv[1])
+          PYEOF
+
+      - name: Start gist updater
+        env:
+          GH_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          GIST_ID="${{ steps.gist.outputs.gist_id }}"
+
+          # Background loop: update gist every 15 seconds
+          (
+            sleep 10
+            while true; do
+              python3 /tmp/update_gist.py "$GIST_ID" 2>/dev/null
+              sleep 15
+            done
+          ) &
+          echo $! > /tmp/gist_updater_pid
+          echo "Gist updater started (PID: $(cat /tmp/gist_updater_pid))"
+
       - name: Run Cucumber
         run: |
           WORKERS=${{ inputs.workers }}
           TAGS="${{ inputs.tags }}"
           FEATURES="${{ inputs.features }}"
 
-          # Build cucumber options: per-worker HTML report + per-worker failure rerun file
-          CUKE_OPTS="-p parallel_rerun"
-          CUKE_OPTS="$CUKE_OPTS --format html --out tmp/cucumber_results/report_\$TEST_ENV_NUMBER.html"
+          # Use ci_rerun profile (no FailuresLogger — incompatible with Cucumber 12 on Ruby 4)
+          CUKE_OPTS="-p ci_rerun"
+          CUKE_OPTS="$CUKE_OPTS --format json --out tmp/cucumber_results/report_\$TEST_ENV_NUMBER.json"
           CUKE_OPTS="$CUKE_OPTS --format rerun --out tmp/cucumber_results/rerun_\$TEST_ENV_NUMBER.txt"
           CUKE_OPTS="$CUKE_OPTS --require features --require cucumber_dashboard"
 
@@ -124,86 +260,96 @@ jobs:
           fi
 
           if [ -z "$FEATURES" ]; then
-            FEATURES="features"
-            # Switch to the profile that includes `features` argument
-            CUKE_OPTS=$(echo "$CUKE_OPTS" | sed 's/-p parallel_rerun/-p parallel/')
+            if [ "${{ inputs.skip_ai }}" = "true" ]; then
+              FEATURES=$(find features -maxdepth 1 -mindepth 1 -type d -not -name 'ai' -not -name 'step_definitions' -not -name 'support' | sort | tr '\n' ' ')
+              echo "Skipping AI features. Running: $FEATURES"
+            else
+              FEATURES="features"
+              CUKE_OPTS=$(echo "$CUKE_OPTS" | sed 's/-p ci_rerun/-p ci/')
+            fi
           fi
 
           PCUC_QUIET=1 RUBYOPT="-W0" bundle exec parallel_cucumber \
             -n "$WORKERS" --first-is-1 \
             --group-by runtime --allowed-missing 100 \
-            --serialize-stdout \
             -o "$CUKE_OPTS" \
             $FEATURES
+
+      - name: Finalize progress gist
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          # Kill the updater loop
+          kill $(cat /tmp/gist_updater_pid 2>/dev/null) 2>/dev/null || true
+
+          GIST_ID="${{ steps.gist.outputs.gist_id }}"
+          if [ -n "$GIST_ID" ]; then
+            # One final update with status=done
+            python3 /tmp/update_gist.py "$GIST_ID" 2>/dev/null
+
+            # Patch status to done/failed
+            EXIT_CODE=${{ job.status == 'success' && '0' || '1' }}
+            python3 -c "
+          import json
+          with open('/tmp/gist_update.json') as f:
+              d = json.load(f)
+          d['status'] = 'done' if '${{ job.status }}' == 'success' else 'failed'
+          d['finished_at'] = '$(date -u +%Y-%m-%dT%H:%M:%SZ)'
+          with open('/tmp/gist_update.json', 'w') as f:
+              json.dump(d, f, indent=2)
+          "
+            gh gist edit "$GIST_ID" -f cucumber_progress.json /tmp/gist_update.json
+          fi
 
       - name: Combine failure summaries
         if: always()
         run: |
-          echo "=== Cucumber Run Summary ===" > tmp/cucumber_results/summary.txt
-          echo "Branch: ${{ github.ref_name }}" >> tmp/cucumber_results/summary.txt
-          echo "Tags: ${{ inputs.tags || 'none' }}" >> tmp/cucumber_results/summary.txt
-          echo "Features: ${{ inputs.features || 'all' }}" >> tmp/cucumber_results/summary.txt
-          echo "Workers: ${{ inputs.workers }}" >> tmp/cucumber_results/summary.txt
-          echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> tmp/cucumber_results/summary.txt
-          echo "" >> tmp/cucumber_results/summary.txt
+          SUMMARY=tmp/cucumber_results/summary.txt
+          echo "=== Cucumber Run Summary ===" > $SUMMARY
+          echo "Branch: ${{ github.ref_name }}" >> $SUMMARY
+          echo "Tags: ${{ inputs.tags || 'none' }}" >> $SUMMARY
+          echo "Features: ${{ inputs.features || 'all' }}" >> $SUMMARY
+          echo "Workers: ${{ inputs.workers }}" >> $SUMMARY
+          echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $SUMMARY
+          echo "Gist: ${{ steps.gist.outputs.gist_url }}" >> $SUMMARY
+          echo "" >> $SUMMARY
 
-          # Collect per-worker failures from the progress formatter
-          for f in /tmp/cucumber_progress/worker_*_failures.txt; do
-            if [ -f "$f" ]; then
-              WORKER=$(basename "$f" | grep -oP '\d+')
-              echo "--- Worker $WORKER failures ---" >> tmp/cucumber_results/summary.txt
-              cat "$f" >> tmp/cucumber_results/summary.txt
-              echo "" >> tmp/cucumber_results/summary.txt
-            fi
-          done
-
-          # Collect per-worker rerun files
-          for f in tmp/cucumber_results/rerun_*.txt; do
-            if [ -f "$f" ] && [ -s "$f" ]; then
-              WORKER=$(basename "$f" .txt | grep -oP '\d+')
-              echo "--- Worker $WORKER rerun scenarios ---" >> tmp/cucumber_results/summary.txt
-              cat "$f" >> tmp/cucumber_results/summary.txt
-              echo "" >> tmp/cucumber_results/summary.txt
-            fi
-          done
-
-          # Combined rerun file (all workers merged, for easy copy-paste)
+          # Combined rerun file (all workers merged)
           cat tmp/cucumber_results/rerun_*.txt 2>/dev/null | sort -u > tmp/cucumber_results/all_failures_rerun.txt || true
 
-          # Print summary to the Actions log
+          if [ -s tmp/cucumber_results/all_failures_rerun.txt ]; then
+            echo "=== Failed Scenarios ===" >> $SUMMARY
+            cat tmp/cucumber_results/all_failures_rerun.txt >> $SUMMARY
+            echo "" >> $SUMMARY
+            echo "=== Rerun Command ===" >> $SUMMARY
+            echo "bundle exec cucumber $(cat tmp/cucumber_results/all_failures_rerun.txt | tr '\n' ' ')" >> $SUMMARY
+          fi
+
           echo ""
           echo "========================================"
-          cat tmp/cucumber_results/summary.txt
+          cat $SUMMARY
           echo "========================================"
 
-      - name: Upload per-worker failure files
+      - name: Upload progress logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: worker-failures
-          path: /tmp/cucumber_progress/worker_*_failures.txt
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Upload per-worker JSONL progress logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: worker-progress-logs
+          name: cucumber-progress-logs
           path: /tmp/cucumber_progress/worker_*.jsonl
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Upload HTML reports
+      - name: Upload JSON reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cucumber-html-reports
-          path: tmp/cucumber_results/report_*.html
+          name: cucumber-json-reports
+          path: tmp/cucumber_results/report_*.json
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Upload combined summary + rerun files
+      - name: Upload summary + rerun files
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -212,7 +358,6 @@ jobs:
             tmp/cucumber_results/summary.txt
             tmp/cucumber_results/all_failures_rerun.txt
             tmp/cucumber_results/rerun_*.txt
-            tmp/cucumber_failures.log
           if-no-files-found: ignore
           retention-days: 30
 
