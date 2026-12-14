@@ -159,6 +159,14 @@ fields:
     sortable: true
 
 returned_only:
+  capital_distribution_id:
+    type: integer
+    description: ID of the distribution this payment belongs to.
+  notification_sent:
+    type: boolean
+    description: >-
+      Whether this investor's distribution notice is marked sent. Filter with the notification_sent
+      and notification_not_sent scopes; explain_notice_status says why one was not sent.
   fund_name:
     type: string
     description: Name of the owning fund.

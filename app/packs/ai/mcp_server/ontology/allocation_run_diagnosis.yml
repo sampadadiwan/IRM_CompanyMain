@@ -1,0 +1,136 @@
+# Explaining a whole allocation run over MCP: is it right, where a disputed figure comes from, what changed,
+# and why an entry is missing. Read only; no lookup here starts a run or a check.
+---
+entity: allocation_run_diagnosis
+label: Allocation Run Diagnosis
+model: AllocationRun
+area: account_entries
+description: >-
+  What an allocation run did and whether its figures can be relied on. All arithmetic is done for you:
+  copy the amounts, differences and conclusions as returned, and never work out your own.
+
+tools:
+  diagnose_allocation_run:
+    kind: detail
+    summary: >-
+      Use it first for any question about a run's figures: "is this run right", a failed or incomplete
+      run, or a figure the user disputes. Returns what is wrong or worth checking, the most important
+      first. Then trace_allocation_figure for one figure.
+    params:
+      allocation_run_id:
+        type: integer
+        description: The run's ID, from list_allocation_runs. Or pass fund_id.
+      fund_id:
+        type: integer
+        description: The fund's ID; its latest allocation run is used.
+      period_end:
+        type: string
+        format: date
+        description: With fund_id, the run whose period ends on this date (YYYY-MM-DD).
+    returns:
+      run: The run, its period, status, and how many formulas and folios it covers.
+      overall: '"problems found", "something to check" or "nothing wrong found".'
+      full_check: Whether the run checker has been run, its result, and where to run it.
+      findings: >-
+        Each with severity (problem = the figures are affected; check = may be; note = background), what it
+        is, the formula it starts at, the folios, what those folios have in common, and the other figures
+        that move with it (also_moves). Figures under also_moves are not separate problems.
+      checks: The run checker's own checks that did not pass.
+      not_checked: What could not be checked, and why.
+
+  trace_allocation_figure:
+    kind: detail
+    summary: >-
+      Use it to explain one figure of a run ("why is the management fee 2.4 crore"), or why it differs from
+      the user's own figure, from another folio, or from the period before. Without folio_id it explains the
+      fund's total; with folio_id, that folio's working.
+    params:
+      name:
+        type: string
+        description: The entry name as the user says it, e.g. "Management Fees". Close names are offered when none matches.
+        required: true
+      allocation_run_id:
+        type: integer
+        description: The run's ID, from list_allocation_runs. Or pass fund_id.
+      fund_id:
+        type: integer
+        description: The fund's ID; its latest allocation run is used.
+      period_end:
+        type: string
+        format: date
+        description: With fund_id, the run whose period ends on this date (YYYY-MM-DD).
+      folio_id:
+        type: string
+        description: One investor's folio.
+      compare_folio_id:
+        type: string
+        description: With folio_id, a second folio to set beside it.
+      user_figure:
+        type: string
+        description: The user's own figure exactly as they wrote it, e.g. "2,31,50,000" or "2.31 crore".
+    returns:
+      run_total: The fund's total of this figure in the run (amount, for one folio).
+      rule: The rule in words, read from the working of one folio.
+      working: For one folio, each term of the rule and the value the run used.
+      prior_period: The same figure in the period before, and the change.
+      difference: The run's figure less the user's.
+      explanations: Reasons that account for the whole difference. Only_if is an assumption to state.
+      conclusion: >-
+        The verdict the evidence supports (same_figure, run_needs_attention, basis_differs, cannot_tell).
+        Use this one; do not choose another.
+      also_moves: Other figures built on this one.
+      which_figure: Names to offer the user when the name did not match.
+
+  compare_allocation_runs:
+    kind: detail
+    summary: >-
+      Use it for "what changed since last quarter". Compares the run's period with the one before. Pass name
+      to see the folios behind one figure. A run's earlier attempt is not kept, so "before we ran it again"
+      cannot be compared: say so, and use diagnose_allocation_run for what was edited since.
+    params:
+      allocation_run_id:
+        type: integer
+        description: The run's ID, from list_allocation_runs. Or pass fund_id.
+      fund_id:
+        type: integer
+        description: The fund's ID; its latest allocation run is used.
+      period_end:
+        type: string
+        format: date
+        description: With fund_id, the run whose period ends on this date (YYYY-MM-DD).
+      name:
+        type: string
+        description: One entry name, to get its folios.
+    returns:
+      available: Whether there is anything to compare with; reason says why not.
+      moved: The figures that moved most, before and now. "follows" names the figures it reads that moved too.
+      folios: With name, the folios that moved most, and how many are new or gone.
+      days: The days in each period, for a figure charged by the day.
+
+  why_no_allocation_entry:
+    kind: detail
+    summary: >-
+      Use it when a folio, or the fund, has no entry of a given name for a period. Names the first reason, in
+      the order the engine works.
+    params:
+      fund_id:
+        type: integer
+        description: The fund's ID.
+        required: true
+      name:
+        type: string
+        description: The entry name that is missing.
+        required: true
+      period_end:
+        type: string
+        format: date
+        description: Last day of the period (YYYY-MM-DD).
+        required: true
+      folio_id:
+        type: string
+        description: The investor's folio. Leave out for a fund-level entry.
+    returns:
+      reason: The first condition that was not met.
+      what_to_do: How to put it right.
+      already_checked: The conditions that were met.
+      found: True when there is an entry after all.

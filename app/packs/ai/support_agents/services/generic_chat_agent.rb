@@ -152,6 +152,8 @@ class GenericChatAgent < SupportAgentService
 
     # A background turn has already saved this question and its placeholder; they are not history.
     load_conversation_history(ctx[:chat_session], chat, exclude_ids: [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact)
+    # The provider may decide which tools the model is shown (no-op for other providers)
+    provider.chat_ready(chat)
     ctx[:chat] = chat
   end
 
@@ -281,6 +283,9 @@ class GenericChatAgent < SupportAgentService
     chat.before_tool_call do |tool_call|
       # add-support-assistant — progress labels (no-op for other providers)
       provider.on_tool_call(tool_call)
+      # A call that looks nothing up (opening a topic of lookups) does not use up the limit; the provider bounds it
+      next if provider.free_tool_call?(tool_call)
+
       tool_call_count += 1
       raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded" if tool_call_count > max_iterations
     end

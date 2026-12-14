@@ -13,17 +13,18 @@ tools:
   explain_account_entry:
     kind: detail
     summary: >-
-      Use it after list_account_entries to explain one entry's amount. Pass both the id and the
-      reporting_date from that list (entries are stored per reporting date).
+      Explains one entry when you already have its id and reporting date, for example from a link the
+      user pasted. list_account_entries does not return ids: to explain a figure from a fund, name and
+      folio, use trace_allocation_figure.
     params:
       id:
         type: integer
-        description: Account entry ID, from list_account_entries.
+        description: Account entry ID.
         required: true
       reporting_date:
         type: string
         format: date
-        description: The entry's reporting_date (YYYY-MM-DD), from list_account_entries.
+        description: The entry's reporting_date (YYYY-MM-DD).
         required: true
     returns:
       name: Entry name.

@@ -1,0 +1,45 @@
+# The documents filed on one fund record (Support Assistant). A separate entity from document, whose
+# tools cover portfolio company files and return the extracted text; this one never does.
+---
+entity: record_document
+label: Record's Documents
+model: Document
+area: documents
+description: >-
+  The documents filed on one record — a commitment's agreement, an investor's call or distribution
+  notice, a KYC's papers, a fund's templates — each with its approval and e-signature state.
+
+tools:
+  list_record_documents:
+    kind: detail
+    summary: >-
+      Use it for "where is this investor's agreement or notice?", "is it approved?", "who has not
+      signed?" and, for a commitment, "why was the document not generated?". Find the record first;
+      an investor's notice is filed on their remittance or distribution payment, not on the call.
+    notes:
+      - The answer holds at most 50 documents, newest first.
+      - Templates filed on a fund or commitment are listed too, marked as templates.
+      - Signers are named by their label. Their email addresses are never returned.
+    params:
+      record_type:
+        type: string
+        description: >-
+          CapitalCommitment, InvestorKyc, CapitalCall, CapitalRemittance, CapitalDistribution,
+          CapitalDistributionPayment or Fund.
+        required: true
+      record_id:
+        type: integer
+        description: The record's ID, from the matching list lookup.
+        required: true
+    returns:
+      documents: >-
+        Each document — name, tag (what it is for), folder, generated_from (its template), approval
+        ("Approved", "Waiting for approval", or absent when it needs none), created_at and view_link.
+      esign: >-
+        On a document with signers — its status as the page shows it ("Not sent", "Requested",
+        "Completed"…), not_sent_because, expires_on, and each signer's status. A signer marked as
+        waiting for an earlier signer has not been asked yet.
+      generation_blockers: >-
+        For a commitment — each Commitment Template, whether it can be generated now, and the
+        reasons it cannot.
+      more_documents_not_listed: Present when the record has more than 50 documents.

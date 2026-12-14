@@ -94,7 +94,7 @@ fields:
     type: money
     stored_as: collected_amount_cents
     currency: the fund's currency
-    description: Capital received from this folio to date.
+    description: Capital received from this folio to date, counting VERIFIED remittances only.
     sortable: true
     aggregatable: true
   distribution_amount:
@@ -197,8 +197,11 @@ measures:
   uncalled:
     expression: committed_amount - call_amount
     description: >-
-      Undrawn commitment. Not available as an aggregate; compute per row, or subtract the
-      two sums when every matching folio shares one currency.
+      Undrawn commitment, shown on screen as "Uncalled" and never below zero. Users also say
+      "unfunded" or "undrawn" for it. A different figure, "pending" (committed_amount -
+      collected_amount), is commitment not yet paid in: say which one you are giving. Not available
+      as an aggregate; compute per row, or subtract the two sums when every matching folio shares
+      one currency.
 
 caveats:
   - >-

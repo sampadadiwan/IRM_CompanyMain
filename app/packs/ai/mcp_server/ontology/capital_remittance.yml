@@ -14,7 +14,7 @@ description: >-
   It is not sent while the call is not approved, the call is set not to send notices, the
   commitment has Skip Doc Gen set to Yes, the generated notice is pending approval, or none of the
   investor's contacts is subscribed to Capital Call notifications. list_documents does not list
-  call notices; use notification_sent here and list_notifications (record_type CapitalRemittance).
+  call notices; use explain_notice_status (record_type CapitalRemittance), which says why.
 
 relationships:
   capital_call:
@@ -90,7 +90,9 @@ fields:
     type: money
     stored_as: collected_amount_cents
     currency: the fund's currency
-    description: Capital received against this remittance so far.
+    description: >-
+      Every payment recorded against this remittance, verified or not. Recording, changing or
+      deleting a payment sets verified back to false until the fund team verifies again.
     sortable: true
     aggregatable: true
   capital_fee:
@@ -131,6 +133,11 @@ fields:
     sortable: false
 
 returned_only:
+  percentage:
+    type: percent
+    description: >-
+      Percentage the call asked of this folio: of its commitment, or of its investable capital when
+      the call is based on that.
   investor:
     type: string
     description: The investor name, returned under this key. Filter with investor_name.

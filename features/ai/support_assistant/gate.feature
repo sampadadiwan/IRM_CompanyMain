@@ -12,7 +12,7 @@ Feature: Support Assistant gate
     When Meera opens her dashboard
     Then the dashboard offers the Support Assistant
     When Meera opens the Support Assistant
-    Then the Support Assistant suggests "Why is this investor's unfunded commitment what it is?"
+    Then the Support Assistant suggests "Why is this investor's uncalled commitment what it is?"
 
   # X1, X3, X4 — Error case: any one switch off hides the button
   Scenario Outline: A switch is off

@@ -16,7 +16,8 @@ class SearchUserGuidesTool < RubyLLM::Tool
             required: true
 
   GUIDES_DIR = Rails.root.join("docs/user_guides").freeze
-  MAX_RESULTS = 10
+  # FAQ entries and passages together. The FAQ entries come first, so a search with five of them adds three passages.
+  MAX_RESULTS = 8
   # A single guide may not crowd out every other guide from the result list.
   MAX_RESULTS_PER_FILE = 3
   CONTEXT_LINES = 5
@@ -69,6 +70,20 @@ class SearchUserGuidesTool < RubyLLM::Tool
     "esignature" => %w[e-signature signature],
     "esignatures" => %w[e-signatures signatures],
     "login" => ["sign in", "sign-in", "access"],
+    # An investor's contact person is a "Stakeholder User" on screen
+    "contact" => ["stakeholder user"],
+    "contacts" => ["stakeholder users"],
+    # Commitment not called yet: the guides and screens say "uncalled"
+    "unfunded" => %w[uncalled],
+    "undrawn" => %w[uncalled],
+    "unpaid" => %w[outstanding],
+    # A button that cannot be clicked, and the file an import takes: the guides use both words for each
+    "greyed" => %w[disabled],
+    "grayed" => %w[greyed disabled],
+    "disabled" => %w[greyed],
+    "excel" => %w[spreadsheet xlsx],
+    "spreadsheet" => %w[excel xlsx],
+    "soa" => ["investor statement", "statement of account"],
     "wire" => %w[remittance payment],
     "wires" => %w[remittances payments],
     "employee" => %w[user],
@@ -86,6 +101,10 @@ class SearchUserGuidesTool < RubyLLM::Tool
   # "> **Where to find it:**" navigation box under every guide intro. Both are the lines a
   # "how to" question is most likely to be answered by, so they get the heading boost.
   HEADING_LIKE = /\A\s*(#|\*\*[^*]+\*\*\s*\z|>\s*\*\*Where to find it)/i
+
+  # A guide section written for the product team: options weighed and questions still open, not how CapHive works.
+  # Quoted to a user, an open question reads as a fact, so the passage search skips it.
+  INTERNAL_HEADING = /\A[\d.\s]*Business Decisions & Open Questions/i
 
   # @param keywords [String] space-separated search terms
   # @return [String] matching FAQ entries and guide passages, or a no-results message
@@ -185,8 +204,9 @@ class SearchUserGuidesTool < RubyLLM::Tool
   # guide's filename, then headings (and the heading-like FAQ question and "Where to find it"
   # lines, see HEADING_LIKE) before body text, then by keywords on the matched line, then by
   # keywords on the matched line spelled as typed rather than as a synonym (so for "create
-  # stakeholder", "Creating a Stakeholder" beats "a KYC the investor created" instead of the
-  # tie falling to the alphabetical filename order).
+  # stakeholder", "Creating a Stakeholder" beats "a KYC the investor created"). Still equal: the guide
+  # whose name is mostly the keywords ("capital calls" before "call notice agent"), then the passage that
+  # repeats them most. The file name and line only keep the order stable.
   #
   # @param terms [Array<String>] search keywords
   # @param limit [Integer] maximum passages to return
@@ -204,23 +224,25 @@ class SearchUserGuidesTool < RubyLLM::Tool
       # "capital_calls_user_guide" the same way it matches the prose.
       filename = File.basename(file_path, ".md").tr("_", " ")
       filename_hits = term_patterns.count { |p| filename.match?(p) }
+      # Share of the guide's name the keywords account for, "user guide" aside
+      filename_share = filename_hits.fdiv([filename.delete_suffix(" user guide").split.size, 1].max)
 
       lines = File.readlines(file_path)
-      skip_faq = database_faq_guides.include?(relative_path.delete_prefix("docs/user_guides/").delete_suffix(".md"))
-      faq_level = nil
+      skipped = skipped_lines(lines, guide_key: relative_path.delete_prefix("docs/user_guides/").delete_suffix(".md"))
       last_matched_line = -100
       lines.each_with_index do |line, idx|
-        faq_level = faq_section_level(line, faq_level) if skip_faq
-        next if faq_level
+        next if skipped.include?(idx)
         next unless line.match?(any_term)
         next if idx - last_matched_line <= CONTEXT_LINES * 2
 
-        snippet = extract_context(lines, idx)
+        snippet = extract_context(lines, idx, skipped)
         results << {
           file: relative_path,
           line: idx + 1,
           snippet: snippet,
           filename_hits: filename_hits,
+          filename_share: filename_share,
+          repeats: snippet.scan(any_term).size,
           term_hits: term_patterns.count { |p| snippet.match?(p) },
           line_hits: term_patterns.count { |p| line.match?(p) },
           literal_line_hits: literal_patterns.count { |p| line.match?(p) },
@@ -231,7 +253,8 @@ class SearchUserGuidesTool < RubyLLM::Tool
     end
 
     ranked = results.sort_by do |r|
-      [-r[:term_hits], -r[:filename_hits], r[:heading] ? 0 : 1, -r[:line_hits], -r[:literal_line_hits], r[:file], r[:line]]
+      [-r[:term_hits], -r[:filename_hits], r[:heading] ? 0 : 1, -r[:line_hits], -r[:literal_line_hits],
+       -r[:filename_share], -r[:repeats], r[:file], r[:line]]
     end
     per_file = Hash.new(0)
     ranked.select { |r| (per_file[r[:file]] += 1) <= MAX_RESULTS_PER_FILE }
@@ -239,16 +262,33 @@ class SearchUserGuidesTool < RubyLLM::Tool
           .tap { |r| @last_search_results = r }
   end
 
+  # The lines of a guide the passage search may not quote: the sections for the product team, and the FAQ section
+  # of a guide whose FAQs live in FAQ Manager (database_faq_guides).
+  #
+  # @param lines [Array<String>]
+  # @param guide_key [String]
+  # @return [Set<Integer>] zero-based line numbers
+  def skipped_lines(lines, guide_key:)
+    headings = [INTERNAL_HEADING]
+    headings << WithGuideRendering::FAQ_HEADING if database_faq_guides.include?(guide_key)
+    level = nil
+    lines.each_index.select { |idx| level = skipped_section_level(lines[idx], level, headings) }.to_set
+  end
+
   # @param line [String]
-  # @param current [Integer, nil] level of the FAQ heading we are inside, if any
-  # @return [Integer, nil] the FAQ heading level while inside an FAQ section, nil outside
-  def faq_section_level(line, current)
+  # @param current [Integer, nil] level of the skipped section's heading we are inside, if any
+  # @param headings [Array<Regexp>] the headings that start a skipped section
+  # @return [Integer, nil] that heading's level while inside the section (its sub-headings included), nil outside
+  def skipped_section_level(line, current, headings)
     heading = line.match(/\A(#+)\s+(.*)/)
     return current unless heading
-    return heading[1].size if heading[2].strip.match?(WithGuideRendering::FAQ_HEADING)
-    return nil if current && heading[1].size <= current
 
-    current
+    level = heading[1].size
+    # A sub-heading keeps the section's own level, so the section ends where the guide's next section starts
+    return current if current && level > current
+    return level if headings.any? { |pattern| heading[2].strip.match?(pattern) }
+
+    nil
   end
 
   # @param term [String] one keyword
@@ -262,11 +302,12 @@ class SearchUserGuidesTool < RubyLLM::Tool
 
   # @param lines [Array<String>] all lines in the file
   # @param match_idx [Integer] zero-based index of the matching line
+  # @param skipped [Set<Integer>] lines that may not be quoted, even as the context of a match beside them
   # @return [String] the matching line plus surrounding context
-  def extract_context(lines, match_idx)
+  def extract_context(lines, match_idx, skipped)
     start_idx = [match_idx - CONTEXT_LINES, 0].max
     end_idx = [match_idx + CONTEXT_LINES, lines.size - 1].min
-    lines[start_idx..end_idx].map(&:rstrip).join("\n")
+    (start_idx..end_idx).reject { |idx| skipped.include?(idx) }.map { |idx| lines[idx].rstrip }.join("\n")
   end
 
   # @param matches [Array<Hash>]
