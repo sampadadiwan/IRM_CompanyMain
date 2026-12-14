@@ -115,11 +115,13 @@ jobs:
           mkdir -p /tmp/cucumber_progress
           touch tmp/parallel_runtime_cucumber.log
 
-      - name: Create progress gist
+      - name: Initialize progress gist
         id: gist
         env:
           GH_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: |
+          GIST_ID="${{ secrets.PROGRESS_GIST_ID }}"
+
           INITIAL=$(cat <<JSONEOF
           {
             "status": "running",
@@ -137,14 +139,10 @@ jobs:
           JSONEOF
           )
 
-          GIST_RESPONSE=$(gh gist create --public -f cucumber_progress.json - <<< "$INITIAL" 2>&1)
-          GIST_URL=$(echo "$GIST_RESPONSE" | grep -oP 'https://gist\.github\.com/\S+')
-          GIST_ID=$(basename "$GIST_URL")
+          echo "$INITIAL" > /tmp/gist_init.json
+          gh gist edit "$GIST_ID" -f cucumber_progress.json /tmp/gist_init.json
 
           echo "gist_id=$GIST_ID" >> "$GITHUB_OUTPUT"
-          echo "gist_url=$GIST_URL" >> "$GITHUB_OUTPUT"
-          echo "::notice::Progress gist: $GIST_URL"
-          echo "::notice::Raw JSON: https://gist.githubusercontent.com/${{ github.actor }}/$GIST_ID/raw/cucumber_progress.json"
 
       - name: Write gist updater script
         run: |
@@ -328,7 +326,7 @@ jobs:
           echo "Features: ${{ inputs.features || 'all' }}" >> $SUMMARY
           echo "Workers: ${{ inputs.workers }}" >> $SUMMARY
           echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $SUMMARY
-          echo "Gist: ${{ steps.gist.outputs.gist_url }}" >> $SUMMARY
+          echo "Gist: https://gist.github.com/sampadadiwan/${{ secrets.PROGRESS_GIST_ID }}" >> $SUMMARY
           echo "" >> $SUMMARY
 
           # Combined rerun file (all workers merged)
