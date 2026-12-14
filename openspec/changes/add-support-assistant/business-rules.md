@@ -141,8 +141,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | E2 | Double submit | — | Meera presses Ask twice fast (same request id) | One question, one answer, one job run | SA: Answers arrive in the background | sa/answers.feature |
 | E3 | Deploy mid-turn | Turn started on `test0001`; `current` moves to `test0002` during it | the turn finishes; Meera asks again | First answer says `test0001`; the second `test0002` | SA: A turn reads one code version | sa/answers.feature |
-| E4 | Exactly 25 lookups | Scripted: 25 tool calls then an answer | Meera asks | Answered | SA: Investigations are capped | sa/answers.feature |
-| E5 | 26 lookups | Scripted: 26 tool calls | Meera asks | Auto-escalated message (as today); escalation created | SA: Investigations are capped | sa/answers.feature |
+| E4 | Exactly 50 lookups (25 until 2026-12-14) | Scripted: 50 tool calls then an answer | Meera asks | Answered | SA: Investigations are capped | sa/answers.feature |
+| E5 | More than 50 lookups | Scripted: 51 tool calls | Meera asks | The round's lookups finish, then the model answers from what it found, with no more lookups, and says what it could not check; no escalation. Only a model that still calls a lookup after that is auto-escalated | SA: Investigations are capped | sa/answers.feature |
 | E6 | Timeout | Scripted LLM sleeps past 300 s (clock stubbed) | Meera asks | "Not answered: the request timed out…"; question back in the box | SA: Investigations are capped | sa/answers.feature |
 | E7 | LLM error | Scripted LLM raises a provider error | Meera asks | "Not answered" with the reason; question back in the box | SA: Answers arrive in the background | sa/answers.feature |
 | E8 | Old conversation | A Customer Support conversation from before the change | Meera opens it and asks | Old messages shown; new answer in the new layout with version line | SA: Answers arrive in the background | sa/answers.feature |
@@ -152,6 +152,7 @@ flowchart LR
 | E40 | Daily cap | Meera asked 50 questions today | she asks the 51st; tomorrow she asks again | "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."; tomorrow accepted. Arjun (another user) unaffected | SA: Investigations are capped | sa/answers.feature |
 | E55 | Daily cap on WhatsApp (security fixes F4, 2026-12-06) | Meera asked 50 questions today (web and WhatsApp share one cap per user per assistant) | she sends a 51st on WhatsApp | "You've reached today's limit of 50 questions…", the web's words; the model is not asked | SA: Investigations are capped | sa/gate.feature |
 | E56 | Length limit on WhatsApp (security fixes F4, 2026-12-06) | — | Meera sends 2,001 characters on WhatsApp | "Question is too long (2,000 characters at most)"; the model is not asked. Both limits live in `SupportAssistantLimits`, shared by the window and WhatsApp | SA: Answers arrive in the background | sa/gate.feature |
+| E57 | Out of time (added 2026-12-14) | A question has run for 4 minutes | the model is asked again | That request is the last: it answers from what it found, inside the 5 minutes | SA: Investigations are capped | — |
 | E12 | Code copy missing | No `current` on the box | Meera asks | Answer from data and guides; code tools return "not available"; logged | SA: A turn reads one code version | sa/answers.feature |
 
 ### Error cases

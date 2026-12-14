@@ -287,7 +287,11 @@ class GenericChatAgent < SupportAgentService
       next if provider.free_tool_call?(tool_call)
 
       tool_call_count += 1
-      raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded" if tool_call_count > max_iterations
+      next if tool_call_count <= max_iterations
+      # The provider may have the model answer from what it has found instead of losing it
+      next if provider.answer_at_limit(chat)
+
+      raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded"
     end
   end
 

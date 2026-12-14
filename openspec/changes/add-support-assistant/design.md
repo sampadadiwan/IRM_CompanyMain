@@ -140,7 +140,7 @@ flowchart TB
 | Not found or no access | The one error a data tool returns for a missing **or** unseen record | id 5512 of Blue Peak | Not stored |
 | Read log | One row per tool call: what was asked, outcome; never contents | `read_code config/master.key → denied` | `support_assistant_reads` (new) |
 | Denied read | A code read refused by confinement or exclusion | `../../.env` | `support_assistant_reads.outcome = denied` |
-| Lookup cap | Max tool calls per turn; beyond it the turn auto-escalates | 25 | Provider constant |
+| Lookup cap | Max tool calls per turn; beyond it the model answers from what it found (`SupportAssistantFinalAnswer`) | 50 | Provider constant |
 | Escalation | Handing the conversation to CapHive support (exists today) | "Talk to support" | `customer_support_escalations` |
 
 #### Explain-only and the answer check
@@ -371,7 +371,7 @@ stateDiagram-v2
     [*] --> Investigating: Ask (question saved)
     Investigating --> Answered: job saved answer
     Investigating --> NotAnswered: timeout 300 s<br/>or LLM error
-    Investigating --> Escalated: > 25 tool calls
+    Investigating --> Escalated: calls a tool after its last answer was asked for
     Answered --> [*]
     NotAnswered --> [*]: question back<br/>in the box
     Escalated --> [*]
@@ -454,7 +454,7 @@ stateDiagram-v2
 | D10 | Answer check on every answer, both channels | Backstop independent of the LLM |
 | D11 | Record-based history and notifications tools | No unbounded scans; authorize the record |
 | D12 | Read log in a new table, like the Support Console | Audit without contents; alerts |
-| D13 | Tool cap 25, job timeout 300 s | Bound cost; reuse auto-escalation |
+| D13 | Tool cap 50 (25 until 2026-12-14), last answer at the cap or after 240 s, job timeout 300 s | Bound cost; keep the work done |
 | D14 | Answers use the Assistants' answer layout, unchanged | Same Summary, Key figures, Verdict, Checks, What to do, Details tables, Follow-ups cards as every chat |
 
 #### D1. Upgrade the Customer Support chat
@@ -583,7 +583,7 @@ stateDiagram-v2
 #### D13. Caps
 
 - **Problem:** a hijacked loop could spend tokens without end.
-- **Decision:** `FmCsChatProvider#max_tool_iterations` 25 (from 6) → existing auto-escalation;
+- **Decision:** `FmCsChatProvider#max_tool_iterations` 50 (from 6, then 25) → the model answers from what it found;
   `SupportAssistantTurnJob` timeout 300 s → "Not answered".
 - **Why:** reuse what exists.
 - **Not chosen:** per-tool budgets (YAGNI).
@@ -723,7 +723,7 @@ The tool loop, run by the existing engine with the upgraded Customer Support pro
 | `self.runs_in_background?` | false | true |
 | `answer_filter` | nil | `SupportAssistantAnswerFilter` |
 | `turn_context(code_rev:)` | no-op | pins the code root, sets the recorder |
-| `max_tool_iterations` | nil | 25 |
+| `max_tool_iterations` | nil | 50 |
 | `#message_metadata` | `{}` | `{code_rev:, data_as_of:, filtered:, request_id:, progress: [fixed labels]}` |
 
 ```mermaid
@@ -736,7 +736,7 @@ sequenceDiagram
         J-->>J: broadcast "Not answered"
     else allowed
         J->>A: call(user_message_saved: true, code_rev)
-        alt > 25 tool calls
+        alt a tool call after the last answer was asked for
             A-->>J: auto-escalated answer
         else timeout 300 s
             J-->>J: broadcast "Not answered: timed out"
@@ -1124,7 +1124,7 @@ erDiagram
 | Notification | Trigger | Recipients | Channel | Customisable | Default | Sent once? |
 |---|---|---|---|---|---|---|
 | Support Assistant read flagged | blocked path / secret in answer / ≥ 10 denials a day | CapHive `super` users | In-app bell (`SupportAssistantReadFlaggedNotifier`, no email/WhatsApp) | No (internal) | On | Per flagged row; `many_denials` once per user per day |
-| Customer Support escalation | auto-escalate at > 25 tool calls (exists) | CS team (existing escalation mailer) | Email + escalation page (exists) | No | On (unchanged) | Once per session (existing) |
+| Customer Support escalation | auto-escalate when a tool is called after the last answer was asked for | CS team (existing escalation mailer) | Email + escalation page (exists) | No | On (unchanged) | Once per session (existing) |
 | Code copy build failed | secret scan finding at deploy | CapHive `super` users | In-app bell (same notifier, reason `build_scan_failed`) | No | On | Once per revision |
 | Investor-facing | — | — | — | — | — | Nothing is sent to investors: the assistant only reads |
 
@@ -1166,7 +1166,7 @@ erDiagram
 
 #### Performance
 
-- Turns: 5–25 tool calls, 30–120 s, in Sidekiq; never in a request.
+- Turns: 5–50 tool calls, 30–240 s, in Sidekiq; never in a request.
 - Code search: linear scan of ~6k files per `search_code` with an early stop at 50 hits; files read lazily.
 - Large tables: `explain_account_entry` one id; `list_record_history` latest 50 of one record;
   `list_notifications` one record; bounces need a window.
@@ -1197,7 +1197,7 @@ erDiagram
 | 7 | Files and documents | Document text from `get_document` is untrusted; code reads confined | ⑤ | X33 |
 | 8 | AI / LLM | Read-only tools; the code copy's contents (the control, B18) with the answer check as a backstop; firm's provider; no write tools; prompt-injection walkthrough; step labels never carry tool arguments | ③⑦ | X27–X37, X47 |
 | 9 | Webhooks, tokens, links | No tokens minted (in-process MCP) | ④ | N/A — no tokens |
-| 10 | Rate limiting and cost | 25 calls and 300 s per turn; one running turn per conversation; **50 questions per user per day**, web and WhatsApp together (`SupportAssistantLimits`: a Redis counter checked and incremented under the user's row lock, so deleting conversations gives nothing back; the larger of it and today's saved questions wins — X70, E55, E56), Customer Support branch only — a rack-attack rule on the shared chats URL would also hit the LP chat) | ①③ | E4–E6, E40, E55, E56, X70 |
+| 10 | Rate limiting and cost | 50 calls and 300 s per turn; one running turn per conversation; **50 questions per user per day**, web and WhatsApp together (`SupportAssistantLimits`: a Redis counter checked and incremented under the user's row lock, so deleting conversations gives nothing back; the larger of it and today's saved questions wins — X70, E55, E56), Customer Support branch only — a rack-attack rule on the shared chats URL would also hit the LP chat) | ①③ | E4–E6, E40, E55, E56, X70 |
 | 11 | Audit and logging | Read log; no contents; permission change audited (entity audited) | ⑧ | H2, H17 |
 | 12 | Verification | Brakeman/bundler-audit clean; `features/security/support_assistant_isolation.feature` | all | X2, X5, X8, X9, X13 (security/support_assistant_isolation.feature) |
 | 13 | Stored paths and merge fields | N/A — no stored paths | — | — |

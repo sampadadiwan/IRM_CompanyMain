@@ -86,6 +86,14 @@ class BaseChatProvider
   # @param _chat [RubyLLM::Chat]
   def chat_ready(_chat); end
 
+  # Called for each tool call past max_tool_iterations.
+  #
+  # @param _chat [RubyLLM::Chat]
+  # @return [Boolean] true when the provider is ending the question with an answer itself; false escalates it
+  def answer_at_limit(_chat)
+    false
+  end
+
   # @param _tool_call [RubyLLM::ToolCall]
   # @return [Boolean] true for a call that does not count towards max_tool_iterations
   def free_tool_call?(_tool_call)

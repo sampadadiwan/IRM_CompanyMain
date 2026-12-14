@@ -22,8 +22,8 @@ class SupportAssistantLookups
   OTHER_ABOUT = "everything not listed above"
   # How many questions back a lookup stays open: a follow-up is usually about the same records
   PAST_QUESTIONS = 2
-  # Newest reads looked at to find them (a question makes at most 25)
-  PAST_READS = 60
+  # Newest reads looked at to find them (a question makes about 50 at most)
+  PAST_READS = 120
 
   class << self
     # @return [Hash{String => Hash}] the topics file

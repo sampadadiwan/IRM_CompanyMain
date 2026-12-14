@@ -19,8 +19,9 @@
 # @see GenericChatAgent
 # @see openspec/changes/add-support-assistant/design.md (card ③ Assistant)
 class FmCsChatProvider < BaseChatProvider
-  # D11 — room for a data lookup, a code search and a read per step of a "why" answer (spike 0.2: 20)
-  MAX_TOOL_CALLS = 25
+  # D11 — room for a data lookup, a code search and a read per step of a "why" answer. 25 until 2026-12-14: a
+  # figure built from ten other formulas used them all before it could answer
+  MAX_TOOL_CALLS = 50
   # Calls to open_lookups that do not count towards it; later ones do, so a model that only opens topics stops
   FREE_OPENS = 3
 
@@ -275,14 +276,28 @@ class FmCsChatProvider < BaseChatProvider
     ]
   end
 
-  # @return [Integer] D11 — 25 lookups, then the turn is escalated as before
+  # @return [Integer] D11 — 50 lookups, then the model answers from what it has found (answer_at_limit)
   def max_tool_iterations
     MAX_TOOL_CALLS
+  end
+
+  # E5 — past the limit: the rest of this round's lookups still run, then the model is asked for its answer with no
+  # tools. False when it was asked already and still called one: the turn is then escalated, as before.
+  def answer_at_limit(chat)
+    return false if !chat.respond_to?(:answer_now!) || chat.final_answer_asked?
+
+    chat.answer_now!
+    true
   end
 
   # Shows the model the starting tools and the lookups this question is already known to need: those for the page
   # it was asked from, and those used in the conversation's last questions. Both save the model a round trip.
   def chat_ready(chat)
+    # E5, E57 — out of lookups or time, the question ends with an answer
+    chat.extend(SupportAssistantFinalAnswer)
+    # The general limit on requests (RubyLlmChatPatch, 25) must not stop the question first with its raw error: a
+    # request per lookup and per free open, and a few to spare for the last answer
+    chat.max_tool_iterations = MAX_TOOL_CALLS + FREE_OPENS + 5 if chat.respond_to?(:max_tool_iterations=)
     return unless @lookups
 
     @lookups.open_for_page(@page_ref)

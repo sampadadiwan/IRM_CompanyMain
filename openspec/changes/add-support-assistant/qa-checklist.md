@@ -73,8 +73,8 @@
 | ☐ | E1 | Company admin | — | 1. As Arjun open the dashboard | Button shown | | |
 | ☐ | E2 | Double click | — | 1. Type a question, double-click Ask | One question, one answer | | |
 | ☐ | E3 | Deploy mid-answer | (dev) | deploy while a question runs, then ask again | First answer shows the old version, the next the new | | |
-| ☐ | E4 | 25 lookups | (dev) | stand-in AI makes 25 lookups | Answered | | |
-| ☐ | E5 | 26 lookups | (dev) | 26 lookups | Auto-escalation message; escalation created | | |
+| ☐ | E4 | 50 lookups | (dev) | stand-in AI makes 50 lookups | Answered | | |
+| ☐ | E5 | 51 lookups | (dev) | 51 lookups | Answered from what it found; no escalation | | |
 | ☐ | E6 | Timeout | (dev) | turn runs past 5 minutes | "Not answered: the request timed out. Please try again or refine your query."; question back in the box | | |
 | ☐ | E7 | AI service error | (dev) | provider error | "Not answered" with the reason; question back in the box | | |
 | ☐ | E8 | Old conversation | an older conversation exists | 1. Open it from Conversations, ask | Old messages shown; new answer in the new layout | | |

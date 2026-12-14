@@ -27,7 +27,7 @@
 | 12 | Answer check | `SupportAssistantAnswerFilter`, layout-preserving; "How this was worked out" shows fixed labels, never paths | `SupportAssistantOutputFilter` in §7 ⑦ |
 | 13 | Raw SQL | `FmRunQueryTool` is **unplugged** from the Customer Support chat (class kept, LP file references it) | — |
 | 14 | `search_user_guides` | Stays a chat tool (`SearchUserGuidesTool`); **not** added as an MCP tool | §10 table row |
-| 15 | Limits | 25 lookups per answer, 300 s per answer, 50 questions per user per day, 2,000-character questions | — |
+| 15 | Limits | 50 lookups per answer, then it answers from what it found (`SupportAssistantFinalAnswer`; also after 240 s); 300 s per answer, 50 questions per user per day, 2,000-character questions | — |
 
 The full plan (proposal, design, LLD, business rules H1–H34 / E1–E40 / X1–X47, tasks, mocks) is in
 `openspec/changes/add-support-assistant/`.
@@ -38,7 +38,7 @@ The full plan (proposal, design, LLD, business rules H1–H34 / E1–E40 / X1–
 flowchart LR
     GP["GP user<br/>Need help? panel"] -->|question| C["SupportAgentChatsController#create<br/>gate: SupportAgentPolicy#support_assistant?"]
     C -->|"question + Working… placeholder"| J["SupportAssistantTurnJob<br/>re-checks the gate, pins the code version"]
-    J --> E["GenericChatAgent + FmCsChatProvider<br/>firm's own LLM keys, 25 lookups"]
+    J --> E["GenericChatAgent + FmCsChatProvider<br/>firm's own LLM keys, 50 lookups"]
     E --> D["Data tools<br/>McpToolBridge → MCP tools as the user"]
     E --> K["Code tools<br/>search / read / find / list<br/>SupportAssistantPathGuard"]
     K --> CC["Code copy<br/>shared/support_assistant_code/current<br/>(no security code, secret-scanned)"]
@@ -401,7 +401,7 @@ end
   credentials for any key the entity hasn't set. No special case.
 - **Timeout:** code reading adds tool calls. `AI_ASSISTANT_TIMEOUT` is 180 s today; this assistant
   may need its own, e.g. 300 s, run in the background job only.
-- **Max tool calls per turn:** cap at about 25, so a hijacked or confused loop can't spend unbounded
+- **Max tool calls per turn:** cap at 50, so a hijacked or confused loop can't spend unbounded
   tokens.
 
 ### ④ Data tools: McpToolBridge

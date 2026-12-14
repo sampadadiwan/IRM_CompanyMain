@@ -204,6 +204,19 @@ Given("the model will look up {string}") do |tool|
   @scripted_llm.calls << [tool, {}]
 end
 
+# E5 — as many lookups as it takes to pass the limit
+Given("the model will look up {string} {int} times") do |tool, times|
+  times.times { @scripted_llm.calls << [tool, {}] }
+end
+
+Then("the model was asked for its last answer") do
+  expect(@scripted_llm.question_chat.instance_variable_get(:@answer_now)).to be(true)
+end
+
+Then("the conversation is not escalated") do
+  expect(CustomerSupportEscalation.where(entity_id: @entity.id)).to be_none
+end
+
 Given("the model will look up {string} with:") do |tool, json|
   @scripted_llm.calls << [tool, JSON.parse(json)]
 end
