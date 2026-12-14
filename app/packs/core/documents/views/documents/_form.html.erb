@@ -179,7 +179,8 @@
 
                 <div class="col-md-6" id="template_docs_to_append_div">
                   <%= form.label :template_docs_to_append, "Template: Docs to append", class: "form-label" %>
-                  <%= form.text_field :template_docs_to_append, class: "form-control"  %>
+                  <%# E3: the input stops at the same limit the model enforces %>
+                  <%= form.text_field :template_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX %>
                   <div class="form-text">Comma separated list of documents to append to generate document</div>
                 </div>
 
