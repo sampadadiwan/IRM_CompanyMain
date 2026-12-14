@@ -128,3 +128,50 @@ Feature: Advisor KYC Status report
       | Kaveri Trust | K1 | Mismatch |
     And the advisor KYC report does not mention "12 Demo Street"
     And the advisor KYC report has no link to the extraction report
+
+  # Each widget row ends with the advisor's next step, if any
+  # K1 verified: nothing to do. K3, K4 are the current client's; N1, N3 another client's
+  Scenario: The widget offers the advisor's next action on each KYC
+    Given the report has advisor "asha@meridian.example" of "Meridian Wealth" for client "Kaveri Trust" with folio "K3" and a "draft_saved" KYC
+    And the report has advisor "asha@meridian.example" of "Meridian Wealth" for client "Kaveri Trust" with folio "K4" and a "verified" KYC
+    And the report has advisor "asha@meridian.example" of "Meridian Wealth" for client "Nilgiri LLP" with folio "N3" and a "verified" KYC
+    And the KYC of folio "K4" has expired
+    And the KYC of folio "N3" has expired
+    And I log out
+    And I log in with email "asha@meridian.example"
+    And I switch to becoming the advisor for "Kaveri Trust"
+    When I open Advisor KYC Status from the dashboard
+    Then the widget offers these actions
+      | K1 |                            |
+      | K3 | Complete KYC               |
+      | K4 | Updates Required           |
+      | N1 | Switch & Complete KYC      |
+      | N3 | Switch & Request Updates   |
+    And the widget leaves out the advisor's own and the KYC detail columns
+
+  Scenario Outline: The advisor follows an action button from the widget
+    Given the report has advisor "asha@meridian.example" of "Meridian Wealth" for client "<client>" with folio "A1" and a "<status>" KYC
+    And the KYC of folio "A1" <expiry>
+    And I log out
+    And I log in with email "asha@meridian.example"
+    And I switch to becoming the advisor for "Kaveri Trust"
+    When I open Advisor KYC Status from the dashboard
+    And I press "<button>" on the widget row of folio "A1"
+    Then the advisor is on the "<page>" page of the KYC of folio "A1" acting for "<client>"
+
+    Examples:
+      | client       | status    | expiry      | button                   | page |
+      | Kaveri Trust | link_sent | is current  | Complete KYC             | edit |
+      | Nilgiri LLP  | link_sent | is current  | Switch & Complete KYC    | edit |
+      | Nilgiri LLP  | verified  | has expired | Switch & Request Updates | show |
+
+  Scenario: The advisor asks the fund for changes to a KYC from the widget
+    Given the report has advisor "asha@meridian.example" of "Meridian Wealth" for client "Kaveri Trust" with folio "A1" and a "verified" KYC
+    And the KYC of folio "A1" has expired
+    And I log out
+    And I log in with email "asha@meridian.example"
+    And I switch to becoming the advisor for "Kaveri Trust"
+    When I open Advisor KYC Status from the dashboard
+    And I press "Updates Required" on the widget row of folio "A1"
+    And I confirm the request for updates
+    Then the fund is told that updates were requested for the KYC of folio "A1"
