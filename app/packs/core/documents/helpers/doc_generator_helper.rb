@@ -11,6 +11,19 @@ module DocGeneratorHelper
   # Loading full rows pulls in wide columns (json_fields, notes, explanation) we never read.
   BREAKDOWN_COLUMNS = %i[id name reporting_date folio_id amount_cents entry_type capital_commitment_id].freeze
 
+  # The document's own dates, exposed to templates under the `dates:` key so each can be shown in a
+  # chosen style through TemplateDecorator, e.g. `dates.date_format_end_date` or
+  # `dates.date_as_legal_end_date`.
+  TopLevelDates = Struct.new(:start_date, :end_date, :today, keyword_init: true)
+
+  # Builds the `dates:` context entry from dates the caller already has; makes no queries.
+  def top_level_dates_context(end_date:, start_date: nil, today: Time.zone.today)
+    { dates: TemplateDecorator.decorate(TopLevelDates.new(start_date:, end_date:, today:)) }
+  end
+  # Also callable as DocGeneratorHelper.top_level_dates_context, for generators that build their
+  # context in a class method or don't include this module.
+  module_function :top_level_dates_context
+
   # Current process resident set size in MB.
   # Reads /proc/self/status on Linux; falls back to `ps` elsewhere (e.g. macOS dev machines)
   def current_rss_mb

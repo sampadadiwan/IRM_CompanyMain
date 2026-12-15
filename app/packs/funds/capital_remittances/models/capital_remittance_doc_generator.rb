@@ -86,6 +86,8 @@ class CapitalRemittanceDocGenerator
       # All Commitments as of the remittance date
       fund_as_of_commitments: TemplateDecorator.decorate(fund_as_of.capital_commitments)
     }
+    # The remittance date as the document's end date, no start date (dates.date_as_legal_end_date). E8
+    context.merge!(DocGeneratorHelper.top_level_dates_context(end_date: capital_remittance.remittance_date))
 
     call_notice_folio_level_fees_context(fund_as_of, capital_remittance, context)
     call_notice_per_kyc_context(fund_as_of, capital_remittance, capital_commitment, context) if options.present? && options[:call_notice_per_kyc]

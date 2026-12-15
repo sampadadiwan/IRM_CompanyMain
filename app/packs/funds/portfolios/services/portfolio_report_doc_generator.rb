@@ -1,6 +1,7 @@
 class PortfolioReportDocGenerator
   include CurrencyHelper
   include DocumentGeneratorBase
+  include DocGeneratorHelper
 
   attr_accessor :working_dir
 
@@ -100,6 +101,9 @@ class PortfolioReportDocGenerator
 
     current_date = Time.zone.now.strftime('%d/%m/%Y')
     context.store :current_date, current_date
+    # The report period and today, for templates that show them in a chosen style (dates.date_as_legal_end_date).
+    # H1-H11, E1-E4; E3 every company in a run gets the same dates
+    context.merge!(top_level_dates_context(end_date: end_date.to_date, start_date: start_date&.to_date))
     # This is only for dumping keys for debugging inside the template
     context.store :context, DocGenContext.new(context)
 
@@ -214,6 +218,9 @@ class PortfolioReportDocGenerator
     funds = Fund.where(id: fund_ids)
     ratios = fund_ratio_values(portfolio_company, fund_ids, end_date)
     gross_irrs = fund_gross_portfolio_irrs(portfolio_company, fund_ids, end_date)
+    # The allocation run's figures for the end date, read once for all the funds. E14
+    figures = PortfolioReportingFigures.new(entity_id: portfolio_company.entity_id, fund_ids:,
+                                            company_ids: [portfolio_company.id], end_date: end_date.to_date)
 
     add_investment_milestones(context, company_portfolio_investments)
 
@@ -242,7 +249,10 @@ class PortfolioReportDocGenerator
         irr: ratios.fetch([fund.id, "IRR"], "N/A"),
         # the fund's own Gross Portfolio IRR, the same for every company in the fund, beside the company's irr. H7
         gross_portfolio_irr: gross_irrs.fetch(fund.id, "N/A"),
-        moic: ratios.fetch([fund.id, "MOIC"], "N/A")
+        moic: ratios.fetch([fund.id, "MOIC"], "N/A"),
+        # the company's own figures and the fund's, always present so a missing figure prints blank. H1, H2, E1, E13
+        reporting: figures.company(fund, portfolio_company),
+        reporting_fund: figures.fund(fund)
       )
 
       context.store :"#{fund.name.parameterize.underscore}_data", TemplateDecorator.decorate(struct)

@@ -154,6 +154,8 @@ class SoaGenerator
       portfolio_company_allocations: TemplateDecorator.decorate_collection(portfolio_company_allocations(capital_commitment, start_date, end_date)),
       portfolio_company_cumulative_folio_entries: TemplateDecorator.decorate_collection(portfolio_company_cumulative_folio_entries(capital_commitment, start_date, end_date))
     }
+    # The statement period and today, in a chosen style (dates.date_as_legal_end_date). E9
+    @context.merge!(DocGeneratorHelper.top_level_dates_context(end_date: Time.zone.parse(end_date).to_date, start_date: Time.zone.parse(start_date).to_date))
 
     add_fund_ratios_context(@context, capital_commitment, start_date, end_date)
     # Evergreen funds: units, NAV and order activity for the period (open-ended-funds B8)
