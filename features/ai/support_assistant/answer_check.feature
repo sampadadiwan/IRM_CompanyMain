@@ -30,6 +30,19 @@ Feature: Support Assistant answer check
     And the Support Assistant answer does not show "CapitalCommitment#unfunded_amount"
     And the Support Assistant answer does not show "call_amount"
 
+  # E58 — Edge case: an amount, a rate, a date or a figure's name in backticks is not code: it stays, without the
+  # backticks. Code in backticks still goes.
+  Scenario: Values in backticks kept
+    Given the model will answer:
+      """
+      ## Summary
+      The management fee setting of Class C was changed from `2.0%` to `20.0%` on `20/11/2026`, so `Management Fees` rose to `₹24,00,000`. The rule reads `fund_unit_setting.management_fee` and `closingBalance`.
+      """
+    When Meera asks the Support Assistant "Why did the management fee go up?"
+    Then the Support Assistant answers "was changed from 2.0% to 20.0% on 20/11/2026, so Management Fees rose to ₹24,00,000."
+    And the Support Assistant answer does not show "management_fee"
+    And the Support Assistant answer does not show "closingBalance"
+
   # E44 — Edge case: a guide link and an app link are kept whole; their snake_case parts are not code names
   Scenario: Guide links kept
     Given the model will answer:

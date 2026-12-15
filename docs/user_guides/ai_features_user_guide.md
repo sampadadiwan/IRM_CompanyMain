@@ -248,7 +248,7 @@ Click the house icon at the top right to open the **Company menu**, then choose 
 [**Company menu → Compliance Checks**](/ai_checks?filter=true). Use **View Checklist** for a pass/fail summary, **View Details** for the full result messages, and **Download** for an Excel export. Any user of the entity with Compliance enabled can view checks. See [AI Checks (Rule Results)](#ai-checks-rule-results).
 
 **Where do I find Support Agents?**
-[**Company menu → Agents**](/support_agents). If the menu item is greyed out with a lock icon, no agents have been enabled for your entity yet; contact support. See [Support Agents](#support-agents) and the [Support Agents User Guide](support_agents_user_guide) for per-agent details.
+[**Company menu → Agents**](/support_agents). If the menu item is greyed out with a lock icon, neither an agent nor the Support Assistant has been enabled for your entity yet; contact support. See [Support Agents](#support-agents) and the [Support Agents User Guide](support_agents_user_guide) for per-agent details.
 
 **How do I open AI Portfolio Reports?**
 There is no sidebar entry; open [**AI Portfolio Reports**](/ai_portfolio_reports) directly and click **New Report**. You can also start a report from a documents folder: Sidebar → [**Documents**](/documents), open a Portfolio Company's folder that already contains documents, and choose **Create AI Portfolio Report** from the folder's dropdown (needs the Portfolio Company agent enabled). See [AI Portfolio Reports](#ai-portfolio-reports).
@@ -409,7 +409,7 @@ The entries only appear when Compliance is enabled for your entity. Contact CapH
 The rules list is only populated for users with the **company_admin** role; other roles see an empty list even though the checks page works. Ask an administrator to grant the role, or to manage the rules for you.
 
 **The Agents entry in the Company menu is greyed out.**
-No agent type is enabled for your entity yet; agents are licensed per entity by CapHive. Contact CapHive support to enable the agents you need, after which a company admin can use **Setup All Agents**.
+Neither an agent type nor the Support Assistant is enabled for your entity yet; agents are licensed per entity by CapHive. Contact CapHive support to enable the agents you need, after which a company admin can use **Setup All Agents**.
 
 **Run Now is greyed out on an agent.**
 That agent type is not enabled for your entity, and the **General** tab shows a red **Disabled** badge. Only CapHive support can enable it, so contact them.

@@ -35,6 +35,11 @@ class GenericChatAgent < SupportAgentService
     persist_conversation: "Save Messages"
   }.freeze
 
+  # Put above each answer while the conversation is with the support team
+  ESCALATION_NOTICE = "Note: Your earlier query has been escalated to our support team and is being reviewed."
+  # Saved as the answer when the model call fails (a background turn shows its own "could not answer" text)
+  ERROR_ANSWER = "I'm sorry, I encountered an error processing your request. Please try again."
+
   # A conversation idle this long is not continued: the next question starts a new one.
   SESSION_IDLE_TIMEOUT = 30.minutes
 
@@ -99,7 +104,7 @@ class GenericChatAgent < SupportAgentService
                          self.class.session_for(support_agent: @support_agent, target: ctx[:target], analyst: analyst,
                                                 channel: ctx[:channel] || "web", session_id: ctx[:session_id],
                                                 new_session: ctx[:new_session])
-    ctx[:escalation_notice] = "Note: Your earlier query has been escalated to our support team and is being reviewed." if ctx[:chat_session].escalated?
+    ctx[:escalation_notice] = ESCALATION_NOTICE if ctx[:chat_session].escalated?
 
     true
   end
@@ -147,6 +152,8 @@ class GenericChatAgent < SupportAgentService
 
     # A background turn has already saved this question and its placeholder; they are not history.
     load_conversation_history(ctx[:chat_session], chat, exclude_ids: [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact)
+    # The provider may decide which tools the model is shown (no-op for other providers)
+    provider.chat_ready(chat)
     ctx[:chat] = chat
   end
 
@@ -171,7 +178,7 @@ class GenericChatAgent < SupportAgentService
     true
   rescue StandardError => e
     Rails.logger.error "[GenericChatAgent] chat.ask failed: #{e.class} — #{e.message}"
-    ctx[:ai_response] = "I'm sorry, I encountered an error processing your request. Please try again."
+    ctx[:ai_response] = ERROR_ANSWER
     # E7 — a background turn shows "Not answered" with the reason instead of the apology
     ctx[:llm_error] = e
     true
@@ -205,8 +212,9 @@ class GenericChatAgent < SupportAgentService
     # Which layout sections and widgets the answer used (web answers follow AiChatAnswerLayout).
     AiChatAnswerLayout.log_usage("agent:#{@support_agent.agent_type}", ai_response) if channel == "web"
 
-    # Enqueue LLM-as-judge for CS agent responses (reads from agent-level judge_config)
-    ResponseJudgeJob.perform_later(assistant_message.id) if @support_agent.agent_type == "CustomerSupportAgent" && @support_agent.judge_enabled?
+    # Enqueue LLM-as-judge for CS agent responses (reads from agent-level judge_config). A failed turn has no
+    # answer to score: judging the error text only filled the review queue with low scores.
+    ResponseJudgeJob.perform_later(assistant_message.id) if customer_support_agent? && ctx[:llm_error].blank? && @support_agent.judge_enabled?
     true
   end
 
@@ -228,9 +236,39 @@ class GenericChatAgent < SupportAgentService
   def load_conversation_history(chat_session, chat, exclude_ids: [])
     messages = chat_session.agent_chat_messages.model_history.order(:created_at)
     messages = messages.where.not(id: exclude_ids) if exclude_ids.any?
+    # Only the Support Assistant's history is tidied; every other chat keeps its history as saved
+    messages = answered_history(messages) if customer_support_agent?
     messages.each do |msg|
-      chat.add_message(role: msg.role, content: msg.content)
+      # The escalation note is the app's, not the model's: sent back, the model repeats it in its own words
+      content = customer_support_agent? ? msg.content.to_s.delete_prefix("#{ESCALATION_NOTICE}\n\n") : msg.content
+      chat.add_message(role: msg.role, content: content)
     end
+  end
+
+  # The history without failed turns: the error text and the question it failed on are both dropped, as the
+  # user asks again and the retry would otherwise follow its own duplicate.
+  #
+  # @param messages [Enumerable<AgentChatMessage>] in the order they were sent
+  # @return [Array<AgentChatMessage>]
+  def answered_history(messages)
+    messages.each_with_object([]) do |msg, kept|
+      if failed_answer?(msg)
+        kept.pop if kept.last&.role == "user"
+      else
+        kept << msg
+      end
+    end
+  end
+
+  # @param msg [AgentChatMessage]
+  # @return [Boolean] an answer the model never gave: a failed background turn, or the error text (WhatsApp)
+  def failed_answer?(msg)
+    msg.assistant? && (msg.metadata.to_h["turn_status"] == "failed" || msg.content.to_s.end_with?(ERROR_ANSWER))
+  end
+
+  # @return [Boolean] whether this chat is the Support Assistant (web or WhatsApp)
+  def customer_support_agent?
+    @support_agent.agent_type == "CustomerSupportAgent"
   end
 
   # Registers a before_tool_call hook that raises after max_tool_iterations calls.
@@ -245,8 +283,15 @@ class GenericChatAgent < SupportAgentService
     chat.before_tool_call do |tool_call|
       # add-support-assistant — progress labels (no-op for other providers)
       provider.on_tool_call(tool_call)
+      # A call that looks nothing up (opening a topic of lookups) does not use up the limit; the provider bounds it
+      next if provider.free_tool_call?(tool_call)
+
       tool_call_count += 1
-      raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded" if tool_call_count > max_iterations
+      next if tool_call_count <= max_iterations
+      # The provider may have the model answer from what it has found instead of losing it
+      next if provider.answer_at_limit(chat)
+
+      raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded"
     end
   end
 
@@ -264,7 +309,12 @@ class GenericChatAgent < SupportAgentService
     analyst = ctx[:analyst]
     entity = ctx[:provider]&.support_agent&.entity
 
-    if session && analyst && entity
+    if session&.escalated?
+      # Already with the support team (before this turn, or the model escalated during it): one escalation and
+      # one email per open issue
+      ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. " \
+                          "Your conversation is already with the Caphive support team, who may contact you directly."
+    elsif session && analyst && entity
       CustomerSupportEscalationService.escalate!(
         session: session,
         user: analyst,
@@ -273,7 +323,7 @@ class GenericChatAgent < SupportAgentService
         summary: "Auto-escalated: agent exceeded #{ctx[:provider].max_tool_iterations} tool call iterations without producing a final answer."
       )
       ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. " \
-                          "I've connected you with the Caphive support team — they'll review your conversation and get back to you shortly."
+                          "The Caphive support team has been notified. They'll review your conversation and may contact you directly."
     else
       ctx[:ai_response] = "I'm sorry, I encountered an issue processing your request. Please try again or contact support."
     end

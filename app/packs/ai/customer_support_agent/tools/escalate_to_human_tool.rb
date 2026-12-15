@@ -50,7 +50,8 @@ class EscalateToHumanTool < RubyLLM::Tool
       summary: summary
     )
 
-    "I've connected you with the Caphive support team. They'll review your conversation " \
-      "and get back to you shortly. You'll receive a response via the platform."
+    # Support has no way to reply inside the chat, so no reply "via the platform" is promised
+    "The Caphive support team has been notified. They'll review your conversation " \
+      "and may contact you directly."
   end
 end

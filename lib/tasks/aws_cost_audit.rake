@@ -22,7 +22,7 @@
 #      an estimated $/month and a remediation command.
 #   4. Recommendations  — deterministic priority list, plus (unless NO_LLM=1) a
 #      prioritized optimization plan from Gemini via RubyLLM (LLM_MODEL overrides
-#      the default gemini-3.7-flash).
+#      the default gemini-3.8-flash).
 #
 # SAFETY: strictly read-only — only Describe*/Get*/List* AWS calls; remediation
 # commands are printed for human review, never executed.
@@ -557,7 +557,7 @@ module AwsCostAudit
     PROMPT
 
     # Same RubyLLM invocation style as weekly_email.rake; LLM_MODEL overrides.
-    model = ENV.fetch("LLM_MODEL", "gemini-3.7-flash")
+    model = ENV.fetch("LLM_MODEL", "gemini-3.8-flash")
     chat  = RubyLLM.chat(model: model, provider: :gemini, assume_model_exists: true)
     chat.ask(prompt).content
   rescue StandardError => e

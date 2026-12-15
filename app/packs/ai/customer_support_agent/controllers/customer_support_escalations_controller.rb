@@ -15,9 +15,11 @@ class CustomerSupportEscalationsController < ApplicationController
   # @param id [Integer] the CustomerSupportEscalation ID
   def show
     @session = @escalation.agent_chat_session
+    # The whole conversation up to the escalation, so the question that led to it is on the page; id breaks
+    # the tie between a question and its answer saved in the same second
     @messages = @session.agent_chat_messages
                         .where(created_at: ..(@escalation.created_at + 1.second))
-                        .order(:created_at).last(2)
+                        .order(:created_at, :id)
     @entity = @escalation.entity
     @user = @escalation.user
   end
@@ -27,10 +29,10 @@ class CustomerSupportEscalationsController < ApplicationController
   # @param id [Integer] the CustomerSupportEscalation ID
   # @param status [String] new status: "resolved" or "dismissed"
   def update
-    if params[:status] == "resolved"
-      @escalation.resolve!(current_user)
-    else
-      @escalation.update!(status: params[:status])
+    case params[:status]
+    when "resolved" then @escalation.resolve!(current_user)
+    when "dismissed" then @escalation.dismiss!
+    else @escalation.update!(status: params[:status])
     end
 
     redirect_to customer_support_escalation_path(@escalation), notice: "Escalation marked as #{params[:status]}."

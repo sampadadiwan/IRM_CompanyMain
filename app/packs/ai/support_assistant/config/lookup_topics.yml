@@ -1,0 +1,105 @@
+# The Support Assistant's lookups, by topic (SupportAssistantLookups). Only the open topics' definitions are
+# sent to the model, so a question about account entries does not carry the KYC lookups.
+#
+#   about         one line in open_lookups: what the model chooses the topic by
+#   lookups       the MCP lookups in it. A lookup may be in several topics; the first one listed is its home,
+#                 the one opened when the model calls the lookup by name
+#   record_types  a question asked from a page about one of these records opens the topic
+#   paths         so does a page whose address has one of these words between its slashes
+#   guides        so does loading one of these guides (load_skill). Every guide also opens the lookups it names
+#
+# A lookup in no topic is listed under "other", so a new one is always reachable. Which lookups a user has is
+# decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
+allocations:
+  about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund
+  lookups: [list_account_entries, explain_account_entry, diagnose_allocation_run, trace_allocation_figure,
+            compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
+            explain_fund_formula, list_fee_rates]
+  record_types: [AllocationRun, FundFormula]
+  paths: [allocation_runs, account_entries, fund_formulas]
+  guides: [allocation_runs]
+
+calls:
+  about: commitments and folios, capital calls, each investor's remittance and payments, call fees, call notices
+  lookups: [list_capital_calls, list_capital_remittances, list_capital_remittance_payments, list_capital_commitments,
+            get_commitment_details, list_call_fees, explain_remittance_fees, explain_notice_status]
+  record_types: [CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalCommitment]
+  paths: [capital_calls, capital_remittances, capital_remittance_payments, capital_commitments]
+  guides: [payments_and_collected]
+
+distributions:
+  about: distributions, each investor's distribution payment, distribution notices
+  lookups: [list_capital_distributions, list_capital_distribution_payments, explain_notice_status]
+  record_types: [CapitalDistribution, CapitalDistributionPayment]
+  paths: [capital_distributions, capital_distribution_payments]
+
+investors:
+  about: investors (stakeholders) and their KYCs
+  lookups: [list_investors, list_investor_kycs]
+  record_types: [Investor, InvestorAccess, InvestorKyc]
+  paths: [investors, investor_kycs, investor_accesses]
+  guides: [kyc_not_verified]
+
+documents:
+  about: the documents on a record, their approval and e-signature, document templates
+  lookups: [list_record_documents, check_document_template, list_documents, get_document]
+  record_types: [Document]
+  paths: [documents, folders]
+  guides: [document_not_generated, esign_stuck, document_templates]
+
+funds:
+  about: one fund's details, ratios (IRR, TVPI, DPI), units, events and deadlines
+  lookups: [get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
+  record_types: [Fund]
+  paths: [funds, fund_ratios, fund_units]
+
+notifications:
+  about: emails and notices sent, bounced emails, notice templates
+  lookups: [list_notifications, list_email_bounces, list_notice_templates, explain_notice_template]
+  record_types: [CustomNotification]
+  paths: [notifications, custom_notifications]
+
+work:
+  about: what step a record is on and what it waits for, who changed a record, approvals, tasks, notes
+  lookups: [get_workflow_status, list_record_history, list_approvals, list_tasks, list_notes]
+  record_types: [Approval, Task]
+  paths: [approvals, tasks, notes, workflow_instances]
+
+imports:
+  about: spreadsheet uploads and their errors
+  lookups: [list_import_uploads]
+  record_types: [ImportUpload]
+  paths: [import_uploads]
+  guides: [import_failed]
+
+portfolio:
+  about: portfolio companies, investments in them, valuations, KPIs, cap tables and the companies' documents
+  lookups: [list_portfolio_companies, get_portfolio_company_details, get_portfolio_company_snapshot,
+            list_portfolio_investments, list_portfolio_kpis, list_valuations, get_cap_table,
+            get_investments_in_cap_table, list_documents, get_document]
+  record_types: [PortfolioInvestment, Valuation]
+  paths: [portfolio_investments, valuations, kpi_reports, portfolio_companies]
+
+deals:
+  about: deals, their pipeline and steps
+  lookups: [list_deals, list_deal_pipeline, list_deal_steps]
+  record_types: [Deal, DealInvestor]
+  paths: [deals, deal_investors]
+
+evergreen:
+  about: evergreen funds, NAV, dealing days, subscription and redemption orders
+  lookups: [list_fund_navs, list_dealing_orders, list_dealing_days, get_evergreen_terms]
+  record_types: [DealingOrder, DealingDate]
+  paths: [dealing, dealing_orders, dealing_dates]
+
+statements:
+  about: fund ledger journals, financial statements and their checks
+  lookups: [list_ledger_journals, list_financial_statements, get_statement_checks]
+  record_types: [FundLedgerJournal, FinancialStatement]
+  paths: [fund_ledger_journals, financial_statements]
+
+sideletters:
+  about: side letters and their obligations
+  lookups: [list_side_letters, list_side_letter_obligations]
+  record_types: [SideLetterObligation]
+  paths: [side_letters, side_letter_obligations]

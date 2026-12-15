@@ -94,6 +94,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H1 | All switches on | Shared setup | Meera opens the dashboard | **Need help? Ask Customer Support** shows; the window's empty state lists the three why-suggestions | SA: Window shown when every switch is on | sa/gate.feature |
 | H2 | CapHive switches it on | Golden Angels without Enable Support Assistant | Priya ticks it in Admin › Entities › Edit › Save | Saved; Meera now sees the button; the entity audit records the change | SA: CapHive admin turns the permission on | sa/gate.feature |
+| H41 | Support's own login in the firm (added 2026-12-14) | Sam's own login works in Golden Angels, with an allowed role | Sam opens the dashboard | The button shows; the conversations and the 50 questions a day are Sam's own | SA: Window shown when every switch is on | sa/gate.feature |
 
 ### Edge cases
 
@@ -111,7 +112,7 @@ flowchart LR
 | X4 | Client AI integration off | `mcp_enabled` false | Meera opens the dashboard | No button | SA: Window hidden when a switch is off | sa/gate.feature |
 | X5 | Role not allowed | — | Kiran opens the dashboard, then POSTs directly | No button; POST "Access Denied" | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X6 | Agent or chat disabled | Customer Support agent disabled | Meera opens the dashboard | No button (as today) | SA: Window hidden when a switch is off | sa/gate.feature |
-| X7 | Support signed in as a client | Sam signed in as Meera | opens the dashboard | No button | SA: Window hidden when a switch is off | sa/gate.feature |
+| X7 | Support signed in as a client ("Login as") | Sam signed in as Meera | opens the dashboard | No button: the window would open Meera's conversations and save Sam's questions as hers | SA: Window hidden when a switch is off | sa/gate.feature |
 | X8 | Other firm's agent | — | Bina POSTs to Golden Angels' agent | "Access Denied"; nothing saved | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X9 | Extra parameters | — | Meera POSTs with `entity_id=27`, `tools=run_query`, `support_agent_id` of Blue Peak in the body | Only message/session/request id used; answer as normal for Golden Angels | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 | X10 | Switched off mid-turn | Meera asked; Priya unticks before the job starts | the job runs | "Not answered: this assistant is no longer available"; no LLM call | SA: The job re-checks the switches | sa/gate.feature |
@@ -140,8 +141,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | E2 | Double submit | — | Meera presses Ask twice fast (same request id) | One question, one answer, one job run | SA: Answers arrive in the background | sa/answers.feature |
 | E3 | Deploy mid-turn | Turn started on `test0001`; `current` moves to `test0002` during it | the turn finishes; Meera asks again | First answer says `test0001`; the second `test0002` | SA: A turn reads one code version | sa/answers.feature |
-| E4 | Exactly 25 lookups | Scripted: 25 tool calls then an answer | Meera asks | Answered | SA: Investigations are capped | sa/answers.feature |
-| E5 | 26 lookups | Scripted: 26 tool calls | Meera asks | Auto-escalated message (as today); escalation created | SA: Investigations are capped | sa/answers.feature |
+| E4 | Exactly 50 lookups (25 until 2026-12-14) | Scripted: 50 tool calls then an answer | Meera asks | Answered | SA: Investigations are capped | sa/answers.feature |
+| E5 | More than 50 lookups | Scripted: 51 tool calls | Meera asks | The round's lookups finish, then the model answers from what it found, with no more lookups, and says what it could not check; no escalation. Only a model that still calls a lookup after that is auto-escalated | SA: Investigations are capped | sa/answers.feature |
 | E6 | Timeout | Scripted LLM sleeps past 300 s (clock stubbed) | Meera asks | "Not answered: the request timed out…"; question back in the box | SA: Investigations are capped | sa/answers.feature |
 | E7 | LLM error | Scripted LLM raises a provider error | Meera asks | "Not answered" with the reason; question back in the box | SA: Answers arrive in the background | sa/answers.feature |
 | E8 | Old conversation | A Customer Support conversation from before the change | Meera opens it and asks | Old messages shown; new answer in the new layout with version line | SA: Answers arrive in the background | sa/answers.feature |
@@ -151,6 +152,7 @@ flowchart LR
 | E40 | Daily cap | Meera asked 50 questions today | she asks the 51st; tomorrow she asks again | "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."; tomorrow accepted. Arjun (another user) unaffected | SA: Investigations are capped | sa/answers.feature |
 | E55 | Daily cap on WhatsApp (security fixes F4, 2026-12-06) | Meera asked 50 questions today (web and WhatsApp share one cap per user per assistant) | she sends a 51st on WhatsApp | "You've reached today's limit of 50 questions…", the web's words; the model is not asked | SA: Investigations are capped | sa/gate.feature |
 | E56 | Length limit on WhatsApp (security fixes F4, 2026-12-06) | — | Meera sends 2,001 characters on WhatsApp | "Question is too long (2,000 characters at most)"; the model is not asked. Both limits live in `SupportAssistantLimits`, shared by the window and WhatsApp | SA: Answers arrive in the background | sa/gate.feature |
+| E57 | Out of time (added 2026-12-14) | A question has run for 4 minutes | the model is asked again | That request is the last: it answers from what it found, inside the 5 minutes | SA: Investigations are capped | — |
 | E12 | Code copy missing | No `current` on the box | Meera asks | Answer from data and guides; code tools return "not available"; logged | SA: A turn reads one code version | sa/answers.feature |
 
 ### Error cases
@@ -275,6 +277,7 @@ The failure rows of this group are E5–E7 and E12 (they end in a defined messag
 | X27 | Code block | Final with a ```` ```ruby ```` block in Details | Meera asks | Block removed; rest shown; `filtered: code` | SA: Code never reaches the user | sa/answer_check.feature |
 | X28 | Path in a table cell | Details row `| Rule | app/packs/funds/x.rb:12 |` | — | Cell text removed, row kept | SA: Code never reaches the user | sa/answer_check.feature |
 | X29 | Identifier | "`CapitalCommitment#closing_balance` sums…" | — | Identifier removed | SA: Code never reaches the user | sa/answer_check.feature |
+| E58 | Plain value in backticks (added 2026-12-14) | "changed from `2.0%` to `20.0%`, so `Management Fees` rose" | — | The values and the name stay, without the backticks; `fund_unit_setting.management_fee` is still removed | SA: Code never reaches the user | sa/answer_check.feature |
 | X30 | Secret shape | "key sk-proj-abcdef…" | — | Removed; Priya alerted `secret_in_answer` | SA: Secrets never reach the user | sa/answer_check.feature |
 | X31 | Firm's own key | Final contains `sk-ga-test-0001` | — | Removed; alert | SA: Secrets never reach the user | sa/answer_check.feature |
 | X32 | Mostly code | Final is 80 % a pasted method | — | "I couldn't explain this without showing internal details. Please contact support." | SA: Code never reaches the user | sa/answer_check.feature |
@@ -488,6 +491,12 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 |---|---|---|---|---|---|---|
 | H39 | Call Notice is one investor's | Ravi's remittance in Capital call 3 | Meera asks "Why didn't Ravi get the call 3 notice?" | The model is told a Call Notice is the document generated for one investor's remittance in a call, and to check that remittance's notification_sent, its notifications and the not-sent reasons; it is offered list_capital_remittances and list_notifications. The ontology says the same (capital_remittance, document) | SA: Answers run in the background | sa/why_answers.feature |
 | H40 | A list of records links each one (added 2026-12-06) | Golden Angels' task "Please send IC details" | Meera asks "What are my pending tasks?" | The model is told to make each record's name a markdown link to the view_link its lookup returned (in a table, the cell naming the row's record) and never to build a link itself; the task ontology says to present view_link as a link. The answer's task name links to /tasks/<id>, and clicking it opens the task | SA: Answers run in the background | sa/why_answers.feature |
+| H42 | A jump is followed to its entry (added 2026-12-14) | Total Expenses rose in June; Operating Expenses of 1,10,000 was uploaded for 20 May | Meera asks "Why are total expenses so high in June?" | The lookup goes Total Expenses → Operating Expenses → the uploaded entry, as a link | — | sa/allocation_answers.feature |
+| H43 | An old mistake behind a genuine move (added 2026-12-14) | A call came in and Operating Expenses were out of line, both in June | Meera asks in December why the NAV is lower than her estimate | The lookup names Operating Expenses and the period ending 30 June, though the call was the larger move | — | sa/allocation_answers.feature |
+| H44 | A yearly figure against a quarter (added 2026-12-14) | The run has 5,000 for the quarter | Meera's sheet says 20,000 | "a whole year, where the run has one quarter"; verdict basis_differs: the fund's documents decide | — | sa/allocation_answers.feature |
+| H45 | Feeder fund against its folios in the master fund (added 2026-12-14) | The feeder's Total Expenses are higher than its folio's in the master | Meera asks why | Each input that raises or lowers the difference is named, with its amount | — | sa/allocation_answers.feature |
+| H46 | One entry twice is the difference (added 2026-12-15) | Operating Expenses of 10,000 uploaded twice for 20 February | Meera's sheet says 10,000, the run 20,000 | Both entries as links; verdict check_record, not "half the run's" | — | sa/allocation_answers.feature |
+| E59 | A shorter run inside the period (added 2026-12-14) | Runs to 8 June and to 30 June of the same quarter | Meera asks whether capital collected changed | Each period shows one total; the balances of the shorter run are not added to it | — | sa/allocation_answers.feature |
 
 ---
 

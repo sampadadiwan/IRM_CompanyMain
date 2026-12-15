@@ -22,7 +22,8 @@ Given("a support client mapping exists linking the user to the entity") do
 end
 
 Given("a support client mapping exists linking the support user to the entity") do
-  @mapping = FactoryBot.create(:support_client_mapping, user: @support_user, entity: @entity)
+  # The factory's own end date is long past, and an expired mapping opens nothing
+  @mapping = FactoryBot.create(:support_client_mapping, user: @support_user, entity: @entity, end_date: 1.year.from_now)
 end
 
 When("I call to_s on the support client mapping") do

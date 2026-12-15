@@ -4,7 +4,7 @@
 <%= turbo_frame_tag FundsController::ADVISOR_KYC_STATUS_FRAME, target: "_top" do %>
   <%= render "funds/advisor_kyc_status_filter", report:, path: my_advisor_kyc_status_funds_path, frame: FundsController::ADVISOR_KYC_STATUS_FRAME %>
   <% if report.rows.any? %>
-    <%= render "funds/advisor_kyc_status_table", report: %>
+    <%= render "funds/advisor_kyc_status_table", report:, widget: true %>
   <% elsif report.filters.any? %>
     <p class="text-muted mb-0" id="advisor_kyc_status_empty"><i class="ti ti-filter-off"></i> No rows match these filters.</p>
   <% else %>

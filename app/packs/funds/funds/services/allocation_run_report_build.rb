@@ -85,6 +85,7 @@ class AllocationRunReportBuild < Trailblazer::Operation
   step :check_fund_totals         # 2.1
   step :check_cumulative_totals   # 2.2
   step :check_percentages         # 2.3
+  step :find_root_causes          # not a check: for the Support Assistant's diagnosis
   step :persist
 
   def setup(ctx, report:, **)
@@ -446,6 +447,19 @@ class AllocationRunReportBuild < Trailblazer::Operation
     end
   end
 
+  # Reads each figure folio by folio for zeros, gaps and folios out of line, and traces them to where they
+  # start (AllocationReview::DeepChecks). Kept beside the findings, never among them: it does not change the
+  # report's result or what its page shows. An error here must not cost the reviewer the checks above.
+  def find_root_causes(ctx, allocation_run:, **)
+    return true unless ctx[:ledger_complete] && ctx[:entries_tagged]
+
+    ctx[:diagnosis] = AllocationReview::DeepChecks.new(allocation_run).call
+    true
+  rescue StandardError => e
+    Rails.logger.error("AllocationRunReportBuild: root causes for run #{allocation_run.id} failed: #{e.class}: #{e.message}")
+    true
+  end
+
   ############################################################
   # Result
   ############################################################
@@ -471,6 +485,7 @@ class AllocationRunReportBuild < Trailblazer::Operation
       message: nil,
       json_fields: stored.merge(
         "findings" => findings.map(&:to_h),
+        "diagnosis" => ctx[:diagnosis],
         "duration_ms" => ((Time.current - ctx[:started_at]) * 1000).round
       )
     )

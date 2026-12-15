@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1245,6 +1245,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.boolean "enable_broadcast", default: true, null: false
     t.string "assistant_type", limit: 50
     t.boolean "cancelled", default: false, null: false
+    t.string "claim_token"
+    t.datetime "claimed_until"
+    t.index ["claimed_until"], name: "index_chats_on_claimed_until"
     t.index ["entity_id"], name: "index_chats_on_entity_id"
     t.index ["owner_type", "owner_id"], name: "index_chats_on_owner"
     t.index ["ruby_llm_model_id"], name: "index_chats_on_ruby_llm_model_id"
@@ -2291,7 +2294,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.datetime "last_status_updated_at"
     t.boolean "force_esign_order", default: false
     t.boolean "embed", default: false
-    t.string "template_docs_to_append"
+    t.string "template_docs_to_append", limit: 2000
     t.date "as_of"
     t.string "pdf_conversion_engine", default: "libreoffice", null: false
     t.integer "esign_expiration_days"
@@ -4465,6 +4468,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.json "raw_content"
     t.json "raw_reasoning"
     t.string "cache_ttl"
+    t.string "phase"
+    t.text "continuation"
     t.index ["chat_id"], name: "index_messages_on_chat_id"
   end
 
@@ -5390,6 +5395,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.index ["status"], name: "index_ruby_llm_batches_on_status"
   end
 
+  create_table "ruby_llm_chat_files", force: :cascade do |t|
+    t.string "chat_type", null: false
+    t.bigint "chat_id", null: false
+    t.string "owner_type"
+    t.bigint "owner_id"
+    t.string "path", null: false
+    t.string "content_type"
+    t.bigint "byte_size"
+    t.string "digest"
+    t.text "text"
+    t.string "read_digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_type", "chat_id", "path"], name: "index_ruby_llm_chat_files_on_chat_type_and_chat_id_and_path"
+    t.index ["owner_type", "owner_id"], name: "index_ruby_llm_chat_files_on_owner_type_and_owner_id"
+  end
+
   create_table "ruby_llm_mcp_credentials", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
@@ -5433,6 +5455,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.index ["blob_key", "provider", "account"], name: "index_ruby_llm_provider_files_uniqueness", unique: true
   end
 
+  create_table "ruby_llm_queued_messages", force: :cascade do |t|
+    t.string "chat_type", null: false
+    t.bigint "chat_id", null: false
+    t.string "sender_type"
+    t.bigint "sender_id"
+    t.text "content"
+    t.boolean "steer", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_type", "chat_id"], name: "index_ruby_llm_queued_messages_on_chat_type_and_chat_id"
+    t.index ["sender_type", "sender_id"], name: "index_ruby_llm_queued_messages_on_sender_type_and_sender_id"
+  end
+
   create_table "ruby_llm_tool_calls", force: :cascade do |t|
     t.string "tool_call_id", null: false
     t.string "name", null: false
@@ -5448,6 +5483,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.boolean "remote", default: false, null: false
     t.json "mcp_state"
     t.json "mcp_result"
+    t.string "provider_call_id"
+    t.string "namespace"
+    t.datetime "claimed_until"
     t.index ["message_type", "message_id"], name: "index_ruby_llm_tool_calls_on_message_type_and_message_id"
     t.index ["name"], name: "index_ruby_llm_tool_calls_on_name"
     t.index ["result_type", "result_id"], name: "index_ruby_llm_tool_calls_on_result_type_and_result_id"
@@ -5481,12 +5519,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
     t.bigint "owner_id"
     t.bigint "entity_id"
     t.string "api_key_fingerprint", limit: 12
+    t.string "workflow_id"
+    t.string "workflow_name"
+    t.string "workflow_step_id"
+    t.string "workflow_step_name"
+    t.integer "characters"
+    t.decimal "audio_seconds", precision: 16, scale: 6
+    t.integer "search_units"
+    t.decimal "characters_cost", precision: 16, scale: 10
+    t.decimal "audio_seconds_cost", precision: 16, scale: 10
+    t.decimal "search_units_cost", precision: 16, scale: 10
     t.index ["chat_type", "chat_id"], name: "index_ruby_llm_usages_on_chat_type_and_chat_id"
     t.index ["entity_id"], name: "index_ruby_llm_usages_on_entity_id"
     t.index ["message_type", "message_id"], name: "index_ruby_llm_usages_on_message_type_and_message_id"
     t.index ["owner_type", "owner_id"], name: "index_ruby_llm_usages_on_owner"
     t.index ["status"], name: "index_ruby_llm_usages_on_status"
-    t.check_constraint "operation in ('chat','embedding','moderation','image','speech','transcription','ocr','rerank','judgment','video','research')"
+    t.index ["workflow_id"], name: "index_ruby_llm_usages_on_workflow_id"
+    t.check_constraint "operation in ('chat','embedding','moderation','image','speech','transcription','ocr','rerank','judgment','video','research','code_execution')"
     t.check_constraint "status in ('pending','succeeded','failed','cancelled')"
   end
 

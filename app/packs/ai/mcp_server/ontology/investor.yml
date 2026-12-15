@@ -28,7 +28,10 @@ fields:
     groupable: false
   investor_access_count:
     type: integer
-    description: Number of the investor's users with approved access to the fund manager.
+    description: >-
+      Number of the investor's contacts (shown on screen as Stakeholder Users) whose access is
+      approved. Zero means nobody at the investor can be emailed; more than zero does not mean one is
+      subscribed to a given kind of email.
     sortable: true
     aggregatable: false
   unapproved_investor_access_count:

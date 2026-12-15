@@ -41,6 +41,11 @@ module McpToolRegistry
     ListFundFormulasTool
     ExplainFundFormulaTool
     ExplainAccountEntryTool
+    DiagnoseAllocationRunTool
+    TraceAllocationFigureTool
+    CompareAllocationRunsTool
+    WhyNoAllocationEntryTool
+    CompareFeederWithMasterTool
     ListApprovalsTool
     GetWorkflowStatusTool
     ListImportUploadsTool
@@ -52,6 +57,8 @@ module McpToolRegistry
     ListNotesTool
     ListNoticeTemplatesTool
     ExplainNoticeTemplateTool
+    ExplainNoticeStatusTool
+    ListRecordDocumentsTool
     ListFundNavsTool
     ListDealingOrdersTool
     ListDealingDaysTool

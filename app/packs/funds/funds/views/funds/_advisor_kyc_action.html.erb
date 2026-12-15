@@ -1,0 +1,32 @@
+<%# The one thing an advisor can do next on a widget row's KYC, or a dash.
+    A KYC can only be worked on while switched into its client, so for another client the button
+    switches first and lands on the page where the action is.
+    Locals: row, report %>
+<%
+  action = report.advisor_action(row)
+  client_id = row.investor.investor_entity_id
+  current_client = client_id == current_user.entity_id
+%>
+<% if action.nil? %>
+  —
+<% elsif !current_client %>
+  <% label, path = action == :complete ? ["Switch & Complete KYC", edit_investor_kyc_path(row.kyc)] : ["Switch & Request Updates", investor_kyc_path(row.kyc)] %>
+  <%= button_to switch_investor_advisors_path(id: report.grant_id(client_id), return_to: path),
+                method: :post, form: { data: { turbo: false } }, class: "btn btn-sm btn-outline-secondary advisor-kyc-action" do %>
+    <i class="ti ti-switch-horizontal"></i> <%= label %>
+  <% end %>
+<% elsif action == :complete && policy(row.kyc).update? %>
+  <%= link_to edit_investor_kyc_path(row.kyc), class: "btn btn-sm btn-outline-primary advisor-kyc-action" do %>
+    <i class="ti ti-edit"></i> Complete KYC
+  <% end %>
+<% elsif action == :request_updates && policy(row.kyc).send_notification? %>
+  <%# Same button and confirmation as on the KYC page %>
+  <%= button_to send_notification_investor_kyc_path(row.kyc, message: "Investor #{row.investor} has requested updates/changes for KYC: #{row.kyc.full_name}"),
+                method: :put, class: "btn btn-sm btn-outline-secondary advisor-kyc-action", form_class: "deleteButton",
+                data: { action: "click->confirm#popup", method: :patch,
+                        msg: "This will generate a notification to #{row.fund.entity.name}, requesting for changes to be made to the KYC #{row.kyc.full_name}. Proceed?" } do %>
+    <i class="ti ti-message-2"></i> Updates Required
+  <% end %>
+<% else %>
+  —
+<% end %>

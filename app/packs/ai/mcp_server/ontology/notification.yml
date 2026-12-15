@@ -14,8 +14,9 @@ tools:
   list_notifications:
     kind: detail
     summary: >-
-      Use it for "why didn't this investor get the notice" questions: who was notified about the
-      record, when, and whether they read it. Then list_email_bounces if the email may have bounced.
+      Who was notified about one record, when, whether the email went, bounced or was skipped, and
+      whether they read it. For "why didn't this investor get the call or distribution notice" use
+      explain_notice_status first; then list_email_bounces if the email bounced.
     params:
       record_type:
         type: string
@@ -32,3 +33,39 @@ tools:
       sent_at: When it was sent.
       read: Whether the recipient opened it in CapHive.
       email_bounced: Whether the email to that recipient bounced afterwards.
+      email_sent: Whether the email itself was sent (false when only the in-app notice was made).
+      email_skipped_because: Why the email was not sent, when it was skipped.
+      bounce_type: Permanent (the address is bad) or Transient (try again), when the email bounced.
+
+  explain_notice_status:
+    kind: detail
+    area: funds
+    summary: >-
+      Whether one investor's notice went out, and if not, why not, checked against the same rules the
+      screens use. Use it FIRST for "why didn't Investor B get the call notice / payment confirmation
+      / distribution notice". Find the record with list_capital_remittances (the investor's remittance
+      in that call) or list_capital_distribution_payments.
+    params:
+      record_type:
+        type: string
+        description: CapitalRemittance (call notice, payment confirmation) or CapitalDistributionPayment (distribution notice).
+        required: true
+      record_id:
+        type: integer
+        description: The remittance's or distribution payment's ID.
+        required: true
+      notice:
+        type: string
+        description: call_notice (default) or payment_confirmation for a CapitalRemittance; distribution_notice for a CapitalDistributionPayment.
+    returns:
+      notice: Which notice this is about.
+      investor: The investor.
+      folio_id: The investor's folio.
+      marked_sent: Whether CapHive has the notice marked as sent.
+      not_sent_because: Every reason it has not gone out, in plain words. Only when it is not marked sent.
+      would_be_blocked_now: For a notice already sent, what would stop it being sent again today.
+      marked_sent_but_nobody_notified: >-
+        True when it is marked sent but nobody was notified: the team marked it by hand, or no contact
+        was subscribed when it was sent.
+      recipients: Who was notified, when, and whether the email was sent, skipped or bounced (as list_notifications).
+      view_link: Relative CapHive URL of the remittance or payment.

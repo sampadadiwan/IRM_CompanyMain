@@ -273,10 +273,10 @@ How the figures fit together:
 - **The question is about access.** Meera asks *"Why can't Ravi see the capital call?"*.
   - What Meera sees: the fixed access reply.
   - Fix: she clicks **Talk to support**; Sam explains case by case with the Support Console.
-- **The investigation runs too long** (more than 25 lookups).
-  - What Meera sees: *"I couldn't finish this one — I've passed it to our support team."* (the
-    existing auto-escalation).
-  - Fix: Sam picks up the escalation; Meera can also ask a narrower question.
+- **The investigation runs too long** (more than 50 lookups, or 4 minutes).
+  - What Meera sees: an answer from what it has found so far, saying what it could not
+    check.
+  - Fix: Meera asks the narrower question it suggests, or clicks **Talk to support**.
 
 ### Summary: the minimum actions
 
@@ -417,7 +417,7 @@ See the mockup under [What you see](#what-you-see). HTML mocks: `mocks/` in this
 | Field | Rule | Default |
 |---|---|---|
 | Question | 1–2,000 characters | — |
-| Lookups per answer | At most 25; then auto-escalate | 25 |
+| Lookups per answer | At most 50; then it answers from what it found | 50 |
 | Questions per user per day | At most 50; then "You've reached today's limit of 50 questions. Please try again tomorrow or contact support." | 50 |
 | Answer time | At most 5 minutes; then "Not answered: timed out" | 300 s |
 | Code read per lookup | At most 300 lines; search at most 50 hits | — |
@@ -438,7 +438,7 @@ See the mockup under [What you see](#what-you-see). HTML mocks: `mocks/` in this
 | Record outside the user's access | "I couldn't find that record." (same as a missing one) |
 | Answer would be mostly code | "I couldn't explain this without showing internal details. Please contact support." |
 | Secret-shaped text in the draft | Removed; CapHive alerted |
-| More than 25 lookups | Auto-escalated to support (as today) |
+| More than 50 lookups | Answered from what it found |
 | Deploy during an answer | The answer finishes on the version it started with |
 | WhatsApp Customer Support conversation | Same rules and answers, plain-text formatting (as today) |
 | LP chat (web/WhatsApp) | Exactly as today |

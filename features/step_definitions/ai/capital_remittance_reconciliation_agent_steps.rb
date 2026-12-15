@@ -136,7 +136,7 @@ Given('there is a RemittanceReconciliationAgent configured for the entity') do
     agent_type: "RemittanceReconciliationAgent",
     name: "Remittance Reconciliation",
     enabled: true,
-    llm_model: "gemini-3.7-flash",
+    llm_model: "gemini-3.8-flash",
     json_fields: {}
   )
 end

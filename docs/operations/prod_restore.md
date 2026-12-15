@@ -35,7 +35,7 @@ development:
 ### 4. Sanitize Data (Sandbox Mode)
 Open the Rails console and run the following command:
 ```ruby
-EntitySetting.disable_all
+EntitySetting.disable_all(scrub_pii: true)
 ```
 This will:
 - Put everything in **sandbox** mode.
@@ -49,7 +49,8 @@ This will:
   It prints one line per table with the number of rows changed; expect a few minutes on a full copy (history is
   the largest part).
 
-**Never skip this step** — without it the copy on your machine holds every LP's real PAN and bank account.
+**Always pass `scrub_pii: true`** — a plain `EntitySetting.disable_all` does the other steps but leaves every LP's
+real PAN and bank account in the copy on your machine.
 See `docs/security/owasp_2026_11_changes.md` › "P1".
 
 ### 5. Apply Pending Migrations

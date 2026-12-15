@@ -16,9 +16,9 @@ module SupportAssistantWindowHelper
 
     @support_assistant_window_agent = begin
       user = current_user
-      # X1, X7 — no permission, or CapHive support: nothing on the page, no query. X59 — a user acting as
+      # X1, X7 — no permission, or support using "Login as": nothing on the page, no query. X59 — a user acting as
       # an investor (investor persona) sees the LP side, where the Support Assistant is not offered
-      if user && !user.support? && !user.curr_role_investor? && user.entity&.permissions&.enable_support_assistant?
+      if user && user.support_user_id.blank? && !user.curr_role_investor? && user.entity&.permissions&.enable_support_assistant?
         agent = SupportAgent.find_by(entity_id: user.entity_id, agent_type: "CustomerSupportAgent", enabled: true)
         agent if agent && policy(agent).support_assistant?
       end

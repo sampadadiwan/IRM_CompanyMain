@@ -28,6 +28,12 @@ module AdvisorKycStatusReportHelpers
     expect(result.success?).to be(true), result[:errors].to_s
   end
 
+  # Found by its heading: the widget has fewer columns than the report's page
+  def akr_folio_cells
+    column = all("#advisor_kyc_status_table thead th").map { |th| th.text.strip }.index("Folio") + 1
+    all("#advisor_kyc_status_table tbody tr td:nth-child(#{column})").map(&:text)
+  end
+
   def akr_rows
     all("#advisor_kyc_status_table tbody tr").map(&:text)
   end
@@ -193,13 +199,12 @@ Then('the advisor KYC report shows these rows') do |table|
 end
 
 Then('the advisor KYC report shows only folio {string}') do |folio_id|
-  folios = all("#advisor_kyc_status_table tbody tr td:nth-child(5)").map(&:text)
-  expect(folios).to eq([folio_id])
+  expect(akr_folio_cells).to eq([folio_id])
 end
 
 Then('the advisor KYC report shows only folios {string}') do |folio_ids|
   expect(page).to have_css("#advisor_kyc_status_table tbody tr", count: folio_ids.split(",").size)
-  expect(all("#advisor_kyc_status_table tbody tr td:nth-child(5)").map(&:text)).to match_array(folio_ids.split(","))
+  expect(akr_folio_cells).to match_array(folio_ids.split(","))
 end
 
 Then("the advisor KYC report's Committed card is the total of folios {string}") do |folio_ids|
@@ -212,4 +217,64 @@ Then('the advisor KYC report does not mention {string}') do |text|
   # page.html: an extra column may be folded behind the row's arrow, where the visible text misses it
   expect(page).to have_css("#advisor_kyc_status_table")
   expect(page.html).not_to include(text)
+end
+
+module AdvisorKycStatusReportHelpers
+  def akr_kyc(folio_id)
+    CapitalCommitment.find_by!(folio_id:).investor_kyc
+  end
+
+  # The widget's row of a folio
+  def akr_widget_row(folio_id)
+    find("#advisor_kyc_status_widget tbody tr", text: folio_id)
+  end
+end
+
+Given('the KYC of folio {string} has expired') do |folio_id|
+  akr_kyc(folio_id).update_columns(expiry_date: 1.day.ago.to_date)
+end
+
+Given('the KYC of folio {string} is current') do |folio_id|
+  expect(akr_kyc(folio_id).expiry_date).to be > Time.zone.today
+end
+
+Then('the widget offers these actions') do |table|
+  table.raw.each do |folio_id, button|
+    # The action is the row's last cell
+    expect(akr_widget_row(folio_id).all("td").last.text.strip).to eq(button.presence || "—"), "folio #{folio_id}"
+  end
+end
+
+Then("the widget leaves out the advisor's own and the KYC detail columns") do
+  headings = all("#advisor_kyc_status_widget thead th").map { |th| th.text.strip }
+  expect(headings).to eq(["Stakeholder", "Investing Entity", "Folio", "Fund Name", "Commitment Amount", "KYC Status",
+                          "KYC Agent Check Status", "Agent Result", "Action"])
+end
+
+When('I press {string} on the widget row of folio {string}') do |button, folio_id|
+  within(akr_widget_row(folio_id)) { click_on(button) }
+end
+
+Then('the advisor is on the {string} page of the KYC of folio {string} acting for {string}') do |action, folio_id, client|
+  kyc = akr_kyc(folio_id)
+  path = action == "edit" ? edit_investor_kyc_path(kyc) : investor_kyc_path(kyc)
+  expect(page).to have_current_path(path, ignore_query: true)
+  expect(page).to have_no_content(/access denied/i)
+  expect(User.find_by!(email: "asha@meridian.example").entity.name).to eq(client)
+  if action == "show"
+    # Where the request is made after switching
+    expect(page).to have_css("#investor_kyc_send_notification_btn")
+  else
+    # The form is open for filling in: it can be sent to the fund
+    expect(page).to have_css("form.wizard_form")
+  end
+end
+
+When('I confirm the request for updates') do
+  within("#confirmModal") { click_on("Proceed") }
+end
+
+Then('the fund is told that updates were requested for the KYC of folio {string}') do |folio_id|
+  expect(page).to have_content("Notification sent successfully")
+  expect(page).to have_current_path(investor_kyc_path(akr_kyc(folio_id)))
 end

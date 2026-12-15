@@ -863,7 +863,9 @@ When('the agent\'s instructions are built for the {string} channel') do |channel
   fake_chat.define_singleton_method(:with_instructions) { |text| captured = text }
   fake_chat.define_singleton_method(:add_message) { |**| nil }
   allow(LlmService).to receive(:ruby_llm_chat).and_return(fake_chat)
+  # chat_ready is called once the chat is set up; like most providers, this one does nothing with it
   provider = OpenStruct.new(system_prompt: "You are the Portfolio Assistant.", tools: [])
+  provider.define_singleton_method(:chat_ready) { |_chat| nil }
   session = AgentChatSession.create!(support_agent: @agent, chattable: @fund, analyst: @user, channel:, status: "active")
   agent = GenericChatAgent.new
   agent.instance_variable_set(:@support_agent, @agent)

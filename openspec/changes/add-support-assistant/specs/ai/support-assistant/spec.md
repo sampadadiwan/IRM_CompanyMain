@@ -62,13 +62,13 @@ Feedback and "Talk to support" SHALL work as before.
 - **THEN** the rating is recorded and the conversation is escalated exactly as before
 
 ### Requirement: Investigations are bounded
-An investigation SHALL make at most 25 lookups and run at most 5 minutes; beyond 25 lookups it SHALL be handed to
-CapHive support as an escalation, and beyond 5 minutes it SHALL read "Not answered: the request timed out". A
+An investigation SHALL make at most 50 lookups and run at most 5 minutes; beyond 50 lookups or 4 minutes it SHALL
+answer from what it has found, saying what it could not check, and beyond 5 minutes it SHALL read "Not answered: the request timed out". A
 user SHALL be able to ask at most 50 Customer Support questions a day.
 
 #### Scenario: Investigations are capped
-- **WHEN** an investigation needs exactly 25 lookups, needs 26, runs past 5 minutes, or the user asks a 51st question in a day
-- **THEN** the first is answered, the second is escalated, the third reads "timed out", and the fourth is refused with "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."
+- **WHEN** an investigation needs exactly 50 lookups, needs more, runs past 5 minutes, or the user asks a 51st question in a day
+- **THEN** the first is answered, the second is answered from what was found, the third reads "timed out", and the fourth is refused with "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."
 
 ### Requirement: Data is read only as the asking user
 The assistant SHALL read records only through the same data tools offered to external AI clients, run as the

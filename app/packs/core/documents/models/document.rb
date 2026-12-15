@@ -116,6 +116,10 @@ class Document < ApplicationRecord
   validates :esign_reminder_period, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: ZohoEsignHelper::MAX_REMINDER_PERIOD_DAYS,
                                                     message: "must be between 1 and #{ZohoEsignHelper::MAX_REMINDER_PERIOD_DAYS}" }, allow_nil: true
   validates :tag_list, length: { maximum: 120 }
+  # Same limit as the documents.template_docs_to_append column, so an over-long list is a form error
+  # rather than a database error: H1, E1 up to 2000 characters save; X1 over 2000 is refused
+  TEMPLATE_DOCS_TO_APPEND_MAX = 2000
+  validates :template_docs_to_append, length: { maximum: TEMPLATE_DOCS_TO_APPEND_MAX }
   # The DB default only applies when the column is left unset; an explicit nil (e.g. from an
   # attributes hash written before this column existed) would otherwise fail the inclusion
   # validation below instead of quietly falling back to the safe default.

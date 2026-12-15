@@ -645,7 +645,7 @@ class KycOnboardingAgent < SupportAgentService
     ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning,
                                         raw: content.to_s.truncate(500), step: :document_validity }
     Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
-  rescue Faraday::ResourceNotFound, Faraday::Error => e
+  rescue Faraday::Error, RubyLLM::ConnectionError => e # RubyLLM 2.2 wraps its own network failures
     ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }
     Rails.logger.warn("[KycOnboardingAgent] Document file unavailable for #{label}: #{e.message.lines.first.chomp}")
   rescue Errno::ENOENT => e

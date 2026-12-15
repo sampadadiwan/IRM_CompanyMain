@@ -1,7 +1,7 @@
 @ops @security
 Feature: P1 - a production copy restored for development has its investors' personal data scrubbed
-  EntitySetting.disable_all (step 4 of docs/operations/prod_restore.md) now also runs DevPiiScrubber, so every
-  restored dump replaces PANs, bank account numbers, dates of birth, provider responses, identity custom fields and
+  EntitySetting.disable_all(scrub_pii: true) (step 4 of docs/operations/prod_restore.md) also runs DevPiiScrubber,
+  which replaces PANs, bank account numbers, dates of birth, provider responses, identity custom fields and
   the same values in history. IFSC codes stay. The same real value becomes the same fake within a run, so
   duplicates and matching behave as in production. It refuses any database that isn't a local development/test one.
   Design: docs/security/owasp_2026_11_changes.md › "P1 — Scrub PII from production copies used for development"
@@ -46,11 +46,11 @@ Feature: P1 - a production copy restored for development has its investors' pers
     When the development PII scrub is started with Rails.env "production"
     Then the PII scrub is refused with "only in development or test"
 
-  # P1-3 — Happy path: disable_all (the restore guide's step 4) runs the scrub in development
+  # P1-3 — Happy path: disable_all with scrub_pii: true (the restore guide's step 4) runs the scrub in development
   @security
-  Scenario: P1-3 disable_all scrubs the restored copy
+  Scenario: P1-3 disable_all scrubs the restored copy when asked
     Given there is a user "first_name=Vikram" for an entity "name=Scrub Firm;entity_type=Investment Fund"
     And a scrub test KYC "Kumar Family Trust" with PAN "ABCPK1234F", bank account "50100123456789", IFSC "HDFC0001234" and birth date "1970-05-01"
-    When EntitySetting.disable_all runs in development
+    When EntitySetting.disable_all runs in development with PII scrubbing
     Then the KYC "Kumar Family Trust" no longer has PAN "ABCPK1234F" but has a PAN-shaped value with "P" as 4th letter
     And every entity setting is in sandbox mode

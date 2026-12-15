@@ -61,6 +61,21 @@ class AdvisorKycStatusReport
     self
   end
 
+  # What the advisor can do next on a row's KYC: fill it in while it is not yet sent to the fund, or ask
+  # for changes when the agent check of a sent one needs attention. nil: nothing for the advisor to do.
+  def advisor_action(row)
+    return if row.kyc.nil?
+    return :complete unless SUBMITTED.include?(row.kyc_status)
+
+    :request_updates if AGENT_ATTENTION.include?(row.agent_status)
+  end
+
+  # The advisor's grant on a client, which switching into that client needs
+  def grant_id(client_id)
+    @grant_ids ||= InvestorAdvisor.where(user_id: user.id).pluck(:entity_id, :id).to_h
+    @grant_ids[client_id]
+  end
+
   # The rows after the filters
   def rows
     @rows ||= all_rows.select do |row|

@@ -35,6 +35,15 @@ Feature: Support Assistant answers
     And the lookup "list_funds" returned "Golden Angels Fund I"
     And the lookup "find_definition" returned "app/packs/funds/models/capital_commitment.rb:4 (method)"
 
+  # E5 — Edge case: past the 50 lookups the question ends with an answer; it is not passed to support
+  Scenario: More lookups than the limit
+    Given the model will look up "list_funds" 51 times
+    And the model will answer "## Summary\nThe fund has one open call."
+    When Meera asks the Support Assistant "Why is my unfunded zero?"
+    Then the Support Assistant answers "The fund has one open call"
+    And the model was asked for its last answer
+    And the conversation is not escalated
+
   # D7, X15 — the chat offers the MCP lookups and the code tools, never the SQL tool
   Scenario: The tools offered
     When Meera asks the Support Assistant "What funds do I have?"

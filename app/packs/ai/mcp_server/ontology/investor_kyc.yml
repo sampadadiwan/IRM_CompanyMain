@@ -23,7 +23,9 @@ fields:
     sortable: true
   verified:
     type: boolean
-    description: Whether the fund manager has verified the KYC.
+    description: >-
+      Whether the fund manager has verified the KYC. Trust this for "is it verified". A verified KYC
+      can go back to unverified when its bank account details change.
     sortable: true
   expiry_date:
     type: date
@@ -31,7 +33,10 @@ fields:
     sortable: true
   submission_status:
     type: string
-    description: How far the investor has got with the KYC form.
+    description: >-
+      How far the investor has got with the form: not_sent, link_sent, draft_saved, completed
+      (submitted, waiting for the fund manager) or verified. Older verified KYCs can still read
+      not_sent, so use verified, not this, to say whether a KYC is verified.
     sortable: true
   aml_status:
     type: string
@@ -59,6 +64,9 @@ fields:
     groupable: false
 
 returned_only:
+  submission_status_label:
+    type: string
+    description: submission_status in the words the KYC page shows, e.g. "Link sent". Use it in answers.
   id:
     type: integer
     description: KYC ID — pass it as record_id with record_type "InvestorKyc" to the record tools.

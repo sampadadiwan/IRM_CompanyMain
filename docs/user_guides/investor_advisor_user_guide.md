@@ -209,7 +209,10 @@ It is the worst result the KYC document extractor found on that KYC: **Invalid D
 The extractor has not run on any KYC in the report. The column, its filter and its card appear once it has run on at least one.
 
 **Where does an advisor see the status of their clients' KYCs?**
-On their dashboard, in the **Advisor KYC Status** list below **Funds**. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. Only advisors see the list, and only while switched into a client.
+On their dashboard, in the **Advisor KYC Status** list at the top, above **Funds**. They can filter it by fund, stakeholder, KYC status, agent check or document extraction. Only advisors see the list, and only while switched into a client.
+
+**What can an advisor do from the Advisor KYC Status list?**
+The **Action** button at the end of a row is **Complete KYC** when the KYC is not yet sent to the fund, or **Updates Required** when it is sent and its agent check failed or expired. A dash means there is nothing to do. For another client the button switches to that client first.
 
 **Which KYCs does the Advisor KYC Status list on the advisor's dashboard show?**
 Those of the fund company and the client picked in the top bar. Choose **Every stakeholder** and click **Filter** to see all their clients in that company. Picking another company or client changes the list. If no fund company is picked, it shows every company and client.

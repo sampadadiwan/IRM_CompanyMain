@@ -81,6 +81,25 @@ class BaseChatProvider
   # @param _tool_call [RubyLLM::ToolCall]
   def on_tool_call(_tool_call); end
 
+  # Called once the question's chat has its instructions, tools and history, before the model is asked.
+  #
+  # @param _chat [RubyLLM::Chat]
+  def chat_ready(_chat); end
+
+  # Called for each tool call past max_tool_iterations.
+  #
+  # @param _chat [RubyLLM::Chat]
+  # @return [Boolean] true when the provider is ending the question with an answer itself; false escalates it
+  def answer_at_limit(_chat)
+    false
+  end
+
+  # @param _tool_call [RubyLLM::ToolCall]
+  # @return [Boolean] true for a call that does not count towards max_tool_iterations
+  def free_tool_call?(_tool_call)
+    false
+  end
+
   # Factory: resolves the right provider based on agent_type.
   # Each agent type maps to a domain-specific provider that supplies
   # the system prompt, context data, and tools for the chat.

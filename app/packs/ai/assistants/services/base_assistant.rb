@@ -82,7 +82,8 @@ class BaseAssistant
     @chat.with_instructions("#{system_prompt}\n\n#{AiChatAnswerLayout.instructions}")
     # A failing tool reports its error to the model rather than breaking the round (ToolErrorsAsResults).
     @chat.with_tools(*tools.each { |tool| tool.singleton_class.prepend(ToolErrorsAsResults) })
-    @chat.with_messages { |msgs| message_filter(msgs) }
+    # The whole conversation is sent each time: it only ever grows at the end, so the provider reads most of
+    # it from its cache. Trimming older messages would change the middle and lose that.
 
     # RubyLLM handles the tool execution loop automatically
     response = begin
@@ -206,38 +207,6 @@ class BaseAssistant
 
     Rails.logger.debug { "🤖 Ephemeral response: #{content.inspect}" }
     { content: content, input_tokens: response.input_tokens, output_tokens: response.output_tokens }
-  end
-
-  # Scopes messages to manage context window.
-  # Always keeps system messages and the current turn (last user message to end).
-  # Also keeps a sliding window of previous history.
-  def message_filter(messages, window_size: 10)
-    # Deduplicate system messages by content, keeping only the most recent one if duplicates exist
-    system_messages = messages.select { |m| m.role == :system }.reverse.uniq(&:content).reverse
-    other_messages = messages.reject { |m| m.role == :system }
-
-    # Keep a running summary of facts to prevent data loss when window slides
-    # (Simplified for now: ensure at least one early context-setting message is kept)
-    context_setting_messages = other_messages.first(2)
-
-    # Find the index of the start of the current turn (last user message)
-    last_user_index = other_messages.rindex { |m| m.role == :user }
-
-    if last_user_index.nil?
-      # If no user message found (e.g. just system messages), return everything
-      messages
-    else
-      # Current turn: from last user message to the end
-      current_turn = other_messages[last_user_index..]
-
-      # Previous history: everything before the last user message
-      previous_history = other_messages[0...last_user_index]
-
-      # Apply sliding window to previous history, but don't duplicate context messages
-      recent_history = (previous_history - context_setting_messages).last(window_size)
-
-      (system_messages + context_setting_messages + recent_history + current_turn).uniq
-    end
   end
 
   def find_or_create_chat
