@@ -15,8 +15,9 @@ import { Controller } from "@hotwired/stimulus"
 // preparation as the button; the button just adds a short wait so the grids have drawn before the
 // browser takes its picture of the page.
 //
-// Usage:
-//   <button data-controller="page-print" data-action="page-print#print">...</button>
+// Usage: the controller sits on <body> in every layout that renders the breadcrumbs (modernize, application,
+// admin/application), so Ctrl+P is covered on every page; the breadcrumbs' button only calls it:
+//   <body data-controller="... page-print">  …  <button data-action="page-print#print">...</button>
 export default class extends Controller {
   connect() {
     // One state object per print: what was changed, so afterprint can undo exactly that and nothing else

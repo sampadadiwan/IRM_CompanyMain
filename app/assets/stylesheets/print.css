@@ -38,7 +38,8 @@
   .modal, .offcanvas, .toast, .toast-container, .tooltip, .popover,
   .customizer, .theme-chooser, [data-controller~="app-palette"] .modal,
   #event_modal, #quick_view, [data-controller~="support-assistant-mount"],
-  .agent-chat-window, .agent-chat-bubble, [id^="agent_chat"], [class*="chat-bubble"], [class*="chat-fab"],
+  /* The chat window and its bubble are position: fixed, so they would print over the page (ai_chat/_window) */
+  .aic-window, .aic-window-toggle, [class*="chat-bubble"], [class*="chat-fab"],
   .show_filter, .toggle-card-filter, form.filter, [data-controller~="filter"],
   .dataTables_filter, .dataTables_paginate, .dataTables_length, .dataTables_info,
   .dt-search, .dt-length, .dt-column-order, th .arrow, .dt-paging, .dt-info, .sort-icons, .search-form, select, th.action-col, td.action-col,

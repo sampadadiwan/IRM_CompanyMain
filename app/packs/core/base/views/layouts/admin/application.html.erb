@@ -12,6 +12,8 @@
     <%# No Administrate stylesheet: it restyled body, tables, buttons and forms, so admin pages looked
         unlike the app. They use the app's styles only (custom/admin_pages.scss + AdminFormBuilder). %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%# Paper only: the page as a PDF-ready sheet (the Print button in the breadcrumbs). media="print" leaves the screen untouched %>
+    <%= stylesheet_link_tag "print", media: "print" %>
     <%= render "/layouts/locale_date_meta" %>
     <%= javascript_importmap_tags %>
 
@@ -38,7 +40,7 @@
 
 <%# Same body controllers as modernize.html.erb (the shared topbar's search button needs app-palette,
     its hover hints need tooltip), plus admin-destroy for the delete confirmation below. %>
-<body data-controller="confirm tooltip app-palette admin-destroy" data-turbo-prefetch="false"
+<body data-controller="confirm tooltip app-palette admin-destroy page-print" data-turbo-prefetch="false"
       data-app-palette-user-id-value="<%= current_user&.id %>"
       data-app-palette-role-value="<%= current_user&.curr_role %>"
       data-app-palette-i18n-value="<%= t('palette.js').to_json %>">
