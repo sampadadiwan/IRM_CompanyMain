@@ -52,12 +52,13 @@
   <%# Dropzone — shown when no files are attached. Clicking triggers the hidden Uppy input. %>
   <div data-kpi-multi-upload-target="emptyState" class="<%= has_files ? 'd-none' : '' %>">
     <div class="border border-2 border-dashed rounded-3 p-4 text-center mb-3"
-         style="cursor: pointer; border-color: var(--bs-primary) !important; background: var(--bs-primary-bg-subtle);"
-         data-action="click->kpi-multi-upload#triggerUpload dragover->kpi-multi-upload#dragOver dragenter->kpi-multi-upload#dragEnter dragleave->kpi-multi-upload#dragLeave drop->kpi-multi-upload#drop">
+         tabindex="-1"
+         style="cursor: pointer; border-color: var(--bs-primary) !important; background: var(--bs-primary-bg-subtle); outline: none; caret-color: transparent;"
+         data-action="click->kpi-multi-upload#triggerUpload">
       <i class="ti ti-cloud-upload fs-1 text-primary d-block mb-2"></i>
       <div class="fw-semibold text-dark mb-1">Upload your KPI workbooks</div>
       <div class="text-muted mb-2">
-        Drag &amp; drop files here or <span class="text-primary fw-semibold">browse files</span>
+        Click here to <span class="text-primary fw-semibold">browse your files</span>
       </div>
       <div class="text-muted small">
         .xlsx, .xls, or .csv — up to <%= KpiReport::MAX_KPI_FILES %> files
@@ -66,9 +67,11 @@
     </div>
   </div>
 
-  <%# "Add More Files" button — shown after at least one file is uploaded %>
+  <%# "Add More Files" button — shown after at least one file is uploaded.
+      Also accepts drag-and-drop so users can drop files here when the initial dropzone is hidden. %>
   <div data-kpi-multi-upload-target="addMoreButton" class="<%= has_files ? '' : 'd-none' %> mb-3">
     <button type="button" class="btn btn-outline-primary btn-sm"
+            style="caret-color: transparent;"
             data-action="kpi-multi-upload#triggerUpload">
       <i class="ti ti-plus me-1"></i>Add More Files
     </button>
@@ -82,7 +85,7 @@
   <%# Hidden Uppy upload widget — triggered by dropzone click or "Add More Files" button.
       The widget is visually hidden but functional; upload:complete events are caught by
       the kpi-multi-upload Stimulus controller to add files to the list. %>
-  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
+  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none;">
     <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
   </div>
 
