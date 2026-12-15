@@ -16,7 +16,7 @@ class KpiReportsController < ApplicationController
   skip_before_action :authenticate_user!, if: -> { action_name.in?(SIGNED_ID_ACTIONS) && params[:signed_id].present? }
   # validate_upload is called by JS after Uppy finishes; the magic link's signed_id keeps it usable
   # by unauthenticated portco users, and CSRF is enforced by the token the form page carries.
-  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen journey send_completion_email add_kpi_file remove_kpi_file reorder_kpi_files]
+  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen notify_rejection journey send_completion_email add_kpi_file remove_kpi_file reorder_kpi_files]
   before_action :set_kpi_report_for_validation, only: %i[validate_upload template]
   # edit.html.erb shows a portfolio company the submitted page instead of the wizard by the same rule
   helper_method :portco_actor?
@@ -146,6 +146,13 @@ class KpiReportsController < ApplicationController
         # The callback consumed upload_new_kpis but found zero kpi_files, so the job was not
         # enqueued. Enqueue it now that the documents are in place.
         ImportKpiWorkbookJob.perform_later(@kpi_report.id, current_user.id, update_existing_kpis: @kpi_report.update_existing_kpis) if @kpi_report.kpi_files.reload.any?
+
+        # First save with files should move out of shell_created — the report
+        # has real data now. Use draft_saved regardless of workflow type so the
+        # FM can still review on the edit page before the report is considered submitted.
+        if @kpi_report.status_shell_created? && @kpi_report.kpi_files.any?
+          @kpi_report.update_columns(status: 'draft_saved')
+        end
 
         # A report created on the New screen is a request: it gets the KPI report journey (no email)
         # Worked examples H14 — openspec/changes/kpi-report-journey/design.md#worked-examples
@@ -451,6 +458,43 @@ class KpiReportsController < ApplicationController
     authorize @kpi_report
     @kpi_report.reopen_for_portco!(current_user.entity_id, actor: current_user)
     redirect_to kpi_report_url(@kpi_report), notice: "Report reopened and the portfolio company has been asked to upload again."
+  end
+
+  # POST /kpi_reports/:id/notify_rejection — send a rejection notification email to
+  # portco users with the list of rejected KPIs and a reason.
+  #
+  # @see openspec/changes/kpi-rejection-notification/design.md box ④
+  def notify_rejection
+    authorize @kpi_report, :reopen?
+    rejected_kpis = params.require(:rejected_kpis)
+    reason = params.require(:reason)
+
+    # Reopen the report so the portco can edit and re-submit — same status reset as
+    # reopen_for_portco! but without the standard reminder email (we send the rejection
+    # notification instead, which already includes the magic link).
+    if @kpi_report.enable_portco_upload && @kpi_report.status.in?(%w[submitted reviewed])
+      @kpi_report.journey_undo(note: "Reopened after KPI rejection", actor: current_user) do
+        @kpi_report.update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+      end
+    end
+
+    recipients = @kpi_report.portfolio_company.notification_users(@kpi_report, with_tag: 'Kpi')
+    recipients.each do |user|
+      # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+      # the portfolio company's folio and email_enabled reads the correct InvestorAccess
+      KpiReportRejectionNotifier.with(
+        record: @kpi_report,
+        entity_id: @kpi_report.entity_id,
+        investor_id: @kpi_report.portfolio_company_id,
+        rejected_kpis: rejected_kpis.map { |kpi| kpi.permit(:name, :period, :value).to_h },
+        reason: reason
+      ).deliver_later(user)
+    end
+
+    respond_to do |format|
+      format.html { redirect_back_or_to kpi_report_url(@kpi_report), notice: "Report reopened and rejection notification sent to #{@kpi_report.for_name}." }
+      format.json { head :ok }
+    end
   end
 
   # GET /kpi_reports/:id/template.xlsx (or /kpi_reports/template.xlsx before the report is saved) —
@@ -845,26 +889,42 @@ class KpiReportsController < ApplicationController
     true
   end
 
-  # Determines the status transition for the update action based on submit_action param.
-  # "final" submits the report; anything else advances from shell/link_sent to draft_saved.
+  # Determines the correct status for a KPI report after a save action.
+  # Fund workflow (enable_portco_upload=false): files present → submitted, no files → no change.
+  # Portco workflow: shell_created/link_sent → draft_saved on first save (unchanged).
+  # A forward-only ordinal guard prevents status regression on re-saves.
+  #
+  # @param submit_action [String, nil] 'final' when portco clicks "Submit Report", nil otherwise
+  # @return [Hash] status attributes to merge into the update params, or {} for no change
   def resolve_status_transition(submit_action)
-    if submit_action == 'final'
-      { status: 'submitted', submitted_at: Time.current }
-    elsif @kpi_report.status_shell_created? || @kpi_report.status_link_sent?
-      { status: 'draft_saved' }
-    else
-      {}
-    end
+    # Portco explicit submit — always valid, bypasses ordinal guard
+    return { status: 'submitted', submitted_at: Time.current } if submit_action == 'final'
+
+    # Compute the proposed status based on workflow type
+    proposed = if !@kpi_report.enable_portco_upload
+                 # Fund workflow: uploading files IS submitting — no separate submit step
+                 @kpi_report.kpi_files.any? ? 'submitted' : nil
+               elsif @kpi_report.status_shell_created? || @kpi_report.status_link_sent?
+                 # Portco workflow: first non-final save moves to draft_saved
+                 'draft_saved'
+               end
+
+    return {} unless proposed
+
+    # Forward-only guard: never regress status on a re-save
+    status_order = KpiReport.statuses.keys
+    current_ordinal = status_order.index(@kpi_report.status)
+    proposed_ordinal = status_order.index(proposed)
+
+    proposed_ordinal >= current_ordinal ? { status: proposed } : {}
   end
 
   # Notifies fund employees when a portco submits their KPI report.
-  # Sends only to employees tagged "Kpi" if any exist; falls back to all employees.
+  # Changed: respect portfolio_company.managed_by before falling back to Kpi-tagged / all employees,
+  # using the shared fund_kpi_recipients method on KpiReport.
   def notify_fund_on_submission(kpi_report)
-    fund_entity = kpi_report.entity
-    recipients = fund_entity.employees.with_tag('Kpi')
-    recipients = fund_entity.employees if recipients.empty?
-    recipients.find_each do |employee|
-      KpiReportSubmittedNotifier.with(record: kpi_report, entity_id: fund_entity.id).deliver_later(employee)
+    kpi_report.fund_kpi_recipients.each do |employee|
+      KpiReportSubmittedNotifier.with(record: kpi_report, entity_id: kpi_report.entity_id).deliver_later(employee)
     end
   end
 

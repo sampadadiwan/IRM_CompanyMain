@@ -21,7 +21,10 @@ class SendPortcoNotification < Trailblazer::Operation
   # This uses the KpiReportNotifier to send emails.
   def notify_users(_ctx, model:, entity_id:, **)
     model.portfolio_company.notification_users(model, with_tag: 'Kpi').each do |user|
-      KpiReportNotifier.with(record: model, entity_id: entity_id).deliver_later(user)
+      # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+      # the portfolio company's folio and email_enabled reads the correct InvestorAccess
+      KpiReportNotifier.with(record: model, entity_id: entity_id,
+                             investor_id: model.portfolio_company_id).deliver_later(user)
     end
   end
 
