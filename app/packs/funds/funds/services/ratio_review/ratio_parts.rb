@@ -214,20 +214,35 @@ module RatioReview
     end
 
     # E22 — the words that mark a fund formula as probably meant to be this entry (the calculators read the exact names
-    # only: "Portfolio FMV", "Cash In Hand", "Net Current Assets"; capital_commitment_calcs.rb:15-37)
+    # only: "Portfolio FMV", "Cash In Hand", "Net Current Assets"; capital_commitment_calcs.rb:15-37).
+    # Each entry is a list of alternatives; an alternative is a list of LIKE patterns that must all match. A lone
+    # "%Portfolio%" or "%Cash%" is left out on purpose: it drags in "Portfolio Bought/Sold" and "non cash" formulas
     SIMILAR_NAME_LIKE = {
-      "Portfolio FMV" => ["%FMV%", "%Portfolio%"], "Cash In Hand" => ["%Cash%"], "Net Current Assets" => ["%Current Asset%", "%NCA%"]
+      "Portfolio FMV" => [["%FMV%"], ["%Fair Market Value%"], ["%Portfolio%", "%Value%"], ["%Portfolio%", "%Valuation%"]],
+      # B5c review 5: plus the bare name "Cash" (no wildcards = an exact, case-insensitive match; "Cash master" is not it)
+      "Cash In Hand" => [["%Cash In Hand%"], ["%Cash Balance%"], ["%Cash At Bank%"], ["%Cash And Bank%"], ["Cash"]],
+      "Net Current Assets" => [["%Current Asset%"], ["%NCA%"]]
     }.freeze
 
-    # The fund's formulas (their names are the entries they write) that look like `entry_name` but are not it
+    # The fund's formulas (their names are the entries they write) that look like `entry_name` but are not it. One
+    # method for the assistant (#similar_names) and the Compute Ratios warning (FundsController), so they cannot drift.
+    # @param fund [Fund]
+    # @param entry_name [String] one of SIMILAR_NAME_LIKE's keys
+    # @return [Array<String>]
+    def self.similar_names_for(fund, entry_name)
+      alternatives = SIMILAR_NAME_LIKE.fetch(entry_name, [])
+      return [] if alternatives.empty?
+
+      # (a AND b) OR (c) ..., values bound
+      clause = alternatives.map { |all| "(#{all.map { 'fund_formulas.name LIKE ?' }.join(' AND ')})" }.join(" OR ")
+      fund.fund_formulas.unscope(:order).where(clause, *alternatives.flatten).where.not(name: entry_name).distinct.order(:name).limit(10).pluck(:name)
+    end
+
+    # The fund's formulas that look like `entry_name` but are not it
     # @param entry_name [String] one of SIMILAR_NAME_LIKE's keys
     # @return [Array<String>]
     def similar_names(entry_name)
-      patterns = SIMILAR_NAME_LIKE.fetch(entry_name, [])
-      return [] if patterns.empty?
-
-      clause = patterns.map { "fund_formulas.name LIKE ?" }.join(" OR ")
-      fund.fund_formulas.unscope(:order).where(clause, *patterns).where.not(name: entry_name).distinct.order(:name).limit(10).pluck(:name)
+      self.class.similar_names_for(fund, entry_name)
     end
 
     # --- committed (committed_cents, fund only) -------------------------------------------------------------

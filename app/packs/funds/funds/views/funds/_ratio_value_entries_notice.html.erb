@@ -1,0 +1,27 @@
+<%#
+  FP-P4: Compute Ratios form (fund type). No investor (folio) entry in the fund carries a name the investor
+  ratios read, so investor RVPI / TVPI would count no value - say which, and which fund formulas look like it.
+  Copies funds/_lp_portfolio_picks_notice (alert alert-warning d-flex align-items-start gap-2 + ti-alert-triangle).
+  missing: [{ name:, similar: [String], added_by: [String], ratios: [String] }] from FundsController#missing_investor_value_entries
+%>
+<% if missing.any? %>
+  <div class="alert alert-warning d-flex align-items-start gap-2" id="ratio_value_entries_notice">
+    <i class="ti ti-alert-triangle"></i>
+    <div>
+      <% missing.each do |entry| %>
+        <div>
+          No investor has a <strong><%= entry[:name] %></strong> account entry in this fund, so investor
+          RVPI, TVPI and XIRR will count no value from it<%= entry[:added_by].any? ? ", unless a ratio formula adds it (#{entry[:ratios].join(' and ')} only)." : "." %>
+        </div>
+        <% if entry[:similar].any? %>
+          <div class="small">Similar names in this fund: <%= entry[:similar].join(", ") %>.</div>
+        <% end %>
+      <% end %>
+      <%# Same for every name: the Folio-level RVPI / TVPI formulas that add entries, so the value may still be counted %>
+      <% if missing.first[:added_by].any? %>
+        <div class="small"><%= missing.first[:added_by].join("; ") %>.</div>
+      <% end %>
+      <div class="small">Investor ratios read entries named exactly Portfolio FMV, Cash In Hand and Net Current Assets.</div>
+    </div>
+  </div>
+<% end %>

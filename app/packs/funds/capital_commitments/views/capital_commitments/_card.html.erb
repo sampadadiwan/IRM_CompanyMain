@@ -141,6 +141,7 @@
                             </div>
                             <table class="table">
                                 <%# Plain-language meaning of each ratio (FundRatio.help_for), as a tooltip on its name %>
+                                <%# FP-P2: these cards show the fund's own ratios, so owner_type picks the fund wording (not the folio net text) %>
                                 <%# The same ratios as the fund page's Ratios section headline cards, so the two never differ:
                                     the LP's ratios fund (a feeder shows its master's - Fund#lp_ratios_fund_id), fund-level,
                                     Default scenario, each ratio's latest row (FundRatio.headline_ratios); the first three here %>
@@ -157,7 +158,7 @@
                                     <tr>
                                         <td>
                                             <%= link_to fund_ratio.name, fund_ratio %>
-                                            <% if (ratio_help = FundRatio.help_for(fund_ratio.name)) %>
+                                            <% if (ratio_help = FundRatio.help_for(fund_ratio.name, owner_type: fund_ratio.owner_type, scenario_row: fund_ratio.scenario_row?)) %>
                                                 <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= ratio_help %>"></i>
                                             <% end %>
                                         </td>

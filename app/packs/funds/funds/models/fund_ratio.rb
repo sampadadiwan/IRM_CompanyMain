@@ -69,7 +69,7 @@ class FundRatio < ApplicationRecord
     "RVPI" => "Residual value to paid-in: what is still invested, at current value, per unit of capital paid in",
     "MOIC" => "Multiple on invested capital: total value of the investments / what was invested in them",
     "XIRR" => "Annualised return on the fund's cash flows, taking the timing of each call and distribution into account",
-    "IRR" => "Annualised return on the fund's cash flows",
+    "IRR" => "Annualised return on a portfolio company's or holding's cash flows",
     "Gross Portfolio IRR" => "Annualised return on the portfolio investments themselves, before fund fees and expenses",
     "Post Carry IRR" => "Annualised return after the manager's carried interest",
     "Portfolio Value to Cost" => "Current value of the fund's investments / what it paid for them",
@@ -97,14 +97,120 @@ class FundRatio < ApplicationRecord
     HEADLINE_RATIOS.filter_map { |name| latest[name] }
   end
 
-  # Tooltip text for a ratio name, or nil when it is not a standard ratio
-  def self.help_for(name)
+  # FP-P1: which payments each ratio counts. IRR counts every payment by its payment date (verified or not,
+  # completed or not); TVPI / DPI / RVPI count only verified remittances and completed distributions.
+  # XIRR: the fund's, a folio's or an investor's own cash flows (calc.xirr)
+  IRR_BASIS = "Every remittance payment by its payment date, verified or not, and every distribution payment by its payment date, completed or not".freeze
+  # "IRR" / "IRR (EUR)": a portfolio company's or holding's (fund_ratios_job.rb _create_portfolio_company_irr_ratios /
+  # _create_api_irr_ratios) - buys, sells (and stock conversions), portfolio income and the fair value, not fund payments
+  # B5c review 6: stock conversions and portfolio income are flows too (fund_portfolio_calcs.rb gross_portfolio_irr / api irr)
+  PORTFOLIO_IRR_BASIS = "Buys, sells and stock conversions of the holding or company by date, plus its portfolio income and its fair value on the ratio date".freeze
+  # B5c review 1: a Fund-owned "IRR" is a scenario's (FinalizePortfolioScenario#save_fund_irr, FundScenarioPublisher), never the
+  # fund's recorded payments, so the portfolio wording must not be stated for it
+  FUND_IRR_HELP = "Annualised return on the fund's cash flows, taking the timing of each one into account".freeze
+  # B5c review 7: rows a scenario wrote (computation_context is the scenario) are projections, not the fund's recorded figures
+  SCENARIO_CONTEXT_TYPES = %w[FundScenario PortfolioScenario].freeze
+  SCENARIO_NOTE = "From a scenario's assumed cash flows, not the payments recorded in the fund".freeze
+  # Owners whose "IRR" is a portfolio company's or holding's own (FundRatiosJob, ImportFundRatio, FinalizePortfolioScenario companies)
+  PORTFOLIO_IRR_OWNER_TYPES = %w[Investor AggregatePortfolioInvestment].freeze
+  FUND_PAID_IN_BASIS = "Paid in = verified remittances' collected amount by payment date".freeze
+  FUND_DISTRIBUTION_BASIS = "distributions = completed payments (gross − reinvested)".freeze
+  FOLIO_PAID_IN_BASIS = "Paid in by remittance date".freeze
+  # FP-P2: the folio's DPI and TVPI count distributions net of tax, expenses and reinvestment
+  FOLIO_NET_NOTE = "Net of tax, expenses and reinvestment (net payable). The fund's DPI uses gross payable less reinvestment".freeze
+  # FP-P3: these multiples are not converted into the tracking currency; IRR and MOIC are
+  UNCONVERTED_MULTIPLES = ["RVPI", "DPI", "TVPI", "Paid In to Committed Capital", "Portfolio Value to Cost"].freeze
+  UNCONVERTED_NOTE = "Same as the base-currency figure: these multiples are not converted (only formula entries are)".freeze
+  # An IRR stored as value NULL + "Not defined" (FundRatiosJob, not_defined_as_nil); no amount here - that needs the stored working
+  NOT_DEFINED_NOTE = "Not defined: up to this date the cash flows go only one way (money paid in and nothing back, or the reverse), or there are none yet, so there is no IRR.".freeze
+
+  # True for an XIRR row that shows "Not defined" in place of an IRR. NOT_DEFINED_NOTE explains the XIRR rule
+  # (FundRatiosJob not_defined_as_nil), so it is only offered for XIRR names (B5c review 8)
+  def self.not_defined?(value, display_value, name = nil)
+    value.nil? && display_value == "Not defined" && split_name(name).first == "XIRR"
+  end
+
+  # A folio's (CapitalCommitment) and an investor's across folios (InvestorKyc, InvestorKycCalcs) rows: both count
+  # remittances by remittance date and distributions at net payable
+  FOLIO_OWNER_TYPES = %w[CapitalCommitment InvestorKyc].freeze
+
+  # FP-P2: the folio-level rows that are net (shown as a "net" badge beside the name)
+  def self.net_for_folio?(name, owner_type)
+    FOLIO_OWNER_TYPES.include?(owner_type) && %w[DPI TVPI].include?(split_name(name).first)
+  end
+
+  # "TVPI (EUR)" -> ["TVPI", "EUR"]; "TVPI" -> ["TVPI", nil]
+  def self.split_name(name)
+    name.to_s.match(/\A(.+?)(?:\s*\(([A-Z]{3})\))?\z/)&.captures || [name.to_s, nil]
+  end
+
+  # FP-P3: the currency a tracking-currency multiple is just a copy of the base figure for (nil when the ratio
+  # is not a tracking-currency multiple, or is in the fund's own currency, or a ratio formula adds entries to this
+  # ratio - then the tracking figure may differ, so no "same as" claim). `fund` is optional: without it the formula
+  # check is skipped (the tooltip hedges instead).
+  def self.unconverted_in(name, base_currency, fund = nil)
+    base, currency = split_name(name)
+    return unless currency && currency != base_currency && UNCONVERTED_MULTIPLES.include?(base)
+    # B5c review 4: apply_static_formulas reads a formula by its ratio code ("PIC", not the display name), so map the name
+    return if fund && formula_ratios(fund).include?(FORMULA_RATIO_CODES.fetch(base, base))
+
+    currency
+  end
+
+  # The ratio display names whose formulas are stored under another code (fund_portfolio_calcs.rb paid_in_to_committed_capital
+  # reads "PIC")
+  FORMULA_RATIO_CODES = { "Paid In to Committed Capital" => "PIC" }.freeze
+
+  # The ratios (base names) that have a numerator / denominator ratio formula in the fund, at any level - what
+  # apply_static_formulas reads. One small read per Fund instance (FundRatioList preloads one instance per fund).
+  def self.formula_ratios(fund)
+    fund.instance_variable_get(:@formula_ratios) ||
+      fund.instance_variable_set(:@formula_ratios, fund.ratio_formulas.where(action: %w[add_numerator reduce_numerator add_denominator reduce_denominator], label: nil).distinct.pluck(:ratio))
+  end
+
+  # Tooltip text for a ratio name, or nil when it is not a standard ratio. `owner_type` (FP-P1/P2) picks the
+  # fund or folio wording for TVPI / DPI / RVPI; nil reads as the fund's. `scenario_row` (B5c review 7): the row was
+  # written by a scenario (computation_context_type in SCENARIO_CONTEXT_TYPES) - neutral wording, no claim about
+  # which payments it counts.
+  def self.help_for(name, owner_type: nil, scenario_row: false)
     # "TVPI (USD)" -> base "TVPI" + a currency note
-    base, currency = name.to_s.match(/\A(.+?)(?:\s*\(([A-Z]{3})\))?\z/)&.captures
+    base, currency = split_name(name)
     text = RATIO_HELP[base]
     return unless text
 
-    currency ? "#{text}. Computed in #{currency}" : text
+    parts = [text]
+    # A Fund-owned IRR is the fund's own cash flows, scenario row or not (every real Fund IRR is a scenario row), so the
+    # fund wording goes first and the scenario wording is appended after it
+    parts[0] = FUND_IRR_HELP if base == "IRR" && owner_type == "Fund"
+    if scenario_row
+      parts << SCENARIO_NOTE # FP-P1 / review 7: a projection, not the recorded payments
+    elsif base == "XIRR"
+      parts << IRR_BASIS # FP-P1
+    elsif base == "IRR"
+      # Review 1: the portfolio wording only for a company's / holding's row; a Fund-owned IRR is the fund's own cash flows
+      if owner_type == "Fund"
+        parts[0] = FUND_IRR_HELP
+      elsif PORTFOLIO_IRR_OWNER_TYPES.include?(owner_type)
+        parts << PORTFOLIO_IRR_BASIS # FP-P1: a holding's / company's IRR, not the fund's payments
+      end
+    elsif %w[TVPI DPI RVPI].include?(base)
+      if FOLIO_OWNER_TYPES.include?(owner_type)
+        parts << FOLIO_PAID_IN_BASIS # FP-P1
+        parts << FOLIO_NET_NOTE if base != "RVPI" # FP-P2
+      elsif owner_type.nil? || owner_type == "Fund"
+        parts << (base == "RVPI" ? FUND_PAID_IN_BASIS : "#{FUND_PAID_IN_BASIS}; #{FUND_DISTRIBUTION_BASIS}") # FP-P1
+      end
+    end
+    # FP-P3: multiples are not converted; everything else in a tracking currency is. Review 2: "XIRR (EUR)", not "IRR (EUR)"
+    if currency
+      parts << (UNCONVERTED_MULTIPLES.include?(base) ? "#{UNCONVERTED_NOTE}. XIRR (#{currency}) and MOIC (#{currency}) are converted" : "Computed in #{currency}")
+    end
+    parts.join(". ")
+  end
+
+  # The scenario flag the views pass to help_for
+  def scenario_row?
+    SCENARIO_CONTEXT_TYPES.include?(computation_context_type)
   end
 
   CONDENSED_COLUMNS = {

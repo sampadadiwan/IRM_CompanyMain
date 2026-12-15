@@ -200,7 +200,8 @@ Feature: LP fund page stats cards for calls and distributions
   @rack_test
   Scenario: Ratio glossary covers standard ratios and their currency variants only
     Then the ratio help for "TVPI" should mention "paid-in"
-    And the ratio help for "TVPI (USD)" should mention "Computed in USD"
+    And the ratio help for "TVPI (USD)" should mention "not converted"
+    And the ratio help for "XIRR (USD)" should mention "Computed in USD"
     And the ratio help for "Gross Portfolio IRR (EUR)" should mention "Computed in EUR"
     And there should be no ratio help for "MOIC no fmv"
 
@@ -346,3 +347,141 @@ Feature: LP fund page stats cards for calls and distributions
     When I visit the fund page as the investor
     Then the LP fund page top card "Received" should show "90000"
     And the LP fund page top cards should not include "Distributed"
+
+  # FP-P1…P3 (B5c) — the Ratios tab says which payments IRR and TVPI count, marks a folio's DPI / TVPI as net, marks a
+  #   tracking-currency multiple as the base figure, and reads right for an IRR stored as "Not defined" (no number change)
+  @javascript
+  Scenario: Ratios tab labels what each ratio counts, folio net, same-as-base multiples and a Not defined IRR
+    Given the fund has a ratio "TVPI" with value "1.5x"
+    And the fund has a ratio "TVPI (EUR)" with value "1.5x"
+    And the fund has a ratio "XIRR (EUR)" with value "13.80 %"
+    And the fund has a one-way IRR "XIRR" shown as "Not defined"
+    And I am signed in as the current user
+    When I open the fund team's Ratios tab
+    Then the Ratios tab should show the note on which payments IRR and TVPI count
+    And the Ratios note should say "Investor TVPI, DPI and RVPI count remittances by remittance date"
+    And the Ratios grid row "TVPI" for the fund should carry no net badge
+    And the Ratios grid row "TVPI (EUR)" should carry the hint "same as INR"
+    And the Ratios grid row "XIRR (EUR)" should carry no "same as" hint
+    And the Ratios grid row "XIRR" should show "Not defined"
+    And the Ratios grid row "XIRR" should explain "up to this date the cash flows go only one way"
+    And the headline card "XIRR" should explain "up to this date the cash flows go only one way"
+    And the name tooltip of "XIRR" should say "Every remittance payment by its payment date, verified or not"
+    And the name tooltip of "TVPI (EUR)" should say "Same as the base-currency figure"
+    And the name tooltip of "TVPI (EUR)" should say "XIRR (EUR) and MOIC (EUR) are converted"
+    And the name tooltip of "XIRR (EUR)" should say "Computed in EUR"
+    And I save a screenshot of the element "#fund-ratios-tab" as "ratio_screen_labels"
+
+  # FP-P2 — the "net" badge is a folio row: the fund team's tab lists fund rows only, so it is checked on the commitment's
+  #   own Ratios tab, where the basis note (fund team's tab only) is not shown
+  @javascript
+  Scenario: A folio's DPI carries the net badge on the commitment's Ratios tab
+    Given the fund has a folio ratio "DPI" with value "0.23x"
+    And I am signed in as the current user
+    When I open the commitment's Ratios tab
+    Then the Ratios grid row "DPI" for the folio should carry the badge "net" explaining "Net of tax, expenses and reinvestment"
+    And the Ratios tab should show no basis note
+    And I save a screenshot of the element "#fund-ratios-tab" as "ratio_folio_net_badge"
+
+  # FP-P3 — a ratio formula that adds entries to TVPI can make the tracking figure differ: no "same as" claim then
+  @javascript
+  Scenario: A ratio formula on TVPI removes the same-as hint but keeps the tooltip hedge
+    Given the fund has a ratio "TVPI" with value "1.5x"
+    And the fund has a ratio "TVPI (EUR)" with value "1.5x"
+    And the fund has a Folio TVPI numerator formula adding "FMV"
+    And I am signed in as the current user
+    When I open the fund team's Ratios tab
+    Then the Ratios grid row "TVPI (EUR)" should carry no "same as" hint
+    And the name tooltip of "TVPI (EUR)" should say "only formula entries are"
+
+  # FP-P1/P2 — the fund wording and the folio wording differ; the commitment page's fund cards use the fund's
+  @rack_test
+  Scenario: Ratio help wording follows the owner, fund or folio
+    Then the ratio help for "TVPI" should mention "verified remittances' collected amount by payment date"
+    And the ratio help for "DPI" should mention "completed payments (gross − reinvested)"
+    And the folio ratio help for "DPI" should mention "Net of tax, expenses and reinvestment"
+    And the folio ratio help for "DPI" should mention "Paid in by remittance date"
+    And the folio ratio help for "RVPI" should mention "Paid in by remittance date"
+    And the investor ratio help for "DPI" should mention "Net of tax, expenses and reinvestment"
+    And the portfolio company ratio help for "IRR" should mention "Buys, sells and stock conversions of the holding or company by date"
+    And the portfolio company ratio help for "IRR" should not mention "payment date"
+    And the fund ratio help for "TVPI" should not mention "Net of tax"
+    And the ratio help for "TVPI (EUR)" should mention "not converted (only formula entries are)"
+    And the ratio help for "MOIC (EUR)" should mention "Computed in EUR"
+    And the ratio help for "XIRR" should mention "completed or not"
+    # B5c review 1/7/8: a Fund-owned IRR is not a portfolio company's; a scenario row claims no recorded payments; Not defined is XIRR's
+    And the fund ratio help for "IRR" should mention "Annualised return on the fund's cash flows"
+    And the fund ratio help for "IRR" should not mention "Buys, sells"
+    And the scenario row ratio help for "TVPI" should mention "scenario's assumed cash flows"
+    And the scenario row ratio help for "TVPI" should not mention "verified remittances"
+    # A Fund-owned IRR is always a scenario row in practice: fund wording first, then the scenario wording
+    And the scenario row ratio help for "IRR" should mention "Annualised return on the fund's cash flows"
+    And the scenario row ratio help for "IRR" should mention "scenario's assumed cash flows"
+    And the scenario row ratio help for "IRR" should not mention "Buys, sells"
+    And a "Not defined" row named "IRR" should not get the XIRR explanation
+    And a "Not defined" row named "XIRR (EUR)" should get the XIRR explanation
+
+  # FP-P4 (B5c) — Compute Ratios warns when no investor (folio) entry carries a name the investor ratios read
+  @javascript
+  Scenario: Compute Ratios warns that no investor has a Portfolio FMV entry and names the similar formula
+    Given the fund has a formula named "FMV"
+    And the fund has investor entries "Cash In Hand, Net Current Assets"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should warn that no investor has a "Portfolio FMV" entry
+    And the Compute Ratios warning should list the similar names "FMV"
+    And the Compute Ratios warning should not mention "Cash In Hand"
+    And the Compute Ratios warning should not list "Portfolio Bought"
+    And I save a screenshot of the element "#ratio_value_entries_notice" as "compute_ratios_notice"
+
+  # FP-P4 — a Folio-level RVPI formula adds an entry: the warning softens and names the formula
+  @rack_test
+  Scenario: Compute Ratios softens the warning when a Folio RVPI formula adds entries
+    Given the fund has a formula named "Portfolio Bought"
+    And the fund has a Folio RVPI numerator formula adding "FMV"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should warn that no investor has a "Portfolio FMV" entry
+    And the Compute Ratios warning should say "unless a ratio formula adds it"
+    And the Compute Ratios warning should say "Folio RVPI formula adds FMV"
+    And the Compute Ratios warning should say "RVPI only"
+    And the Compute Ratios warning should say "RVPI, TVPI and XIRR will count no value"
+    And the Compute Ratios warning should not list "Portfolio Bought"
+
+  # B5c: a Folio XIRR add_cashflow formula also supplies value to the XIRR, so the warning names it
+  @rack_test
+  Scenario: Compute Ratios softens the warning when a Folio XIRR cash flow formula adds entries
+    Given the fund has a Folio XIRR cash flow formula adding "FMV"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should warn that no investor has a "Portfolio FMV" entry
+    And the Compute Ratios warning should say "unless a ratio formula adds it"
+    And the Compute Ratios warning should say "Folio XIRR formula adds FMV as cash flows"
+    And the Compute Ratios warning should say "XIRR only"
+
+  # B5c review 5: the bare name "Cash" is offered for Cash In Hand; "Cash master" is not
+  @rack_test
+  Scenario: Compute Ratios offers a formula named exactly Cash as the similar name for Cash In Hand
+    Given the fund has a formula named "Cash"
+    And the fund has a formula named "Cash master"
+    And the fund has investor entries "Portfolio FMV, Net Current Assets"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should warn that no investor has a "Cash In Hand" entry
+    And the Compute Ratios warning should list the similar names "Cash"
+    And the Compute Ratios warning should not list "Cash master"
+
+  @rack_test
+  Scenario: Compute Ratios shows no warning when investors have all three entries
+    Given the fund has investor entries "Portfolio FMV, Cash In Hand, Net Current Assets"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should show no value entries warning
+
+  # FP-P4 — the warning is about folio entries only: a fund-level "Portfolio FMV" entry does not count
+  @rack_test
+  Scenario: A fund-level entry does not silence the Compute Ratios warning
+    Given the fund has a fund-level entry "Portfolio FMV"
+    And I am signed in as the current user
+    When I visit the generate fund ratios page for the fund
+    Then the Compute Ratios form should warn that no investor has a "Portfolio FMV" entry

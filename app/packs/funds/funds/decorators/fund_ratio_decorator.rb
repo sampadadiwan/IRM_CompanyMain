@@ -9,11 +9,18 @@ class FundRatioDecorator < ApplicationDecorator
 
   def name
     link = h.link_to object.name, h.fund_ratio_path(object)
-    # What the ratio measures, next to its name
-    help = FundRatio.help_for(object.name)
-    return link unless help
-
-    h.safe_join([link, " ", h.tag.i(class: "ti ti-info-circle text-muted", data: { bs_toggle: "tooltip" }, title: help, aria: { label: help })])
+    # What the ratio measures, next to its name (FP-P1/P2: the wording follows the owner - fund or folio)
+    help = FundRatio.help_for(object.name, owner_type: object.owner_type, scenario_row: object.scenario_row?)
+    parts = [link]
+    parts += [" ", h.tag.i(class: "ti ti-info-circle text-muted", data: { bs_toggle: "tooltip" }, title: help, aria: { label: help })] if help
+    # FP-P2: a folio's DPI and TVPI are net - badge in the muted variant of the scenario badge below
+    parts += [" ", h.tag.span("net", class: "badge bg-secondary-subtle text-secondary", data: { bs_toggle: "tooltip" }, title: "#{FundRatio::FOLIO_NET_NOTE}.")] if FundRatio.net_for_folio?(object.name, object.owner_type)
+    # FP-P3: a tracking-currency multiple is the base-currency figure, not a conversion (fund is preloaded by FundRatioList)
+    base_currency = object.fund&.currency
+    parts += [" ", h.tag.small("same as #{base_currency}", class: "text-muted")] if FundRatio.unconverted_in(object.name, base_currency, object.fund) && base_currency
+    # An IRR with no number: say why, in the grey small line of the headline cards (FundRatio::NOT_DEFINED_NOTE)
+    parts += [h.tag.small(FundRatio::NOT_DEFINED_NOTE, class: "d-block text-muted")] if FundRatio.not_defined?(object.value, object.display_value, object.name)
+    h.safe_join(parts)
   end
 
   def scenario

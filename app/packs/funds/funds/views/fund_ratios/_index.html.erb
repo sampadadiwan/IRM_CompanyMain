@@ -18,7 +18,8 @@
     header_subtitle = [caveat, header_subtitle].compact.join(" ")
   end
 %>
-<%= render "fund_ratios/index_header", fund: , valuation: , data_source:, subtitle: header_subtitle %>
+<%# The basis note is for the fund team's Ratios tab only (funds/_owner_fund_details passes basis_note) - not the LP page, the commitment tab or the dashboard %>
+<%= render "fund_ratios/index_header", fund: , valuation: , data_source:, subtitle: header_subtitle, show_basis_note: params[:basis_note].present? && params[:fund_ratios_only].present? %>
 <%= render "fund_ratios/headline_cards", fund_ratios: headline, shared_date: shared_date if headline %>
 <%= render "fund_ratios/analytics", fund: %>
 <% fund_ratios_frame = with_frame("fund_ratios_frame") %>
