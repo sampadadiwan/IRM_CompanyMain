@@ -12,20 +12,20 @@ and no stored working.
 
 ### Summary
 
-- **Four read-only lookups now, and a fifth after a small engine change.** `diagnose_capital_distribution`,
-  `explain_distribution_payment`, `why_no_distribution_payment` and `why_no_units_redeemed`, then
-  `preview_capital_distribution` once gap G2 lands. All of them sit behind a new guide, `skills/distributions.md`.
+- **Five read-only lookups.** `diagnose_capital_distribution`,
+  `explain_distribution_payment`, `why_no_distribution_payment`, `why_no_units_redeemed` and
+  `preview_capital_distribution` (built in B9: gap G2 is done). All of them sit behind a new guide, `skills/distributions.md`.
 - **Each lookup calls the code that already decides.** The journey dry run (`WorkflowEvaluator`), the distribution
   checks (`WorkflowChecks::CapitalDistribution::*`), `CapitalDistributionWarnings`, the policy's record-state rules, and
   the payment's stored columns and `json_fields["ae_audit"]`.
-- **Biggest gap (G1): CapHive does not store how a payment's share was worked out.** A payment keeps only its
+- **Biggest gap (G1, DONE in B2 as D-G1: new payments keep `allocation_breakdown`; older ones are "as stored, rounded"): CapHive did not store how a payment's share was worked out.** A payment keeps only its
   percentage, rounded to 2 decimals, and the resulting amounts. It does not keep the exact share, the basis actually used
   (an Investable Capital Percentage entry, or the silent fall back to commitment percentage), or the distribution totals
   the share was taken from. Editing the distribution's Income later does not re-share the payments. G1 is proposed as a
   separate change, like `capital_remittances.allocation_breakdown` was.
-- **There is no distribution preview in CapHive today** (no equivalent of the New Capital Call form's preview). The
-  share sum is written inline in `CapitalDistributionJob`. So `preview_capital_distribution` waits for that sum to be
-  pulled out into a method the job and the lookup both call (G2).
+- **The distribution preview is the assistant's own** (the form has none). The share sum now lives in
+  `CapitalDistribution#share_for` (D-G2, B2), which the job and `DistributionReview::Preview` both call, so the preview
+  cannot drift from the payments. Nothing is saved; fee lines are not previewed.
 - **Notices, emails, KYC and waterfall (carry, hurdle) figures go to existing guides and lookups.** These are
   `explain_notice_status`, `notices_not_sent`, `document_not_generated`, `kyc_not_verified` and `allocation_runs`. No
   new lookup duplicates them.
@@ -262,7 +262,7 @@ Common to all of them:
 - **Query budget:** ≤ 8.
 - **Access:** as common.
 
-### 3.5 `preview_capital_distribution`: before a distribution exists (Phase 2, after G2)
+### 3.5 `preview_capital_distribution`: before a distribution exists (BUILT in B9; `DistributionReview::Preview`)
 
 - **Answers:** "if we distribute ₹1 Cr income by commitment, what does each get", "which folios have no rate for that
   date", "what would ICP give Ravi".
@@ -271,8 +271,8 @@ Common to all of them:
   **unsaved** `CapitalDistribution.new(fund:, income:, cost_of_investment:, reinvestment:, distribution_on:,
   distribution_date:)`. Fee lines are **not** previewed: they read each folio's account entries, and the answer says so.
 - **Result (example):** `{ investors_count: 3, totals: {...}, investors: [{investor, folio_id, percentage, income,
-  face_value_for_redemption}] (5 + more), icp_fallbacks: [...], missing_rates: [...], note: "Fee lines (TDS, carry) are worked out when the payments are created" }`.
-- **Query budget:** ≤ 25 for Commitment Percentage. ICP reads one entry per commitment unless G2 adds a batched read
+  face_value_for_redemption}] (30 + more), zero_share_folios: n, icp_fallbacks: [...], missing_rates: [...], note: "Fee lines (TDS, carry) are worked out when the payments are created" }`.
+- **Query budget:** ≤ 25 + one ICP read per commitment on Investable Capital Percentage; Commitment Percentage stays ≤ 25. ICP reads one entry per commitment unless G2 adds a batched read
   (open question Q3).
 - **Access:** `Pundit.policy(user, CapitalDistribution.new(fund:, entity_id: fund.entity_id)).create?`, which is the
   form's permission (`FundBasePolicy#create?` → `permissioned_employee?(:create)`). If refused, the answer reads
@@ -293,15 +293,17 @@ Common to all of them:
 
 ## 4. Gaps: not stored today (each a separate change, not part of this build)
 
+**Status 15/12/2026 (support_assistant_engine_fixes.md):** G1, G2, G3 and G5 are DONE (D-G1, D-G2, D-G3, D-G5, batches B2 and B9) and the totals drift of G7 now shows a warning on the distribution page (D-P1). G4 and G6 stay open. Old payments (no `allocation_breakdown`) keep the "as stored, rounded" answer.
+
 | # | Gap | Evidence | Effect on answers | Proposed separate change |
 |---|---|---|---|---|
-| **G1** (biggest) | **No stored working for a payment's share.** The job stores `percentage.round(2)` but shares with the unrounded value. It does not record which basis was actually used (ICP entry, or the silent fall back to commitment percentage). It does not record the totals the share was taken from | `capital_distribution_job.rb:28-32,46`, `capital_distribution.rb:154-156`. Dev data: 10,400 of 13,351 payments have a percentage with more than 2 decimals (uploads store the commitment's). Distribution 432 stores 24.65% for an exact 24.6511857% share | `explain_distribution_payment` can say "40.00% (rounded) of ₹1 Cr" but cannot prove the exact share, cannot name the ICP entry, and cannot tell "the Income was edited later" from "it was shared from a different Income" without audits | Add `capital_distribution_payments.allocation_breakdown` (JSON `{v: 1, basis, pct_exact, icp_entry: {id, reporting_date} \| null, fell_back_to_commitment_pct, of: {income_cents, cost_of_investment_cents, reinvestment_cents}}`), written in the job. Then the lookup gains a `breakdown` mode |
-| **G2** | **No preview**, and the share sum is inline in the job | `CapitalDistributionJob#generate_payments:26-47`; the controller has no preview action (only `add_pis_to_capital_distribution`, which sums the PIs' gain and cost) | `preview_capital_distribution` would have to copy the job's arithmetic | Pull out `CapitalDistribution#share_for(commitment)` returning `{percentage, income_cents, cost_of_investment_cents, reinvestment_cents}`. The job calls it, and so does the preview. Optionally batch the ICP reads |
-| **G3** | **Redemption skip reasons cannot be called without writing** | `default_unit_allocation_engine.rb:130-163` (inline; saves the unit on success) | `why_no_units_redeemed` can show units, but not the engine's own reasons | Pull out `DefaultUnitAllocationEngine#distribution_skip_reasons(cdp)` (pure, the same five messages); `allocate_distribution_payment` calls it. Behaviour does not change |
+| **G1** (biggest) DONE (D-G1) | **No stored working for a payment's share.** The job stores `percentage.round(2)` but shares with the unrounded value. It does not record which basis was actually used (ICP entry, or the silent fall back to commitment percentage). It does not record the totals the share was taken from | `capital_distribution_job.rb:28-32,46`, `capital_distribution.rb:154-156`. Dev data: 10,400 of 13,351 payments have a percentage with more than 2 decimals (uploads store the commitment's). Distribution 432 stores 24.65% for an exact 24.6511857% share | `explain_distribution_payment` can say "40.00% (rounded) of ₹1 Cr" but cannot prove the exact share, cannot name the ICP entry, and cannot tell "the Income was edited later" from "it was shared from a different Income" without audits | Add `capital_distribution_payments.allocation_breakdown` (JSON `{v: 1, basis, pct_exact, icp_entry: {id, reporting_date} \| null, fell_back_to_commitment_pct, of: {income_cents, cost_of_investment_cents, reinvestment_cents}}`), written in the job. Then the lookup gains a `breakdown` mode |
+| **G2** DONE (D-G2, B9) | **No preview**, and the share sum is inline in the job | `CapitalDistributionJob#generate_payments:26-47`; the controller has no preview action (only `add_pis_to_capital_distribution`, which sums the PIs' gain and cost) | `preview_capital_distribution` would have to copy the job's arithmetic | Pull out `CapitalDistribution#share_for(commitment)` returning `{percentage, income_cents, cost_of_investment_cents, reinvestment_cents}`. The job calls it, and so does the preview. Optionally batch the ICP reads |
+| **G3** DONE (D-G3) | **Redemption skip reasons cannot be called without writing** | `default_unit_allocation_engine.rb:130-163` (inline; saves the unit on success) | `why_no_units_redeemed` can show units, but not the engine's own reasons | Pull out `DefaultUnitAllocationEngine#distribution_skip_reasons(cdp)` (pure, the same five messages); `allocate_distribution_payment` calls it. Behaviour does not change |
 | **G4** | **Generation errors are not stored** | `CapitalDistributionJob#post_process:66-86` (emailed, or only logged when there is no user) | `not_generated` cannot say why, beyond a missing rate | Store `json_fields["generation_errors"]` (folio, message, at) on the distribution |
-| G5 | **Zero units when the price is missing for one unit type** | `:137` `unit_prices[unit_type].to_d * 100` gives 0, so the quantity is 0 and the unit is still saved. The `RedeemUnits` check then counts it as redeemed | The lookup can only report "0 units: the distribution has no price for unit type B" from stored data | Engine fix: skip with "Invalid unit price in distribution, for unit type" (as remittances do). Report it; do not fix it here |
+| G5 DONE (D-G5) | **Zero units when the price is missing for one unit type** | `:137` `unit_prices[unit_type].to_d * 100` gives 0, so the quantity is 0 and the unit is still saved. The `RedeemUnits` check then counts it as redeemed | The lookup can only report "0 units: the distribution has no price for unit type B" from stored data | Engine fix: skip with "Invalid unit price in distribution, for unit type" (as remittances do). Report it; do not fix it here |
 | G6 | **Fee history is overwritten** | `UnauditedAeAudit` keeps `ae_audit` out of audits; Recompute Fees rewrites it | Only today's fee lines can be shown, not the lines an earlier notice used | None proposed; say so in the answer |
-| G7 | **Distribution totals can drift from their payments** | No callback re-shares the payments on an Income/FVR edit (`grep saved_change_to_income` finds none). Dev: 31 of 265 generated distributions have Σ payment income ≠ distribution income (most are legacy) | The diagnosis reports the difference and the audit of the change. There is no button that fixes it | Product decision (Q2): re-share on edit, or block the edit once payments exist |
+| G7 warning DONE (D-P1) | **Distribution totals can drift from their payments** | No callback re-shares the payments on an Income/FVR edit (`grep saved_change_to_income` finds none). Dev: 31 of 265 generated distributions have Σ payment income ≠ distribution income (most are legacy) | The diagnosis reports the difference and the audit of the change. There is no button that fixes it | Product decision (Q2): re-share on edit, or block the edit once payments exist |
 
 ---
 
@@ -326,7 +328,7 @@ Common to all of them:
    | Why X gets this amount, net vs gross, a fee line, other currency, paid?, "got half" | `explain_distribution_payment` |
    | Why X is not in it / no payment for a folio | `why_no_distribution_payment` |
    | Units redeemed or not | `why_no_units_redeemed` |
-   | Before it exists: "if we distribute …" | `preview_capital_distribution` (Phase 2) |
+   | Before it exists: "if we distribute …" | `preview_capital_distribution` (built, B9) |
    | Notice or email not received | load_skill notices_not_sent, then `explain_notice_status` |
    | Notice not generated | load_skill document_not_generated |
    | Carry, hurdle, a TDS account entry's amount | load_skill allocation_runs |
@@ -359,7 +361,7 @@ distributions:
   guides: [distributions]
 ```
 
-`preview_capital_distribution` is added only in the Phase 2 task, because a misspelt or missing lookup stops
+`preview_capital_distribution` is now in the topic's lookups (B9); a misspelt or missing lookup would stop
 `SupportAssistantLookups.load_config`.
 
 ### 5.3 Prompt (`customer_support_agent/services/fm_cs_chat_provider.rb`)
@@ -387,7 +389,7 @@ distributions:
 | `preview_capital_distribution` (Phase 2) | `fund_id` (required), `income`, `face_value_for_redemption`, `reinvestment` (numbers, major units), `distribution_on`, `distribution_date` (date) | investors_count, totals, investors, more, icp_fallbacks, missing_rates, note |
 
 - Registry: add `DiagnoseCapitalDistributionTool`, `ExplainDistributionPaymentTool`, `WhyNoDistributionPaymentTool`,
-  `WhyNoUnitsRedeemedTool` (and later `PreviewCapitalDistributionTool`) to `McpToolRegistry::TOOL_CLASS_NAMES`.
+  `WhyNoUnitsRedeemedTool` and `PreviewCapitalDistributionTool` to `McpToolRegistry::TOOL_CLASS_NAMES`.
 - These are detail tools only, so no ransack attributes change and the `mcp_ontology.feature` drift guard is not
   affected.
 
@@ -515,7 +517,7 @@ Feature files: **DD** = `capital_distribution_diagnosis.feature`, **DI** = `capi
 | E38 | Evergreen units | Dealing fill 120 units | "How many units did Ravi redeem?" | −120 at the dealing NAV; "from the dealing date's fill" | DU |
 | E39 | Nothing blocks | Completed, FVR, type, price, not run | "Why no units?" | "Nothing blocks it; press Redeem Units on the distribution" | DU |
 | E40 | ICP fallback in preview | ICP basis, GA-4 has no ICP entry | "What would ICP give?" | icp_fallbacks GA-4 (commitment percentage used, as the engine does) | DP |
-| E41 | Missing rate in preview | GA-4 USD, no rate | "If we distribute on 15/12?" | missing_rates INR→USD 15/12/2026 | DP |
+| E41 | Missing rate in preview | GA-4 USD, no rate | "If we distribute on 15/12?" | missing_rates INR→USD 15/12/2026: creating payments would stop at the first such folio (folios before it get their payments, the rest get none, no email), so add the rate before creating the distribution | DP |
 | X1 | Another firm | Blue Peak's distribution | "What's left on distribution 990?" | "… not found or no access" (each lookup) | DD |
 | X2 | Another firm's payment by id | Blue Peak's payment id | "Explain payment 777" | "… not found or no access" | DI |
 | X3 | Investor role | Ravi as LP | asks anything | none of the 4 (5) lookups offered (`McpToolRegistry.for`) | DD |
@@ -608,7 +610,7 @@ Rules for every task:
 | 9 | **Investor answers + units features** | `capital_distribution_investor_answers.feature`, `capital_distribution_units.feature` | task 8's step file | H6–H11, H13, H14, E14–E39, X2 | `pcuc -n 4` on both, all green |
 | 10 | **Docs + release note** | `docs/modules/ai/support_assistant.md` new §21 "Distributions, from payments to units" (key concepts, mermaid, running example, parts table, what it cannot do incl. G1–G5, FAQ); "What's New" entry in the current `docs/release_notes/V*.md` (V9.3.23 today, or its successor) | §20 as the model | — | Section reads like §20; links to this plan |
 | 11 | **Rubocop + final pass** | own files from tasks 1–10 | — | all | `bundle exec rubocop <own files>` clean; every H/E/X ID appears in a code comment and a scenario name (`grep`) |
-| 12 | **Phase 2: preview** (only after G2 is merged) | `distribution_review/preview.rb`, `preview_capital_distribution_tool.rb`, ontology entry, registry, topic list, guide row, `capital_distribution_preview.feature` | `CallReview::Preview` (create permission, error rescue `Date::Error`, `FxRateResolver::MissingRate`), G2's `CapitalDistribution#share_for` | H12, E40, E41, X6, X7 | Runner: no rows written; ≤ 25 queries on Commitment Percentage; `pcuc -n 4` on the feature green |
+| 12 | **Phase 2: preview** (DONE in B9; G2 is merged) | `distribution_review/preview.rb`, `preview_capital_distribution_tool.rb`, ontology entry, registry, topic list, guide row, `capital_distribution_preview.feature` | `CallReview::Preview` (create permission, error rescue `Date::Error`; a non-numeric amount is refused), G2's `CapitalDistribution#share_for` | H12, E40, E41, X6, X7 | Runner: no rows written; ≤ 25 queries on Commitment Percentage; `pcuc -n 4` on the feature green |
 
 Order and dependencies: 1 → 2 → 3 → 4 → (5 after G3) → 6 → 7 → 8 → 9 → 10 → 11; 12 only after G2. The separate engine
 changes, if approved, run before the task that needs them: G3 before task 5, G2 before task 12, and G1 then reworks

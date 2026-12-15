@@ -77,6 +77,7 @@ module McpToolRegistry
     WhyNoRemittanceTool
     WhyNoUnitsTool
     PreviewCapitalCallTool
+    PreviewCapitalDistributionTool
     DiagnoseCapitalDistributionTool
     ExplainDistributionPaymentTool
     WhyNoDistributionPaymentTool

@@ -41,12 +41,16 @@ approved in CapHive.
 | A notice was not generated, or KYC is not verified | load_skill document_not_generated; for the KYC itself, load_skill kyc_not_verified |
 | Carry, hurdle, a waterfall formula, why a carry or TDS account entry is ₹X | load_skill allocation_runs |
 | A whole payment upload failed | load_skill import_failed |
+| "If we distribute ₹1 Cr…", before the distribution exists | `preview_capital_distribution` |
 | A list of distributions or payments | `list_capital_distributions`, `list_capital_distribution_payments` |
 
 - The distribution's id comes from the page the user asked from, or from `list_capital_distributions` with the fund and the
   distribution's name.
-- A distribution that does not exist yet ("if we distribute ₹1 Cr…") cannot be previewed here: say CapHive has no
-  distribution preview yet, and do not work shares out yourself.
+- A distribution that does not exist yet ("if we distribute ₹1 Cr…"): call `preview_capital_distribution` with the fund and
+  the figures. Copy its amounts; never work a share out yourself. Say nothing is saved, and that fee lines (TDS) are worked
+  out when the payments are created, so the net is not shown.
+  If it returns `missing_rates`, say creating the payments would stop at the first such folio (folios before it get their payments,
+  the rest get none, and no email is sent), and to add the rate before creating the distribution. If it returns `zero_share_folios`, say those folios still get a payment of nothing.
 - An investor may be named by part of their name. When a lookup returns candidates, ask which folio, or answer for each if
   there are two or three. When it returns closest_names, say none matched and offer them.
 

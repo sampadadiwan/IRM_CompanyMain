@@ -136,3 +136,44 @@ tools:
       reasons_note: Says the reasons are read from stored figures only; pass it on plainly.
       what_to_do: What to fix, then Redeem Units on the distribution.
       fill: An evergreen payment's dealing date fill, when its units are not yet redeemed.
+
+  preview_capital_distribution:
+    kind: detail
+    summary: >-
+      Use it before a distribution exists: "if we distribute ₹1 Cr, who gets what", "what would Ravi get", "how would an
+      Investable Capital Percentage distribution split". Shares the figures by each folio's percentage with the same
+      rule the distribution uses when it creates payments, and saves nothing.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund's ID, from list_funds.
+      income:
+        type: number
+        description: Income to distribute, in the fund's currency (major units).
+      face_value_for_redemption:
+        type: number
+        description: Face value for redemption to distribute, in the fund's currency (major units).
+      reinvestment:
+        type: number
+        description: Reinvestment to distribute, in the fund's currency (major units).
+      distribution_on:
+        type: string
+        description: '"Commitment Percentage" or "Investable Capital Percentage". Default Commitment Percentage. Upload cannot be previewed.'
+      distribution_date:
+        type: string
+        format: date
+        description: The distribution date (YYYY-MM-DD); an Investable Capital Percentage is read as of it. Default today.
+    returns:
+      investors_count: How many folios would be paid something.
+      totals: The income, face_value_for_redemption and reinvestment shared, and the folios' percentages added up (100 when the fund is fully committed).
+      investors: Each folio with its percentage as stored, income, face value for redemption and reinvestment (up to 30, more for the rest).
+      icp_fallbacks: On an Investable Capital Percentage basis, folios with no entry on or before the date, who would take their commitment percentage (icp_fallbacks_more for the rest).
+      note: Fee lines such as TDS are worked out when payments are created, so net amounts are not given.
+      zero_share_folios: How many folios get a zero share (e.g. a 0 Investable Capital Percentage). Creating the distribution still creates a payment of nothing for each. Left out when 0.
+      missing_rates: An exchange rate a folio's currency needs on the date is missing. Creating payments would stop at the first such folio (folios before it get their payments, the rest get none, and no email is sent). Add the rate before the distribution is created. Every folio is checked, a zero-share one included (fee lines can still give it a net to convert).
+      more: How many further folios are paid something beyond the 30 listed.
+      fund: The fund's name.
+      basis: The basis used, Commitment Percentage or Investable Capital Percentage.
+      distribution_date: The date used (the default is today).
+      saved: Always false; nothing is saved by a preview.

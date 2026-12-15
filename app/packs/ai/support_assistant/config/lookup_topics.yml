@@ -33,9 +33,9 @@ calls:
 distributions:
   about: >-
     distributions, each investor's distribution payment, distribution notices; where a distribution is and what is
-    next, why an investor's amount, net against gross, a missing payment, units redeemed
+    next, why an investor's amount, net against gross, a missing payment, units redeemed, previewing a distribution
   lookups: [diagnose_capital_distribution, explain_distribution_payment, why_no_distribution_payment,
-            why_no_units_redeemed, list_capital_distributions, list_capital_distribution_payments, explain_notice_status]
+            why_no_units_redeemed, preview_capital_distribution, list_capital_distributions, list_capital_distribution_payments, explain_notice_status]
   record_types: [CapitalDistribution, CapitalDistributionPayment]
   paths: [capital_distributions, capital_distribution_payments]
   guides: [distributions]

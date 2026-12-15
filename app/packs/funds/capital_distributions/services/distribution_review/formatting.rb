@@ -5,6 +5,9 @@
 # The model copies them; it never works an amount out. A copy of CallReview::Formatting with distribution links.
 module DistributionReview
   module Formatting
+    # B9 review 4 - upper bound for a figure a client sends (in major units): far above any real fund amount
+    MAX_FIGURE = 10**15
+
     # The most investors any one finding names; the rest are a count
     MAX_NAMES = 5
 
@@ -23,6 +26,24 @@ module DistributionReview
     end
 
     def date(value) = value && I18n.l(value.to_date)
+
+    # B9 review 2: a figure the model passes is a Numeric or a strictly numeric string; "12abc" or "1,00,000" must not be read
+    # as its leading digits by String#to_d (12 / 1), so callers refuse anything else.
+    # @param value [Object]
+    # @return [Boolean]
+    def plain_number?(value)
+      case value
+      when Integer then value.abs < MAX_FIGURE
+      when Float, BigDecimal then value.finite? && value.abs < MAX_FIGURE
+      when String
+        # Ruby's strict parser: "1e6", "1_000", "+5", ".5" pass; "12abc", "1,00,000" and "" raise (nil here). NaN/Infinity parse, so test finite
+        parsed = BigDecimal(value.strip, exception: false)
+        # B9 review 4: a huge exponent ("1e99999999") is finite but rounding it to cents builds a millions-digit Integer and
+        # hangs the thread - nothing real is near 10^15, so refuse it here
+        !parsed.nil? && parsed.finite? && parsed.abs < MAX_FIGURE
+      else false
+      end
+    end
 
     def distribution_link(distribution) = "/capital_distributions/#{distribution.id}"
 

@@ -56,6 +56,10 @@ module CallReview
       @refused =
         if !Pundit.policy(@user, CapitalCall.new(fund: @fund, entity_id: @fund.entity_id)).create?
           "Fund #{@fund.id} #{McpRecordLookup::NOT_FOUND}"
+        elsif (bad = { percentage: @percentage, amount: @amount }
+                 .find { |key, figure| figure.present? && !plain_number?(figure, percent: key == :percentage) })
+          # B9 review 2: "12abc".to_d reads as 12 (and "1,00,000" as 1) - refuse anything that is not a plain number
+          "#{bad.first} must be a number below 1,000,000,000,000,000, such as 10 or 400000"
         elsif @basis == "Percentage of Commitment" && !@percentage.to_d.between?(BigDecimal("0.0001"), 100)
           "percentage must be more than 0 and at most 100"
         elsif @basis != "Percentage of Commitment" && @basis != "Upload" && !@amount.to_d.positive?

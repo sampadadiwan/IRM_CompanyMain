@@ -101,6 +101,37 @@ Feature: Support Assistant previews a capital call
     When Meera asks the Support Assistant "If we call 150%?"
     Then the lookup "preview_capital_call" returned "percentage must be more than 0 and at most 100"
 
+  # B9 review 2 — a figure that is not a plain number is refused, not read as its leading digits ("12abc" is not 12);
+  # review 4 — a huge exponent ("1e99999999") is refused before rounding to cents can hang the thread
+  Scenario Outline: A non-numeric figure
+    Given the model will preview a call with:
+      """
+      {"<field>": "<value>", "fund_closes": ["First Close"]<extra>}
+      """
+    When Meera asks the Support Assistant "Preview a call"
+    Then the lookup "preview_capital_call" returned "<field> must be a number"
+
+    Examples:
+      | field      | value    | extra                                       |
+      | percentage | 12abc    |                                             |
+      | amount     | 1,00,000 | , "call_basis": "Investable Capital Percentage" |
+      | amount     | 1e99999999 | , "call_basis": "Investable Capital Percentage" |
+
+  # Strictly numeric forms are still read: a percentage may carry "%", an amount may be 1e6 or 1_000
+  Scenario Outline: A strictly numeric figure is accepted
+    Given the model will preview a call with:
+      """
+      {"<field>": "<value>", "fund_closes": ["First Close"]<extra>}
+      """
+    When Meera asks the Support Assistant "Preview a call"
+    Then the lookup "preview_capital_call" did not return "must be a number"
+
+    Examples:
+      | field      | value | extra                                       |
+      | percentage | 50%   |                                             |
+      | percentage | 1e1   |                                             |
+      | amount     | 1_000 | , "call_basis": "Investable Capital Percentage" |
+
   # E44 — Edge case: the preview saves nothing, within its query budget
   Scenario: Preview saves nothing
     Given the model will preview a call with:
