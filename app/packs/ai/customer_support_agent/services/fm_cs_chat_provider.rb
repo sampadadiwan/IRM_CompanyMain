@@ -86,6 +86,9 @@ class FmCsChatProvider < BaseChatProvider
     amount, why an investor has no remittance or no units, and what a call would ask before it is made.
     distributions — what is left or next on a distribution, why payments can't be marked completed or sent, why an
     investor gets an amount or net differs from gross, why an investor has no payment or no units redeemed.
+    fund_performance — why a fund's or an investor's IRR, TVPI, DPI, RVPI or MOIC is what it is, what moved it between
+    two dates, which cash flows and records went into any of its figures, why an investor's differs from the fund's,
+    why a ratio is missing or 0, and where NAV per unit comes from.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
@@ -131,6 +134,9 @@ class FmCsChatProvider < BaseChatProvider
       - **A distribution** (what is left or next on it, why an investor gets an amount, is not in it or has no units
         redeemed): your first call is load_skill with distributions. Follow it. Do not list payments or add up amounts
         yourself.
+      - **Fund performance** (IRR, TVPI, DPI, RVPI, MOIC, a ratio that moved, an investor's ratio against the fund's, a
+        missing ratio, NAV per unit): your first call is load_skill with fund_performance. Follow it. Do not work out a
+        ratio or an IRR from calls and distributions yourself, and do not add up input lines.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.

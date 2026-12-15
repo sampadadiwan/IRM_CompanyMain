@@ -41,9 +41,15 @@ module CallReview
     # One investor's commitment in a call's fund: a missing remittance has no row of its own to find
     # @return [Array(CapitalCommitment, nil), Array(nil, Hash|String)]
     def commitment(call, investor_name: nil, folio_id: nil)
+      commitment_in_fund(call.fund_id, investor_name:, folio_id:)
+    end
+
+    # One investor's commitment in a fund (a call's, or the fund a ratio question is about)
+    # @return [Array(CapitalCommitment, nil), Array(nil, Hash|String)]
+    def commitment_in_fund(fund_id, investor_name: nil, folio_id: nil)
       return [nil, "Pass investor_name or folio_id"] if investor_name.blank? && folio_id.blank?
 
-      scope = Pundit.policy_scope(@user, CapitalCommitment).where(fund_id: call.fund_id)
+      scope = Pundit.policy_scope(@user, CapitalCommitment).where(fund_id:)
       pick(matching(scope, investor_name, folio_id), closest(scope, investor_name), :commitment_link)
     end
 

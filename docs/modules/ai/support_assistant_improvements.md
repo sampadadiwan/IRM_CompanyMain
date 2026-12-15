@@ -5,8 +5,8 @@ can now explain and what the next four plans add. Each area gives the questions 
 one worked example, what CapHive does not store (so the assistant cannot explain it yet), and the engine problems found
 along the way.
 
-- **Done:** troubleshooting guides, allocation runs, capital calls.
-- **Planned, waiting for approval:** distributions, evergreen funds, portfolio, fund performance.
+- **Done:** troubleshooting guides, allocation runs, capital calls, fund performance.
+- **Planned, waiting for approval:** distributions, evergreen funds, portfolio.
 - **Left out on purpose:** small pieces (journey steps, notes, tasks, events), fees and side letters, and an automated
   real-model test harness.
 
@@ -34,12 +34,12 @@ flowchart LR
     T["Troubleshooting guides<br/>notices, documents, e-sign,<br/>imports, KYC, payments"]
     A["Allocation runs<br/>5 lookups"]
     C["Capital calls<br/>5 lookups · 67 examples"]
+    F["Fund performance<br/>5 lookups · 70 examples built"]
   end
   subgraph Planned["Planned (waiting for approval)"]
     D["Distributions<br/>4 + 1 lookups · 62 examples"]
     E["Evergreen funds<br/>5 lookups · 54 examples"]
     P["Portfolio<br/>5 lookups · 56 examples"]
-    F["Fund performance<br/>5 lookups · 51 examples"]
   end
   T --> A --> C --> D
   C --> E
@@ -55,7 +55,7 @@ flowchart LR
 | 4 | Distributions | Planned | 4 now, 1 after an engine change | 62 | [plans/distributions.md](support_assistant_plans/distributions.md) |
 | 5 | Evergreen funds | Planned | 5 | 54 | [plans/evergreen.md](support_assistant_plans/evergreen.md) |
 | 6 | Portfolio | Planned | 5 | 56 | [plans/portfolio.md](support_assistant_plans/portfolio.md) |
-| 7 | Fund performance | Planned | 5 | 51 | [plans/fund_performance.md](support_assistant_plans/fund_performance.md) |
+| 7 | Fund performance | **Built** (tests 75/75; not yet committed) | 5 | 71 planned, 70 built (E32 skipped: an employee's scope is per fund, so one folio cannot be hidden from them) | `support_assistant.md` §22; [plans/fund_performance.md](support_assistant_plans/fund_performance.md) |
 
 The recipe every area follows is in [support_assistant_new_area_playbook.md](support_assistant_new_area_playbook.md)
 (`7998b5d32b`).
@@ -334,10 +334,12 @@ this quarter?", "Why is Ravi's IRR different from the fund's?", "Why is there no
 | Lookup | What it answers |
 |---|---|
 | `explain_fund_ratio` | Why IRR, TVPI, DPI, RVPI, MOIC or paid-in-to-committed is what it is: its parts and formula |
-| `list_ratio_cash_flows` | The flows behind an IRR, by date and kind, or by payment |
+| `list_ratio_inputs` | The records behind **any** figure: an IRR's cash flows (and a table that proves the rate), the remittances in paid in, each holding's quantity × valuation × rate, an entry, a formula, an effect. They add back to the figure (`ties`), and what the rule left out is shown with the reason |
 | `explain_ratio_change` | What moved a ratio between two dates. A multiple's change is split into one effect per input; an IRR's into time, new flows and end value. |
 | `compare_folio_with_fund` | Why an LP's ratio differs from the fund's |
 | `why_no_fund_ratio` | Why a ratio is missing or 0: the first reason only |
+
+**Every number can be checked.** Each figure carries its arithmetic with the real numbers, the rule for which records count, and a reference that opens those records.
 
 There is no lookup for NAV per unit. For a closed-ended fund it is an allocation figure (routed to
 `trace_allocation_figure`); for an evergreen fund it is routed to `list_fund_navs`.

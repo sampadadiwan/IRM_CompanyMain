@@ -1,0 +1,334 @@
+# Explaining a fund's performance ratios over MCP: why an IRR, TVPI, DPI, RVPI or MOIC is what it is, which records are
+# behind any figure, what moved a ratio between two dates, why an investor's differs from the fund's, why one is missing.
+# Read only; no lookup here computes, saves or queues a ratio (RatioReview::*). Each lookup rebuilds the ratio with the
+# engine's own calculator inside a rolled-back transaction and checks it against the stored value.
+# docs/modules/ai/support_assistant_plans/fund_performance.md (worked examples H1-H26, E1-E36, X1-X9)
+---
+entity: fund_performance_review
+label: Fund Performance Review
+model: FundRatio
+area: funds
+description: >-
+  Why a fund's or an investor's IRR, TVPI, DPI, RVPI or MOIC is what it is, the records behind every figure of it, what
+  moved it between two dates, why an investor's differs from the fund's, and why a ratio is missing or 0. A ratio is
+  stored as a value only, so each lookup works it out again with the same code that stored it and says whether the two
+  agree. All arithmetic is done for you: copy the amounts, ratios and dates as returned, and never add up input lines or
+  work out a ratio yourself.
+
+tools:
+  explain_fund_ratio:
+    kind: detail
+    summary: >-
+      Use it first for any question about one ratio: "why is our IRR 25.63%", "how is TVPI 1.45x worked out", "what makes
+      up DPI / RVPI / MOIC", "is this IRR up to date", "why is Ravi's IRR 31%". Returns the working of the ratio, line by
+      line, each line with the records it opens, and whether the stored figure still matches its records.
+    params:
+      fund_ratio_id:
+        type: integer
+        description: The stored ratio's ID, from list_fund_ratios or the ratio's page. Or pass fund_id with name.
+      fund_id:
+        type: integer
+        description: The fund's ID, from list_funds. With name.
+      name:
+        type: string
+        description: >-
+          The ratio as the user wrote it: IRR, TVPI, DPI, RVPI, MOIC, Paid In to Committed Capital, a name with a
+          currency such as "TVPI (USD)", or a firm's own label such as "Net IRR".
+      end_date:
+        type: string
+        format: date
+        description: The ratio's as-of date (YYYY-MM-DD). Left out, the latest date stored.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund, for an investor's ratio.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, for an investor's ratio.
+    returns:
+      ratio: The stored ratio's name, shown_as (as the Ratios tab shows it), as_of date, level (fund, folio or investor), the day it was computed and a link.
+      fund: The fund's name, currency and link.
+      folio: The investor and folio, for an investor's ratio.
+      mode: >-
+        rebuilt_matches (working it out again gives the stored figure: the working is shown), rebuilt_differs (the
+        stored figure is out of date: both figures, and changed_since), uploaded (the ratio came from an upload; CapHive
+        did not compute it, so there is no working), scenario_run (the row comes from a scenario or cross-fund run and is
+        not rebuilt), could_not_rebuild (the engine stopped; reason says why, in its own words).
+      rebuilt: The ratio as worked out now.
+      stored: The stored figure, when it differs from rebuilt, or when the ratio could not be rebuilt.
+      method: In one sentence, what the ratio measures.
+      cash_flows: >-
+        For an IRR: lines (what each group of cash flows is, with count, total, first and last date, and the records it
+        opens), the net, paid_in and paid_out_and_value, and inputs / verify to open every flow or prove the rate. Money
+        paid in is negative.
+      working: >-
+        For TVPI, DPI, RVPI, MOIC, Paid In to Committed Capital and Portfolio Value to Cost: every line is a figure with
+        a value, the rule (which records count), inputs (how to open them), arithmetic (the sum with the real numbers),
+        left_out (records the rule excludes, with count, total and why) and a trace to the allocation run for an entry.
+        The last line is the ratio itself.
+      formula_adjustments: Each ratio formula that adds to or reduces this ratio (what it does, how many entries, the amount), with the records it opens.
+      notes: >-
+        Things a reader would get wrong. unverified_payments_counted (an IRR counts every remittance payment, verified
+        or not, while the multiples count only verified remittances), tracking_multiples_not_converted (in a tracking
+        currency DPI, RVPI and TVPI equal the base figure), skip_portfolio_fmv (a ratio formula leaves the portfolio FMV
+        out), investor_level (the ratio covers all of the investor's folios in the fund).
+      stored_cash_flows_document: The Cash Flows file stored when Return Cash Flows was ticked, with a link.
+      changed_since: >-
+        When mode is rebuilt_differs: the records dated on or before the ratio's date that were added, edited or deleted
+        after it was computed, with counts and links.
+      reason: When mode is could_not_rebuild, the engine's own message (a valuation or an exchange rate missing, or the IRR service did not answer).
+      message: For uploaded and scenario_run, what to say.
+      what_to_do: The button to press, with the page. Say it as returned.
+      not_found: No ratio of that name; names_on_date lists the names stored for that date.
+      candidates: Several folios match the investor; ask which one. No figures are given.
+      closest_names: No investor of that name or folio; the names it may have meant.
+
+  list_ratio_inputs:
+    kind: detail
+    summary: >-
+      Use it when the user asks which records are behind a figure, or wants to check one: "which cash flows went into
+      this IRR", "show me every payment in it", "which remittances make up paid in", "how is FMV made up", "which
+      valuation did you use", "where does the cash come from", "prove the IRR", "why isn't this remittance in it", "what
+      is behind the drop". Pass the inputs a figure carries. Returns the records, their total and whether they add up to
+      the figure.
+    params:
+      fund_ratio_id:
+        type: integer
+        description: >-
+          The ratio's ID: pass the fund_ratio_id the figure's inputs carry as it is (also the number at the end of the ratio's link). Or pass fund_id with name.
+      fund_id:
+        type: integer
+        description: The fund's ID, from list_funds. With name.
+      name:
+        type: string
+        description: The ratio as the user wrote it (IRR, TVPI, DPI, RVPI, MOIC, "TVPI (USD)", "Net IRR").
+      end_date:
+        type: string
+        format: date
+        description: The ratio's as-of date (YYYY-MM-DD). Left out, the latest date stored.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund, for an investor's ratio.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, for an investor's ratio.
+      input:
+        type: string
+        required: true
+        enum: [cash_flows, paid_in, distributions, fmv, cash_in_hand, net_current_assets, folio_value, committed, formula, moic, changed_since, left_out, effect, irr_step]
+        description: >-
+          Which records: cash_flows (every flow of an IRR), paid_in (the verified remittances), distributions (the
+          completed payments), fmv (the fund's holdings and their valuations), cash_in_hand and net_current_assets (the
+          entry used), folio_value (an investor's value entries; with of), committed (the commitments), formula (with
+          ratio_formula_id), moic (cost, sales and value per holding), changed_since (records changed after the ratio was
+          computed), left_out (records a rule excludes; with of), effect (what makes up one effect of a change; with
+          kind and from_date), irr_step (the flows of one step of an IRR change; with step and from_date). Use the values
+          the figure's inputs carries.
+      kind:
+        type: string
+        description: With input effect, the effect's kind from explain_ratio_change (distributions, fmv_new_investments, fmv_revalued, cash_in_hand, net_current_assets, formula_adjustments, paid_in).
+      from_date:
+        type: string
+        format: date
+        description: With input effect or irr_step, the earlier date of the change (YYYY-MM-DD), as the effect's inputs carries.
+      step:
+        type: string
+        enum: [A, B, C]
+        description: With input irr_step, the step of the IRR change.
+      ratio_formula_id:
+        type: integer
+        description: With input formula, the ratio formula's ID, from the formula_adjustments inputs.
+      of:
+        type: string
+        description: >-
+          With input left_out, which records: paid_in_not_verified, paid_in_after_date, distributions_not_completed or
+          distributions_after_date. With input folio_value, the entry's name (Portfolio FMV, Cash In Hand or Net Current
+          Assets).
+      group:
+        type: string
+        enum: [date_and_kind, record]
+        description: >-
+          With input cash_flows, date_and_kind (default: one line per date and kind, no names) or record (each payment, with its folio and link).
+      verify:
+        type: boolean
+        description: >-
+          With input cash_flows, prove the IRR: each flow's present value at the rate, which add up to about zero.
+      offset:
+        type: integer
+        description: Lines to skip, for the next page (50 lines a page). Use the more count of the last page.
+    returns:
+      ratio: The ratio's name, shown_as, as_of date and a link.
+      mode: As in explain_fund_ratio. For uploaded, scenario_run and could_not_rebuild there are no lines, only message or reason.
+      input: The set that was opened.
+      figure: The figure the records should add up to, as the engine has it.
+      total: What the whole set adds up to (every page, not only this one).
+      ties: >-
+        true when total equals figure. false is a finding: the records and the figure disagree by difference. Say so
+        plainly, give the difference, and offer to escalate; never explain it away.
+      difference: When ties is false, how far the total is from the figure.
+      rule: Which records count, in screen words, with the date limit.
+      lines: >-
+        The records, each with its date, amount and a link; page size 50. A line "N other records you cannot open" stands
+        for records outside the user's view, with their total.
+      more: How many lines are left after this page; pass offset to see them.
+      left_out: Records the rule excludes that a reviewer would expect, each with why, count, total and inputs to open them.
+      verify: >-
+        With verify: the rate, each flow's years from the first flow (Actual/365), discount factor and present value, and
+        sum (about zero) with ties.
+      stored_cash_flows_document: The Cash Flows file stored when Return Cash Flows was ticked, with a link.
+      tracking_rate: For an IRR in a tracking currency, the rate used to convert the value on the end date.
+      in_tracking_currency: For an IRR in a tracking currency, the end value converted, with the arithmetic.
+      note: When the ratio's mode is rebuilt_differs, the lines are today's records and the stored figure was worked out from an earlier set. Say so.
+      changed_since: When the ratio is out of date, how to open the records changed since it was computed.
+      error: What is wrong with the arguments, in words (a value of input, of, kind or step not allowed for this ratio).
+
+  explain_ratio_change:
+    kind: detail
+    summary: >-
+      Use it when the user asks why a ratio rose, fell or changed between two dates: "why did TVPI drop this quarter",
+      "IRR went from 25.6% to 13.1%, why", "why did DPI go up". Returns the change split into effects that add up to it,
+      and the main cause.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund's ID, from list_funds.
+      name:
+        type: string
+        required: true
+        description: The ratio as the user wrote it (IRR, TVPI, DPI, RVPI, "Net IRR").
+      from_date:
+        type: string
+        format: date
+        description: The earlier date (YYYY-MM-DD). Left out, the date stored just before to_date.
+      to_date:
+        type: string
+        format: date
+        description: The later date (YYYY-MM-DD). Left out, the latest date stored.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund, for an investor's ratio.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, for an investor's ratio.
+    returns:
+      ratio: The ratio's name. level (fund, folio or investor), fund and folio say whose it is.
+      from: The earlier date, with the stored and rebuilt figures, whether they match, and a link.
+      to: The later date, in the same way.
+      earlier_ratio_out_of_date: >-
+        The earlier stored ratio no longer matches its records, so much of the change the Ratios tab shows is a recompute,
+        not a movement in the fund. Say this first. later_ratio_out_of_date is the same for the later one.
+      change: The change in the rebuilt figures (points for a multiple, percentage points for an IRR).
+      stored_change: The change as the Ratios tab shows it, when it differs from the rebuilt one.
+      effects: >-
+        For a multiple, only the effects that moved, each with kind, points, amount and arithmetic, and the records to
+        open. kind is distributions (money paid out), fmv_new_investments (holdings bought, at cost), fmv_revalued
+        (holdings revalued or sold), cash_in_hand, net_current_assets, formula_adjustments (ratio formulas) or paid_in
+        (more or less capital paid in; the paid-in effect is measured to 4 decimal places).
+      unchanged: The kinds of effect that did not move.
+      irr_steps: >-
+        For an IRR, three steps that add up to the change. A is time only (the earlier cash flows with the value moved to
+        the later date), B is the calls and distributions in between, C is the new value at the end.
+      check: >-
+        The effects or steps added up: arithmetic, and ties (true when they equal the change exactly).
+      main_cause: The kind of the biggest effect, or time, calls_and_distributions or value for an IRR.
+      note: When no verified capital was paid in on one of the dates, so the ratio is 0 there.
+      reason: only_one_date (ratios are stored for one date only, so there is nothing to compare; dates lists them).
+      detail: The reason in words.
+      what_to_do: The button to press, with the page.
+      message: When a side is an upload, a scenario run or could not be rebuilt, what to say.
+      candidates: Several folios match the investor; ask which one.
+      closest_names: No investor of that name or folio; the names it may have meant.
+      not_found: No ratio of that name; names_on_date lists the names stored.
+
+  compare_folio_with_fund:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor's ratio differs from the fund's: "why is Ravi's IRR 31% when the fund's
+      is 25.6%", "why is his DPI lower", "why don't the folios' TVPIs average to the fund's", "this USD investor says his
+      IRR is different". Returns both side by side and the differences between how the two are worked out.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund's ID, from list_funds.
+      name:
+        type: string
+        required: true
+        description: The ratio as the user wrote it (IRR, TVPI, DPI, RVPI, "TVPI (USD)").
+      end_date:
+        type: string
+        format: date
+        description: The as-of date (YYYY-MM-DD). Left out, the latest date stored for the investor.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund. Pass this or investor_name.
+      investor_name:
+        type: string
+        description: All or part of the investor's name. Pass this or folio_id.
+    returns:
+      as_of: The date compared.
+      ratio: The ratio's name.
+      folio: The investor, folio, stored and rebuilt figures, and a link.
+      fund: The fund's stored and rebuilt figures and a link.
+      side_by_side: Rows of the same quantity for both (paid in, first money in, distributions, value, the ratio), each with the arithmetic and the records to open on each side.
+      differences: >-
+        Facts about how the two are worked out, each with a detail sentence. kind is timing (when the investor's money
+        came in against the fund's), distribution_basis (the investor's DPI and TVPI count the net payable, the fund's DPI
+        and every IRR count gross less reinvested), value_source (the investor's value comes from its allocation entries,
+        the fund's from valuations), value_older_than_ratio (the investor's last value entry is dated before the ratio),
+        no_value_entries (the investor has none), paid_in_basis (a remittance is counted by its remittance date for the
+        investor and its payment date for the fund), kyc_level (the investor's ratio covers all their folios),
+        formulas (ratio formulas differ by level), computed_at_different_times (the two rows were computed on different
+        days) or currency (the investor's currency differs; every ratio is in the fund's currency).
+      uploaded_note: A ratio that was uploaded is compared with what its records give now.
+      reason: What stopped a side from being worked out, in words.
+      message: When a side is a scenario run, what to say.
+      error: What is missing (for example the fund has no such ratio on that date).
+      candidates: Several folios match the investor; ask which one. No figures are given.
+      closest_names: No investor of that name or folio; the names it may have meant.
+      not_found: No ratio of that name; names_on_date lists the names stored.
+
+  why_no_fund_ratio:
+    kind: detail
+    summary: >-
+      Use it when the user asks why a ratio is missing, blank or 0: "why is there no IRR for March", "why does Ravi have
+      no ratios", "why is DPI 0", "IRR shows 0%, is that right", "why no MOIC for Ravi". Returns the first reason.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund's ID, from list_funds.
+      name:
+        type: string
+        required: true
+        description: The ratio as the user wrote it (IRR, TVPI, DPI, RVPI, MOIC, "TVPI (USD)", "Net IRR").
+      end_date:
+        type: string
+        format: date
+        description: The date asked about (YYYY-MM-DD). Left out, the latest date stored.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund, for an investor's ratio.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, for an investor's ratio.
+    returns:
+      reason: >-
+        has_ratio, not_for_this_level, kyc_other_folio, folios_not_generated, name_not_stored, not_computed_for_date,
+        nothing_paid_in, remittances_not_verified, no_distributions, distributions_not_completed, no_folio_value_entries,
+        irr_not_defined, stored_out_of_date, could_not_rebuild or no_reason_found.
+      detail: The reason in words, naming the date and the ratio; say it as returned.
+      what_to_do: The button or page, when there is one.
+      ratio: The stored ratio, with a link, when there is one.
+      nearest_dates: The dates ratios are stored for, nearest first.
+      probe: What the ratio run would stop at on that date, in the engine's own words (a holding with no valuation, a missing exchange rate).
+      names_on_date: The ratio names stored for that date, for name_not_stored.
+      count: How many records the reason is about (unverified remittances, payments not completed).
+      total: Their total.
+      first: The first payment not marked completed, as a link.
+      flows: For irr_not_defined, how many cash flows there are.
+      similar_names: For no_folio_value_entries, the fund's formulas with names like the entries the investor needs.
+      on_folio: For kyc_other_folio, the folio where the investor's ratios are stored.
+      inputs: How to open the records the reason counts with list_ratio_inputs.
+      candidates: Several folios match the investor; ask which one.
+      closest_names: No investor of that name or folio; the names it may have meant.

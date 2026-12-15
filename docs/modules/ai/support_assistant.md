@@ -1508,3 +1508,155 @@ It is not approved or emailed in CapHive.
 **Q: How many queries does a lookup cost?**
 A diagnosis stays within 40 with a journey and 60 without, whatever the number of payments: names are limited to 5 and
 counts are done in SQL. The investor lookups are within 12, 10 and 8.
+
+## 22. Fund performance: why a ratio is what it is
+
+Code: `app/packs/funds/funds/services/ratio_review/`. Lookups (all read-only, never offered to investors):
+`explain_fund_ratio`, `list_ratio_inputs`, `explain_ratio_change`, `compare_folio_with_fund`, `why_no_fund_ratio`.
+Guide the model follows: `customer_support_agent/skills/fund_performance.md`. Surfaces: `mcp_server/ontology/fund_performance_review.yml`.
+Plan, with the 71 worked examples and the engine gaps: [support_assistant_plans/fund_performance.md](support_assistant_plans/fund_performance.md).
+
+### Key concepts
+
+- **Ratio**: a stored `FundRatio` row: a name (IRR, TVPI, DPI, RVPI, MOIC, Paid In to Committed, with a label or a
+  tracking-currency suffix such as "IRR (USD)"), a date and a value. CapHive keeps **only** the name and the value, not
+  the working (gap G1).
+- **Rebuild**: the lookup runs the engine's own calculator again, on today's records, and compares with the stored
+  value. The mode says how they compare: `rebuilt_matches`, `rebuilt_differs` (the records changed since), `uploaded`,
+  `scenario_run`, or `could_not_rebuild` (the stored value is still given, with the reason).
+- **Level**: fund, folio (one commitment) or KYC (an investor's folios together). It decides which payments and which
+  entries are read.
+- **Input set**: the records behind one figure (the remittances in paid in, an IRR's cash flows, a holding's value, a
+  formula's entries). It comes with a total, and `ties` says whether the total equals the engine's own figure.
+- **Left out**: records the rule does not count but a reader would expect to see (an unverified remittance, a payment not
+  marked completed, a later-dated entry), each with the reason.
+- **Effect**: one cause of a change between two dates (a holding revalued, a call paid in, a distribution). An IRR's
+  change is split into **time**, **new flows** and **end value**.
+- **Tracking currency**: a second currency a fund reports in. IRRs use each payment's stored tracking amount; multiples
+  are worked out from the fund-currency sums (G5), so "TVPI (USD)" equals "TVPI".
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  Q["Meera's question"] --> G["load_skill fund_performance"]
+  G --> E["explain_fund_ratio<br/>rebuild + parts + formula"]
+  G --> C["explain_ratio_change<br/>effects between two dates"]
+  G --> F["compare_folio_with_fund<br/>why an LP differs"]
+  G --> M["why_no_fund_ratio<br/>first reason missing or 0"]
+  E & C & F --> I["list_ratio_inputs<br/>the records, with a total"]
+  I --> T{"Lines add up<br/>to the figure?"}
+  T -- yes --> OK["ties: true"]
+  T -- no --> X["ties: false + difference<br/>reported, escalation offered"]
+  E -. "entry behind a value" .-> R["trace_allocation_figure"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I (INR), 31/12/2025. Paid in ₹2,00,00,000 (two calls, 15/01/2024 and 15/07/2024), a distribution of
+₹50,00,000 gross on 30/06/2025, three holdings worth ₹2,20,00,000 and Cash In Hand ₹20,00,000. Ravi Shah (GA-1) came in
+at the second close.
+
+| Date | What | Amount |
+|---|---|---|
+| 15/01/2024 | Call 1 paid | −₹1,00,00,000 |
+| 15/07/2024 | Call 2 paid | −₹1,00,00,000 |
+| 30/06/2025 | Distribution 1, gross | +₹50,00,000 |
+| 31/12/2025 | Portfolio value + Cash In Hand | +₹2,40,00,000 |
+
+1. **Why the IRR.** "Why is the IRR 25.63%?": mode `rebuilt_matches`, the four flow lines above, and the rate at which
+   their present values net to zero.
+2. **Check it.** "Prove the 25.63%": `list_ratio_inputs` with `verify`: each line's years from the first flow, discount
+   factor and present value; the sum is ≈ ₹0 (`ties: true`, within ₹1, because the rate is rounded).
+3. **A multiple.** "How is TVPI 1.45x worked out?": (₹50,00,000 + ₹2,40,00,000) ÷ ₹2,00,00,000 = 1.45x, each part with
+   its rule and a reference to its records.
+4. **A change.** Acme Robotics is revalued from ₹80,00,000 to ₹40,00,000 on 31/03/2026. "Why did TVPI drop?": −0.20x,
+   all of it `fmv_revalued`, −₹40,00,000 ÷ ₹2,00,00,000, with both valuations linked. The IRR's drop is shown in steps:
+   −3.08 points for three more months, −9.41 for the write-down.
+5. **A folio.** "Why is Ravi's IRR 31.13% and the fund's 25.63%?": `timing` first (he paid everything on 15/07/2024), then
+   his DPI counting net ₹4,50,000 where the fund's counts gross.
+6. **Missing.** "Why is there no DPI for March?": `not_computed_for_date`; the nearest date with ratios is 31/12/2025;
+   press **Compute Ratios** on the fund's Ratios tab. The assistant cannot run it.
+
+### Every number can be checked
+
+Each figure in an answer carries its arithmetic with the real numbers, the rule for which records count, and a
+reference that opens those records. `list_ratio_inputs` opens them, 50 lines to a page, sorted by date, and:
+
+| Part of the result | What it tells the user |
+|---|---|
+| `figure` / `total` / `ties` | The engine's number, what the lines add up to (the **whole** set, not the page), and whether they match. `ties: false` adds `difference` and is reported as a finding |
+| `rule` | Which records count, in screen words, with the date limit |
+| `lines` + `more` | Each record with its link; how many are on the next page (`offset`) |
+| `left_out` | What the rule excluded, with the reason and a link |
+| `note` / `changed_since` | When the ratio is out of date: these are today's records, and what was added, edited or removed since |
+
+The model never adds lines itself. Lines the user may not open are one "N other records" line with their total, so the
+set still ties without naming anyone. The input sets: `cash_flows` (grouped by date and kind, or one line per payment),
+`paid_in`, `distributions`, `fmv`, `cash_in_hand`, `net_current_assets`, `folio_value`, `committed`, `formula`, `moic`,
+`effect`, `irr_step`, `changed_since`, `left_out`.
+
+### The parts
+
+| Lookup | What it answers | Code that decides |
+|---|---|---|
+| `explain_fund_ratio` | Why a ratio has its value: mode, parts, formula adjustments, notes (unverified payments counted) | `RatioReview::RatioExplanation`, `RatioRebuild`, `MoicParts` |
+| `list_ratio_inputs` | The records behind a figure, with a total that ties | `RatioReview::InputSet`, `RatioParts`, `FlowSummary`, `ChangedSince` |
+| `explain_ratio_change` | What moved a ratio between two dates, one effect per cause | `RatioReview::RatioChange`, `ChangeEffects` |
+| `compare_folio_with_fund` | Why an investor's ratio differs from the fund's | `RatioReview::FolioVsFund` |
+| `why_no_fund_ratio` | Why a ratio is missing or 0: the first reason only | `RatioReview::MissingRatio` |
+| (finding the ratio) | Name, date, fund or folio; several investors → candidates, none → closest names | `RatioReview::RatioFinder` |
+
+Every rebuild runs inside `RatioRebuild.read_only` (a transaction that is always rolled back), because working out a
+reverse or cross exchange rate can write a derived rate row. The tests check the exchange-rate and ratio counts are
+unchanged afterwards.
+
+### Worked examples and tests
+
+71 planned examples: 26 happy path (H), 36 edge cases (E), 9 not allowed (X). **70 are built**; E32 is skipped (see
+below). The four features hold 75 scenarios (the 70 plus guard scenarios such as T10b, which opens every reference an
+answer gives and checks each ties), and all 75 pass:
+`features/ai/support_assistant/fund_performance_{explain,compare,missing,inputs}.feature`, steps in
+`features/step_definitions/ai/fund_performance_answer_steps.rb`.
+
+### What it cannot do
+
+- **Act.** It cannot recompute or edit a ratio. It names **Compute Ratios** and the ratio page's Edit, and the tests check
+  no job is enqueued and no row changes (X5, X6).
+- **Show the working a ratio was stored with (G1, G9).** CapHive stores only name and value. The lookups rebuild now, so
+  an out-of-date figure's own records cannot be listed exactly: it shows today's and says what changed since.
+- **Say why a ratio run failed (G2).** A failed run leaves only an alert, nothing stored.
+- **Tell "0%" from "not defined" (G3).** The engine stores 0 for an IRR with money in one direction. The lookup flags it
+  (`irr_not_defined`) instead of trusting the 0.
+- **Reconcile paid in across ratios (G4)** or convert tracking-currency multiples (G5): engine questions.
+- **G6, G10, G11** (a broken `XirrCashflow#invalid?` and `#sum`, MOIC and Value to Cost costing ~10 queries per
+  holding) are engine fixes; the lookups work around them (`to_a`, fewer calls).
+- **G7.** A fund that names its folio value "FMV" gets RVPI 0 for folios; the lookup names the similar entry.
+- **G8.** The calculators do not expose the records they sum, so `RatioParts` repeats their `where` clauses. The tie
+  check guards the copy.
+- **Hide one folio from an employee (E32, not built).** An employee's scope is per fund, not per folio, so there is no
+  user who sees a fund but not one of its folios. The "N other records" line is still built for any record a policy
+  hides; it just has no scenario that can reach it.
+
+All gaps are written up, with where each lives in the code and the proposed fix, in
+[§4 of the plan](support_assistant_plans/fund_performance.md).
+
+### FAQ
+
+**Q: Why does the lookup rebuild the ratio instead of reading it?**
+CapHive keeps only the name and value (G1). Running the same calculator on today's records gives the working, and the
+mode says whether it matches what was stored.
+
+**Q: Why does the figure not match what I saw in March?**
+The ratio was computed from the records of that day. Mode `rebuilt_differs` says so, and `changed_since` lists the
+payments, entries or valuations added, edited or removed since.
+
+**Q: Why is TVPI (USD) the same as TVPI?**
+Multiples are worked out from the fund-currency sums; only an IRR uses the payments' stored tracking amounts (G5).
+
+**Q: Why do IRR and TVPI disagree about paid in?**
+The IRR counts every remittance payment; TVPI counts verified, collected amounts. The explanation notes the unverified
+payments counted and gives the amount.
+
+**Q: Does asking change anything?**
+No. Nothing is saved, enqueued or sent. Reverse and cross exchange rates that a rebuild works out are rolled back.

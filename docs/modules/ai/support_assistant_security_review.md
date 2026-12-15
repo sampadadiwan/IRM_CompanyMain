@@ -146,18 +146,20 @@ Severity: **High** = a real leak reachable today. **Medium** = a weak block or a
 
 ## 6. Proposed next steps (each a separate change, for approval)
 
-| Order | Change | Fixes | Size |
-|---|---|---|---|
-| 1 | Document lookups through `show?`, and `view_link` instead of signed URLs. **Done**, see §7 | H1, L1 | Small |
-| 2 | Audit the other data-manager lookups for scope-without-`show?` | H1's open question | Small–medium (review, then fixes) |
-| 3 | Narrow the Support Assistant's code copy to an allow-list | M2 (and most of M1) | Small |
-| 4 | Answer filter: outside links shown as plain text; upper-case env names, hostnames, server paths, long hex / base64 / JWT | M1, M3 | Small–medium; run `answer_check.feature` after |
-| 5 | Escalation summary through the answer filter; the full encrypted-secret list; progress labels from registered tool names only | L2, L3, L6 | Small |
-| 6 | Template fix confirmation taken from the user's own message | L5 | Small |
-| 7 | Decide L4 (shared conversations without record links) | L4 | Decision |
-| 8 | Confirm production `RAILS_LOG_LEVEL` is not `debug` | §5 | Check only (read-only on the boxes) |
+**Rule for every fix (decided 15/12/2026): a security fix must not break anything that works today, and must not make
+the Support Assistant less helpful.** So each fix below says what it could break, how that is avoided, and the
+check that proves it. A fix that cannot meet the rule is not made; the trade-off goes back for a decision instead.
 
----
+| # | Change | Fixes | What it could break | How that is avoided | Check that proves it |
+|---|---|---|---|---|---|
+| 1 | Documents only when the user may open them (**done**, §7); download link restored for documents the user may open (**pending**, §7) | H1 | Direct download links, which outside clients on `/mcp` and chat users relied on | Hidden documents stay hidden; documents the user may open keep `file_url` / `download_file_url` exactly as before | The three document features; dev check: an allowed document has `file_url`, a hidden one reads "not found" |
+| 2 | Same access check on the other data-manager lookups (funds, portfolio, cap table…), where they use the firm scope without `show?` | H1's open question | Answers about records the user may open | Only records failing `show?` (which the screens already hide) are removed; nothing else changes | Run each changed lookup as a full-access user: output identical before and after. Run as a restricted user: only `show?`-false records gone |
+| 3 | Narrow the code copy, by **exclusion** (not a new allow-list) | M2, most of M1 | "How is X worked out?" answers that read code or config | Drop only files that explain no screen: `lib/capistrano`, `config/environments`, `config/{database,storage,aws,cable,chewy,blazer,puma}*`, `mcp_clients.yml`, the ops files in `lib/`, the assistant's own guard code. Keep `app`, `db/schema.rb`, guides and business `config/*.yml`. `config/schedule.rb` (when jobs run, which answers "when do reminders go out?") is replaced by a generated list of job + timing, without commands or paths | Replay check: every file path in the Support Assistant read log (Admin › Support Assistant Reads) must still be in the copy, or be on the drop list with a reason; the full `features/ai/support_assistant/` suite passes |
+| 4 | Answer filter: secrets only, by **exact list** rather than broad patterns | M1, M3 | Legitimate answers: folio ids with underscores (`GA_1`), investor emails, a company's website, upper-case terms | No generic upper-case or email rule. Strip only the exact ENV and credential **names** found in the code (built at deploy, as the secret scan is), CapHive's own internal hostnames and server paths, and JWT / 32+ hex shapes. Outside links stay visible as text and stay clickable for hosts in an allow-list (CapHive, the user guides, hosts that already appear in the firm's own records) | Replay check: run the new filter over the saved answers on the dev DB; every change it would make is listed and must be a real leak. `answer_check.feature` plus new scenarios where folio ids, emails and websites survive |
+| 5 | Escalation summary: secret rule only; full encrypted-secret list; progress labels from registered tool names | L2, L3, L6 | Support's view of the escalation (it needs the technical detail) | The summary gets rule 2 (secret values) only, not the code and path rules, so support still sees identifiers and paths | Escalation feature: a summary with a code path keeps it, and one with a key loses the key |
+| 6 | Template fix: confirmation must come from the user | L5 | The "yes, overwrite" flow | Not a word match ("go ahead", "do it" must still work). Instead the confirm runs only in the turn right after the proposal, and only when the user's message is not a tool result. If that cannot be done without changing the flow, it stays as is (Low, bounded) and goes back for a decision | Template fix features unchanged |
+| 7 | Shared conversations keep their record links (**decided 15/12/2026: keep**) | L4 | Nothing; no change | Each link opens only for someone who may open that record: access is checked on every click | — |
+| 8 | Confirm production does not log at `debug` (**closed, no change**) | §5 | — | `config/environments/production.rb:81` sets `config.log_level = :info` after the `RAILS_LOG_LEVEL` line, so production logs at info whatever the variable says | Read in the code |
 
 ## 7. Fixes made
 

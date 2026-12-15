@@ -81,6 +81,11 @@ module McpToolRegistry
     ExplainDistributionPaymentTool
     WhyNoDistributionPaymentTool
     WhyNoUnitsRedeemedTool
+    ExplainFundRatioTool
+    ListRatioInputsTool
+    ExplainRatioChangeTool
+    CompareFolioWithFundTool
+    WhyNoFundRatioTool
   ].freeze
 
   module_function

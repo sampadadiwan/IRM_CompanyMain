@@ -55,10 +55,15 @@ documents:
   guides: [document_not_generated, esign_stuck, document_templates]
 
 funds:
-  about: one fund's details, ratios (IRR, TVPI, DPI), units, events and deadlines
-  lookups: [get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
-  record_types: [Fund]
+  about: >-
+    one fund's details, ratios (IRR, TVPI, DPI, RVPI, MOIC): why a ratio is what it is, what moved it, which cash flows
+    went into it, the records behind any figure, an investor's ratio against the fund's, a missing ratio; units,
+    events and deadlines
+  lookups: [explain_fund_ratio, list_ratio_inputs, explain_ratio_change, compare_folio_with_fund, why_no_fund_ratio,
+            get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
+  record_types: [Fund, FundRatio]
   paths: [funds, fund_ratios, fund_units]
+  guides: [fund_performance]
 
 notifications:
   about: emails and notices sent, bounced emails, notice templates
