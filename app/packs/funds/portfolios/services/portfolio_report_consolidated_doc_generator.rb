@@ -6,7 +6,8 @@
 # purchases to the end date, prior to the start date, and between the dates), cost_of_remaining (cost of what is still held
 # at the end date and the day before the start), cost_of_sold_between (positive); fmv at the end date, the day before the
 # start (fmv_prior) and the day before the financial year (fmv_fy_start) with the % change from each; the company's
-# own irr and moic; and the fund's own gross_portfolio_irr. `fund_totals` has one entry per fund, summed over the companies in it; its returns (irr, gross_portfolio_irr,
+# own irr and moic; the fund's own gross_portfolio_irr; and the allocation run's figures for the end date, the company's
+# (reporting) and the fund's (reporting_fund). `fund_totals` has one entry per fund, summed over the companies in it; its returns (irr, gross_portfolio_irr,
 # moic, tvpi, dpi, rvpi) are the fund's own stored ratios, taken once.
 #
 # It makes no PortfolioReportExtract, never calls the language model and saves no Document: the caller
@@ -26,11 +27,11 @@ class PortfolioReportConsolidatedDocGenerator
     :cost_of_remaining, :cost_of_remaining_prior, :cost_of_sold_between,
     :fmv, :fmv_prior, :fmv_change_percent, :fmv_fy_start, :fmv_fy_start_change_percent,
     :fmv_at_prior_quantity, :fmv_at_fy_start_quantity,
-    :irr, :gross_portfolio_irr, :moic, :ratios
+    :irr, :gross_portfolio_irr, :moic, :ratios, :reporting, :reporting_fund
   )
   # One per fund. Money is the fund's own (taken once, never added up over the companies); cost and fmv are added up
   # over the companies; the returns are the fund's own stored ratios, not the companies'. custom_fields stays an
-  # OpenStruct as its keys are the companies' form field names.
+  # OpenStruct as its keys are the companies' form field names; so do reporting and reporting_fund, keyed by the figures' names.
   FundTotal = Data.define(
     :name, :currency,
     :committed_amount, :call_amount, :collected_amount, :distribution_amount, :target_committed_amount, :total_units_premium,
@@ -39,7 +40,7 @@ class PortfolioReportConsolidatedDocGenerator
     :cost_of_investment, :cost_of_investment_prior, :cost_of_investment_between,
     :cost_of_remaining, :cost_of_remaining_prior, :cost_of_sold_between,
     :fmv, :fmv_prior, :fmv_change_percent, :fmv_at_prior_quantity,
-    :irr, :gross_portfolio_irr, :moic, :tvpi, :dpi, :rvpi, :custom_fields
+    :irr, :gross_portfolio_irr, :moic, :tvpi, :dpi, :rvpi, :custom_fields, :reporting, :reporting_fund
   )
   # The fund's own ratio behind each return; the fund's IRR is stored as its XIRR. gross_portfolio_irr is the return on the
   # portfolio investments before fund fees and expenses, read by its plain name only (not a label or the tracking currency one).
@@ -87,6 +88,8 @@ class PortfolioReportConsolidatedDocGenerator
         fund_totals: fund_totals(company_hashes),
         current_date: Time.zone.now.strftime('%d/%m/%Y')
       }
+      # The report period and today, in a chosen style on the cover/summary pages (dates.date_as_legal_end_date). E5
+      context.merge!(DocGeneratorHelper.top_level_dates_context(end_date: @end_date, start_date: @start_date))
 
       # Only a .docx is produced (to_pdf: false), so doc_template, used for PDF accessibility, is not needed
       convert(template, context, file_name, to_pdf: false, template_name: @template.name, doc_template: @template)
@@ -147,7 +150,8 @@ class PortfolioReportConsolidatedDocGenerator
   # names. Each fund also has `ratios`, a list of name/value rows ({{#ratios}}{{name}} {{value}}{{/ratios}}), for a
   # third loop: companies, then funds, then ratios.
   def add_funds(context, investments, fund_ids, ratios)
-    lines = Fund.where(id: fund_ids).map { |fund| fund_line(fund, investments.where(fund_id: fund.id), ratios) }
+    portfolio_company = context[:portfolio_company].object
+    lines = Fund.where(id: fund_ids).map { |fund| fund_line(fund, investments.where(fund_id: fund.id), ratios, portfolio_company) }
     context[:funds] = TemplateDecorator.decorate_collection(lines)
   end
 
@@ -155,7 +159,7 @@ class PortfolioReportConsolidatedDocGenerator
   # start and the day before the financial year (X1: each date loads its own records). The purchases and sales in the
   # period come from the end-date set, split on their own date, so they need no pass of their own.
   # Money is Money in the fund's currency. H3-H8, E1-E14
-  def fund_line(fund, fund_investments, ratios)
+  def fund_line(fund, fund_investments, ratios, portfolio_company)
     end_pis = PortfolioInvestmentsAsOf.call(fund_investments, @end_date)
     prior_pis = PortfolioInvestmentsAsOf.call(fund_investments.where(investment_date: ...@start_date), prior_day)
     fy_day = financial_year_day(fund)
@@ -198,7 +202,10 @@ class PortfolioReportConsolidatedDocGenerator
       fmv_at_prior_quantity: money.call(fmv_at_prior_quantity), fmv_at_fy_start_quantity: money.call(fmv_at_fy_start_quantity),
       irr:, moic:, ratios: [Ratio.new(name: "IRR", value: irr), Ratio.new(name: "MOIC", value: moic)],
       # the fund's own, the same on every company's line in the fund. H7
-      gross_portfolio_irr: fund_returns.fetch([fund.id, FUND_RETURN_RATIOS[:gross_portfolio_irr]], "N/A")
+      gross_portfolio_irr: fund_returns.fetch([fund.id, FUND_RETURN_RATIOS[:gross_portfolio_irr]], "N/A"),
+      # the company's own figures and the fund's, from the run's two reads. H4, E15
+      reporting: reporting_figures.company(fund, portfolio_company),
+      reporting_fund: reporting_figures.fund(fund)
     )
   end
 
@@ -259,7 +266,10 @@ class PortfolioReportConsolidatedDocGenerator
       # worked from the sums, as the fund's value per unit changes by instrument, not by company. H22
       fmv_change_percent: change_percent(sums[:fmv_at_prior_quantity].cents, sums[:fmv_prior].cents),
       **FUND_RETURN_RATIOS.keys.index_with { |key| returns.fetch([first.id, FUND_RETURN_RATIOS[key]], "N/A") },
-      custom_fields:
+      custom_fields:,
+      # the selected companies' figures added up, a figure only one has included; the fund's own, the same on every line. H5, H6, E12
+      reporting: PortfolioReportingFigures.total(funds.map(&:reporting)),
+      reporting_fund: first.reporting_fund
     )
   end
 
@@ -282,9 +292,16 @@ class PortfolioReportConsolidatedDocGenerator
                                .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] ||= value }
   end
 
-  # The funds any of the companies invested in on or before the end date: the funds that get a line and a total
+  # The allocation run's figures for the end date, for all the selected companies and their funds: two reads per run. E15
+  def reporting_figures
+    @reporting_figures ||= PortfolioReportingFigures.new(entity_id: @portfolio_companies.map(&:entity_id).uniq, fund_ids: report_fund_ids,
+                                                         company_ids: @portfolio_companies.map(&:id), end_date: @end_date)
+  end
+
+  # The funds any of the companies invested in on or before the end date: the funds that get a line and a total. Read once,
+  # shared by the fund returns and the reporting figures
   def report_fund_ids
-    PortfolioInvestment.where(portfolio_company_id: @portfolio_companies.map(&:id), investment_date: ..@end_date).distinct.pluck(:fund_id)
+    @report_fund_ids ||= PortfolioInvestment.where(portfolio_company_id: @portfolio_companies.map(&:id), investment_date: ..@end_date).distinct.pluck(:fund_id)
   end
 
   # Names of the number and money custom fields in the companies' form types (normally a single form type).

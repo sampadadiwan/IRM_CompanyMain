@@ -410,8 +410,11 @@ end
 
 When('I upload the kpi workbook {string} for validation') do |workbook_file|
   @import_file = workbook_file
-  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload & Validate KPIs" step
+  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', File.absolute_path("./public/sample_uploads/#{@import_file}"), make_visible: true)
+  # Changed: validation panel now lives on Step 4 (Validate KPIs) — advance there
+  # so #kpi_validation_panel is visible for subsequent assertion steps.
+  advance_kpi_wizard_to(:validate)
 end
 
 # The workbook check is server-side (KpiReportsController#validate_upload → KpiWorkbookReader#validate);
@@ -423,17 +426,18 @@ Then('I should see a validation report with the message {string}') do |message|
 end
 
 And('the report should list {string} found KPIs') do |count|
+  # Changed: multi-file layout shows "5/5 KPIs" instead of "5 of 5 expected KPIs found"
   within('#kpi_validation_panel') do
-    expect(page).to have_content("#{count} of ", wait: 15)
-    expect(page).to have_content("expected KPIs found")
+    expect(page).to have_content("#{count}/", wait: 15)
+    expect(page).to have_content("KPIs")
   end
 end
 
 And('the report should list {string} missing KPIs') do |count|
-  # "Missing" KPIs render as red badges (bg-danger-subtle) inside the "expected KPIs found" tile —
-  # there is no separate "Missing: ..." line to match on anymore.
+  # Changed: multi-file layout shows missing KPIs as muted badges (bg-light text-muted)
+  # in the File coverage section, not as .badge.bg-danger-subtle.
   within('#kpi_validation_panel') do
-    expect(page).to have_css('.badge.bg-danger-subtle', count: count.to_i, wait: 15)
+    expect(page).to have_css('.badge.bg-light.text-muted', count: count.to_i, wait: 15)
   end
 end
 

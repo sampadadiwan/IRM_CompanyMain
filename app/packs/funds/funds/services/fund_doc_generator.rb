@@ -72,6 +72,9 @@ class FundDocGenerator
       capital_distribution_payments_before_end_date: TemplateDecorator.decorate_collection(fund.capital_distribution_payments.where(payment_date: ..end_date))
 
     }
+    # The document period and today, in a chosen style (dates.date_as_legal_end_date); either date may
+    # be blank. Built here so the Template Check's record check sees the same dates. E11, E12
+    context.merge!(DocGeneratorHelper.top_level_dates_context(end_date: end_date&.to_date, start_date: start_date&.to_date))
 
     # This is only for dumping keys for debugging inside the template
     context.store :context, DocGenContext.new(context)

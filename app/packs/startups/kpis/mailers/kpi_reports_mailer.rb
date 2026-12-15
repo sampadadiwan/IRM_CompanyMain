@@ -34,6 +34,19 @@ class KpiReportsMailer < ApplicationMailer
     send_mail(subject:)
   end
 
+  # Notify portco users that the fund manager has rejected specific KPIs,
+  # including the list of rejected KPIs, the reason, and a magic link to re-upload.
+  #
+  # @see openspec/changes/kpi-rejection-notification/design.md box ⑤
+  def rejection_notification
+    @kpi_report = KpiReport.find params[:kpi_report_id]
+    @portfolio_company = @kpi_report.portfolio_company
+    @rejected_kpis = params[:rejected_kpis]
+    @reason = params[:reason]
+    subject = "KPIs rejected: #{@kpi_report.for_name} for #{I18n.l(@kpi_report.as_of)}"
+    send_mail(subject:)
+  end
+
   def send_no_users_warning
     @portfolio_company = Investor.find(params[:portfolio_company_id])
     @kpi_report = KpiReport.find(params[:kpi_report_id])

@@ -15,6 +15,10 @@ class KpiReport < ApplicationRecord
   # File types the KPI workbook upload accepts (Uppy restriction; the server re-checks via Roo).
   WORKBOOK_FILE_TYPES = %w[.xlsx .xls .csv].freeze
 
+  # Maximum number of KPI workbook files per report (multi-file upload).
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#schema-detail
+  MAX_KPI_FILES = 10
+
   # Outcome of the import that follows a portco submission (import_status column):
   #   pending  → submitted, ImportKpiWorkbookJob not finished yet
   #   imported → data staged (unapproved); the fund has been notified
@@ -77,6 +81,12 @@ class KpiReport < ApplicationRecord
   scope :not_submitted, -> { where.not(status: %w[submitted reviewed]) }
   scope :portco_pending, -> { where(enable_portco_upload: true).not_submitted }
 
+  # @!method kpi_files
+  #   @return [ActiveRecord::Relation<Document>] KPI workbook documents attached to this report,
+  #     ordered by position for multi-file upload. Single-file legacy reports return one document.
+  #   @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
+  delegate :kpi_files, to: :documents
+
   def self.custom_fields
     JSON.parse(ENV.fetch("KPIS", nil)).keys.map(&:titleize).sort
   end
@@ -94,8 +104,8 @@ class KpiReport < ApplicationRecord
 
     if %w[1 true].include?(upload_new_kpis)
       self.upload_new_kpis = false
-      kpi_file = documents.where(name: "KPIs").first
-      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_file.present?
+      # Changed: use kpi_files scope (multi-file upload) instead of single-file .first lookup
+      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_files.any?
 
       # Delete any prev csv files
       documents.where(name: "KPIs.csv").delete_all
@@ -109,14 +119,15 @@ class KpiReport < ApplicationRecord
 
   # Tells the fund a portco submission has been staged. Called by ImportKpiWorkbookJob after a clean
   # import (never from the request that flipped the status — see kpi_reports_controller#update), so
-  # "submitted" in the fund's inbox always means "and the data is there". Sends only to employees
-  # tagged "Kpi" if any exist; falls back to all employees. Idempotent via fund_notified_at.
+  # "submitted" in the fund's inbox always means "and the data is there".
+  # Changed: respect portfolio_company.managed_by before falling back to Kpi-tagged / all employees,
+  # matching the cascade WorkflowAutoReminderJob.owners_for already uses via workflow_override_owners.
+  # Idempotent via fund_notified_at.
   def notify_fund_of_submission!
     return if fund_notified_at.present?
 
-    recipients = entity.employees.with_tag('Kpi')
-    recipients = entity.employees if recipients.empty?
-    recipients.find_each do |employee|
+    recipients = fund_kpi_recipients
+    recipients.each do |employee|
       KpiReportSubmittedNotifier.with(record: self, entity_id: entity_id).deliver_later(employee)
     end
     update_columns(fund_notified_at: Time.current)
@@ -124,24 +135,30 @@ class KpiReport < ApplicationRecord
 
   # Tells the fund a portco submission could not be imported (post-gate failure — rare) and reopens the
   # report so the portco can fix and resubmit; reminders resume because the status leaves `submitted`.
+  # Changed: respect portfolio_company.managed_by before falling back to Kpi-tagged / all employees.
   def reopen_after_failed_import!
     # An undo for the KPI report journey: back to "Submit KPIs" (X4)
     journey_undo(note: "Import failed — reopened for the portco") do
       update_columns(status: 'draft_saved', import_status: 'failed', submitted_at: nil)
     end
-    recipients = entity.employees.with_tag('Kpi')
-    recipients = entity.employees if recipients.empty?
-    recipients.find_each do |employee|
+    recipients = fund_kpi_recipients
+    recipients.each do |employee|
       KpiReportImportFailedNotifier.with(record: self, entity_id: entity_id).deliver_later(employee)
     end
   end
 
-  # Fund-side "reopen and ask for re-upload": back to draft_saved, clear submission markers, re-send the link.
+  # Fund-side "reopen and ask for re-upload": reset to link_sent, clear submission markers, re-send
+  # the magic link. Sets link_sent (not draft_saved) because SendPortcoNotification immediately
+  # re-sends the portco notification — the report is waiting on the portco, not in a draft state.
+  #
+  # @param entity_id_for_notification [Integer] the fund entity id for notification routing
+  # @param actor [User, nil] the user performing the reopen (for journey audit)
+  # @return [void]
   def reopen_for_portco!(entity_id_for_notification, actor: nil)
     # An undo for the KPI report journey: back to "Submit KPIs", later sign-offs reset, and the
     # completion email can be sent again (E12)
     journey_undo(note: "Reopened for the portco to upload again", actor:) do
-      update_columns(status: 'draft_saved', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+      update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
     end
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end
@@ -184,10 +201,12 @@ class KpiReport < ApplicationRecord
     portfolio_company.present? && portfolio_company.investor_kpi_mappings.not_compute.none?
   end
 
+  # Changed: loop over all KPI files for multi-file CSV conversion (was single-file .first)
   def convert_kpis_to_csv
-    kpi_file = documents.where(name: "KPIs").first
-    if kpi_file.present?
-      ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+    if kpi_files.any?
+      kpi_files.each do |kpi_file|
+        ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+      end
     else
       Rails.logger.warn "No KPIs document found for KpiReport #{id}"
     end
@@ -230,6 +249,20 @@ class KpiReport < ApplicationRecord
   # knowable: with no manager and no step owner, every employee tagged Kpi is reminded (E8)
   def workflow_default_owners
     @workflow_default_owners ||= entity.employees.with_tag("Kpi").where(active: true).to_a
+  end
+
+  # @return [Array<User>] fund-side recipients for KPI notifications (submission, import failure).
+  # Changed: same cascade as WorkflowAutoReminderJob.owners_for — managed_by first, then Kpi-tagged,
+  # then all employees. This ensures the "Managed by" dropdown on the portfolio company form is
+  # respected for all fund-side KPI emails, not just journey reminders and completion emails.
+  def fund_kpi_recipients
+    manager = portfolio_company&.managed_by
+    return [manager] if manager&.active?
+
+    tagged = entity.employees.with_tag('Kpi').to_a
+    return tagged if tagged.any?
+
+    entity.employees.to_a
   end
 
   # Every undo also clears the completion email record, so it can be sent again once the report is
@@ -363,6 +396,15 @@ class KpiReport < ApplicationRecord
     else
       "#{period}-#{as_of.strftime('%m-%y')}"
     end
+  end
+
+  # @return [Boolean] true when the report has zero KPIs remaining (approved or staged)
+  #   and is not a portco-flow report waiting for re-upload (link_sent status means
+  #   the portco has been asked to upload — deleting it would break their magic link).
+  def empty_after_reject?
+    return false if enable_portco_upload && status_link_sent?
+
+    kpis.reload.none?
   end
 
   # The approved KPIs a portfolio report shows, keyed by lower-cased name; the first one wins. An unapproved KPI is

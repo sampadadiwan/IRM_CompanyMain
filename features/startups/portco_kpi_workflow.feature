@@ -84,7 +84,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the KPI report has a valid KPIs workbook attached
     And I am logged in as the portco user
     When I open the KPI report for "TestStartup" as of "2025-03-31"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I fill in "Notes" with "Final numbers"
@@ -171,7 +172,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the KPI report has a valid KPIs workbook attached
     When I open the KPI report edit page as the portco user via a valid signed link
     Then I should see "KPI Report"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I should see a "Save Draft" button
@@ -190,8 +192,10 @@ Feature: Portco KPI Self-Reporting Workflow
     And the target KPIs are "Revenue"
     When I open the KPI report edit page as the portco user via a valid signed link
     And I upload a KPI XLSX with no date-like headers
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
-    Then I should see "Please fix these errors before submitting"
+    # Changed: validation errors now on Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
+    # Changed: multi-file validation layout says "Errors in this file:" instead of "Please fix..."
+    Then I should see "Errors in this file"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Save Draft" button should be disabled
     And the "Submit Report" button should be disabled
@@ -210,13 +214,16 @@ Feature: Portco KPI Self-Reporting Workflow
     And I go to the "Additional Details" step of the KPI report wizard
     Then the "Save Draft" button should be disabled
     When I upload a KPI XLSX with valid date headers
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel + coverage now on Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     Then the "Save Draft" button should be enabled
     And the "Submit Report" button should be enabled
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
-    And I should see "1 of 1 expected KPIs found"
+    # Changed: coverage info now on Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
+    # Changed: compact coverage layout shows "1/1 KPIs" instead of "1 of 1 expected KPIs found"
+    And I should see "1/1 KPIs"
 
   # ─────────────────────────────────────────────────────────
   # 16. Re-send notification — idempotency (Manual QA 1.6)
@@ -261,7 +268,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the KPI report has a valid KPIs workbook attached
     And I am logged in as the portco user
     When I open the KPI report for "TestStartup" as of "2025-03-31"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I click "Submit Report" and confirm the dialog
@@ -280,8 +288,10 @@ Feature: Portco KPI Self-Reporting Workflow
     And I go to the "Additional Details" step of the KPI report wizard
     Then the "Save" button should be enabled
     When I upload a KPI XLSX with no date-like headers
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
-    Then the workbook check panel shows "Please fix these errors before submitting"
+    # Changed: validation errors now on Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
+    # Changed: multi-file validation layout says "Errors in this file:" instead of "Please fix..."
+    Then the workbook check panel shows "Errors in this file"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Save" button should be disabled
     When I upload a KPI XLSX with valid date headers
@@ -415,7 +425,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the KPI report has a valid KPIs workbook attached
     And I am logged in as the portco user
     When I open the KPI report for "TestStartup" as of "2025-03-31"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I click "Submit Report"
@@ -494,7 +505,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the email queue is cleared
     And I am logged in as the portco user
     When I open the KPI report for "TestStartup" as of "2025-03-31"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I click "Submit Report" and confirm the dialog
@@ -576,7 +588,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the KPI report has a valid KPIs workbook attached
     And I am logged in as the portco user
     When I open the KPI report for "TestStartup" as of "2025-03-31"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I click "Submit Report" and confirm the dialog
@@ -641,7 +654,8 @@ Feature: Portco KPI Self-Reporting Workflow
     Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "link_sent"
     And the KPI report has a valid KPIs workbook attached
     When I open the KPI report edit page as the portco user via a valid signed link
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation panel moved from Upload step (3) to Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And I click "Submit Report" and confirm the dialog
@@ -652,6 +666,40 @@ Feature: Portco KPI Self-Reporting Workflow
     When the fund reopens the KPI report
     And I open the KPI report edit page as the portco user via a valid signed link
     Then I should see "Let's get started"
+
+  # ─────────────────────────────────────────────────────────
+  # 52. Partial rejection — notify_rejection reopens portco report and sends email
+  # ─────────────────────────────────────────────────────────
+  @kpi_workflow @kpi_rejection
+  Scenario: Fund admin can notify portco of partially rejected KPIs via notify_rejection
+    Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
+    And the KPI report is a portco-uploaded report
+    And there is an unapproved KPI "name=Revenue;value=1000" for the company
+    And the email queue is cleared
+    And I am logged in as the fund admin
+    When I reject the KPI "Revenue" on the grid view
+    And I send a partial rejection notification with reason "Revenue figure incorrect"
+    Then the KPI report for "TestStartup" should have status "link_sent"
+    And the portco user receives a rejection notification email
+    And the rejection email contains "Revenue"
+    And the rejection email contains "Revenue figure incorrect"
+
+  # ─────────────────────────────────────────────────────────
+  # 53. Partial rejection targets portco report when multiple reports share same date
+  # ─────────────────────────────────────────────────────────
+  @kpi_workflow @kpi_rejection
+  Scenario: notify_rejection targets the portco report even when a non-portco report has a higher id
+    Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
+    And the KPI report is a portco-uploaded report
+    And a second non-portco KPI report exists for "TestStartup" as of "2025-03-31"
+    And there is an unapproved KPI "name=EBITDA;value=500" for the company
+    And the email queue is cleared
+    And I am logged in as the fund admin
+    When I send a partial rejection notification for the portco report with reason "EBITDA needs audit"
+    Then the portco report should have status "link_sent"
+    And the non-portco report should still have its original status
+    And the portco user receives a rejection notification email
+    And the rejection email contains "EBITDA needs audit"
 
   # ─────────────────────────────────────────────────────────
   # 51. The staged review has no empty KPIs chart (the chart plots approved values only)

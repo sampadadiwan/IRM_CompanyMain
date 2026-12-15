@@ -1,7 +1,43 @@
 class TemplateDecorator < ApplicationDecorator
   include CurrencyHelper
 
-  METHODS_START_WITH = %w[compare_ where_ money_ date_format_ format_nd_ format_ rupees_ dollars_ list_ indian_words_ words_ sanitized_ boolean_custom_field_ sum_amt_ sum_ amt_ doc_exists_ skip_ to_s_].freeze
+  METHODS_START_WITH = %w[compare_ where_ money_ date_format_ date_as_ format_nd_ format_ rupees_ dollars_ list_ indian_words_ words_ sanitized_ boolean_custom_field_ sum_amt_ sum_ amt_ doc_exists_ skip_ to_s_].freeze
+
+  # The dates a date_as_ field can show on the document's dates. The date is always the last part of the field name, after the
+  # style: date_as_legal_end_date, date_as_d_B_Y_today. A record shows its own date columns instead (date_as_ordinal_due_date).
+  DATE_AS_ATTRIBUTES = %w[start_date end_date today].freeze
+
+  # Codes for a custom style, joined by "_" in the field name and by a space in the output:
+  # date_as_d_B_Y_today renders "%d %B %Y".
+  DATE_AS_DSL_TOKENS = { "d" => "%d", "m" => "%m", "b" => "%b", "B" => "%B", "y" => "%y", "Y" => "%Y" }.freeze
+
+  # Named styles that are a plain strftime pattern. us and global drop the day's leading zero
+  # ("July 1, 2026"); ordinal and legal are built in render_date_as_style.
+  DATE_AS_NAMED_FORMATS = {
+    "us" => "%B %-d, %Y", "global" => "%-d %B %Y", "iso" => "%Y-%m-%d",
+    "short" => "%d/%m/%Y", "banking" => "%d-%b-%y", "period" => "%B %Y"
+  }.freeze
+
+  # Splits what follows "date_as_" into [date, style], matching the date from the end, the longest name first so a
+  # date that ends another (date, due_date) cannot take its place:
+  # "legal_end_date" -> ["end_date", "legal"]. No style at all ("today") gives a nil style; an
+  # underscore with nothing before it ("_today") gives "", which is not a style. nil when none of the dates ends it.
+  def self.split_date_as(remainder, dates = DATE_AS_ATTRIBUTES)
+    dates.sort_by { |attr| -attr.length }.each do |attr|
+      return [attr, nil] if remainder == attr
+      return [attr, remainder.delete_suffix("_#{attr}")] if remainder.end_with?("_#{attr}")
+    end
+    nil
+  end
+
+  # The dates a date_as_ field can show on this object: a record's own date and date-and-time columns (a column its model
+  # declares, never a method), otherwise start_date, end_date and today.
+  def date_as_names
+    return DATE_AS_ATTRIBUTES unless object.is_a?(ActiveRecord::Base)
+
+    object.class.columns_hash.filter_map { |name, column| name if %i[date datetime].include?(column.type) }
+  end
+  private :date_as_names
 
   # SECURITY (finding M10): the field segment of a where_/filter template call is interpolated into
   # SQL. Only allow it when it is a real column of the target relation, so a document-template author
@@ -120,6 +156,15 @@ class TemplateDecorator < ApplicationDecorator
       attr_name = method_name.to_s.gsub("date_format_", "")
       date_val = template_read(attr_name)
       return date_val ? I18n.l(date_val, format: :day_month_year) : nil
+
+    elsif method_name.to_s.starts_with?("date_as_")
+      # This is used in the template to show a date in a named or custom style, the date last
+      # for example date_as_legal_end_date or date_as_d_B_Y_today. H2-H11, E1-E4; X1 an unknown date is refused here
+      attr_name, style = TemplateDecorator.split_date_as(method_name.to_s.delete_prefix("date_as_"), date_as_names)
+      raise ArgumentError, "Unrecognized date field in #{method_name}" unless attr_name
+
+      date_val = template_read(attr_name)
+      return date_val ? render_date_as_style(date_val, style) : nil
 
     elsif method_name.to_s.starts_with?("format_nd_")
       # This is used in the template to format a number attribute without decimal places
@@ -254,6 +299,27 @@ class TemplateDecorator < ApplicationDecorator
     msg = "Error in TemplateDecorator #{method_name}: #{e.message}"
     Rails.logger.error { msg }
     raise msg
+  end
+
+  # No style is the same as date_format_. Custom codes are tried before named styles; a stray or doubled
+  # underscore leaves an empty code, which is not one ("Y_", "d__B"). ordinal and legal differ only by the
+  # comma before the year, so both are built here with the full month name.
+  def render_date_as_style(date_val, style)
+    return I18n.l(date_val, format: :day_month_year) if style.nil?
+
+    tokens = style.split("_", -1)
+
+    if tokens.any? && tokens.all? { |token| DATE_AS_DSL_TOKENS.key?(token) }
+      date_val.strftime(tokens.map { |token| DATE_AS_DSL_TOKENS[token] }.join(" "))
+    elsif style == "ordinal"
+      "#{ApplicationController.helpers.ordinal(date_val.day)} #{date_val.strftime('%B')} #{date_val.year}"
+    elsif style == "legal"
+      "#{ApplicationController.helpers.ordinal(date_val.day)} #{date_val.strftime('%B')}, #{date_val.year}"
+    elsif DATE_AS_NAMED_FORMATS.key?(style)
+      date_val.strftime(DATE_AS_NAMED_FORMATS[style])
+    else
+      raise ArgumentError, "Unrecognized date style: #{style.presence || '(blank)'}" # X2, X3
+    end
   end
 
   def number_doc_format(number, precision: 2, delimiter: ",")

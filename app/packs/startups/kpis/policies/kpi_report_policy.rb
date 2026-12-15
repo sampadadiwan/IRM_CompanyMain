@@ -57,6 +57,19 @@ class KpiReportPolicy < KpiPolicyBase
     create?
   end
 
+  # @return [Boolean] whether the user can add/remove/reorder KPI workbook files on the Edit page
+  def add_kpi_file?
+    update?
+  end
+
+  def remove_kpi_file?
+    update?
+  end
+
+  def reorder_kpi_files?
+    update?
+  end
+
   def refresh_import?
     update? && user.entity_id == record.entity_id
   end
@@ -116,6 +129,9 @@ class KpiReportPolicy < KpiPolicyBase
   def reopen?
     mark_reviewed?
   end
+
+  # Fund-only: send rejection notification to portco (same permission as reopen).
+  alias notify_rejection? reopen?
 
   # The journey panel is for the fund only — never the portfolio company's users, who can open the
   # report itself (WorkflowablePolicyMethods#journey? would otherwise follow show?).

@@ -1,0 +1,232 @@
+<%#
+  Per-file validation tab content — rendered once per file inside the tab-per-file validation panel.
+  Shows that file's errors, warnings, XLSX preview, KPIs found/missing, periods, and cells table.
+
+  locals: file_verdict (Hash), kpi_report, required_mappings (Array), tab_index (Integer), fmt (Proc),
+          all_periods (Array — merged periods across all files, for coverage comparison)
+%>
+<%
+  fv_errors   = Array(file_verdict['errors'])
+  fv_warnings = Array(file_verdict['warnings'])
+  fv_summary  = file_verdict['summary'] || {}
+  fv_cells    = Array(file_verdict['cells'])
+  fv_found    = fv_summary['kpis_found'].to_a
+  fv_missing  = fv_summary['kpis_missing'].to_a
+  fv_requested = fv_summary['requested_period']
+  sorted_fv_cells = fv_cells.sort_by { |c| [c['standard_kpi'].to_s, c['parsed_period'].to_s, c['tag'].to_s] }
+  redundant_warning_codes = %w[kpi_missing hidden_sheet_skipped requested_period_missing]
+  fv_displayed_warnings = fv_warnings.reject { |w| redundant_warning_codes.include?(w['code']) }
+  warning_offset = tab_index * 100
+  download_url = file_verdict['download_url']
+%>
+
+<%# ── Requested period (per-file) ──────────────────────────────── %>
+<% if fv_requested.present? %>
+  <div class="kpi-validation-requested mb-3 p-2 border rounded d-flex align-items-center gap-3 flex-wrap">
+    <span><%= kpi_report.enable_portco_upload ? 'You were asked for' : 'This report is for' %> <strong><%= fv_requested['label'] %></strong></span>
+    <% if fv_requested['present'] %>
+      <span class="text-success"><i class="ti ti-check"></i> column present</span>
+    <% else %>
+      <span class="<%= kpi_report.enable_portco_upload ? 'text-danger' : 'text-warning-emphasis' %>"><i class="ti ti-x"></i> column not found</span>
+    <% end %>
+  </div>
+<% end %>
+
+<%# ── Errors (per-file) ────────────────────────────────────────── %>
+<% if fv_errors.any? %>
+  <div class="alert alert-danger mb-3">
+    <div class="fw-bold mb-1">Errors in this file:</div>
+    <ul class="mb-0 kpi-validation-list">
+      <% fv_errors.each do |e| %>
+        <li><%= e['message'] %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%# ── Warnings (per-file, with checkboxes + per-file acknowledge all) ── %>
+<% if fv_displayed_warnings.any? %>
+  <div class="alert alert-warning mb-3">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+      <span class="fw-bold">Please review and acknowledge:</span>
+      <% if fv_displayed_warnings.size > 1 %>
+        <div class="form-check mb-0">
+          <input type="checkbox" class="form-check-input" id="kpi_file_ack_all_<%= tab_index %>"
+                 data-file-ack-all="true"
+                 data-action="change->kpi-validation-panel#toggleFileAll">
+          <label class="form-check-label" for="kpi_file_ack_all_<%= tab_index %>">Acknowledge all in this file</label>
+        </div>
+      <% end %>
+    </div>
+    <ul class="mb-0 kpi-validation-list list-unstyled">
+      <% fv_displayed_warnings.each_with_index do |w, idx| %>
+        <li class="form-check mb-1">
+          <input type="checkbox" class="form-check-input" id="kpi_warning_ack_<%= warning_offset + idx %>"
+                 data-kpi-validation-panel-target="warningCheckbox"
+                 data-action="change->kpi-validation-panel#toggleOne">
+          <label class="form-check-label" for="kpi_warning_ack_<%= warning_offset + idx %>"><%= w['message'] %></label>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%# ── Collapsible buttons: View raw file + How we read your file (accordion — only one open at a time) ── %>
+<%
+  accordion_id      = "file_detail_accordion_#{tab_index}"
+  collapse_id       = "xlsx_preview_file_#{tab_index}"
+  cells_collapse_id = "cells_table_file_#{tab_index}"
+%>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <% if download_url.present? %>
+    <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" data-bs-toggle="collapse"
+       href="#<%= collapse_id %>" role="button" aria-expanded="false" aria-controls="<%= collapse_id %>">
+      <i class="ti ti-file-spreadsheet"></i> View raw file <i class="ti ti-chevron-down small"></i>
+    </a>
+  <% end %>
+  <% if sorted_fv_cells.any? %>
+    <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" data-bs-toggle="collapse"
+       href="#<%= cells_collapse_id %>" role="button" aria-expanded="false" aria-controls="<%= cells_collapse_id %>">
+      <i class="ti ti-table"></i> How we read your file
+      <span class="text-muted ms-1">(<%= fv_summary['cells_ok'] %> values)</span>
+      <i class="ti ti-chevron-down small"></i>
+    </a>
+  <% end %>
+</div>
+
+<div id="<%= accordion_id %>">
+  <% if download_url.present? %>
+    <div class="collapse mb-3" id="<%= collapse_id %>"
+         data-bs-parent="#<%= accordion_id %>"
+         data-controller="xlsx-preview"
+         data-xlsx-preview-url="<%= download_url %>"
+         data-xlsx-preview-filename="<%= file_verdict['file_name'] %>"
+         data-xlsx-preview-tabs="true"
+         data-xlsx-preview-all-sheets="true">
+      <div data-xlsx-preview-target="card" class="card d-none">
+        <div class="card-header bg-light text-dark border-bottom fw-bold py-2">
+          <span data-xlsx-preview-target="filename"></span>
+        </div>
+        <div class="card-body p-2" data-controller="datatable">
+          <div data-xlsx-preview-target="status"></div>
+          <div data-xlsx-preview-target="table"></div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ── How we read your file (per-file cells table, collapsible) ── %>
+  <% if sorted_fv_cells.any? %>
+    <div class="collapse mb-3" id="<%= cells_collapse_id %>" data-bs-parent="#<%= accordion_id %>">
+    <div class="d-flex align-items-center justify-content-between mb-1">
+      <span class="fw-bold">How we read your file</span>
+      <span class="text-muted">
+        <%= fv_summary['cells_ok'] %> values
+        <% if fv_summary['cells_changed'].to_i.positive? %>· <span class="text-warning-emphasis"><%= fv_summary['cells_changed'] %> differ from approved</span><% end %>
+        <% if fv_summary['cells_error'].to_i.positive? %>· <span class="text-danger"><%= fv_summary['cells_error'] %> errors</span><% end %>
+      </span>
+    </div>
+    <div class="kpi-validation-cells table-responsive border rounded">
+      <table class="table table-sm table-bordered mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>KPI</th>
+          <th>Period</th>
+          <th>Cell</th>
+          <th class="text-end">In your file</th>
+          <th class="text-end">Will be stored</th>
+          <th>How</th>
+          <th class="text-end">Approved now</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% sorted_fv_cells.each do |c| %>
+          <% row_class = case c['status']
+                         when 'error', 'duplicate' then 'table-danger'
+                         when 'future', 'skipped' then 'table-secondary'
+                         else (c['changed'] ? 'table-warning' : (c['is_requested'] ? 'kpi-validation-requested-row' : ''))
+                         end %>
+          <tr class="<%= row_class %>">
+            <td><%= c['kpi'] %><% if c['standard_kpi'].present? && c['standard_kpi'] != c['kpi'] %> <span class="text-muted">(<%= c['standard_kpi'] %>)</span><% end %></td>
+            <td><%= c['period'] %><% if c['tag'].present? && c['tag'] != 'Actual' %> <span class="badge bg-light text-dark border"><%= c['tag'] %></span><% end %></td>
+            <td class="text-muted"><%= c['ref'] %></td>
+            <td class="text-end"><%= c['raw'] %></td>
+            <td class="text-end fw-semibold"><%= c['status'] == 'ok' ? fmt.call(c['stored']) : '—' %></td>
+            <td class="text-muted"><%= Array(c['applied']).join('; ') %></td>
+            <td class="text-end"><%= c['old_value'].present? ? fmt.call(c['old_value']) : '' %></td>
+            <td>
+              <% case c['status']
+                 when 'ok' %>
+                <% if c['changed'] %><span class="badge bg-warning text-dark">changed</span>
+                <% elsif c['old_value'].present? %><span class="badge bg-light text-dark border">same as approved</span>
+                <% else %><span class="badge bg-success">new</span><% end %>
+              <% when 'error' %><span class="badge bg-danger"><%= c['code'].to_s.humanize %></span>
+              <% when 'duplicate' %><span class="badge bg-danger">duplicate</span>
+              <% when 'future' %><span class="badge bg-secondary">future — ignored</span>
+              <% when 'skipped' %><span class="badge bg-secondary">blank</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+    </div>
+  <% end %>
+</div><%# close accordion wrapper %>
+
+<%# ── KPI coverage (per-file) — compact summary with inline names ──────── %>
+<%
+  all_periods ||= []
+  fv_periods = fv_summary['periods_found'].to_a
+  fv_other_periods = fv_summary['other_periods'].to_a
+  total_period_set = (all_periods | fv_periods | fv_other_periods).uniq
+%>
+<% if fv_summary.present? && fv_summary['kpis_expected'].present? %>
+  <div class="border rounded mb-2">
+    <div class="p-2 bg-light border-bottom d-flex align-items-center gap-3">
+      <span class="fw-bold">File coverage</span>
+      <span class="<%= fv_found.size == required_mappings.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
+        <%= fv_found.size %>/<%= required_mappings.size %> KPIs
+      </span>
+      <span class="<%= fv_periods.size == total_period_set.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
+        <%= fv_periods.size %>/<%= total_period_set.size %> Periods
+      </span>
+      <% if fv_summary['hidden_sheets'].to_a.any? %>
+        <span class="text-muted small ms-auto"><i class="ti ti-eye-off me-1"></i>Hidden: <%= fv_summary['hidden_sheets'].join(', ') %></span>
+      <% end %>
+    </div>
+    <table class="table table-sm table-borderless mb-0">
+      <tbody>
+        <tr>
+          <td class="fw-semibold text-nowrap align-top pe-3" style="width: 1%;">KPIs</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <% required_mappings.each do |mapping| %>
+                <% found = fv_found.include?(mapping.reported_kpi_name) %>
+                <span class="badge <%= found ? 'bg-success-subtle text-success' : 'bg-light text-muted border' %>" style="font-weight: 500;">
+                  <i class="ti <%= found ? 'ti-check' : 'ti-x' %> me-1" style="font-size: 0.7em;"></i><%= mapping.reported_kpi_name %>
+                </span>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="fw-semibold text-nowrap align-top pe-3" style="width: 1%;">Periods</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <% total_period_set.each do |period| %>
+                <% found = fv_periods.include?(period) %>
+                <span class="badge <%= found ? 'bg-success-subtle text-success' : 'bg-light text-muted border' %>" style="font-weight: 500;">
+                  <i class="ti <%= found ? 'ti-check' : 'ti-minus' %> me-1" style="font-size: 0.7em;"></i><%= period %>
+                </span>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+

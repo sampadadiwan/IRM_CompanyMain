@@ -1,7 +1,8 @@
 <%# What a portfolio company sees on its link once the report is submitted (or reviewed): a confirmation,
     not the upload wizard — the report can no longer be changed from their side (KpiReportPolicy#update?).
     After a failed import the report is back at draft_saved, so the wizard shows again for a re-upload. %>
-<% workbook = kpi_report.documents.where(name: "KPIs").order(created_at: :desc).first %>
+<%# Changed: use kpi_files scope for multi-file upload support (was documents.where(...).first) %>
+<% workbook = kpi_report.kpi_files.last %>
 <div class="row justify-content-md-center" id="kpi_report_portco_submitted">
   <div class="col-md-8">
     <div class="card">

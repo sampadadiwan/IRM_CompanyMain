@@ -138,9 +138,12 @@ class KpisController < ApplicationController
   def approve
     entity_id = @kpi.entity_id
     portfolio_company_id = @kpi.portfolio_company_id
+    kpi_report = @kpi.kpi_report
     @kpi = KpiApproveService.call([@kpi.id], current_user.id)
     # Approvals only move KPI report journeys forward, on every report of the portfolio company (H10)
     KpiReport.journey_progress_for_portco(entity_id, portfolio_company_id, actor: current_user)
+    # FM flow: auto-review when no pending KPIs remain (no separate Close Report step)
+    auto_review_fm_flow_report(kpi_report)
     respond_to do |format|
       format.html { redirect_back_or_to(kpi_reports_path, notice: "KPI approved. Cumulative values are being computed — refresh the page in a few seconds.") }
       format.json { render :show, status: :ok, location: @kpi }
@@ -152,7 +155,7 @@ class KpisController < ApplicationController
     # A rejection is a decision too: forward only (an emptied report waits on "Import workbook" — E5)
     KpiReport.journey_progress_for_portco(@kpi.entity_id, @kpi.portfolio_company_id, actor: current_user)
     respond_to do |format|
-      format.html { redirect_back_or_to(kpi_reports_path, notice: "KPI was successfully rejected.") }
+      format.html { redirect_back_or_to(kpi_reports_path) }
       format.json { head :no_content }
     end
   end
@@ -184,13 +187,42 @@ class KpisController < ApplicationController
     unapproved_kpis = Kpi.unapproved.where(portfolio_company_id: portfolio_company_id, entity_id: entity_id)
 
     if params[:reject] == 'true'
+      # Portco flow: grab the report before destroying KPIs — auto_delete_empty_reports
+      # will delete it if no approved KPIs remain, so we must reopen it first.
+      portco_report = nil
+      if params[:reopen] == 'true' && params[:reason].present?
+        portco_report = KpiReport.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id,
+                                        enable_portco_upload: true)
+                                 .where(status: %i[submitted reviewed]).first
+        portco_report&.reopen_for_portco!(entity_id, actor: current_user)
+      end
+
       unapproved_kpis.find_each do |kpi|
         authorize kpi, :reject?
         kpi.destroy
       end
-      notice = "All pending KPIs were successfully rejected."
+      # Auto-delete KPI reports with zero remaining KPIs (proposal #7 / T10)
+      auto_delete_empty_reports(entity_id, portfolio_company_id)
       # Reject all moves every KPI report journey of the portfolio company on, once (H10)
       KpiReport.journey_progress_for_portco(entity_id, portfolio_company_id, actor: current_user)
+
+      # Portco flow: send rejection notification (design.md box ⑦)
+      if portco_report
+        recipients = portco_report.portfolio_company.notification_users(portco_report, with_tag: 'Kpi')
+        recipients.each do |user|
+          # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+          # the portfolio company's folio and email_enabled reads the correct InvestorAccess
+          KpiReportRejectionNotifier.with(
+            record: portco_report, entity_id: entity_id,
+            investor_id: portco_report.portfolio_company_id,
+            rejected_kpis: [{ name: 'All submitted KPIs', period: portco_report.as_of&.to_s, value: '' }],
+            reason: params[:reason]
+          ).deliver_later(user)
+        end
+        notice = "All pending KPIs rejected. Report reopened and portco notified."
+      else
+        notice = "All pending KPIs were successfully rejected."
+      end
     else
       kpi_ids = []
       unapproved_kpis.find_each do |kpi|
@@ -217,6 +249,14 @@ class KpisController < ApplicationController
   end
 
   private
+
+  # @param kpi_report [KpiReport] the report whose KPI was just approved
+  def auto_review_fm_flow_report(kpi_report)
+    return if kpi_report.nil? || kpi_report.enable_portco_upload || kpi_report.status_reviewed?
+
+    no_pending = Kpi.unapproved.where(entity_id: kpi_report.entity_id, portfolio_company_id: kpi_report.portfolio_company_id).none?
+    kpi_report.update!(status: 'reviewed') if no_pending
+  end
 
   def trigger_model_download
     skip_policy_scope # Policy scope is applied inside ModelDownloadJob via KpiList
@@ -262,6 +302,19 @@ class KpisController < ApplicationController
   def set_kpi
     @kpi = Kpi.find(params[:id])
     authorize @kpi
+  end
+
+  # Destroys KPI reports that have zero remaining KPIs (approved or staged)
+  # after a reject-all action. Documents/files are cascade-deleted with the report.
+  # @param entity_id [Integer]
+  # @param portfolio_company_id [Integer]
+  def auto_delete_empty_reports(entity_id, portfolio_company_id)
+    KpiReport.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id).find_each do |report|
+      next unless report.empty_after_reject?
+
+      report.destroy
+      Rails.logger.info "[KPI auto-delete] Destroyed empty KpiReport##{report.id} after reject-all"
+    end
   end
 
   # Only allow a list of trusted parameters through.

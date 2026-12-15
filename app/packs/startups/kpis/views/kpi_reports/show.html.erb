@@ -183,13 +183,16 @@
       <% end %>
     <% end %>
 
-<%= link_to  t_common(:edit), edit_kpi_report_path(@kpi_report, signed_id: params[:signed_id]), {class: "btn btn-outline-primary"} %>
+<%= link_to  t_common(:edit), edit_kpi_report_path(@kpi_report, signed_id: params[:signed_id]),
+    class: "btn btn-outline-primary",
+    data: { bs_toggle: "tooltip", bs_placement: "top",
+            bs_title: "Use this to edit report period, date or file. On saving new KPI file(s), KPIs will be re-extracted and staged for approval." } %>
 
     <%# Fund side: send a submitted/reviewed report back to the portco and re-send the magic link (§3.4 Q) %>
     <% if policy(@kpi_report).reopen? && (@kpi_report.status_submitted? || @kpi_report.status_reviewed?) && @kpi_report.enable_portco_upload %>
       <%= button_to "Reopen & ask to re-upload", reopen_kpi_report_path(@kpi_report), method: :patch, form_class: "d-inline",
                     class: "btn btn-outline-warning",
-                    data: { action: "click->confirm#popup", msg: "This puts the report back to Draft Saved and emails the portfolio company a fresh upload link. Proceed?", method: :patch, turbo: false } %>
+                    data: { action: "click->confirm#popup", msg: "A notification will be shared to the portco asking them to reupload files and the status will change to Link Sent. Proceed?", method: :patch, turbo: false } %>
     <% end %>
 
     <% msg = "Refreshing will re-run the import which will create and update the KPIs. Do you want to proceed?" %>
@@ -215,7 +218,7 @@
         reviewed. Shown once the report has KPIs (imported or entered) and isn't closed. The journey panel's
         "Close report" button clicks this one (WorkflowChecks::KpiReport::Support::CLOSE_BTN).
         Worked examples H5, E6 — openspec/changes/kpi-report-journey/design.md#worked-examples %>
-    <% if policy(@kpi_report).mark_reviewed? && !@kpi_report.status_reviewed? && @kpi_report.kpis.exists? %>
+    <% if policy(@kpi_report).mark_reviewed? && !@kpi_report.status_reviewed? && @kpi_report.kpis.exists? && @kpi_report.enable_portco_upload %>
       <%= button_to "Close report", mark_reviewed_kpi_report_path(@kpi_report), method: :patch, form_class: "d-inline",
                     id: "kpi_report_close_btn", class: "btn btn-outline-success",
                     data: { action: "click->confirm#popup", msg: close_report_action_summary(@kpi_report), method: :patch, turbo: false } %>
@@ -231,11 +234,22 @@
                     data: { action: "click->confirm#popup", msg: completion_email_action_summary(@kpi_report), method: :patch, turbo: false } %>
     <% end %>
 
+    <%# Changed: disable "View Including Staged" when no unapproved KPIs exist for this
+        portfolio company, so the user knows there is nothing staged to review %>
     <% if policy(@kpi_report).mark_reviewed? && @kpi_report.status_submitted? %>
-      <%= link_to "View Including Staged",
-            kpi_reports_path(portfolio_company_id: @kpi_report.portfolio_company_id, view_unapproved: true, grid_view: true,
-                             journey_report_id: @kpi_report.id),
-            class: "btn btn-outline-success" %>
+      <% has_staged_kpis = Kpi.unapproved.where(portfolio_company_id: @kpi_report.portfolio_company_id,
+                                                  entity_id: @kpi_report.entity_id).exists? %>
+      <% if has_staged_kpis %>
+        <%= link_to "View Including Staged",
+              kpi_reports_path(portfolio_company_id: @kpi_report.portfolio_company_id, view_unapproved: true, grid_view: true,
+                               journey_report_id: @kpi_report.id),
+              class: "btn btn-outline-success" %>
+      <% else %>
+        <%= link_to "View Including Staged", "#",
+              class: "btn btn-outline-secondary disabled",
+              title: "No staged KPIs to review",
+              data: { bs_toggle: "tooltip" } %>
+      <% end %>
     <% end %>
 
   <% end %>

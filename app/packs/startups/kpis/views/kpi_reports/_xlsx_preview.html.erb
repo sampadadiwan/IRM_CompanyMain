@@ -4,33 +4,44 @@
   The check is entirely server-side (KpiReportsController#validate_upload → KpiWorkbookReader#validate);
   the kpi-xlsx-report Stimulus controller only forwards the uploaded file reference and renders the
   turbo_stream response into #kpi_validation_panel. See docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md.
+
+  Multi-file (2+ files): XLSX previews are embedded inside each file tab in _validation_panel.html.erb,
+  so the global preview below is hidden. Single-file: global preview shown as before.
 %>
 <%
-  kpi_document = kpi_report.persisted? ? kpi_report.documents.where(name: "KPIs").first : nil
-  # A stored verdict is only shown when it describes the document that is actually attached — a
-  # verdict from an upload that was checked but never saved must not stand in for it. When a document
-  # exists without a matching verdict the JS asks the server to check it on load.
+  kpi_document = kpi_report.persisted? ? kpi_report.kpi_files.first : nil
+  has_any_kpi_files = kpi_report.persisted? ? kpi_report.kpi_files.any? : false
+  # A stored verdict is only shown when it describes the documents actually attached.
+  # Multi-file verdicts use 'files' key; single-file uses 'document_id'.
   stored_verdict = kpi_report.try(:validation_result)
-  stored_verdict = nil unless kpi_document.present? && stored_verdict.present? && stored_verdict['document_id'] == kpi_document.id
-  # A verdict computed by this very request (save refused because of blocking errors) takes precedence
+  if stored_verdict.present? && stored_verdict['files']
+    # Multi-file: valid if at least one file in the verdict matches a current document
+    current_ids = kpi_report.persisted? ? kpi_report.kpi_files.pluck(:id).map(&:to_s) : []
+    stored_verdict = nil unless current_ids.any? { |id| stored_verdict['files'][id].present? }
+  else
+    stored_verdict = nil unless kpi_document.present? && stored_verdict.present? && stored_verdict['document_id'] == kpi_document.id
+  end
   stored_verdict = @verdict if @verdict.present?
   # Saved report → member route (magic-link signed_id preserved); New page → collection route, the JS
   # appends the form's portfolio company / as_of / period / tag so the server knows the context.
   validate_url = kpi_report.persisted? ? validate_upload_kpi_report_path(kpi_report, signed_id: params[:signed_id].presence) : validate_upload_kpi_reports_path
+  # Changed: detect multi-file (2+ files) — per-tab XLSX previews are in _validation_panel.html.erb,
+  # so the global preview is hidden for multi-file
+  is_multi_file_verdict = stored_verdict.present? && stored_verdict['files'].is_a?(Hash) && stored_verdict['files'].size > 1
 %>
 <div id="kpi-xlsx-report" class="mt-4"
      data-controller="kpi-xlsx-report"
      data-upload-id="custom_file_kp_is"
      data-kpi-xlsx-report-url-value="<%= validate_url %>"
      data-kpi-xlsx-report-persisted-value="<%= kpi_report.persisted? %>"
-     data-kpi-xlsx-report-has-document-value="<%= kpi_document.present? %>"
+     data-kpi-xlsx-report-has-document-value="<%= has_any_kpi_files || kpi_document.present? %>"
      data-kpi-xlsx-report-has-verdict-value="<%= stored_verdict.present? %>">
 
   <div class="d-flex align-items-center justify-content-between">
     <span class="h4 mb-0">KPI workbook check</span>
-    <% if validate_url && kpi_document.present? %>
+    <% if validate_url && (has_any_kpi_files || kpi_document.present?) %>
       <button type="button" class="btn btn-outline-secondary" data-action="kpi-xlsx-report#recheck">
-        <i class="ti ti-refresh me-1"></i>Re-check file
+        <i class="ti ti-refresh me-1"></i>Re-check <%= has_any_kpi_files && kpi_report.kpi_files.size > 1 ? 'files' : 'file' %>
       </button>
     <% end %>
   </div>
@@ -41,28 +52,29 @@
   <%= render "kpi_reports/validation_panel", verdict: stored_verdict, kpi_report: kpi_report %>
 </div>
 
-<!-- Stimulus XLSX Preview Controller (display only) -->
-<div id="xlsx-preview" class="table-responsive"
-    data-controller="xlsx-preview"
-    data-upload-id="custom_file_kp_is"
-    data-headers='<%= kpi_report.headers if kpi_report.respond_to?(:headers) %>'
-    data-xlsx-preview-tabs="true"
-    <%# KpiWorkbookReader scans every sheet, unlike the sheet-0-only importers,
-        so the preview must not single out one sheet as "used for import". %>
-    data-xlsx-preview-all-sheets="true">
+<%# Global XLSX Preview — only for single-file; multi-file has per-tab previews in _validation_panel %>
+<% unless is_multi_file_verdict %>
+  <!-- Stimulus XLSX Preview Controller (display only) -->
+  <div id="xlsx-preview" class="table-responsive"
+      data-controller="xlsx-preview"
+      data-upload-id="custom_file_kp_is"
+      data-headers='<%= kpi_report.headers if kpi_report.respond_to?(:headers) %>'
+      data-xlsx-preview-tabs="true"
+      <%# KpiWorkbookReader scans every sheet, unlike the sheet-0-only importers,
+          so the preview must not single out one sheet as "used for import". %>
+      data-xlsx-preview-all-sheets="true">
 
-  <div data-xlsx-preview-target="card" class="card mt-3 d-none">
-    <%# bg-light/text-dark (both !important Bootstrap utilities) intentionally override the wizard's
-        forced blue/white card-header so this reads as a secondary "raw file" panel, not a second
-        primary section competing with the "Workbook check" card above — see also: the plain "h3" class
-        here used to pull in the theme's dark --bs-heading-color regardless of background, which is why
-        this bar previously showed dark text on blue while other headers showed white. %>
-    <div class="card-header bg-light text-dark border-bottom fw-bold">
-      <span class="h3" data-xlsx-preview-target="filename"></span>
-    </div>
-    <div class="card-body" data-controller="datatable">
-      <div data-xlsx-preview-target="status"></div>
-      <div data-xlsx-preview-target="table"></div>
+    <div data-xlsx-preview-target="card" class="card mt-3 d-none">
+      <%# bg-light/text-dark (both !important Bootstrap utilities) intentionally override the wizard's
+          forced blue/white card-header so this reads as a secondary "raw file" panel, not a second
+          primary section competing with the "Workbook check" card above. %>
+      <div class="card-header bg-light text-dark border-bottom fw-bold">
+        <span class="h3" data-xlsx-preview-target="filename"></span>
+      </div>
+      <div class="card-body" data-controller="datatable">
+        <div data-xlsx-preview-target="status"></div>
+        <div data-xlsx-preview-target="table"></div>
+      </div>
     </div>
   </div>
-</div>
+<% end %>

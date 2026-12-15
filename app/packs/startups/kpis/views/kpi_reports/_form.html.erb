@@ -1,3 +1,16 @@
+<%#
+  KPI Report wizard form — 5-step wizard for creating/editing KPI reports.
+
+  Steps: 1) What to Expect, 2) Report Details, 3) Upload KPIs,
+  4) Validate KPIs, 5) Additional Details.
+
+  Handles both fund users (full edit) and portco users (magic-link, limited edit).
+  Step navigation is client-side via the wizard Stimulus controller; validation
+  triggers on entering Step 4 via the kpi-xlsx-report Stimulus controller.
+
+  @param kpi_report [KpiReport] set by the controller (new or edit action)
+  @see openspec/changes/kpi-multi-file-upload-enhancements/proposal.md#1
+%>
 <% acting_user = current_user || @signed_id_user %>
 <% is_portco_user = acting_user.nil? || acting_user.entity_id != @kpi_report.entity_id %>
 <% is_readonly = is_portco_user %>
@@ -49,10 +62,14 @@
             </div>
             <div class="stepwizard-step">
                 <a href="#step-3" type="button" class="btn disabled btn-outline-primary btn-outline-circle">3</a>
-                <p>Upload &amp; Validate</p>
+                <p>Upload KPIs</p>
             </div>
             <div class="stepwizard-step">
                 <a href="#step-4" type="button" class="btn disabled btn-outline-primary btn-outline-circle">4</a>
+                <p>Validate KPIs</p>
+            </div>
+            <div class="stepwizard-step">
+                <a href="#step-5" type="button" class="btn disabled btn-outline-primary btn-outline-circle">5</a>
                 <p>Additional Details</p>
             </div>
         </div>
@@ -144,32 +161,39 @@
 
           <div class="fw-semibold text-dark mb-2"><i class="ti ti-list-check me-1"></i>How this works</div>
           <div class="row g-2 mb-4">
-            <div class="col-md-3">
+            <div class="col">
               <div class="p-3 border rounded-3 h-100">
                 <div class="text-muted mb-1">Step 1</div>
                 <div class="fw-semibold">What to Expect</div>
-                <div class="text-muted">You're here — a quick overview of the process.</div>
+                <div class="text-muted">You're here — a quick overview.</div>
               </div>
             </div>
-            <div class="col-md-3">
+            <div class="col">
               <div class="p-3 border rounded-3 h-100">
                 <div class="text-muted mb-1">Step 2</div>
                 <div class="fw-semibold">Report Details</div>
-                <div class="text-muted">Confirm the company, period and reporting date.</div>
+                <div class="text-muted">Confirm company, period and date.</div>
               </div>
             </div>
-            <div class="col-md-3">
+            <div class="col">
               <div class="p-3 border rounded-3 h-100">
                 <div class="text-muted mb-1">Step 3</div>
-                <div class="fw-semibold">Upload &amp; Validate</div>
-                <div class="text-muted">Upload your workbook and review the automated check.</div>
+                <div class="fw-semibold">Upload KPIs</div>
+                <div class="text-muted">Upload your workbook files.</div>
               </div>
             </div>
-            <div class="col-md-3">
+            <div class="col">
               <div class="p-3 border rounded-3 h-100">
                 <div class="text-muted mb-1">Step 4</div>
+                <div class="fw-semibold">Validate KPIs</div>
+                <div class="text-muted">Review the automated check.</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="p-3 border rounded-3 h-100">
+                <div class="text-muted mb-1">Step 5</div>
                 <div class="fw-semibold">Additional Details</div>
-                <div class="text-muted">Add any extra fields and notes, then submit.</div>
+                <div class="text-muted">Add notes, then submit.</div>
               </div>
             </div>
           </div>
@@ -221,9 +245,9 @@
             <% end %>
           </div>
 
-          <div class="form-group">
+          <div class="form-group" data-controller="voice-date">
             <%= form.label :as_of %>
-            <%= form.date_field :as_of, class: "form-control", disabled: is_readonly  %>
+            <%= form.date_field :as_of, class: "form-control", disabled: is_readonly %>
           </div>
 
 
@@ -250,28 +274,15 @@
     <!-- End step-2 -->
 
     <%# ══════════════════════════════════════════════════════════════════
-        STEP 3 — Upload & Validate: the KPI workbook upload plus the
-        server-side check/preview panel.
+        STEP 3 — Upload KPIs: file management only — upload, remove,
+        reorder files. Validation happens on Step 4.
         ══════════════════════════════════════════════════════════════════ %>
     <div class="col-md-8 setup-content" id="step-3">
       <div class="card">
-        <div class="card-header">3. Upload &amp; Validate KPIs</div>
+        <div class="card-header">3. Upload KPIs</div>
         <div class="card-body">
 
-          <div class="form-group">
-              <%# Spreadsheets only (§2.1 G) — the server re-checks the file type in KpiWorkbookReader (not_spreadsheet). %>
-              <%= file_fields("KPIs", @kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
-              <div class="d-flex align-items-center flex-wrap gap-2">
-                <small class="form-text text-muted mb-0">Please upload the KPIs as an Excel or CSV workbook (.xlsx, .xls, .csv).</small>
-                <% if @kpi_report.portfolio_company.present? %>
-                  <%# Pre-filled workbook: this portco's KPI names + the requested period, in a layout the importer reads without guesswork %>
-                  <%= link_to template_download_path, class: "d-inline-block", data: { turbo: false } do %>
-                    <i class="ti ti-download me-1"></i>Download KPI template
-                  <% end %>
-                <% end %>
-              </div>
-              <small class="form-text text-danger">Please ensure the first row indicates the period (eg: January 2025, Q12025,FY2025 etc) and the first column contains the name of the relevant metric.</small>
-          </div>
+          <%= render "kpi_reports/kpi_file_list", kpi_report: @kpi_report, form: form %>
 
           <% if is_readonly || @kpi_report.new_record? %>
             <%= form.hidden_field :upload_new_kpis, value: true %>
@@ -283,12 +294,7 @@
             </div>
           <% end %>
 
-          <%# update_existing_kpis has no effect on the import (KpiWorkbookReader never reads it — see
-              docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md) — every uploaded value is staged as
-              an unapproved Kpi for review regardless, so there is nothing for this checkbox to control. %>
           <%= form.hidden_field :update_existing_kpis, value: true %>
-
-          <%= render "/kpi_reports/xlsx_preview", kpi_report: @kpi_report %>
 
           <div class="d-flex justify-content-between mt-3">
             <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
@@ -301,11 +307,32 @@
     <!-- End step-3 -->
 
     <%# ══════════════════════════════════════════════════════════════════
-        STEP 4 — Additional Details: custom fields, notes, save/submit.
+        STEP 4 — Validate KPIs: consolidated workbook check across all
+        uploaded files. Triggered on entering this step.
         ══════════════════════════════════════════════════════════════════ %>
     <div class="col-md-8 setup-content" id="step-4">
       <div class="card">
-        <div class="card-header">4. Additional Details</div>
+        <div class="card-header">4. Validate KPIs</div>
+        <div class="card-body">
+
+          <%= render "/kpi_reports/xlsx_preview", kpi_report: @kpi_report %>
+
+          <div class="d-flex justify-content-between mt-3">
+            <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <!-- End step-4 -->
+
+    <%# ══════════════════════════════════════════════════════════════════
+        STEP 5 — Additional Details: custom fields, notes, save/submit.
+        ══════════════════════════════════════════════════════════════════ %>
+    <div class="col-md-8 setup-content" id="step-5">
+      <div class="card">
+        <div class="card-header">5. Additional Details</div>
         <div class="card-body">
 
           <%= custom_form_fields(@kpi_report, form) %>
@@ -346,7 +373,7 @@
         </div>
       </div>
     </div>
-    <!-- End step-4 -->
+    <!-- End step-5 -->
 
   <% end %>
 

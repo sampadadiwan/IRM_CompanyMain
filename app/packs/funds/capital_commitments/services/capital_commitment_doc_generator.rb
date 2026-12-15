@@ -33,7 +33,11 @@ class CapitalCommitmentDocGenerator
       investor_kyc: TemplateDecorator.decorate(capital_commitment.investor_kyc),
       fund_unit_setting: TemplateDecorator.decorate(capital_commitment.fund_unit_setting),
       capital_remittances: TemplateDecorator.decorate_collection(capital_commitment.capital_remittances.verified.order(:created_at))
-    }
+    }.merge(
+      # The commitment date as the document's end date, no start date (dates.date_as_legal_end_date).
+      # Built here so the Template Check's record check sees the same dates. E6, E13
+      DocGeneratorHelper.top_level_dates_context(end_date: capital_commitment.commitment_date)
+    )
   end
 
   private

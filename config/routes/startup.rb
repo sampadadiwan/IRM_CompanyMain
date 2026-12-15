@@ -30,7 +30,11 @@ resources :kpi_reports do
   patch "send_completion_email", on: :member # the optional "Send completion email" journey step
   post "validate_upload", on: :member      # dry-run workbook validation for the pre-save panel (saved report)
   post "validate_upload", on: :collection  # same, for the New page (report context from form fields)
+  post "add_kpi_file", on: :member           # multi-file upload: attach a new workbook (H1–H2, E2, E9)
+  delete "remove_kpi_file", on: :member      # multi-file upload: detach and destroy a workbook (E3, E7)
+  patch "reorder_kpi_files", on: :member     # multi-file upload: update file positions after drag (H4)
   patch "reopen", on: :member              # fund: reopen a submitted report and ask the portco to re-upload
+  post "notify_rejection", on: :member     # fund: send rejection notification email to portco with rejected KPIs list + reason
   get "template", on: :member              # pre-filled KPI workbook template (portco + fund)
   get "template", on: :collection          # same, for the New page (report context from form fields)
   get "portco_pending", on: :collection

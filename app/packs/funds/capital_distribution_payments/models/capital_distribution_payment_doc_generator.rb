@@ -107,6 +107,8 @@ class CapitalDistributionPaymentDocGenerator
       # All Commitments as of the payment date
       fund_as_of_commitments: TemplateDecorator.decorate(fund_as_of.capital_commitments)
     }
+    # The payment date as the document's end date, no start date (dates.date_as_legal_end_date). E7
+    context.merge!(DocGeneratorHelper.top_level_dates_context(end_date: capital_distribution_payment.payment_date))
 
     all_payments = fetch_all_payments(fund_as_of, capital_distribution_payment, options)
 
