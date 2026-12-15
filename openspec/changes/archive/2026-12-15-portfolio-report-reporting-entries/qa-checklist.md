@@ -118,4 +118,4 @@ No new screen or action. Confirm as a regression:
 
 | Tester | Build / commit | Environment | Date | Result | Open defects |
 |---|---|---|---|---|---|
-| | | | | | |
+| Shrikant (reported to the agent) | `4a8afba552` (branch `date-as-any-date-field`, staging release 20261215115243) | Staging | 2026-12-15 | Validated on staging; individual checklist rows were not recorded | None reported |

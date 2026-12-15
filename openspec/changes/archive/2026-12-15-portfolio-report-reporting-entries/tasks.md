@@ -79,4 +79,5 @@
       and the call-notice, distribution-payment, commitment-template and KYC generation features, 714 scenarios. 698 passed; the 16
       failures were in `embedded_esign_page`/`_result` and one notification scenario, all passing on rerun, in 96 scenarios with
       the files before them.
-- [ ] 3.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.
+- [x] 3.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off. (Signed off
+      by the user on staging, build `4a8afba552`, 2026-12-15, as reported to the agent; rows not recorded one by one.)

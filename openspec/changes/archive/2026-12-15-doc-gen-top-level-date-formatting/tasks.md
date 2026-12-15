@@ -62,9 +62,10 @@
       fail-without-fix check — the generator's `dates` line removed — fails line 13 as expected.)
 - [x] 2.4 Run `bundle exec rubocop` on the new step file and confirm no offenses. (Run with the
       three app files: 4 files, no offenses.)
-- [ ] 2.5 Offer a regression run of the existing portfolio report features that generate reports
+- [x] 2.5 Offer a regression run of the existing portfolio report features that generate reports
       (e.g. `portfolio_report_combined_packet.feature`, `bulk_portfolio_report.feature`), with a
-      time estimate, single worker only. Run it only if the user agrees.
+      time estimate, single worker only. Run it only if the user agrees. (Offered and run by the user:
+      714 scenarios, 698 passed; the 16 failures were e-signature scenarios that pass on rerun.)
 
 ## 3. The other six generators
 
@@ -116,9 +117,10 @@
 - [x] 4.5 Re-run `bundle exec brakeman` and confirm no new warnings from the six generators;
       re-run `bin/rails post_deploy:lint`. (Brakeman: still 73 warnings, none in the changed files;
       post-deploy lint: all files well-formed.)
-- [ ] 4.6 Deploy the change to a build testers can reach, then run `qa-checklist.md` end to end
+- [x] 4.6 Deploy the change to a build testers can reach, then run `qa-checklist.md` end to end
       and record the sign-off (tester, build/commit, environment, date, result, open defects).
-      This task is for QA, not the implementing engineer.
+      This task is for QA, not the implementing engineer. (Signed off by the user on staging, build
+      `4a8afba552`, 2026-12-15, as reported to the agent; the checklist's rows were not recorded one by one.)
 
 ## 5. Review fix (PR #2040, Copilot)
 
