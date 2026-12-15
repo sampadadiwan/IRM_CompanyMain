@@ -152,6 +152,28 @@
 
 ---
 
+### Task 8 — Fix Uppy upload stall, restyle remove button, improve dropzone UX
+
+**Files modified:**
+- `app/javascript/controllers/single_upload_controller.js`
+- `app/javascript/controllers/kpi_multi_upload_controller.js`
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_row.html.erb`
+
+**Steps:**
+1. Remove the `file-added` handler from `single_upload_controller.js` that was breaking Uppy's upload pipeline by removing files mid-upload when `autoProceed: true` is set
+2. Change the remove button on file rows from red cross (`ti-x` / `btn-outline-danger`) to grey trash (`ti-trash` / `btn-outline-secondary`) in both server-rendered `_kpi_file_row.html.erb` and client-rendered rows in `kpi_multi_upload_controller.js`
+3. Replace "Drag & drop files here" dropzone text with "Click here to browse your files" since drag-drop was unreliable
+4. Hide the Uppy upload widget with `position: absolute; opacity: 0; pointer-events: none` instead of `height: 0; overflow: hidden` to prevent focus leaks
+5. Add `defocusHiddenInputs()` method that sets `tabindex="-1"` on all focusable elements inside the hidden Uppy container
+6. Add blur calls in `triggerUpload()`, `resetUppyForNextUpload()`, and `updateUI()` to prevent blinking cursor after file dialog closes
+
+**Why:** The `file-added` handler (added in PR #2025 on Dec 11) enforced single-file-per-field for other upload contexts, but broke the multi-file KPI upload by removing files from Uppy's queue before they could be uploaded. The remove button restyle aligns with the Dec 12 commit (74cd90d) that updated the single-file upload partial styling. The dropzone text was misleading since drag-drop was not functioning reliably.
+
+**Verify:** Upload 3 KPI files via "browse files" — all 3 should upload and appear in the file list. Single-file upload (e.g., KYC document) should also work correctly.
+
+---
+
 ## Task order and dependencies
 
 ```mermaid
@@ -164,6 +186,7 @@ flowchart LR
     T5["T5: Cucumber scenarios"]
     T6["T6: Double-enqueue guard"]
     T7["T7: Update docs"]
+    T8["T8: Uppy fix + UX"]
     T1 --> T4
     T2 --> T4
     T3 --> T4
@@ -172,11 +195,13 @@ flowchart LR
     T4b --> T5
     T6 --> T5
     T5 --> T7
+    T8 --> T7
 ```
 
 - T1, T2, T3 can be done in parallel (independent files)
 - T4 depends on all three
 - T4b depends on T1 (adds method to concern) and T4 (wired into import job)
 - T6 is independent (controller-only change) but should be tested alongside T5
+- T8 is independent (frontend-only: Uppy upload stall, button restyle, dropzone UX)
 - T5 depends on T4b and T6 (tests all fixes including double-enqueue prevention)
-- T7 is last (documents the final state)
+- T7 is last (documents the final state, including T8 UX changes)
