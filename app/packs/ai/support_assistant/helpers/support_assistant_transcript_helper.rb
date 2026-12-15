@@ -10,7 +10,7 @@ module SupportAssistantTranscriptHelper
   # @param item [AiChatItem] an answer
   # @return [ActiveSupport::SafeBuffer]
   def transcript_answer_html(item)
-    fragment = Nokogiri::HTML5.fragment(ai_answer_html(item.text, mode: :rich, ask_buttons: false, record_names: item.record_names).to_s)
+    fragment = Nokogiri::HTML5.fragment(ai_answer_html(item.text, mode: :rich, ask_buttons: false, record_names: item.record_names, unwrap_outside_links: true).to_s)
     fragment.css("details").each { |details| details["open"] = "open" }
     # Only an attribute was added to markup ai_answer_html has already sanitised
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety

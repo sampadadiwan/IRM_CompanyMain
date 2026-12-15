@@ -101,7 +101,7 @@
                                        end) %>
           <%# H3 — "Based on app version … · data as of …", from the answer's metadata, outside its markdown %>
           <% version = (render("support_assistant/version_line", message: messages_by_id[item.message_id]) if background && item.message_id) %>
-          <%= render "ai_chat/answer", item: item, mode: :rich, feedback: safe_join([version, rating].compact) %>
+          <%= render "ai_chat/answer", item: item, mode: :rich, feedback: safe_join([version, rating].compact), support_assistant: background %>
         <% end %>
       <% end %>
     <% end %>

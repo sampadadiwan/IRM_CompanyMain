@@ -63,3 +63,25 @@ Feature: PortfolioAssistant data manager correctness fixes
     Given the portfolio company has a document named "Board Deck"
     When I call list_documents with scope "destroy_all"
     Then the document "Board Deck" should still exist
+
+  # S-2 (docs/modules/ai/support_assistant_engine_fixes.md §7): the cap table and KPI lookups followed only the
+  # firm scope (Investment and Kpi were not even scoped), so a user whose Investments / KPI module is off still
+  # got the rows. They now follow the same rules as the Investments and KPI screens.
+  Scenario: A user without the Investments module is refused the cap table, one with it gets the rows
+    Given the portfolio company has an investment in the cap table
+    When I ask for the cap table of the portfolio company
+    Then the cap table should not be refused
+    And the cap table should list the investment's investor
+    Given the Investments module is switched off for the user
+    When I ask for the cap table of the portfolio company
+    Then the cap table answer should be "Portfolio Company not found or access denied"
+    And the investments in the cap table should be empty for the portfolio company
+
+  Scenario: KPIs the KPI screen hides stay hidden, and a user without the KPI module gets none
+    Given the portfolio company has a KPI "Revenue" with no percentage change
+    And the portfolio company has a KPI "Private" the KPI screen hides
+    When I list portfolio KPIs for the portfolio company
+    Then the KPI list should include "Revenue" and not "Private"
+    Given the KPI module is switched off for me
+    When I list portfolio KPIs for the portfolio company
+    Then the KPI list should be empty

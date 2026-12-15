@@ -92,16 +92,18 @@ module RatioReview
       list
     end
 
-    # H26, E5 — remittance payments (what an IRR counts as money in), by payment date
-    def payments_scope = @calc.capital_remittance_payments.where(capital_remittance_payments: { payment_date: ..@end_date })
+    # H26, E5 — remittance payments (what an IRR counts as money in), by payment date. FP-G8: the engine's own scope
+    def payments_scope = @calc.irr_remittance_payments
 
-    # The remittances (calls to pay) the paid-in figure reads, dated by the call's remittance date
-    def remittances_scope
-      base = @commitment ? CapitalRemittance.where(capital_commitment_id: commitment_ids) : @fund.capital_remittances
-      base.where(capital_remittances: { remittance_date: ..@end_date })
-    end
+    # The remittances (calls to pay) the paid-in figure reads, cut the way the engine cuts them (FP-G8: the calculator's
+    # collected_remittances, so the fund's by payment date and a folio's by the call's remittance date; this used to cut
+    # the fund on remittance_date too). A change to an unverified remittance counts (it may be verified next), so the
+    # `verified` condition is the one thing taken off. The date cut stays, so at fund level a remittance with no payment
+    # date (nothing paid yet: payment_date NULL) is not counted until it has one; a folio's cut is the call's remittance date.
+    def remittances_scope = @calc.collected_remittances.unscope(where: :verified)
 
-    def distribution_payments_scope = @calc.capital_distribution_payments.where(capital_distribution_payments: { payment_date: ..@end_date })
+    # FP-G8: every distribution payment an IRR counts, by payment date (the engine's own scope)
+    def distribution_payments_scope = @calc.irr_distribution_payments
 
     def valuations_scope
       instruments = @fund.aggregate_portfolio_investments.select(:investment_instrument_id)
@@ -111,15 +113,10 @@ module RatioReview
     # COUNT only, on the indexed fund_id + name + reporting_date
     def account_entries_scope
       names = @commitment ? FOLIO_ENTRIES : FUND_ENTRIES
-      scope = AccountEntry.where(fund_id: @fund.id, name: names, reporting_date: ..@end_date)
-      @commitment ? scope.where(capital_commitment_id: @commitment.id) : scope.where(capital_commitment_id: nil)
-    end
-
-    # The folio's commitment, or all of an investor's folios in the fund when the ratio is at KYC level
-    def commitment_ids
-      return [@commitment.id] unless @calc.is_a?(InvestorKycCalcs)
-
-      @fund.capital_commitments.where(investor_kyc_id: @commitment.investor_kyc_id).select(:id)
+      # FP-G8 / review finding 4: the calculator's own scope for the level (fund entries, the folio's non-cumulative
+      # entries, or the non-cumulative entries of ALL the investor's folios at KYC level, where only one folio's were
+      # counted before), with fund_id kept for the fund_id + name + reporting_date index
+      @calc.value_entry_scope(names).where(fund_id: @fund.id, reporting_date: ..@end_date)
     end
 
     # Every kind in two queries at most (budget): one UNION ALL of the per-kind counts, and, when some listed kind

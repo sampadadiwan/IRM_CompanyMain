@@ -16,12 +16,29 @@ class FundPortfolioCalcs < FundRatioCalcs
   end
 
   def total_investment_costs_cents
-    ticc = 0
-    @fund.aggregate_portfolio_investments.each do |api|
-      api_as_of = api.as_of(@end_date, quantity_parts: quantity_parts_for(api))
-      ticc += api_as_of.cost_of_remaining_cents
-    end
-    ticc
+    # FP-G11: the cost of what the fund still holds, in one grouped read. It used to run AggregatePortfolioInvestment#as_of
+    # for every holding (about 8 queries each, plus 2 per sell) only to read cost_of_remaining_cents, which as_of works out as
+    # bought amount + cost of sold + transferred amount over the holding's investments up to the end date
+    # (aggregate_portfolio_investment.rb as_of: buys are quantity > 0, "sells" everything else). Same rows
+    # (the holding's own, `before(end_date)`, default proforma scope), same three sums, added across the holdings.
+    holdings = @fund.aggregate_portfolio_investments.unscope(:order).select(:id)
+    rows = PortfolioInvestment.before(@end_date).where(aggregate_portfolio_investment_id: holdings).unscope(:order)
+    count, bought, cost_of_sold, transferred = rows.pick(
+      Arel.sql("COUNT(*)"),
+      Arel.sql("COALESCE(SUM(CASE WHEN quantity > 0 THEN amount_cents ELSE 0 END), 0)"),
+      Arel.sql("COALESCE(SUM(CASE WHEN quantity > 0 THEN 0 ELSE cost_of_sold_cents END), 0)"),
+      Arel.sql("COALESCE(SUM(CASE WHEN quantity > 0 THEN transfer_amount_cents ELSE 0 END), 0)")
+    )
+    # Review finding 3: a fund with no holdings costs the Integer 0, as the per-holding loop's `ticc = 0` did (the cast
+    # sums below would give BigDecimal 0.0)
+    return 0 if count.zero?
+
+    # Review finding 2: the per-holding as_of RAISED on these rows (and the ratio job failed); SUM would count them
+    # silently, so they are detected here, in one cheap read, and raise the same kind of error
+    raise_on_unreadable_investments(rows)
+    # Cast to the columns' type, as the per-record sums had (decimal), then added
+    [["amount_cents", bought], ["cost_of_sold_cents", cost_of_sold], ["transfer_amount_cents", transferred]]
+      .sum { |column, value| PortfolioInvestment.type_for_attribute(column).cast(value) }
   end
 
   def fmv_cents
@@ -32,38 +49,71 @@ class FundPortfolioCalcs < FundRatioCalcs
     @total_investment_sold_cents ||= PortfolioInvestment.total_investment_sold_cents(@fund, @end_date)
   end
 
+  # FP-G8: the payments the fund's distributions (DPI, TVPI) count: completed, dated on or before the end date
+  # @return [ActiveRecord::Relation<CapitalDistributionPayment>]
+  def completed_distribution_payments
+    @fund.capital_distribution_payments.completed.where(payment_date: ..@end_date)
+  end
+
+  # FP-G8: the entry one of the fund's value lines (Cash In Hand, Net Current Assets, Estimated Carry) is read from:
+  # the fund's latest entry of that name on or before the end date
+  # @return [AccountEntry, nil]
+  def value_entry(name)
+    value_entry_scope(name).where(reporting_date: ..@end_date).order(reporting_date: :asc).last
+  end
+
+  # FP-G8 / review finding 1: the entries of that name value_entry picks from, before the date cut (RatioParts reads the
+  # later-dated ones from this same scope)
+  # @return [ActiveRecord::Relation<AccountEntry>]
+  def value_entry_scope(name)
+    @fund.fund_account_entries.where(name:)
+  end
+
+  # FP-G8: the remittances paid in counts: verified, by the date they were paid
+  # @return [ActiveRecord::Relation<CapitalRemittance>]
+  def collected_remittances
+    @fund.capital_remittances.verified.where(paid_in_date_column => ..@end_date)
+  end
+
+  # FP-G8: the commitments the fund's committed capital adds up
+  # @return [ActiveRecord::Relation<CapitalCommitment>]
+  def committed_commitments
+    @fund.capital_commitments
+  end
+
   def distribution_cents
-    @distribution_cents ||= @fund.capital_distribution_payments.completed.where(payment_date: ..@end_date).sum(:gross_payable_cents) -
-                            @fund.capital_distribution_payments.completed.where(payment_date: ..@end_date).sum(:reinvestment_with_fees_cents)
+    # FP-G8: gross payable less reinvestment over the one scope (distribution_amount_sql, one SUM in one read)
+    @distribution_cents ||= distribution_cents_of(completed_distribution_payments)
+  end
+
+  # FP-G8 / review finding 1: the fund counts a distribution payment as gross payable less reinvested
+  def distribution_amount_sql
+    "(capital_distribution_payments.gross_payable_cents - capital_distribution_payments.reinvestment_with_fees_cents)"
+  end
+
+  # FP-G8 / review finding 1: the fund counts a remittance by the date it was paid
+  def paid_in_date_column
+    :payment_date
   end
 
   def cash_in_hand_cents
-    @cash_in_hand_cents ||= begin
-      ae = @fund.fund_account_entries.where(name: "Cash In Hand", reporting_date: ..@end_date).order(reporting_date: :asc).last
-      ae&.amount_cents || 0
-    end
+    @cash_in_hand_cents ||= value_entry("Cash In Hand")&.amount_cents || 0
   end
 
   def net_current_assets_cents
-    @net_current_assets_cents ||= begin
-      ae = @fund.fund_account_entries.where(name: "Net Current Assets", reporting_date: ..@end_date).order(reporting_date: :asc).last
-      ae&.amount_cents || 0
-    end
+    @net_current_assets_cents ||= value_entry("Net Current Assets")&.amount_cents || 0
   end
 
   def estimated_carry_cents
-    @estimated_carry_cents ||= begin
-      ae = @fund.fund_account_entries.where(name: "Estimated Carry", reporting_date: ..@end_date).order(reporting_date: :asc).last
-      ae&.amount_cents || 0
-    end
+    @estimated_carry_cents ||= value_entry("Estimated Carry")&.amount_cents || 0
   end
 
   def collected_cents
-    @collected_cents ||= @fund.capital_remittances.verified.where(payment_date: ..@end_date).sum(:collected_amount_cents)
+    @collected_cents ||= collected_remittances.sum(:collected_amount_cents)
   end
 
   def committed_cents
-    @committed_cents ||= @fund.capital_commitments.sum(:committed_amount_cents)
+    @committed_cents ||= committed_commitments.sum(:committed_amount_cents)
   end
 
   def dpi(use_tracking_currency: false, label: nil)
@@ -150,7 +200,7 @@ class FundPortfolioCalcs < FundRatioCalcs
       cf << XirrTransaction.new(fmv_val, date: @end_date, notes: "FMV on Date") if fmv_val.positive?
     end
 
-    cf.each { |cash_flow| Rails.logger.debug "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" }
+    cf.each { |cash_flow| Rails.logger.debug { "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" } }
 
     lxirr = XirrApi.new.xirr(cf, "gross_portfolio_irr")
     xirr_val = (lxirr * 100).round(2)
@@ -405,5 +455,34 @@ class FundPortfolioCalcs < FundRatioCalcs
 
   def moic(synthetic_investments: [], use_tracking_currency: false, return_cash_flows: false, label: nil)
     super(model: @fund, synthetic_investments:, use_tracking_currency:, return_cash_flows:, label:, level: ratio_formula_level)
+  end
+
+  private
+
+  # Review finding 2 (FP-G11): the rows the old per-holding AggregatePortfolioInvestment#as_of could not read, and the error
+  # it raised on each: a NULL quantity (`quantity.positive?` on nil: NoMethodError), a sell (quantity not positive) with
+  # a NULL cost_of_sold_cents (`amount_cents.abs + nil`, `sells.sum(&:cost_of_sold_cents)`: TypeError), a buy with a NULL
+  # amount or transfer amount (`buys.sum`: TypeError), and a sell whose bought lot is deleted or proforma
+  # (`a.bought_pi.base_cost_cents` on nil: NoMethodError). The "No valuation found" error of the old path is raised by
+  # fmv_cents, which every caller reads first, so it is not repeated here.
+  # @param rows [ActiveRecord::Relation<PortfolioInvestment>] the holdings' investments dated on or before the end date
+  def raise_on_unreadable_investments(rows)
+    no_quantity, sell_no_cost, buy_no_transfer, no_amount = rows.pick(
+      Arel.sql("COUNT(CASE WHEN quantity IS NULL THEN 1 END)"),
+      Arel.sql("COUNT(CASE WHEN quantity <= 0 AND cost_of_sold_cents IS NULL THEN 1 END)"),
+      Arel.sql("COUNT(CASE WHEN quantity > 0 AND transfer_amount_cents IS NULL THEN 1 END)"),
+      # Round-2 finding 5: a buy or a sell with no amount or no base amount. The old as_of raised NoMethodError on each
+      # (nil arithmetic inside the investment's own as_of, before the sums); proven on rolled-back rows for all four cases
+      Arel.sql("COUNT(CASE WHEN quantity IS NOT NULL AND (amount_cents IS NULL OR base_amount_cents IS NULL) THEN 1 END)")
+    )
+    raise NoMethodError, "undefined method 'positive?' for nil: #{no_quantity} portfolio investment(s) of fund #{@fund.id} have no quantity" if no_quantity.positive?
+    raise NoMethodError, "undefined method for nil: #{no_amount} portfolio investment(s) of fund #{@fund.id} have no amount or base amount" if no_amount.positive?
+    raise TypeError, "nil can't be coerced into Integer: #{sell_no_cost} sell(s) of fund #{@fund.id} have no cost of sold" if sell_no_cost.positive?
+    raise TypeError, "nil can't be coerced into Integer: #{buy_no_transfer} buy(s) of fund #{@fund.id} have no transfer amount" if buy_no_transfer.positive?
+
+    sells = rows.where("quantity <= 0").select(:id)
+    return unless PortfolioAttribution.where(sold_pi_id: sells).left_joins(:bought_pi).exists?(portfolio_investments: { id: nil })
+
+    raise NoMethodError, "undefined method 'base_cost_cents' for nil: a sell of fund #{@fund.id} was attributed to a purchase that is deleted or proforma"
   end
 end

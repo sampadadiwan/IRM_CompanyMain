@@ -119,6 +119,9 @@ returned_only:
   esign_order_forced:
     type: boolean
     description: Whether signatories must sign in a fixed order.
+  download_file_url:
+    type: string
+    description: Signed URL for the file itself.
   view_link:
     type: string
     description: Relative CapHive URL for the document.
@@ -188,6 +191,7 @@ tools:
       created_at: When the document was filed.
       belongs_to: Model name of the owner.
       owner_name: Name of the owning record.
+      file_url: Signed URL for the file itself.
       view_link: Relative CapHive URL for the document.
   check_document_template:
     kind: detail

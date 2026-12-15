@@ -164,7 +164,7 @@ class SupportAssistantTurnJob < ApplicationJob
       [@session, :support_assistant],
       target: ActionView::RecordIdentifier.dom_id(@message),
       partial: "ai_chat/answer",
-      locals: { item: AiChatItem.from_agent_chat_message(@message), mode: :rich }
+      locals: { item: AiChatItem.from_agent_chat_message(@message), mode: :rich, support_assistant: true }
     )
   end
 

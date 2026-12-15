@@ -294,7 +294,7 @@ module RatioReview
       return unless %i[dpi rvpi tvpi].include?(@folio.base)
 
       day = @folio_row.end_date
-      relation = @folio_parts.send(:paid_in_base).unscope(:order).verified.where.not(collected_amount_cents: 0)
+      relation = @folio_parts.paid_in_base.unscope(:order).verified.where.not(collected_amount_cents: 0)
       straddling = relation.where("(capital_remittances.remittance_date <= :d) <> (capital_remittances.payment_date <= :d)", d: day)
       count, cents = @folio_parts.remittance_stats(straddling)
       return if count.zero?

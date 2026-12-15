@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1134,6 +1134,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.decimal "tracking_expense_with_fees_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "tracking_tax_with_fees_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "tracking_display_only_with_fees_cents", precision: 20, scale: 2, default: "0.0"
+    t.json "allocation_breakdown"
     t.index ["capital_commitment_id"], name: "index_capital_distribution_payments_on_capital_commitment_id"
     t.index ["capital_distribution_id"], name: "index_capital_distribution_payments_on_capital_distribution_id"
     t.index ["deleted_at"], name: "index_capital_distribution_payments_on_deleted_at"
@@ -1922,6 +1923,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.datetime "document_sent_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "gate_working"
     t.index ["capital_distribution_payment_id"], name: "index_dealing_fills_on_capital_distribution_payment_id"
     t.index ["capital_remittance_id"], name: "index_dealing_fills_on_capital_remittance_id"
     t.index ["dealing_date_id", "dealing_order_id"], name: "index_dealing_fills_on_dealing_date_id_and_dealing_order_id", unique: true
@@ -3280,6 +3282,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.index ["entity_id"], name: "index_fund_ratio_runs_on_entity_id"
     t.index ["fund_ratio_run_template_id"], name: "index_fund_ratio_runs_on_fund_ratio_run_template_id"
     t.index ["user_id"], name: "index_fund_ratio_runs_on_user_id"
+  end
+
+  create_table "fund_ratio_workings", force: :cascade do |t|
+    t.bigint "fund_ratio_id", null: false
+    t.json "working", null: false
+    t.string "inputs_fingerprint", limit: 64
+    t.integer "version", limit: 2, default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fund_ratio_id"], name: "index_fund_ratio_workings_on_fund_ratio_id", unique: true
   end
 
   create_table "fund_ratios", force: :cascade do |t|
@@ -5145,6 +5157,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.decimal "entity_currency_fmv_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "unrealized_price_effect_cents", precision: 20, scale: 2, default: "0.0", null: false
     t.decimal "realized_price_effect_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.date "fmv_as_of"
+    t.bigint "fmv_exchange_rate_id"
+    t.decimal "fmv_exchange_rate", precision: 20, scale: 8
     t.index ["aggregate_portfolio_investment_id"], name: "index_portfolio_investments_on_aggregate_portfolio_investment_id"
     t.index ["capital_commitment_id"], name: "index_portfolio_investments_on_capital_commitment_id"
     t.index ["capital_distribution_id"], name: "index_portfolio_investments_on_capital_distribution_id"
@@ -6935,6 +6950,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   add_foreign_key "fund_ratio_runs", "fund_ratio_run_templates"
   add_foreign_key "fund_ratio_runs", "funds", column: "anchor_fund_id"
   add_foreign_key "fund_ratio_runs", "users"
+  add_foreign_key "fund_ratio_workings", "fund_ratios", on_delete: :cascade
   add_foreign_key "fund_ratios", "capital_commitments"
   add_foreign_key "fund_ratios", "entities"
   add_foreign_key "fund_ratios", "form_types"

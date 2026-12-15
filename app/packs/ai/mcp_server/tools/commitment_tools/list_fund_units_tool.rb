@@ -19,7 +19,8 @@ class ListFundUnitsTool < ApplicationMcpTool
     end
 
     user = server_context[:user]
-    commitment = Pundit.policy_scope(user, CapitalCommitment).find_by(id: commitment_id)
+    # S-2 — the commitment guard is scope + show?
+    commitment = AssistantRecordAccess.find(user, CapitalCommitment, commitment_id)
     return error("Commitment #{commitment_id} not found, or you do not have access to it.") unless commitment
 
     q = ransack_query(query, aggregate_field: aggregate_field, group_by_field: group_by_field)

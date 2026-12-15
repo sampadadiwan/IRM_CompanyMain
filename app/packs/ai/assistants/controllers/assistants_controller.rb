@@ -173,7 +173,8 @@ class AssistantsController < ApplicationController
     return nil if owner_type.blank? || owner_id.blank?
     return nil unless ALLOWED_CHAT_OWNER_TYPES.include?(owner_type)
 
-    Pundit.policy_scope(current_user, owner_type.constantize).find_by(id: owner_id)
+    # S-2 — scope + show?: a chat is bound only to a record the user may open
+    AssistantRecordAccess.find(current_user, owner_type.constantize, owner_id)
   end
 
   def find_or_create_chat

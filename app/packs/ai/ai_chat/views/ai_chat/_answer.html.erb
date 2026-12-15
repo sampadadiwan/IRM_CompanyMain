@@ -4,6 +4,8 @@
   #   mode         :strict (Support Console) or :rich — see AiChatHelper#ai_answer_html
   #   ask_buttons  Boolean, optional — Ask on Questions-card items (defaults by mode)
   #   feedback     SafeBuffer, optional — a rating row under the answer (Customer Support agent)
+  #   support_assistant Boolean, optional — the Support Assistant's answers only: a link that is not an app path or on
+  #                the allow-list is shown as text (review finding 1); every other chat renders links as before
   running = item.running?
   steps = item.progress.map { |step| ai_chat_step(step) }
   # Ended turns other than a normal answer get a status badge (theme colours only); a running
@@ -12,6 +14,7 @@
   answer_text = item.text
   html_options = { mode: mode, record_names: item.record_names }
   html_options[:ask_buttons] = ask_buttons if local_assigns.key?(:ask_buttons)
+  html_options[:unwrap_outside_links] = true if local_assigns[:support_assistant]
 %>
 <div id="<%= item.dom_id %>" class="aic-message aic-answer mb-4" data-turn-status="<%= item.turn_status %>" data-ai-chat-answer>
   <% if running %>

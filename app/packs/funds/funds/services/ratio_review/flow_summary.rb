@@ -52,7 +52,7 @@ module RatioReview
     # @param formula_prefixes [Array<String>] how a flow a ratio formula added begins: the formula's action in words
     #   ("Add Cashflow ..."), which is how the engine writes its note (fund_ratio_calcs.rb apply_formula_cashflows)
     def initialize(cash_flows, currency:, end_date:, formula_prefixes: self.class.formula_prefixes)
-      # A plain Array: XirrCashflow#sum calls itself (fund_ratio_calcs' XirrCashflow, G6), so never sum on it directly
+      # FP-G10: XirrCashflow#sum is fixed, but the summary only reads, so it keeps its own plain Array copy
       @flows = cash_flows.to_a
       @currency = currency
       @end_date = end_date

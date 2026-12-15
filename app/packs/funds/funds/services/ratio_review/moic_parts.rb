@@ -42,8 +42,8 @@ module RatioReview
       tracking = @parts.tracking?
       fund = @parts.fund
       end_date = @parts.end_date
-      investments = fund.portfolio_investments.where(portfolio_investments: { investment_date: ..end_date })
-                        .includes(:fund, :investment_instrument, :portfolio_company).to_a
+      # FP-G8: the engine's own MOIC scope (FundRatioCalcs#moic_investments), the company loaded with it
+      investments = @calc.moic_investments.includes(:portfolio_company).to_a
       buys = investments.select(&:buy?)
       PortfolioInvestment.with_buy_quantities(buys, date: end_date)
       PortfolioInvestment.with_net_quantities_on(buys, end_date) unless end_date == Time.zone.today

@@ -5,8 +5,11 @@
 # visibility and import archives — exactly as the Documents screen and McpRecordLookup.find do.
 #
 # Security review 2026-12-15, finding H1 (docs/modules/ai/support_assistant_security_review.md): get_document and
-# list_documents returned a signed file URL for documents the user may not open. Lookups now return the in-app
-# view_link only, which checks access again when it is opened.
+# list_documents returned a signed file URL for documents the user may not open. Now every lookup first checks
+# DocumentPolicy#show? (document_visible?), so the in-app view_link is only given for a document the user may open
+# (it checks access again when opened). The signed file_url / download_file_url still come back from the tools over
+# /mcp, where an external client needs them; the Support Assistant's bridge (McpToolBridge::SIGNED_URL_KEYS) strips
+# them, so an answer can only point at the in-app view_link.
 module AssistantDocumentAccess
   # How many name matches are checked for one the user may open, when a document is looked up by name
   NAME_CANDIDATES = 20

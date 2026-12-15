@@ -116,6 +116,63 @@ Then("the snapshot's current_fmv should report a per-currency breakdown across t
   end
 end
 
+# S-2 — cap table and KPI lookups follow the Investments and KPI screens
+Given('the portfolio company has an investment in the cap table') do
+  @cap_table_investment = FactoryBot.create(:investment, entity: @entity, portfolio_company: @portfolio_company,
+                                                         funding_round: 'A', currency: @entity.currency)
+end
+
+Given('the Investments module is switched off for the user') do
+  @user.permissions.unset(:enable_investments)
+  @user.save!
+end
+
+When('I ask for the cap table of the portfolio company') do
+  @cap_table = @data_manager.get_cap_table(portfolio_company_id: @portfolio_company.id)
+end
+
+Then('the cap table should not be refused') do
+  expect(@cap_table).to be_a(Array)
+end
+
+# A refusal is a String and an empty table is []: the investment's own row has to be in it
+Then("the cap table should list the investment's investor") do
+  # The saved name: a callback can rename the investor (the factory's random category "Self" shows the firm's name)
+  expect(@cap_table.pluck(:grouping_field)).to include(@cap_table_investment.reload.investor_name)
+end
+
+Then('the cap table answer should be {string}') do |message|
+  expect(@cap_table).to eq(message)
+end
+
+Then('the investments in the cap table should be empty for the portfolio company') do
+  rows = @data_manager.get_investments_in_cap_table(portfolio_company_ids: [@portfolio_company.id])
+  expect(rows).to be_empty
+end
+
+# A KPI the KPI screen hides: the KPI scope lists firm-level rows only (owner_id nil)
+Given('the portfolio company has a KPI {string} the KPI screen hides') do |kpi_name|
+  mapping = FactoryBot.create(:investor_kpi_mapping, investor: @portfolio_company, entity: @entity,
+                                                     reported_kpi_name: kpi_name, standard_kpi_name: kpi_name)
+  # One KPI report per company and period (KpiReport validates it): the visible KPI's report when there is one,
+  # which is what made this step fail with "A KPI Report for this period already exists" when it created a second
+  kpi_report = @kpi&.kpi_report || FactoryBot.create(:kpi_report, entity: @entity, portfolio_company: @portfolio_company,
+                                                                  user: @user, as_of: Time.zone.today.beginning_of_month)
+  kpi = FactoryBot.create(:kpi, kpi_report: kpi_report, entity: @entity, portfolio_company: @portfolio_company,
+                                name: kpi_name, value: '100', investor_kpi_mapping: mapping)
+  kpi.update_columns(owner_id: @entity.id)
+end
+
+Then('the KPI list should include {string} and not {string}') do |shown, hidden|
+  names = @kpis.pluck(:name)
+  expect(names).to include(shown)
+  expect(names).not_to include(hidden)
+end
+
+Then('the KPI list should be empty') do
+  expect(@kpis).to be_empty
+end
+
 When('I bound a query relation with no explicit limit') do
   @bounded_relation = @data_manager.send(:bounded_limit, Investor.all, nil)
 end

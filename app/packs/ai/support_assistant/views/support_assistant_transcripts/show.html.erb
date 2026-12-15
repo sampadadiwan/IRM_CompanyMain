@@ -58,7 +58,7 @@
             <%= render "ai_chat/question", item: item %>
           <% else %>
             <% version = render("support_assistant/version_line", message: messages_by_id[item.message_id]) if item.message_id %>
-            <%= render "ai_chat/answer", item: item, mode: :rich, ask_buttons: false, feedback: version %>
+            <%= render "ai_chat/answer", item: item, mode: :rich, ask_buttons: false, feedback: version, support_assistant: true %>
           <% end %>
         <% end %>
       </div>

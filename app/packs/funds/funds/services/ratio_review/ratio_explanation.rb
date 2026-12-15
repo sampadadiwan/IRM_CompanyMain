@@ -154,7 +154,8 @@ module RatioReview
     def cash_flows_block(result, parts)
       summary = FlowSummary.new(result.cash_flows, currency: parts.flow_currency, end_date: result.end_date).call
       lines = summary[:lines].map { |line| line.merge(inputs: line_inputs(line[:kind], parts)).compact }
-      net = result.cash_flows.to_a.sum(&:amount)
+      # FP-G10: XirrCashflow#sum works now, so no `to_a` workaround
+      net = result.cash_flows&.sum(&:amount) || 0
       cash_flows = summary.merge(lines:)
       cash_flows[:net] = figure(value: money(net, parts.flow_currency),
                                 arithmetic: "#{summary[:paid_in]} + #{summary[:paid_out_and_value]} = #{money(net, parts.flow_currency)}",
@@ -394,7 +395,8 @@ module RatioReview
 
     # E11 — an IRR counts every remittance payment; paid in for the multiples counts only verified remittances
     def unverified_note(parts)
-      payments = parts.calc.capital_remittance_payments.where(capital_remittance_payments: { payment_date: ..parts.end_date })
+      # FP-G8: the engine's own scope of the payments an IRR counts
+      payments = parts.calc.irr_remittance_payments
                       .where(capital_remittance_id: CapitalRemittance.where(fund_id: parts.fund.id, verified: false).select(:id)).unscope(:order)
       count, cents = payments.pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(capital_remittance_payments.amount_cents), 0)"))
       "unverified_payments_counted: #{count}#{" (#{money(cents, parts.fund.currency)})" if count.positive?}"

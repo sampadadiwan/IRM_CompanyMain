@@ -11,7 +11,35 @@
 #
 # @see openspec/changes/add-support-assistant/design.md (card ④ Data tools)
 module McpToolBridge
+  # S-1b — result keys holding a signed (presigned S3) file link. /mcp and the in-app assistants return them for
+  # documents the user may open; the Support Assistant's bridge drops them: a link carries X-Amz-Credential=ASIA…,
+  # which the secret rule matches, so every relayed link would become [removed] and alert super users. The chat
+  # keeps view_link (the in-app page, which checks access again when opened).
+  SIGNED_URL_KEYS = %w[file_url download_file_url].freeze
+
   module_function
+
+  # S-1b — the tool's JSON text without the signed-link keys, at any depth; text that is not JSON is unchanged
+  #
+  # @param text [String] a tool result
+  # @return [String]
+  def without_signed_urls(text)
+    return text unless SIGNED_URL_KEYS.any? { |key| text.include?(key) }
+
+    parsed = JSON.parse(text)
+    JSON.generate(strip_signed_urls(parsed))
+  rescue JSON::ParserError
+    text
+  end
+
+  # @return [Object] the parsed JSON with SIGNED_URL_KEYS removed from every hash
+  def strip_signed_urls(value)
+    case value
+    when Hash then value.except(*SIGNED_URL_KEYS).transform_values { |v| strip_signed_urls(v) }
+    when Array then value.map { |v| strip_signed_urls(v) }
+    else value
+    end
+  end
 
   # @param user [User]
   # @param entity [Entity]
@@ -64,6 +92,8 @@ module McpToolBridge
 
       response = @mcp_class.call(server_context: @server_context, **args.transform_keys(&:to_sym))
       text = Array(response.content).filter_map { |part| part[:text] || part["text"] }.join("\n")
+      # S-1b — the Support Assistant never receives a signed file link, only view_link
+      text = McpToolBridge.without_signed_urls(text)
       # X13, X17 — a refusal (ontology, not found or no access) reaches the model as the tool's error text
       # (ApplicationMcpTool#error answers with an {"error": …} body, not an MCP error flag)
       record(args, response.error? || text.start_with?('{"error"') ? "error" : "ok")

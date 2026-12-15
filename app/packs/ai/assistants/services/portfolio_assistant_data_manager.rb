@@ -176,7 +176,8 @@ class PortfolioAssistantDataManager
   # Gets basic details for a specific portfolio company.
   def get_portfolio_company_details(portfolio_company_id:)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_portfolio_company_details called with portfolio_company_id: #{portfolio_company_id.inspect}" }
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
+    # S-2 — scope + show? (enable_investors), as the company's show screen
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
     return "Portfolio Company not found or access denied" unless company
 
     {
@@ -311,6 +312,8 @@ class PortfolioAssistantDataManager
     companies = Pundit.policy_scope(@user, Investor).portfolio_companies
     companies = companies.where(id: portfolio_company_ids) if portfolio_company_ids.present?
     return [] if companies.empty?
+    # S-2 — the KPI screen needs enable_kpis
+    return [] unless Pundit.policy(@user, Kpi).index?
 
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
@@ -331,7 +334,8 @@ class PortfolioAssistantDataManager
 
     # Helper lambda to build and execute the query
     execute_query = lambda do |current_scope|
-      relation = Kpi.where(portfolio_company_id: companies.pluck(:id)).includes(:portfolio_company)
+      # S-2 — the KPI scope (firm-level rows only, as the KPI screen lists), not every KPI of the company
+      relation = Pundit.policy_scope(@user, Kpi).where(portfolio_company_id: companies.pluck(:id)).includes(:portfolio_company)
 
       if current_scope.present?
         # If scope is a comma-separated string, convert to hash for KpiQuery
@@ -470,6 +474,8 @@ class PortfolioAssistantDataManager
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
+        # S-1b — the signed link is built only for a document the user may open (visible_documents above)
+        download_file_url: d.file&.url,
         view_link: "/documents/#{d.id}"
       }
     end
@@ -493,6 +499,8 @@ class PortfolioAssistantDataManager
       created_at: (I18n.l(document.created_at) if document.created_at),
       belongs_to: document.owner_type,
       owner_name: (document.owner.respond_to?(:name) ? document.owner.name : document.owner&.to_s),
+      # S-1b — only reached past the visible_document guard, so a hidden document stays "not found"
+      file_url: document.file&.url,
       view_link: "/documents/#{document.id}"
     }
   end
@@ -533,12 +541,13 @@ class PortfolioAssistantDataManager
   # @return [Array<Hash>] The cap table data.
   def get_cap_table(portfolio_company_id:, funding_rounds: nil, group_by_field: :investor_name)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_cap_table called with portfolio_company_id: #{portfolio_company_id.inspect}, funding_rounds: #{funding_rounds.inspect}, group_by_field: #{group_by_field.inspect}" }
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
-    return "Portfolio Company not found or access denied" unless company
+    # S-2 — the company's show? and the investments the cap table screen lists (enable_investments)
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
+    return "Portfolio Company not found or access denied" unless company && Pundit.policy(@user, Investment).index?
 
     # If funding_rounds not provided, we might want to get all funding rounds for that company
     rounds = funding_rounds
-    rounds = Investment.where(portfolio_company_id: company.id).pluck(:funding_round).uniq if rounds.blank?
+    rounds = Pundit.policy_scope(@user, Investment).where(portfolio_company_id: company.id).unscope(:order).distinct.pluck(:funding_round) if rounds.blank?
 
     return [] if rounds.blank?
 
@@ -562,11 +571,13 @@ class PortfolioAssistantDataManager
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_investments_in_cap_table called with portfolio_company_ids: #{portfolio_company_ids.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}" }
     companies = Pundit.policy_scope(@user, Investor).portfolio_companies.where(id: portfolio_company_ids)
     return [] if companies.empty?
+    # S-2 — the Investments screen needs enable_investments, and its scope is the user's firm
+    return [] unless Pundit.policy(@user, Investment).index?
 
     ransack_query = query || {}
     ransack_query[:s] ||= sort if sort.present?
 
-    investments = Investment.where(portfolio_company_id: companies.pluck(:id)).ransack(ransack_query).result
+    investments = Pundit.policy_scope(@user, Investment).where(portfolio_company_id: companies.pluck(:id)).ransack(ransack_query).result
     investments = bounded_limit(investments, limit)
 
     investments.map do |i|
@@ -589,7 +600,8 @@ class PortfolioAssistantDataManager
 
   # Gets a high-level snapshot for a specific portfolio company.
   def get_portfolio_company_snapshot(portfolio_company_id:)
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
+    # S-2 — scope + show? (enable_investors)
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
     return "Portfolio Company not found or access denied" unless company
 
     latest_valuation = list_valuations(portfolio_company_id: portfolio_company_id, sort: 'valuation_date desc', limit: 1).first

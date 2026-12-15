@@ -108,7 +108,8 @@ class CapitalCommitmentAssistantDataManager
   # @return [Hash, String] Commitment details or error message.
   def get_commitment_details(*)
     Rails.logger.debug { "[CapitalCommitmentAssistantDataManager] get_commitment_details called" }
-    commitment = Pundit.policy_scope(@user, CapitalCommitment).includes(:fund, :investor).find_by(id: @capital_commitment.id)
+    # S-2 — scope + show? (RMs and advisor edge rules)
+    commitment = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, CapitalCommitment).includes(:fund, :investor), @capital_commitment.id)
     return "Commitment not found or access denied" unless commitment
 
     {
@@ -227,7 +228,8 @@ class CapitalCommitmentAssistantDataManager
   # Lists documents associated with the commitment.
   def list_documents(scope: nil, query: {}, sort: nil, limit: nil)
     Rails.logger.debug { "[CapitalCommitmentAssistantDataManager] list_documents called with scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}" }
-    commitment = Pundit.policy_scope(@user, CapitalCommitment).find_by(id: @capital_commitment.id)
+    # S-2 — the commitment guard is scope + show?
+    commitment = AssistantRecordAccess.find(@user, CapitalCommitment, @capital_commitment.id)
     return [] unless commitment
 
     ransack_query = query || {}
@@ -263,6 +265,8 @@ class CapitalCommitmentAssistantDataManager
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
+        # S-1b — the signed link is built only for a document the user may open (visible_documents above)
+        file_url: d.file&.url,
         view_link: "/documents/#{d.id}"
       }
     end
@@ -286,6 +290,8 @@ class CapitalCommitmentAssistantDataManager
       created_at: (I18n.l(document.created_at) if document.created_at),
       belongs_to: document.owner_type,
       owner_name: (document.owner.respond_to?(:name) ? document.owner.name : document.owner&.to_s),
+      # S-1b — only reached past the visible_document guard, so a hidden document stays "not found"
+      file_url: document.file&.url,
       view_link: "/documents/#{document.id}"
     }
   end

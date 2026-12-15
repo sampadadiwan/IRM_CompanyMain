@@ -63,7 +63,22 @@ class SupportConsoleCodeArchive
     **/db_restore_service* docs/modules/**/live_testing docs/modules/investors/ckyc_2_0_architecture.md
     docs/modules/accounting/fund_ledger_demo_fund.md docs/modules/investors/ckyc_2_0_onboarding_exponentia.md
     docs/modules/investors/ckyc_2_0_fund_onboarding.md config/ckyc
+    lib/capistrano lib/critical_error_whatsapp.rb lib/data_box_limits.rb lib/drill_stack.rb lib/mysql_buffer_pool.rb
+    lib/ops_whatsapp_alert.rb lib/post_deploy_steps.rb lib/sidekiq_redis_fetch_error.rb lib/support_console_code_archive.rb
+    config/environments config/puma.rb config/schedule.rb config/initializers/sidekiq.rb
+    config/{database,storage,aws,cable,chewy,blazer,solid_cache,bundler-audit,cucumber,mcp_clients,gmail_addins,outlook_addins}.yml
+    **/support_assistant_answer_filter.rb **/support_assistant_path_guard.rb **/support_assistant_secret_scan.rb
+    **/support_assistant_code_copy.rb **/support_assistant_secret_names.rb
+    docs/modules/ai/support_assistant_security_review.md docs/modules/ai/support_assistant_engine_fixes.md
   ].freeze
+
+  # S-3 (support-assistant engine fixes, B7) — the block above also names the ops files in lib/, the ops config
+  # (server, database, storage and queue settings), the schedule files (their business jobs come back as a
+  # generated list of job + timing, config/support_assistant/scheduled_jobs.md, built by SupportAssistantCodeCopy
+  # from config/initializers/sidekiq.rb's own registrations, replayed against a stub with no Redis — D-S3, review
+  # finding 7) and the assistant's own guard code. None of it explains a screen to a GP,
+  # and the guards would show a reader exactly which patterns the answer check misses. The Support Console's
+  # copy (variant :support_console) never reads INFRA_EXCLUDED, so it is unchanged.
 
   # E22 — a file whose name says it is about sign-in, secrets or access control. X66 widened it with sign-in, magic
   # links, signatures, cross-site hand-offs, CSRF, allow-lists and rate limits. `sign_in`/`signin` must stand as a

@@ -430,9 +430,16 @@ Given("the ratio jobs and the stored ratios are noted") do
   allow(FundRatiosJob).to receive(:perform_now) { @fpa_job_calls += 1 }
 end
 
-# E36 — the copied paid-in rule made to differ from the engine: the engine's figure is ₹1,000 higher than the records
-Given("the engine's paid in is {int} rupees more than its records") do |rupees|
-  allow_any_instance_of(FundPortfolioCalcs).to(receive(:collected_cents).and_wrap_original { |original| original.call + (rupees * 100) })
+# E36 — a verified payment made after the ratio date, in a call dated before it: the fund counts it by the date paid
+Given("{string} paid {string} rupees on {string} in a call dated {string} that is verified") do |folio, rupees, paid, called|
+  call = fpa_call("Call 3", Date.parse(called))
+  fpa_remit(call, folio, rupees.delete(",").to_d, verify: true, paid_on: Date.parse(paid))
+end
+
+# E36 — the review's own left-out sets drift from the calculator's rule: they cut on the call's remittance date, where the
+# fund counts the date paid. Only the review's copy changes; the calculator's figure and its scope stay as they are.
+Given("the review's left-out rule cuts paid in on the remittance date, not the date paid") do
+  allow_any_instance_of(RatioReview::RatioParts).to receive(:paid_in_date_column).and_return(:remittance_date)
 end
 
 # E31, H8, H17 — pages of 3 lines instead of 50, over the five remittances of the history

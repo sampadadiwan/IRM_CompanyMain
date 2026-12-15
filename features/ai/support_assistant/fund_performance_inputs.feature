@@ -358,21 +358,25 @@ Feature: Support Assistant shows the records behind a figure
       | 31/12/2025  | Portfolio value (FMV)  | 1     | $275,000.00     |
       | 31/12/2025  | Cash In Hand           | 1     | $25,000.00      |
 
-  # E36 — Edge case: the records and the engine disagree: the lookup says so plainly, with the difference
+  # E36 — Edge case: the records and the engine disagree. The paid-in set reads the calculator's own scope, so its total
+  # cannot drift from the figure; what can drift is the left-out rule the review builds itself. Here it cuts on the
+  # call's remittance date while the fund counts the date paid, so a verified payment made after the date (in a call
+  # dated before it) is neither counted nor listed as left out: the closure check (paid in + left out = every remittance)
+  # finds ₹250,000 unaccounted for and the set does not tie.
   Scenario: Set does not tie
     Given Golden Angels Fund I has the fund performance history
+    And "GA-2" paid "250000" rupees on "2026-01-15" in a call dated "2025-12-10" that is verified
     And the fund performance ratios were computed for "2025-12-31"
-    And the engine's paid in is 1000 rupees more than its records
+    And the review's left-out rule cuts paid in on the remittance date, not the date paid
     And the model will call "list_ratio_inputs" for Golden Angels Fund I with:
       """
       {"name": "TVPI", "end_date": "2025-12-31", "input": "paid_in"}
       """
-    And the model will answer "The remittances add up to ₹2,00,00,000 but the figure is ₹1,000 higher: the records and the figure disagree. I can escalate this to support."
+    And the model will answer "The remittances add up to the figure, but ₹250,000 of remittances are neither counted nor listed as left out: the records and the figure disagree. I can escalate this to support."
     When Meera asks the Support Assistant "Which remittances make up paid in?"
     Then the Support Assistant answers "the records and the figure disagree"
-    And the lookup "list_ratio_inputs" does not tie, "₹1,000.00" short
-    And the lookup "list_ratio_inputs" has "total" of "₹20,000,000.00"
-    And the lookup "list_ratio_inputs" has "figure" of "₹20,001,000.00"
+    And the lookup "list_ratio_inputs" does not tie, "₹250,000.00" short
+    And the lookup "list_ratio_inputs" has "closure_difference" of "₹250,000.00"
 
   # T10b — every reference a TVPI answer gives opens and adds up: the paid in, the distributions, the holdings, the cash, the left-out lines
   Scenario: Every reference of a TVPI answer opens and ties

@@ -9,8 +9,10 @@
 # One class with a case per input. Each is read from the rebuild's own calculator (same instance, same caches), inside
 # RatioRebuild.read_only (X9: a derived exchange rate the engine stores is rolled back).
 #
-# G8: until the calculators expose their record scopes, the paid_in, distributions, entry and committed sets repeat the
-# calculators' `where` clauses (RatioParts); the tie check against the calculator's own figure guards the copy (R9, E36).
+# G8: the calculators expose their record scopes, date column and distribution basis, and the paid_in, distributions,
+# entry and committed sets read them (RatioParts), so their total and the figure share one scope. What RatioParts still
+# builds is the left-out sets; the closure check (figure + left-out = every remittance / payment of the level) guards
+# those, and a gap shows as `ties: false` (R9, E36).
 #
 # Visibility: lines are limited to Pundit.policy_scope of each record type; the records outside it are one "N other
 # records" line with their total, so a set still ties without naming them (E32, §8 row 3).
@@ -135,11 +137,15 @@ module RatioReview
 
     # @param figure [Numeric] the engine's figure in cents
     # @param total [Numeric] the whole set's total in cents
-    def money_result(figure:, total:, cur:, rule:, lines:, more: 0, left_out: [], **extra)
+    # @param closure_gap [Numeric] review finding 1: what the figure plus the left-out sets miss of every record of the level
+    #   (RatioParts#paid_in_closure_gap); a gap makes the set not tie even when the total equals the figure
+    def money_result(figure:, total:, cur:, rule:, lines:, more: 0, left_out: [], closure_gap: 0, **extra)
       difference = total.to_d - figure.to_d
-      ties = difference.abs < 1
+      closed = closure_gap.to_d.abs < 1
+      ties = difference.abs < 1 && closed
       out = { figure: money(figure, cur), total: money(total, cur), ties:, rule:, lines:, more:, left_out: }
-      out[:difference] = money(difference, cur) unless ties
+      out[:difference] = money(difference.abs < 1 ? closure_gap.to_d : difference, cur) unless ties
+      out[:closure_difference] = money(closure_gap, cur) unless closed
       out.merge(extra)
     end
 
@@ -165,10 +171,11 @@ module RatioReview
       list = remittance_lines(relation)
       money_result(figure: @parts.collected_cents, total: list[:total], cur: fund_currency,
                    rule: "Verified remittances: collected amount, #{date_column_name} on or before #{date(@parts.end_date)}",
-                   lines: list[:lines], more: list[:more], left_out: paid_in_left_out)
+                   lines: list[:lines], more: list[:more], left_out: paid_in_left_out, closure_gap: @parts.paid_in_closure_gap)
     end
 
-    def date_column_name = @parts.fund_level? ? "payment date" : "remittance date"
+    # The words for the calculator's own paid-in date column (payment_date -> "payment date")
+    def date_column_name = @parts.paid_in_date_column.to_s.humanize.downcase
 
     # Remittances as lines (page), with the whole set's total
     def remittance_lines(relation)
@@ -207,7 +214,7 @@ module RatioReview
       basis = @parts.fund_level? ? "gross payable less reinvested" : "net payable"
       money_result(figure: @parts.distribution_cents, total: list[:total], cur: fund_currency,
                    rule: "Distribution payments marked completed, payment date on or before #{date(@parts.end_date)}: #{basis}",
-                   lines: list[:lines], more: list[:more], left_out: distributions_left_out)
+                   lines: list[:lines], more: list[:more], left_out: distributions_left_out, closure_gap: @parts.distributions_closure_gap)
     end
 
     def distribution_lines(relation)
@@ -256,11 +263,13 @@ module RatioReview
       kind = @of.delete_prefix("paid_in_").delete_prefix("distributions_").to_sym
       if @of.start_with?("paid_in")
         relation = @parts.paid_in_left_out.fetch(kind)
-        figure = @parts.remittance_stats(relation).last
+        # Review finding 1: the figure is the grouped left-out query's (its own conditions), the total is the relation's lines,
+        # so the tie compares two different reads; it used to compare the relation with itself
+        figure = @parts.paid_in_left_out_stats.fetch(kind).last
         list = remittance_lines(relation)
       else
         relation = @parts.distributions_left_out.fetch(kind)
-        figure = @parts.distribution_cents_of(relation)
+        figure = @parts.distribution_left_out_stats.fetch(kind).last
         list = distribution_lines(relation)
       end
       money_result(figure:, total: list[:total], cur: fund_currency, rule: left_out_rule(kind), lines: list[:lines], more: list[:more])
@@ -727,7 +736,8 @@ module RatioReview
         line.compact
       end
       slice, more = page(lines)
-      figure = @result.cash_flows.to_a.sum { |flow| flow.amount.to_d }
+      # FP-G10: XirrCashflow#sum works now, so no `to_a` workaround
+      figure = @result.cash_flows&.sum { |flow| flow.amount.to_d } || 0
       money_result(figure:, total: groups.values.flatten.sum { |flow| flow.amount.to_d }, cur:,
                    rule: "Every remittance payment and distribution payment on or before #{date(@parts.end_date)}, then the value on #{date(@parts.end_date)}",
                    lines: slice, more:, ratio_rate: percent(@result.rebuilt), flows: flows.size, stored_cash_flows_document: stored_document)

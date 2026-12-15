@@ -229,7 +229,8 @@ class FundAssistantDataManager
   # @return [Hash, String] Fund details or error message if not found/denied.
   def get_fund_details(fund_id:)
     Rails.logger.debug { "[FundAssistantDataManager] get_fund_details called with fund_id: #{fund_id.inspect}" }
-    fund = Pundit.policy_scope(@user, Fund).find_by(id: fund_id)
+    # S-2 — scope + show? (enable_funds; an RM is refused)
+    fund = AssistantRecordAccess.find(@user, Fund, fund_id)
     return "Fund not found or access denied" unless fund
 
     details = {

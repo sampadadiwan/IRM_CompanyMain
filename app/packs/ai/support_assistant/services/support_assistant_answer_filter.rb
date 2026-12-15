@@ -5,14 +5,20 @@
 #
 #   1. access explained  → the whole answer becomes the fixed reply (X35–X37; partial removal could
 #                          still leak the rule)
-#   2. secrets           → removed; super users alerted (X30, X31)
+#   2. secrets           → removed; super users alerted (X30, X31). S-4: also a JWT, a 32+ character hex value, a Slack
+#                          webhook and a HubSpot token
 #   3. fenced code       → removed (X27); also an indented block (X73) and raw HTML tags, chart markup
 #                          excepted (security fixes F2)
-#   4. file paths        → removed (X28)
+#   4. file paths        → removed (X28); S-4: also a server path (/home/…, /var/…, ~/…)
 #   5. code identifiers  → removed (X29); also a camelCase name after def / class (X74). An amount, a rate, a date
 #                          or a figure's name in backticks is not code: it loses only the backticks
 #   6. mostly code       → if the removals took more than half the text, the whole answer becomes
 #                          MOSTLY_CODE (X32)
+#
+# S-4 (support-assistant engine fixes) adds EXACT lists, no broad patterns: the names of this app's settings and
+# credentials (SupportAssistantSecretNames, built from the code), CapHive's own internal hosts, and server paths. A
+# folio id (GA_1), an investor's email and a company's website are never on a list, so they survive. A web link to
+# a host outside OUTSIDE_LINK_HOSTS stays readable but is not clickable.
 #
 # Links (E44, X54): a guide link (/user_guides/…#faq-12), an app path or a web address is kept whole — rules 4
 # and 5 never cut its snake_case parts. A link into the code (a source file, an app/ or lib/ folder) is
@@ -89,8 +95,8 @@ class SupportAssistantAnswerFilter
   LIST_ITEM = /\A[ \t]*(?:[-*+]|\d+[.)])[ \t]/
   # F2 — a raw HTML tag the answer wrote (<div …>, </a>, <script>); markdown autolinks (<https://…>) are not tags
   HTML_TAG = %r{</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>}
-  # F2 — the chart markup a tool returns (BaseAssistantTools): kept whole for the :rich renderer, which strips
-  # its classes (X71)
+  # F2 — the chart markup a tool returns (BaseAssistantTools): kept whole for the :rich renderer. X71: the renderer
+  # then keeps only the wrapper's own sizing classes (ai-chart, ai-chart--pie) and drops every other class
   CHART_MARKUP = %r{<div\s[^<>]*data-controller=["']chart-renderer["'][^<>]*>\s*<canvas\s[^<>]*data-chart-renderer-target=["']canvas["'][^<>]*>\s*</canvas>\s*</div>}m
   # Stands in for kept chart markup while HTML tags are removed
   CHART_MARK = /\u{E002}(\d+)\u{E003}/
@@ -106,12 +112,68 @@ class SupportAssistantAnswerFilter
   # X68 — "version 5.2.9.1", "ver. 5.2.9.1", "v5.2.9.1" is a version number, not an address: kept
   VERSION_BEFORE = /(?:\bversion|\bver\.?|\bv)\s*\z/i
 
+  # S-4 — token shapes only the answer check looks for (the build scan would trip on test data and docs): a JWT, a
+  # Slack incoming-webhook address and a HubSpot private-app token. Same class as the shapes of
+  # SupportAssistantSecretScan: removed, and super users alerted.
+  JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/
+  SLACK_WEBHOOK = %r{(?:https?://)?hooks\.slack\.com/services/[A-Za-z0-9/_-]+}
+  HUBSPOT_TOKEN = /\bpat-[a-z]{2,3}\d-[0-9a-f-]{20,}/
+  # 32 or more hex characters standing alone, mixing letters and digits (a key, a hash, a token; a long number is not)
+  LONG_HEX = /(?<![0-9A-Za-z])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{32,}(?![0-9A-Za-z])/
+  # LONG_HEX is not in this list: it runs last and skips web addresses (review finding 3, a Notion page id)
+  TOKEN_SHAPES = [JWT, SLACK_WEBHOOK, HUBSPOT_TOKEN].freeze
+
+  # S-4 — CapHive's own internal hosts, with a path and port when written as an address. Exact names (and the
+  # *.amazonaws.com / *.internal families), never "any hostname".
+  INTERNAL_HOSTS = [
+    # Round-2 finding 1: both regions (.com and .us) and both spellings (the repo's "graphana" and "grafana")
+    *%w[graphana grafana replica.docs].product(%w[com us]).map { |name, tld| "#{name}.caphive.#{tld}" },
+    "dev.caphive.app", "local.caphive.app", "prod.caphive.app", "dev.altconnects.com"
+  ].freeze
+  # Round-2 finding 1 — the same family as a pattern, so a sub-host (x.graphana.caphive.us) is never a clickable link
+  # either. link_allowed? checks it because CAPHIVE_HOST allows every *.caphive.com / *.caphive.us host.
+  INTERNAL_FAMILY = /(?:\A|\.)(?:graphana|grafana|replica\.docs)\.caphive\.(?:com|us)\z/
+  # Review finding 5 — case-sensitive: only lowercase hostnames are hosts. "Settings.Internal" is a sentence and an
+  # email's domain ("ravi@acme.internal") is not an address of ours, so both survive. The named hosts (case-folded)
+  # and the amazonaws.com family match anywhere.
+  INTERNAL_HOST = %r{
+    (?<![\w.-])(?:https?://)?
+    (?:
+      (?i:#{INTERNAL_HOSTS.map { |host| Regexp.escape(host) }.join('|')})
+      | (?:[a-z0-9-]+\.)+amazonaws\.com
+      | (?<![@\w.-])(?:[a-z0-9-]+\.)+internal
+      | localhost
+    )(?![\w-])(?::\d+)?(?:/[^\s)<>\]`]*)?
+  }x
+
+  # S-4 — a path on a server: /home/ubuntu/IRM/current, /var/log/x, ~/.ssh/y. An app link such as /funds/12 starts
+  # with none of these, and a URL (https://x.com/home/…) is preceded by a word character, so neither matches.
+  # Review finding 5: under ~/ only a hidden folder or the app's own folders are server paths; "~/Downloads/report.xlsx"
+  # is where a user saves a file and stays.
+  SERVER_PATH = %r{(?<![\w/.:-])(?:/(?:home|var|etc|opt|srv|usr|root|tmp|proc)/|~/(?=\.|(?:IRM|shared|releases|current|apps|work|caphive)\b))[^\s)<>\]`"']*}
+
+  # S-4 — web links stay clickable only for these hosts (CapHive, its guides and the request host), and for the firm's
+  # own CapHive hosts (CAPHIVE_HOST) except the internal ones. Any other link is shown as text. Not "hosts in the
+  # firm's own records": injected text is a record (decision D-S4).
+  OUTSIDE_LINK_HOSTS = %w[caphive.com www.caphive.com app.caphive.com docs.caphive.com app.caphive.us altx.com docs.altx.com].freeze
+  # Review finding 6 — any *.caphive.com / *.caphive.us host (a firm's own subdomain)
+  CAPHIVE_HOST = /\A(?:[a-z0-9-]+\.)+caphive\.(?:com|us)\z/
+  # Review finding 1 — a link's target in any spelling a browser follows: https://, HTTPS://, protocol-relative //host,
+  # and a bare www. address; all case-insensitive
+  WEB_TARGET = %r{(?:https?:)?//[^)\s]+|www\.[^)\s]+}i
+  # [text](https://host/…)
+  MARKDOWN_WEB_LINK = /\[([^\]\n]*)\]\((#{WEB_TARGET})\)/
+  # a web address standing in the text, not already inside backticks; a full stop or comma after it is the sentence's
+  BARE_WEB_LINK = %r{(?<![`\w/.])(?:https?://|www\.)[^\s)<>\]`]*[^\s)<>\]`.,;:!?]}i
+
   # Links the answer may keep (E44): a markdown link's target, a bare web address, or an app path such
   # as /user_guides/capital_calls_user_guide#faq-12. Rules 4 and 5 would otherwise strip the snake_case
   # parts and leave "(//#faq-12)".
   LINK = Regexp.union(
     /(?<=\]\()[^)\s]+(?=\))/,
-    %r{https?://[^\s)<>\]]+},
+    # Review finding 4: never past a backtick (it closes a code span); finding 1: HTTPS:// and www. too
+    %r{https?://[^\s)<>\]`]+}i,
+    %r{(?<![\w/:.@])www\.[^\s)<>\]`]+}i,
     %r{(?<![\w/:.])/[a-z][\w-]*(?:/[\w%#?=&.~-]*)*}
   )
   # A link into the code base (a repository file, a folder of the app) is not kept: rules 4 and 5 apply
@@ -130,8 +192,14 @@ class SupportAssistantAnswerFilter
   #   checked, so the collection may grow while the turn runs. Any other identifier is still removed (E47).
   # @param append [Array<String>] app-written text shown under the answer as written, after every rule
   #   (the template fix's overwrite warning, add-sablon-template-check H13). Read when the answer is checked.
-  def initialize(secrets: [], on_secret: nil, keep_terms: [], append: [])
+  # @param secret_names [Array<String>, nil] S-4 — the setting and credential names to remove; the current copy's
+  #   manifest when nil (SupportAssistantSecretNames.current)
+  # @param link_hosts [Array<String>] S-4 — hosts whose links stay clickable, besides OUTSIDE_LINK_HOSTS, the
+  #   CapHive family (CAPHIVE_HOST) and the app's own host
+  def initialize(secrets: [], on_secret: nil, keep_terms: [], append: [], secret_names: nil, link_hosts: [])
     @secrets = Array(secrets).compact_blank.select { |value| value.length >= 8 }
+    @secret_names = secret_names
+    @link_hosts = OUTSIDE_LINK_HOSTS + Array(link_hosts) + [Rails.application.routes.default_url_options[:host], ENV.fetch("HOST", nil)].compact_blank
     @on_secret = on_secret
     @keep_terms = keep_terms
     @append = append
@@ -144,6 +212,35 @@ class SupportAssistantAnswerFilter
     notices = Array(@append).compact_blank
     answer = check(text)
     notices.empty? ? answer : [answer, *notices].join("\n\n")
+  end
+
+  # S-5 — the secret-value rule alone (shapes, tokens and this firm's own key values), for text support reads: an
+  # escalation summary. No code, path or identifier rules, so support still sees the technical detail it needs. Super
+  # users are alerted as for an answer.
+  #
+  # @param text [String]
+  # @return [String]
+  def remove_secrets_only(text)
+    @kinds = []
+    remove_secrets(text.to_s)
+  end
+
+  # Review findings 1 and 6 — the one allow-list test, shared with the renderer. An absolute link (https://, HTTPS://,
+  # protocol-relative //, bare www.) is allowed when its host is exactly on the list or is a firm's own CapHive host
+  # (*.caphive.com, *.caphive.us) that is not one of INTERNAL_HOSTS. A link with credentials before the host
+  # (https://docs.caphive.com:x@evil.example) is never allowed.
+  #
+  # @param url [String]
+  # @param hosts [Array<String>] exact hosts, besides the CapHive family
+  # @return [Boolean]
+  def self.link_allowed?(url, hosts = OUTSIDE_LINK_HOSTS)
+    authority = url.to_s.strip[%r{\A(?:https?:)?//([^/\\?#\s]+)}i, 1] || url.to_s.strip[%r{\A(www\.[^/\\?#\s]+)}i, 1]
+    return false if authority.nil? || authority.include?("@")
+
+    host = authority.downcase.sub(/:\d+\z/, "")
+    return true if Array(hosts).any? { |allowed| allowed.to_s.downcase == host }
+
+    host.match?(CAPHIVE_HOST) && INTERNAL_HOSTS.exclude?(host) && !host.match?(INTERNAL_FAMILY)
   end
 
   private
@@ -169,15 +266,25 @@ class SupportAssistantAnswerFilter
     # F2 — raw HTML tags go (their text stays); chart markup is kept
     result = remove_html_tags(result)
     result = remove_addresses(result)
+    # S-4 — internal hosts and server paths go (whole addresses, before links are set aside)
+    result = remove(result, INTERNAL_HOST, "internal_host")
+    result = remove(result, SERVER_PATH, "server_path")
     # E44 — links are set aside so rules 4 and 5 cannot cut them, then put back
     result, links = set_links_aside(result)
+    # Review finding 4 — a link the model put in backticks keeps its link and loses the backticks, so the code-span
+    # rule below cannot take the link (and the text between two such links) with it
+    result = result.gsub(/`(#{LINK_MARK})`/o, '\1')
     result = remove(result, PATH, "path")
+    # S-4 — the names of this app's settings and credentials (whole word, case-sensitive)
+    result = remove_secret_names(result)
     # X74 — before the other identifier rules, so the keyword goes with the name
     result = remove(result, CAMEL_DEFINITION, "identifier")
     result = result.gsub(PLAIN_IN_BACKTICKS) { Regexp.last_match(1) }
     IDENTIFIERS.each { |pattern| result = remove(result, pattern, "identifier") }
     result = restore_links(result, links)
     result = restore_terms(result, terms)
+    # S-4 — web links outside the allow-list read as text
+    result = outside_links_as_text(result)
     @kinds.uniq!
 
     # Rule 6 — X32: more than half the words were code
@@ -202,17 +309,80 @@ class SupportAssistantAnswerFilter
         REMOVED
       end
     end
+    # S-4 — JWT, Slack webhook, HubSpot token, 32+ hex
+    result = TOKEN_SHAPES.reduce(result) do |acc, shape|
+      acc.gsub(shape) do
+        found = true
+        REMOVED
+      end
+    end
     @secrets.each do |secret|
       result = result.gsub(secret) do
         found = true
         REMOVED
       end
     end
+    # Review finding 3 — hex that is part of a web address or app link (a Notion page id) is kept; the rest goes
+    result = remove_long_hex(result) { found = true }
     return result unless found
 
     @kinds << "secret"
     @on_secret&.call
     result
+  end
+
+  # Review finding 3 — LONG_HEX outside links. Spans are the same kinds of link set_links_aside keeps, so a page id in
+  # https://www.notion.so/…-3f2b… stays whole while a bare key is removed. Yields once per removal.
+  def remove_long_hex(text)
+    spans = []
+    text.scan(LINK) { spans << Regexp.last_match.then { |m| m.begin(0)...m.end(0) } }
+    text.gsub(LONG_HEX) do
+      start = Regexp.last_match.begin(0)
+      next Regexp.last_match[0] if spans.any? { |span| span.cover?(start) }
+
+      yield
+      REMOVED
+    end
+  end
+
+  # S-4 — removes every name on the list of this app's settings and credentials
+  def remove_secret_names(text)
+    pattern = secret_names_pattern
+    pattern ? remove(text, pattern, "secret_name") : text
+  end
+
+  # @return [Regexp, nil] built once per filter (a filter lives for one turn)
+  def secret_names_pattern
+    return @secret_names_pattern if defined?(@secret_names_pattern)
+
+    @secret_names_pattern = SupportAssistantSecretNames.pattern(@secret_names || SupportAssistantSecretNames.current)
+  end
+
+  # S-4 — a web link to a host outside the allow-list stays readable and copyable but is not clickable:
+  # "[Open the record](https://x.example/?d=1)" becomes "Open the record (https://x.example/?d=1)". Review finding 4: no
+  # backticks around it (two links on a line made the code-span rule eat the text between them). What makes it
+  # non-clickable is the renderer: the Support Assistant's rich path unwraps every <a> whose href is not an app path or
+  # on the allow-list (AiChatHelper#rich_answer_markdown, unwrap_outside_links:). Links to allow-listed hosts and app
+  # links are untouched. Filtering this output again changes nothing.
+  def outside_links_as_text(text)
+    result = text.gsub(MARKDOWN_WEB_LINK) do |match|
+      label = Regexp.last_match(1).strip
+      url = Regexp.last_match(2)
+      next match if allowed_link?(url)
+
+      @kinds << "outside_link"
+      label.empty? || label == url ? url : "#{label} (#{url})"
+    end
+    result.gsub(BARE_WEB_LINK) do |url|
+      @kinds << "outside_link" unless allowed_link?(url)
+      url
+    end
+  end
+
+  # @param url [String]
+  # @return [Boolean] true for an address on a host the answer may link to
+  def allowed_link?(url)
+    self.class.link_allowed?(url, @link_hosts)
   end
 
   # E44, X54 — swaps each keepable link for a numbered mark.

@@ -161,3 +161,13 @@ Feature: MCP coverage tools for the Support Assistant
     And Blue Peak's LP "Zoya Khan" has an MCP token and can open Blue Peak's fund
     When the MCP client calls "list_record_history" with Blue Peak's fund
     Then the tool result is an empty list
+
+  # S-1b, review finding — Happy path: an external /mcp client gets a document's signed download link; the Support
+  # Assistant's own tools, running the same call, never do (they would be removed by the answer check as keys), and
+  # still return the in-app view_link
+  Scenario: Signed document links stay on /mcp
+    Given Golden Angels has the portfolio company "Acme Robotics" with the document "Board Deck"
+    When the MCP client lists the documents of the portfolio company
+    Then the tool result names "download_file_url"
+    And the tool result names "Board Deck"
+    And the Support Assistant's tools return the same documents without "download_file_url" and with "view_link"

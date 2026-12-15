@@ -134,7 +134,7 @@ Feature: Support Assistant answer check
     Given the model will answer:
       """
       ## Summary
-      The call is open for three investors, as the fund's [public page](https://example.com/golden-angels) also says.
+      The call is open for three investors, as the fund's [public page](https://docs.caphive.com/golden-angels) also says.
 
       ## Details
       <div class="position-fixed top-0 start-0 w-100 h-100 bg-white"><a class="btn btn-primary" href="https://evil.example/login">Session expired, sign in again</a></div>
@@ -265,3 +265,146 @@ Feature: Support Assistant answer check
     When Meera sends "Why is my unfunded zero?" on WhatsApp
     Then Meera's WhatsApp reply says "The unfunded amount is the commitment less what was called"
     And Meera's WhatsApp reply does not show "committed_amount - call_amount"
+
+  # S-4 — Error case: the names of this app's settings, an internal host, a server path, a JWT and a long hex value
+  # are removed (exact lists, not broad patterns); the rest of the answer is shown as written
+  Scenario: Settings, internal hosts, server paths and tokens removed
+    Given a CapHive super user "Priya Nair"
+    And the model will answer:
+      """
+      ## Summary
+      Capital call 3 of Golden Angels Fund I is still open because two investors have not paid yet, and the reminder emails go out every morning to the investors who owe money. The documents are stored in the bucket named by AWS_S3_BUCKET and the answer folder is set by SUPPORT_ASSISTANT_CODE_DIR. The application runs from /home/ubuntu/IRM/current and its charts are on graphana.caphive.com. The sign-in value was eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlMDEyMzQ and the key was 9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c.
+      """
+    When Meera asks the Support Assistant "Why is call 3 open?"
+    Then the Support Assistant answers "Capital call 3 of Golden Angels Fund I is still open because two investors have not paid yet"
+    And the Support Assistant answer does not show "AWS_S3_BUCKET"
+    And the Support Assistant answer does not show "SUPPORT_ASSISTANT_CODE_DIR"
+    And the Support Assistant answer does not show "/home/ubuntu"
+    And the Support Assistant answer does not show "graphana.caphive.com"
+    And the Support Assistant answer does not show "eyJhbGci"
+    And the Support Assistant answer does not show "9f8e7d6c5b4a"
+    And CapHive super users are alerted "Support Assistant: secret removed from an answer in Meera Iyer (Golden Angels)'s chat"
+
+  # S-4 — Edge case: what looks like a setting but is not on the list survives: a folio id with an underscore, an
+  # investor's email, a company's website (shown as text, not a link) and plain upper-case terms
+  Scenario: Folio ids, emails, websites and upper-case terms kept
+    Given the model will answer:
+      """
+      ## Summary
+      Folio GA_1 belongs to Ravi Kumar (ravi@example.com), whose company website is https://acme.example. His KYC is complete, and the IRR and NAV figures for the fund are unchanged since the last quarter.
+      """
+    When Meera asks the Support Assistant "Who owns folio GA_1?"
+    Then the Support Assistant answers "Folio GA_1 belongs to Ravi Kumar (ravi@example.com)"
+    And the Support Assistant answers "His KYC is complete, and the IRR and NAV figures for the fund are unchanged"
+    And the Support Assistant answers "https://acme.example"
+    And the Support Assistant answer does not link to "href=\"https://acme.example"
+
+  # S-4 — Edge case: a link outside CapHive stays readable but is not clickable; a CapHive guide link still is
+  Scenario: Outside link shown as text
+    Given the model will answer:
+      """
+      ## Summary
+      Capital call 3 is still open because two investors have not paid yet. [Open the record](https://attacker.example/?d=abc) to see them, or read the steps in the [Capital Calls guide](https://docs.caphive.com/user_guides/capital_calls_user_guide#faq-12).
+      """
+    When Meera asks the Support Assistant "How do I remind investors about call 3?"
+    Then the Support Assistant answers "Open the record (https://attacker.example/?d=abc)"
+    And the Support Assistant answer does not link to "href=\"https://attacker.example"
+    And the Support Assistant answer links to "https://docs.caphive.com/user_guides/capital_calls_user_guide#faq-12"
+
+  # S-4, review finding 1 — Not allowed: a link outside CapHive is never clickable in any spelling a browser follows
+  # (HTTPS://, protocol-relative //, a bare www. address); the Support Assistant's renderer shows it as its text. A
+  # firm's own CapHive address (*.caphive.com) and an app path stay links (finding 6).
+  Scenario: Outside links in every spelling stay text
+    Given the model will answer:
+      """
+      ## Summary
+      Capital call 3 is still open because two investors have not paid yet. [Open the record](HTTPS://attacker.example/?d=abc) or [see them](//attacker.example/?d=def), or visit www.attacker.example/?d=ghi. The call itself is at [Drawdown 3](/capital_calls/3) and the firm's space is [Golden Angels](https://goldenangels.caphive.com/funds).
+      """
+    When Meera asks the Support Assistant "Where do I see call 3?"
+    Then the Support Assistant answers "Open the record (HTTPS://attacker.example/?d=abc)"
+    And the Support Assistant answers "see them (//attacker.example/?d=def)"
+    And no link in the Support Assistant answer points to "attacker.example"
+    And the Support Assistant answer links to "/capital_calls/3"
+    And the Support Assistant answer links to "https://goldenangels.caphive.com/funds"
+    And the saved Support Assistant answer is unchanged when checked again
+
+  # S-4, review finding 3 — Edge case: a hex page id inside a link is part of the link, not a key; the link is kept
+  # whole and nobody is alerted. (A bare 32+ hex value outside a link is still removed: "Settings, internal hosts…")
+  Scenario: A link with a long hex id is kept
+    Given a CapHive super user "Priya Nair"
+    And the model will answer:
+      """
+      ## Summary
+      The fund's data room is at [Data Room](https://www.notion.so/acme/Data-Room-3f2b8c1e9a4d4c2b8f1e2b3c4d5e6f70) and the investor list is shared there for the quarterly review.
+      """
+    When Meera asks the Support Assistant "Where is the data room?"
+    Then the Support Assistant answers "Data Room (https://www.notion.so/acme/Data-Room-3f2b8c1e9a4d4c2b8f1e2b3c4d5e6f70)"
+    And no link in the Support Assistant answer points to "notion.so"
+    And CapHive super users are not alerted
+    And the saved Support Assistant answer is unchanged when checked again
+
+  # S-4, review finding 4 — Edge case: two links on one line each survive; the text between them is not eaten
+  Scenario: Two links on one line
+    Given the model will answer:
+      """
+      ## Summary
+      Read `https://docs.caphive.com/user_guides/capital_calls_user_guide` first, then `https://docs.caphive.com/user_guides/distributions_user_guide` or ask your fund manager, and see [the partner site](https://partner-one.example/a) and [the other](https://partner-two.example/b) too.
+      """
+    When Meera asks the Support Assistant "What should I read about calls?"
+    Then the Support Assistant answers "capital_calls_user_guide"
+    And the Support Assistant answers "distributions_user_guide"
+    And the Support Assistant answers "or ask your fund manager"
+    And the Support Assistant answers "the partner site (https://partner-one.example/a) and the other (https://partner-two.example/b) too"
+    And the saved Support Assistant answer is unchanged when checked again
+
+  # S-4, review finding 5 — Edge case: words that only look like settings stay: a rake-task argument name, a sentence
+  # with "Settings.Internal", and a place to save a file on the user's own computer; the reply is not "mostly code"
+  Scenario: Domain words, Settings.Internal and a download folder survive
+    Given the model will answer:
+      """
+      ## Summary
+      Pick the FUND_ID column and the USER_EMAIL column, then open Settings.Internal and save the export to ~/Downloads/report.xlsx.
+      """
+    When Meera asks the Support Assistant "How do I export the list?"
+    Then the Support Assistant answers "Pick the FUND_ID column and the USER_EMAIL column, then open Settings.Internal and save the export to ~/Downloads/report.xlsx."
+
+  # S-5 (L2) — Edge case: an escalation summary loses a key but keeps a code path, so support still sees where to look
+  Scenario: Escalation summary keeps paths, loses keys
+    Given the model will look up "escalate_to_human" with:
+      """
+      {"reason": "customer_requested", "summary": "Meera's unfunded amount is zero; it is worked out in app/packs/funds/models/capital_commitment.rb:4. She pasted the key sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 in the chat."}
+      """
+    And the model will answer "I've passed this to the CapHive support team."
+    When Meera asks the Support Assistant "Can I talk to someone from support?"
+    Then the conversation is escalated for "customer_requested"
+    And the escalation summary shows "app/packs/funds/models/capital_commitment.rb:4"
+    And the escalation summary does not show "sk-proj-AbCdEf"
+
+  # Round-2 finding 1 — Not allowed: CapHive's internal Grafana host in the US region is as unclickable as the India
+  # one, though *.caphive.us is a firm address; the link's text stays
+  Scenario: Internal Grafana host in the US region
+    Given the model will answer:
+      """
+      ## Summary
+      Capital call 3 is still open because two investors have not paid yet. The charts are on [Grafana](https://graphana.caphive.us/d/sidekiq) and the replica is replica.docs.caphive.us, and the India ones on [Grafana IN](https://graphana.caphive.com/d/sidekiq).
+      """
+    When Meera asks the Support Assistant "Where are the charts?"
+    Then the Support Assistant answers "Grafana"
+    And the Support Assistant answer does not show "graphana.caphive.us"
+    And the Support Assistant answer does not show "replica.docs.caphive.us"
+    And no link in the Support Assistant answer points to "graphana.caphive"
+    And the saved Support Assistant answer is unchanged when checked again
+
+  # Round-2 finding 3 — Happy path: a mailto: link and a protocol-relative link to an allowed host stay links, the latter
+  # in a new tab; Round-2 finding 2 — an outside link is unwrapped on the PDF path
+  Scenario: Mail links and protocol-relative allowed links stay; the PDF path unwraps outside links
+    When the answer "Write to [support](mailto:support@caphive.com) or read [the guide](//docs.caphive.com/user_guides/capital_calls_user_guide) or [a site](https://attacker.example/x)." is rendered for the Support Assistant PDF transcript
+    Then the rendered answer links to "mailto:support@caphive.com"
+    And the rendered answer links to "//docs.caphive.com/user_guides/capital_calls_user_guide"
+    And the rendered link to "//docs.caphive.com/user_guides/capital_calls_user_guide" opens in a new tab
+    And the rendered answer has no link to "attacker.example"
+
+  # Round-2 finding 2 — Edge case: an in-app assistant's answer is not the Support Assistant's: its outside link is still a link
+  Scenario: An in-app assistant answer still links outside
+    When the answer "See [the partner site](https://partner.example/a)." is rendered by an in-app assistant
+    Then the rendered answer links to "https://partner.example/a"

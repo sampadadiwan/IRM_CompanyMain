@@ -26,7 +26,7 @@
                   end %>
             </strong>
             <span class="text-muted small ms-2"><%= l(msg.created_at, format: :abbr_date_time) %></span>
-            <div class="mt-1 <%= msg.role == 'assistant' ? 'markdown-body' : '' %>"><%= render_markdown(msg.content) %></div>
+            <div class="mt-1 <%= msg.role == 'assistant' ? 'markdown-body' : '' %>"><%# Round-2 finding 2 — an assistant answer: outside links shown as text, not clickable (user's own words stay as before) %><%= msg.role == 'assistant' ? ai_answer_html(msg.content, mode: :rich, ask_buttons: false, unwrap_outside_links: true) : render_markdown(msg.content) %></div>
           </div>
         <% end %>
       </div>

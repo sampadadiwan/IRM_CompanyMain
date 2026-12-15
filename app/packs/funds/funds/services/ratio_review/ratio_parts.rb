@@ -4,11 +4,14 @@
 # and the rest are made of, read the way the engine's calculator reads them (fund, folio, or the investor's folios
 # together).
 #
-# G8 (plan §4): the calculators sum these with inline `where`s and do not expose the records. Until they do, the
-# relations below REPEAT those `where` clauses (fund_portfolio_calcs.rb: collected_cents, distribution_cents,
-# cash_in_hand_cents, committed_cents; capital_commitment_calcs.rb and investor_kyc_calcs.rb the same). The tie check
-# on every input set compares the records' total with the calculator's own figure, so a drift between this copy and
-# the engine shows up as `ties: false` (R9, E36).
+# FP-G8: the calculators expose the scopes they sum (collected_remittances, completed_distribution_payments,
+# value_entry_scope / value_entries, committed_commitments, formula_entries), the paid-in date column
+# (paid_in_date_column) and the distribution basis (distribution_amount_sql / distribution_cents_of), and the relations
+# below are those, not copies. So for paid in, distributions, entries and commitments the records' total and the
+# calculator's figure read the same scope and a tie check against it cannot catch a drift on its own. What can drift is
+# the left-out sets, which this class still builds itself (the opposite conditions of the same rule). The closure
+# check (paid_in_closure, distributions_closure) guards them: the figure plus every left-out set must add up to every
+# remittance (or distribution payment) of the level, and a gap shows as `ties: false` (R9, E36).
 #
 # Read-only: nothing here writes. Callers run it inside RatioRebuild.read_only.
 #
@@ -42,8 +45,8 @@ module RatioReview
     def flow_currency = tracking? ? fund.tracking_currency : fund.currency
 
     # The date column paid in is cut on: the fund counts a remittance by the date it was paid, a folio by the call's
-    # remittance date (plan §1 key concepts)
-    def paid_in_date_column = fund_level? ? :payment_date : :remittance_date
+    # remittance date (plan §1 key concepts). FP-G8 / review finding 1: read from the calculator, not repeated here
+    delegate :paid_in_date_column, to: :calc
 
     # All of an investor's folios in the fund, when the ratio is at KYC level
     def kyc_commitment_ids
@@ -52,10 +55,10 @@ module RatioReview
 
     # --- paid in (collected_cents) --------------------------------------------------------------------------
 
-    # G8 copy of collected_cents: verified remittances, collected amount, dated on or before the ratio date
+    # FP-G8: the calculator's own scope for collected_cents: verified remittances, dated on or before the ratio date
     # @return [ActiveRecord::Relation<CapitalRemittance>]
     def paid_in
-      paid_in_base.verified.where(paid_in_date_column => ..end_date).unscope(:order)
+      calc.collected_remittances.unscope(:order)
     end
 
     # What looks like paid in but the rule leaves out (E28): unverified remittances with a collected amount, and
@@ -64,7 +67,9 @@ module RatioReview
     def paid_in_left_out
       column = paid_in_date_column
       base = paid_in_base.unscope(:order).where.not(collected_amount_cents: 0)
-      { not_verified: base.where(verified: false).where(column => ..end_date),
+      # Round-2 finding 6: a NULL verified flag counts as not verified (the scope's `verified = true` leaves it out), so
+      # it falls in this bucket rather than in neither
+      { not_verified: base.where(not_verified_sql).where(column => ..end_date),
         after_date: base.verified.where(column => (end_date + 1)..) }
     end
 
@@ -74,7 +79,7 @@ module RatioReview
     def paid_in_left_out_stats
       @paid_in_left_out_stats ||= begin
         column = "capital_remittances.#{paid_in_date_column}"
-        unverified = "capital_remittances.verified = #{quote(false)} AND #{column} <= #{quote(end_date)}"
+        unverified = "#{not_verified_sql} AND #{column} <= #{quote(end_date)}"
         later = "capital_remittances.verified = #{quote(true)} AND #{column} > #{quote(end_date)}"
         row = paid_in_base.unscope(:order).where.not(collected_amount_cents: 0).where("(#{unverified}) OR (#{later})")
                           .pick(*conditional_stats(unverified, later, "capital_remittances.collected_amount_cents"))
@@ -82,18 +87,41 @@ module RatioReview
       end
     end
 
+    # Review finding 1: the closure check for paid in. The figure, plus the two left-out sets, plus the remittances no left-out
+    # line names on purpose (no date at all, or unverified and dated after the ratio date), must add up to every
+    # remittance of the level with a collected amount. A gap means the left-out rule has drifted from the calculator's
+    # (a date column or a verified rule one side changed): the records between them are neither counted nor listed.
+    # @return [Numeric] the gap in cents (0 when it closes)
+    def paid_in_closure_gap
+      @paid_in_closure_gap ||= begin
+        column = "capital_remittances.#{paid_in_date_column}"
+        unnamed = "#{column} IS NULL OR (#{not_verified_sql} AND #{column} > #{quote(end_date)})"
+        everything, unlisted = paid_in_base.unscope(:order).where.not(collected_amount_cents: 0)
+                                           .pick(Arel.sql("COALESCE(SUM(capital_remittances.collected_amount_cents), 0)"),
+                                                 Arel.sql("COALESCE(SUM(CASE WHEN #{unnamed} THEN capital_remittances.collected_amount_cents ELSE 0 END), 0)"))
+        stats = paid_in_left_out_stats
+        everything - unlisted - collected_cents - stats[:not_verified].last - stats[:after_date].last
+      end
+    end
+
+    # Round-2 finding 6 — NULL flag = false, so the closure checks never lose a row with an unset flag
+    def not_verified_sql = "COALESCE(capital_remittances.verified, #{quote(false)}) = #{quote(false)}"
+
+    def not_completed_sql = "COALESCE(capital_distribution_payments.completed, #{quote(false)}) = #{quote(false)}"
+
     # --- distributions (distribution_cents) -----------------------------------------------------------------
 
-    # G8 copy of distribution_cents: payments marked completed, dated on or before the ratio date
+    # FP-G8: the calculator's own scope for distribution_cents: payments marked completed, dated on or before the ratio date
     # @return [ActiveRecord::Relation<CapitalDistributionPayment>]
     def distributions
-      distribution_base.completed.where(payment_date: ..end_date).unscope(:order)
+      calc.completed_distribution_payments.unscope(:order)
     end
 
     # E29 — payments not marked completed (dated on or before), and completed ones dated after
     def distributions_left_out
       base = distribution_base.unscope(:order)
-      { not_completed: base.where(completed: false).where(payment_date: ..end_date),
+      # Round-2 finding 6: a NULL completed flag counts as not completed
+      { not_completed: base.where(not_completed_sql).where(payment_date: ..end_date),
         after_date: base.completed.where(payment_date: (end_date + 1)..) }
     end
 
@@ -103,14 +131,28 @@ module RatioReview
       distributions_left_out.fetch(:not_completed).order(:payment_date, :id).pick(:id)
     end
 
+    # Review finding 1: the closure check for distributions: the figure, plus the two left-out sets, plus the payments no
+    # left-out line names on purpose (no payment date, or not completed and dated after), must add up to every payment
+    # of the level, on the calculator's own basis.
+    # @return [Numeric] the gap in cents (0 when it closes)
+    def distributions_closure_gap
+      @distributions_closure_gap ||= begin
+        unnamed = "capital_distribution_payments.payment_date IS NULL OR (#{not_completed_sql} AND capital_distribution_payments.payment_date > #{quote(end_date)})"
+        amount = calc.distribution_amount_sql
+        everything, unlisted = distribution_base.unscope(:order)
+                                                .pick(Arel.sql("COALESCE(SUM(#{amount}), 0)"), Arel.sql("COALESCE(SUM(CASE WHEN #{unnamed} THEN #{amount} ELSE 0 END), 0)"))
+        stats = distribution_left_out_stats
+        everything - unlisted - distribution_cents - stats[:not_completed].last - stats[:after_date].last
+      end
+    end
+
     # Count and cents (this level's basis) of BOTH left-out sets of distribution payments in one grouped query
     # @return [Hash{Symbol => Array(Integer, Numeric)}] { not_completed: [count, cents], after_date: [count, cents] }
     def distribution_left_out_stats
       @distribution_left_out_stats ||= begin
-        pending = "capital_distribution_payments.completed = #{quote(false)} AND capital_distribution_payments.payment_date <= #{quote(end_date)}"
+        pending = "#{not_completed_sql} AND capital_distribution_payments.payment_date <= #{quote(end_date)}"
         later = "capital_distribution_payments.completed = #{quote(true)} AND capital_distribution_payments.payment_date > #{quote(end_date)}"
-        gross = fund_level? ? "(capital_distribution_payments.gross_payable_cents - capital_distribution_payments.reinvestment_with_fees_cents)" : "capital_distribution_payments.net_payable_cents"
-        row = distribution_base.unscope(:order).where("(#{pending}) OR (#{later})").pick(*conditional_stats(pending, later, gross))
+        row = distribution_base.unscope(:order).where("(#{pending}) OR (#{later})").pick(*conditional_stats(pending, later, calc.distribution_amount_sql))
         { not_completed: row.first(2), after_date: row.last(2) }
       end
     end
@@ -147,18 +189,14 @@ module RatioReview
     # --- the entries that make up a value (Cash In Hand, Net Current Assets, Portfolio FMV) -----------------
 
     # The entries the calculator picks for one name: the latest on or before the date (the fund's, the folio's, or one
-    # per folio of the investor). Same `where` and order as cash_in_hand_cents / net_current_assets_cents / fmv_cents.
+    # per folio of the investor). FP-G8: read through the calculator's own value_entry / value_entries.
     # @return [Array<AccountEntry>]
     def entry_picks(name)
       case level
-      when :fund
-        # The calculator's own read of this entry (same SQL, so the query cache answers it): one row
-        [fund.fund_account_entries.where(name:, reporting_date: ..end_date).order(reporting_date: :asc).last]
-      when :folio
-        [commitment.account_entries.where(name:, cumulative: false, reporting_date: ..end_date).order(reporting_date: :asc).last]
+      when :fund, :folio
+        [calc.value_entry(name)]
       else
-        entries = fund.account_entries.where(name:, fund_id: fund.id, capital_commitment_id: kyc_commitment_ids, cumulative: false, reporting_date: ..end_date)
-        calc.send(:latest_per_commitment, entries).select(*ENTRY_COLUMNS).to_a
+        calc.value_entries(name).select(*ENTRY_COLUMNS).to_a
       end.compact
     end
 
@@ -194,9 +232,9 @@ module RatioReview
 
     # --- committed (committed_cents, fund only) -------------------------------------------------------------
 
-    # G8 copy of FundPortfolioCalcs#committed_cents
+    # FP-G8: the commitments FundPortfolioCalcs#committed_cents adds up
     def commitments
-      fund.capital_commitments.unscope(:order)
+      calc.committed_commitments.unscope(:order)
     end
 
     # --- the engine's own figures, read from the calculator -------------------------------------------------
@@ -240,11 +278,9 @@ module RatioReview
       end
     end
 
-    # The account entries a formula sums, exactly as the engine reads them (private engine method: R3; called with send)
+    # The account entries a formula sums, exactly as the engine reads them (FP-G8: the calculator's public formula_entries)
     # @return [Array<AccountEntry>]
-    def formula_entries(formula)
-      calc.send(:get_ratio_formula_entries, formula).to_a
-    end
+    delegate :formula_entries, to: :calc
 
     # The sign a formula's entries carry in the ratio (+1 adds, -1 reduces)
     def formula_sign(formula)
@@ -258,6 +294,16 @@ module RatioReview
       formula.action.end_with?("numerator") ? :numerator : :denominator
     end
 
+    # The folio's (or fund's, or investor's) remittances before any rule is applied: what the left-out sets and
+    # FolioVsFund's straddling check start from
+    def paid_in_base
+      case level
+      when :fund then fund.capital_remittances
+      when :folio then commitment.capital_remittances
+      else fund.capital_remittances.where(capital_commitment_id: kyc_commitment_ids)
+      end
+    end
+
     private
 
     def quote(value) = ActiveRecord::Base.connection.quote(value)
@@ -266,14 +312,6 @@ module RatioReview
     def conditional_stats(first, second, amount)
       [first, second].flat_map do |condition|
         [Arel.sql("COUNT(CASE WHEN #{condition} THEN 1 END)"), Arel.sql("COALESCE(SUM(CASE WHEN #{condition} THEN #{amount} ELSE 0 END), 0)")]
-      end
-    end
-
-    def paid_in_base
-      case level
-      when :fund then fund.capital_remittances
-      when :folio then commitment.capital_remittances
-      else fund.capital_remittances.where(capital_commitment_id: kyc_commitment_ids)
       end
     end
 
