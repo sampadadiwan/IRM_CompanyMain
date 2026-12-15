@@ -67,7 +67,9 @@ from the fund's for reasons that are not errors.
      to fix, then give the stored figure. If the reason is that the IRR service did not answer, say to try again shortly.
 2. **working** (a multiple, MOIC, Paid In to Committed Capital) or **cash_flows** (an IRR), in the order returned. Each line
    of a working has a value, the rule it follows, and often an arithmetic sum: copy them as a small table. The last line is
-   the ratio itself.
+   the ratio itself. When a **stored_working** block is returned, use it too: it is what the stored figure itself used
+   (its flows or parts, whether they reproduce the stored value, and the records added or removed **since**); the rebuilt
+   working beside it is today's records.
 3. **formula_adjustments**: a ratio formula the firm set up that adds to or reduces this ratio. Say what it does and its amount.
 4. **notes**, in these words:
    - unverified_payments_counted: an IRR counts every remittance payment, verified or not, while TVPI, DPI and RVPI count
@@ -177,12 +179,12 @@ Give the detail as returned, in these words for each reason, and the what_to_do:
 | no_distributions | No distribution payment was completed by that date, so DPI is 0. That is not a problem if nothing has been paid out yet |
 | distributions_not_completed | Distribution payments exist but are not marked completed, so DPI is 0. Give the count and the first one linked, and name **Mark Payments Completed** |
 | no_folio_value_entries | The investor has none of the value entries the calculator reads, so RVPI and TVPI are 0. Give the names and any similar names the fund has |
-| irr_not_defined | Every cash flow has the same sign (all money paid in, say), so no rate can be worked out. **0.0 % here means not defined**, not a zero return |
+| irr_not_defined | Every cash flow has the same sign (all money paid in, say), so no rate can be worked out. The ratio's value is null and it reads **Not defined** (one-sign or no cash flows), not a zero return. An older stored 0.0 row for such an IRR may mean the same |
 | stored_out_of_date | The stored 0 was worked out from an earlier set of records; working it out now gives another figure. Name **Compute Ratios** |
 | could_not_rebuild | The ratio could not be worked out again: quote the detail |
 | no_reason_found | None of the usual reasons for a 0 applies; say what was read and offer `explain_fund_ratio`. Do not guess |
 
-- Say 0.0 % for an IRR means "not defined" **only** when the lookup says irr_not_defined.
+- Say an IRR is "not defined" (never "0 %") when the lookup says irr_not_defined or the figure reads Not defined; say an older stored 0.0 % may mean the same **only** when the lookup says irr_not_defined.
 - The records a reason counts open with `list_ratio_inputs` (the inputs it carries).
 
 ## NAV per unit and units

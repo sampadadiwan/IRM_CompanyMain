@@ -289,7 +289,7 @@ class PortfolioReportConsolidatedDocGenerator
                                       end_date: ..@end_date, entity_id: @portfolio_companies.map(&:entity_id).uniq)
                                .order(end_date: :desc, id: :desc)
                                .pluck(:owner_id, :name, :value)
-                               .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] ||= value }
+                               .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] = value.nil? ? "Not defined" : value unless latest.key?([fund_id, name]) } # FP-G3: a NULL (Not defined) stands, it does not fall back to an older quarter
   end
 
   # The allocation run's figures for the end date, for all the selected companies and their funds: two reads per run. E15
@@ -325,6 +325,6 @@ class PortfolioReportConsolidatedDocGenerator
                     computation_context_id: nil, end_date: ..@end_date)
              .order(end_date: :desc, id: :desc)
              .pluck(:fund_id, :name, :value)
-             .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] ||= value }
+             .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] = value.nil? ? "Not defined" : value unless latest.key?([fund_id, name]) } # FP-G3: a NULL (Not defined) stands, it does not fall back to an older quarter
   end
 end

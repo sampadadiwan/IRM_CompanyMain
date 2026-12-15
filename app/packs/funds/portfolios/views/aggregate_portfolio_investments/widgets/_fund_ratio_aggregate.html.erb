@@ -105,7 +105,11 @@
     rnames.each_with_object({}) do |ratio_name, h|
       scoped = ratios_rel.where(name: ratio_name)
       h[ratio_name] = if scenario_list.present?
-        scenario_list.map { |sc| [sc, scoped.where(scenario: sc).first&.value.to_f.round(decimals)] }
+        # FP-G3: a row whose value is NULL ("Not defined") is left off the chart, not plotted as 0; no row at all stays 0 as before
+        scenario_list.filter_map do |sc|
+          row = scoped.where(scenario: sc).first
+          row.nil? ? [sc, 0.0] : (row.value.nil? ? nil : [sc, row.value.to_f.round(decimals)])
+        end
       elsif use_agg_label
         all_runs = scoped.includes(:fund_ratio_run).to_a
 
@@ -125,15 +129,18 @@
 
             {
               label: label,
-              value: latest_run.value.to_f.round(decimals),
+              # FP-G3: nil (Not defined) is kept as nil here and left off the chart below
+              value: latest_run.value&.to_f&.round(decimals),
               end_date: latest_run.end_date
             }
           end
+          .reject { |r| r[:value].nil? } # FP-G3
           .sort_by { |r| r[:end_date] || Date.new(0) }
           .reverse
           .map { |r| [r[:label], r[:value]] }
       else
-        scoped.map { |fr| [hide_fund_name ? "" : fr.display_owner&.name.to_s, fr.value.to_f.round(decimals)] }
+        # FP-G3: a NULL value (Not defined) is left off the chart, not plotted as 0
+        scoped.reject { |fr| fr.value.nil? }.map { |fr| [hide_fund_name ? "" : fr.display_owner&.name.to_s, fr.value.to_f.round(decimals)] }
       end
     end
   end
@@ -258,7 +265,8 @@
                         <% fr = frs.max_by { |r| r.end_date || Date.new(0) } %>
                         <tr>
                           <td class="small"><%= label %></td>
-                          <td class="small text-end fw-bold"><%= "#{"%.#{decimals}f" % fr.value} #{ratio_name.upcase.include?('IRR') ? '%' : 'x'}" %></td>
+                          <td class="small text-end fw-bold"><%# FP-G3: a NULL value would raise in the format; show what the ratio row says (Not defined) %>
+                          <%= fr.value.nil? ? (fr.display_value.presence || "Not defined") : "#{"%.#{decimals}f" % fr.value} #{ratio_name.upcase.include?('IRR') ? '%' : 'x'}" %></td>
                           <td class="small text-end text-muted"><%= fr.end_date ? l(fr.end_date, format: :abbr_month_day_year) : "" %></td>
                           <td class="small text-end">
                             <% if fr.fund_ratio_run %>

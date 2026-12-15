@@ -12,12 +12,18 @@ class FundRatioCalcs
   # run; nothing changes the formulas while ratios are computed.
   attr_writer :static_formula_cache
 
+  # FP-G1: set by FundRatiosJob for the one ratio it is computing; the calculator reports what it used to it (see
+  # FundRatioWorkingRecorder). nil everywhere else, so scenarios, multi-fund runs and the assistant's rebuilds are untouched.
+  attr_accessor :working_recorder
+
   def static_formula_cache
     @static_formula_cache ||= {}
   end
 
+  # FP-G3: not_defined_as_nil (only FundRatiosJob passes true) answers nil, not 0, when the flows have no inflow or no
+  # outflow: an IRR is not defined for them (xirr_py would answer 0). Every other caller keeps today's 0.
   def xirr(model:, net_irr: false, return_cash_flows: false,
-           adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, level: nil)
+           adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, level: nil, not_defined_as_nil: false)
     @model = model
     cf = XirrCashflow.new
     model_type = model.is_a?(Fund) ? "fund" : "capital_commitment"
@@ -95,6 +101,15 @@ class FundRatioCalcs
 
     Rails.logger.debug { "#{model_type}.xirr cf: #{cf}" }
     cf.each { |cash_flow| Rails.logger.debug { "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" } }
+
+    # FP-G1: the flows as finished and the end-date values they carry, for the stored working
+    working_recorder&.irr_flows(cf, { fmv_cents: fmv.to_f, cash_in_hand_cents: cih.to_f, nca_cents: nca.to_f })
+
+    # FP-G3: money only one way (no inflow or no outflow) has no IRR: nil, "Not defined" (the FundScenarioXirr rule),
+    # before the service is asked. Without the opt-in the service's 0 stands, as before.
+    if not_defined_as_nil && (cf.none? { |t| t.amount.positive? } || cf.none? { |t| t.amount.negative? })
+      return return_cash_flows ? [nil, cf] : nil
+    end
 
     # Calculate XIRR using the cash flow
     lxirr = XirrApi.new.xirr(cf, "xirr_#{model_type}_#{model.id}_#{@end_date}") || 0
@@ -187,6 +202,8 @@ class FundRatioCalcs
     # Only consider FMV if no synthetic investments are provided
     cf << XirrTransaction.new(total_fmv, date: @end_date, notes: "FMV") if synthetic_investments.blank?
 
+    # FP-G1: MOIC's totals before the formulas, and the investments they were read from, for the stored working
+    working_recorder&.moic_parts(fmv: total_fmv, sold: total_sold, bought: total_bought, investment_ids: investments.map(&:id))
     total_amount, total_bought = apply_static_formulas('MOIC', total_amount, total_bought, use_tracking_currency, level, label: label, fmv: total_fmv)
 
     cf = nil unless return_cash_flows
@@ -271,6 +288,8 @@ class FundRatioCalcs
         multiplier = formula.action == 'add_cashflow' ? 1 : -1
         cf << XirrTransaction.new(multiplier * amount, date: ae.reporting_date, notes: "#{formula.action_text} #{ae.name}")
       end
+      # FP-G1: which entries this formula took, for the stored working
+      working_recorder&.formula_entries(formula, entries, use_tracking_currency)
     end
     skip_portfolio_fmv
   end
@@ -344,10 +363,13 @@ class FundRatioCalcs
     formulas = formulas.where(level: level) if level.present?
     formulas = static_formula_cache[formulas.to_sql] ||= formulas.to_a
     fmv_reduced = false
+    # FP-G1: the totals before any formula, for the stored working
+    working_recorder&.pre_formulas(ratio_name, numerator, denominator, fmv)
     formulas.each do |formula|
       if formula.skip_portfolio_fmv && !fmv_reduced
         numerator -= fmv
         fmv_reduced = true
+        working_recorder&.fmv_backed_out(fmv)
       end
       entries = get_ratio_formula_entries(formula)
       entries.each do |ae|
@@ -363,7 +385,10 @@ class FundRatioCalcs
           denominator -= amount
         end
       end
+      # FP-G1: which entries this formula took, for the stored working
+      working_recorder&.formula_entries(formula, entries, use_tracking_currency)
     end
+    working_recorder&.post_formulas(numerator, denominator)
     [numerator, denominator]
   end
 

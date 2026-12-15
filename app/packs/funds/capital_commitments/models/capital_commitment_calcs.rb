@@ -92,7 +92,7 @@ class CapitalCommitmentCalcs < FundRatioCalcs
     @fmv_on_date ||= value_entry("Portfolio FMV")&.amount_cents || 0
   end
 
-  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil)
-    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level)
+  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, not_defined_as_nil: false)
+    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level, not_defined_as_nil:)
   end
 end

@@ -53,7 +53,7 @@ Feature: Support Assistant explains why a ratio is missing or 0
     And the lookup "why_no_fund_ratio" has "first" saying "/capital_distribution_payments/"
     And the lookup "why_no_fund_ratio" has "inputs.of" of "distributions_not_completed"
 
-  # E3 — Edge case: calls paid, no valuations and no cash entry: every flow is money in, so the IRR is not defined
+  # E3 — Edge case: calls paid, no valuations and no cash entry: every flow is money in, so the IRR is not defined (FP-G3: the job stores NULL + "Not defined", not 0.0 %)
   Scenario: IRR not defined
     Given Golden Angels Fund I has the fund performance history "holdings=off;cash=off;distribution=off;folio_entries=off"
     And the fund performance ratios were computed for "2025-12-31"
@@ -61,13 +61,13 @@ Feature: Support Assistant explains why a ratio is missing or 0
       """
       {"name": "IRR", "end_date": "2025-12-31"}
       """
-    And the model will answer "0.0 % here means not defined: all 5 cash flows are money paid in. Enter the valuations or the Cash In Hand entry, then press Compute Ratios."
+    And the model will answer "The IRR is stored as Not defined: all 5 cash flows are money paid in. Enter the valuations or the Cash In Hand entry, then press Compute Ratios."
     When Meera asks the Support Assistant "IRR shows 0%: is that right?"
-    Then the Support Assistant answers "means not defined"
+    Then the Support Assistant answers "stored as Not defined"
     And the lookup "why_no_fund_ratio" has "reason" of "irr_not_defined"
     And the lookup "why_no_fund_ratio" has "flows" of "5"
     And the lookup "why_no_fund_ratio" has "total" of "-₹20,000,000.00"
-    And the lookup "why_no_fund_ratio" has "detail" saying "0.0 % here means not defined"
+    And the lookup "why_no_fund_ratio" has "detail" saying "the IRR is stored as Not defined"
     And the lookup "why_no_fund_ratio" has "inputs.input" of "cash_flows"
 
   # E4 — Edge case: a holding lost its prices, so the run for March stopped at it: the probe says which

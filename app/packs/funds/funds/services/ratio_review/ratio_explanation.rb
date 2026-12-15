@@ -114,6 +114,9 @@ module RatioReview
       out = { rebuilt: shown(result.base, result.rebuilt), method: format(METHODS[result.base] || "", on: date(result.end_date)) }
       out[:stored] = shown_as unless result.matches?
       out.merge!(working_for(result, parts))
+      # FP-G1 / G9: the working stored with the ratio when it was computed, beside the rebuilt one (the rebuild still says whether it is current)
+      stored_working = stored_working_for(result, parts)
+      out[:stored_working] = stored_working if stored_working
       out[:formula_adjustments] = formula_adjustments(parts)
       out[:notes] = notes(result, parts)
       # Only IRR and MOIC rows ever get a Cash Flows document (FundRatio#create_cashflow_document); the multiples never do
@@ -123,7 +126,18 @@ module RatioReview
       out
     end
 
+    # A problem reading the stored working never costs the answer: the rebuilt working above stands alone
+    def stored_working_for(result, parts)
+      StoredWorking.new(@ratio, result, parts).call
+    rescue StandardError => e
+      Rails.logger.warn { "RatioExplanation: stored working for #{@ratio.id}: #{e.class}: #{e.message}" }
+      nil
+    end
+
     def shown(base, value)
+      # FP-G3: a rebuilt IRR can be Not defined (nil)
+      return "Not defined" if value.nil?
+
       %i[xirr gross_irr].include?(base) ? percent(value) : multiple(value)
     end
 

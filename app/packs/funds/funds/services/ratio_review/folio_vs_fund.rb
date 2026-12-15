@@ -100,7 +100,8 @@ module RatioReview
 
     def shown_as(row) = row.display_value.presence || row.value.to_s
 
-    def shown(result) = %i[xirr gross_irr].include?(result.base) ? percent(result.rebuilt) : multiple(result.rebuilt)
+    # Review finding 2: a Not defined (nil) IRR reads "Not defined", not blank
+    def shown(result) = (%i[xirr gross_irr].include?(result.base) ? percent(result.rebuilt) : multiple(result.rebuilt)) || "Not defined"
 
     def irr? = %i[xirr gross_irr].include?(@folio.base)
 
@@ -128,10 +129,17 @@ module RatioReview
         row("Distributions in the IRR (gross)", money(folio[:gross], c), money(fund[:gross], c), share(folio[:gross], fund[:gross]), "cash_flows"),
         row("Reinvested from distributions", money(-folio[:reinvested], c), money(-fund[:reinvested], c), nil, "cash_flows"),
         *value_rows,
-        { label: @folio_row.name, folio: percent(@folio.rebuilt), fund: percent(@fund.rebuilt),
-          arithmetic: "#{percent(@folio.rebuilt)} − #{percent(@fund.rebuilt)} = #{format('%.2f', @folio.rebuilt.to_d - @fund.rebuilt.to_d)} points",
+        { label: @folio_row.name, folio: shown(@folio), fund: shown(@fund),
+          arithmetic: irr_gap_text,
           inputs: both_inputs("cash_flows") }
       ].compact
+    end
+
+    # Review finding 2: the points gap only when both sides have a rate; a Not defined side has none to subtract
+    def irr_gap_text
+      return "No points gap: #{@folio.rebuilt.nil? ? 'the investor' : 'the fund'}'s IRR is Not defined" if @folio.rebuilt.nil? || @fund.rebuilt.nil?
+
+      "#{percent(@folio.rebuilt)} − #{percent(@fund.rebuilt)} = #{format('%.2f', @folio.rebuilt.to_d - @fund.rebuilt.to_d)} points"
     end
 
     # The sums of an IRR's flows by what each is

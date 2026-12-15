@@ -307,6 +307,9 @@ module FundsHelper
   # Returns one of "good" / "ok" / "poor" / "neutral" so the SCSS can map it to
   # success / warning / danger / primary without the thresholds living in views.
   def fund_ratio_tone(fund_ratio)
+    # FP-G3: a ratio that is not defined (value NULL) is neither good nor poor
+    return "neutral" if fund_ratio.value.nil?
+
     val = fund_ratio.value.to_f
     case fund_ratio.name
     when "XIRR", "IRR", "Gross Portfolio IRR", "Net IRR"

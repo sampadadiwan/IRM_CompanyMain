@@ -193,6 +193,7 @@ class FundPortfolioCalcs < FundRatioCalcs
 
     skip_portfolio_fmv = apply_formula_cashflows(cf, "Gross Portfolio IRR", use_tracking_currency, "Fund", label: label)
 
+    fmv_val = 0.0
     unless skip_portfolio_fmv
       # Get the FMV only if no matching ratio formula has skip_portfolio_fmv set to true
       fmv_val = convert_amount(@fund, fmv_on_date, @end_date, use_tracking_currency)
@@ -202,6 +203,8 @@ class FundPortfolioCalcs < FundRatioCalcs
 
     cf.each { |cash_flow| Rails.logger.debug { "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" } }
 
+    # FP-G1: the flows as finished, for the stored working (Gross Portfolio IRR keeps its own 0 for one-sign flows: FP-G3 is XIRR only)
+    working_recorder&.irr_flows(cf, { fmv_cents: fmv_val.to_f })
     lxirr = XirrApi.new.xirr(cf, "gross_portfolio_irr")
     xirr_val = (lxirr * 100).round(2)
     cash_flows = return_cash_flows ? cf : nil
@@ -449,8 +452,8 @@ class FundPortfolioCalcs < FundRatioCalcs
     @quantity_parts[api.id]
   end
 
-  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil)
-    super(model: @fund, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label:, level: ratio_formula_level)
+  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, not_defined_as_nil: false)
+    super(model: @fund, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label:, level: ratio_formula_level, not_defined_as_nil:)
   end
 
   def moic(synthetic_investments: [], use_tracking_currency: false, return_cash_flows: false, label: nil)

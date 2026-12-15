@@ -183,7 +183,8 @@ class InvestorKycCalcs < FundRatioCalcs
   # @param use_tracking_currency [Boolean] Apply static formula adjustments using tracking currency
   # @param label [String, nil] Optional label for the formula
   # @return [Float] XIRR percentage as a decimal (e.g., 0.15 for 15%)
-  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil)
-    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level)
+  # FP-G3: not_defined_as_nil is passed through for FundRatiosJob
+  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, not_defined_as_nil: false)
+    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level, not_defined_as_nil:)
   end
 end

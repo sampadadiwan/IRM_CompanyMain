@@ -7,6 +7,11 @@ class FundRatio < ApplicationRecord
   include ForInvestor
 
   has_many :documents, as: :owner, dependent: :destroy
+  # FP-G1 / D-FP1: the working this ratio was computed from (FundRatiosJob writes it; none on older rows). No `dependent:`
+  # (review finding 6): the model is acts_as_paranoid, so a soft delete must keep the working, and `dependent: :delete`
+  # would load the JSON per ratio. A hard delete is cleared by the MySQL foreign key (on_delete: :cascade); the job deletes
+  # the workings of the rows it removes itself (SQLite does not enforce the key).
+  has_one :fund_ratio_working
 
   belongs_to :entity
   # fund_id is nil for cross-fund and cross-portfolio rows — those are linked via

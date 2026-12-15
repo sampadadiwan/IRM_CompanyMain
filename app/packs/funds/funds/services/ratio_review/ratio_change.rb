@@ -84,6 +84,10 @@ module RatioReview
       # E12, E13 — rows CapHive did not compute here
       return head.merge(message: "A ratio from an upload or a scenario run is not rebuilt, so its change is not explained here") unless from.rebuilt? && to.rebuilt?
 
+      # FP-G3: an IRR that is Not defined on either date has no rate to compare, so no change to explain
+      undefined = [[from_row, from], [to_row, to]].select { |_row, result| result.rebuilt.nil? }
+      return head.merge(message: "#{to_row.name} is Not defined on #{undefined.map { |row, _| date(row.end_date) }.join(' and ')} (every cash flow runs one way), so there is no rate to compare and no change to explain", reason: "irr_not_defined") if undefined.any?
+
       head.merge(change_for(from, to, from_row, to_row))
     end
 
@@ -116,7 +120,14 @@ module RatioReview
         "The change below is worked out between the rebuilt figures; the difference from what the Ratios tab shows is a recompute, not a movement in the fund."
     end
 
-    def shown(base, value) = %i[xirr gross_irr].include?(base) ? percent(value) : multiple(value)
+    # FP-G3: nil is a Not defined IRR
+    def shown(base, value)
+      if value.nil?
+        "Not defined"
+      else
+        (%i[xirr gross_irr].include?(base) ? percent(value) : multiple(value))
+      end
+    end
 
     # --- the change and its working -------------------------------------------------------------------------
 

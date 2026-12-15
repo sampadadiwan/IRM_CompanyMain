@@ -44,6 +44,11 @@ module RatioReview
 
     FOLIO_ENTRY_NAMES = ["Portfolio FMV", "Cash In Hand", "Net Current Assets"].freeze
 
+    # Which stored id sets (FundRatioWorking inputs) hold the records each input lists, and the model they belong to
+    STORED_SETS = { "paid_in" => { "remittance_ids" => CapitalRemittance, "remittance_payment_ids" => CapitalRemittancePayment },
+                    "distributions" => { "distribution_payment_ids" => CapitalDistributionPayment },
+                    "cash_flows" => { "remittance_payment_ids" => CapitalRemittancePayment, "distribution_payment_ids" => CapitalDistributionPayment } }.freeze
+
     # ₹1 in cents: how far the present values of a proven IRR may sit from zero (the rate is rounded, plan §3.0)
     VERIFY_TOLERANCE_CENTS = 100
 
@@ -106,8 +111,42 @@ module RatioReview
     def freshness(result)
       return {} if result.matches?
 
-      { note: "These are today's records; the stored figure was computed from an earlier set",
-        changed_since: { lookup: RatioExplanation::LOOKUP, fund_ratio_id: @ratio.id, input: "changed_since" } }
+      out = { note: "These are today's records; the stored figure was computed from an earlier set",
+              changed_since: { lookup: RatioExplanation::LOOKUP, fund_ratio_id: @ratio.id, input: "changed_since" } }
+      stored = stored_inputs(result)
+      out[:stored_inputs] = stored if stored
+      out
+    end
+
+    # FP-G1 (review finding 5), mode "stored": for an out-of-date figure, the records the STORED figure itself read, from the
+    # ids kept with it (what the lines above are not: those are today's). Bounded as every list here: one page of linked ids
+    # within the user's scope, the counts, and a note when the working kept no ids (set too big).
+    def stored_inputs(result)
+      sets = STORED_SETS[@input]
+      return unless sets
+
+      stored = StoredWorking.new(@ratio, result, @parts)
+      return unless stored.stored
+
+      lines = sets.filter_map do |key, klass|
+        if stored.ids_truncated.include?(key)
+          { records: key.tr("_", " "), ids_truncated: true, note: "The stored working kept only the count of these records, not their ids" }
+        elsif (ids = stored.input_ids[key])
+          visible_ids = ids.each_slice(1000).flat_map { |slice| Pundit.policy_scope(@user, klass).unscope(:order).where(id: slice).pluck(:id) }.sort
+          page = visible_ids.slice(@offset, PAGE) || []
+          { records: key.tr("_", " "), count: ids.size, more: [visible_ids.size - @offset - PAGE, 0].max,
+            you_cannot_open: ids.size - visible_ids.size, lines: page.map { |id| { view_link: stored_link(key, id) } } }.compact
+        end
+      end
+      { mode: "stored", note: "The records the stored figure was worked out from when it was computed on #{date(@ratio.created_at)}", sets: lines } if lines.any?
+    end
+
+    def stored_link(key, id)
+      case key
+      when "remittance_payment_ids" then remittance_payment_link(id)
+      when "remittance_ids" then remittance_link(id)
+      else distribution_payment_link(id)
+      end
     end
 
     def set_for(result)
@@ -552,6 +591,14 @@ module RatioReview
       earlier = RatioRebuild.call(row)
       return [nil, { error: earlier.error || "The earlier ratio is not rebuilt, so its change is not explained" }] unless earlier.rebuilt?
 
+      # Review finding 4: an IRR that is Not defined (nil) on either side has no rate to compare; say so, as
+      # explain_ratio_change does, instead of counting it as 0 %
+      if earlier.rebuilt.nil? || @result.rebuilt.nil?
+        undefined = [[row, earlier], [@ratio, @result]].select { |_r, res| res.rebuilt.nil? }.map { |r, _| date(r.end_date) }.join(" and ")
+        return [nil, { reason: "irr_not_defined",
+                       message: "#{@ratio.name} is Not defined on #{undefined} (every cash flow runs one way), so there is no rate to compare and no change to break into steps" }]
+      end
+
       [ChangeEffects.new(earlier, @result), nil]
     end
 
@@ -845,13 +892,14 @@ module RatioReview
 
       cur = flow_cur
       sorted = flows.sort_by(&:date)
-      return { rate: percent(@result.rebuilt), defined: false, note: "Fewer than two cash flows: no rate can be worked out" } if sorted.size < 2
+      return { rate: percent(@result.rebuilt) || "Not defined", defined: false, note: "Fewer than two cash flows: no rate can be worked out (the stored IRR is Not defined, not 0 %)" } if sorted.size < 2
 
       by_day = sorted.group_by(&:date).transform_values { |items| items.sum { |flow| flow.amount.to_d } }
       first = by_day.keys.min
       years = by_day.keys.sort.index_with { |on| BigDecimal((on - first).to_i) / 365 }
       amounts = by_day.keys.sort.map { |on| by_day[on] }
-      return { rate: percent(@result.rebuilt), defined: false, note: "All cash flows are one sign: no rate can be worked out, and the engine shows 0 %" } unless amounts.any?(&:positive?) && amounts.any?(&:negative?)
+      # Review finding 3: the engine now gives NULL "Not defined" for this, not 0 % (an older stored 0.0 row may mean the same)
+      return { rate: percent(@result.rebuilt) || "Not defined", defined: false, note: "All cash flows are one sign: no rate can be worked out, so the IRR is Not defined (an older stored 0.0 % may mean the same)" } unless amounts.any?(&:positive?) && amounts.any?(&:negative?)
 
       rate = solve_rate(years.values.map(&:to_f), amounts.map(&:to_f), @result.rebuilt.to_f / 100)
       verify_lines(by_day, years, rate, cur)

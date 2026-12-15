@@ -177,7 +177,8 @@ module RatioReview
     # --- a stored 0 ------------------------------------------------------------------------------------------
 
     def zero_value(row)
-      result = RatioRebuild.new(fund: @fund, commitment: @commitment, name: row.name, end_date: @on, stored: row.value).call
+      # FP-G3: has_row: a NULL value is a stored "Not defined" (and an older 0.0 % row matches its rebuild too)
+      result = RatioRebuild.new(fund: @fund, commitment: @commitment, name: row.name, end_date: @on, stored: row.value, has_row: true).call
       return could_not_rebuild(row, result) unless result.rebuilt?
 
       @row = row
@@ -257,7 +258,8 @@ module RatioReview
         what_to_do: "Run the allocation that writes #{names.join(', ')} for this investor, or rename the entry to match, then press Compute Ratios" }.compact
     end
 
-    # E3 — 0.0 % on an IRR means "no rate can be worked out" when every flow has the same sign
+    # E3 — an IRR stored as Not defined (FP-G3: value NULL; rows from before it say 0.0 %) means "no rate can be worked out"
+    # when every flow has the same sign
     def zero_irr_reason
       return unless %i[xirr gross_irr].include?(@base)
 
@@ -267,11 +269,13 @@ module RatioReview
       total = flows.sum { |flow| flow.amount.to_d }
       cur = @parts.flow_currency
       paid_in = flows.any? && flows.first.amount.negative?
+      # FP-G3: a row stored as NULL says "Not defined"; an older row stored as 0.0 % keeps its old wording
+      meaning = @row.value.nil? ? "the IRR is stored as Not defined" : "0.0 % here means not defined"
       detail = if flows.empty?
-                 "There are no cash flows on or before #{date(@on)} at all (no payments, distributions or value), so no rate can be worked out; 0.0 % here means not defined."
+                 "There are no cash flows on or before #{date(@on)} at all (no payments, distributions or value), so no rate can be worked out; #{meaning}."
                else
                  "All #{flows.size} cash flow#{'s' unless flows.size == 1} up to #{date(@on)} #{flows.size == 1 ? 'is' : 'are'} #{paid_in ? 'money paid in' : 'money received'} (#{money(total, cur)}). " \
-                   "There is no #{paid_in ? 'value or distribution' : 'money paid in'} to set against #{flows.size == 1 ? 'it' : 'them'}, so no rate can be worked out; 0.0 % here means not defined."
+                   "There is no #{paid_in ? 'value or distribution' : 'money paid in'} to set against #{flows.size == 1 ? 'it' : 'them'}, so no rate can be worked out; #{meaning}."
                end
       { reason: "irr_not_defined", ratio: ratio_hash(@row), detail:, flows: flows.size, total: money(total, cur),
         inputs: { lookup: LOOKUP, input: "cash_flows", fund_ratio_id: @row.id },
@@ -301,6 +305,9 @@ module RatioReview
     # --- helpers ---------------------------------------------------------------------------------------------
 
     def shown(result)
+      # FP-G3: a rebuilt IRR can be Not defined (nil)
+      return "Not defined" if result.rebuilt.nil?
+
       %i[xirr gross_irr].include?(result.base) ? percent(result.rebuilt) : multiple(result.rebuilt)
     end
 

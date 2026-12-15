@@ -113,8 +113,9 @@ module RatioReview
         mode = not_rebuilt_mode(ratio)
         return Result.new(mode:, name: ratio.name, fund: ratio.fund, end_date: ratio.end_date, stored: ratio.value) if mode
 
+        # FP-G3: a stored row with no value is "Not defined", not "nothing stored to compare with" (has_row)
         new(fund: ratio.fund, commitment: ratio.capital_commitment, name: ratio.name, end_date: ratio.end_date,
-            stored: ratio.value).call
+            stored: ratio.value, has_row: true).call
       end
 
       # E12, E13 — rows CapHive did not compute as a fund ratio run: uploaded, or a scenario / cross-fund run
@@ -131,7 +132,9 @@ module RatioReview
     # @param name [String] the stored name: "XIRR", "TVPI (EUR)", "Net IRR" (a label)
     # @param end_date [Date]
     # @param stored [Numeric, nil] the stored value to compare with
-    def initialize(fund:, commitment:, name:, end_date:, stored: nil)
+    # @param has_row [Boolean] a stored row exists, so a nil `stored` means Not defined (FP-G3), not "no row to compare with"
+    def initialize(fund:, commitment:, name:, end_date:, stored: nil, has_row: false)
+      @has_row = has_row
       @fund = fund
       @commitment = commitment
       @name = name
@@ -208,7 +211,8 @@ module RatioReview
     # @return [Array] [value, cash_flows or nil]
     def compute(calc, base, label, tracking)
       case base
-      when :xirr then calc.xirr(return_cash_flows: true, use_tracking_currency: tracking, label:)
+      # FP-G3: the job's own call, so one-sign flows are Not defined (nil) here as they are when stored
+      when :xirr then calc.xirr(return_cash_flows: true, use_tracking_currency: tracking, label:, not_defined_as_nil: true)
       when :moic then calc.moic(return_cash_flows: true, use_tracking_currency: tracking, label:)
       when :gross_irr
         result = calc.gross_portfolio_irr(return_cash_flows: true, use_tracking_currency: tracking, label:)
@@ -224,7 +228,14 @@ module RatioReview
     # E5, E6 — the rebuilt value reproduces the stored one, or it does not
     def verdict(base, rebuilt)
       # Nothing stored to compare with (a lookup by name and date that found no row): the rebuild stands alone
-      return :rebuilt if @stored.nil?
+      return :rebuilt if @stored.nil? && !@has_row
+
+      # FP-G3: Not defined (nil) on either side. A row stored as NULL matches a rebuild that is also Not defined; so does
+      # an older row stored as 0 (written before NULL existed). Anything else differs.
+      if rebuilt.nil? || @stored.nil?
+        same = rebuilt.nil? && (@stored.nil? || @stored.to_d.zero?)
+        return same ? :rebuilt_matches : :rebuilt_differs
+      end
 
       same = if IRR_KINDS.include?(base)
                rebuilt.to_d.round(2) == @stored.to_d.round(2)
