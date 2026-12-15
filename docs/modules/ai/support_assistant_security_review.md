@@ -148,7 +148,7 @@ Severity: **High** = a real leak reachable today. **Medium** = a weak block or a
 
 | Order | Change | Fixes | Size |
 |---|---|---|---|
-| 1 | Document lookups through `McpRecordLookup.find` / `show?`, and `view_link` instead of signed URLs | H1, L1 | Small |
+| 1 | Document lookups through `show?`, and `view_link` instead of signed URLs. **Done**, see §7 | H1, L1 | Small |
 | 2 | Audit the other data-manager lookups for scope-without-`show?` | H1's open question | Small–medium (review, then fixes) |
 | 3 | Narrow the Support Assistant's code copy to an allow-list | M2 (and most of M1) | Small |
 | 4 | Answer filter: outside links shown as plain text; upper-case env names, hostnames, server paths, long hex / base64 / JWT | M1, M3 | Small–medium; run `answer_check.feature` after |
@@ -156,3 +156,67 @@ Severity: **High** = a real leak reachable today. **Medium** = a weak block or a
 | 6 | Template fix confirmation taken from the user's own message | L5 | Small |
 | 7 | Decide L4 (shared conversations without record links) | L4 | Decision |
 | 8 | Confirm production `RAILS_LOG_LEVEL` is not `debug` | §5 | Check only (read-only on the boxes) |
+
+---
+
+## 7. Fixes made
+
+### Fix 1: documents are named, opened and analysed only when the user may open them (H1, L1)
+
+**What was wrong, in one line.** The assistant's document lookups checked only "is this document in the user's firm",
+not "may this user open this document", and they handed out a direct download link.
+
+```mermaid
+flowchart LR
+  subgraph Before
+    Q1["Neha: 'link to the side letter'"] --> S1["Firm's documents<br/>(scope only)"]
+    S1 --> R1["Signed download link<br/>even from a folder she can't open"]
+  end
+  subgraph After
+    Q2["Neha: 'link to the side letter'"] --> S2["Firm's documents"]
+    S2 --> P2{"May Neha open it?<br/>DocumentPolicy#show?"}
+    P2 -- yes --> R2["The document's CapHive page<br/>/documents/:id"]
+    P2 -- no --> N2["'Document not found'<br/>(same as missing)"]
+  end
+```
+
+**What changed in the code**
+
+| Where | Change |
+|---|---|
+| `app/packs/ai/assistants/services/assistant_document_access.rb` (new) | One shared check: a document is used only if `DocumentPolicy#show?` allows it, the same rule as the Documents screen. A lookup by name checks up to 20 matches and takes the first the user may open. |
+| `PortfolioAssistantDataManager`, `CapitalCommitmentAssistantDataManager` | `list_documents` drops documents the user may not open; `get_document` finds a document only if the user may open it; `analyze_documents` sends only those documents to the model. |
+| Both data managers, `ontology/document.yml` | `file_url` and `download_file_url` are removed from every result. Each document keeps its `view_link`. |
+
+The capital commitment data manager had the same gap as the portfolio one Fable tested, so it is fixed too.
+
+**What users notice**
+
+| Who | Before | After |
+|---|---|---|
+| A GP user who may open the document | The assistant gave a direct download link | The assistant gives the document's CapHive page. One more click: the page opens, then **Download**. Access is checked again when the page opens. |
+| An employee restricted to some funds or folders | Documents in folders they can't open were listed, could be fetched by name or id, and could be analysed | Those documents are not listed, read as "Document not found", and are not analysed. This is the same as what the Documents screen shows them. |
+| Anyone asking for a document by part of its name | The first name match, even a hidden one | The first match they may open. If the closest match is hidden, a different document with a similar name may come back. The answer names it, so they can see it is not the one they meant. |
+| Anyone asking for a list ("documents for Acme") | Up to the limit asked for | The same list without the hidden documents, so it can be shorter than the limit. |
+| Company admins and others who can open every document | — | Only the link changes: the CapHive page instead of a direct download |
+| Outside AI clients on `/mcp` (for example Claude Desktop with a CapHive token) | Results carried `file_url` / `download_file_url`, which downloaded the file with no sign-in | Those fields are gone. A client gets `view_link`, which needs a signed-in CapHive session. **A client or script that downloaded files through these fields stops working.** No such integration is known; this is the one behaviour change to announce. |
+| The Portfolio and Capital Commitment assistant chats (same data managers) | As above | As above: page links, and only documents the user may open |
+
+**What does not change**
+
+| Area | Why it is unchanged |
+|---|---|
+| The documents themselves | What each user may open, the folders and the Documents screen are untouched |
+| Analysing a document the user may open | The model still receives the file to read, as before. It goes to the firm's own LLM provider, never to the user |
+| Background agents (KYC checks, side letter obligations, extraction) | They run as the system, not as a user, so they are outside this fix |
+
+**How it was checked**
+
+| Check | Where | Result |
+|---|---|---|
+| Hidden document by id | Dev DB, rolled back; user 393 (employee, not company admin), document 4495 | "Document not found or access denied" (before: a file URL) |
+| Hidden document by name | Same user, the document's name | Another document the user may open was returned |
+| Visible document | Same user, a document `show?` allows | Returned with `view_link`; no file URL |
+| Ontology drift guard | `features/ai/mcp_server/mcp_ontology.feature` | Pass (48 of 48 scenarios across the three features) |
+| Cross-firm isolation | `features/security/mcp_tenant_isolation.feature` | Pass (48 of 48 scenarios across the three features) |
+| Document lookups | `features/ai/portfolio_assistant/portfolio_assistant_data_manager.feature` | Pass (48 of 48 scenarios across the three features) |

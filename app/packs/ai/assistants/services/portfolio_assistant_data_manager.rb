@@ -4,6 +4,9 @@
 # Focused on portfolio company specific data: valuations, investments, KPIs, and documents.
 #
 class PortfolioAssistantDataManager
+  # Documents are named, opened and analysed only when the user may open them (security review H1)
+  include AssistantDocumentAccess
+
   include WithFilterParams
 
   # Query object for filtering Investors/portfolio companies. HasScope only ever invokes
@@ -453,7 +456,8 @@ class PortfolioAssistantDataManager
     documents = relation.ransack(ransack_query).result
     documents = bounded_limit(documents, limit)
 
-    documents.map do |d|
+    # H1 — only the documents the user may open
+    visible_documents(documents).map do |d|
       {
         id: d.id,
         name: d.name,
@@ -466,7 +470,6 @@ class PortfolioAssistantDataManager
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
-        download_file_url: d.file.url,
         view_link: "/documents/#{d.id}"
       }
     end
@@ -476,12 +479,8 @@ class PortfolioAssistantDataManager
   def get_document(document_id: nil, name: nil)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_document called with document_id: #{document_id.inspect}, name: #{name.inspect}" }
     scope = Pundit.policy_scope(@user, Document)
-    document = if document_id.present?
-                 scope.find_by(id: document_id)
-               elsif name.present?
-                 # Try exact match first, then partial match
-                 scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
-               end
+    # H1 — only a document the user may open; a hidden one reads as not found
+    document = visible_document(scope, document_id:, name:)
 
     return "Document not found or access denied" unless document
 
@@ -494,7 +493,6 @@ class PortfolioAssistantDataManager
       created_at: (I18n.l(document.created_at) if document.created_at),
       belongs_to: document.owner_type,
       owner_name: (document.owner.respond_to?(:name) ? document.owner.name : document.owner&.to_s),
-      file_url: document.file.url,
       view_link: "/documents/#{document.id}"
     }
   end
@@ -505,11 +503,12 @@ class PortfolioAssistantDataManager
     scope = Pundit.policy_scope(@user, Document)
     documents = []
 
-    documents += scope.where(id: document_ids).to_a if document_ids.present?
+    # H1 — only documents the user may open are sent for analysis
+    documents += visible_documents(scope.where(id: document_ids)) if document_ids.present?
 
     if document_names.present?
       document_names.each do |name|
-        doc = scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
+        doc = visible_document(scope, name:)
         documents << doc if doc
       end
     end
