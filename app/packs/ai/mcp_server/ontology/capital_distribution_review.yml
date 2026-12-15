@@ -1,0 +1,138 @@
+# Explaining a capital distribution over MCP from start to end: where it is and what it waits for, why one investor is
+# paid what they are, why an investor has no payment or no units redeemed.
+# Read only; no lookup here creates, approves, marks paid, sends or redeems anything (DistributionReview::*).
+# docs/modules/ai/support_assistant_plans/distributions.md
+---
+entity: capital_distribution_review
+label: Capital Distribution Review
+model: CapitalDistribution
+area: funds
+description: >-
+  Where a capital distribution is in its steps and what it waits for, and why each investor's payment in it is what it
+  is. All arithmetic is done for you: copy the amounts, counts and reasons as returned, and never work out your own.
+
+tools:
+  diagnose_capital_distribution:
+    kind: detail
+    summary: >-
+      Use it first for any question about one capital distribution as a whole: "what's left", "what's next", "is it
+      done", "why can't I mark the payments completed", "why can't it be approved", "who hasn't been paid or emailed",
+      "why don't the totals match". Returns the step the distribution is on (the same steps as its step bar), what that
+      step waits for and who, what approval unlocks, warnings before investors are emailed, and totals worth knowing.
+    params:
+      capital_distribution_id:
+        type: integer
+        required: true
+        description: The distribution's ID, from the page or from list_capital_distributions.
+    returns:
+      distribution: >-
+        The distribution's name, fund, basis, approval, whether it is recorded only (imported), dates, income, face value
+        for redemption, gross and net payable, marked_paid (the amount of payments marked completed), the number of
+        payments, and a link.
+      overall: >-
+        "complete" (no step waiting), "in_progress", or "evergreen" (made by a dealing date: its steps are on the dealing
+        date's page).
+      journey: '"on" when the firm tracks distributions with the step bar; "off" when not (review steps are then "not_tracked").'
+      current_step: The step the distribution waits on, its message and the button that does it (action.label, action.view_link).
+      steps: >-
+        Every step in order with its state: done, current, to_do (comes after the current one; not a problem),
+        not_applicable, not_tracked or could_not_check.
+      findings: >-
+        In order of importance. severity problem = what stops the distribution now; check = worth acting on before
+        investors are emailed; note = background (approval, totals that differ from the payments). investors = up to 5
+        named, more = how many others, see_guide = another guide that answers the cause, failed_rows = an upload's
+        failed rows (rows, not investors).
+
+  explain_distribution_payment:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor gets an amount in a distribution, why net is lower than gross, what a
+      fee line such as TDS is, why the amount is in another currency, whether the investor has been paid, or why it did
+      not change when commitments did. Returns the stored lines of the payment.
+    params:
+      capital_distribution_payment_id:
+        type: integer
+        description: The payment's ID, from list_capital_distribution_payments. Or pass capital_distribution_id with investor_name or folio_id.
+      capital_distribution_id:
+        type: integer
+        description: The distribution's ID, from list_capital_distributions.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, as the user wrote it.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      mode: >-
+        generated (the distribution's job shared its totals by the folio's percentage), uploaded (the amounts came from a
+        payment upload), transferred (made by a unit transfer), stored_only (a payment from before the distribution kept
+        its totals: only the payment's own figures are shown; say so).
+      lines: >-
+        The income, face value for redemption and reinvestment, then each fee line, in order; copy them. The percentage in
+        a label is as stored and rounded: never multiply it out. Parts that are zero are left out.
+      net_payable: What the investor is paid, after Tax, Expense and Reinvestment lines.
+      gross_payable: The payment before those lines. Absent for an older payment that never stored one (gross_note says so).
+      gross_vs_net: When present, why net is lower than gross.
+      folio_amount: The net payable in the folio's own currency, with folio_currency, rate and rate_date, when it differs from the fund's.
+      status: Whether it is marked completed, the payment date, whether the investor was notified, and units redeemed.
+      changed_since: The percentage then and now, when the commitment changed after the payment was made.
+      edited: Who changed the payment's own figures by hand after it was made, and when.
+      distribution_changed: The distribution's income, face value or reinvestment was edited after the payment was made.
+      note: What to say about the mode (older layout, uploaded, transfer note, ICP basis).
+      upload_link: The upload the amounts came from (mode uploaded).
+      original_payment_link: The payment a transfer was split from (mode transferred).
+      candidates: Several folios match; ask which one, or answer for each. No amounts are given.
+      not_found: No investor of that name or folio; closest_names are the names it may have meant.
+
+  why_no_distribution_payment:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor is not in a distribution or has no payment in it. Returns the first
+      reason.
+    params:
+      capital_distribution_id:
+        type: integer
+        required: true
+        description: The distribution's ID, from list_capital_distributions.
+      investor_name:
+        type: string
+        description: All or part of the investor's name.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      reason: >-
+        has_payment, deleted, evergreen_redemption, upload_rows_failed, not_uploaded, joined_after, still_generating,
+        missing_rate or not_generated.
+      detail: The reason in words, naming the investor and the distribution.
+      what_to_do: The button or screen, when there is one.
+      failed_rows: For an Upload distribution, the upload's failed rows and their messages (rows, not investors).
+      deleted_payment_link: The deleted payment (reason deleted).
+      candidates: Several folios match; ask which one. closest_names = no investor of that name or folio; the names it may have meant.
+
+  why_no_units_redeemed:
+    kind: detail
+    summary: >-
+      Use it when the user asks how many units an investor redeemed in a distribution, or why no units were redeemed.
+    params:
+      capital_distribution_payment_id:
+        type: integer
+        description: The payment's ID. Or pass capital_distribution_id with investor_name or folio_id.
+      capital_distribution_id:
+        type: integer
+        description: The distribution's ID, from list_capital_distributions.
+      investor_name:
+        type: string
+        description: All or part of the investor's name.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      units: The units redeemed for this payment (type, quantity, price, date), when there are any. Redeemed units are negative.
+      worked_out_as: How the units follow from the stored face value for redemption and price (or the dealing date's fill).
+      reasons: >-
+        What the stored figures show when there are no units: payment not completed, no payment amount, no unit prices,
+        no unit type, and so on. These are not the unit engine's own reasons.
+      reasons_note: Says the reasons are read from stored figures only; pass it on plainly.
+      what_to_do: What to fix, then Redeem Units on the distribution.
+      fill: An evergreen payment's dealing date fill, when its units are not yet redeemed.

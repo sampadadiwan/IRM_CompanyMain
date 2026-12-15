@@ -50,7 +50,9 @@ module CapHive
         # allocation_review/ is the AllocationReview:: namespace (AllocationReview::Diagnosis) in the funds pack
         path_str.match?(%r{/allocation_review(/|$)}) ||
         # call_review/ is the CallReview:: namespace (CallReview::Diagnosis) in the capital_calls pack
-        path_str.match?(%r{/call_review(/|$)})
+        path_str.match?(%r{/call_review(/|$)}) ||
+        # distribution_review/ is the DistributionReview:: namespace (DistributionReview::Diagnosis) in the capital_distributions pack
+        path_str.match?(%r{/distribution_review(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

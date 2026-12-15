@@ -84,6 +84,8 @@ class FmCsChatProvider < BaseChatProvider
     entry, a figure that changed between runs, a feeder fund that does not match its master fund, a failed run.
     capital_calls — what is left or next on a capital call, why it can't be approved, why an investor is called an
     amount, why an investor has no remittance or no units, and what a call would ask before it is made.
+    distributions — what is left or next on a distribution, why payments can't be marked completed or sent, why an
+    investor gets an amount or net differs from gross, why an investor has no payment or no units redeemed.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
@@ -126,6 +128,9 @@ class FmCsChatProvider < BaseChatProvider
       - **A capital call** (what is left or next on it, why it can't be approved, why an investor is called an amount,
         is not in it or has no units, or what a call would ask before it is made): your first call is load_skill with
         capital_calls. Follow it. Do not count remittances or work out amounts yourself.
+      - **A distribution** (what is left or next on it, why an investor gets an amount, is not in it or has no units
+        redeemed): your first call is load_skill with distributions. Follow it. Do not list payments or add up amounts
+        yourself.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.

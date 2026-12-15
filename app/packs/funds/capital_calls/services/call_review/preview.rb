@@ -34,8 +34,14 @@ module CallReview
       call = unsaved_call
       return { error: "Excluded folios not found in this fund: #{(@excluded_folio_ids - excluded_folios.keys).join(', ')}" } if excluded_folios.size < @excluded_folio_ids.size
 
-      plan = CapitalCallAllocation.call(call)
-      result(call, plan)
+      # Read-only: converting a folio's currency can make FxRateResolver store a derived (reverse / cross) rate,
+      # so the whole preview runs in a transaction that is always rolled back
+      preview = nil
+      ActiveRecord::Base.transaction(requires_new: true) do
+        preview = result(call, CapitalCallAllocation.call(call))
+        raise ActiveRecord::Rollback
+      end
+      preview
     rescue FxRateResolver::MissingRate => e
       # E41 — the call could not be worked out in one currency: the reason is the answer
       { missing_rate: e.message, what_to_do: "Add the exchange rate for that day on the fund, then ask again" }

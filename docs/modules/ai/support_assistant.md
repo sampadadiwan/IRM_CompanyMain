@@ -1345,3 +1345,166 @@ shows, so the lookup asks the same permission the form does: create.
 **Q: How many queries does a diagnosis cost?**
 A few for a call with a journey (5 on a 275-remittance imported call in the dev data), about 40 for one without. It
 does not grow with the number of remittances: names are limited to 5 and counts are done in SQL.
+
+## 21. Distributions, from payments to units
+
+Code: `app/packs/funds/capital_distributions/services/distribution_review/`. Lookups (all read-only, never offered to investors):
+`diagnose_capital_distribution`, `explain_distribution_payment`, `why_no_distribution_payment`, `why_no_units_redeemed`.
+`preview_capital_distribution` is not built (it waits for engine change G2, see "What it cannot do").
+Guide the model follows: `customer_support_agent/skills/distributions.md`. Surfaces: `mcp_server/ontology/capital_distribution_review.yml`.
+Plan, with the 62 worked examples: [support_assistant_plans/distributions.md](support_assistant_plans/distributions.md).
+
+### Key concepts
+
+- **Distribution**: one fund-level payout event, with Income, Face Value For Redemption (FVR), Reinvestment, a date and
+  a basis. **Distribution payment**: one folio's part of it.
+- **Basis**: how shares are decided: Commitment Percentage, Investable Capital Percentage (ICP), or Upload (the amounts
+  come from a sheet).
+- **Share**: the folio's percentage multiplied by each distribution total. The percentage is stored **rounded to 2
+  decimals**, so the stored percentage times the total is not exactly the stored amount.
+- **Fee line**: a rule on the distribution that sums a folio's account entries by name (TDS, carry kept back…) and treats
+  them as Income, FVR, Tax, Expense, Reinvestment or Display Only. The working is stored on the payment (`ae_audit`).
+  This is the whole of a distribution's "waterfall": gross to net. Carry and hurdle are account entries, which belong to
+  `allocation_runs`.
+- **Net / gross payable**: net is what the investor is paid. Tax and Expense lines reduce net, not gross.
+- **Marked completed**: a payment is completed or not. CapHive records no part payments.
+- **Imported (recorded only)**: made by the distribution import. It has 3 steps, is never approved in CapHive and is never
+  emailed.
+- **Dry run**: as in §20: the step bar's own evaluation, with nothing saved and nobody emailed.
+- **Finding**: as in §20: `problem`, `check` or `note`.
+- **Evergreen settlement**: a distribution made by a dealing date. Its steps are on the dealing date's page.
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  subgraph Steps["The distribution's steps"]
+    D["diagnose_capital_distribution<br/>dry run of the journey,<br/>warnings, approval state, totals"]
+  end
+  subgraph One["One investor"]
+    A["explain_distribution_payment<br/>stored columns + fee lines"]
+    W["why_no_distribution_payment<br/>first reason, in the job's own order"]
+    U["why_no_units_redeemed<br/>stored units, or stored facts"]
+  end
+  Q["Meera's question"] --> G["load_skill distributions"]
+  G --> D & A & W & U
+  D -. "notices / emails" .-> N["notices_not_sent,<br/>explain_notice_status"]
+  D -. "KYC" .-> K["kyc_not_verified"]
+  A -. "carry / TDS entry amount" .-> R["allocation_runs"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I (INR). "Distribution 2 — Nilgiri exit", created 15/12/2026 on Commitment Percentage: Income
+₹1,00,00,000, FVR ₹40,00,000, unit price A = ₹100. One fee line, "TDS" (Tax), reads the folio's TDS entries (10% of income).
+
+| Folio | Investor | % stored | Income | FVR | TDS | Net | Gross |
+|---|---|---|---|---|---|---|---|
+| GA-1 | Ravi Shah | 40.00 | ₹40,00,000 | ₹16,00,000 | −₹4,00,000 | ₹52,00,000 | ₹56,00,000 |
+| GA-3 | Ankit Das (KYC not verified) | 35.00 | ₹35,00,000 | ₹14,00,000 | −₹3,50,000 | ₹45,50,000 | ₹49,00,000 |
+| GA-4 | Kiran Rao (USD folio) | 25.00 | ₹25,00,000 | ₹10,00,000 | −₹2,50,000 | ₹32,50,000 | ₹35,00,000 |
+| GA-5 | Priya Nair | — | — | — | — | — | — |
+
+1. **During.** "What's left on Distribution 2?": `in_progress`, waiting on **Generate notices**: "1 investor has
+   unverified KYC — notices are not generated for them". It names Ankit Das (GA-3), gives the button **Generate
+   Documents**, and points to `kyc_not_verified`. A note says Mark Payments Completed and Send Payment Notifications
+   wait for approval.
+2. **One investor's amount.** "Why does Ravi get ₹52,00,000?":
+
+   | Line | Amount |
+   |---|---|
+   | Income: 40.00% of ₹1,00,00,000 (percentage as stored, rounded) | ₹40,00,000 |
+   | Face value for redemption: 40.00% of ₹40,00,000 | ₹16,00,000 |
+   | TDS (Tax) | −₹4,00,000 |
+   | Net payable / Gross payable | ₹52,00,000 / ₹56,00,000 |
+
+   Gross is higher because Tax does not reduce gross. Priya joined later, so Ravi's percentage now is 30.77%: the answer
+   shows it as `changed_since` and says nothing re-shares an existing distribution.
+3. **Other currency.** "Why is Kiran's amount in dollars?": net ₹32,50,000 becomes $39,000.00 at the stored rate of 0.012
+   on 15/12/2026.
+4. **Missing investor.** "Why isn't Priya in it?": `joined_after`. Her commitment (18/12) is later than the distribution
+   (15/12), and payments are made for the commitments that existed then. Add a payment on the Payments tab or with
+   **Upload Payments**.
+5. **Paid and units.** After approval and **Mark Payments Completed**, "How many units did Ravi redeem?": −16,000 of
+   type A at ₹100 on 15/12/2026, worked out as ₹16,00,000 ÷ ₹100. Before that: "Payment not completed". Mark it
+   completed, then press **Redeem Units**.
+6. **Notice.** "Why didn't Ankit get the email?" goes to `notices_not_sent`, then `explain_notice_status`.
+
+### How the diagnosis finds the step
+
+```mermaid
+flowchart TD
+  C["Distribution"] --> T{"Evergreen settlement?"}
+  T -- yes --> EV["overall evergreen:<br/>points to the dealing date"]
+  T -- no --> J{"Has a journey?"}
+  J -- yes --> E["WorkflowEvaluator dry run<br/>(persist: false)"]
+  J -- no --> S["Seeded Full / Light steps<br/>run check by check"]
+  E --> F["First step not done = current"]
+  S --> F
+  F --> N["StepInvestors: who that step waits on<br/>(5 names + how many more)"]
+  C --> W["CapitalDistributionWarnings"]
+  C --> X["Totals, approval state,<br/>income edited after payments"]
+  N & W & X --> O["findings, problem → check → note"]
+```
+
+- Only the first step that is not done is explained. Later steps are `to_do`, which is not a problem.
+- `not_tracked`: without a journey, the review steps have no data to check. `not_applicable`: skipped on purpose (an
+  imported distribution is not approved in CapHive).
+- A step whose check raises is `could_not_check`, and the rest still run.
+- There is no `blocked`: distributions have no firm validation rules.
+
+### The parts
+
+| Lookup | What it answers | Code that decides |
+|---|---|---|
+| `diagnose_capital_distribution` | What's left, who it waits on, why it can't be approved, whether the totals match | `DistributionReview::Diagnosis`, `StepInvestors`; `WorkflowEvaluator`, `WorkflowChecks::CapitalDistributionWarnings`, `CapitalDistributionPolicy` record-state rules |
+| `explain_distribution_payment` | Why one investor gets this amount, net against gross, fee lines, currency, paid or not | `DistributionReview::AmountExplanation`; modes `generated`, `uploaded`, `transferred`, `stored_only`; `build_fee_structs`, the stored rate |
+| `why_no_distribution_payment` | The first reason a folio has no payment | `DistributionReview::MissingPayment`: has payment → deleted → evergreen redemption → upload rows failed / not uploaded → joined after → still generating → missing rate → not generated |
+| `why_no_units_redeemed` | Units redeemed, or the stored facts that stand in the way | `DistributionReview::MissingUnits`: `FundUnit` rows, `DealingFill`, completed flag, unit prices, unit type |
+| (finding the investor) | Folio exact, name by part; several → candidates, none → closest names | `DistributionReview::InvestorFinder` |
+
+All arithmetic is done in Ruby. The distribution engine is not changed, and no lookup saves, approves, sends, marks paid
+or redeems anything.
+
+### What it cannot do
+
+- **Act.** It names the button (Approve, Mark Payments Completed, Send Payment Notifications, Redeem Units) and the page.
+- **Prove an investor's exact share (G1).** CapHive stores only the rounded percentage, not the exact share, the basis
+  actually used (an ICP entry, or the silent fall back to commitment percentage), or the totals the share was taken
+  from. So the answer says "percentage as stored, rounded", copies the payment's own amounts, and never multiplies out.
+- **Preview a distribution (G2).** There is no preview in CapHive, and the share sum is written inline in the job. The
+  lookup waits for that sum to be pulled out. Until then the guide says there is no preview yet.
+- **Give the unit engine's own reasons (G3).** The engine's skip reasons are written inline and save a unit on success,
+  so they cannot be asked for. `why_no_units_redeemed` reads stored facts only and says so (`reasons_note`).
+- **Say why generation failed (G4).** The errors are emailed to the creator or logged, and not stored. A folio with no
+  other reason reads `not_generated`.
+- **Fix totals that drifted from payments.** Nothing re-shares the payments when Income is edited. The diagnosis reports
+  the difference, who changed it and when. No lookup repairs it.
+- **Show an earlier notice's fee lines.** Recompute Fees overwrites them, so only today's lines are shown.
+- **Name an investor for an upload's failed row.** The rows are listed for the user to recognise.
+
+### FAQ
+
+**Q: Why does the amount explanation not multiply the percentage out?**
+The stored percentage is rounded to 2 decimals, but the job shared with the unrounded value. A product would give a
+number the investor was never paid. The payment's own amounts are what was paid.
+
+**Q: Why did Ravi's amount not change when Priya joined?**
+Payments are made once, for the commitments that exist when the distribution is created. His stored percentage stays.
+His percentage now (30.77%) is shown beside it as `changed_since`, and nothing re-shares an existing distribution.
+
+**Q: Why are the payments not adding up to the Income?**
+Editing Income, FVR or Reinvestment after payments exist does not re-share them. The diagnosis shows the totals, who
+changed them and when. It cannot fix it.
+
+**Q: Why can't I mark the payments completed?**
+That button needs an approved distribution (or an imported one). The diagnosis names the current step, and with
+maker-checker on it says the approver must be someone who did not prepare it. It never reads the user's own role.
+
+**Q: Why does an imported distribution show only three steps?**
+Import sets `manual_generation`, which gives the Light journey: Create payments, Mark payments completed, Redeem units.
+It is not approved or emailed in CapHive.
+
+**Q: How many queries does a lookup cost?**
+A diagnosis stays within 40 with a journey and 60 without, whatever the number of payments: names are limited to 5 and
+counts are done in SQL. The investor lookups are within 12, 10 and 8.

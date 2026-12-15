@@ -77,6 +77,10 @@ module McpToolRegistry
     WhyNoRemittanceTool
     WhyNoUnitsTool
     PreviewCapitalCallTool
+    DiagnoseCapitalDistributionTool
+    ExplainDistributionPaymentTool
+    WhyNoDistributionPaymentTool
+    WhyNoUnitsRedeemedTool
   ].freeze
 
   module_function
