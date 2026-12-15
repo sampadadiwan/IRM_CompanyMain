@@ -2,7 +2,8 @@
 # capital distribution: why they get that amount, and why they have no payment (DistributionReview::AmountExplanation,
 # MissingPayment). Distributions are made through CapitalDistributionCreate; the amounts the lookup returns are the
 # payment's own stored columns and fee lines (json_fields["ae_audit"]), never a sum worked out again.
-# The percentage is shown "as stored, rounded": a payment keeps its percentage to 2 decimals and shares by the exact one.
+# A payment the job made carries its share working (D-G1: exact percentage, basis, the ICP entry used, the totals shared), so the
+# answer shows the exact percentage. Older payments, with no working, still show the percentage "as stored, rounded".
 #
 # Distribution 2: Ravi Shah (GA-1, 40%), Ankit Das (GA-3, 35%) and Kiran Rao (GA-4, 25%, a dollar folio) share
 # Income ₹1,00,00,000 and face value for redemption ₹40,00,000, less TDS of 10% of each share's income.
@@ -36,11 +37,11 @@ Feature: Support Assistant answers about one investor in a capital distribution
     And the model will answer "Ravi Shah gets ₹52,00,000: his 40% share, less ₹4,00,000 TDS."
     When Meera asks the Support Assistant "Why does Ravi get ₹52,00,000?"
     Then the Support Assistant answers "less ₹4,00,000 TDS"
-    And the payment was explained as "generated"
+    And the payment was explained as "breakdown"
     And the payment is worked out as:
       | label                                                                      | amount  |
-      | Income: 40.00% of ₹10,000,000.00 (percentage as stored, rounded)         | 4000000 |
-      | Face value for redemption: 40.00% of ₹4,000,000.00                         | 1600000 |
+      | Income: 40% of ₹10,000,000.00 (Commitment Percentage on           | 4000000 |
+      | Face value for redemption: 40% of ₹4,000,000.00                   | 1600000 |
       | TDS (Tax,                                                                  | -400000 |
     And the net payable is "5200000" rupees and the gross payable "5600000" rupees
     And the payment explanation says "Tax and Expense lines reduce net payable, not gross payable"
@@ -113,7 +114,7 @@ Feature: Support Assistant answers about one investor in a capital distribution
     And the distribution "Distribution 2" of "fees=TDS:Tax" was made
     And the model will explain the payment of "Neha" in "Distribution 2"
     When Meera asks the Support Assistant "Why does GA-6 get nothing?"
-    Then the payment was explained as "generated"
+    Then the payment was explained as "breakdown"
     And the payment has no lines at all
     And the net payable is "0" rupees
     And the payment explanation says "The commitment's share was 0%"
@@ -125,11 +126,11 @@ Feature: Support Assistant answers about one investor in a capital distribution
     And the model will explain the payment of "Ravi" in "Distribution 2"
     When Meera asks the Support Assistant "14.29% of ₹1 Cr is ₹14,29,000, so why ₹14,28,571.43?"
     Then the payment is worked out as:
-      | label                                                              | amount     |
-      | Income: 14.29% of ₹10,000,000.00 (percentage as stored, rounded) | 1428571.43 |
+      | label                                                    | amount     |
+      | Income: 14.2857142857% of ₹10,000,000.00 (Commitment Percentage on | 1428571.43 |
     And the payment explanation does not say "14,29,000"
 
-  # E16 — Edge case: an Investable Capital Percentage basis: Ravi has an entry of 42%; what entry was used is not stored
+  # E16 — Edge case: an Investable Capital Percentage basis: Ravi has an entry of 42%; the entry used is stored (D-G1)
   Scenario: Investable capital percentage basis
     Given the folios hold these ledger entries:
       | folio | name                          | amount | date       | entry_type         |
@@ -138,9 +139,9 @@ Feature: Support Assistant answers about one investor in a capital distribution
     And the model will explain the payment of "Ravi" in "Distribution 2"
     When Meera asks the Support Assistant "Why 42%, not 40%?"
     Then the payment is worked out as:
-      | label                                                                                  | amount  |
-      | Income: 42.00% of ₹10,000,000.00 (Investable Capital Percentage, as stored, rounded)  | 4200000 |
-    And the payment explanation says "does not store which Investable Capital Percentage entry was used"
+      | label                                                                                | amount  |
+      | Income: 42% of ₹10,000,000.00 (Investable Capital Percentage entry of     | 4200000 |
+    And the payment explanation says "The share is the Investable Capital Percentage entry of"
 
   # E17 — Edge case: an Upload distribution: the amount came from the sheet, and no percentage is shown as the basis
   Scenario: Uploaded amount

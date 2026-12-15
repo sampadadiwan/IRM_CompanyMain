@@ -144,19 +144,113 @@ class CapitalDistribution < ApplicationRecord
     super || fund.custom_notification(email_method, for_type: "CapitalDistribution", custom_notification_id:)
   end
 
-  def distribution_percentage(capital_commitment)
-    case distribution_on
-    when "Commitment Percentage"
-      # Commitment Percentage
-      capital_commitment.percentage
-    when "Investable Capital Percentage"
-      # Investable Capital Percentage
-      icp_entries = capital_commitment.account_entries.where(name: "Investable Capital Percentage", reporting_date: ..distribution_date)
-      per = icp_entries.order(reporting_date: :asc).last
-      per.present? ? per.amount_cents / 100.0 : capital_commitment.percentage
-    else
-      raise "Unknown distribution_on for CD #{id}"
+  # D-G2 — one commitment's share of this distribution: the percentage used, the three shared amounts and how
+  # the percentage was chosen. The job's own arithmetic, moved here unchanged so a preview can call it too.
+  # icp_entry: the Investable Capital Percentage entry used (id, reporting_date, raw amount_cents), nil otherwise.
+  # fell_back: ICP basis with no entry on or before the distribution date, so the commitment percentage was used.
+  Share = Data.define(:percentage, :income_cents, :cost_of_investment_cents, :reinvestment_cents, :basis, :icp_entry, :fell_back) do
+    # D-G1 — the working stored on the payment (allocation_breakdown); percentages as exact strings
+    def breakdown(distribution)
+      { "v" => 1, "basis" => basis, "pct_exact" => BigDecimal(percentage.to_s).to_s("F"), "as_of" => distribution.distribution_date.to_s,
+        "icp_entry" => icp_entry && { "id" => icp_entry.id, "reporting_date" => icp_entry.reporting_date.to_s, "amount_cents" => icp_entry.amount_cents.to_s },
+        "fell_back_to_commitment_pct" => fell_back,
+        "of" => { "income_cents" => distribution.income_cents.to_s, "cost_of_investment_cents" => distribution.cost_of_investment_cents.to_s,
+                  "reinvestment_cents" => distribution.reinvestment_cents.to_s } }
     end
+  end
+
+  # B2 decision 2 — does the stored working still explain the payment's own column? "of × pct / 100" rounded to 2 places
+  # (the job's arithmetic) must equal the column. A hand edit of the payment, or of its amounts by a transfer, breaks it,
+  # and the "=" row would then be a false equation. key: "income_cents" | "cost_of_investment_cents" | "reinvestment_cents".
+  def self.share_matches?(breakdown, key, column_cents)
+    of = breakdown.dig("of", key)
+    return false if of.nil?
+
+    worked = (of.to_d * breakdown["pct_exact"].to_d / 100).round(2)
+    # 0.01 of a cent of slack: the job multiplied in floating point, this in decimals
+    (worked - column_cents.to_d).abs <= 0.01
+  end
+
+  def share_for(capital_commitment)
+    icp_entry = nil
+    fell_back = false
+    # D-G2 — the share percentage, by the distribution's basis
+    percentage = case distribution_on
+                 when "Commitment Percentage"
+                   capital_commitment.percentage
+                 when "Investable Capital Percentage"
+                   # Same query and order as before; only the columns needed (CLAUDE.md large-table rule)
+                   icp_entries = capital_commitment.account_entries.where(name: "Investable Capital Percentage", reporting_date: ..distribution_date)
+                   icp_entry = icp_entries.select(:id, :reporting_date, :amount_cents).order(reporting_date: :asc).last
+                   fell_back = icp_entry.nil?
+                   icp_entry ? icp_entry.amount_cents / 100.0 : capital_commitment.percentage
+                 else
+                   raise "Unknown distribution_on for CD #{id}"
+                 end
+
+    # D-G2 — the job's exact rounding
+    Share.new(percentage:, basis: distribution_on, icp_entry:, fell_back:,
+              income_cents: (income_cents * percentage / 100.0).round(2),
+              cost_of_investment_cents: (cost_of_investment_cents * percentage / 100.0).round(2),
+              reinvestment_cents: (reinvestment_cents * percentage / 100.0).round(2))
+  end
+
+  # B2 round 2: the share exactly as stored (pct_exact, up to 10 dp), trailing zeros trimmed: "12.5", "33.3333333333", "0"
+  def self.pct_as_stored(value)
+    text = BigDecimal(value.to_s).to_s("F")
+    text.include?(".") ? text.sub(/0+\z/, "").delete_suffix(".") : text
+  end
+
+  # D-G2 — kept for existing callers
+  def distribution_percentage(capital_commitment)
+    share_for(capital_commitment).percentage
+  end
+
+  # D-P1 — the distribution's own Income / FVR / Reinvestment against the sum of its payments. Returns nil when
+  # nothing is off by more than a cent per payment, else the figures that differ. One indexed aggregate.
+  PAYMENT_TOTAL_LABELS = { income: "Income", fvr: "Face value for redemption", reinvestment: "Reinvestment" }.freeze
+
+  # B2 review: ONE aggregate over the payments (count, three sums, first created_at, summed percentage), so a caller that
+  # needs the count and the drift (Diagnosis) reads it once and passes it to payment_totals_drift
+  def payment_totals
+    count, income, fvr, reinvestment, first_at, percentage = capital_distribution_payments.unscope(:order)
+                                                                                          .pick(Arel.sql("COUNT(*)"), Arel.sql("SUM(income_cents)"), Arel.sql("SUM(cost_of_investment_cents)"),
+                                                                                                Arel.sql("SUM(reinvestment_cents)"), Arel.sql("MIN(created_at)"), Arel.sql("SUM(percentage)"))
+    # A raw MIN() comes back as text on SQLite (MySQL gives a time): cast it as the column is, so it compares with audit times
+    { count: count.to_i, income:, fvr:, reinvestment:, percentage:, first_at: CapitalDistributionPayment.type_for_attribute("created_at").cast(first_at) }
+  end
+
+  # whole_skip: false is for the Support Assistant's Diagnosis, which reports every drift (as before D-P1) and words the legacy ones itself
+  def payment_totals_drift(totals = payment_totals, whole_skip: true)
+    return unless generate_payments && !distribution_on_upload?
+
+    count, income, fvr, reinvestment, first_at, percentage = totals.values_at(:count, :income, :fvr, :reinvestment, :first_at, :percentage)
+    return unless count.to_i.positive?
+
+    pairs = { income: [income_cents, income], fvr: [cost_of_investment_cents, fvr], reinvestment: [reinvestment_cents, reinvestment] }
+    # B2 round 2 (D-P1): a legacy total of 0 beside non-zero payments (as AmountExplanation#legacy?) means a pre-2025
+    # distribution (payment reinvestment_cents was added later with default 0, no backfill), so the whole distribution is
+    # skipped: one figure never kept would otherwise show a false warning on the others
+    return if whole_skip && pairs.any? { |_, (own, shared)| own.to_d.zero? && shared.to_d.nonzero? }
+
+    off = pairs.select { |_, (own, shared)| (own.to_d - shared.to_d).abs > count.to_i }
+    return if off.empty?
+
+    # The latest edit of a shared figure after the first payment was made, with who and when (nil if none is found)
+    shared_figures = %w[income_cents cost_of_investment_cents reinvestment_cents]
+    audit = audits.where(action: "update").order(created_at: :desc).limit(20).find do |row|
+      row.created_at > first_at && row.audited_changes.keys.intersect?(shared_figures)
+    end
+
+    # B2 review: on an ICP basis, what the payments' percentages add to, as a cause worth naming
+    { count: count.to_i, first_at:, audit:, off: off.transform_values { |own, shared| { own: own.to_d, payments: shared.to_d } },
+      percentage_total: (percentage.to_d if distribution_on == "Investable Capital Percentage") }
+  end
+
+  # B2 review (decision 1) — the unit types this distribution has a positive price for. The form saves
+  # {"A" => "", "B" => ""} when nothing is priced, so "no unit prices" means no positive price, not an empty hash.
+  def priced_unit_types
+    unit_prices.to_h.select { |_, price| price.to_d.positive? }.keys
   end
 
   def fee_account_entry_names

@@ -26,8 +26,8 @@ module DistributionReview
     STILL_GENERATING = 1.hour
     # A step the distribution waits on: the one it is at, or one whose check could not run
     WAITING = %w[current could_not_check].freeze
-    # Figures whose edit after payments exist leaves the payments sharing the old totals (E7)
-    SHARED_FIGURES = %w[income_cents cost_of_investment_cents reinvestment_cents].freeze
+    # Payments of a distribution created before this date have no payment-level Reinvestment (added later, default 0)
+    LEGACY_BEFORE = Time.zone.local(2025, 1, 7)
     KEY_PREFIX = CapitalDistributionJourneySetup::KEY_PREFIX
 
     def initialize(dist)
@@ -190,40 +190,45 @@ module DistributionReview
     # E7 — payments share the totals as they were when made; nothing re-shares them when Income, FVR or Reinvestment is
     # edited. Reported only for generated payments, and only when their sum is off by more than rounding (a cent each).
     def totals_drift
-      return unless generated? && payments_total[:count].positive?
+      # D-P1 — the drift test is the distribution's own, but unlike the page warning nothing is skipped here: every drift is
+      # reported, and a figure that looks legacy is said so plainly instead of being left out
+      drift = @dist.payment_totals_drift(payments_total, whole_skip: false)
+      return unless drift
 
-      totals = payments_total
-      pairs = { "Income" => [@dist.income_cents, totals[:income]],
-                "Face value for redemption" => [@dist.cost_of_investment_cents, totals[:fvr]],
-                "Reinvestment" => [@dist.reinvestment_cents, totals[:reinvestment]] }
-      off = pairs.select { |_, (own, shared)| (own.to_d - shared.to_d).abs > totals[:count] }
-      return if off.empty?
-
-      parts = off.map { |label, (own, shared)| "#{label} is #{money(own, currency)} but its payments add up to #{money(shared, currency)}" }
-      { severity: "note", about: "Totals", message: "#{parts.join('; ')}#{drift_edit_sentence}. Payments are not worked out again when a figure is edited" }
+      legacy = drift[:off].select { |_, sums| legacy_zero?(sums) }
+      parts = drift[:off].map do |key, sums|
+        "#{::CapitalDistribution::PAYMENT_TOTAL_LABELS[key]} is #{money(sums[:own], currency)} but its payments add up to #{money(sums[:payments], currency)}"
+      end
+      # B2 decision 3 — neutral: the edit is named only when an audit shows one; on an ICP basis, what the entries add to
+      tail = +""
+      tail << ". Payment percentages add to #{format('%.2f', drift[:percentage_total])} %" if drift[:percentage_total]
+      # Payments showing 0 against a distribution figure, on a distribution from before payment-level Reinvestment was recorded
+      if legacy.any?
+        names = legacy.keys.map { |key| ::CapitalDistribution::PAYMENT_TOTAL_LABELS[key] }.to_sentence
+        tail << ". Payments made before payment-level Reinvestment was recorded show 0 (#{names}), so this may not be a real difference"
+      end
+      { severity: "note", about: "Totals",
+        message: "#{parts.join('; ')}#{drift_edit_sentence(drift[:audit])}. Payments keep the amounts they were created with#{tail}" }
     end
 
-    # E7 — the audit that changed a shared figure after the first payment was made, with who and when
-    def drift_edit_sentence
-      first_payment = payments_total[:first_at]
-      audit = @dist.audits.where(action: "update").order(created_at: :desc).limit(20).find do |row|
-        row.created_at > first_payment && row.audited_changes.keys.intersect?(SHARED_FIGURES)
-      end
+    # E7 — payments add up to 0 against a non-zero distribution figure, on a distribution created before payment-level
+    # Reinvestment was recorded (payments then had no such figure): the zero is old data, not an edit
+    def legacy_zero?(sums)
+      sums[:payments].to_d.zero? && sums[:own].nonzero? && @dist.created_at < LEGACY_BEFORE
+    end
+
+    # E7 — who changed a shared figure after the first payment was made, and when (found by the distribution's own drift test)
+    def drift_edit_sentence(audit)
       return "" unless audit
 
       who = audit.user&.full_name
       " (changed on #{date(audit.created_at)}#{" by #{who}" if who})"
     end
 
-    # One aggregate over the distribution's payments, shared by the drift and still-generating notes
+    # One aggregate over the distribution's payments, shared by the drift, the still-generating note and the summary
+    # (B2 decision 9: it used to be read twice, here and again inside the drift test)
     def payments_total
-      @payments_total ||= begin
-        count, income, fvr, reinvestment, first_at = @dist.capital_distribution_payments.unscope(:order)
-                                                          .pick(Arel.sql("COUNT(*)"), Arel.sql("SUM(income_cents)"), Arel.sql("SUM(cost_of_investment_cents)"),
-                                                                Arel.sql("SUM(reinvestment_cents)"), Arel.sql("MIN(created_at)"))
-        # A raw MIN() comes back as text on SQLite (MySQL gives a time): cast it as the column is, so it compares with audit times
-        { count: count.to_i, income:, fvr:, reinvestment:, first_at: ::CapitalDistributionPayment.type_for_attribute("created_at").cast(first_at) }
-      end
+      @payments_total ||= @dist.payment_totals
     end
 
     # ── Summary ──────────────────────────────────────────────────────────────

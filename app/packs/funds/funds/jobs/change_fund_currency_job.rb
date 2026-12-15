@@ -388,6 +388,8 @@ class ChangeFundCurrencyJob < ApplicationJob
       # folio_amount_cents is in folio currency — untouched
       # tracking_net_payable_cents is rebuilt by TrackingCurrencyJob
       # net_of_account_entries_cents participates in fund-currency arithmetic despite its monetize declaration
+      # allocation_breakdown holds the old-currency working (of totals) that no longer matches the rescaled amounts, so it is
+      # cleared, not left to show every payment as "edited after it was created"
       fund.capital_distribution_payments.where(payment_date: date).update_all(
         "income_cents                       = income_cents                       * #{er.rate},
          income_with_fees_cents             = income_with_fees_cents             * #{er.rate},
@@ -398,7 +400,8 @@ class ChangeFundCurrencyJob < ApplicationJob
          reinvestment_cents                 = reinvestment_cents                 * #{er.rate},
          reinvestment_with_fees_cents       = reinvestment_with_fees_cents       * #{er.rate},
          gross_of_account_entries_cents     = gross_of_account_entries_cents     * #{er.rate},
-         net_of_account_entries_cents       = net_of_account_entries_cents       * #{er.rate}"
+         net_of_account_entries_cents       = net_of_account_entries_cents       * #{er.rate},
+         allocation_breakdown               = NULL"
       )
     end
     # Propagates distribution_amount_cents, completed_distribution_amount_cents, gross_amount_cents

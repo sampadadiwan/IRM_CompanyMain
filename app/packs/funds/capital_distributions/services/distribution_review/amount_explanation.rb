@@ -9,15 +9,16 @@
 #   #      lines: [{ label: "Income: 40.00% of ₹1,00,00,000.00 (percentage as stored, rounded)", amount: "₹40,00,000.00" }, …],
 #   #      net_payable: "₹52,00,000.00", gross_payable: "₹56,00,000.00", status: {…}, … }
 #
-# Four ways the payment was made, by what is stored (mode):
+# Five ways the payment was made, by what is stored (mode):
+#   breakdown     (D-G1) the job stored its share working: exact percentage, basis, the ICP entry used and the totals it shared
 #   transferred   a unit transfer made it: the transfer note and the original payment are stored on it
 #   uploaded      the amounts came from a payment upload
 #   stored_only   a payment from before the distribution kept its totals: only the payment's own figures are shown
 #   generated     the distribution's job shared the totals by the folio's percentage (Commitment Percentage or ICP)
 # Then, for every mode: the fee lines stored in json_fields["ae_audit"], net and gross payable, the folio amount.
 #
-# The share is shown "as stored, rounded": the job stores the percentage rounded to 2 decimals but shares by the exact
-# one, and it does not store which basis it really used or the totals it shared (G1 in the plan). Never multiply it out.
+# Without a stored working (older payments) the share is shown "as stored, rounded": the job stores the percentage rounded
+# to 2 decimals but shared by the exact one. With it (D-G1) the exact percentage, basis and totals are read back. Never multiply it out.
 # Worked examples H6, H7, E14–E19, E22–E26 — docs/modules/ai/support_assistant_plans/distributions.md § 7
 module DistributionReview
   class AmountExplanation
@@ -33,6 +34,8 @@ module DistributionReview
     # H6 — below this a difference between the stored and today's percentage is rounding, not a change
     PERCENTAGE_TOLERANCE = 0.01
     AUDITS_READ = 20
+    # D-G1 — the breakdown layout this reads (Share#breakdown); another version is shown as generated
+    BREAKDOWN_VERSION = 1
 
     def initialize(payment)
       @payment = payment
@@ -58,9 +61,18 @@ module DistributionReview
     def mode
       @mode ||= if transfer_note.present? then "transferred"
                 elsif @payment.import_upload_id || @dist.distribution_on_upload? then "uploaded"
+                elsif breakdown then "breakdown"
                 elsif legacy? then "stored_only"
                 else "generated"
                 end
+    end
+
+    # D-G1 — the stored share working, when the job wrote one in a layout this knows
+    def breakdown
+      return @breakdown if defined?(@breakdown)
+
+      stored = @payment.allocation_breakdown
+      @breakdown = stored.is_a?(Hash) && stored["v"].to_i == BREAKDOWN_VERSION ? stored : nil
     end
 
     def json_fields = @payment.json_fields || {}
@@ -78,6 +90,7 @@ module DistributionReview
 
     def capital_lines
       case mode
+      when "breakdown" then breakdown_lines
       when "generated" then share_lines
       when "uploaded" then own_lines("Uploaded for this folio")
       when "transferred" then own_lines("Transferred")
@@ -97,6 +110,30 @@ module DistributionReview
         # The reinvested part comes off net payable
         line("Reinvestment: #{pct}% of #{money(@dist.reinvestment_cents, fund_currency)}", -@payment.reinvestment_cents.to_d)
       ]
+    end
+
+    # D-G1, E15, E16 — the exact percentage and the totals the job shared, as stored; each amount is still the
+    # payment's own column
+    def breakdown_lines
+      # B2 round 2: the share as stored, not rounded to 8 dp
+      pct = ::CapitalDistribution.pct_as_stored(breakdown["pct_exact"])
+      of = breakdown["of"] || {}
+      basis_label = if breakdown["icp_entry"] then " (#{@dist.distribution_on} entry of #{date(breakdown['icp_entry']['reporting_date'].to_date)})"
+                    else " (#{breakdown['basis']} on #{date(breakdown['as_of'].to_date)})"
+                    end
+      # B2 decision 2 — "pct of total" only while it still gives the payment's own column; a hand-edited amount is
+      # shown alone, labelled, never as a working that does not add up
+      [share_line("Income", "income_cents", pct, of, @payment.income_cents, basis_label),
+       share_line("Face value for redemption", "cost_of_investment_cents", pct, of, @payment.cost_of_investment_cents),
+       share_line("Reinvestment", "reinvestment_cents", pct, of, @payment.reinvestment_cents, "", sign: -1)]
+    end
+
+    def share_line(name, key, pct, of, column, basis_label = "", sign: 1)
+      if ::CapitalDistribution.share_matches?(breakdown, key, column)
+        line("#{name}: #{pct}% of #{money(of[key], fund_currency)}#{basis_label}", sign * column.to_d)
+      else
+        line("#{name} (edited after the payment was created)", sign * column.to_d)
+      end
     end
 
     # E17, E18, E25 — no percentage basis to show: the payment's own figures
@@ -172,9 +209,11 @@ module DistributionReview
 
     # E22 — the commitment's percentage moved after this payment was made; nothing re-shares an existing distribution
     def changed_since
-      return unless mode == "generated" && @commitment
+      return unless %w[generated breakdown].include?(mode) && @commitment
+      # D-G1 — an ICP share was never the commitment percentage, so a later change of it explains nothing
+      return if mode == "breakdown" && breakdown["icp_entry"]
 
-      then_pct = @payment.percentage.to_d
+      then_pct = (mode == "breakdown" ? breakdown["pct_exact"] : @payment.percentage).to_d
       now_pct = @commitment.percentage.to_d
       return if (then_pct - now_pct).abs <= PERCENTAGE_TOLERANCE
 
@@ -222,6 +261,7 @@ module DistributionReview
       when "stored_only" then "This distribution is older than its current layout, so only the payment's own figures are shown"
       when "uploaded" then "The amounts came from a payment upload; the stored percentage is the commitment's at upload time and was not used to share anything"
       when "transferred" then transfer_note
+      when "breakdown" then breakdown_note
       else generated_note
       end
     end
@@ -233,6 +273,22 @@ module DistributionReview
 
       "CapHive does not store which Investable Capital Percentage entry was used, or whether it fell back to the commitment percentage"
     end
+
+    # D-G1, E16 — a zero share; the ICP entry used (with its link) or the fallback to the commitment percentage
+    def breakdown_note
+      # B2 decision 7 — name the ICP entry first, then say the share was 0 % (the 0 % came from that entry)
+      if (entry = breakdown["icp_entry"])
+        zero = ", which was 0%, so nothing was paid out of the distribution's totals" if breakdown["pct_exact"].to_d.zero?
+        "The share is the Investable Capital Percentage entry of #{date(entry['reporting_date'].to_date)} (#{payment_entry_link(entry)})#{zero}"
+      elsif breakdown["pct_exact"].to_d.zero?
+        "The commitment's share was 0%, so nothing was paid out of the distribution's totals"
+      elsif breakdown["fell_back_to_commitment_pct"]
+        "There was no Investable Capital Percentage entry on or before #{date(breakdown['as_of'].to_date)}, so the commitment percentage (#{format('%.2f', breakdown['pct_exact'].to_d)}%) was used"
+      end
+    end
+
+    # B2 decision 8 — the entry's key is [id, reporting_date], and the date is in the stored working
+    def payment_entry_link(entry) = "/account_entries/#{entry['id']}?reporting_date=#{entry['reporting_date']}"
 
     # E21-style — the upload the amounts came from
     def upload_link

@@ -11,7 +11,8 @@ module WorkflowChecks
       self.workflowable_type = "CapitalDistribution"
 
       def call(dist)
-        dist.unit_prices.blank? ? pass(message: "The distribution has no unit prices") : fail_with(message: "Unit prices set")
+        # B2 decision 1 — the form saves {"A" => ""} when nothing is priced: no positive price means no unit prices
+        dist.priced_unit_types.empty? ? pass(message: "The distribution has no unit prices") : fail_with(message: "Unit prices set")
       end
     end
   end

@@ -1,10 +1,10 @@
 # Support Assistant plan: Distributions (docs/modules/ai/support_assistant_plans/distributions.md § 7) — the units a
 # distribution payment redeemed, or why there are none (DistributionReview::MissingUnits).
 #
-# PROVISIONAL until the engine change G3 (the unit engine's own skip reasons as a method that only reads) is approved and
-# built: today the "no units" reasons (E33–E36, E39 and H11) are read from STORED FIGURES only — the payment's completed flag
-# and amount, the distribution's unit prices, the commitment's unit type, the fund's unit types — in the engine's own words,
-# and the answer carries a reasons_note saying so. Units that exist (H10, E37, E38) are read from the fund units themselves.
+# The "no units" reasons (E33–E36, E37, E39 and H11) are the unit engine's own (D-G3: DefaultUnitAllocationEngine
+# #distribution_skip_reasons, which saves nothing); the answer says they are read from the stored figures only.
+# A completed payment whose unit type has no price in the distribution is skipped, not redeemed for 0 units (D-G5).
+# Units that exist (H10, E38) are read from the fund units themselves.
 # Redeem Units is run through DefaultUnitAllocationEngine, the code the button runs.
 #
 # Distribution 2: Ravi Shah (GA-1, 40%) gets a face value for redemption of ₹16,00,000, at a unit price of ₹100 for Class A.
@@ -78,15 +78,19 @@ Feature: Support Assistant answers about the units a distribution redeemed
     Then no units are redeemed because "The fund has no unit types"
     And the units answer tells Meera to "Add unit types to the fund"
 
-  # E37 — Edge case: prices exist, but none for Ankit's unit type: the engine redeems 0 units (G5), and the answer says why
+  # E37 — Edge case: prices exist, but none for Ankit's unit type: the engine skips him with a reason (D-G5; it used to save 0 units),
+  # so the answer is the reasons path and names the type
   Scenario: Zero units
     Given the distribution "Distribution 2" of "prices=Class A:100" was made
     And the payments of "GA-3" in "Distribution 2" are marked completed
     And Redeem Units was run on the distribution "Distribution 2"
     And the model will ask why "Ankit" has no units redeemed in "Distribution 2"
     When Meera asks the Support Assistant "Why 0 units redeemed for Ankit?"
-    Then the units answer says "Class B"
-    And the units answer says "the distribution has no price for unit type Class B"
+    Then no units are redeemed because "No price for unit type Class B in the distribution"
+    And the units answer says "Class B"
+    And the units answer tells Meera to "add a price for this unit type"
+    # B2 decision 11 — Redeem Units saved no 0-unit row for Ankit's folio (the old behaviour)
+    And no fund unit was saved for the payments of "GA-3" in "Distribution 2"
 
   # E38 — Edge case: an evergreen settlement: the dealing date's fill is the working, not amount ÷ price
   Scenario: Evergreen units

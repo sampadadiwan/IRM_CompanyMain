@@ -126,6 +126,45 @@ Feature: Capital distribution journey — tasks, launch and not-applicable rules
       | task         | status | message                            |
       | Redeem units | na     | The distribution has no unit prices |
 
+  # B2 decision 1 (D-G5) — the form saves {"Series A" => "", "Series B" => ""} when nothing is priced: that is no unit prices,
+  # so the step is not applicable, nothing is redeemed, no error email goes out and the Redeem Units button is hidden
+  @rack_test
+  Scenario: Blank unit prices count as no unit prices
+    Given there is a capital distribution "title=Q3 2026 Exit Proceeds;income_cents=300000000;cost_of_investment_cents=150000000;approved=true"
+    And the fund has the unit types "Series A,Series B"
+    And the commitments of the fund have unit type "Series B"
+    And the distribution's unit prices are "Series A=;Series B="
+    And both distribution review tasks are marked reviewed
+    And the distribution's payments are marked completed and emailed
+    When the distribution's units are redeemed by the units job and I note the emails sent
+    Then no fund unit was saved for the distribution and no email was sent
+    And the distribution's Redeem Units action should not be offered
+    When the distribution's journey is evaluated
+    Then the distribution's journey should show:
+      | task         | status | message                             |
+      | Redeem units | na     | The distribution has no unit prices |
+    And the distribution's journey should be complete
+
+  # B2 decision 1, 4 (D-G5) — some types priced, a payment's type not: the step waits and says why, with the fix as its action;
+  # Redeem Units saves no 0-unit row
+  @rack_test
+  Scenario: Redeem units names the missing price and offers Edit Distribution
+    Given there is a capital distribution "title=Q3 2026 Exit Proceeds;income_cents=300000000;cost_of_investment_cents=150000000;approved=true"
+    And the fund has the unit types "Series A,Series B"
+    And the commitments of the fund have unit type "Series B"
+    And the distribution's unit prices are "Series A=100;Series B="
+    And both distribution review tasks are marked reviewed
+    And the distribution's payments are marked completed and emailed
+    When the distribution's units are redeemed by the units job and I note the emails sent
+    Then the distribution's Redeem Units action should be offered
+    And no fund unit was saved for the distribution
+    When the distribution's journey is evaluated
+    Then the distribution's journey current task should be "Redeem units"
+    And the distribution's journey should show:
+      | task         | status  | message                                                                                                    |
+      | Redeem units | current | 3 payments have no unit price for their unit type — edit the distribution's unit prices, then press Redeem Units |
+    And the distribution's journey task "Redeem units" should offer the action "Edit Distribution"
+
   # E19 — a distribution in a company that is not set up gets no journey, and its page is unchanged
   @rack_test
   Scenario: A distribution in a company without distribution journeys gets none

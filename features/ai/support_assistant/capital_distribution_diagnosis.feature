@@ -175,7 +175,7 @@ Feature: Support Assistant diagnoses a capital distribution
     When Meera asks the Support Assistant "Why don't the payments add up to the Income?"
     Then the distribution has a "note" saying "Income is ₹12,000,000.00 but its payments add up to ₹10,000,000.00" naming ""
     And the diagnosis says "by Meera Iyer"
-    And the diagnosis says "Payments are not worked out again when a figure is edited"
+    And the diagnosis says "Payments keep the amounts they were created with"
 
   # E8 — Edge case: maker-checker: the approver must not be the one who prepared it; no word about Meera's role
   Scenario: Maker-checker

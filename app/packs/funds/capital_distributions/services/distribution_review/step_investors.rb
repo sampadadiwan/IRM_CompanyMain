@@ -38,7 +38,11 @@ module DistributionReview
       return if method == :missing_commitments && !generated?
 
       link = method == :missing_commitments ? :commitment_link : :payment_link
-      first_names(send(method), link)
+      names = first_names(send(method), link)
+      # D-G5 — the payments that cannot redeem because their unit type has no price are named apart: pressing
+      # Redeem Units does not finish them
+      names = names.merge(no_unit_price: unpriced_count) if method == :without_units && unpriced_count.positive?
+      names
     end
 
     private
@@ -67,6 +71,12 @@ module DistributionReview
 
     # H4 — EmailInvestors: emailable payments not yet emailed
     def not_emailed = emailable_payments(@dist).where(notification_sent: false)
+
+    # D-G5 — how many of the payments waiting on units have a unit type with no positive price in the distribution
+    def unpriced_count
+      # Exact unit-type comparison (B2 decision 10), done by the check so the two counts cannot differ
+      @unpriced_count ||= WorkflowChecks::CapitalDistribution::RedeemUnits.unpriced_count(without_units, @dist)
+    end
 
     # RedeemUnits: completed payments with a face value and a unit type, and no fund units
     def without_units

@@ -7,9 +7,9 @@
 #   # => { units: [{ unit_type: "A", quantity: "-16000", price: "₹100.00", issued_on: "15/12/2026" }], worked_out_as: "…" }
 #   # => { reasons: ["Payment not completed"], what_to_do: ["…"], reasons_note: "…" }
 #
-# The reasons are NOT the unit engine's own: its skip reasons cannot be asked for without redeeming (G3 in the plan is
-# not built). Only facts that are stored are named: the payment's completed flag and amount, the distribution's unit
-# prices, the commitment's unit type, the fund's unit types. The engine's own reasons will come with a later change.
+# The reasons ARE the unit engine's own (D-G3): DefaultUnitAllocationEngine#distribution_skip_reasons, which saves nothing,
+# so the answer cannot drift from what Redeem Units does. Only "The fund has no unit types" is this lookup's (the engine
+# has no message for it). The engine's "Invalid unit price in distribution, for unit type" (D-G5) is worded with the type.
 # Worked examples H10, H11, E33–E39 — docs/modules/ai/support_assistant_plans/distributions.md § 7
 module DistributionReview
   class MissingUnits
@@ -24,7 +24,9 @@ module DistributionReview
       "The fund has no unit types" => "Add unit types to the fund, then press Redeem Units on the distribution"
     }.freeze
     NO_PRICE_TODO = "Edit the distribution to add a price for this unit type, then press Redeem Units"
-    REASONS_NOTE = "These are read from the stored figures only. The unit engine's own reasons will come with a later change"
+    REASONS_NOTE = "These are the unit engine's own reasons, worked out from the stored figures only; asking redeems nothing"
+    # D-G5 — the engine's reason for a type the distribution has no price for
+    ENGINE_NO_PRICE = "Invalid unit price in distribution, for unit type"
 
     def initialize(payment)
       @payment = payment
@@ -75,24 +77,18 @@ module DistributionReview
       fill ? { fill: "The dealing date's fill is for #{number(fill[0])} units of unit type #{fill[2]}; redeeming cancels exactly those" } : {}
     end
 
-    # What the stored figures say, in a reader's order; none of them is the engine's own verdict
+    # D-G3 — the engine's own reasons for this payment (none when it would redeem), plus the fund having no unit types
     def reasons
       @reasons ||= begin
         commitment = @payment.capital_commitment
-        found = []
-        # H11 — the payment is completed or not
-        found << "Payment not completed" unless @payment.completed
-        # E33 — nothing to redeem (the face value for redemption with fees)
-        found << "No payment amount" unless @payment.cost_of_investment_with_fees_cents.to_d.positive?
-        # E34 — the distribution has no unit prices at all
-        found << "No unit prices in distribution" if @dist.unit_prices.blank?
-        # E35 — the commitment has no unit type
-        found << "No unit type in commitment" if commitment.unit_type.blank?
+        # D-G3 — asked of the engine; nothing is saved
+        found = DefaultUnitAllocationEngine.new.distribution_skip_reasons(@payment).map do |reason|
+          # E37, D-G5 — prices exist but none for this folio's type: the distribution says which type
+          reason == ENGINE_NO_PRICE ? "No price for unit type #{commitment.unit_type} in the distribution" : reason
+        end
         # E36 — the fund has no unit types
         found << "The fund has no unit types" if @dist.fund.unit_types.blank?
-        # E37 — prices exist but none for this folio's type
-        found << "No price for unit type #{commitment.unit_type} in the distribution" if @dist.unit_prices.present? && commitment.unit_type.present? && @dist.unit_prices[commitment.unit_type].to_d.zero?
-        # E39 — nothing stored stands in the way; the engine has not been run for it
+        # E39 — nothing stands in the way; the engine has not been run for it
         found.presence || ["Nothing in the stored figures blocks it; units have not been redeemed yet. Press Redeem Units on the distribution"]
       end
     end

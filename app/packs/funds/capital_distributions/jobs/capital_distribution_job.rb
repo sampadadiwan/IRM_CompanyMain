@@ -24,12 +24,12 @@ class CapitalDistributionJob < ApplicationJob
 
     # Need to distriute the capital based on the percentage holding of the fund by the investor
     capital_commitments.each do |cc|
-      # Compute the amount based on the distribution_percentage of the capital_commitment
-      percentage = @capital_distribution.distribution_percentage(cc)
-
-      income_cents = (@capital_distribution.income_cents * percentage / 100.0).round(2)
-      cost_of_investment_cents = (@capital_distribution.cost_of_investment_cents * percentage / 100.0).round(2)
-      reinvestment_cents = (@capital_distribution.reinvestment_cents * percentage / 100.0).round(2)
+      # D-G2 — the share (percentage and the three amounts) comes from one method, shared with the assistant preview
+      share = @capital_distribution.share_for(cc)
+      percentage = share.percentage
+      income_cents = share.income_cents
+      cost_of_investment_cents = share.cost_of_investment_cents
+      reinvestment_cents = share.reinvestment_cents
 
       Rails.logger.debug { "For #{cc}, Income: #{income_cents}, Cost of Investment: #{cost_of_investment_cents}, Reinvestment: #{reinvestment_cents}" }
 
@@ -44,7 +44,9 @@ class CapitalDistributionJob < ApplicationJob
                                                  investor_name: cc.investor_name, income_cents:,
                                                  payment_date: @capital_distribution.distribution_date,
                                                  percentage: percentage.round(2), folio_id: cc.folio_id,
-                                                 completed: @capital_distribution.generate_payments_paid)
+                                                 completed: @capital_distribution.generate_payments_paid,
+                                                 # D-G1 — how this share was worked out, stored with the payment
+                                                 allocation_breakdown: share.breakdown(@capital_distribution))
 
         CapitalDistributionPayment.skip_counter_culture_updates do
           result = CapitalDistributionPaymentCreate.call(capital_distribution_payment: payment)
