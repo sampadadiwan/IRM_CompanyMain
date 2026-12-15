@@ -24,6 +24,9 @@
   <link rel="stylesheet" href="/modernize/css/styles.css" />
 
 
+  <%# Paper only: the page as a PDF-ready sheet (the Print button in the breadcrumbs). media="print" leaves the screen untouched %>
+  <%= stylesheet_link_tag "print", media: "print" %>
+
   <% if (@current_entity && @current_entity.custom_css.present?) || params[:custom_css].present? %>
     <link rel="stylesheet" href="/css/<%= params[:custom_css] || @current_entity&.custom_css %>" />
   <% end %>
@@ -40,7 +43,7 @@
   <title>CapHive</title>
 </head>
 
-<body data-controller="confirm tooltip app-palette" data-turbo-prefetch="false" data-density=""
+<body data-controller="confirm tooltip app-palette page-print" data-turbo-prefetch="false" data-density=""
       data-app-palette-user-id-value="<%= current_user&.id %>"
       data-app-palette-role-value="<%= current_user&.curr_role %>"
       data-app-palette-i18n-value="<%= t('palette.js').to_json %>">

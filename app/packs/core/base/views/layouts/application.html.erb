@@ -7,6 +7,8 @@
     <%= csp_meta_tag %>
     <%= render "/layouts/locale_date_meta" %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+  <%# Paper only: the page as a PDF-ready sheet (the Print button in the breadcrumbs). media="print" leaves the screen untouched %>
+  <%= stylesheet_link_tag "print", media: "print" %>
     <%= javascript_importmap_tags %>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
