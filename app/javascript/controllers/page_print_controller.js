@@ -83,11 +83,55 @@ export default class extends Controller {
     return saved
   }
 
+  // Plain <table>s: print.css lets text cells wrap but keeps figures and dates on one line, so a table with many
+  // figure columns can still be wider than the sheet and be cut at the right edge. For each table, measure the
+  // NARROWEST it can be (min-content: every text cell wrapped), scaled from the screen's font to the 8.5pt print
+  // font; only a table that cannot fit even then is zoomed out, never below 55%. Tables inside ag-Grids are the
+  // grids' own (fitToSheet) and hidden tables (other tabs) are skipped.
+  fitTables() {
+    // The sheet's width less a card's border and padding either side
+    const sheet = this.constructor.SHEET_WIDTH_PX - 30
+    // print.css is media="print", so on screen the cells still have the screen's font, padding and buttons, and
+    // a table measured as it is would look far wider than it prints. For the measurement only, give the cells
+    // print.css's own cell rules (8.5pt, 4–5px padding, text wraps, figures and dates on one line, no buttons).
+    // DataTables writes fixed pixel widths onto header cells (autoWidth); on paper the 100%-wide table overrides
+    // them, so they are cleared here too, along with the sort arrows print.css hides
+    const measuring = document.createElement("style")
+    measuring.textContent = `
+      table td, table th { font-size: 8.5pt !important; padding: 4px 5px !important; white-space: normal !important;
+                           overflow-wrap: break-word; width: auto !important; min-width: 0 !important; }
+      table td.num-col, table td.date-col { white-space: nowrap !important; }
+      table .btn, table button, table .dropdown, table th.action-col, table td.action-col, th .arrow, .sort-icons { display: none !important; }`
+    document.head.appendChild(measuring)
+    const tooWide = []
+    try {
+      document.querySelectorAll("table").forEach((table) => {
+        if (table.closest(".ag-root-wrapper") || !table.offsetParent) return
+        // The narrowest the table can be (min-content), then its own inline width back. "important", because
+        // app CSS sets table widths with !important, which a plain inline width does not beat
+        const width = table.style.getPropertyValue("width")
+        const priority = table.style.getPropertyPriority("width")
+        table.style.setProperty("width", "min-content", "important")
+        const needed = table.scrollWidth
+        if (width) table.style.setProperty("width", width, priority)
+        else table.style.removeProperty("width")
+        if (needed > sheet) tooWide.push({ table, needed })
+      })
+    } finally {
+      measuring.remove()
+    }
+    // Zoom only the tables that cannot fit; remember each one's zoom so restore() puts it back
+    tooWide.forEach(({ table, needed }) => {
+      this.state.tables_zoomed.push({ element: table, zoom: table.style.zoom })
+      table.style.zoom = Math.max(0.55, sheet / needed)
+    })
+  }
+
   // Put the page into its printable shape. Safe to call twice (the button and "beforeprint" both do):
   // the second call finds the state already taken and does nothing.
   prepare() {
     if (this.state) return
-    this.state = { grids: [], tables: [], details: [] }
+    this.state = { grids: [], tables: [], details: [], tables_zoomed: [] }
 
     // 1. Grids: remember each one's layout, then switch it to "print" so every row is drawn
     this.gridControllers().forEach((controller) => {
@@ -137,12 +181,15 @@ export default class extends Controller {
       el.setAttribute("open", "")
       this.state.details.push(el)
     })
+
+    // 4. Plain tables too wide for the sheet are shrunk to fit (after the DataTables above show all their rows)
+    try { this.fitTables() } catch (e) { console.warn("page-print: could not fit a table to the sheet", e) }
   }
 
   // Undo prepare(): grids back to their own layout, <details> closed again
   restore() {
     if (!this.state) return
-    const { grids, tables, details } = this.state
+    const { grids, tables, details, tables_zoomed } = this.state
     this.state = null
 
     grids.forEach(({ api, before, zoomed, pageSize, flexed, columnApi }) => {
@@ -168,5 +215,7 @@ export default class extends Controller {
       }
     })
     details.forEach((el) => el.removeAttribute("open"))
+    // Shrunk tables back to their own size
+    tables_zoomed.forEach(({ element, zoom }) => { element.style.zoom = zoom })
   }
 }

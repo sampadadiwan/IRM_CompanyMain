@@ -43,10 +43,33 @@
   .show_filter, .toggle-card-filter, form.filter, [data-controller~="filter"],
   .dataTables_filter, .dataTables_paginate, .dataTables_length, .dataTables_info,
   .dt-search, .dt-length, .dt-column-order, th .arrow, .dt-paging, .dt-info, .sort-icons, .search-form, select, th.action-col, td.action-col,
-  .pagination, .pagy, .ag-paging-panel, .ag-side-bar, .ag-header-cell-menu-button,
+  .pagination, .pagy:not(.info), .ag-paging-panel, .ag-side-bar, .ag-header-cell-menu-button,
   .ag-floating-filter, .ag-filter-toolbar,
   .page-help, [data-controller~="help-slide-out"], .help-slide-out,
   .nav-tabs-actions, .card-actions {
+    display: none !important;
+  }
+
+  /* ---- Controls that are not .btn / <button> but look like them on paper ---- */
+  /* mobile_actions_controller: on a narrow sheet an action row becomes a phone-style bar of tiles
+     ("Scenario Studio", "Fund Assistant", "More"; "Analytics", "New Commitment", "More") */
+  .mobile-actions, .mobile-actions__bar, .mobile-actions__more, .mobile-actions__extras, .mobile-actions__sheet,
+  [data-controller~="mobile-actions"],
+  /* Search boxes: DataTables' (datatable_controller adds the "Search:" label), search inputs, and GET forms,
+     which are the app's search and filter forms (forms that save are POST) */
+  .datatable-search-label, [role="searchbox"], input[type="search"],
+  form[method="get"]:not(:has(table, .ag-root-wrapper, canvas, .card)),
+  :has(> .datatable-search-label), .datatable-clear-btn,
+  /* Tab bars: the bar is itself the boxed strip (nav.nav-pills p-3 rounded); the pane under it prints with
+     its own heading ("Capital Commitments") */
+  .nav-pills, .nav-tabs,
+  /* Grid and list controls: the column chooser, toggles; and the ⓘ hint icons, which are hover tooltips */
+  .grid-columns-btn, .form-check.form-switch, a[role="button"], [role="tab"],
+  i.ti-info-circle, .ti-info-circle,
+  /* What is left empty once the controls go: a card footer that held only buttons (no text of its own), and
+     DataTables' rows of controls above and below the table (search, page length, paging) */
+  .card-footer:not(:has(p, small, strong, table, dl, .badge, label, h1, h2, h3, h4, h5, h6)),
+  .dt-layout-row:not(:has(table)), .dataTables_wrapper > .row:not(:has(table)) {
     display: none !important;
   }
 
@@ -130,15 +153,30 @@
   /* A row of columns may run over onto the next page; a single small column is kept whole */
   .row { break-inside: auto; }
 
-  /* ---- Tabs: only the active pane prints, under its tab's name as a heading ---- */
-  /* The tab strip is for the screen; only the active tab's name stays, as a heading over its pane */
-  .nav-pills, .nav-tabs { display: block !important; margin: 10px 0 6px; padding: 0; border: 0; }
-  .nav-pills .nav-item:not(:has(.active)), .nav-tabs .nav-item:not(:has(.active)),
-  .nav-pills > .nav-link:not(.active), .nav-tabs > .nav-link:not(.active) { display: none !important; }
-  .nav-pills .nav-link.active, .nav-tabs .nav-link.active {
-    display: inline-block; background: transparent !important; border: 0 !important; padding: 0 !important;
-    font-size: 10.5pt; font-weight: 600; color: var(--pr-text) !important; break-after: avoid;
+  /* ---- Dashboards (dashboard_widgets/_dashboard): one widget per row, the sheet's full width ---- */
+  /* On screen widgets sit side by side (col-6, col-4…). On paper a pair of them is one flex line that Chrome
+     will not split, so a tall pair jumped to the next page and left half a page blank, and a wide table in a
+     half-width column was cut at the right edge. Stacked, each widget has the whole width and may run over
+     onto the next page like any long card. */
+  .dashboard-nav, .widget-settings-btn { display: none !important; }
+  .row:has(> .dashboard-widget-container) { display: block !important; margin: 0 !important; }
+  .dashboard-widget-container {
+    display: block !important; width: 100% !important; max-width: 100% !important; flex: none !important;
+    padding: 0 !important; margin: 0 0 10px !important; break-inside: auto;
   }
+  /* Widgets set fixed heights for the screen grid (h-100, inline heights); on paper they take their content's */
+  .dashboard-widget-container .card, .dashboard-widget-container .h-100 { height: auto !important; min-height: 0 !important; }
+  /* A widget is often most of a page tall (a chart and its figures); kept whole it jumps to the next page and
+     leaves the rest blank. It may run over instead: the chart itself, a figure and a table row stay whole */
+  .dashboard-widget-container .card { break-inside: auto !important; }
+  /* What else stops Chrome splitting a widget: its frame is a flex box (dashboard-widget-frame) and its card
+     clips its overflow (e.g. .fund-card); on paper both are plain blocks */
+  .dashboard-widget-frame { display: block !important; }
+  .dashboard-widget-container [class*="card"] { overflow: visible !important; }
+  .dashboard-widget-container canvas, .dashboard-widget-container [data-controller~="chart-renderer"],
+  .dashboard-widget-container .chart-container, .dashboard-widget-container .highcharts-container { break-inside: avoid; }
+
+  /* ---- Tabs: only the active pane prints (the tab bar itself is hidden with the other controls) ---- */
   .tab-content > .tab-pane:not(.active) { display: none !important; }
   .tab-content > .tab-pane.active { display: block !important; opacity: 1 !important; }
   .tab-pane.fade { opacity: 1 !important; }
@@ -170,6 +208,15 @@
   /* Tighter cells so a wide table (a dozen figure columns) fits the sheet without clipping */
   th, .table > thead > tr > th, .table > :not(caption) > * > th { padding: 5px 5px !important; }
   td, .table > :not(caption) > * > td { padding: 4px 5px !important; }
+
+  /* ---- Lists paged by the server (pagy) ---- */
+  /* Only the page on screen is in the browser, so only it can print. pagy's own line under the table says so
+     ("Displaying Commitments 1-10 of 50 in total", or "Displaying all 8 …" when nothing is left out): it is
+     kept on paper as a note, so a partial list never passes for the whole one. */
+  .pagy.info {
+    display: block !important; margin: 6px 0 0; padding: 4px 10px; border-left: 3px solid var(--w);
+    background: var(--w-s) !important; color: var(--pr-text); font-size: 8.5pt; break-before: avoid;
+  }
 
   /* ---- ag-Grid: with domLayout "print" (page_print_controller) every row is drawn; the box must not clip them ---- */
   .ag-root-wrapper, .ag-root, .ag-body-viewport, .ag-center-cols-viewport, .ag-center-cols-container,
