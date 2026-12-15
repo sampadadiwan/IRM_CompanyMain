@@ -191,7 +191,8 @@ end
 
 # ── Advisor KYC Status report ────────────────────────────────────────────────
 
-# The dashboard widget shows the same table as the report's own page (funds/_advisor_kyc_status_table)
+# The dashboard widget shows the report's table (funds/_advisor_kyc_status_table) without the advisor's own columns and
+# the KYC's details, ending each row with the advisor's next Action
 When("the advisor opens Advisor KYC Status on their dashboard") do
   visit(dashboard_entities_path)
   expect(page).to have_css("#advisor_kyc_status_widget #advisor_kyc_status_table tbody tr")

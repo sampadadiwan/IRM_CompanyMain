@@ -79,7 +79,10 @@ class InvestorKycsController < ApplicationController
   # always current. Investors — logged in or on the emailed link (no current_user) — never do.
   # Worked examples H2, X1 — openspec/changes/investor-kyc-journey/design.md#worked-examples
   def show
-    @journey = evaluate_journey(@investor_kyc) if current_user && !current_user.curr_role_investor?
+    # The journey panel is for fund staff. Not from a KYC email link, whatever the visitor's role (an advisor at home in
+    # an advisory firm is an "employee"): the page is investor-facing there, and the panel's live reload (/journey)
+    # needs a sign-in, so it took a visitor who is not signed in to the sign-in page (H5)
+    @journey = evaluate_journey(@investor_kyc) if current_user && !current_user.curr_role_investor? && params[:signed_id].blank?
     # Breadcrumb bell → the notifications sent for this KYC (layouts/_breadcrumbs)
     @notifications_record = @investor_kyc
   end

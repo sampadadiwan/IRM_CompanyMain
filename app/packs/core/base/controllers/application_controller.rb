@@ -264,10 +264,50 @@ class ApplicationController < ActionController::Base
     # UploadAccess::UPLOAD_WINDOW from now, without signing in
     UploadAccess.remember_signed_id_user(session, user)
 
+    # An advisor opening a client's KYC link works as that client from here on (H1, H3)
+    switch_advisor_into_link_investor(record, user) if record.is_a?(InvestorKyc)
+
     # Dynamically set the instance variable based on the record's base class name.
     # Using base_class handles STI subclasses (e.g., IndividualKyc → @investor_kyc).
     instance_variable_set("@#{record.class.base_class.name.underscore}", record)
     @signed_id_user = user
   end
   # rubocop:enable Rails/DynamicFindBy
+
+  # A KYC link for investor B, opened by an advisor who is switched into another client (or is at home):
+  # switch them into B, exactly as picking B in the persona dropdown does (their own firm's KYC: back to
+  # Self). The persona is saved on the user, not the session, so without this the link's pages ran as the
+  # other persona whether signed in or not, and the KYC page after Submit refused them ("switch your
+  # persona to B").
+  # Scenarios H1, H2, H3, H4, H6 — features/kyc/kyc_link_advisor_switch.feature
+  def switch_advisor_into_link_investor(investor_kyc, user)
+    # Only an advisor who is not already in the KYC's investor entity (H2: already there, nothing to do)
+    investor_entity_id = investor_kyc.investor&.investor_entity_id
+    return unless investor_entity_id && user.entity_id != investor_entity_id && user.has_cached_role?(:investor_advisor)
+
+    # H4 — their own firm's KYC while switched into a client: back to Self, as the dropdown's Self does
+    # (InvestorAdvisorsController#switch without an id). There is no grant on one's own firm to switch into.
+    if investor_entity_id == user.advisor_entity_id
+      ActiveRecord::Base.connected_to(role: :writing) { InvestorAdvisor.revert(user, nil) }
+      flash.now[:notice] = "You are now working as Self."
+      return
+    end
+
+    # Their grant on that investor, from the same set the persona dropdown offers (active entities only),
+    # passing the dropdown's own check. No grant, no switch.
+    grant = InvestorAdvisor.joins(:entity).where(entities: { active: true })
+                           .find_by(user_id: user.id, entity_id: investor_entity_id)
+    return unless grant && InvestorAdvisorPolicy.new(user, grant).switch?
+
+    # The link is a GET, served from the reading role where writes are refused (multi_db.rb), as in
+    # UsersController#no_password_login
+    ActiveRecord::Base.connected_to(role: :writing) { grant.switch(user) }
+    flash.now[:notice] = "You are now working as the advisor for #{grant.entity.name}."
+  rescue ActiveRecord::ActiveRecordError => e
+    # A switch that fails (the grant removed a moment ago, a lock wait timed out) must not break the email link:
+    # switch/revert roll back in one transaction, so reload the user as saved and carry on in that persona, as the
+    # link behaved before this switch existed
+    Rails.logger.error("[KYC link] advisor switch failed for user #{user.id}, KYC #{investor_kyc.id}: #{e.class}: #{e.message}")
+    user.reload
+  end
 end

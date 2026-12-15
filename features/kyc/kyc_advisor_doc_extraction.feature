@@ -29,21 +29,15 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
     And the advisor opens Advisor KYC Status on their dashboard
     # Nothing read yet: no extraction columns
     Then the Advisor KYC Status report has exactly these columns and values:
-      | Advisor Entity         | Wealth Desk             |
-      | Advisor Name           | Asha Rao                |
-      | Stakeholder            | AdvisedInvestor         |
-      | Investing Entity       | AdvisedInvestor         |
-      | Folio                  | A-101                   |
-      | Fund Name              | Advised Fund            |
-      | Commitment Amount      | ₹25,00,000.00           |
-      | KYC Status             | Link sent               |
-      | KYC Agent Check Status | Pending                 |
-      | Agent Result           | —                       |
-      | KYC Type               | Individual              |
-      | KYC Link Sent On       | 01/12/2026              |
-      | KYC Submitted On       | —                       |
-      | KYC Expiry Date        | 31/12/2099              |
-      | Advisor Email          | asha@wealthdesk.example |
+      | Stakeholder            | AdvisedInvestor |
+      | Investing Entity       | AdvisedInvestor |
+      | Folio                  | A-101           |
+      | Fund Name              | Advised Fund    |
+      | Commitment Amount      | ₹25,00,000.00   |
+      | KYC Status             | Link sent       |
+      | KYC Agent Check Status | Pending         |
+      | Agent Result           | —               |
+      | Action                 | Complete KYC    |
     When the advisor opens the investor's KYC from the KYC list and presses Edit
     And the advisor uploads the PAN, address proof and CML and continues to the form
     Then the KYC form is filled with what was read off the documents
@@ -62,8 +56,6 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
     And the advisor can no longer edit the KYC
     When the advisor opens Advisor KYC Status on their dashboard
     Then the Advisor KYC Status report has exactly these columns and values:
-      | Advisor Entity         | Wealth Desk             |
-      | Advisor Name           | Asha Rao                |
       | Stakeholder            | AdvisedInvestor         |
       | Investing Entity       | AdvisedInvestor         |
       | Folio                  | A-101                   |
@@ -76,11 +68,7 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
       | Extraction To Review   | —                       |
       | Extraction Counts      | 1 verified, 5 extracted |
       | Last Extracted On      | today                   |
-      | KYC Type               | Individual              |
-      | KYC Link Sent On       | 01/12/2026              |
-      | KYC Submitted On       | today                   |
-      | KYC Expiry Date        | 31/12/2099              |
-      | Advisor Email          | asha@wealthdesk.example |
+      | Action                 | —                       |
     When I log out
     And I log in with email "fundadmin@advisorkyc.example"
     Then the fund admin receives a KYC submission notification email
@@ -139,8 +127,6 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
     And the advisor can no longer edit the KYC
     When the advisor opens Advisor KYC Status on their dashboard
     Then the Advisor KYC Status report has exactly these columns and values:
-      | Advisor Entity         | Wealth Desk                                                      |
-      | Advisor Name           | Asha Rao                                                         |
       | Stakeholder            | AdvisedInvestor                                                  |
       | Investing Entity       | AdvisedInvestor                                                  |
       | Folio                  | A-101                                                            |
@@ -153,11 +139,7 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
       | Extraction To Review   | Invalid Doc: CML; Mismatch: PAN; Stale Doc: Upload Address Proof |
       | Extraction Counts      | 1 invalid doc, 1 mismatch, 1 stale doc, 2 extracted              |
       | Last Extracted On      | today                                                            |
-      | KYC Type               | Individual                                                       |
-      | KYC Link Sent On       | 01/12/2026                                                       |
-      | KYC Submitted On       | today                                                            |
-      | KYC Expiry Date        | 31/12/2099                                                       |
-      | Advisor Email          | asha@wealthdesk.example                                          |
+      | Action                 | —                                                                |
     When I log out
     And I log in with email "fundadmin@advisorkyc.example"
     Then the fund admin receives a KYC submission notification email

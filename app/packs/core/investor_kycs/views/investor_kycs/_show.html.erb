@@ -316,8 +316,8 @@
             </div>
         <% end %>
 
-        <%# Investor User cannot see regulatory fields %>
-        <% if !current_user&.curr_role_investor? %>
+        <%# Investor User cannot see regulatory fields - nor anyone on the KYC email link, whatever their role (H5) %>
+        <% if !current_user&.curr_role_investor? && params[:signed_id].blank? %>
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header  border-bottom py-3">
                     <h6 class="mb-0 fw-bold  d-flex align-items-center"><i class="ti ti-report me-2 text-primary"></i>Reporting Fields</h6>
