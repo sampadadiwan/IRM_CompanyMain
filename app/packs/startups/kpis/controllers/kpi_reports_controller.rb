@@ -128,6 +128,13 @@ class KpiReportsController < ApplicationController
 
     respond_to do |format|
       if @kpi_report.save
+        # First save with files should move out of shell_created — the report
+        # has real data now. Use draft_saved regardless of workflow type so the
+        # FM can still review on the edit page before the report is considered submitted.
+        if @kpi_report.status_shell_created? && @kpi_report.kpi_files.any?
+          @kpi_report.update_columns(status: 'draft_saved')
+        end
+
         # A report created on the New screen is a request: it gets the KPI report journey (no email)
         # Worked examples H14 — openspec/changes/kpi-report-journey/design.md#worked-examples
         @kpi_report.start_journey!(current_user)
