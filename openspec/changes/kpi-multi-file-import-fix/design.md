@@ -20,6 +20,7 @@
   - [③ Resilient find_or_create](#③-resilient-find_or_create)
   - [④ Cross-file KPI missing downgrade](#④-cross-file-kpi-missing-downgrade)
 - [⑤ Prevent double-enqueue of ImportKpiWorkbookJob](#⑤-prevent-double-enqueue-of-importkpiworkbookjob)
+- [⑥ Fix Uppy upload stall, restyle remove button, improve dropzone UX](#⑥-fix-uppy-upload-stall-restyle-remove-button-improve-dropzone-ux)
 - [4. Reference](#4-reference)
 
 ---
@@ -386,6 +387,40 @@ flowchart TD
 
 ---
 
+### ⑥ Fix Uppy upload stall, restyle remove button, improve dropzone UX
+
+**Files:**
+- Modified: `app/javascript/controllers/single_upload_controller.js`
+- Modified: `app/javascript/controllers/kpi_multi_upload_controller.js`
+- Modified: `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
+- Modified: `app/packs/startups/kpis/views/kpi_reports/_kpi_file_row.html.erb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Uppy upload pipeline fix, file row styling, dropzone text, focus management | File selections from Uppy, upload:complete events | Working multi-file upload, consistent remove button styling, no blinking cursor |
+
+**The problem:**
+
+PR #2025 (Dec 11) added a `file-added` handler to `single_upload_controller.js` to enforce one-file-per-field for single-file upload contexts (KYC documents, etc.):
+
+```
+uppy.on('file-added', (file) => {
+  const existing = uppy.getFiles().filter(f => f.id !== file.id);
+  existing.forEach(f => uppy.removeFile(f.id));
+})
+```
+
+With `autoProceed: true`, this handler removed files from Uppy's queue before they could be uploaded. When a user selected 3 files, all 3 were added, but the handler immediately removed the first 2 — Uppy's internal state became inconsistent and no upload requests reached the server.
+
+**The fix:**
+
+1. **Remove `file-added` handler** — the multi-file KPI upload relies on Uppy accepting all selected files and uploading them all. Single-file contexts don't need this handler either — the `upload-success` handler already overwrites the result field on each success, so the last uploaded file wins naturally
+2. **Restyle remove button** — change from red cross (`ti-x` / `btn-outline-danger`) to grey trash (`ti-trash` / `btn-outline-secondary`) for consistency with the Dec 12 styling update on the single-file upload partial
+3. **Replace dropzone text** — "Drag & drop files here" → "Click here to browse your files" since the HTML5 drag-drop integration with the hidden Uppy widget was unreliable
+4. **Focus management** — hide Uppy container with `position: absolute; opacity: 0; pointer-events: none` instead of `height: 0; overflow: hidden`; set `tabindex="-1"` on all focusable elements inside; aggressive blur in `triggerUpload()`, `resetUppyForNextUpload()`, and `updateUI()` to prevent blinking cursor after file dialog closes
+
+---
+
 ## 4. Reference
 
 ### Files changed
@@ -397,6 +432,10 @@ flowchart TD
 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Extract `downgrade_cross_file_period_errors` to concern; include concern; call KPI missing downgrade | Low — behavior unchanged for period, new KPI dedup |
 | `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb` | New file — extracted period method + new KPI missing method | Low — stateless methods |
 | `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` | Guard `auto_refresh_kpi_files` to skip when `upload_new_kpis` already enqueued the import job | Low — additive guard, no behavior change for Edit page flow |
+| `app/javascript/controllers/single_upload_controller.js` | Remove `file-added` handler that broke multi-file upload pipeline | Low — restores pre-Dec 11 behavior; single-file contexts unaffected |
+| `app/javascript/controllers/kpi_multi_upload_controller.js` | Restyle remove button to grey trash; add focus management (`defocusHiddenInputs`, blur calls) | Low — visual + UX only |
+| `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb` | Dropzone text change; hidden Uppy container CSS; `caret-color: transparent` on button | Low — visual + UX only |
+| `app/packs/startups/kpis/views/kpi_reports/_kpi_file_row.html.erb` | Remove button: red cross → grey trash | Low — visual only |
 
 ### Backward compatibility
 
