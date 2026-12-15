@@ -32,6 +32,10 @@ export default class extends Controller {
     document.addEventListener("upload:complete", this.handleUploadBound);
     this.updateUI();
     this.hookUppyProgress();
+    // Prevent any focusable element inside the hidden Uppy container from stealing
+    // focus — the blinking cursor appears when Uppy's file input gets focused after
+    // the file dialog closes and the browser returns focus to the triggering element.
+    this.defocusHiddenInputs();
     // Disable legacy single-file documents_attributes hidden fields — multi-file
     // management uses dedicated add/remove endpoints, not nested attributes on save.
     this.clearUppyResult();
@@ -406,7 +410,7 @@ export default class extends Controller {
 
     actionsDiv.appendChild(this.createActionButton("Move up — files lower in the list take precedence for duplicate KPIs", "ti-arrow-up", "kpi-multi-upload#moveUp", clientId, "btn-outline-secondary"));
     actionsDiv.appendChild(this.createActionButton("Move down — files lower in the list take precedence for duplicate KPIs", "ti-arrow-down", "kpi-multi-upload#moveDown", clientId, "btn-outline-secondary"));
-    actionsDiv.appendChild(this.createActionButton("Remove file", "ti-x", "kpi-multi-upload#remove", clientId, "btn-outline-danger"));
+    actionsDiv.appendChild(this.createActionButton("Remove file", "ti-trash", "kpi-multi-upload#remove", clientId, "btn-outline-secondary"));
 
     row.appendChild(infoDiv);
     row.appendChild(actionsDiv);
@@ -460,6 +464,17 @@ export default class extends Controller {
   }
 
   /**
+   * Marks all focusable elements inside the hidden Uppy container as non-focusable
+   * so the browser cannot park the cursor there after the file dialog closes.
+   */
+  defocusHiddenInputs() {
+    if (!this.hasAddButtonTarget) return;
+    this.addButtonTarget.querySelectorAll("input, button, a, select, textarea").forEach((el) => {
+      el.setAttribute("tabindex", "-1");
+    });
+  }
+
+  /**
    * Clears Uppy's completed files and resets the FileInput so new files can be
    * selected immediately — including re-uploading the same filename.
    */
@@ -482,7 +497,17 @@ export default class extends Controller {
     // Also clear the native file input value so the browser fires change on re-select
     this.addButtonTarget.querySelectorAll("input[type='file']").forEach((input) => {
       input.value = "";
+      input.blur();
     });
+    // Blur any Uppy-created inputs and re-mark them non-focusable
+    this.addButtonTarget.querySelectorAll("input, button").forEach((el) => el.blur());
+    this.defocusHiddenInputs();
+    // Final safety: blur whatever the browser focused after a short delay
+    setTimeout(() => {
+      if (document.activeElement && this.element.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }, 50);
   }
 
   /**
@@ -585,12 +610,18 @@ export default class extends Controller {
     if (event) event.preventDefault();
     if (!this.hasAddButtonTarget) return;
 
+    // Blur the trigger element immediately to prevent a lingering blinking cursor
+    if (event?.currentTarget) event.currentTarget.blur();
+    document.activeElement?.blur();
+
     // The single-upload controller hides the native <input type="file"> with d-none
     // and Uppy's FileInput plugin creates its own input inside .uppy-FileInput-container.
     // We click Uppy's input — it's the only functional one.
     const uppyInput = this.addButtonTarget.querySelector(".uppy-FileInput-input");
     if (uppyInput) {
       uppyInput.click();
+      // After file dialog closes, browser may refocus the trigger — blur it again
+      setTimeout(() => document.activeElement?.blur(), 100);
       return;
     }
 
@@ -602,6 +633,7 @@ export default class extends Controller {
       if (wasHidden) nativeInput.classList.remove("d-none");
       nativeInput.click();
       if (wasHidden) nativeInput.classList.add("d-none");
+      setTimeout(() => document.activeElement?.blur(), 100);
     }
   }
 
@@ -644,26 +676,28 @@ export default class extends Controller {
     const files = event.dataTransfer?.files;
     if (!files || files.length === 0) return;
 
+    // Find the Uppy instance inside the hidden upload widget
+    if (!this.hasAddButtonTarget) return;
     const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
-    const uppyController = this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
+    const uppyController = singleUploadEl && this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
 
-    if (uppyController?.uppy) {
-      Array.from(files).forEach(file => {
-        try {
-          uppyController.uppy.addFile({
-            name: file.name,
-            type: file.type,
-            data: file,
-            source: "Local",
-            isRemote: false,
-          });
-        } catch (err) {
-          if (!err.message?.includes("already been added")) {
-            console.error("Drop add file error:", err);
-          }
+    if (!uppyController?.uppy) return;
+
+    Array.from(files).forEach(file => {
+      try {
+        uppyController.uppy.addFile({
+          name: file.name,
+          type: file.type,
+          data: file,
+          source: "Local",
+          isRemote: false,
+        });
+      } catch (err) {
+        if (!err.message?.includes("already been added")) {
+          this.showError(`Could not add ${file.name}: ${err.message}`);
         }
-      });
-    }
+      }
+    });
   }
 
   /**
@@ -694,6 +728,11 @@ export default class extends Controller {
       this.fileCountTarget.textContent = count > 0
         ? `${count} file${count !== 1 ? "s" : ""} attached`
         : "";
+    }
+
+    // Remove lingering focus from any element in this controller to prevent a blinking cursor
+    if (document.activeElement && this.element.contains(document.activeElement)) {
+      document.activeElement.blur();
     }
   }
 
