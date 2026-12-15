@@ -67,6 +67,12 @@ class AggregatePortfolioInvestmentPolicy < FundBasePolicy
     permissioned_employee?(:update)
   end
 
+  # PF-G3 — recomputing a holding's fair value rewrites its buys, so it needs update rights on the fund,
+  # the same as adding a valuation
+  def recompute_fair_value?
+    permissioned_employee?(:update)
+  end
+
   def add_investment?
     permissioned_employee?(:update)
   end

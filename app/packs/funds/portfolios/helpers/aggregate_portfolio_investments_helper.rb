@@ -291,6 +291,47 @@ module AggregatePortfolioInvestmentsHelper
     [Array.new(count, "stat-card-col"), styles]
   end
 
+  # B4 review round 2, items 1 and 2: "1 USD = ₹83.33" (rate to six places, at least two)
+  def fair_value_rate_text(from, to, rate)
+    text = rate.to_d.round(6).to_s("F")
+    text += "0" if text.match?(/\.\d\z/)
+    "1 #{from} = #{Money::Currency.new(to).symbol}#{text}"
+  end
+
+  # One rate row as "1 USD = ₹82.70 (Manual, 15/12/2026)"
+  def fair_value_rate_row_text(row)
+    "#{fair_value_rate_text(row.from, row.to, row.rate)} (#{row.source.to_s.capitalize}, #{l(row.as_of.to_date)})"
+  end
+
+  # The rate line of the Recompute fair value popup: the rate the recompute will use today, resolved exactly as the
+  # recompute resolves it (fund's own rate, Manual over Market, derived when the fund accepts them). It runs on a
+  # GET, so the lookup is store: false and never writes. A derived rate says which rates it was worked out from.
+  # When the stored working used a different rate, that is shown as "last worked out".
+  # stored_rates: [[rate_row_id, rate]] from the held buys; stored_row: the row when there is exactly one.
+  def fair_value_popup_rate_line(price:, fund:, today:, stored_rates:, stored_row:)
+    policy = SourcePolicy.for(fund)
+    resolution = FxRateResolver.lookup(entity_id: price.entity_id, from: price.currency, to: fund.currency,
+                                       as_of: today, policy:, store: false)
+    unless resolution
+      return policy.derived? ? " The rate is worked out from the accepted rates when it runs." : " No accepted rate was found."
+    end
+
+    text = if resolution.source == "derived"
+             from = resolution.legs.map { |leg| fair_value_rate_row_text(leg) }.join(" and ")
+             " Rate: #{fair_value_rate_text(price.currency, fund.currency, resolution.rate)} (Derived, worked out from #{from})."
+           else
+             " Rate: #{fair_value_rate_row_text(resolution.row)}."
+           end
+    # Item 2: the stored working used another rate (or several): say so
+    last = stored_rates.size == 1 ? stored_rates.first.last : nil
+    if stored_rates.size > 1
+      text += " Last worked out with different rates for different buys."
+    elsif last && last.to_d.round(6) != resolution.rate.to_d.round(6)
+      text += " Last worked out: #{stored_row ? fair_value_rate_row_text(stored_row) : fair_value_rate_text(price.currency, fund.currency, last)}."
+    end
+    text
+  end
+
   private
 
   # Smart grouping: show up to `limit` non-zero items
