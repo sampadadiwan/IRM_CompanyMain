@@ -81,6 +81,12 @@ jobs:
 
       - run: npm install
 
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
 
@@ -91,22 +97,31 @@ jobs:
       - name: Prepare test databases
         run: |
           WORKERS=${{ inputs.workers }}
+          PIDS=""
           for i in $(seq 1 "$WORKERS") ""; do
             echo "Reloading test DB (worker: '${i:-default}')..."
-            TEST_ENV_NUMBER=$i RAILS_ENV=test bundle exec rails runner "
-              ActiveRecord::Base.connection.execute('PRAGMA foreign_keys = OFF')
-              load 'db/schema_test.rb'
-              ActiveRecord::Base.connection.execute('PRAGMA foreign_keys = ON')
+            (
+              TEST_ENV_NUMBER=$i RAILS_ENV=test bundle exec rails runner "
+                ActiveRecord::Base.connection.execute('PRAGMA foreign_keys = OFF')
+                load 'db/schema_test.rb'
+                ActiveRecord::Base.connection.execute('PRAGMA foreign_keys = ON')
 
-              file_versions = Dir.glob('db/migrate/*.rb').map { |f| File.basename(f).split('_').first }
-              db_versions = ActiveRecord::Base.connection.select_values('SELECT version FROM schema_migrations')
-              stale = db_versions - file_versions
-              if stale.any?
-                stale.each { |v| ActiveRecord::Base.connection.execute(\"DELETE FROM schema_migrations WHERE version = '#{v}'\") }
-                puts \"  Removed #{stale.size} stale migration entries\"
-              end
-            "
+                file_versions = Dir.glob('db/migrate/*.rb').map { |f| File.basename(f).split('_').first }
+                db_versions = ActiveRecord::Base.connection.select_values('SELECT version FROM schema_migrations')
+                stale = db_versions - file_versions
+                if stale.any?
+                  stale.each { |v| ActiveRecord::Base.connection.execute(\"DELETE FROM schema_migrations WHERE version = '#{v}'\") }
+                  puts \"  Removed #{stale.size} stale migration entries\"
+                end
+              "
+            ) &
+            PIDS="$PIDS $!"
           done
+          # Wait for all parallel DB loads to finish
+          for PID in $PIDS; do
+            wait $PID || { echo "DB setup failed for PID $PID"; exit 1; }
+          done
+          echo "All test databases ready"
 
       - name: Create results directories
         run: |
