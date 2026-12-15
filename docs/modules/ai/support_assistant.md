@@ -1221,3 +1221,127 @@ questions still count towards the day's limit.
 **Q: Why does the model list start on Gemini 3.8 Flash?**
 In the allocation exams it was as accurate as the larger Gemini models and the fastest. A conversation keeps the model
 its last question used.
+
+---
+
+## 20. Capital calls, from planning to units
+
+Code: `app/packs/funds/capital_calls/services/call_review/`. Lookups (all read-only, never offered to investors):
+`diagnose_capital_call`, `explain_remittance_amount`, `why_no_remittance`, `why_no_units`, `preview_capital_call`.
+Guide the model follows: `customer_support_agent/skills/capital_calls.md`. Surfaces: `mcp_server/ontology/capital_call_review.yml`.
+
+### Key concepts
+
+- **Step bar / journey**: the call's steps as the call page shows them (Create remittances … Allocate units). A firm
+  may run calls without a journey; the steps are then the seeded Full list.
+- **Dry run**: `WorkflowEvaluator.call(instance:, persist: false)`: the journey's checks run and their results come
+  back, with nothing saved and nobody emailed. It is the same code the panel uses, so the counts match.
+- **Finding**: something about the call worth saying, with a severity. `problem` stops the call now, `check` is worth
+  acting on, and `note` is background.
+- **Stored working**: `capital_remittances.allocation_breakdown`, written when the call worked out each amount (base,
+  share of excluded investors, cut to what is left uncalled, rounding). The explanation reads it and never works the
+  amount out again.
+- **Capped**: an investor whose share is more than they have left uncalled. Their share is cut, and the cut is either
+  spread over the others (cover shortfall on) or not collected (off).
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  subgraph Before["Before the call"]
+    P["preview_capital_call<br/>CapitalCallAllocation on an<br/>unsaved call + warnings"]
+  end
+  subgraph During["The call's steps"]
+    D["diagnose_capital_call<br/>dry run of the journey,<br/>approval rules, warnings, figures"]
+  end
+  subgraph Investor["One investor"]
+    A["explain_remittance_amount<br/>the stored working"]
+    R["why_no_remittance<br/>first reason in the call's own order"]
+    U["why_no_units<br/>the unit engine's skip reasons"]
+  end
+  Q["Meera's question"] --> G["load_skill capital_calls"]
+  G --> P & D & A & R & U
+  D -. "notices / payments" .-> O["notices_not_sent,<br/>payments_and_collected guides"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I. Ravi Shah (GA-1) has ₹50,00,000 committed, of which ₹45,80,000 has already been called.
+
+1. **Before the call.** Meera asks "If we call 10% of First Close on 1 Dec, who is capped?". The preview works the call
+   out as the New Capital Call form would. Ravi's 10% share is ₹5,00,000, but he has only ₹4,20,000 left, so he is
+   capped by ₹80,000. With cover shortfall on, the ₹80,000 is spread over the others. The preview also warns that
+   Ankit Das has no verified KYC, so his notice would not be generated. Nothing is saved.
+2. **The call is made and approved.** "What's left on Drawdown 3?": the diagnosis is `in_progress`, waiting on
+   **Send notices**, "2 notices not yet sent". It names Ravi Shah and Kiran Rao and gives the button: **Send
+   Notification**.
+3. **One investor's amount.** "Why is Ravi called ₹4,20,000?":
+
+   | Line | Amount |
+   |---|---|
+   | 10% of ₹50,00,000 committed (First Close) | ₹5,00,000 |
+   | Cut to what is left uncalled (₹4,20,000 left) | −₹80,000 |
+   | Capital called | ₹4,20,000 |
+
+4. **Missing investor.** "Why isn't Priya in Drawdown 3?": `close_not_in_call`. Her commitment is in the Second
+   Close, and Drawdown 3 covers the First Close.
+5. **Units.** "Why no units for Ravi?": "Remittance not verified". Verify it, then press **Allocate Units**.
+
+### How the diagnosis finds the step
+
+```mermaid
+flowchart TD
+  C["Call"] --> J{"Has a journey?"}
+  J -- yes --> E["WorkflowEvaluator dry run<br/>(persist: false)"]
+  J -- no --> S["Seeded Full / Light steps<br/>run check by check"]
+  E --> F["First step not done = current"]
+  S --> F
+  F --> N["StepInvestors: who that step waits on<br/>(5 names + how many more)"]
+  C --> V["ValidationRuleEvaluator<br/>(only while unapproved)"]
+  C --> W["CapitalCallWarnings<br/>(until notices are sent)"]
+  C --> X["Figures: paid not verified,<br/>shortfall, still generating"]
+  N & V & W & X --> O["findings, problem → check → note"]
+```
+
+- Only the first step that is not done is explained. The steps after it are `to_do`, which is not a problem.
+- `not_tracked`: without a journey, the two review steps (custom notification, preview) have no data to check.
+- A step whose check raises is `could_not_check`, and the rest still run.
+
+### The parts
+
+| Part | Class | What it does |
+|---|---|---|
+| Diagnosis | `CallReview::Diagnosis` | Steps, current step, findings, overall (complete / in_progress / blocked) |
+| Who a step waits on | `CallReview::StepInvestors` | One scope per check (notices not sent, not paid, without units…) |
+| Amount | `CallReview::AmountExplanation` | Modes `breakdown`, `not_adjusted`, `uploaded`, `stored_only`; fees, other currency, commitment changed since |
+| Missing remittance | `CallReview::MissingRemittance` | has_remittance → excluded → close not in call → zero commitment → none created → not generated; an Upload call's failed rows |
+| Missing units | `CallReview::MissingUnits` | `DefaultUnitAllocationEngine#allocate_skip_reasons`, plus "the fund has no unit types" |
+| Preview | `CallReview::Preview` | Unsaved `CapitalCall` + `CapitalCallAllocation`; create permission checked; warnings |
+| Finding the investor | `CallReview::InvestorFinder` | Folio exact, name by part; several → candidates, none → closest names |
+
+All arithmetic is done in Ruby. The capital call engine is not changed, and no lookup saves, approves, sends,
+verifies or allocates anything.
+
+### What it cannot do
+
+- **Act.** It names the button and the page instead.
+- **Explain a call from before the working was stored** line by line. It gives the remittance's own figures and says so.
+- **Name an investor for an upload's failed row.** An upload's errors name rows, so the rows are listed for the user to recognise.
+
+### FAQ
+
+**Q: Why a dry run of the journey instead of calling each check?**
+The panel's text comes from the evaluator. Running the same code gives the same steps, counts and messages, with
+skips and removed steps included, and it saves nothing.
+
+**Q: Why does the amount explanation not work the amount out again?**
+Commitments, other calls and exchange rates change after a call. A new calculation would explain a number the
+investor was never billed. The stored working is what produced the bill.
+
+**Q: Why can't someone who may only view calls preview one?**
+A preview shows every investor's amount in a call that does not exist yet. That is what the New Capital Call form
+shows, so the lookup asks the same permission the form does: create.
+
+**Q: How many queries does a diagnosis cost?**
+A few for a call with a journey (5 on a 275-remittance imported call in the dev data), about 40 for one without. It
+does not grow with the number of remittances: names are limited to 5 and counts are done in SQL.

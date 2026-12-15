@@ -82,6 +82,8 @@ class FmCsChatProvider < BaseChatProvider
     why a KYC is not verified or is no longer verified, and why Verify is greyed out. allocation_runs — why an
     allocation run's total, a folio's fee or balance is what it is or looks wrong, how a figure is worked out, a missing
     entry, a figure that changed between runs, a feeder fund that does not match its master fund, a failed run.
+    capital_calls — what is left or next on a capital call, why it can't be approved, why an investor is called an
+    amount, why an investor has no remittance or no units, and what a call would ask before it is made.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
@@ -121,6 +123,9 @@ class FmCsChatProvider < BaseChatProvider
       - **What an allocation run produced** (a total, a folio's fee or balance, how a figure is computed, a figure that
         looks wrong or far off, a missing entry, a change between runs, a feeder fund against its master, a failed run): your first call is load_skill
         with allocation_runs. Follow it. Do not read formulas one by one or search the code for the cause of a figure.
+      - **A capital call** (what is left or next on it, why it can't be approved, why an investor is called an amount,
+        is not in it or has no units, or what a call would ask before it is made): your first call is load_skill with
+        capital_calls. Follow it. Do not count remittances or work out amounts yourself.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
