@@ -1,0 +1,185 @@
+<%#
+  H47 — one Support Assistant conversation for print (SupportAssistantTranscriptsController → SupportAssistantTranscriptPdf).
+  A page of its own, not the app layout: headless Chrome prints it, so it carries its own styles (the theme's
+  colours: primary, info, success, warning, danger and their subtle tints) and loads nothing but chart.js, and
+  that only when an answer has a chart. Each answer goes through the window's own renderer
+  (SupportAssistantTranscriptHelper#transcript_answer_html), so the PDF shows exactly what the window showed.
+  Assigns: @session, @messages (oldest first), @title.
+%>
+<%
+  items = @messages.map { |message| AiChatItem.from_agent_chat_message(message) }
+  messages_by_id = @messages.index_by(&:id)
+  questions = items.count(&:question?)
+  page_label = transcript_page_label(@messages)
+  first_time = items.first&.time
+  last_time = items.last&.time
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title><%= @title %></title>
+  <style>
+    :root { --p:#5D87FF; --p-s:#ECF2FF; --i:#539BFF; --i-s:#EBF3FE; --s:#13DEB9; --s-s:#E6FFFA; --s-t:#0B8A72;
+            --w:#FFAE1F; --w-s:#FEF5E5; --w-t:#A66A00; --d:#FA896B; --d-s:#FDEDE8; --d-t:#C4532F;
+            --text:#2A3547; --muted:#5A6A85; --line:#E5EAEF; --tint:#F6F9FC; }
+    * { box-sizing: border-box; }
+    body { font-family: "Plus Jakarta Sans", "Segoe UI", Helvetica, Arial, sans-serif; font-size: 10.5pt; color: var(--text); margin: 0; line-height: 1.5; }
+    a { color: var(--p); text-decoration: none; }
+    p { margin: 0 0 8px; }
+    .muted, .text-muted, .text-body-secondary { color: var(--muted); }
+    .small { font-size: 9pt; }
+    /* Icons are a web font the PDF does not load; the parts they marked are coloured instead */
+    i.ti { display: none; }
+
+    /* The band and the boxes under it */
+    .band { background: linear-gradient(120deg, var(--p) 0%, var(--i) 100%); color: #fff; border-radius: 10px; padding: 16px 20px; }
+    .band .kicker { font-size: 9pt; opacity: .85; }
+    .band h1 { font-size: 15pt; margin: 4px 0 0; font-weight: 600; }
+    .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+    .meta div { background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 9pt; }
+    .meta b { display: block; font-weight: 600; font-size: 10pt; color: var(--text); }
+
+    /* A question, and the label over its answer: never left alone at the foot of a page */
+    .q { background: var(--p-s); border-left: 4px solid var(--p); border-radius: 8px; padding: 10px 14px; margin: 18px 0 10px; break-inside: avoid; break-after: avoid; }
+    .q .who { font-size: 9pt; color: var(--p); font-weight: 600; }
+    .q .text { font-size: 11pt; margin-top: 2px; white-space: pre-wrap; }
+    .a > .who { font-size: 9pt; color: var(--muted); font-weight: 600; margin-bottom: 6px; break-after: avoid; }
+    .status { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: 600; margin-left: 6px; }
+    .status-danger { background: var(--d-s); color: var(--d-t); } .status-secondary { background: var(--tint); color: var(--muted); }
+    .status-primary { background: var(--p-s); color: var(--p); } .status-warning { background: var(--w-s); color: var(--w-t); }
+
+    /* The answer's own blocks, by the classes AiChatHelper#ai_answer_html gives them */
+    .h6, h6 { font-size: 10.5pt; font-weight: 600; margin: 12px 0 6px; }
+    .card { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; break-inside: avoid; }
+    .card:has(table) { break-inside: auto; }
+    .card-header { padding: 7px 12px; border-bottom: 1px solid var(--line); }
+    .card-header h6 { margin: 0; }
+    .card-body { padding: 8px 12px; }
+    .card-body > :last-child { margin-bottom: 0; }
+    /* Summary (the bulb) in the info tint; Questions in info; Checks and What to do in primary */
+    .card:has(> .card-header .ti-bulb) { background: var(--i-s); border-color: #CFE2FD; }
+    .card:has(> .card-header .ti-bulb) .card-header { border-bottom: 0; padding-bottom: 0; }
+    .card:has(> .card-header .ti-help-circle) .card-header { background: var(--i-s); }
+    .card:has(> .card-header .ti-list-check) .card-header, .card:has(> .card-header .ti-tool) .card-header { background: var(--p-s); }
+    /* Key figures: a row of stat cards, each topped with the next theme colour */
+    .row.g-0 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; break-inside: avoid; }
+    .row.g-0 > div { display: flex; }
+    .aic-figure { flex: 1; margin: 0; border-top: 3px solid var(--p); background: #fff; }
+    .row.g-0 > div:nth-child(4n+2) .aic-figure { border-top-color: var(--i); }
+    .row.g-0 > div:nth-child(4n+3) .aic-figure { border-top-color: var(--s); }
+    .row.g-0 > div:nth-child(4n) .aic-figure { border-top-color: var(--w); }
+    .aic-figure-value { font-size: 12pt; font-weight: 600; }
+    .aic-figure-label { font-size: 8.5pt; }
+    /* Verdict banner */
+    .alert { border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; border-left: 4px solid; break-inside: avoid; }
+    .alert-success { background: var(--s-s); border-color: var(--s); } .alert-danger { background: var(--d-s); border-color: var(--d); }
+    .alert-secondary { background: var(--tint); border-color: var(--muted); }
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+    th { background: var(--p-s); text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--p); }
+    td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr { break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #F9FAFC; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: 600; }
+    .bg-danger-subtle { background: var(--d-s); } .text-danger { color: var(--d-t); }
+    .bg-success-subtle { background: var(--s-s); } .text-success { color: var(--s-t); }
+    .bg-warning-subtle { background: var(--w-s); } .text-warning { color: var(--w-t); }
+    .bg-info-subtle, .bg-primary-subtle { background: var(--p-s); } .text-info, .text-primary { color: var(--p); }
+    .bg-secondary-subtle { background: var(--tint); } .text-secondary { color: var(--muted); }
+    /* Lists: questions, checks (✓ / ✗ in place of their icons), numbered steps */
+    .list-group { list-style: none; margin: 0; padding: 0; }
+    .list-group-item { padding: 6px 12px; border-top: 1px solid var(--line); display: flex; gap: 6px; }
+    .list-group-item:first-child { border-top: 0; }
+    li[data-ai-chat-check="pass"]::before { content: "✓"; color: var(--s-t); font-weight: 700; }
+    li[data-ai-chat-check="fail"]::before { content: "✗"; color: var(--d-t); font-weight: 700; }
+    ol.list-group-numbered { counter-reset: step; }
+    ol.list-group-numbered > .list-group-item::before { counter-increment: step; content: counter(step) "."; color: var(--p); font-weight: 600; }
+    blockquote { border-left: 3px solid var(--line); margin: 0 0 8px; padding: 2px 10px; color: var(--muted); }
+    code { font-size: 9pt; background: var(--tint); padding: 0 3px; border-radius: 3px; }
+    /* Where this comes from: printed open, in a dashed box */
+    details.aic-sources { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: 9pt; break-inside: avoid; }
+    details.aic-sources summary { font-weight: 600; list-style: none; }
+    details.aic-sources summary::-webkit-details-marker { display: none; }
+    details.aic-sources .card { border: 0; margin: 4px 0 0; }
+    /* Charts: a fixed box, drawn before printing */
+    [data-controller~="chart-renderer"] { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 6px 0 12px; height: 260px; position: relative; break-inside: avoid; }
+    [data-controller~="chart-renderer"] canvas { width: 100% !important; height: 100% !important; }
+
+    /* How it was worked out, and the version line */
+    .steps { font-size: 8.5pt; color: var(--muted); margin: 6px 0; break-inside: avoid; }
+    .steps ol { margin: 2px 0 0; padding-left: 18px; }
+    .version { font-size: 8pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; margin-top: 6px; }
+    .version > div { margin: 0 !important; }
+    .end { text-align: center; font-size: 8.5pt; color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="band">
+    <div class="kicker">CapHive · Support Assistant · conversation</div>
+    <h1><%= @title %></h1>
+  </div>
+  <div class="meta">
+    <div><span class="muted">Asked by</span><b><%= @session.analyst&.full_name %></b></div>
+    <div><span class="muted">Asked from</span><b><%= page_label || "—" %></b></div>
+    <div><span class="muted">Conversation</span>
+      <b><%= pluralize(questions, "question") %><%= " · #{l(first_time)}" if first_time %><%= " – #{l(last_time)}" if last_time && last_time != first_time %></b></div>
+  </div>
+
+  <% number = 0 %>
+  <% question = nil %>
+  <% items.each do |item| %>
+    <% if item.question? %>
+      <% number += 1 %>
+      <% question = item %>
+      <div class="q">
+        <div class="who">Question <%= number %> · <%= @session.analyst&.full_name %> · <%= l(item.time) %></div>
+        <div class="text"><%= item.content %></div>
+      </div>
+    <% else %>
+      <% badge = AiChatHelper::AI_CHAT_STATUS_BADGES[item.turn_status.to_s] %>
+      <div class="a" data-transcript-answer>
+        <div class="who"><%= ["Support Assistant", item.model, transcript_answer_time(question, item)].compact_blank.join(" · ") %>
+          <% if badge && item.status != :answered %><span class="status status-<%= badge[0] %>"><%= badge[2] %></span><% end %></div>
+        <%= transcript_answer_html(item) if item.text %>
+        <% steps = item.progress.map { |step| ai_chat_step(step) } %>
+        <% if steps.any? %>
+          <div class="steps"><b>How this was worked out · <%= pluralize(steps.size, "step") %></b>
+            <ol><% steps.each do |step| %><li><%= step %></li><% end %></ol>
+          </div>
+        <% end %>
+        <% version = render("support_assistant/version_line", message: messages_by_id[item.message_id]) %>
+        <% if version.present? %><div class="version"><%= version %></div><% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="end">End of conversation · downloaded by <%= current_user.full_name %> on <%= l(Time.zone.now) %></div>
+
+  <%# The print waits for window.transcriptReady (SupportAssistantTranscriptPdf): set at once without charts %>
+  <script>window.transcriptReady = !document.querySelector('[data-controller~="chart-renderer"]');</script>
+  <% if items.any? { |item| item.text.to_s.include?("chart-renderer") } %>
+    <%# chart.js's own bundle, carried in the page (SupportAssistantTranscriptHelper#transcript_chartjs_source) %>
+    <script type="text/plain" id="transcript-chartjs"><%= transcript_chartjs_source %></script>
+    <script type="module">
+      // Each chart as the window draws it (chart_renderer_controller), without animation so it is drawn
+      // before the page is printed. A spec that does not parse is left out; the print goes on.
+      try {
+        const source = document.getElementById("transcript-chartjs").textContent;
+        const { Chart, registerables } = await import(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
+        Chart.register(...registerables);
+        document.querySelectorAll('[data-controller~="chart-renderer"]').forEach((box) => {
+          try {
+            const canvas = box.querySelector("canvas") || box.appendChild(document.createElement("canvas"));
+            const spec = JSON.parse(box.getAttribute("data-chart-renderer-spec-value") || "");
+            spec.options = { ...(spec.options || {}), animation: false, responsive: true, maintainAspectRatio: false };
+            new Chart(canvas.getContext("2d"), spec);
+          } catch (error) { console.error("Chart left out", error); }
+        });
+      } finally {
+        window.transcriptReady = true;
+      }
+    </script>
+  <% end %>
+</body>
+</html>

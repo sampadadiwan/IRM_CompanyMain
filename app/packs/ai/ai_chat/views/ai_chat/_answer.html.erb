@@ -54,7 +54,7 @@
       <span class="small text-muted"><%= l(item.time) %></span>
       <% if item.model %>
         <%# E29 — which model answered. %>
-        <span class="small text-muted" data-role="model">· <%= item.model.capitalize %></span>
+        <span class="small text-muted" data-role="model">· <%= item.model.upcase_first %></span>
       <% end %>
     </div>
     <%= local_assigns[:feedback] %>

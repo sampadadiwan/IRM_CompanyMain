@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -266,9 +266,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
     t.string "channel", limit: 20, default: "web", null: false
     t.string "wa_state", limit: 30
     t.json "wa_metadata"
+    t.datetime "deleted_at"
     t.index ["analyst_id"], name: "index_agent_chat_sessions_on_analyst_id"
     t.index ["channel"], name: "index_agent_chat_sessions_on_channel"
     t.index ["chattable_type", "chattable_id"], name: "index_agent_chat_sessions_on_chattable"
+    t.index ["deleted_at"], name: "index_agent_chat_sessions_on_deleted_at"
     t.index ["status"], name: "index_agent_chat_sessions_on_status"
     t.index ["support_agent_id", "chattable_type", "chattable_id", "analyst_id"], name: "index_agent_chat_sessions_lookup"
     t.index ["support_agent_id"], name: "index_agent_chat_sessions_on_support_agent_id"
@@ -550,6 +552,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
     t.index ["user_id"], name: "index_allocation_group_runs_on_user_id"
   end
 
+  create_table "allocation_run_formula_stats", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "allocation_run_id", null: false
+    t.bigint "fund_formula_id", null: false
+    t.string "formula_name", limit: 125
+    t.string "rule_type", limit: 50
+    t.integer "sequence"
+    t.integer "entries_count", default: 0, null: false
+    t.integer "zero_count", default: 0, null: false
+    t.integer "skipped_count", default: 0, null: false
+    t.integer "duration_ms"
+    t.string "fingerprint", limit: 64
+    t.json "json_fields"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["allocation_run_id", "fund_formula_id"], name: "idx_allocation_run_formula_stats_unique", unique: true
+    t.index ["entity_id"], name: "index_allocation_run_formula_stats_on_entity_id"
+    t.index ["fund_id"], name: "index_allocation_run_formula_stats_on_fund_id"
+  end
+
+  create_table "allocation_run_replaced_entries", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "replaced_by_run_id", null: false
+    t.bigint "allocation_run_id"
+    t.bigint "fund_formula_id"
+    t.bigint "capital_commitment_id"
+    t.string "name", limit: 125
+    t.string "entry_type", limit: 60
+    t.date "reporting_date", null: false
+    t.boolean "cumulative", default: false, null: false
+    t.decimal "amount_cents", precision: 30, scale: 8, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.index ["entity_id"], name: "idx_allocation_run_replaced_entries_entity"
+    t.index ["fund_id"], name: "idx_allocation_run_replaced_entries_fund"
+    t.index ["replaced_by_run_id", "name"], name: "idx_allocation_run_replaced_entries_run_name"
+  end
+
   create_table "allocation_run_reports", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "fund_id", null: false
@@ -631,6 +672,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
     t.string "tag_list"
     t.boolean "locked", default: false
     t.string "statement_for", limit: 20
+    t.json "receipt"
     t.index ["entity_id"], name: "index_allocation_runs_on_entity_id"
     t.index ["fund_id"], name: "index_allocation_runs_on_fund_id"
     t.index ["user_id"], name: "index_allocation_runs_on_user_id"
@@ -6574,6 +6616,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_180001) do
   add_foreign_key "allocation_group_runs", "allocation_run_template_groups"
   add_foreign_key "allocation_group_runs", "entities"
   add_foreign_key "allocation_group_runs", "users"
+  add_foreign_key "allocation_run_formula_stats", "allocation_runs"
+  add_foreign_key "allocation_run_formula_stats", "entities"
+  add_foreign_key "allocation_run_formula_stats", "funds"
+  add_foreign_key "allocation_run_replaced_entries", "allocation_runs", column: "replaced_by_run_id"
+  add_foreign_key "allocation_run_replaced_entries", "entities"
+  add_foreign_key "allocation_run_replaced_entries", "funds"
   add_foreign_key "allocation_run_reports", "allocation_runs"
   add_foreign_key "allocation_run_reports", "entities"
   add_foreign_key "allocation_run_reports", "funds"

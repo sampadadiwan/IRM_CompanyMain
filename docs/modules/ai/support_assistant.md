@@ -92,6 +92,7 @@ flowchart LR
 16. [FAQ](#16-faq)
 17. [Document templates: the Template Check lookup](#17-document-templates-the-template-check-lookup)
 18. [Allocation figures that look wrong](#18-allocation-figures-that-look-wrong)
+19. [One conversation: PDF, link, delete, one topic, model](#19-one-conversation-pdf-link-delete-one-topic-model)
 
 ---
 
@@ -1142,3 +1143,81 @@ The records did not show a cause, or the fund's documents must decide. That is s
 
 **Q: Why are most reads of `account_entries` given an index by name?**
 Left to itself MySQL has read every entry of a period (38 seconds for one lookup; about 2 with the index named).
+
+---
+
+## 19. One conversation: PDF, link, delete, one topic, model
+
+Added 2026-12-15. Rules H47–H51, E60, X75–X77 (business-rules.md § 14), tested in
+`features/ai/support_assistant/conversations.feature`.
+
+### The idea
+
+A conversation is something to keep, send and tidy, as well as read. The window's header has three icons for the
+open conversation, and the area under the question box has a hint and the model list.
+
+```mermaid
+flowchart LR
+  W["Support Assistant window<br/>(open conversation)"] -->|link icon| L["Copy link<br/>/support_agents/:a/chats/:c/transcript"]
+  W -->|download icon| P["PDF<br/>(headless Chrome)"]
+  W -->|trash icon + Proceed| D["Soft delete<br/>deleted_at set"]
+  L --> G{"AgentChatSessionPolicy#show?"}
+  P --> G
+  G -->|own conversation| OK["Read-only page / PDF"]
+  G -->|colleague who can open<br/>every linked record| OK
+  G -->|missing one record, other firm,<br/>or deleted| NO["Access Denied"]
+```
+
+### The parts
+
+| Part | What it does | Where |
+|---|---|---|
+| Copy link | Copies the conversation's own address | `support_agents/_chat_window` (clipboard controller) |
+| Shared page | The conversation read-only, as the window draws it, with Copy link and Download PDF | `SupportAssistantTranscriptsController#show` (HTML), `support_assistant_transcripts/show` |
+| PDF | An A4 print of the conversation in the theme's colours: question blocks, Summary card, Key figures, striped tables, charts drawn, steps and version line, page numbers | same action (`.pdf`), `support_assistant_transcripts/print`, `SupportAssistantTranscriptPdf` |
+| Who may open | Its own user; or a colleague in the same firm, with the Support Assistant on, who can open every record it links to | `AgentChatSessionPolicy`, `SupportAssistantSharedRecords` |
+| Delete | Marks the conversation deleted; it leaves the user's list, link and PDF | `SupportAgentChatsController#destroy`, `AgentChatSession#soft_delete!`, `.kept` |
+| One topic hint | "Ask about one thing per chat", with a link that starts a new chat | `support_agents/_chat_composer` |
+| Model list | Bottom right under the box: the models the firm has a key for, starting on Gemini 3.8 Flash | `SupportAssistantModelChoice`, `_chat_composer`, `SupportAssistantTurnJob`, `GenericChatAgent` |
+
+### Worked example: a link sent to two colleagues
+
+1. Meera asks "Why is my unfunded zero?". The answer links Golden Angels Fund I (`/funds/12`).
+2. She presses the link icon and sends the address to Ravi and Priya.
+3. **Ravi** is a company admin: he can open fund 12. `SupportAssistantSharedRecords` finds one link, `/funds/12`,
+   asks `FundPolicy#show?` for Ravi, and lets him in. He sees the conversation read-only, with a note that it was
+   worked out with Meera's access, and can download the PDF.
+4. **Priya** is an employee with no access right to fund 12. The same check says no, so the whole conversation is
+   refused. Showing her the answers without the link would still show her the fund's figures.
+5. Later Meera deletes the conversation. Its `deleted_at` is set, so the link refuses everyone, Meera included. The
+   rows stay, and today's question count does not go down.
+
+### Why the PDF draws its own page
+
+- **Its own page, not the app layout.** Headless Chrome prints exactly what the page holds, so the page carries its
+  own styles (the theme's colours only) and loads nothing from the network.
+- **The same answer renderer.** Each answer goes through `AiChatHelper#ai_answer_html`, the window's own sanitiser and
+  layout, so the PDF never shows anything the window would not. "Where this comes from" is printed open.
+- **Charts.** chart.js is carried inside the page (only when an answer has a chart) and imported from a blob URL. A
+  module fetched from our host would need CORS headers, because the print page has no origin of its own. The print
+  waits for `window.transcriptReady`, for at most 10 seconds.
+
+### Limits
+
+- **Figures without a link.** The record check covers links, the page asked from and the window's record. A figure
+  the model wrote without linking its record is not checked. The model is told to link the records it names (H40).
+- **A model the firm has no key for** is never used (X77). The list is empty and hidden when the firm has no keys; then
+  the agent's own model answers, as before.
+
+### FAQ
+
+**Q: Can a colleague ask more questions in a conversation I shared?**
+No. The shared page is read-only, and the window only ever continues the user's own conversations.
+
+**Q: Is a deleted conversation gone?**
+Not from the database. It is hidden from its user, its link and its PDF; CapHive support can still read it, and its
+questions still count towards the day's limit.
+
+**Q: Why does the model list start on Gemini 3.8 Flash?**
+In the allocation exams it was as accurate as the larger Gemini models and the fastest. A conversation keeps the model
+its last question used.

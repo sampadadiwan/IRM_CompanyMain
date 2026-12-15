@@ -40,6 +40,31 @@
                     title: "New chat", aria: { label: "New chat" }, id: "#{frame_id}-new-chat", data: { turbo_frame: frame_id } do %>
           <i class="ti ti-edit"></i>
         <% end %>
+        <% if background && session %>
+          <%# H48 — the open conversation's own address, to send to a colleague (who sees it read-only, if allowed) %>
+          <span class="d-inline-flex" data-controller="clipboard">
+            <span class="d-none" data-clipboard-target="source"><%= transcript_support_agent_chat_url(support_agent, session) %></span>
+            <button type="button" class="btn btn-sm aic-icon-btn" title="Copy link to this conversation" aria-label="Copy link to this conversation"
+                    id="<%= frame_id %>-copy-link" data-action="click->clipboard#copy">
+              <i class="ti ti-link"></i>
+            </button>
+          </span>
+          <%# H47 — the open conversation as a PDF; a download, so not inside the frame %>
+          <%= link_to transcript_support_agent_chat_path(support_agent, session, format: :pdf), class: "btn btn-sm aic-icon-btn",
+                      title: "Download as PDF", aria: { label: "Download as PDF" }, id: "#{frame_id}-download", data: { turbo: false } do %>
+            <i class="ti ti-download"></i>
+          <% end %>
+          <%# H49 — delete this conversation (soft delete); the window then opens on a new one %>
+          <%= button_to support_agent_chat_path(support_agent, session), method: :delete, class: "btn btn-sm aic-icon-btn",
+                        params: { chattable_type: chattable.class.name, chattable_id: chattable.id, **page_params },
+                        form: { data: { turbo_frame: frame_id }, class: "d-inline-flex" },
+                        title: "Delete this conversation", aria: { label: "Delete this conversation" }, id: "#{frame_id}-delete",
+                        data: { action: "click->confirm#popup", title: "Delete this conversation?",
+                                msg: "It leaves your list, and its link and PDF stop working. Today's question count stays as it is.",
+                                reversible: "no", notification: "no" } do %>
+            <i class="ti ti-trash"></i>
+          <% end %>
+        <% end %>
         <button type="button" class="btn btn-sm aic-icon-btn" title="Maximise" data-action="ai-chat-window#toggleMaximize" id="<%= frame_id %>-maximise">
           <i class="ti ti-arrows-maximize"></i><span class="visually-hidden">Maximise</span>
         </button>
