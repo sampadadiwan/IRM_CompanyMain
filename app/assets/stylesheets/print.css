@@ -66,9 +66,10 @@
   /* Grid and list controls: the column chooser, toggles; and the ⓘ hint icons, which are hover tooltips */
   .grid-columns-btn, .form-check.form-switch, a[role="button"], [role="tab"],
   i.ti-info-circle, .ti-info-circle,
-  /* What is left empty once the controls go: a card footer that held only buttons (no text of its own), and
-     DataTables' rows of controls above and below the table (search, page length, paging) */
-  .card-footer:not(:has(p, small, strong, table, dl, .badge, label, h1, h2, h3, h4, h5, h6)),
+  /* What is left empty once the controls go: a card footer that held only buttons (page_print_controller marks
+     it: it reads the footer's own text, so "Never run yet." in a plain span keeps its footer), and DataTables'
+     rows of controls above and below the table (search, page length, paging) */
+  .card-footer.page-print-empty,
   .dt-layout-row:not(:has(table)), .dataTables_wrapper > .row:not(:has(table)) {
     display: none !important;
   }

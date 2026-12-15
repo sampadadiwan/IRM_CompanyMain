@@ -131,7 +131,7 @@ export default class extends Controller {
   // the second call finds the state already taken and does nothing.
   prepare() {
     if (this.state) return
-    this.state = { grids: [], tables: [], details: [], tables_zoomed: [] }
+    this.state = { grids: [], tables: [], details: [], tables_zoomed: [], empty_footers: [] }
 
     // 1. Grids: remember each one's layout, then switch it to "print" so every row is drawn
     this.gridControllers().forEach((controller) => {
@@ -182,14 +182,25 @@ export default class extends Controller {
       this.state.details.push(el)
     })
 
-    // 4. Plain tables too wide for the sheet are shrunk to fit (after the DataTables above show all their rows)
+    // 4. Card footers that hold only controls: print.css hides the controls, so the footer would print as an
+    //    empty bordered strip. A footer whose own text (controls left out) is blank is marked for print.css to hide
+    const CONTROLS = ".btn, button, a[role='button'], .dropdown, .dropdown-menu, [data-controller~='mobile-actions']"
+    document.querySelectorAll(".card-footer").forEach((footer) => {
+      const copy = footer.cloneNode(true)
+      copy.querySelectorAll(CONTROLS).forEach((control) => control.remove())
+      if (copy.textContent.trim() !== "") return
+      footer.classList.add("page-print-empty")
+      this.state.empty_footers.push(footer)
+    })
+
+    // 5. Plain tables too wide for the sheet are shrunk to fit (after the DataTables above show all their rows)
     try { this.fitTables() } catch (e) { console.warn("page-print: could not fit a table to the sheet", e) }
   }
 
   // Undo prepare(): grids back to their own layout, <details> closed again
   restore() {
     if (!this.state) return
-    const { grids, tables, details, tables_zoomed } = this.state
+    const { grids, tables, details, tables_zoomed, empty_footers } = this.state
     this.state = null
 
     grids.forEach(({ api, before, zoomed, pageSize, flexed, columnApi }) => {
@@ -217,5 +228,7 @@ export default class extends Controller {
     details.forEach((el) => el.removeAttribute("open"))
     // Shrunk tables back to their own size
     tables_zoomed.forEach(({ element, zoom }) => { element.style.zoom = zoom })
+    // Footers unmarked
+    empty_footers.forEach((footer) => footer.classList.remove("page-print-empty"))
   }
 }
