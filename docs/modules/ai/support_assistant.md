@@ -91,6 +91,7 @@ flowchart LR
 15. [Open questions](#15-open-questions)
 16. [FAQ](#16-faq)
 17. [Document templates: the Template Check lookup](#17-document-templates-the-template-check-lookup)
+18. [Allocation figures that look wrong](#18-allocation-figures-that-look-wrong)
 
 ---
 
@@ -1064,3 +1065,80 @@ are kept, so a model cannot slip a class or column name through by calling it a 
 Yes. `check_document_template` is in `McpToolRegistry`, behind the documents area. Clients get the same result, without
 the answer filter (they get no code tools either).
 
+## 18. Allocation figures that look wrong
+
+Code: `app/packs/funds/funds/services/allocation_review/`. Lookups: `trace_allocation_figure` and
+`compare_feeder_with_master`. Guide the model follows: `customer_support_agent/skills/allocation_runs.md`.
+
+### Key concepts
+
+- **Figure**: the folio-level entries of one name in one run ("Management Fees").
+- **Jump**: the change between two periods that the figure still stands on. A spike that went back is not one.
+- **Trail**: from the figure asked about, down through the figures its rule reads, to the one where the jump starts.
+- **Source**: what that last figure was built from (uploaded entries, payments, calls, investments, valuations, rates).
+- **Out of line**: a figure far from its **own** usual size in one period.
+- **Feeder fund / master fund**: a feeder invests through folios of its own in the master fund.
+
+### The idea in one picture
+
+```mermaid
+flowchart TD
+  Q["Meera: NAV looks far off"] --> P["① Last 12 periods:<br/>in which one did it jump?"]
+  P --> T["② Trail: which input<br/>brought most of it in?"]
+  T --> T
+  T --> S["③ Source: the records<br/>behind the last figure"]
+  P --> O["④ Out of line: was any figure<br/>behind it odd for itself?"]
+  Q -. "My sheet says…" .-> G["⑤ Gap: which basis explains<br/>the whole difference?"]
+  S --> A["Answer: the record, its amount,<br/>what is odd, what to do"]
+  O --> A
+  G --> A
+```
+
+### One example, start to finish
+
+Golden Angels Fund I, December 2026. Meera's NAV estimate is 10 million higher than CapHive's.
+
+1. **Periods**: the NAV moved most in June, up 9 million. It looks like a good quarter.
+2. **Trail**: a capital call of 21 million came in that quarter. It is genuine.
+3. **Out of line**: Operating Expenses were 11.2 million in June, against about 1.1 million in every other quarter. The
+   call had hidden it.
+4. **Source** (the same lookup, for Operating Expenses and the June period): one entry of 11.2 million, uploaded
+   20 May.
+5. **Answer**: the entry as a link, what is odd about it, and the periods to run again once it is corrected. The
+   assistant never says the amount is wrong as a fact.
+
+### The parts
+
+| # | Part | Class | What it does |
+|---|---|---|---|
+| ① | Periods | `RunFacts#recent_periods`, `MoveTrail` | One total for each period; picks the jump that lasted. A shorter run inside a period is not added to it |
+| ② | Trail | `MoveInputs`, `MoveWindow` | Reads the rule's text, so it holds for any fund's formulas |
+| ③ | Source | `MoveSource`, `RecordKinds`, `RecordLines`, `MoveParts` | Records dated in between, entered late, or edited between the runs |
+| ④ | Out of line | `OddInputs` | Holds each figure behind the one asked about against its own usual size |
+| ⑤ | Gap | `GapMatcher` | Year against quarter, GST, folios left out, day counts. The same amount in lakhs or millions is a match |
+| ⑤ | Gap | `GapRecords` | One record of exactly the difference: entered twice, dated after the period, or entered after the run. It comes before a group of folios that happens to add up to the same |
+| ⑥ | Feeder against master | `LinkedFunds`, `LinkedWindow` | The same trail, with two funds in place of two periods |
+
+All arithmetic is done here, never by the model. Only stored data is read; the allocation engine is not touched.
+
+### What it cannot do
+
+- **A figure that was wrong from the first run.** Nothing jumps. The lookup gives the folio's rate beside the usual
+  one; only the fund's documents say which is right.
+- **Figures from before a period was run again.** They are replaced, so there is nothing to compare with.
+- **Say that an amount is wrong.** It says what is odd, and asks the user to check it.
+
+### FAQ
+
+**Q: Why not look at the period before only?**
+A mistake is carried forward: from the second period on, both periods hold it and look alike.
+
+**Q: When does a record of the same amount count as the reason?**
+When something is odd about it, or when nothing else explains the difference. More than three ordinary records of that
+amount are taken for chance. Two of one folio count as "entered twice" only within 31 days, so two quarterly calls do not.
+
+**Q: Why does the answer sometimes say "cannot tell"?**
+The records did not show a cause, or the fund's documents must decide. That is safer than a guess.
+
+**Q: Why are most reads of `account_entries` given an index by name?**
+Left to itself MySQL has read every entry of a period (38 seconds for one lookup; about 2 with the index named).

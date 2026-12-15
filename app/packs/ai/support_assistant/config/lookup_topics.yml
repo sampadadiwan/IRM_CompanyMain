@@ -11,9 +11,9 @@
 # A lookup in no topic is listed under "other", so a new one is always reachable. Which lookups a user has is
 # decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
 allocations:
-  about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates
+  about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund
   lookups: [list_account_entries, explain_account_entry, diagnose_allocation_run, trace_allocation_figure,
-            compare_allocation_runs, why_no_allocation_entry, list_allocation_runs, list_fund_formulas,
+            compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
             explain_fund_formula, list_fee_rates]
   record_types: [AllocationRun, FundFormula]
   paths: [allocation_runs, account_entries, fund_formulas]

@@ -9,7 +9,8 @@
 #   3. fenced code       → removed (X27); also an indented block (X73) and raw HTML tags, chart markup
 #                          excepted (security fixes F2)
 #   4. file paths        → removed (X28)
-#   5. code identifiers  → removed (X29); also a camelCase name after def / class (X74)
+#   5. code identifiers  → removed (X29); also a camelCase name after def / class (X74). An amount, a rate, a date
+#                          or a figure's name in backticks is not code: it loses only the backticks
 #   6. mostly code       → if the removals took more than half the text, the whole answer becomes
 #                          MOSTLY_CODE (X32)
 #
@@ -70,6 +71,12 @@ class SupportAssistantAnswerFilter
     /\b[A-Z][A-Za-z0-9]+[#.][a-z_][a-z0-9_]*[?!]?/,
     /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+[?!]?(?:\(\))?/
   ].freeze
+
+  # X29 — plain words in backticks: an amount (`₹24,00,000`), a rate (`2.0%`), a date, or a name that starts with a
+  # capital (`Management Fees`). No camelCase word, and no sign that only code uses (_ @ = # " [ { ; or a dot
+  # before a letter, or ::). What is kept still passes rules 4 and 5. Spaces and tabs only, never a line break: a
+  # backtick the model left open must not pair with the opening one of a code span on a later line.
+  PLAIN_IN_BACKTICKS = %r{`(?=[\p{Lu}\d₹$€£¥+(−-])(?![^`\n]*(?:[a-z][A-Z]|\.[A-Za-z]|[A-Za-z]/|/[A-Za-z]|\w\(|::))([\p{L}\d \t.,%₹$€£¥()+−–×÷/:'’&-]+)`}
 
   # X74 — a method or class written in camelCase after its keyword ("def closingBalance"), keyword included
   CAMEL_DEFINITION = /\b(?:def|class)\s+(?:self\.)?[a-z]+(?:[A-Z][a-z0-9]*)+[?!]?/
@@ -167,6 +174,7 @@ class SupportAssistantAnswerFilter
     result = remove(result, PATH, "path")
     # X74 — before the other identifier rules, so the keyword goes with the name
     result = remove(result, CAMEL_DEFINITION, "identifier")
+    result = result.gsub(PLAIN_IN_BACKTICKS) { Regexp.last_match(1) }
     IDENTIFIERS.each { |pattern| result = remove(result, pattern, "identifier") }
     result = restore_links(result, links)
     result = restore_terms(result, terms)

@@ -80,8 +80,9 @@ class FmCsChatProvider < BaseChatProvider
     generated. esign_stuck — why a document was not sent for e-signature, is not signed yet, or failed, expired or was
     rejected. import_failed — why an upload failed or rows are missing, and what its messages mean. kyc_not_verified —
     why a KYC is not verified or is no longer verified, and why Verify is greyed out. allocation_runs — why an
-    allocation run's total, a folio's fee or balance is what it is, a missing entry, a figure that changed between runs,
-    a failed run. document_templates — how Word
+    allocation run's total, a folio's fee or balance is what it is or looks wrong, how a figure is worked out, a missing
+    entry, a figure that changed between runs, a feeder fund that does not match its master fund, a failed run.
+    document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
   TEXT
@@ -117,8 +118,9 @@ class FmCsChatProvider < BaseChatProvider
       - **Why a figure**: look up the record, then the records it is built from. Show the working.
       - **Why something did not happen** (a notice, an email, a payment, a document): if a guide in load_skill
         matches, load it first and follow it. Look up the record's state before you give a reason.
-      - **What an allocation run produced** (a total, a folio's fee or balance, a missing entry, a change between runs, a
-        failed run): load the allocation_runs guide first and follow it.
+      - **What an allocation run produced** (a total, a folio's fee or balance, how a figure is computed, a figure that
+        looks wrong or far off, a missing entry, a change between runs, a feeder fund against its master, a failed run): your first call is load_skill
+        with allocation_runs. Follow it. Do not read formulas one by one or search the code for the cause of a figure.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
@@ -135,7 +137,9 @@ class FmCsChatProvider < BaseChatProvider
          CapHive source. Use them only when the lookups and the guides do not give the rule; most questions do not
          need them. Explain the rule you find in plain business words. Start with find_definition when you know a
          name; search_code is literal text unless you set regex.
-      4. **Past conversations** — search_past_messages, for recurring issues.
+      4. **Past conversations** — search_past_messages, only when the user refers to something discussed before.
+
+      Stop looking once the records show the reason. If a search finds nothing, try one other wording, not more.
 
       ## When the question is unclear
       If you cannot tell which record, which figure or which problem the user means, and the page they asked from

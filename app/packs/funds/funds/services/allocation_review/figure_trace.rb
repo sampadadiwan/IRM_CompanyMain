@@ -6,6 +6,7 @@ module AllocationReview
     MAX_FOLIOS = 10
     MAX_ENTRIES = 5
     MAX_FEEDS = 12
+    MAX_LATER = 3
 
     # @param user [User] entries are read through their own access
     def initialize(user, run, name:, folio_id: nil, compare_folio_id: nil, user_figure: nil)
@@ -28,7 +29,7 @@ module AllocationReview
       return { error: "No folio #{@folio_id} in this run" } if @folio_id && !commitment_id(@folio_id)
       return { error: "No folio #{@compare_folio_id} in this run" } if @compare_folio_id && !commitment_id(@compare_folio_id)
 
-      @folio_id ? folio_trace : total_trace
+      { run: run_read, later_periods: }.merge(@folio_id ? folio_trace : total_trace).compact
     end
 
     private
@@ -36,6 +37,18 @@ module AllocationReview
     # ── The name ─────────────────────────────────────────────────────────────
 
     def resolve_name = @facts.resolve(@asked_name)
+
+    # ── The run ──────────────────────────────────────────────────────────────
+
+    def run_read = { period: spell_period(@run.start_date..@run.end_date), view_link: "/allocation_runs/#{@run.id}" }
+
+    # An older period run again is the fund's latest run, though the user may mean a later period
+    def later_periods
+      periods = @facts.later_periods(MAX_LATER)
+      periods.zip(@facts.amounts_in(periods, @name)).map { |dates, cents| { period: spell_period(dates), total: shown(cents) || "no entry" } }.presence
+    end
+
+    def spell_period(dates) = "#{@facts.date(dates.first)} – #{@facts.date(dates.last)}"
 
     # ── The fund's total ─────────────────────────────────────────────────────
 
@@ -46,7 +59,7 @@ module AllocationReview
 
       gap = compare_with_typed(total, amounts)
       { name: @name, run_total: shown(total), folios_count: amounts.size, rule: rule_example(amounts), formula: formula_ref,
-        prior_period: prior_total(total), largest_folios: largest(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
+        prior_period: prior_total(total), dated_on_other_days: dated_on_other_days, **MoveTrail.new(@user, @facts, @name).call, odd_inputs:, largest_folios: largest(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
     end
 
     def largest(amounts)
@@ -65,8 +78,21 @@ module AllocationReview
       return nil unless previous
 
       before = @facts.total_between(previous.start_date..previous.end_date, @name)
-      { period: "#{@facts.date(previous.start_date)} – #{@facts.date(previous.end_date)}", total: shown(before) || "no entry",
+      { period: spell_period(previous.start_date..previous.end_date), total: shown(before) || "no entry",
         change: before && shown(total.to_d - before.to_d) }.compact
+    end
+
+    # Part of a figure may carry an earlier day than the period's end: what a feeder fund copies keeps the master
+    # fund's date. Someone who looks at the last day only then sees a fraction of it, and thinks the rest is gone.
+    def dated_on_other_days
+      by_date = @facts.folio_amounts_by_date(@name)
+      elsewhere = by_date.except(@run.end_date)
+      # A figure that is wholly on another day is dated like the entry it was shared out from, as it should be
+      return nil if elsewhere.empty? || !by_date.key?(@run.end_date)
+
+      { on_the_last_day: shown(by_date[@run.end_date]),
+        on_other_days: elsewhere.sort.last(MAX_ENTRIES).map { |day, cents| { date: @facts.date(day), amount: shown(cents) } },
+        note: "run_total counts every day of the period. A list or report of the last day only shows on_the_last_day" }
     end
 
     # ── One folio ────────────────────────────────────────────────────────────
@@ -139,12 +165,26 @@ module AllocationReview
 
       matcher = GapMatcher.new(@facts, name: @name, system_cents:, typed: @typed, amounts: @folio_id ? {} : amounts, siblings: sibling_totals)
       # A figure typed too roughly for this gap is asked for again; reasons for a gap that may not exist would mislead
-      found = @typed.too_rough_for?(matcher.gap) ? [] : matcher.call
-      { your_figure: shown(@typed.cents), difference: shown(matcher.gap), explanations: found, conclusion: conclusion(matcher.gap, found) }
+      rough = @typed.too_rough_for?(matcher.gap)
+      unit = matcher.written_in unless rough
+      # The same amount in another unit: there is no difference to explain
+      return { your_figure: shown(@typed.cents), conclusion: { verdict: "same_figure", say: "The two are the same amount: the user's figure is written in #{unit}" } } if unit
+
+      found = rough ? [] : matcher.call
+      records = rough || @typed.rounded? ? [] : records_of_the_gap(matcher.gap)
+      { your_figure: shown(@typed.cents), difference: shown(matcher.gap), explanations: found, records_of_this_amount: records.presence, conclusion: conclusion(matcher.gap, found, records) }
+    end
+
+    # Records of exactly the difference; not for a percentage, which no record adds to
+    def records_of_the_gap(gap)
+      return [] if @facts.percentage?(@name)
+
+      rules = upstream_ids.to_set
+      GapRecords.new(@user, @facts, rules: @facts.formulas.select { |rule| rules.include?(rule.id) }, folio_id: @folio_id && commitment_id(@folio_id)).call(gap)
     end
 
     # The one conclusion the evidence supports. The assistant may word it, not change it.
-    def conclusion(gap, found)
+    def conclusion(gap, found, records)
       if gap.abs <= @typed.tolerance_cents
         exact = gap.abs < @facts.rounding(@name)
         return { verdict: "same_figure", say: exact ? "The two figures agree" : "The two figures agree to the rounding of the user's figure; the difference is shown" }
@@ -154,7 +194,10 @@ module AllocationReview
       problems = Diagnosis.new(@run).problems_for(upstream_ids)
       return { verdict: "run_needs_attention", say: "The run has a problem that can change this figure", problems: problems.first(5).pluck(:what) } if problems.any?
 
-      case found.size
+      # A record that is odd in itself comes before a group of folios that happens to add up to the same
+      return { verdict: "check_record", say: "One record is exactly the difference. The user must check whether it is right", needed: "Whether that record is in the user's own papers" } if records.any? && (found.empty? || records.any? { |record| record[:odd] })
+
+      case found.size + (records.any? ? 1 : 0)
       when 0 then { verdict: "cannot_tell", say: "None of the usual reasons explains the difference", needed: "The figure for each folio, or the period and rate behind the user's own figure" }
       when 1 then { verdict: "basis_differs", say: "The run follows the fund's rule, and the user's figure uses a different basis. The fund's documents decide which is right" }
       else { verdict: "cannot_tell", say: "More than one reason would explain the difference exactly", needed: "Which of these matches how the user's figure was worked out" }
@@ -176,6 +219,13 @@ module AllocationReview
 
     # This rule and everything it is built from, however far back
     def upstream_ids = formula ? walk(formula.id) { |id| producers[id] } : []
+
+    # Figures behind this one that were far from their usual size in some period
+    def odd_inputs
+      names = @facts.formulas.to_h { |candidate| [candidate.id, candidate.name] }
+      upstream = upstream_ids.to_h { |id| [names[id], producers[id].filter_map { |read| names[read] }] }
+      OddInputs.new(@facts, @name, upstream:).call
+    end
 
     # The figures that change when this one does
     def downstream

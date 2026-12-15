@@ -13,6 +13,19 @@ module AllocationReview
     # so a shorter year gives a larger figure: fee × 90/360 is the run's fee × 90/365 times 365/360.
     DAY_COUNTS = { "a 360-day year, where the run uses 365 days" => Rational(365, 360), "a 365-day year, where the run uses 360 days" => Rational(360, 365),
                    "a 365-day year, where the run uses 366 days" => Rational(366, 365), "a 366-day year, where the run uses 365 days" => Rational(365, 366) }.freeze
+    # The same rule over a different stretch of time, or with or without tax
+    MULTIPLES = { "is four times the run's: a whole year, where the run has one quarter" => 4, "is a quarter of the run's: one quarter, where the run has a whole year" => Rational(1, 4),
+                  "is twelve times the run's: a whole year, where the run has one month" => 12, "is a twelfth of the run's: one month, where the run has a whole year" => Rational(1, 12),
+                  "is three times the run's: a quarter, where the run has one month" => 3, "is a third of the run's: one month, where the run has a quarter" => Rational(1, 3),
+                  "is twice the run's: half a year against a quarter, or the amount counted twice" => 2, "is half the run's" => Rational(1, 2),
+                  "includes 18% GST, which the run's does not" => Rational(118, 100), "leaves out 18% GST, which the run's includes" => Rational(100, 118),
+                  "is ten times the run's: one zero more" => 10, "is a tenth of the run's: one zero fewer" => Rational(1, 10) }.freeze
+    # The same amount, written in a larger unit
+    UNITS = { "thousands" => 1_000, "lakhs" => 100_000, "millions" => 1_000_000, "crores" => 10_000_000 }.freeze
+    # How far off the user's figure may be once both are in one unit
+    SAME_AMOUNT = BigDecimal("0.005")
+    # How many records of one amount are read (GapRecords)
+    MANY = 50
     # A reason must account for nearly all of the gap. With a rounded figure, being within the rounding is not
     # enough: there almost any small reason brings the rest under it.
     MAX_LEFT = BigDecimal("0.1")
@@ -31,6 +44,13 @@ module AllocationReview
     end
 
     def gap = @system - @typed.cents
+
+    # The unit the user's figure is written in, when that is the whole difference; nil otherwise
+    def written_in
+      return nil if @typed.cents.zero?
+
+      UNITS.find { |_, size| (((@system / size) - @typed.cents) / @typed.cents).abs <= SAME_AMOUNT }&.first
+    end
 
     # @return [Array<Hash>] the reasons that fit, each with what is left unexplained; empty when none does
     def call
@@ -66,6 +86,7 @@ module AllocationReview
     def whole_total
       list = [Candidate.new(reason: "Your figure has the opposite sign", explains: @system * 2, kind: :total)]
       @siblings.each { |name, cents| list << Candidate.new(reason: "Your figure matches #{name}, which covers a different period", explains: @system - cents.to_d, kind: :total) }
+      MULTIPLES.each { |words, ratio| list << Candidate.new(reason: "Your figure #{words}", explains: @system - (@system * ratio.to_r), kind: :total) }
       DAY_COUNTS.each do |words, ratio|
         list << Candidate.new(reason: "Your figure uses #{words}", explains: @system - (@system * ratio.to_r), assumes: "the rule charges by the day", kind: :total)
       end

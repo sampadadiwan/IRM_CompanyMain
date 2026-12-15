@@ -14,6 +14,10 @@ module AllocationReview
     # The columns of a rule that decide its figures; a new description changes nothing
     RULE_COLUMNS = %w[formula rule_type entry_type meta_data sequence enabled roll_up generate_ytd_qtly tag_list rule_for].freeze
     MAX_SIMILAR = 8
+    # Left to itself MySQL may read every entry of the fund's period for these
+    BY_TYPE = "INDEX(account_entries idx_fund_id_and_entry_type_and_reporting_date)".freeze
+    # What an investment's entries hang on
+    INVESTMENT_PARENTS = %w[PortfolioInvestment AggregatePortfolioInvestment Investor].freeze
     Folio = Struct.new(:id, :folio_id, :committed_cents, :unit_type, :commitment_date, :feeder_fund_id, keyword_init: true)
 
     attr_reader :run, :fund
@@ -118,6 +122,11 @@ module AllocationReview
       entries.not_cumulative.where(name: name).where.not(capital_commitment_id: nil).group(:capital_commitment_id).sum(:amount_cents)
     end
 
+    # { date => cents } of one name's folio-level entries in this run
+    def folio_amounts_by_date(name)
+      entries.not_cumulative.where(name: name).where.not(capital_commitment_id: nil).group(:reporting_date).sum(:amount_cents)
+    end
+
     # One name's total in this run, or nil when the run wrote no such entry
     def total(name) = total_of(entries.where(name: name))
 
@@ -128,9 +137,23 @@ module AllocationReview
     def totals = entries.not_cumulative.where.not(capital_commitment_id: nil).group(:name).sum(:amount_cents)
 
     # { name => cents } of every folio-level figure dated in a period. Covered by
-    # idx_ae_report_fund_cumulative_date, so no account_entries row is read.
-    def totals_between(dates)
-      period_entries(dates).not_cumulative.where.not(capital_commitment_id: nil).group(:name).sum(:amount_cents)
+    # idx_ae_report_fund_cumulative_date, so no account_entries row is read: the period's plain sum, less what a
+    # shorter run left on the day it ended (the rows period_entries leaves out), which reads those few days only.
+    # @param folio_ids [Array<Integer>, nil] only these commitments, else every folio
+    def totals_between(dates, folio_ids: nil)
+      (@totals_between ||= {})[[dates, folio_ids]] ||= begin
+        plain = AccountEntry.where(fund_id: fund.id, reporting_date: dates, deleted_at: nil).not_cumulative
+        totals = of_folios(plain, folio_ids).group(:name).sum(:amount_cents)
+        ends = nested_ends(dates)
+        if ends.any?
+          # Made by a run, on a day a shorter run ended, and not by one of this period's own runs (a NULL run id
+          # is not one of them either)
+          nested = of_folios(plain.where(reporting_date: ends, generated: true), folio_ids)
+          shorter = nested.where(allocation_run_id: nil).or(nested.where.not(allocation_run_id: same_period_runs(dates).select(:id)))
+          shorter.group(:name).sum(:amount_cents).each { |name, cents| totals[name] -= cents }
+        end
+        totals
+      end
     end
 
     def folio_amounts_between(dates, name)
@@ -142,9 +165,72 @@ module AllocationReview
     def previous_run
       return @previous_run if defined?(@previous_run)
 
-      runs = AllocationRun.where(fund_id: fund.id, run_allocations: true, rule_for: run.rule_for.presence || [nil, ""]).successful
-      runs = statements_run? ? runs.where(tag_list: FundFormula::FINANCIAL_STATEMENTS_TAG) : self.class.without_statements(runs)
-      @previous_run = runs.where(end_date: ...run.start_date).order(end_date: :desc, id: :desc).first
+      @previous_run = same_kind_runs.where(end_date: ...run.start_date).order(end_date: :desc, id: :desc).first
+    end
+
+    # This run's period and the ones before it, newest first, each once however often it was run. A period that
+    # overlaps a later one is left out, so no entry is counted in two.
+    # @return [Array<Range<Date>>]
+    def recent_periods(count)
+      earlier = same_kind_runs.where(end_date: ...run.start_date).group(:start_date, :end_date).order(end_date: :desc, start_date: :desc).limit(count * 5).pluck(:start_date, :end_date)
+      earlier.each_with_object([run.start_date..run.end_date]) { |(from, to), periods| periods << (from..to) if periods.size < count && to < periods.last.first }
+    end
+
+    # The periods that end after this run's, newest first
+    # @return [Array<Range<Date>>]
+    def later_periods(count)
+      same_kind_runs.where("end_date > ?", run.end_date).group(:start_date, :end_date).order(end_date: :desc, start_date: :desc).limit(count)
+                    .pluck(:start_date, :end_date).map { |from, to| from..to }
+    end
+
+    # { portfolio company id => cents } of one name's folio-level entries; empty when the name is not kept for each
+    # investment or company
+    def amounts_by_company(dates, name, running: false, folio_ids: nil)
+      rows = running ? running_entries(dates, name, folio_ids) : of_folios(period_entries(dates).not_cumulative.where(name: name), folio_ids)
+      sums = rows.where(parent_type: INVESTMENT_PARENTS).group(:parent_type, :parent_id).sum(:amount_cents)
+      sums.each_with_object({}) do |((type, id), cents), totals|
+        # "Investor" is the portfolio company itself
+        company = type == "Investor" ? id : companies_of(type)[id]
+        totals[company] = totals[company].to_d + cents if company
+      end
+    end
+
+    # The run that last made a period; nil when none finished
+    def run_of(dates) = same_kind_runs.where(start_date: dates.first, end_date: dates.last).order(id: :desc).first
+
+    # The names of the folio-level entries of these kinds in a period
+    def names_of_types(dates, types)
+      period_entries(dates).optimizer_hints(BY_TYPE).not_cumulative.where(entry_type: types).where.not(capital_commitment_id: nil).unscope(:order).distinct.pluck(:name)
+    end
+
+    # [cents or nil] of one name in each of some periods, newest first: its folio-level entries, else its fund-level ones
+    def amounts_in(periods, name)
+      return [] if periods.empty?
+
+      rows = AccountEntry.where(fund_id: fund.id, reporting_date: periods.map(&:first).min..periods.first.last, deleted_at: nil).not_cumulative.where(name: name)
+      folio_by_date = rows.where.not(capital_commitment_id: nil).group(:reporting_date).sum(:amount_cents)
+      fund_by_date = rows.where(capital_commitment_id: nil).group(:reporting_date).sum(:amount_cents)
+      periods.map do |dates|
+        # Two reads for all the periods, and one more only for a period with a shorter run inside it
+        next total_between(dates, name) if nested_ends(dates).any? { |day| folio_by_date.key?(day) || fund_by_date.key?(day) }
+
+        # Folio-level, else fund-level, chosen for each period as total_of does: a period kept only at fund level
+        # still has its figure when the periods beside it have folios
+        amounts = folio_by_date.select { |date, _| dates.cover?(date) }.values.presence || fund_by_date.select { |date, _| dates.cover?(date) }.values
+        amounts.sum if amounts.any?
+      end
+    end
+
+    # The folios' running total of one name as it stood at a period's end, kept for each portfolio company; nil when
+    # there is none
+    def running_total(dates, name, folio_ids: nil) = running_entries(dates, name, folio_ids).pick(Arel.sql("SUM(amount_cents)"))
+
+    # { commitment id => cents } of the same
+    def running_total_by_folio(dates, name) = running_entries(dates, name).group(:capital_commitment_id).sum(:amount_cents)
+
+    # Everything of one name up to a day, over the folios; nil when there is none
+    def total_to(day, name, folio_ids: nil)
+      of_folios(period_entries(..day).not_cumulative.where(name: name), folio_ids).pick(Arel.sql("SUM(amount_cents)"))
     end
 
     # Making the financial statements also stores a run, dated on the last day only. It is not a period's allocation.
@@ -201,6 +287,23 @@ module AllocationReview
 
     private
 
+    def running_entries(dates, name, folio_ids = nil)
+      of_folios(period_entries(dates.last..dates.last).where(cumulative: true, name: name, parent_type: "Investor"), folio_ids)
+    end
+
+    def of_folios(rows, folio_ids) = folio_ids ? rows.where(capital_commitment_id: folio_ids) : rows.where.not(capital_commitment_id: nil)
+
+    # { investment id => portfolio company id }
+    def companies_of(type)
+      (@companies_of ||= {})[type] ||= type.constantize.where(fund_id: fund.id).unscope(:order).pluck(:id, :portfolio_company_id).to_h
+    end
+
+    # The fund's finished runs of this run's kind
+    def same_kind_runs
+      runs = AllocationRun.where(fund_id: fund.id, run_allocations: true, rule_for: run.rule_for.presence || [nil, ""]).successful
+      statements_run? ? runs.where(tag_list: FundFormula::FINANCIAL_STATEMENTS_TAG) : self.class.without_statements(runs)
+    end
+
     # { commitment id => cents } added to the commitment after the period end (top-ups, transfers, exchange rates):
     # the folio did not have them yet, so a past period is never measured against them
     def changed_later
@@ -220,7 +323,25 @@ module AllocationReview
     end
 
     def period_entries(dates)
-      AccountEntry.where(fund_id: fund.id, reporting_date: dates, deleted_at: nil)
+      entries = AccountEntry.where(fund_id: fund.id, reporting_date: dates, deleted_at: nil)
+      ends = nested_ends(dates)
+      return entries if ends.empty?
+
+      # A run to 8 June leaves its balances inside the period of the run to 30 June. Adding both up would double
+      # them, so on the day a shorter run ended only this period's own runs and people's entries count.
+      own = same_period_runs(dates).select(:id)
+      # generated is NULL on some uploaded rows: those are people's entries too
+      entries.where.not(reporting_date: ends).or(entries.where(allocation_run_id: own)).or(entries.where(generated: [false, nil]))
     end
+
+    # The days inside a period on which a shorter run ended
+    def nested_ends(dates)
+      return [] unless dates.begin && dates.end
+
+      (@nested_ends ||= {})[dates] ||= run_ends.select { |day| day >= dates.begin && day < dates.end }
+    end
+
+    def run_ends = @run_ends ||= AllocationRun.where(fund_id: fund.id, run_allocations: true).successful.distinct.pluck(:end_date)
+    def same_period_runs(dates) = AllocationRun.where(fund_id: fund.id, start_date: dates.begin, end_date: dates.end)
   end
 end

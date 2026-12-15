@@ -41,9 +41,11 @@ tools:
   trace_allocation_figure:
     kind: detail
     summary: >-
-      Use it to explain one figure of a run ("why is the management fee 2.4 crore"), or why it differs from
-      the user's own figure, from another folio, or from the period before. Without folio_id it explains the
-      fund's total; with folio_id, that folio's working.
+      Use it to explain one figure of a run ("why is the management fee 2.4 crore"), or why it looks wrong,
+      or differs from the user's own figure, from another folio, or from earlier periods. Without folio_id it
+      explains the fund's total, finds the period in which it jumped most and follows that jump down to the
+      records behind it; with folio_id, that folio's working. Ask for the figure the user named: the figures
+      under it are followed for you, so they need no lookup of their own.
     params:
       name:
         type: string
@@ -69,17 +71,51 @@ tools:
         type: string
         description: The user's own figure exactly as they wrote it, e.g. "2,31,50,000" or "2.31 crore".
     returns:
+      run: The run these figures come from. Always say which period you read.
+      later_periods: >-
+        Present when the fund also has later periods than the run read, with this figure in each. If the user means
+        one of those, call again with its period_end.
       run_total: The fund's total of this figure in the run (amount, for one folio).
       rule: The rule in words, read from the working of one folio.
       working: For one folio, each term of the rule and the value the run used.
       prior_period: The same figure in the period before, and the change.
+      dated_on_other_days: >-
+        Present when part of run_total carries an earlier day than the period's end. Someone looking at the last day
+        only sees on_the_last_day and may think the rest is gone. Say so when the user says a figure vanished or is too low.
+      recent_periods: >-
+        The figure in up to 12 periods, the newest first, each with its change. Look here before saying a figure
+        is or is not unusual: a mistake is carried forward, so the period before may hold it too.
+      biggest_move: >-
+        The largest jump among those periods, which may be earlier than the period asked about; unusual is true
+        when it is far larger than the figure usually moves, and came_back that the figure has since returned, so it
+        does not explain today's amount. followed_down lists the figures from the one asked
+        about to the one where the jump starts, each before and after, with its rule_in_words (quote that, never a formula's
+        text), and formula_changed when the formula was
+        added or edited between the two runs, and others_that_moved for a second cause.
+      odd_inputs: >-
+        Figures behind this one that were far from their own usual size in one period, which a larger ordinary move of
+        the same period may hide. Not a mistake by itself. Call again with that figure's name and its period_end to
+        see the records behind it.
+      source: >-
+        Under biggest_move: what the last figure was built from. entries_not_from_a_formula are uploaded or typed
+        entries; records_read are the payments, calls, investments, units, adjustments or rates its formula reads
+        (dated_between the two periods, entered_late for an earlier day after the earlier run,
+        counted_in_the_earlier_period_only for what dropped out, edited_between_the_runs for what was changed).
+        portfolio_companies are the companies that moved, with their valuations. folio_details_edited and
+        fund_settings_edited are fields changed between the runs. days_in_each_period matters for a figure worked out
+        by days. comes_from_the_master_fund means it is copied from there: trace it in the master fund. out_of_line marks a record far above the
+        usual size, made_of gives a record's own lines with the entry behind each, and warning a line that works
+        the wrong way round. not_explained means nothing was found: say so and give no reason.
       working_covers: >-
         Present when the folio's amount is made up of several entries: the working is that of the largest one
         only. Say so, and use largest_entries for the others.
       difference: The run's figure less the user's.
       explanations: Reasons that account for the whole difference. Only_if is an assumption to state.
+      records_of_this_amount: >-
+        Single payments, calls, investments or entries of exactly the difference, behind this figure. odd says what is
+        unusual about one: entered twice, dated after the period, or entered after the run.
       conclusion: >-
-        The verdict the evidence supports (same_figure, run_needs_attention, basis_differs, cannot_tell).
+        The verdict the evidence supports (same_figure, run_needs_attention, check_record, basis_differs, cannot_tell).
         Use this one; do not choose another.
       also_moves: Other figures built on this one.
       which_figure: Names to offer the user when the name did not match.
@@ -140,3 +176,41 @@ tools:
       already_checked: The conditions that were met.
       running_total: A since-inception total that is there although the period has no entry. It is not the missing entry.
       found: True when there is an entry after all.
+
+  compare_feeder_with_master:
+    kind: detail
+    summary: >-
+      Use it when a feeder fund's figure does not match the same figure over its folios in the master fund, for
+      example on an investor statement that shows the fund's total beside the folios'. It finds the folios, adds
+      them up, and shows what makes the difference. One call does it: do not list entries or folios to add up.
+    params:
+      fund_id:
+        type: integer
+        description: The feeder fund's ID, or the master fund's.
+        required: true
+      name:
+        type: string
+        description: The entry name to compare, e.g. "Total Portfolio realized gain". Close names are offered when none matches.
+        required: true
+      feeder_fund_id:
+        type: integer
+        description: With a master fund that has several feeder funds, the one to compare.
+      period_end:
+        type: string
+        format: date
+        description: Last day of the period (YYYY-MM-DD). Left out, the latest day on which a run of both funds ended.
+    returns:
+      as_at: The day compared. Say which it is.
+      difference: The feeder fund's total less the folios' total in the master fund.
+      made_of: >-
+        The figures it is worked out from that differ, the largest first, each with both amounts, and its own
+        made_of below it. effect says whether a difference raises or lowers the figure asked about: report every one,
+        as differences in opposite directions hide each other, and say so when a reason the user gave works the
+        other way.
+      portfolio_companies: >-
+        The companies behind a difference. only_in marks a company that one fund has and the other has not;
+        transactions are then what was bought and sold, with the cost of what was sold.
+      periods_differ: The two runs do not cover the same days. Say so.
+      agree: Present when the two figures are the same.
+      which_figure: Names to offer the user when the name did not match.
+      which_feeder: The feeder funds to choose from.

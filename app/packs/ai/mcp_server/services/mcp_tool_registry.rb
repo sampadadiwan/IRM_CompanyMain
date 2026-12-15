@@ -45,6 +45,7 @@ module McpToolRegistry
     TraceAllocationFigureTool
     CompareAllocationRunsTool
     WhyNoAllocationEntryTool
+    CompareFeederWithMasterTool
     ListApprovalsTool
     GetWorkflowStatusTool
     ListImportUploadsTool
