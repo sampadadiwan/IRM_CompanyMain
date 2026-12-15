@@ -35,7 +35,7 @@ Every cause was re-read in the tree on 15/12/2026 (branch `support-assistant-con
 | PF-G1/G2 | Portfolio | Store the FMV's rate and date per buy; set `valuation_id` to the price actually used | `portfolio_investments` ×3 columns | ⚑ `PortfolioComputations`, `PortfolioInvestmentCreate`, `TrackingCurrencyJob` | B4 |
 | PF-G3 | Portfolio | Daily "fair value due" job + **Recompute fair value** action on a holding | — | new job, route, policy method | B4 |
 | EV-G1 | Evergreen | Store each redemption's gate working at Confirm | `dealing_fills.gate_working` | ⚑ `GateAllocator`, `DealingPricer`, `DealingConfirm` | B3 |
-| EV-K1 | Evergreen | An order whose KYC is no longer verified is held (rolled) at Confirm | — | ⚑ `DealingOrder#ready_to_deal?`, `DealingRoll.fate` | B3 |
+| EV-K1 | Evergreen | An order whose KYC is no longer verified is held at Confirm (rolled when a next date exists) | — | ⚑ `DealingOrder#ready_to_deal?`, `DealingRoll.fate` | B3 |
 | S-1b | Security | Restore `file_url` / `download_file_url` for documents the user may open | — | data managers, ontology | B6 |
 | S-2 | Security | `show?` on every single-record data-manager lookup; scope on the two that have none | — | data managers, 4 MCP tools, `AssistantsController` | B6 |
 | S-3 | Security | Narrow the code copy by exclusion; generated job + timing list | — | `SupportConsoleCodeArchive`, `SupportAssistantCodeCopy` | B7 |
@@ -64,7 +64,7 @@ Every cause was re-read in the tree on 15/12/2026 (branch `support-assistant-con
 | **FMV as of / FMV rate** (PF-G1) | The date a buy's FMV was computed for, and the exchange rate row and value used | 30/11/2026, 1 USD = ₹84.50 | `portfolio_investments` |
 | **Fair value due** (PF-G3) | A valuation dated today (or a rate that took effect or changed) that no recompute has applied yet | CCPS ₹2,000 dated 31/12/2026 | detected daily |
 | **Gate working** (EV-G1) | How the gate filled one redemption: queue rank, pool, investor cap, ratio, what limited it | Sunita: 50 % of ₹3,60,00,000, limited by the pool | `dealing_fills.gate_working` |
-| **KYC hold** (EV-K1) | An order whose KYC is no longer verified is not ready to deal, so Confirm rolls it | Deepa Kapoor's ₹15,00,000 subscription | not stored (worked out at pricing) |
+| **KYC hold** (EV-K1) | An order whose KYC is no longer verified is held when it would otherwise deal: Confirm rolls it to the next date (no next date: the fund's existing rule) | Deepa Kapoor's ₹15,00,000 subscription | not stored (worked out at pricing) |
 | **Firm scope vs `show?`** | The scope lists the firm's records; `show?` is the show screen's rule (folders, access rights, module flags, roles) | An RM lists a capital call but cannot open it | Pundit |
 | **Exact list** (S-4) | A filter that removes only names on a list built from the code, not anything that looks like one | `AWS_S3_BUCKET` is removed, `GA_1` is kept | build manifest |
 | **Replay check** | Running a new rule over saved data and listing every change it would make, before shipping | New answer filter over saved answers | read-only runner |
@@ -523,7 +523,7 @@ enqueued) in `aggregate_portfolio_investments.feature`; the job with a valuation
 flowchart LR
   O["Pending order"] --> R{"ready_to_deal?"}
   R -->|"journey, money"| X1["(unchanged)"]
-  R -->|"journeys off and<br/>KYC not verified<br/>EV-K1"| U["UnreadyRow<br/>'KYC … not verified'<br/>fate: roll (never cancel)"]
+  R -->|"journeys off and<br/>KYC not verified<br/>EV-K1"| U["UnreadyRow<br/>'KYC … not verified'<br/>fate: roll if a next date exists;<br/>none: stays if paid, else cancelled"]
   R -->|ready| P["DealingPricer redemption_rows"]
   P --> G["GateAllocator + trace<br/>queue rank, cap, pool, ratio"]
   G --> C["DealingConfirm.store_fills"]
@@ -565,7 +565,7 @@ longer verified.
 | | |
 |---|---|
 | **Cause** | `OrderEligibility#check_kyc` (`order_eligibility.rb:63-88`) runs only at placement and, with a folio, checks only that a KYC is **linked** (:67-70). With journeys on, `CheckInvestorKyc` (`check_investor_kyc.rb:17`) re-runs at every pricing but checks "any verified KYC of the investor". With journeys off nothing re-checks, so an order is dealt after its KYC was unverified. |
-| **Change** | `DealingOrder#ready_to_deal?` (`dealing_order.rb:103-110`): `return false unless kyc_ready?`. `kyc_ready?` applies when `skip_journey? \|\| workflow_template.nil?` (journeys on keep their own step): the order's KYC is `investor_kyc \|\| capital_commitment&.investor_kyc`; if none (legacy orders), the `CheckInvestorKyc` rule; then `verified`. `DealingPricer#unready_row` (:220-229): a reason branch before money, "Not ready — KYC of Deepa Kapoor is not verified". Preload `:investor_kyc` and `capital_commitment: :investor_kyc` at :52-53. `DealingRoll.fate` (`dealing_roll.rb:67-75`): a KYC hold is always `:roll` (or `:stay` when there is no next dealing date), **never `:cancel`**, so "holds" means held even in a fund set to cancel unready orders (decision D-EV1, §11). `evergreen_badges_helper.rb:95-104` (`eg_order_status_badge`): an amber "KYC not verified" branch so the orders list and order page show the hold before Confirm. |
+| **Change** | `DealingOrder#ready_to_deal?` (`dealing_order.rb:103-110`): `return false unless kyc_ready?`. `kyc_ready?` applies when `skip_journey? \|\| workflow_template.nil?` (journeys on keep their own step): the order's KYC is `investor_kyc \|\| capital_commitment&.investor_kyc`; if none (legacy orders), the `CheckInvestorKyc` rule; then `verified`. `DealingPricer#unready_row` (:220-229): a reason branch before money, "Not ready — KYC of Deepa Kapoor is not verified". Preload `:investor_kyc` and `capital_commitment: :investor_kyc` at :52-53. `DealingRoll.fate` (`dealing_roll.rb:67-75`): an order held only for its KYC (it would otherwise have dealt) is `:roll` when there is a next dealing date, even in a fund set to cancel unready orders (decision D-EV1, §11). With **no** next date it follows the fund's existing rule: `:stay` if money was received, else `:cancel` with the KYC reason. A part-filled redemption with no next date is `:close`d as "dealt" on what was filled ("the rest was not carried", HEAD's outcome). A pre-funded order that is also unpaid is not a KYC hold and keeps the fund's non-payment rule. The badge is shown to fund-team users only (`curr_role_employee?`, which works in every view context). `evergreen_badges_helper.rb:95-104` (`eg_order_status_badge`): an amber "KYC not verified" branch so the orders list and order page show the hold before Confirm. |
 | **Markup reference** | Dealing-day page unready rows, `evergreen/dealing_dates/show.html.erb:295-300` (subscriptions) and :409-415 (redemptions): `eg_badge(:amber, "alert-triangle", "Not ready") reason — fate`. Mock ⑦. |
 | **Migration** | None |
 | **"Verified"** | `investor_kycs.verified` (the same column both checks read). Expiry (`expired?`) is not part of it and is not added here. |
@@ -807,7 +807,7 @@ No screen shows the stored ratio working (FP-G1): the assistant reads it, and Re
 | `dealing_fills` | New column `gate_working` | EV-G1 |
 | `GateAllocator`, `DealingPricer::RedRow`, `DealingConfirm#store_fills` | Trace, row field, stored | EV-G1 |
 | `DealingOrder#ready_to_deal?` | KYC check when journeys are off | EV-K1 |
-| `DealingRoll.fate` | KYC hold always rolls | EV-K1 |
+| `DealingRoll.fate` | KYC hold rolls when a next date exists; else existing rule; part-filled closes as dealt | EV-K1 |
 | `DealingPricer#unready_row` | KYC reason | EV-K1 |
 | Data managers (fund, portfolio, capital commitment), 3 MCP tools, `AssistantsController#owner` | `show?` on single records; scope on Kpi and Investment | S-2 |
 
@@ -841,7 +841,7 @@ New, not existing: table `fund_ratio_workings`, `FundRatioWorking`, `FairValueDu
 | PF-G2 | — | `valuation_id` feeds conversion dates in company stats and charts (cross-currency) | Those figures change where the pointer was wrong — the one number change in this design outside the engine items |
 | PF-G3 | Uploads do not recompute | They do (`import_exchange_rate.rb:67-72`). Not covered: future-dated valuations, rate edits, feed rates updated in place | Job covers the real gaps |
 | PF-G3 | — | `TrackingCurrencyJob` already writes `fmv_cents` daily without `unrealized_gain_cents` / `instrument_currency_fmv_cents` / `valuation_id` | Reported; only the 3 new fields are added there |
-| EV-K1 | "holds" | With `unready_handling = cancel` an unready order is **cancelled** (folio reversed) | KYC hold always rolls |
+| EV-K1 | "holds" | With `unready_handling = cancel` an unready order is **cancelled** (folio reversed) | KYC hold rolls when a next date exists; else existing rule; part-filled closes as dealt |
 | EV-K1 | — | `CheckInvestorKyc` (journeys on) checks any KYC of the investor, not the order's | Journeys-on unchanged |
 | EV-G1 | — | `EvergreenGateForecast` ignores the investor gate, so the order-page forecast differs from Confirm when `investor_gate_pct > 0` | Reported, out of scope |
 | S-1b | Restore both fields "as before" | Presigned links trip the secret rule in the Support Assistant chat (L1) | Restored for `/mcp` and in-app assistants; the Support Assistant bridge drops them |
@@ -866,7 +866,7 @@ payment rows with N+1 reads.
 | D-FP1 | Where the ratio working lives | New table `fund_ratio_workings` | `FundRatio` audits every column; `SELECT *` everywhere | `cash_flows` column; new `working` column |
 | D-FP2 | How "not defined" is stored | `value` NULL + "Not defined" | 0 leaks into charts and tones; no row shows last quarter | 0 + flag; no row |
 | D-PF1 | Where the FMV rate and date live | Per buy | The holding is a roll-up; buys diverge legitimately | Holding columns |
-| D-EV1 | KYC hold in a fund set to cancel | Always roll | "Holds" must not reverse the folio or drop the money | Follow the fund's cancel setting |
+| D-EV1 | KYC hold in a fund set to cancel | Hold only when otherwise ready; roll when there is a next date; with no next date stay if money received, else cancel; part-filled with fills closes as dealt; unpaid pre-funded keeps the non-payment rule | "Holds" must not reverse the folio or drop the money where a later date exists, and must not invent a new outcome where none does | Always roll / never cancel |
 | D-S1 | Signed links in the Support Assistant | Dropped in its bridge | They would trip the secret rule and alert on every answer | Allow-listing S3 URLs in the filter |
 | D-S2 | `show?` on lists | No: lists follow the index screen (scope) | Per-row `show?` would hide RM-listed rows the index shows | Per-row `show?` |
 | D-S3 | Jobs list source | `Sidekiq::Cron::Job.all` at build | Already region-resolved; no parsing of ternaries | Prism parse; whenever output |
@@ -908,7 +908,7 @@ Every batch ends with `bundle exec rubocop <files it wrote>` clean and each item
 | "Not defined" IRR breaks a screen not in the audit | FP-G3 | Consumer table built from a grep of every `value` reader; render check in the runner; old rows keep 0 until recomputed |
 | `valuation_id` fix moves cross-currency figures in company stats and charts | PF-G2 | Count of affected buys printed before shipping; they move to the correct conversion date |
 | Nightly recompute load | PF-G3 | Only instruments with a valuation in the window, held buys only, `find_each`, low queue |
-| Legacy KYC flips start holding orders | EV-K1 | Visible reason before Confirm; roll, never cancel |
+| Legacy KYC flips start holding orders | EV-K1 | Visible reason before Confirm; rolls when a next date exists |
 | Historic distributions show the totals warning | D-P1 | Legacy rule; warning states facts only |
 | Journeys stuck after D-G5 | D-G5 | Check names cause and fix |
 | Answer filter removes a legitimate word | S-4 | Exact lists only; replay check reviewed before shipping |

@@ -396,6 +396,31 @@ Feature: Evergreen dealing dates — list, pricing, confirm, roll, carry forward
     And the reason of the order of "B LLP" should be "No later redemption date in the calendar — the rest was not carried"
     And "B LLP" receives an email with subject "Alpha Long-Short Fund: Redemption partly filled" containing "Not carried"
 
+  # E110b — Edge case: B LLP's gated remainder is carried to 1 Dec, its KYC then lapses and the calendar has no later date, so confirming 1 Dec closes the order as dealt on what was filled; undoing 1 Dec opens it again (pending on 1 Dec).
+  @rack_test
+  Scenario: Undo reopens a part-filled KYC-held redemption that was closed at confirm
+    Given today is "2026-09-10"
+    And "A Ltd" has placed a "redemption" order "folio=F-012;amount=30000000" received "2026-09-10 09:00"
+    And "B LLP" has placed a "redemption" order "folio=F-031;amount=25000000" received "2026-09-18 09:15"
+    And the fund setting has "redemption_calendar=custom;redemption_dates=2026-11-02,2026-12-01"
+    And an approved NAV for class "A" on "2026-10-31" with NAV per unit "10,220" and units "100000"
+    And today is "2026-11-02"
+    And the fund admin confirms dealing date "2026-11-02"
+    And the order of "B LLP" should be "partially_filled" on dealing date "2026-12-01"
+    And "B LLP" has no approved KYC
+    And an approved NAV for class "A" on "2026-11-30" with NAV per unit "10,220" and units "100000"
+    And today is "2026-12-01"
+    When the fund admin confirms dealing date "2026-12-01"
+    Then the order of "B LLP" should be "dealt" on dealing date "2026-12-01"
+    And the reason of the order of "B LLP" should be "No later redemption date in the calendar — the rest was not carried"
+    When the fund admin undoes dealing date "2026-12-01"
+    Then the undo should succeed
+    And the order of "B LLP" should be "pending" on dealing date "2026-12-01"
+    # Open again: confirming the date again closes it as dealt on its earlier fills, it is not cancelled
+    When the fund admin confirms dealing date "2026-12-01"
+    Then the order of "B LLP" should be "dealt" on dealing date "2026-12-01"
+    And the reason of the order of "B LLP" should be "No later redemption date in the calendar — the rest was not carried"
+
   # E196 — Edge case: a dealing date with only a subscription still shows the fund gate on the whole fund's NAV — 5% of ₹102,20,00,000 (1,00,000 units × ₹10,220) = ₹5,11,00,000.00 — not "= ₹0.00".
   @rack_test
   Scenario: The gate summary uses the whole fund's NAV even with no redemptions

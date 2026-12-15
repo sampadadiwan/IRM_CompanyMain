@@ -22,44 +22,83 @@ class GateAllocator
   # pools: { pool_key => BigDecimal cents or nil }; pool_key is "fund" or the unit type (class level)
   # level: "fund" | "class"; method: "fifo" | "pro_rata"
   # investor_caps: { [investor_id, unit_type] => units still allowed this period } (absent = uncapped)
-  def self.allocate(requests:, pools:, level:, method:, investor_caps: {})
-    capped = apply_investor_caps(requests, investor_caps)
+  # trace: EV-G1 — optional Hash the allocator fills with one entry per order id (queue rank, pool, cap,
+  #        pool-before / ratio, filled value, what limited it). The return value is unchanged, so
+  #        Fill and EvergreenGateForecast are untouched; DealingPricer stores the trace at Confirm.
+  def self.allocate(requests:, pools:, level:, method:, investor_caps: {}, trace: nil)
+    capped = apply_investor_caps(requests, investor_caps, trace:)
     capped.group_by { |r, _| level == "class" ? r.unit_type : "fund" }.flat_map do |key, group|
-      allocate_pool(group, pools[key], method)
+      allocate_pool(group, pools[key], method, trace:, pool_key: key)
     end
   end
 
   # Trim each request's value to what its investor may still redeem this period, in queue order
-  def self.apply_investor_caps(requests, caps)
+  def self.apply_investor_caps(requests, caps, trace: nil)
     remaining = caps.transform_values(&:to_d)
     requests.map do |r|
       cap_key = [r.investor_id, r.unit_type]
       value = r.requested_value
+      cap = nil
       if remaining.key?(cap_key)
-        allowed_units = [remaining[cap_key], 0].max
-        value = [value, (allowed_units * r.nav_per_unit_cents.to_d).round(2)].min
+        # EV-G1 (B3 review HIGH): clamp with a BigDecimal — an Integer 0 made `.to_s("F")` raise TypeError below
+        allowed_units = [remaining[cap_key], 0.to_d].max
+        allowed_value = (allowed_units * r.nav_per_unit_cents.to_d).round(2)
+        value = [value, allowed_value].min
         remaining[cap_key] = allowed_units - (value / r.nav_per_unit_cents.to_d)
+        # EV-G1: what the investor's cap allowed this order, and what was left after it
+        cap = { allowed_units: allowed_units.to_s("F"), allowed_value_cents: allowed_value.to_s("F"), value_after_cap_cents: value.to_s("F") }
       end
+      trace[r.order_id] = { requested_value_cents: r.requested_value.to_s("F"), cap: } if trace
       [r, value]
     end
   end
 
-  def self.allocate_pool(group, pool_cents, method)
+  def self.allocate_pool(group, pool_cents, method, trace: nil, pool_key: nil)
     # No gate: everything the investor cap allows is filled
-    return group.map { |r, value| fill(r, value) } if pool_cents.nil?
+    if pool_cents.nil?
+      return group.each_with_index.map do |(r, value), i|
+        note_trace(trace, r, value, value, rank: i + 1, size: group.size, pool_key:, method:)
+        fill(r, value)
+      end
+    end
 
-    pool = [pool_cents.to_d, 0].max
+    pool = [pool_cents.to_d, 0.to_d].max # BigDecimal clamp: a negative pool is shown as 0, never negative
     if method == "pro_rata"
       requested = group.sum { |_, value| value }
-      ratio = requested.zero? ? 0 : [pool / requested, 1].min
-      group.map { |r, value| fill(r, (value * ratio).round(2)) }
+      ratio = requested.zero? ? 0.to_d : [pool / requested, 1.to_d].min
+      group.each_with_index.map do |(r, value), i|
+        filled = (value * ratio).round(2)
+        note_trace(trace, r, value, filled, rank: i + 1, size: group.size, pool_key:, method:, pool:, ratio:, group_requested: requested)
+        fill(r, filled)
+      end
     else
-      group.map do |r, value|
+      group.each_with_index.map do |(r, value), i|
+        pool_before = pool
         filled = [pool, value].min
         pool -= filled
+        note_trace(trace, r, value, filled, rank: i + 1, size: group.size, pool_key:, method:, pool:, pool_before:)
         fill(r, filled)
       end
     end
+  end
+
+  # EV-G1: record one order's gate working. value = after the investor cap; filled = what the pool let out
+  # (before the unit rounding in .fill). limited_by names the rule that cut the request last.
+  def self.note_trace(trace, request, value, filled, rank:, size:, pool_key:, method:, pool: nil, pool_before: nil, ratio: nil, group_requested: nil)
+    return unless trace
+
+    entry = trace[request.order_id] ||= {}
+    capped_cut = value < request.requested_value
+    pool_cut = filled < value
+    entry.merge!(queue_rank: rank, queue_size: size, pool_key:, method:, gated: !pool.nil?,
+                 pool_cents: pool&.to_d&.to_s("F"), pool_before_cents: pool_before&.to_s("F"),
+                 ratio: ratio&.to_d&.to_s("F"), group_requested_cents: group_requested&.to_s("F"),
+                 # B3 review: both the investor cap and the gate cut it -> "investor_cap_then_pool"
+                 limited_by: if pool_cut
+                               capped_cut ? "investor_cap_then_pool" : "pool"
+                             else
+                               (capped_cut ? "investor_cap" : "none")
+                             end)
   end
 
   def self.fill(request, filled_value)

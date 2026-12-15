@@ -68,8 +68,17 @@ class DealingRoll
     setting = dealing_date.fund.evergreen_fund_setting
     paid = order.capital_remittance&.capital_remittance_payments&.exists?
     nxt = next_date(order, dealing_date)
+    # EV-K1 / D-EV1 (B3 review 2, 3): an order held only for its KYC (it would otherwise have dealt) rolls to
+    # the next date, so the folio and any money are kept even in a fund set to cancel unready orders.
+    # With no later date there is nowhere to roll: the fund's existing rule applies exactly as before
+    # (money received -> stays for a refund, none -> cancelled with the KYC reason).
+    # Round 2 (4): a part-filled redemption already has fills, so it is closed as "dealt" on what was filled
+    # (HEAD's outcome, "the rest was not carried"), never cancelled.
+    # "Part-filled" is decided from the fills themselves (settled redemption fills on an earlier date), not the
+    # status: Undo resets a closed order to pending, and a re-confirm must close it again, never cancel it.
+    return :close if nxt.nil? && order.kyc_hold? && order.dealing_fills.where(kind: "redemption").where.not(dealing_date_id: dealing_date.id).exists?
     return (paid ? :stay : :cancel) if nxt.nil?
-    return :roll if paid
+    return :roll if paid || order.kyc_hold?
 
     setting.unready_handling == "cancel" ? :cancel : :roll
   end
@@ -87,6 +96,9 @@ class DealingRoll
         order.update!(status: "cancelled", cancelled_at: Time.current,
                       rejected_reason: no_next ? "#{row.reason} — #{no_later_date(order)}" : row.reason)
         result["cancelled"] << order.id
+      when :close
+        order.update!(status: "dealt", rejected_reason: "#{no_later_date(order).capitalize} — the rest was not carried")
+        (result["closed"] ||= []) << order.id # key only present when used, so other snapshots are unchanged
       when :roll
         move(order, dealing_date, user)
         result["rolled"] << order.id

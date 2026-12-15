@@ -4,7 +4,7 @@
 # Worked examples H18, H19, H20, E24–E30, E34, X17 — openspec/changes/open-ended-funds/design.md#worked-examples
 class DealingPricer
   SubRow = Data.define(:order, :nav, :amount_cents, :units)
-  RedRow = Data.define(:order, :nav, :requested_units, :requested_value_cents, :filled_units, :value_cents, :carried_units, :early_fee_cents)
+  RedRow = Data.define(:order, :nav, :requested_units, :requested_value_cents, :filled_units, :value_cents, :carried_units, :early_fee_cents, :gate_working)
   UnreadyRow = Data.define(:order, :reason, :fate)
   # A ready order whose class has no usable NAV (missing, unapproved or already used): not priced, but still
   # listed so the dealing date's tabs show every order the list counts (E322)
@@ -48,9 +48,9 @@ class DealingPricer
     orders = DealingOrder.where(dealing_date_id: @dd.id, status: DealingOrder::OPEN_STATUSES)
                          # fund / dealing_date / dealing_fills are read per order; every order shares the same fund and date.
                          # The fills carry what evergreen_dealing_helper reads from them: once fills are loaded it uses
-                         # them as they are instead of adding its own includes
-                         .includes(:investor, :capital_commitment, :capital_remittance, :fund, :dealing_date,
-                                   dealing_fills: %i[dealing_date fund_nav capital_distribution_payment]).in_queue_order.to_a
+                         # them as they are instead of adding its own includes. EV-K1: the KYCs are read by ready_to_deal?
+                         .includes(:investor, :investor_kyc, :capital_remittance, :fund, :dealing_date, capital_commitment: :investor_kyc,
+                                                                                                        dealing_fills: %i[dealing_date fund_nav capital_distribution_payment]).in_queue_order.to_a
     ready, not_ready = orders.partition(&:ready_to_deal?)
     navs = ready.map(&:unit_type).uniq.index_with { |ut| pricing_nav(ut) }
     # A class can't be priced without an approved NAV — nor, by Decision 4, at a NAV its previous
@@ -128,14 +128,17 @@ class DealingPricer
     @free_units = DealingOrder.free_units_by_order(orders.reject { |o| o.form == "amount" }, as_of: @dd.date, excluding_date_id: @dd.id)
     requests = orders.map { |o| request_for(o, navs[o.unit_type]) }
     pools = gate_pools(navs)
+    # EV-G1: the allocator fills `trace` (queue rank, pool, cap, pool-before / ratio, limited-by) per order
+    trace = {}
     fills = GateAllocator.allocate(requests:, pools:, level: @setting.gate_level, method: @setting.gate_method,
-                                   investor_caps: investor_caps(orders, navs)).index_by(&:order_id)
+                                   investor_caps: investor_caps(orders, navs), trace:).index_by(&:order_id)
     rows = orders.each_with_index.map do |o, i|
       req = requests[i]
       f = fills[o.id]
       RedRow.new(order: o, nav: navs[o.unit_type], requested_units: f.filled_units + f.carried_units, requested_value_cents: req.requested_value,
                  filled_units: f.filled_units, value_cents: f.value_cents, carried_units: f.carried_units,
-                 early_fee_cents: early_fee(o, f, navs[o.unit_type]))
+                 early_fee_cents: early_fee(o, f, navs[o.unit_type]),
+                 gate_working: gate_working(o, req, f, trace[o.id]))
     end
     # The same whole-fund NAV the gate pool uses, so the summary never reads "= ₹0.00" on a date
     # with no ready redemptions (E112, review finding)
@@ -145,6 +148,27 @@ class DealingPricer
              pools:, used: (@setting.gate_pct.to_d.zero? ? {} : gate_used), fund_nav_cents: total_nav, requested_cents: requests.sum(&:requested_value),
              filled_cents: rows.sum(&:value_cents) }
     [rows, gate]
+  end
+
+  # EV-G1: the working stored on the fill at Confirm — enough to say how the gate cut this order
+  # (queue place, pool and gate %, pro-rata ratio or FIFO pool before it, investor cap or none, what
+  # limited it) and to reproduce the fill. Figures are strings (exact decimals) so JSON keeps them.
+  # Not part of hash_key, so the "Pricing changed" check is unchanged.
+  def gate_working(order, request, fill, traced)
+    traced ||= {}
+    cap = traced[:cap]
+    cap_info = @cap_info&.dig([order.investor_id, order.unit_type])
+    {
+      "gate_pct" => @setting.gate_pct.to_d.to_s("F"), "gate_level" => @setting.gate_level, "gate_period" => @setting.gate_period,
+      "method" => @setting.gate_method, "pool_key" => traced[:pool_key], "gated" => traced[:gated],
+      "queue_rank" => traced[:queue_rank], "queue_size" => traced[:queue_size],
+      "pool_cents" => traced[:pool_cents], "gate_used_cents" => (traced[:gated] ? gate_used.fetch(traced[:pool_key], 0).to_d.to_s("F") : nil),
+      "pool_before_cents" => traced[:pool_before_cents], "ratio" => traced[:ratio], "group_requested_cents" => traced[:group_requested_cents],
+      "requested_value_cents" => request.requested_value.to_s("F"), "requested_units" => (fill.filled_units + fill.carried_units).to_s("F"),
+      "filled_units" => fill.filled_units.to_s("F"), "carried_units" => fill.carried_units.to_s("F"), "filled_value_cents" => fill.value_cents.to_s("F"),
+      "cap" => (cap && cap_info ? cap.stringify_keys.merge(cap_info.transform_values { |v| v.to_d.to_s("F") }.stringify_keys) : nil),
+      "limited_by" => traced[:limited_by] || "none"
+    }
   end
 
   # What is still being asked for: the order's units / amount less what earlier dealing dates filled.
@@ -195,12 +219,15 @@ class DealingPricer
 
     period = DealingCalendar.gate_period_range(@setting, @dd.date)
     pct = @setting.investor_gate_pct.to_d / 100
+    @cap_info = {}
     orders.map { |o| [o.investor_id, o.unit_type] }.uniq.to_h do |investor_id, unit_type|
       held = FundUnit.joins(:capital_commitment).where(fund_id: @fund.id, unit_type:, issue_date: ...period.first,
                                                        capital_commitments: { investor_id: }).sum(:quantity).to_d
       filled = DealingFill.joins(:dealing_date, :dealing_order).where(fund_id: @fund.id, kind: "redemption", unit_type:)
                           .where(dealing_dates: { status: %w[confirmed closed], date: period }, dealing_orders: { investor_id: })
                           .sum(:units).to_d
+      # EV-G1: kept for the stored gate working (pct, holding at period start, already filled this period)
+      @cap_info[[investor_id, unit_type]] = { pct: @setting.investor_gate_pct.to_d, held_units: held, filled_units: filled }
       [[investor_id, unit_type], (held * pct) - filled]
     end
   end
@@ -222,6 +249,10 @@ class DealingPricer
     waiting = OrderJourneyStatus.waiting_on(order)
     reason = if waiting
                "Not ready — waiting on: #{waiting}"
+             elsif order.kyc_hold?
+               # EV-K1: journeys off and the KYC the order deals on is no longer verified
+               # B3 review 7: the investing entity's own name (the KYC), not the investor's
+               "Not ready — KYC of #{order.held_kyc&.full_name.presence || order.investor&.investor_name} is not verified"
              elsif order.subscription? && @setting.pre_funded? && !order.fully_paid?
                "Not paid by cut-off"
              else
@@ -232,6 +263,7 @@ class DealingPricer
     fate = case DealingRoll.fate(order, @dd)
            when :roll then "will roll to #{I18n.l(DealingRoll.next_date(order, @dd), format: :day_month_year)}"
            when :stay then "money received but #{no_later} — stays pending for a refund"
+           when :close then "#{no_later} — what was filled stands, the rest is not carried"
            else DealingRoll.next_date(order, @dd) ? "will be cancelled" : "will be cancelled — #{no_later}"
            end
     UnreadyRow.new(order:, reason:, fate:)

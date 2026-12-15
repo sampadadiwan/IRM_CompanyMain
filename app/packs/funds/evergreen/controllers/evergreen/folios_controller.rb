@@ -9,7 +9,7 @@ module Evergreen
       @folio = @fund.capital_commitments.find(params[:id])
       authorize @folio, :show?
       @row = EvergreenUnitRegister.new(@fund, folio_ids: [@folio.id]).rows.first
-      @orders = DealingOrder.where(capital_commitment_id: @folio.id).includes(:dealing_date, :fund, :entered_by, :dealing_fills).order(received_at: :desc)
+      @orders = DealingOrder.where(capital_commitment_id: @folio.id).includes(:dealing_date, :fund, :entered_by, :dealing_fills, :investor_kyc, :capital_remittance, capital_commitment: :investor_kyc).order(received_at: :desc) # B3 review 4: kyc_hold? reads these per row
       # Latest approved NAV per class: the Amount / Units estimate for the side the investor didn't ask in (as on the order book)
       @navs = @orders.map(&:unit_type).uniq.index_with { |ut| FundNav.latest_approved(@fund, ut, Time.zone.today) }
       load_unit_history

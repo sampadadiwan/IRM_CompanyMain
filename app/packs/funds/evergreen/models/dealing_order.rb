@@ -103,6 +103,9 @@ class DealingOrder < ApplicationRecord
   def ready_to_deal?
     return false unless pending? || status == "partially_filled"
     return false unless journey_ready?
+    # EV-K1: with journeys off nothing else re-checks the KYC after placing, so an order whose KYC is no
+    # longer verified is held (rolls when there is a next date; see DealingRoll.fate)
+    return false unless kyc_ready?
     return true if redemption? || !setting.pre_funded?
 
     fully_paid?
@@ -113,6 +116,46 @@ class DealingOrder < ApplicationRecord
     return true if skip_journey? || workflow_template.nil?
 
     OrderJourneyStatus.ready_to_deal?(self)
+  end
+
+  # EV-K1: the KYC the order will deal on is still verified. Journeys on keep their own KYC step
+  # (CheckInvestorKyc), so they are not judged twice. The KYC is the order's own, else its folio's; an
+  # order with neither (legacy) falls back to the journey rule: any verified KYC of the investor.
+  # "Verified" is investor_kycs.verified — the same column the journey check and placement read.
+  # B3 review (4): memoised — the order book, badge and pricer each ask several times per row.
+  def kyc_ready?
+    return @kyc_ready if defined?(@kyc_ready)
+
+    @kyc_ready = if !(skip_journey? || workflow_template.nil?)
+                   true
+                 elsif (kyc = held_kyc)
+                   kyc.verified?
+                 else
+                   InvestorKyc.exists?(entity_id:, investor_id:, verified: true)
+                 end
+  end
+
+  # The memo must not outlive the row it was read from (a reload / a re-verified KYC)
+  def reload(*)
+    remove_instance_variable(:@kyc_ready) if defined?(@kyc_ready)
+    super
+  end
+
+  # EV-K1: the KYC record the order deals on (its own, else its folio's); nil for a legacy order
+  def held_kyc
+    investor_kyc || capital_commitment&.investor_kyc
+  end
+
+  # EV-K1 / D-EV1 (B3 review 3): held only for the KYC — the order would otherwise have dealt (paid when
+  # pre-funded; journey clear). An order that is also awaiting money keeps the fund's non-payment rule.
+  def kyc_hold?
+    return false unless pending? || status == "partially_filled"
+    # Round 2: KYC-ready orders are never held, so answer first and skip the journey checks
+    return false if kyc_ready?
+    return false unless journey_ready?
+    return false unless redemption? || !setting.pre_funded? || fully_paid?
+
+    true
   end
 
   # Pre-funded subscriptions: the subscription payment is verified for the full amount.

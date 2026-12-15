@@ -98,7 +98,94 @@ module EvergreenOrdersHelper
     [evergreen_money(row.running_cents, fund), paid, carried, badge]
   end
 
-  private
+  # EV-G1: the "At the gate" cell of one stored fill on the order page's fills table. Same three badges
+  # as eg_gate_cells for a confirmed date (filled in full / part-filled / carried); the tooltip is the gate
+  # working stored at Confirm. Fills confirmed before the working was stored say so, and give the pool
+  # totals the dealing date kept. Subscriptions do not pass the gate.
+  def eg_fill_gate_cell(fill, fund)
+    return "—" unless fill.redemption?
+
+    carried_word = eg_word(:carried, fund)
+    tip = eg_fill_gate_tip(fill, fund)
+    if fill.carried_units.to_d.zero? then eg_badge(:green, "check", "Filled in full", tip)
+    elsif fill.units.to_d.positive? then eg_badge(:blue, "chart-pie", "Part-filled", tip)
+    else eg_badge(:grey, "arrow-forward", carried_word, tip)
+    end
+  end
+
+  # EV-G1: the stored working in words — queue place, investor cap or none, the gate's rule and what it let
+  # out, what limited it, what was carried. NULL (an older fill) → today's pool-totals-only text.
+  def eg_fill_gate_tip(fill, fund)
+    w = fill.gate_working
+    return eg_fill_gate_tip_unstored(fill, fund) if w.blank?
+
+    # B3 review 6: a stored negative pool (an over-used gate) is shown as 0, never negative
+    cents = ->(v) { evergreen_money([v.to_d, 0.to_d].max, fund) }
+    parts = []
+    # Queue place only where it matters (FIFO), and said as the place among the READY requests when the gate
+    # was filled — the pre-Confirm "#N" badge also counts requests that were not ready, so the two can differ.
+    parts << "Filled #{w['queue_rank'].to_i.ordinalize} of #{w['queue_size']} ready requests in the gate's queue." if w["queue_rank"] && w["method"] == "fifo" && w["gated"]
+    parts << if (cap = w["cap"])
+               "Investor cap: #{number_with_precision(cap['pct'], precision: 2, strip_insignificant_zeros: true)} % of the holding " \
+                 "(#{eg_unit_count(cap['held_units'].to_d)} at the start of the period, #{eg_unit_count(cap['filled_units'].to_d)} already filled) " \
+                 "allowed #{cents.call(cap['allowed_value_cents'])} of #{cents.call(w['requested_value_cents'])} asked."
+             else
+               "No investor cap applied."
+             end
+    parts << eg_fill_gate_rule(w, cents, cap_after: w.dig("cap", "value_after_cap_cents"))
+    limited = { "investor_cap" => "the investor cap", "pool" => eg_gate_owner(w), "investor_cap_then_pool" => "the investor cap, then #{eg_gate_owner(w)}",
+                "none" => "nothing — filled in full" }.fetch(w["limited_by"], "nothing")
+    parts << "Limited by: #{limited}."
+    if w["carried_units"].to_d.positive?
+      to = eg_fill_carried_to(fill)
+      parts << "#{eg_unit_count(w['carried_units'].to_d)} #{EvergreenLabels.lower(eg_word(:units, fund))} #{EvergreenLabels.lower(eg_word(:carried, fund))}#{" to #{l(to)}" if to}."
+    end
+    parts.join(" ")
+  end
+
+  # "the fund's gate" or, for a class-level gate, "the class's gate" (B3 review 6)
+  def eg_gate_owner(w)
+    w["gate_level"] == "class" ? "the class's gate" : "the fund's gate"
+  end
+
+  # The date the carried units move to: the next redemption date after the fill's dealing date (nil if none)
+  def eg_fill_carried_to(fill)
+    return nil unless fill.dealing_order && fill.dealing_date
+
+    DealingRoll.next_date(fill.dealing_order, fill.dealing_date)
+  end
+
+  # The gate's own rule for one stored working (pro rata: the ratio; FIFO: the pool left before this order)
+  def eg_fill_gate_rule(w, cents, cap_after:)
+    return "No gate: filled as asked." unless w["gated"]
+
+    asked = cap_after || w["requested_value_cents"]
+    period = { "quarter" => "quarterly", "year" => "yearly", "month" => "monthly", "dealing_date" => "per-date" }.fetch(w["gate_period"].to_s, w["gate_period"])
+    owner = w["gate_level"] == "class" ? "the class's" : "the fund's"
+    gate = "#{owner} #{period} gate (#{number_with_precision(w['gate_pct'], precision: 2, strip_insignificant_zeros: true)} % of NAV)"
+    if w["method"] == "pro_rata"
+      if w["ratio"].to_d >= 1
+        # The pool was at least what everyone asked: say "all", not "100 %" of a bigger pool
+        "Pro rata: #{gate} let out all #{cents.call(w['group_requested_cents'])} asked: #{cents.call(w['filled_value_cents'])} of #{cents.call(asked)}."
+      else
+        "Pro rata: #{gate} let out #{cents.call(w['pool_cents'])} of #{cents.call(w['group_requested_cents'])} asked, so " \
+          "#{number_with_precision(w['ratio'].to_d * 100, precision: 2, strip_insignificant_zeros: true)} %: #{cents.call(w['filled_value_cents'])} of #{cents.call(asked)}."
+      end
+    else
+      "First in, first out: #{gate} had #{cents.call(w['pool_before_cents'])} left before this order, which was filled #{cents.call(w['filled_value_cents'])} of #{cents.call(asked)}."
+    end
+  end
+
+  # An older fill: no working stored. The dealing date still holds the pool totals.
+  def eg_fill_gate_tip_unstored(fill, fund)
+    pools = fill.dealing_date.gate_snapshot.to_h["pools"]
+    totals = if pools.present?
+               " Pool at the gate: #{pools.map { |k, v| "#{k == 'fund' ? 'fund' : "class #{k}"} #{evergreen_money(v.to_d, fund)}" }.join(', ')}."
+             else
+               ""
+             end
+    "Gate working not stored (confirmed before it was kept); pool totals from the dealing date.#{totals}"
+  end
 
   # Where the unpaid rest goes. Before confirming: the same test the confirm uses (DealingConfirm#carry_forward) —
   # with no later redemption date in the calendar it is not carried and the order closes on what was paid.
