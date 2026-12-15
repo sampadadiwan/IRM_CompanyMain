@@ -86,12 +86,6 @@ export default class extends Controller {
       // Intentionally not showing thumbnail — document uploads show filename only
     })
 
-    uppy.on('file-added', (file) => {
-      // Single file upload — remove any previously added file to enforce one-file-per-field
-      const existing = uppy.getFiles().filter(f => f.id !== file.id);
-      existing.forEach(f => uppy.removeFile(f.id));
-    })
-
     return uppy
   }
 
