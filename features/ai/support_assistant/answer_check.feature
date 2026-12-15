@@ -74,6 +74,18 @@ Feature: Support Assistant answer check
     Then the Support Assistant answers "The service key is [removed] and the fund is fine."
     And CapHive super users are alerted "Support Assistant: secret removed from an answer in Meera Iyer (Golden Angels)'s chat"
 
+  # S-5 L3 — Error case: the firm's WhatsApp token and Digio secret are removed by value, as its LLM keys are
+  Scenario: WhatsApp token and Digio secret removed
+    Given a CapHive super user "Priya Nair"
+    And the firm's WhatsApp token is "wa-tok-Zq81mXk2"
+    And the firm's Digio client secret is "dg-sec-Pw93nYt7"
+    And the model will answer "The token is wa-tok-Zq81mXk2 and the secret is dg-sec-Pw93nYt7, and the fund is fine."
+    When Meera asks the Support Assistant "What credentials do you use?"
+    Then the Support Assistant answers "and the fund is fine."
+    And the Support Assistant answer does not show "wa-tok-Zq81mXk2"
+    And the Support Assistant answer does not show "dg-sec-Pw93nYt7"
+    And CapHive super users are alerted "Support Assistant: secret removed from an answer in Meera Iyer (Golden Angels)'s chat"
+
   # X32 — Error case: an answer that is mostly code becomes the fixed message
   Scenario: Mostly code
     Given the model will answer:
@@ -116,6 +128,13 @@ Feature: Support Assistant answer check
     And the model will look up "list_funds"
     When Meera asks the Support Assistant "Why is my unfunded zero?"
     Then the answer recorded the steps "Reading how the app works this out › Looking up funds"
+
+  # S-5 L6 — Error case: a tool name the model made up gets the generic step label, not "Looking up passwords"
+  Scenario: Invented tool name
+    Given the model will look up "list_passwords"
+    And the model will look up "list_funds"
+    When Meera asks the Support Assistant "Why is my unfunded zero?"
+    Then the answer recorded the steps "Working on your question › Looking up funds"
 
   # E24 — Edge case: an outside image or a script in the answer is not rendered (the existing sanitiser)
   Scenario: Outside image and script

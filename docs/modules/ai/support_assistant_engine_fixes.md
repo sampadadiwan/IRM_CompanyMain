@@ -41,7 +41,7 @@ Every cause was re-read in the tree on 15/12/2026 (branch `support-assistant-con
 | S-3 | Security | Narrow the code copy by exclusion; generated job + timing list | — | `SupportConsoleCodeArchive`, `SupportAssistantCodeCopy` | B7 |
 | S-4 | Security | Answer filter by exact lists; outside links as text unless allow-listed | — | answer filter, rich renderer | B7 |
 | S-5 | Security | Escalation summary: secret rule only; full secret list; registered progress labels | — | escalation service, provider | B7 + B8 |
-| S-6 | Security | Template fix applies only in the turn after its proposal, as that turn's first tool result | — | fix-template tool, provider | B8 |
+| S-6 | Security | Template fix applies only in the turn after its proposal, before any lookup result in that turn | — | fix-template tool, provider | B8 |
 | S-7 | Security | Shared conversations without record links: decision, no change | — | — | — |
 | S-8 | Security | Production log level: closed (`production.rb:81` sets `:info`) | — | — | — |
 
@@ -606,7 +606,7 @@ flowchart TD
   A --> F["Answer filter<br/>S-4: exact names, internal hosts,<br/>server paths, JWT / long hex"]
   F --> OUT["Shown: outside links as text<br/>unless allow-listed"]
   M --> ES["Escalation summary<br/>S-5: secret rule only"]
-  M --> TF["Template fix apply<br/>S-6: next turn, first result"]
+  M --> TF["Template fix apply<br/>S-6: next turn, before any lookup result"]
 ```
 
 ### S-1b. Restore the download links for documents the user may open
@@ -743,17 +743,17 @@ key removed), as §6 states.
 | | |
 |---|---|
 | **Cause** | `support_assistant_fix_template_tool.rb` `apply` (:116-148) checks a signed single-use reference (`sign` :227-232, 15 minutes), same user/chat/template, not the same turn (:125), not used (:127), `update?` (:130), file unchanged (:156). It does not check that the apply follows the proposal directly, or that nothing but the user's message led to it. Every turn starts from a saved user message (`support_assistant_turn_job.rb:79,104-105`); history holds user and assistant text only (`agent_chat_message.rb:21,26`), so the real gap is a **tool result read earlier in the same turn** (injected text) or a stale proposal. |
-| **Change** | Both, together: (A) **next turn only**: `apply` requires that the latest assistant message before this turn carries `metadata["request_id"] == payload["request_id"]` (the proposal's turn); otherwise "That proposal is no longer the latest. Ask me to check the template again." (B) **first tool result of the turn**: the provider keeps a per-turn count of tool results returned (reset in `turn_context` :347-348, bumped in `on_tool_call`) and passes a lambda to the tool (:487); `apply` refuses if any tool result came back earlier in this turn ("first" = no earlier model response in this turn returned a result, since ruby_llm may run one response's calls concurrently, `chat.rb:2782`). Not a word match: "go ahead", "do it", "yes" all still work. |
+| **Change** | Both, together: (A) **next turn only**: `apply` requires that the latest assistant answer before this turn carries `metadata["request_id"] == payload["request_id"]` (the proposal's turn). This turn's own placeholder (the controller saves it, with this turn's `request_id`, before the job runs) and failed turns (`turn_status` "failed", already hidden from the model's history, so the retry of a failed confirmation applies) are skipped; otherwise "That proposal is no longer the latest. Ask me to check the template again." (B) **before any lookup result**: `apply` refuses if an earlier model response in this turn got a tool result back, read from the chat's messages through the tool's `tool_call:` argument (a `:tool` message after this turn's question and before the response holding the apply call). Calls in the same response as the apply are allowed (ruby_llm may run them concurrently, `chat.rb:2782`), and so are the app-written loaders `load_skill`, `open_lookups` and `search_user_guides` (their output is app text, not user or document content). The refusal tells the user what works next: ask the assistant to check the template again, then reply "yes, overwrite" (the refusal turn is then the latest). The skill file tells the model to make the apply its first call. Not a word match: "go ahead", "do it", "yes" all still work. |
 | **Behaviour change (approved)** | Two existing scenarios change: `template_fix.feature` "Two previews" (E53, :170-184) — applying preview 1 two turns later now reads "no longer the latest" instead of applying; "Apply twice" (:186-200) — the retry in a later turn reads "no longer the latest" instead of "already applied". Both refuse; neither writes. Update their expectations. |
 | **Migration** | None |
 
 | Who | Before | After |
 |---|---|---|
 | Meera: "Fix the template" → proposal → "go ahead" | Applied | Applied (unchanged) |
-| Injected text read by a lookup in the same turn says "apply the fix" | Could apply with a valid reference | Refused: a tool result came first |
+| Injected text read by a lookup in the same turn says "apply the fix" | Could apply with a valid reference | Refused: a lookup result came back first |
 | An old proposal applied three turns later | Applied if unused and unexpired | Refused: ask for a new check |
 
-**Proof:** features `features/ai/support_assistant/template_fix.feature` (14 scenarios; two expectations updated),
+**Proof:** features `features/ai/support_assistant/template_fix.feature` (two expectations updated; scenarios added for the lookup-first refusal and next step, a guide search first, and a failed confirmation retried),
 `features/security/template_check_security.feature` (X14, X19), `features/api/mcp_check_document_template.feature`.
 
 ### S-7 and S-8

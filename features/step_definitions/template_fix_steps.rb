@@ -42,6 +42,11 @@ Given("the model's next turn starts afresh") do
   @scripted_llm.calls.clear
 end
 
+# S-6 Rule A — after a failed turn, the next one works
+Given("the AI service works again") do
+  @scripted_llm.error = nil
+end
+
 Given("the model will preview a fix of the template {string}") do |name|
   template = tfx_template(name)
   # Kept for "has not changed": the file as it was before any fix

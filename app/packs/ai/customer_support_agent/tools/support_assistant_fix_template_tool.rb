@@ -8,7 +8,7 @@
 #             written here (never by the model) and shown by the app under the answer word for word, and
 #             a signed reference.
 #   apply   — needs that reference: signed (purpose :template_fix), 15 minutes, bound to this user, this
-#             chat, this template and its current file, issued in an EARLIER turn, used once.
+#             chat, this template and its current file, issued in the turn directly before (S-6), used once, and applied before any lookup result has come back in the turn.
 #
 # Apply, in one transaction (lld › Transactions): lock the template → the file is still the previewed one →
 # the old file is kept as a "(before fix …)" copy that is not a template → the fixed file replaces the
@@ -33,6 +33,12 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
                "new warning."
   SAME_TURN = "A fix is applied only after the user replies \"#{CONFIRM}\" to the warning, in their next message. " \
               "Show the warning and wait.".freeze
+  # S-6 Rule A — the proposal is not the latest turn's; Rule B — an earlier model response in this turn already
+  # got a lookup result back
+  NOT_LATEST = "That proposal is no longer the latest. Ask me to check the template again."
+  NOT_FIRST = "A fix is applied only when it is the first thing done after the user's \"#{CONFIRM}\", and " \
+              "something was looked up before it in this turn. Nothing was changed. Tell the user: ask me to check " \
+              "the template again, then reply \"#{CONFIRM}\" to the new warning.".freeze
   CHANGED = "The template's file was changed after the preview. Call mode \"preview\" again and show the new warning " \
             "for the file as it is now."
   USED = "This fix was already applied; nothing more was changed."
@@ -53,7 +59,9 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   # @param recorder [#call, nil] the read log (tool:, summary:, outcome:, reason:)
   # @param keep_terms [Set, nil] field names the answer check keeps (the fix names the fields it changed)
   # @param notices [Array, nil] app-written text shown under the answer word for word (the warning)
-  def initialize(user:, session:, request_id:, recorder: nil, keep_terms: nil, notices: nil)
+  # @param earlier_results [#call, nil] S-6 Rule B — called with the apply's tool call; true when an earlier model
+  #   response in this turn got a (non-exempt) tool result back (nil: unchecked)
+  def initialize(user:, session:, request_id:, recorder: nil, keep_terms: nil, notices: nil, earlier_results: nil)
     super()
     @user = user
     @session = session
@@ -61,16 +69,18 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
     @recorder = recorder
     @keep_terms = keep_terms
     @notices = notices
+    @earlier_results = earlier_results
   end
 
   def name
     "fix_document_template"
   end
 
-  def execute(document_id:, mode:, reference: nil)
+  # @param tool_call [RubyLLM::ToolCall, nil] passed by ruby_llm; tells Rule B which model response this call is in
+  def execute(document_id:, mode:, reference: nil, tool_call: nil)
     case mode.to_s
     when "preview" then preview(document_id)
-    when "apply" then apply(document_id, reference)
+    when "apply" then apply(document_id, reference, tool_call)
     else refuse(document_id, mode, "mode must be \"preview\" or \"apply\"", "invalid_arguments")
     end
   rescue StandardError => e
@@ -113,7 +123,7 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
 
   # ── Apply (H14, H15, E50, E53, E54, E61, X14, X16, X17, X19, X20) ──────────────────────────────────
 
-  def apply(document_id, reference)
+  def apply(document_id, reference, tool_call = nil)
     payload = verify(reference)
     # X16 — expired or tampered
     return refuse(document_id, "apply", EXPIRED, "expired") unless payload
@@ -123,6 +133,11 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
     return refuse(document_id, "apply", OTHER_CHAT, "other_chat") unless same_place
     # X19 — never in the turn that made the preview: the user has not replied yet
     return refuse(document_id, "apply", SAME_TURN, "same_turn") if payload["request_id"] == @request_id
+    # S-6 Rule B — a tool result in an earlier model response of this turn (text a lookup returned) cannot stand in
+    # for the user's reply. Calls in the same response as this one are fine.
+    return refuse(document_id, "apply", NOT_FIRST, "not_first_call") if @earlier_results&.call(tool_call)
+    # S-6 Rule A — only the proposal of the latest earlier turn can be applied: the turn after it
+    return refuse(document_id, "apply", NOT_LATEST, "not_latest") unless latest_proposal?(payload)
     # X20 — already used (the unique index is the backstop)
     return refuse(document_id, "apply", USED, "already_applied") if TemplateCheck.exists?(fix_nonce: payload["nonce"])
 
@@ -194,6 +209,17 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   end
 
   # ── Helpers ───────────────────────────────────────────────────────────────────────────────────────
+
+  # S-6 Rule A — the latest earlier answer is the proposal's turn. This turn's own placeholder (saved by the
+  # controller before the job runs) and failed turns (hidden from the model's history; the user retries) don't count.
+  def latest_proposal?(payload)
+    answers = @session&.agent_chat_messages&.where(role: "assistant")&.order(:id)&.to_a
+    latest = answers.rfind do |msg|
+      meta = msg.metadata.to_h
+      meta["request_id"].to_s != @request_id && meta["turn_status"] != "failed"
+    end
+    latest.present? && latest.metadata.to_h["request_id"].to_s == payload["request_id"].to_s
+  end
 
   # X15 — visible (McpRecordLookup: scope + show?); X13 — editable (update?); a Word template
   def editable_template(document_id)

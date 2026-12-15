@@ -1158,3 +1158,12 @@ end
 Then("the model's fund list shows {string}") do |line|
   expect(@scripted_llm.question_chat.instructions).to include(line)
 end
+
+# S-5 L3 — the firm's own credentials, set on its entity settings (encrypted at rest)
+Given("the firm's WhatsApp token is {string}") do |value|
+  @entity.entity_setting.update!(whatsapp_token: value)
+end
+
+Given("the firm's Digio client secret is {string}") do |value|
+  @entity.entity_setting.update!(digio_client_secret: value)
+end
