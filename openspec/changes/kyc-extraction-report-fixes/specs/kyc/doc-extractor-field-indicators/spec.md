@@ -4,26 +4,63 @@
 
 ## MODIFIED Requirements
 
-### Requirement: A report entry credits only an uploaded document
+### Requirement: XV stub and placeholder entries always source as "Manual"
 
-When the cross-verify stub creates an entry for a field with no prior result:
-- If the rule's document is uploaded and its field is not hidden → credit that document (as today).
-- If the rule's document is not uploaded or its field is hidden → set source to "Manual".
+When the XV stub or placeholder loop creates an entry for a field that was NOT in the extraction results, `primary_doc` is always `"Manual"` — the value was on the form (typed by hand, from CKYC, etc.), never extracted from a document.
 
-#### Scenario: XV result with document not uploaded
+#### Scenario: XV-only rule with document uploaded
 
-Given a field is filled manually with no document uploaded and an XV result exists
+Given a rule has a blank extraction prompt and an XV rule against Upload Tax ID
+And Upload Tax ID is uploaded
+And PAN is typed by hand
 When the verify run completes
-Then the entry source is "Manual" and the XV status is preserved
+Then the entry source is "Manual" (not "Upload Tax ID")
+And the XV status (verified/mismatch) is preserved
 
-#### Scenario: XV result with document uploaded
+#### Scenario: XV-only rule with document not uploaded
 
-Given a field is filled and the rule's document is uploaded with an XV result
-When the verify run completes
-Then the entry source is the document name and the XV status is preserved
-
-#### Scenario: XV result with document field hidden
-
-Given a field is filled and the rule's document field is hidden by a condition with an XV result
+Given a rule has an XV rule but the primary document is not uploaded
+And the field is filled manually
 When the verify run completes
 Then the entry source is "Manual"
+And the XV status is preserved
+
+#### Scenario: Extraction + XV rule with document uploaded
+
+Given a rule has an extraction prompt AND an XV rule
+And the document is uploaded
+When the extraction run completes
+Then the entry source is the document name (extraction loop created it)
+And the XV status is preserved
+
+### Requirement: Extraction Report shows per-row source label
+
+The report uses `value_source` to display the correct source per row.
+
+#### Scenario: Extracted value in report
+
+Given a field was extracted by the agent (`value_source == "read"`)
+When viewing the Extraction Report
+Then the Source column shows "Extracted from {document name}"
+
+#### Scenario: Manually entered value in report
+
+Given a field was entered manually (`value_source == "form"`)
+When viewing the Extraction Report
+Then the Source column shows "Entered manually"
+
+### Requirement: Field tooltip shows source from value_source
+
+The popover tooltip uses `value_source` to show "Extracted from {doc}" or "Entered manually" instead of always showing the document name.
+
+#### Scenario: Tooltip for manually entered field
+
+Given a field was entered manually with an XV result
+When hovering over the field's extraction badge
+Then the tooltip Source row shows "Entered manually"
+
+#### Scenario: Tooltip for extracted field
+
+Given a field was extracted from a document
+When hovering over the field's extraction badge
+Then the tooltip Source row shows "Extracted from {document name}"
