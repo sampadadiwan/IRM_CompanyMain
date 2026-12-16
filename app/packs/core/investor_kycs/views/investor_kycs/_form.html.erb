@@ -142,10 +142,20 @@
         <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
-            <%# Mandatory = the model's presence validations (InvestorKyc REQUIRED_DETAIL_COLUMNS: a KYC can't be submitted
-                or verified without them), plus each custom field whose Required is yes. The PAN and address proof
-                uploads are mandatory for the investor only (required: is_investor), so only they see the star there %>
-            <p class="small text-muted mb-3" data-testid="kyc-mandatory-legend">Fields marked <span class="mandatory-marker" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are mandatory.</p>
+            <%# Mandatory = the model's presence validations (InvestorKyc REQUIRED_DETAIL_COLUMNS), each custom field whose
+                Required is yes, and the PAN and Address Proof uploads. Everyone sees the same stars, but only the investor
+                is held to them (form validate: is_investor, file uploads required: is_investor). Fund staff save with
+                validate: false and may save, send and verify a KYC with starred fields blank: funds verify old KYCs
+                as they are, so the star tells staff what the investor owes, never what blocks them. Hence the
+                different legend for staff %>
+            <p class="small text-muted mb-3" data-testid="kyc-mandatory-legend">
+              Fields marked <span class="mandatory-marker" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span>
+              <% if staff_view %>
+                are mandatory for the investor. You can still save and verify this KYC with them blank.
+              <% else %>
+                are mandatory.
+              <% end %>
+            </p>
 
             <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
             <!-- Sometimes we want to create a kyc and associate it with a commitment or EOI, this is the owner, see InvestorKycCreate.associate_with_owner -->

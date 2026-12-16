@@ -278,7 +278,9 @@ class InvestorKyc < ApplicationRecord
   # Required details still blank on this KYC, as the form labels them: the required columns, the required custom
   # fields shown on its form, and the required documents. Names only — no format checks, so an old value that
   # breaks a later rule does not count (R5). Read on the record in memory, so a save's own changes count.
-  # A KYC cannot become Submitted or Verified while this is not empty (D-K, InvestorKycAction#save).
+  # Shown as "still missing" on the KYC page and enforced for the investor only (their Submit runs full validation).
+  # Fund staff are never blocked by it: funds verify old KYCs as they stand, so Verify must not
+  # check required details (product decision, Dec 2026 - do not add such a check).
   # Worked examples DK-1..DK-6 — docs/kyc_doc_extractor/extract_before_form_verify_on_save.md section 15
   #
   # @return [Array<String>] e.g. ["Address", "PAN", "Cancelled Cheque"]

@@ -895,6 +895,10 @@ class InvestorKycsController < ApplicationController
     end
   end
 
+  # Verify never checks that the KYC is complete: a fund verifies an old KYC as it stands, even with mandatory
+  # (starred) fields or the PAN / Address Proof uploads blank. InvestorKycUpdate saves a fund user's change with
+  # validate: false, and that is deliberate — do not add a required-details or validation check here
+  # (product decision, Dec 2026). The stars on the KYC form tell staff what the investor owes, not what Verify needs.
   def toggle_verified
     # X12 — the popup posts intent=verify: a second click on an already verified KYC changes nothing (no UnVerify)
     if params[:intent] == "verify" && @investor_kyc.verified

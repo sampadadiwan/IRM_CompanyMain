@@ -56,3 +56,24 @@ Feature: Fund staff can Submit and Verify a KYC whatever required details are mi
     When I import an Update Only row for the KYC with the "Bank Name" cell blank
     Then the KYC import row succeeds
     And the KYC is still verified
+
+  # DK-7 — the KYC form stars the same fields for fund staff as for the investor, PAN and Address Proof uploads
+  # included, but tells staff the stars bind the investor only: staff save and verify with them blank (DK-2)
+  Scenario: Fund staff see the investor's mandatory stars and a legend saying they are not held to them
+    Given there is a KYC for the investor with submission_status "link_sent" and no mandatory fields filled in
+    When I open the KYC edit form as the fund admin
+    Then the KYC form legend ends "are mandatory for the investor. You can still save and verify this KYC with them blank."
+    And the KYC form upload "Address Proof" is starred
+    And the KYC form upload "PAN" is starred
+    And the KYC form upload "Correspondence Address Proof" is not starred
+    And the KYC form uploads "PAN" and "Address Proof" are optional
+
+  # DK-8 — the investor sees the same stars, the plain legend, and must upload both documents
+  @kyc_magic_link
+  Scenario: The investor sees the mandatory stars and the plain legend
+    Given there is a KYC for the investor with submission_status "link_sent" and no mandatory fields filled in
+    When I open the KYC edit page as the investor via a valid signed link
+    Then the KYC form legend ends "are mandatory."
+    And the KYC form upload "Address Proof" is starred
+    And the KYC form upload "PAN" is starred
+    And the KYC form uploads "PAN" and "Address Proof" are required
