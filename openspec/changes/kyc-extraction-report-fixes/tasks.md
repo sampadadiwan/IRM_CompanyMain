@@ -21,7 +21,12 @@
 - [x] 4.1 In `extraction_indicator_controller.js`, change Source row to use `value_source` for label
 - [ ] 4.2 Verify on local: tooltip shows "Extracted from {doc}" for extracted fields, "Entered manually" for manual fields
 
-## 5. Whole-change checks
+## 5. Skip extraction from invalid documents
+
+- [x] 5.1 After parsing validation result, check `doc_valid == false` and skip writing extracted values
+- [ ] 5.2 Verify on local: upload wrong document (e.g. payment instruction as cancelled cheque) → fields stay blank, "Invalid Doc" badge shows
+
+## 6. Whole-change checks
 
 - [ ] 5.1 `bundle exec rubocop app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` clean
 - [ ] 5.2 (user runs) `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature features/kyc/kyc_doc_extractor_indicators.feature` green

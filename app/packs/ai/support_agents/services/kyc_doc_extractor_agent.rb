@@ -247,6 +247,15 @@ class KycDocExtractorAgent < SupportAgentService
           Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
         end
 
+        # Skip writing extracted values when the document is invalid — the values aren't trustworthy.
+        if doc_valid == false
+          extractable_rules.each do |rule|
+            ctx[:results] << { status: :invalid_doc, field: rule["target_field"].to_s.strip, message: "Document invalid — values not extracted from '#{doc_label}'." }
+          end
+          Rails.logger.info("[KycDocExtractorAgent] Skipping extraction from '#{doc_label}' — document is invalid")
+          next
+        end
+
         extractable_rules.each do |rule|
           target_field = rule["target_field"].to_s.strip
           value        = extracted[target_field].to_s.strip
