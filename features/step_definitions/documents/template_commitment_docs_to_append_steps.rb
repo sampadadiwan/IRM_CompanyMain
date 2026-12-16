@@ -48,3 +48,21 @@ end
 Then('the commitment docs picked should be {int} documents') do |count|
   expect(@picked.size).to eq(count)
 end
+
+# H5: the KYC list goes through the same AppendDocumentPicker
+Given('a KYC has documents {string}') do |names|
+  investor = FactoryBot.create(:investor, entity: @entity)
+  @kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor:)
+  names.split(",").map(&:strip).each do |name|
+    Document.new(name:, owner: @kyc, entity: @entity, user: @user, folder: @kyc.document_folder,
+                 file: Rack::Test::UploadedFile.new(Rails.public_path.join("sample_uploads/Offer_1_SPA.pdf"), "application/pdf")).save!(validate: false)
+  end
+end
+
+When('the template lists the KYC docs {string}') do |names|
+  @picked = AppendDocumentPicker.pick(@kyc.documents, names)
+end
+
+Then('the KYC docs picked should be {string}') do |expected|
+  expect(@picked.map(&:name).join(", ")).to eq(expected)
+end

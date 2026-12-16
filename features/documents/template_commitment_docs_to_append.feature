@@ -36,3 +36,29 @@ Feature: A commitment template appends documents attached to the commitment, pic
     Given a commitment has documents "Side Letter" tagged "Generated" and "Side Letter" tagged "Signed"
     When the template lists the commitment docs "Side Letter:Approved, Missing Doc"
     Then the commitment docs picked should be 0 documents
+
+  # H3 — Happy path: * matches names that vary per investor; several matches go in name order
+  Scenario: A wildcard picks every matching name, alphabetically
+    Given a commitment has documents "Side Letter - Fund II" tagged "Signed" and "Side Letter - Fund I" tagged "Signed"
+    And the commitment also has a document "NDA" tagged "Generated"
+    When the template lists the commitment docs "side letter*, NDA"
+    Then the commitment docs picked should be "Side Letter - Fund I/Signed, Side Letter - Fund II/Signed, NDA/Generated"
+
+  # H4 — Happy path: a wildcard combines with a tag; a doc picked twice is appended once, at its first entry
+  Scenario: Wildcard with a tag, and no duplicates
+    Given a commitment has documents "Side Letter - Fund I" tagged "Generated" and "Side Letter - Fund I" tagged "Signed"
+    And the commitment also has a document "NDA" tagged "Generated"
+    When the template lists the commitment docs "*Fund I:Signed, NDA, Side Letter*"
+    Then the commitment docs picked should be "Side Letter - Fund I/Signed, NDA/Generated, Side Letter - Fund I/Generated"
+
+  # E2 — Edge case: SQL LIKE characters in a name are literal, and a lone * is ignored
+  Scenario: % and _ are literal and a lone star picks nothing
+    Given a commitment has documents "Fee 2%" tagged "Generated" and "Fee 25" tagged "Generated"
+    When the template lists the commitment docs "Fee 2%, *"
+    Then the commitment docs picked should be "Fee 2%/Generated"
+
+  # H5 — Happy path: the KYC list takes the same wildcards
+  Scenario: The KYC list matches with a wildcard
+    Given a KYC has documents "Address Proof - Front, Address Proof - Back, PAN"
+    When the template lists the KYC docs "address proof*"
+    Then the KYC docs picked should be "Address Proof - Back, Address Proof - Front"

@@ -191,8 +191,8 @@
                   <%= form.label :template_docs_to_append, "Append KYC documents", class: "form-label" %>
                   <%# E3: the input stops at the same limit the model enforces %>
                   <%= form.text_field :template_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX,
-                                      placeholder: "e.g. PAN, Address Proof" %>
-                  <div class="form-text">Comma separated names of documents uploaded on the investor's KYC. Appended first.</div>
+                                      placeholder: "e.g. PAN, Address Proof*" %>
+                  <div class="form-text">Comma separated names of documents uploaded on the investor's KYC. Appended first. <code>*</code> matches any text.</div>
                 </div>
 
                 <%# Documents attached to the commitment itself. "Name:Tag" tells a generated document from its signed copy,
@@ -200,8 +200,8 @@
                 <div class="col-md-6" id="template_commitment_docs_div">
                   <%= form.label :template_commitment_docs_to_append, "Append commitment documents", class: "form-label" %>
                   <%= form.text_field :template_commitment_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX,
-                                      placeholder: "e.g. Side Letter:Signed, NDA" %>
-                  <div class="form-text">Comma separated names of documents on the commitment, appended after the KYC documents. Add <code>:Tag</code> to pick the generated or signed copy when both share a name.</div>
+                                      placeholder: "e.g. Side Letter*:Signed, NDA" %>
+                  <div class="form-text">Comma separated names of documents on the commitment, appended after the KYC documents. Add <code>:Tag</code> to pick the generated or signed copy when both share a name. <code>*</code> matches any text.</div>
                 </div>
 
                 <%= render "documents/name_pattern_help", document: %>

@@ -165,6 +165,17 @@ For commitment agreements (and KYC documents), CapHive adds extra PDF pages from
 - After that, the KYC documents listed in the template's **Append KYC documents**, in that order.
 - Then the commitment documents listed in **Append commitment documents**, in that order, each limited to its `:Tag` if it has one.
 
+In both lists, `*` in a name matches any text, so one entry can pick documents whose names vary per investor. Capitals don't matter. Example: a commitment holds "Side Letter - Fund I", "Side Letter - Fund II" and "NDA".
+
+| Entry | Appended |
+|---|---|
+| `Side Letter*` | Side Letter - Fund I, Side Letter - Fund II (several matches go in alphabetical order) |
+| `*Fund II, NDA` | Side Letter - Fund II, then NDA (entries keep their list order) |
+| `Side Letter*:Signed` | Only the signed copies of the side letters |
+| `NDA` | NDA (no `*` means the exact name, as before) |
+
+A document picked by two entries is added once, at the first. An entry that is only `*` is ignored, because it would append every document on the KYC or commitment.
+
 When you upload a document on a commitment, the **Name** list already offers "[template name] Header" and "[template name] Footer" for each fund template.
 
 ---
@@ -360,6 +371,9 @@ Upload a PDF or image to the commitment named "[template name] Header", "[templa
 
 **Why does my commitment agreement carry the wrong copy of an appended document, or both copies?**
 A generated document and its e-signed copy have the same name. They differ only in their tag: "Generated" or "Signed". If an entry has no tag, every document with that name is added, so both copies go in. Example: "Side Letter" exists as Generated and as Signed, and "NDA" only as Generated. Set **Append commitment documents** to `Side Letter:Signed, NDA:Generated`, and only the signed side letter and the generated NDA are appended, in that order. A listed name with no matching document is skipped without an error.
+
+**Can I append documents whose names differ for each investor, such as "Side Letter - Fund I"?**
+Yes. Put `*` where the name varies: `Side Letter*` appends every document on the commitment whose name starts with "Side Letter", in alphabetical order. It works in both **Append KYC documents** and **Append commitment documents**, and in the commitment list it combines with a tag (`Side Letter*:Signed`). Watch for broad patterns: `*Letter*` also picks up a "Cover Letter". A name with no `*` still has to match exactly.
 
 **How do I add a secondary sale SPA or allocation template?**
 Open the sale → **Actions → New Template**, set **Document For** to **Offer Template** (seller SPA), **Buyer Template** (buyer document) or **Allocation Template**, upload the Word file and save. Generate from an offer, interest or allocation's **Generate Document** menu. See [Secondary Sale Templates](#secondary-sale-templates).
