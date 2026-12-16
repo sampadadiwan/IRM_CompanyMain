@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4451,6 +4451,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.index ["status"], name: "index_kpis_on_status"
   end
 
+  create_table "kra_connections", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "environment", limit: 10, default: "live", null: false
+    t.string "status", limit: 20, default: "untested", null: false
+    t.string "username", limit: 100, null: false
+    t.string "pos_code", limit: 50, null: false
+    t.text "password", null: false
+    t.text "api_key", null: false
+    t.text "aes_key", null: false
+    t.text "token"
+    t.datetime "token_expires_at"
+    t.datetime "last_tested_at"
+    t.string "last_test_message"
+    t.date "setup_alerted_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_kra_connections_on_entity_id", unique: true
+  end
+
   create_table "kyc_data", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "investor_kyc_id"
@@ -7091,6 +7110,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   add_foreign_key "kpis", "investor_kpi_mappings"
   add_foreign_key "kpis", "investors", column: "portfolio_company_id"
   add_foreign_key "kpis", "kpi_reports"
+  add_foreign_key "kra_connections", "entities"
   add_foreign_key "kyc_data", "entities"
   add_foreign_key "kyc_data", "investor_kycs"
   add_foreign_key "market_data_runs", "entities"

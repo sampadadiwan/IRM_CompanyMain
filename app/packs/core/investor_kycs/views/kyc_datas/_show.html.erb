@@ -172,7 +172,8 @@
     </tr>
 
 
-    <% if params[:debug].present? %>
+    <%# Support only: the call log holds answers from before the date of birth was checked (kra-direct-cvl D5) %>
+    <% if params[:debug].present? && current_user&.support? %>
 
       <tr>
         <td>

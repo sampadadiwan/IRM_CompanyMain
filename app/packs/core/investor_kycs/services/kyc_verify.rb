@@ -63,6 +63,17 @@ class KycVerify
     end
   end
 
+  # CVL refused the fund's own KRA login, keys, IP or privileges (Kra::Cvl). Nothing about the investor was checked.
+  class KraSetupRefused < StandardError
+    attr_reader :code, :registry_text
+
+    def initialize(code, registry_text = nil)
+      @code = code
+      @registry_text = registry_text
+      super(["CVL refused the fund's KRA account", code, registry_text].compact_blank.join(": "))
+    end
+  end
+
   # Search by PAN (H7). One record: search_response.ckyc_reference_id; several: search_results
   def search_ckyc(ckyc_data)
     ckyc_call(ckyc_data) { |gateway| gateway.search(pan: ckyc_data.PAN) }
@@ -97,6 +108,10 @@ class KycVerify
   # the same field. fetch_type "E" asks for data only, no images. service_provider is the KRA agency set for the
   # entity (EntitySetting#kra_service_provider: NDML, CDSL or CAMS).
   def get_kra_pan_response(kra_data)
+    # A fund with its own tested CVL login is looked up at CVL, with no fallback to Digio (kra-direct-cvl D1)
+    connection = kra_data.entity&.kra_connection
+    return cvl_kra_lookup(kra_data, connection) if connection&.usable?
+
     request_body = {
       pan_no: kra_data.PAN,
       dob: kra_data.birth_date&.strftime("%d/%m/%Y"),
@@ -111,6 +126,14 @@ class KycVerify
   end
 
   private
+
+  # The call log gets the inquiry and the fetch, whether or not the lookup finished
+  def cvl_kra_lookup(kra_data, connection)
+    gateway = Kra::Cvl::Gateway.new(connection)
+    gateway.lookup(pan: kra_data.PAN, date: kra_data.birth_date)
+  ensure
+    gateway&.exchanges&.each { |exchange| store_kyc_data(kra_data, exchange[:response], request: exchange[:request]) }
+  end
 
   # One CKYC 1.0 step. The call log gets the gateway's summary of what was asked and the answer without its
   # photos and documents, never the XML, keys, signature or OTP (H16).

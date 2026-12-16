@@ -47,7 +47,8 @@ class KycDatasController < ApplicationController
     authorize(@kyc_data)
     respond_to do |format|
       format.html
-      format.json { render json: @kyc_data }
+      # The call log is for support only, as on the page's debug rows
+      format.json { render json: @kyc_data.as_json(except: (%i[request_data response_data] unless current_user&.support?)) }
     end
   end
 

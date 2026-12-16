@@ -47,6 +47,9 @@ module CapHive
         # ckyc/ folders are the Ckyc:: namespace (Ckyc::Client, Ckyc::Record, Ckyc::Submit) in the
         # investor_kycs pack - openspec/changes/ckyc-2-0-digio
         path_str.match?(%r{/ckyc(/|$)}) ||
+        # kra/ folders are the Kra:: namespace (Kra::Cvl::Gateway) in the investor_kycs pack
+        # - openspec/changes/kra-direct-cvl
+        path_str.match?(%r{/kra(/|$)}) ||
         # allocation_review/ is the AllocationReview:: namespace (AllocationReview::Diagnosis) in the funds pack
         path_str.match?(%r{/allocation_review(/|$)}) ||
         # call_review/ is the CallReview:: namespace (CallReview::Diagnosis) in the capital_calls pack

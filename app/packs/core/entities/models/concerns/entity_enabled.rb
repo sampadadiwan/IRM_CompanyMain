@@ -52,7 +52,7 @@ module EntityEnabled
   # so an entity can turn KRA on without one.
   def validate_critical_flags
     errors.add(:permissions, "FI code is required to enable CKYC") if permissions.enable_ckyc? && entity_setting&.fi_code.blank?
-    errors.add(:permissions, "KRA service provider (NDML, CDSL or CAMS) is required to enable KRA") if kra_being_enabled? && entity_setting&.kra_service_provider.blank?
+    errors.add(:permissions, "KRA service provider (NDML, CDSL or CAMS) is required to enable KRA") if kra_being_enabled? && entity_setting&.kra_service_provider.blank? && !kra_connection&.usable?
   end
 
   # Only when KRA is switched on now, so saving an entity that already had KRA on before the provider setting

@@ -34,6 +34,7 @@ class DevPiiScrubber
     "ckyc_identities" => { "pan" => :pan },
     "ckyc_submissions" => { "request_snapshot" => :empty, "response_log" => :empty, "matches" => :empty },
     "ckyc_connections" => { "api_client_secret" => :empty, "signing_private_key" => :empty },
+    "kra_connections" => { "password" => :empty, "api_key" => :empty, "aes_key" => :empty, "token" => :empty },
     "offers" => { "PAN" => :pan, "bank_account_number" => :digits, "pan_card_data" => :empty, "address_proof_data" => :empty },
     "interests" => { "PAN" => :pan, "bank_account_number" => :digits },
     "fees" => { "bank_account_number" => :digits },

@@ -11,6 +11,7 @@ class CkycKraService
   # account is fixed.
   KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED WEBERR-001].freeze
   KRA_NOT_CONFIGURED = "Not Configured".freeze
+  KRA_SETUP_REFUSED = "KRA isn't working for this fund right now because of its KRA account. CapHive support has been told.".freeze
   CKYC_NOT_SET_UP = "CKYC isn't set up for this fund yet. Continue with KRA data if you have it, or fill the KYC by hand, and ask CapHive support to connect the fund's CKYC service.".freeze
   CKYC_SETUP_REFUSED = "CKYC isn't working for this fund right now because of its CKYC setup. CapHive support has been told. Continue with KRA data if you have it, or fill the KYC by hand.".freeze
   CKYC_BUSINESS_NEEDS_DOI = "Add the date of incorporation to the KYC first: CKYC checks it instead of sending an OTP for a company or other entity.".freeze
@@ -99,7 +100,10 @@ class CkycKraService
       log_kra_failure(kra_data, response)
       [false, kra_failure_message(kra_data, response)]
     end
+  rescue KycVerify::KraSetupRefused => e
+    [false, kra_setup_refused_failure(kra_data, e)]
   rescue KycVerify::RegistryUnavailable => e
+    Rails.logger.error("kra_direct.wrong_pan kyc_data_id=#{kra_data.id}") if e.reason == :wrong_pan
     # A 5xx whose reply says our account is the problem (WEBERR-001) is explained like any other account error
     return [false, kra_account_failure(kra_data, e.reply)] if KRA_ACCOUNT_ERRORS.include?(e.reply&.dig("code").to_s)
 
@@ -501,6 +505,8 @@ class CkycKraService
 
   # An entity that had KRA on before the provider setting existed has none: no call is made until it is set
   def kra_setup_missing_reason(kra_data)
+    # E6: CVL needs no provider
+    return if kra_data.entity&.kra_connection&.usable?
     return if kra_data.entity&.entity_setting&.kra_service_provider.present?
 
     "KRA isn't fully set up for #{kra_data.entity&.name}: its KRA service provider (NDML, CDSL or CAMS) isn't set. " \
@@ -514,6 +520,16 @@ class CkycKraService
     message = "KRA isn't set up on our Digio account yet, so PAN #{kra_data.PAN} couldn't be checked. " \
               "Continue without KRA data and tell support."
     [message, registry_detail(response["message"].to_s, "KRA")].compact_blank.join(" ")
+  end
+
+  # X7: CVL refused the fund's own account, so the investor's details were never checked. Support is told once a day
+  # per fund; the connection stays as it is, so lookups work again as soon as it is fixed.
+  def kra_setup_refused_failure(kra_data, error)
+    Rails.logger.warn("KRA setup refused (#{error.code}) for KycData #{kra_data.id}")
+    kra_data.update(status: KRA_NOT_CONFIGURED, response: { "route" => "cvl", "code" => error.code }.compact)
+    connection = kra_data.entity.kra_connection
+    KraOpsMailer.with(kra_connection_id: connection.id, code: error.code).setup_refused.deliver_later if connection&.claim_setup_alert!
+    KRA_SETUP_REFUSED
   end
 
   # Logs KRA failure and updates status in the DB. The failed answer is kept in `response` too, so a reused

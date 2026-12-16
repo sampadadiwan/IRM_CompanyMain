@@ -7,7 +7,7 @@
 module AdminNavigationHelper
   ADMIN_NAV_GROUPS = [
     { label: "Entities & Users", icon: "ti-users",
-      resources: %w[entities users investors investor_accesses ckyc_connections] },
+      resources: %w[entities users investors investor_accesses ckyc_connections kra_connections] },
     { label: "Funds", icon: "ti-building-bank",
       resources: %w[funds fund_formulas capital_calls capital_commitments capital_remittances capital_remittance_payments
                     capital_distributions capital_distribution_payments] },
