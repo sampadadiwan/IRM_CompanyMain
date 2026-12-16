@@ -5,11 +5,13 @@ class KycVerify
   # connection error, 5xx, non-JSON). CkycKraService turns it into "the registry isn't responding", or, when a 5xx
   # carried Digio's JSON reply (reply), explains it with Digio's own message.
   class RegistryUnavailable < StandardError
-    attr_reader :reply
+    # reason: why a direct CERSAI call gave no usable answer (:timeout, :unverified, ...); nil for Digio calls
+    attr_reader :reply, :reason
 
-    def initialize(message = nil, reply: nil)
+    def initialize(message = nil, reply: nil, reason: nil)
       super(message)
       @reply = reply
+      @reason = reason
     end
   end
 
@@ -40,80 +42,62 @@ class KycVerify
     end
   end
 
-  # CKYC 1.0 calls, as Digio's DigiCKYC v1.3 document (docs/operations/ckyc_1_3_digio/digio_digickyc_guide.md) gives them: search, get_otp and download.
-  # Download only (D16). They go to the fund's own DigiCKYC service (its CkycConnection: URL and the API login
-  # made in that service), never to our Digio account: CERSAI answers only the server whose IP and public key
-  # the fund registered (D17). Each call also sends the fund's FI code (D12).
+  # CKYC 1.0 calls go straight to CERSAI's v1.3 API, signed with the fund's own key (Ckyc::Cersai::Gateway), and come
+  # back in the hash shape Digio's v1.3 answers had, which is what CkycKraService reads
+  # (openspec/changes/ckyc-direct-cersai-1-3). CKYC_PATH and the api_* CKYC methods below are the old route through a
+  # fund's DigiCKYC service: kept, not called.
   CKYC_PATH = "/digio-ckyc/v4/client/kyc/ckyc".freeze
 
-  # The fund has no usable CKYC connection (none, not Live and tested, or outside India)
+  # The fund has no usable CKYC connection (none, not Live and tested, no signing key, or outside India)
   class CkycNotSetUp < StandardError; end
 
-  # Search by PAN. One record: search_response.ckyc_reference_id; several: search_results (D12)
-  def search_ckyc(ckyc_data)
-    request_body = {
-      customer_id: ckyc_customer_id(ckyc_data),
-      fi_code: ckyc_fi_code(ckyc_data),
-      id_values: [{ id_no: ckyc_data.PAN, id_type: "PAN" }]
-    }
+  # CERSAI refused the fund's own set-up: its IP, signature, FI code or the request time (Ckyc::Cersai::Refusal).
+  # Nothing about the investor was checked.
+  class CkycSetupRefused < StandardError
+    attr_reader :kind, :registry_text
 
-    json_response = parse_registry_response { api_search_ckyc(request_body, ckyc_service(ckyc_data)) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
+    def initialize(registry_text, kind:)
+      @registry_text = registry_text
+      @kind = kind
+      super("CERSAI refused the fund's setup (#{kind}): #{registry_text}")
+    end
+  end
+
+  # CVL refused the fund's own KRA login, keys, IP or privileges (Kra::Cvl). Nothing about the investor was checked.
+  class KraSetupRefused < StandardError
+    attr_reader :code, :registry_text
+
+    def initialize(code, registry_text = nil)
+      @code = code
+      @registry_text = registry_text
+      super(["CVL refused the fund's KRA account", code, registry_text].compact_blank.join(": "))
+    end
+  end
+
+  # Search by PAN (H7). One record: search_response.ckyc_reference_id; several: search_results
+  def search_ckyc(ckyc_data)
+    ckyc_call(ckyc_data) { |gateway| gateway.search(pan: ckyc_data.PAN) }
   end
 
   # Sends an OTP to the record's registered mobile, if the mobile typed matches it. The reply's request_id
   # is what the download (and a resend) is made against.
   def send_otp(ckyc_data)
-    request_body = {
-      customer_id: ckyc_customer_id(ckyc_data),
-      fi_code: ckyc_fi_code(ckyc_data),
-      ckyc_id: ckyc_data.external_identifier,
-      customer_type: "INDIVIDUAL",
-      auth_values: [{ auth_factor_type: "MOBILE_NO", auth_factor_value: ckyc_data.phone }]
-    }
-
-    json_response = parse_registry_response { api_send_otp(request_body, ckyc_service(ckyc_data)) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
+    ckyc_call(ckyc_data) { |gateway| gateway.request_otp(reference_id: ckyc_data.external_identifier, mobile: ckyc_data.phone) }
   end
 
-  # A business (legal entity) record: CERSAI sends no OTP, it checks the date of incorporation against the
-  # record instead. Asked through get_otp, the only call of the fund's v4 service that takes a LEGAL_ENTITY
-  # with an auth factor (download needs a request id; the guide's OTP-free download is the bulk SFTP one).
+  # A business (legal entity) record: CERSAI sends no OTP, it checks the date of incorporation against the record
   def download_business_ckyc(ckyc_data)
-    request_body = {
-      customer_id: ckyc_customer_id(ckyc_data),
-      fi_code: ckyc_fi_code(ckyc_data),
-      ckyc_id: ckyc_data.external_identifier,
-      customer_type: "LEGAL_ENTITY",
-      auth_values: [{ auth_factor_type: "DOI", auth_factor_value: ckyc_data.birth_date&.strftime("%d-%m-%Y") }]
-    }
-
-    json_response = parse_registry_response { api_send_otp(request_body, ckyc_service(ckyc_data)) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
+    ckyc_call(ckyc_data) { |gateway| gateway.download_business(reference_id: ckyc_data.external_identifier, incorporated_on: ckyc_data.birth_date) }
   end
 
-  # Downloads the record with the OTP. Success has no "success" key, only the record (personal_details).
+  # Downloads the record with the OTP (H15: the only call that fetches a record for an individual)
   def download_ckyc_response(otp, ckyc_data, request_id)
-    request_body = {
-      customer_id: ckyc_customer_id(ckyc_data),
-      fi_code: ckyc_fi_code(ckyc_data),
-      otp: otp,
-      request_id: request_id,
-      validate: "Y"
-    }
-
-    json_response = parse_registry_response { api_download_ckyc_response(request_body, ckyc_service(ckyc_data)) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
+    ckyc_call(ckyc_data) { |gateway| gateway.validate_otp(request_id:, otp:) }
   end
 
-  # The document's resend: a download with an empty OTP on the pending request, so the OTP keeps its request id
-  # (D14). Digio answers success: false with "OTP re-sent successfully ...".
+  # A resend keeps the pending request's number. CERSAI answers it with text: "OTP re-sent successfully ...".
   def resend_ckyc_otp(ckyc_data, request_id)
-    download_ckyc_response("", ckyc_data, request_id)
+    ckyc_call(ckyc_data) { |gateway| gateway.resend_otp(request_id:) }
   end
 
   # Digio's KRA fetch endpoint. get_pan_details, which we used to call, now answers API_DEPRECATED.
@@ -124,6 +108,10 @@ class KycVerify
   # the same field. fetch_type "E" asks for data only, no images. service_provider is the KRA agency set for the
   # entity (EntitySetting#kra_service_provider: NDML, CDSL or CAMS).
   def get_kra_pan_response(kra_data)
+    # A fund with its own tested CVL login is looked up at CVL, with no fallback to Digio (kra-direct-cvl D1)
+    connection = kra_data.entity&.kra_connection
+    return cvl_kra_lookup(kra_data, connection) if connection&.usable?
+
     request_body = {
       pan_no: kra_data.PAN,
       dob: kra_data.birth_date&.strftime("%d/%m/%Y"),
@@ -138,6 +126,26 @@ class KycVerify
   end
 
   private
+
+  # The call log gets the inquiry and the fetch, whether or not the lookup finished
+  def cvl_kra_lookup(kra_data, connection)
+    gateway = Kra::Cvl::Gateway.new(connection)
+    gateway.lookup(pan: kra_data.PAN, date: kra_data.birth_date)
+  ensure
+    gateway&.exchanges&.each { |exchange| store_kyc_data(kra_data, exchange[:response], request: exchange[:request]) }
+  end
+
+  # One CKYC 1.0 step. The call log gets the gateway's summary of what was asked and the answer without its
+  # photos and documents, never the XML, keys, signature or OTP (H16).
+  def ckyc_call(ckyc_data)
+    connection = ckyc_data.entity&.ckyc_connection
+    raise CkycNotSetUp, "No usable CKYC connection for entity #{ckyc_data.entity_id}" unless connection&.usable?
+
+    gateway = Ckyc::Cersai::Gateway.new(connection)
+    response = yield gateway
+    store_kyc_data(ckyc_data, Ckyc::Cersai::Translator.without_files(response), request: gateway.last_exchange)
+    response
+  end
 
   # Stable per investor KYC and carries no PAN, name or phone
   def ckyc_customer_id(ckyc_data)

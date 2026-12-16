@@ -1,0 +1,12 @@
+<%#
+# New (Admin::KraConnections) - the shared new page with "KRA" kept in capitals in the title
+%>
+<% content_for(:title) { "New KRA connection" } %>
+
+<% actions = capture do %>
+  <%= link_to t("administrate.actions.back"), :back, class: "btn btn-outline-secondary btn-sm" %>
+<% end %>
+
+<%= render layout: "card", locals: { actions: actions } do %>
+  <%= render "form", page: page %>
+<% end %>

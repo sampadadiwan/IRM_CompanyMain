@@ -1,0 +1,30 @@
+<%#
+# Show (Admin::KraConnections) - openspec/changes/kra-direct-cvl, ①
+The shared admin show page plus Test connection and the outcome of the last test. No secret is shown.
+%>
+<% content_for(:title) { t("administrate.actions.show_resource", name: page.page_title) } %>
+<% connection = page.resource %>
+
+<% actions = capture do %>
+  <%= button_to "Test connection", test_connection_admin_kra_connection_path(connection),
+                method: :post, class: "btn btn-outline-success btn-sm", form_class: "d-inline" %>
+  <%= link_to(t("administrate.actions.edit_resource", name: page.page_title), [:edit, namespace, connection],
+              class: "btn btn-outline-primary btn-sm") if accessible_action?(connection, :edit) %>
+  <%= admin_destroy_button(connection) if accessible_action?(connection, :destroy) %>
+<% end %>
+
+<%= render layout: "card", locals: { actions: actions } do %>
+  <div class="mb-3" id="kra_connection_status">
+    <% badge = { "connected" => "bg-success-subtle text-success", "failed" => "bg-danger-subtle text-danger" }.fetch(connection.status, "bg-secondary-subtle text-secondary") %>
+    <span class="badge <%= badge %>"><%= KraConnection::STATUS_LABELS.fetch(connection.status, connection.status.humanize) %></span>
+    <span class="badge bg-info-subtle text-info"><%= connection.environment.upcase %></span>
+    <% if connection.last_tested_at %>
+      <span class="text-muted ms-2">tested <%= l(connection.last_tested_at, format: :long) %></span>
+    <% end %>
+    <% if connection.last_test_message.present? %>
+      <div class="text-danger mt-1"><%= connection.last_test_message %></div>
+    <% end %>
+  </div>
+
+  <%= render "attributes", page: page %>
+<% end %>

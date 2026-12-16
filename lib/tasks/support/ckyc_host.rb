@@ -1,7 +1,7 @@
-# One fund's own CKYC host on a stack: an EC2 instance with Docker, a security group and an Elastic IP that CERSAI
-# whitelists (docs/operations/ckyc_1_3_setup.md, "The fund's own host"). Made here, not in Pulumi: every piece is
-# tagged Client=<client>, Stack=<stack>, Role=ckyc-host, and that is how later runs find it again. Running create
-# twice reuses what exists.
+# One fund's own CKYC host on a stack: an EC2 instance with Docker and tinyproxy, a security group and an Elastic IP
+# that CERSAI whitelists (docs/operations/ckyc_1_3_setup.md, "The fund's own host"). Made here, not in Pulumi: every
+# piece is tagged Client=<client>, Stack=<stack>, Role=ckyc-host, and that is how later runs find it again. Running
+# create twice reuses what exists, and a new Elastic IP is allocated only with new_ip: true.
 #
 # The network, SSH key pair and web-sg come from the stack's app server; the instance role (SSM under
 # /ckyc/<stack>/, backups, metrics) is the one Pulumi made for the stack's shared CKYC host. What was made is
@@ -17,19 +17,32 @@ require "yaml"
 class CkycHost
   ROLE = "ckyc-host".freeze
   SERVICE_PORTS = (1431..1499)
+  PROXY_PORT = 8888
   UI_PORT_OFFSET = 2800
   ROOT_VOLUME_GB = 30
   # One fund: its Postgres, keystore and logs (documents go to S3). Grows online; never shrinks
   DATA_VOLUME_GB = 20
   UBUNTU_AMI = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id".freeze
   USER_DATA = File.expand_path("../../../config/ckyc/host_setup.sh", __dir__)
+  TINYPROXY_SETUP = File.expand_path("../../../config/ckyc/tinyproxy_setup.sh", __dir__)
   TEMP_RULE = "TEMP admin access".freeze
 
   class Error < StandardError; end
 
   attr_reader :client, :stack, :region
 
-  def initialize(client:, stack:, region:, execute: false, app_server: "AppServer", out: $stdout)
+  # tinyproxy goes first, so a failed Docker pull can't leave the host without it
+  def self.user_data
+    <<~SH + File.read(USER_DATA)
+      #!/bin/bash
+      cat > /usr/local/sbin/ckyc-tinyproxy-setup <<'CKYC_TINYPROXY_SETUP'
+      #{File.read(TINYPROXY_SETUP)}CKYC_TINYPROXY_SETUP
+      bash /usr/local/sbin/ckyc-tinyproxy-setup || echo 'tinyproxy setup failed: run config/ckyc/tinyproxy_setup.sh on this host'
+    SH
+  end
+
+  def initialize(client:, stack:, region:, execute: false, new_ip: false, app_server: "AppServer", out: $stdout,
+                 ec2: nil)
     raise Error, "CLIENT must be the fund's code: lowercase letters, digits and _" unless client.to_s.match?(/\A[a-z][a-z0-9_]*\z/)
     raise Error, "CKYC is India only: AWS_REGION must start with ap-south" unless region.to_s.start_with?("ap-south")
 
@@ -37,9 +50,10 @@ class CkycHost
     @stack = stack
     @region = region
     @execute = execute
+    @new_ip = new_ip
     @app_server = app_server
     @out = out
-    @ec2 = Aws::EC2::Client.new(region:)
+    @ec2 = ec2 || Aws::EC2::Client.new(region:)
   end
 
   def name = "ckyc-#{client.tr('_', '-')}-#{stack}"
@@ -49,11 +63,13 @@ class CkycHost
   # The instance, its security group and Elastic IP; each made only if missing
   def create(instance_type: "t3.medium", data_gb: DATA_VOLUME_GB)
     say "#{@execute ? 'Creating' : 'Dry run for'} #{name} in #{region}"
+    check_whitelisted_ip
     net = network
     say "  network from #{@app_server} #{net[:app_id]}: vpc #{net[:vpc]}, subnet #{net[:subnet]}, key #{net[:key]}, web-sg #{net[:web_sg]}"
     say "  instance role #{net[:profile]} (from the stack's CkycHost)"
 
-    sg = security_group || create_security_group(net)
+    sg = security_group
+    sg ? allow_proxy(sg, net) : sg = create_security_group(net)
     instance = instance_record || launch(net, sg, instance_type, Integer(data_gb))
     eip = elastic_ip || allocate_eip
     associate(eip, instance)
@@ -65,6 +81,7 @@ class CkycHost
     say ""
     say "#{name} is up: #{instance.instance_id}, private #{instance.private_ip_address}, public (Elastic IP) #{eip.public_ip}"
     say "Written to #{hosts_file.delete_prefix("#{Dir.pwd}/")}"
+    say "For the app servers: CKYC_EGRESS_PROXY=http://#{instance.private_ip_address}:#{PROXY_PORT}"
   end
 
   # The admin UI (PORT+2800) and the API it calls from the browser (PORT), from one IP, until admin_close
@@ -128,6 +145,39 @@ class CkycHost
 
   def say(line) = @out.puts(line)
 
+  # CERSAI whitelists the address, so a mistyped CLIENT or a lost tag must stop here, before anything is made
+  def check_whitelisted_ip
+    eip = elastic_ip
+    return say("  elastic ip #{eip.public_ip} exists and is reused: nothing to re-whitelist") if eip
+    return if @new_ip
+
+    others = @ec2.describe_addresses(filters: [{ name: "tag:Role", values: [ROLE] }]).addresses.map do |address|
+      tag = address.tags.to_h { |t| [t.key, t.value] }
+      "  #{address.public_ip}  CLIENT=#{tag['Client']}  stack #{tag['Stack']}"
+    end
+    raise Error, [
+      "No Elastic IP is tagged for CLIENT=#{client} on #{stack}, so this would allocate a new one that CERSAI has not whitelisted.",
+      (others.any? ? "CKYC Elastic IPs that already exist in #{region}:" : "There are no CKYC Elastic IPs in #{region}."),
+      *others,
+      "If the fund already has one, check CLIENT (or the address's Client, Stack and Role tags). If it really needs a new IP, run again with NEW_IP=1."
+    ].join("\n")
+  end
+
+  def proxy_rule(net)
+    { ip_protocol: "tcp", from_port: PROXY_PORT, to_port: PROXY_PORT,
+      user_id_group_pairs: [{ group_id: net[:web_sg], description: "tinyproxy to CERSAI from the Rails servers (web-sg)" }] }
+  end
+
+  def allow_proxy(sg, net)
+    open = sg.ip_permissions.any? do |perm|
+      perm.from_port == PROXY_PORT && perm.to_port == PROXY_PORT && perm.user_id_group_pairs.any? { |p| p.group_id == net[:web_sg] }
+    end
+    return if open
+
+    say "  open #{PROXY_PORT}/tcp (tinyproxy) on #{sg.group_id} to web-sg #{net[:web_sg]}"
+    @ec2.authorize_security_group_ingress(group_id: sg.group_id, ip_permissions: [proxy_rule(net)]) if @execute
+  end
+
   def tags(extra = {})
     { "Name" => name, "Client" => client, "Stack" => stack, "Role" => ROLE }.merge(extra).map { |k, v| { key: k, value: v } }
   end
@@ -160,7 +210,7 @@ class CkycHost
   def elastic_ip = @ec2.describe_addresses(filters: tag_filters).addresses.first
 
   def create_security_group(net)
-    say "  security group #{name}-sg: #{SERVICE_PORTS.first}-#{SERVICE_PORTS.last} and 22 from web-sg #{net[:web_sg]} only"
+    say "  security group #{name}-sg: #{SERVICE_PORTS.first}-#{SERVICE_PORTS.last}, #{PROXY_PORT} and 22 from web-sg #{net[:web_sg]} only"
     return Struct.new(:group_id).new("<new security group>") unless @execute
 
     id = @ec2.create_security_group(group_name: "#{name}-sg", vpc_id: net[:vpc],
@@ -170,7 +220,8 @@ class CkycHost
                                             { ip_protocol: "tcp", from_port: SERVICE_PORTS.first, to_port: SERVICE_PORTS.last,
                                               user_id_group_pairs: [{ group_id: net[:web_sg], description: "CKYC service APIs from the Rails servers (web-sg)" }] },
                                             { ip_protocol: "tcp", from_port: 22, to_port: 22,
-                                              user_id_group_pairs: [{ group_id: net[:web_sg], description: "SSH from the app servers (web-sg)" }] }
+                                              user_id_group_pairs: [{ group_id: net[:web_sg], description: "SSH from the app servers (web-sg)" }] },
+                                            proxy_rule(net)
                                           ])
     security_group
   end
@@ -178,13 +229,13 @@ class CkycHost
   def launch(net, sg, instance_type, data_gb)
     ami = Aws::SSM::Client.new(region:).get_parameter(name: UBUNTU_AMI).parameter.value
     say "  instance #{name}: #{instance_type}, Ubuntu 24.04 #{ami}, #{ROOT_VOLUME_GB} GB root + #{data_gb} GB data " \
-        "(encrypted, data kept if the instance is terminated), Docker and Digio's images on first boot"
+        "(encrypted, data kept if the instance is terminated), tinyproxy, Docker and Digio's images on first boot"
     return Struct.new(:instance_id).new("<new instance>") unless @execute
 
     id = @ec2.run_instances(
       image_id: ami, instance_type:, min_count: 1, max_count: 1, key_name: net[:key],
       subnet_id: net[:subnet], security_group_ids: [sg.group_id], iam_instance_profile: { name: net[:profile] },
-      user_data: Base64.strict_encode64(File.read(USER_DATA)),
+      user_data: Base64.strict_encode64(self.class.user_data),
       metadata_options: { http_tokens: "required" },
       block_device_mappings: [
         { device_name: "/dev/sda1", ebs: { volume_size: ROOT_VOLUME_GB, volume_type: "gp3", encrypted: true } },

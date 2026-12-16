@@ -8,15 +8,19 @@ end
 
 Given('the CKYC registry has one record for the PAN') do
   fake_ckyc_search_and_otp
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success)
+  fake_ckyc(:validate_otp, **ckyc_download_success)
 end
 
 Given('the CKYC registry has no record for the PAN') do
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer({ success: false, error_message: "No record found" }, code: 400))
+  fake_ckyc(:search, error: "No records found")
 end
 
 Given('the CKYC registry search answers {}') do |description|
-  fake_registry(:search_ckyc, :api_search_ckyc, kra_answer(description))
+  case description
+  when "with a timeout" then fake_ckyc(:search, timeout: true)
+  when "with HTTP 502" then fake_ckyc(:search, status: 502, raw: "<html>Bad gateway</html>")
+  else raise ArgumentError, "Unknown CKYC answer: #{description}"
+  end
 end
 
 Given('the CKYC 2.0 lookup is watched') do
@@ -28,7 +32,7 @@ Then('the CKYC 2.0 lookup was not used') do
 end
 
 Then('the CKYC registry was searched {int} time(s)') do |count|
-  expect(registry_calls[:api_search_ckyc]).to eq(count)
+  expect(cersai_ckyc.calls_to(:search).size).to eq(count)
 end
 
 Then('the CKYC data status is {string}') do |status|
@@ -240,36 +244,45 @@ Given('CKYC is enabled for the entity with the FI code {string}') do |fi_code|
   @entity.entity_setting.update!(fi_code:)
 end
 
-Given("Digio's CKYC service is faked") do
-  %i[search_ckyc send_otp download_ckyc_response resend_ckyc_otp].each do |call|
-    allow_any_instance_of(KycVerify).to receive(call).and_call_original
+Given("CERSAI's CKYC service is faked") do
+  fake_ckyc
+  cersai_ckyc
+end
+
+Given("CERSAI's CKYC search finds {string} and {string}") do |first, second|
+  records = [first, second].map do |reference_id|
+    CersaiCkycFake.search_record(reference_id:, number: "XXXXXXXXXX#{reference_id.last(4)}")
   end
-  @digio_ckyc = DigioCkycV1Fake.new(CKYC_FUND_SERVICE_URL).install
+  cersai_ckyc.finds(*records)
 end
 
-Given("Digio's CKYC search finds {string} with mobile {string} and {string} with mobile {string}") do |first, first_mobile, second, second_mobile|
-  records = [[first, first_mobile], [second, second_mobile]].map do |reference_id, mobile|
-    ckyc_v1_record(reference_id:, mobile:, number: "XXXXXXXXXX#{reference_id.last(4)}")
-  end
-  @digio_ckyc.answer("search", ckyc_v1_search_answer(*records))
+CKYC_CERSAI_STEPS = { "search" => %i[search], "OTP request" => %i[request_otp], "download" => %i[validate_otp],
+                      "resend" => %i[resend_otp], "company download" => %i[download_business] }.freeze
+
+Given("CERSAI's CKYC {} answers {string}") do |call, text|
+  CKYC_CERSAI_STEPS.fetch(call).each { |op| cersai_ckyc.refuse(op, text) }
 end
 
-Given("Digio's CKYC {word} answers {string}") do |call, text|
-  @digio_ckyc.answer(call, ckyc_v1_refusal(text))
+Then("CERSAI was asked to validate the OTP {string} under the OTP request's number") do |otp|
+  call = cersai_ckyc.calls_to(:validate_otp).last
+  expect(call.pid["OTP"]).to eq(otp)
+  expect(call.number).to eq(cersai_ckyc.calls_to(:request_otp).last.number)
 end
 
-Given("Digio's CKYC search answers HTTP 400 {string}") do |text|
-  @digio_ckyc.answer("search", { details: "EXE1546CEE2E01458399", code: "BAD_REQUEST", message: text }, status: 400)
+Then("CERSAI was asked to resend the OTP under the OTP request's number") do
+  call = cersai_ckyc.calls_to(:resend_otp).sole
+  expect(call.pid["OTP"].to_s).to eq("")
+  expect(call.number).to eq(cersai_ckyc.calls_to(:request_otp).sole.number)
 end
 
-Then("Digio's CKYC {word} was asked with:") do |call, expected|
-  sent = call == "resend" ? @digio_ckyc.bodies("download").select { |body| body["otp"].to_s.empty? } : @digio_ckyc.bodies(call)
-  sent = sent.reject { |body| body["otp"].to_s.empty? } if call == "download"
-  expect(sent.last).to eq(JSON.parse(expected.gsub("<kyc>", @ckyc_kra_kyc.id.to_s)))
+Then('CERSAI was asked for an OTP for the record {string}') do |reference_id|
+  expect(cersai_ckyc.calls_to(:request_otp).map { |call| call.pid["CKYC_NO"] }).to eq([reference_id])
 end
 
-Then("Digio's CKYC get_otp asked for the record {string}") do |reference_id|
-  expect(@digio_ckyc.bodies("get_otp").pluck("ckyc_id")).to eq([reference_id])
+Then("CERSAI was asked for the company record {string} with the date of incorporation {string}") do |reference_id, date|
+  call = cersai_ckyc.calls_to(:download_business).sole
+  expect(call.pid.values_at("CKYC_NO", "AUTH_FACTOR_TYPE", "AUTH_FACTOR")).to eq([reference_id, "01", date])
+  expect(cersai_ckyc.otp_requests).to eq(0)
 end
 
 Then('the CKYC records offered are {string} and {string}') do |first, second|
@@ -290,12 +303,12 @@ Then('the CKYC data has no pending OTP') do
   expect(ckyc_row.reload.pending_otp_request_id).to be_nil
 end
 
-Then('Digio was asked for {int} new OTP(s)') do |count|
-  expect(@digio_ckyc.bodies("get_otp").size).to eq(count)
+Then('CERSAI was asked for {int} new OTP(s)') do |count|
+  expect(cersai_ckyc.calls_to(:request_otp).size).to eq(count)
 end
 
-Then('Digio was asked for {int} resend(s)') do |count|
-  expect(@digio_ckyc.otp_requests - @digio_ckyc.bodies("get_otp").size).to eq(count)
+Then('CERSAI was asked for {int} resend(s)') do |count|
+  expect(cersai_ckyc.calls_to(:resend_otp).size).to eq(count)
 end
 
 Given('the investor has a company KYC {string} with PAN {string}') do |name, pan|
@@ -310,35 +323,13 @@ When('I open the CKYC step of that KYC') do
   visit fetch_ckyc_data_investor_kyc_path(@ckyc_kra_kyc)
 end
 
-Then("Digio's CKYC service was not called") do
-  expect(@digio_ckyc.calls).to be_empty
-end
-
 Then('the KYC has no CKYC data') do
   expect(@ckyc_kra_kyc.kyc_datas.ckyc).to be_empty
-end
-
-When('the CKYC registry is searched for the KYC') do
-  row = CkycKraService.new.fetch_ckyc_data(@ckyc_kra_kyc, phone: "9820012345", create: true)
-  KycVerify.new.search_ckyc(row)
-end
-
-Then("Digio's CKYC search went to {string} with the fund's API login") do |url|
-  call = @digio_ckyc.calls.sole
-  expect(call.url).to eq(url)
-  expect(call.authorization).to eq("Basic #{Base64.strict_encode64('fund-app:fund-secret')}")
 end
 
 Given("the fund's CKYC connection is {string}") do |state|
   connection = @entity.ckyc_connection
   state == "missing" ? connection.destroy! : connection.update_columns(status: state)
-end
-
-Then('Digio was called only at its CKYC search, get_otp and download addresses') do
-  expect(@digio_ckyc.calls.map(&:op).uniq).to contain_exactly("search", "get_otp", "download")
-  documented = %w[search get_otp download].map { |call| "#{CKYC_FUND_SERVICE_URL}/digio-ckyc/v4/client/kyc/ckyc/#{call}" }
-  expect(@digio_ckyc.calls.map(&:url) - documented).to be_empty
-  expect(@digio_ckyc.otp_requests - @digio_ckyc.bodies("get_otp").size).to eq(1)
 end
 
 Given('the KYC has a CKYC 2.0 download for {string}') do |name|
@@ -369,16 +360,16 @@ Then('no recorded request path contains {string}') do |phone|
   expect(page.current_url).not_to include(phone)
 end
 
-Then("Digio's CKYC get_otp was sent the mobile {string}") do |phone|
-  expect(@digio_ckyc.bodies("get_otp").map { |body| body.dig("auth_values", 0, "auth_factor_value") }).to eq([phone])
+Then('CERSAI was sent the mobile {string}') do |phone|
+  expect(cersai_ckyc.calls_to(:request_otp).map { |call| call.pid["AUTH_FACTOR"] }).to eq([phone])
 end
 
-Then('Digio was asked for {int} search(es)') do |count|
-  expect(@digio_ckyc.bodies("search").size).to eq(count)
+Then('CERSAI was asked for {int} search(es)') do |count|
+  expect(cersai_ckyc.calls_to(:search).size).to eq(count)
 end
 
-Then('Digio was asked for {int} download(s)') do |count|
-  expect(@digio_ckyc.downloads.size).to eq(count)
+Then('CERSAI was asked for {int} download(s)') do |count|
+  expect(cersai_ckyc.calls_to(:validate_otp).size).to eq(count)
 end
 
 Then('the {string} button is guarded against a second submit') do |label|

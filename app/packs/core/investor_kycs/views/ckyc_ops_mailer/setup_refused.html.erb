@@ -1,0 +1,14 @@
+<p>On <%= l(@refused_on, format: :email, locale: :en) %> CERSAI refused a CKYC lookup for
+<strong><%= @connection.entity.name %></strong> (<%= @connection.environment.upcase %>) because of the fund's set-up,
+not because of the investor's details.</p>
+<ul>
+  <li>Step: <%= @step.humanize %></li>
+  <li>What to check:
+    <%= { "ip" => "CapHive's IP is registered and approved for the fund on the CKYC portal",
+          "signature" => "the certificate approved on the CKYC portal is the one on the fund's connection",
+          "fi_code" => "the FI code in the fund's entity settings",
+          "clock" => "the app server's clock" }.fetch(@kind, "the fund's CKYC set-up") %></li>
+  <li>CERSAI said: <%= @registry_text %></li>
+</ul>
+<p>After fixing it, use <em>Test connection</em> in Admin › CKYC connections. CKYC is not paused for the fund, and this
+email is sent once a day per fund at most.</p>

@@ -54,9 +54,13 @@ module Ckyc
       end
     end
 
-    # The record without its images, for the JSON table on the KYC data page
+    # The record without its images (and its related persons' images), for the JSON table on the KYC data page
     def without_images
-      response.except("image_details")
+      kept = response.except("image_details")
+      persons = kept["related_person_details"]
+      return kept unless persons.is_a?(Array)
+
+      kept.merge("related_person_details" => persons.map { |person| person.is_a?(Hash) ? Cersai::Translator.without_person_files(person) : person })
     end
   end
 end

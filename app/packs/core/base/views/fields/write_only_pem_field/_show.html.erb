@@ -1,0 +1,8 @@
+<%# Never the value: only whether one is saved %>
+<% if field.data.present? %>
+  <%= field.to_s %>
+  <i class="ti ti-lock ms-1" tabindex="0" data-controller="scoring-tooltips" data-bs-toggle="tooltip"
+     title="Stored encrypted and never shown again. Edit the connection to replace it."></i>
+<% else %>
+  <span class="text-muted">Not added. CKYC lookups don't run for this fund until it is.</span>
+<% end %>

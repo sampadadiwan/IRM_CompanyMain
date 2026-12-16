@@ -2,7 +2,7 @@
 Feature: CKYC and KRA - edge and error cases
 
   What the user sees and what is stored when a registry says no, is down, or the inputs change.
-  Digio is faked at the HTTP layer (KycVerify's api_* calls), so KycVerify's own parsing, timeouts
+  KRA's Digio call is faked inside KycVerify and CKYC's calls at CERSAI's addresses, so parsing, timeouts
   and request/response logging run for real.
   See docs/modules/investors/ckyc_kra_explained.md, section 10.
 

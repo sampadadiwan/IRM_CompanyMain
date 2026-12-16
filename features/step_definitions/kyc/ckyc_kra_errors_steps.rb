@@ -1,6 +1,6 @@
 # Steps for features/kyc/ckyc_kra_errors.feature.
-# Digio is faked one level below KycVerify's public methods (its private api_* HTTP calls), so the
-# parsing, timeouts -> RegistryUnavailable and request/response logging in KycVerify run for real.
+# KRA: Digio is faked one level below KycVerify's public method (its private api_* HTTP call). CKYC: CERSAI is faked
+# over HTTP (CersaiCkycFake), so the sealing, the signatures and the call log run for real.
 
 module CkycKraErrorHelpers
   FakeHttpResponse = Struct.new(:code, :body)
@@ -20,23 +20,26 @@ module CkycKraErrorHelpers
     @registry_bodies ||= Hash.new { |bodies, api_method| bodies[api_method] = [] }
   end
 
+  def fake_ckyc(*ops, **spec, &)
+    %i[search_ckyc send_otp download_business_ckyc download_ckyc_response resend_ckyc_otp].each do |call|
+      allow_any_instance_of(KycVerify).to receive(call).and_call_original
+    end
+    ops.each { |op| cersai_ckyc.answer(op, **spec, &) }
+  end
+
   def fake_registry(public_method, api_method, answer)
     allow_any_instance_of(KycVerify).to receive(public_method).and_call_original
-    allow_any_instance_of(KycVerify).to receive(:resend_ckyc_otp).and_call_original if public_method == :download_ckyc_response
     calls = registry_calls
     bodies = registry_bodies
     allow_any_instance_of(KycVerify).to receive(api_method) do |_verify, body|
       calls[api_method] += 1
       bodies[api_method] << body
-      next json_answer(ckyc_v1_resent_answer) if api_method == :api_download_ckyc_response && body[:otp].to_s.empty?
-
       answer.is_a?(Proc) ? answer.call : answer
     end
   end
 
   def otp_requests_made
-    resends = registry_bodies[:api_download_ckyc_response].count { |body| body[:otp].to_s.empty? }
-    registry_calls[:api_send_otp] + resends + (@digio_ckyc ? @digio_ckyc.otp_requests : 0)
+    cersai_ckyc.otp_requests
   end
 
   def json_answer(hash, code: 200)
@@ -59,13 +62,13 @@ module CkycKraErrorHelpers
   end
 
   def ckyc_download_success
-    json_answer(ckyc_v1_download_answer(first_name: "Test", last_name: "Investor"))
+    { pid: CersaiCkycFake.record_pid(CersaiCkycFake.personal_details(FNAME: "Test", LNAME: "Investor")) }
   end
 
   # A happy CKYC registry for search + OTP; download is set per scenario
   def fake_ckyc_search_and_otp
-    fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
-    fake_registry(:send_otp, :api_send_otp, json_answer(ckyc_v1_otp_answer))
+    fake_ckyc(:search, pid: CersaiCkycFake.search_pid([CersaiCkycFake.search_record]))
+    fake_ckyc(:request_otp, error: CersaiCkycFake.otp_sent_text)
   end
 
   # CKYC 2.0 is faked over HTTP by CkycFake (features/support/ckyc_fake.rb, @ckyc-http)
@@ -171,13 +174,13 @@ Then('the KRA registry was not called') do
 end
 
 Given('the CKYC registry rejects the OTP request with {string}') do |error|
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
-  fake_registry(:send_otp, :api_send_otp, json_answer(ckyc_v1_refusal(error)))
+  fake_ckyc_search_and_otp
+  fake_ckyc(:request_otp, error:)
 end
 
 Given('the CKYC registry rejects the download with {string}') do |error|
   fake_ckyc_search_and_otp
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, json_answer(ckyc_v1_refusal(error)))
+  fake_ckyc(:validate_otp, error:)
   @ckyc_download_faked = true
 end
 
@@ -188,7 +191,7 @@ end
 
 Given('a CKYC fetch has sent an OTP to {string}') do |phone|
   fake_ckyc_search_and_otp
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success) unless @ckyc_download_faked
+  fake_ckyc(:validate_otp, **ckyc_download_success) unless @ckyc_download_faked
   step %(I start a CKYC fetch with mobile "#{phone}")
   step "I should be on the OTP entry page"
 end
@@ -316,9 +319,8 @@ When('I open the edit page of the KYC sent to the investor') do
 end
 
 Given('the CKYC registry answers the OTP request with success but {string}') do |message|
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
-  fake_registry(:send_otp, :api_send_otp, json_answer({ success: true, message:, request_id: "76758144",
-                                                        auth_type: "MOBILE_NO", auth_value: "9820012345" }))
+  fake_ckyc_search_and_otp
+  fake_ckyc(:request_otp, error: message)
 end
 
 Then('there is no OTP to enter') do
@@ -334,15 +336,14 @@ Then('the CKYC data form shows this KYC and no list of KYCs') do
 end
 
 Given('CKYC holds only the mobile {string} for the PAN') do |mobile|
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success)
-  allow_any_instance_of(KycVerify).to receive(:send_otp).and_call_original
-  allow_any_instance_of(KycVerify).to receive(:api_send_otp) do |_verify, body|
-    typed = body[:auth_values].first[:auth_factor_value]
-    next json_answer(ckyc_v1_otp_answer(mobile:)) if typed == mobile
-
-    json_answer({ success: true, message: "Download failed. Mobile number does not match that registered in the KYC record",
-                  request_id: SecureRandom.hex(4), auth_type: "MOBILE_NO", auth_value: typed })
+  fake_ckyc_search_and_otp
+  fake_ckyc(:validate_otp, **ckyc_download_success)
+  fake_ckyc(:request_otp) do |pid|
+    if pid["AUTH_FACTOR"] == mobile
+      { error: CersaiCkycFake.otp_sent_text(mobile:) }
+    else
+      { error: "Authentication Failed: Mobile number entered does not match with the CKYC Reference ID #{pid['CKYC_NO']}" }
+    end
   end
 end
 

@@ -9,4 +9,8 @@ class WriteOnlySecretField < Administrate::Field::Base
   def to_s
     data.present? ? MASK : ""
   end
+
+  def hint
+    options[:hint]
+  end
 end

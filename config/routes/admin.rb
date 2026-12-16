@@ -28,6 +28,12 @@ namespace :admin do
       get :certificate
     end
   end
+  # A fund's own login at CVL KRA (openspec/changes/kra-direct-cvl, ①)
+  resources :kra_connections do
+    member do
+      post :test_connection
+    end
+  end
   resources :documents
   resources :investments
   resources :aggregate_investments

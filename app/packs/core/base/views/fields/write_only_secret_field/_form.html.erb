@@ -5,4 +5,7 @@
   <%# Empty on purpose: the saved secret is never sent to the browser. Leave blank to keep it. %>
   <%= f.password_field field.attribute, value: "", autocomplete: "new-password",
                        placeholder: field.data.present? ? "Saved - type a new one to replace it" : "" %>
+  <% if field.hint.present? %>
+    <div class="form-text"><%= field.hint %></div>
+  <% end %>
 </div>

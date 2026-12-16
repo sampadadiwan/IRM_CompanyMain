@@ -15,6 +15,7 @@ en:
         service_url: Service URL
         api_client_id: API client ID
         api_client_secret: API client secret
+        signing_private_key: Signing key
         status: Status
         last_tested_at: Last tested
         last_test_message: Last test message

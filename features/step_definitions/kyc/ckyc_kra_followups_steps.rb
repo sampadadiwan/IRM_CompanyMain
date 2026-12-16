@@ -1,13 +1,12 @@
-# Steps for features/kyc/ckyc_kra_followups.feature. Helpers (fake_registry, json_answer, registry_calls,
-# ckyc_row) come from ckyc_kra_errors_steps.rb.
+# Steps for features/kyc/ckyc_kra_followups.feature. Helpers (fake_ckyc, ckyc_download_success, ckyc_row) come from ckyc_kra_errors_steps.rb.
 
 Given('the CKYC registry finds the records {string} and {string} for the PAN') do |first, second|
   results = [first, second].map.with_index do |reference_id, i|
-    ckyc_v1_record(reference_id:, name: "INVESTOR #{i + 1}", number: "XXXXXXXXXX#{reference_id.last(4)}")
+    CersaiCkycFake.search_record(reference_id:, name: "INVESTOR #{i + 1}", number: "XXXXXXXXXX#{reference_id.last(4)}")
   end
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer(*results)))
-  fake_registry(:send_otp, :api_send_otp, json_answer(ckyc_v1_otp_answer(request_id: "RQMULTI2222222")))
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success)
+  fake_ckyc(:search, pid: CersaiCkycFake.search_pid(results))
+  fake_ckyc(:request_otp, error: CersaiCkycFake.otp_sent_text)
+  fake_ckyc(:validate_otp, **ckyc_download_success)
 end
 
 # CKYC 2.0 search results carry a registry reference per record (the CKYC number comes with the download)
@@ -42,7 +41,7 @@ end
 
 Then("the CKYC data's call log has the OTP response and the error") do
   log = ckyc_row.reload.response_data.values
-  expect(log).to include(a_hash_including("request_id" => "RQTQR89WVNH5RAHY"))
+  expect(log).to include(a_hash_including("request_id" => "00000002"))
   expect(log).to include(a_hash_including("error_class" => "StandardError", "step" => "send_otp"))
 end
 
