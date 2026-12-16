@@ -7,12 +7,12 @@
 # fix tool returned so far in the scenario (even earlier in the same turn, X19).
 
 module TemplateFixStepHelpers
-  # Every reference a fix preview returned in this scenario, oldest first
+  # Every reference the app kept for a fix proposal in this scenario, oldest first. The preview's result no longer
+  # carries it (the model never sees it): it is kept in the answer's metadata.
   def tfx_references
-    @scripted_llm.chats.flat_map(&:results).filter_map do |name, result|
-      next unless name == "fix_document_template" && result.is_a?(Hash)
-
-      result[:reference] || result["reference"]
+    AgentChatMessage.where(role: "assistant").order(:id).flat_map do |message|
+      kept = message.metadata.to_h["pending_template_fix"]
+      kept.is_a?(Hash) ? kept.values : []
     end
   end
 
@@ -64,6 +64,23 @@ Given("the model will apply the fix it previewed for {string}") do |name|
   @scripted_llm.calls << ["fix_document_template", -> { { "document_id" => document_id, "mode" => "apply", "reference" => tfx_references.last } }]
 end
 
+# B8 — what a real model does: the preview's reference exists only in that turn's tool result, which the next turn's
+# history (saved answer text only) does not hold, and the answer check would blank it. So the call carries NO
+# reference and reads nothing from earlier results; the app keeps the proposal itself.
+Given("the model will apply the fix for {string} without a reference") do |name|
+  document_id = tfx_template(name).id
+  @scripted_llm.calls << ["fix_document_template", { "document_id" => document_id, "mode" => "apply" }]
+end
+
+# B8 — a real model in the confirm turn has only the saved text: apply with no document_id either
+Given("the model will apply the fix without a document ID") do
+  @scripted_llm.calls << ["fix_document_template", { "mode" => "apply" }]
+end
+
+Then("the overwrite warning names the document ID of {string}") do |name|
+  expect(sa_last_answer.content).to include("document ID #{tfx_template(name).id}")
+end
+
 # E53 — the reference of the n-th preview
 Given("the model will apply the fix from preview {int} for {string}") do |number, name|
   document_id = tfx_template(name).id
@@ -112,6 +129,33 @@ Then("the answer shows the overwrite warning for {string}") do |name|
   expect(content).to include("⚠ This will overwrite the live template \"#{name}\"")
   expect(content).to include("Reply \"yes, overwrite\" to go ahead.")
   expect(page).to have_content("This will overwrite the live template")
+end
+
+# B8 — the signed reference stays out of the answer text
+Then("the answer holds no fix reference") do
+  expect(tfx_references).not_to be_empty
+  tfx_references.each { |reference| expect(sa_last_answer.content).not_to include(reference) }
+  expect(sa_last_answer.metadata["pending_template_fix"].values).to eq([tfx_references.last])
+end
+
+# C2 — a model that fills the optional reference with something made up or copied from history ("[removed]")
+Given("the model will apply the fix for {string} with the reference {string}") do |name, reference|
+  document_id = tfx_template(name).id
+  @scripted_llm.calls << ["fix_document_template", { "document_id" => document_id, "mode" => "apply", "reference" => reference }]
+end
+
+# The newest answer kept a proposal (what the next turn's apply reads)
+Then("the last answer kept a fix proposal") do
+  expect(sa_last_answer.metadata["pending_template_fix"]).to be_present
+end
+
+# X20 — a later turn that kept the same proposal (as if the model offered it again unchanged): the nonce is what
+# stops the second apply, not Rule A
+Given("the newest answer keeps the proposal of the one before it") do
+  answers = AgentChatMessage.where(role: "assistant").order(:id).to_a
+  kept = answers.reverse.map { |m| m.metadata.to_h["pending_template_fix"] }.find(&:present?)
+  newest = answers.last
+  newest.update!(metadata: newest.metadata.to_h.merge("pending_template_fix" => kept))
 end
 
 Then("the overwrite warning says {string}") do |text|

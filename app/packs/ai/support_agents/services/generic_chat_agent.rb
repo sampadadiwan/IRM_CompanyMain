@@ -177,6 +177,8 @@ class GenericChatAgent < SupportAgentService
     true
   rescue MaxToolIterationsExceeded => e
     Rails.logger.warn "[GenericChatAgent] #{e.message} — auto-escalating session #{ctx[:chat_session]&.id}"
+    # The answer check and the warning did not run: a fix proposed this turn was never shown, so it cannot be applied
+    ctx[:provider].pending_template_fixes.clear if ctx[:provider].respond_to?(:pending_template_fixes)
     auto_escalate(ctx)
     true
   rescue StandardError => e

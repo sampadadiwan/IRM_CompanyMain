@@ -364,6 +364,7 @@ class FmCsChatProvider < BaseChatProvider
     # tools and the check share the one set and list)
     template_terms.clear
     answer_notices.clear
+    pending_template_fixes.clear
     self
   end
 
@@ -394,6 +395,12 @@ class FmCsChatProvider < BaseChatProvider
     @answer_notices ||= []
   end
 
+  # The signed references this turn's fix previews made, { document_id => reference } (the latest per template): the app keeps them in the answer's metadata, so the
+  # next turn's apply needs nothing from the model
+  def pending_template_fixes
+    @pending_template_fixes ||= {}
+  end
+
   # The merge field names the template lookup returned this turn (filled while the turn runs)
   def template_terms
     @template_terms ||= Set.new
@@ -406,7 +413,8 @@ class FmCsChatProvider < BaseChatProvider
       "data_as_of" => Time.current.iso8601,
       "filtered" => answer_filter.kinds.presence,
       "request_id" => @request_id,
-      "progress" => progress.presence
+      "progress" => progress.presence,
+      "pending_template_fix" => pending_template_fixes.presence&.transform_keys(&:to_s)
     }.compact
   end
 
@@ -521,6 +529,7 @@ class FmCsChatProvider < BaseChatProvider
 
     [SupportAssistantFixTemplateTool.new(user: analyst, session: chat_session, request_id: @request_id,
                                          recorder: read_recorder, keep_terms: template_terms, notices: answer_notices,
+                                         pending: pending_template_fixes,
                                          # S-6 (Rule B) — an earlier model response of this turn got a lookup result
                                          earlier_results: ->(tool_call) { earlier_tool_result?(tool_call) })]
   end
@@ -533,7 +542,7 @@ class FmCsChatProvider < BaseChatProvider
         - Call fix_document_template with mode "preview" only when the user asks you to fix the template. The app
           shows the overwrite warning under your answer: do not repeat it; ask the user to read it and reply
           "yes, overwrite".
-        - Call mode "apply" with the preview's reference only when the user's next message says "yes, overwrite",
+        - Call mode "apply" (no reference: the app keeps the preview's; the document_id is in the warning, and optional when only one fix is waiting) only when the user's next message says "yes, overwrite",
           and make it your first tool call of that turn: do no lookup before it.
           Never call apply in the same turn as preview. If the user says anything else, do not apply and say
           "OK, I've left the template as it is."
