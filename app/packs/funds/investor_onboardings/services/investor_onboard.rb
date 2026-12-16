@@ -134,8 +134,8 @@ class InvestorOnboard
                                                 folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount,
                                                 esign_emails: onboarding.esign_emails, **import_attrs)
     # Generating commitment documents then makes only this template for it (CapitalCommitmentDocJob)
-    template = onboarding.commitment_template_document
-    @capital_commitment.commitment_template_name = template.name if template
+    templates = onboarding.commitment_template_documents
+    @capital_commitment.commitment_template_name = templates.map(&:name).join(",") if templates.any?
     return denied("add commitments") unless allowed?(@capital_commitment, :create?)
 
     run_operation(CapitalCommitmentCreate.call(capital_commitment: @capital_commitment), @capital_commitment, "Commitment")
@@ -181,10 +181,15 @@ class InvestorOnboard
     # Only when asked for and a commitment was made (generate_documents is ignored without one)
     return unless onboarding.generate_documents && @capital_commitment
 
-    # Validated before saving, so the fund has it; nil only if it was deleted in the meantime
-    template = onboarding.commitment_template_document
-    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" unless template
+    # Validated before saving, so the fund has them; none only if they were deleted in the meantime
+    templates = onboarding.commitment_template_documents
+    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" if templates.empty?
 
+    # One job per template, so each succeeds or is refused on its own (a PPM can be made while the consent is not)
+    templates.each { |template| queue_commitment_document(template) }
+  end
+
+  def queue_commitment_document(template)
     # The new KYC is blank and never verified yet, so a template that generates only for verified KYCs
     # (Document#require_kyc_verified, on by default) would only be refused by the job. Say why here
     # instead of queuing a job that is bound to fail.

@@ -2,13 +2,21 @@ wb = xlsx_package.workbook
 # kyc-aba-routing-number — the ABA column only on US deployments, after IFSC Code; as text so 021000021 keeps its zero
 aba = InvestorKyc.aba_routing_enabled?
 aba_header = aba ? ["ABA Routing Number"] : []
+# Last AML Report Generated — only for entities with AML screening on (the column would always be
+# empty otherwise). One grouped query for every exported KYC, read per row from the hash.
+aml = current_user.entity.entity_setting&.aml_enabled && !current_user.curr_role_investor? && policy(AmlReport).index?
+aml_header = aml ? ["Last AML Report Generated"] : []
+last_aml_at = aml ? InvestorKyc.last_aml_report_generated_at(@investor_kycs) : {}
+# Excel's default style for a Time cell is date-only (mm-dd-yy): the time of day is the point here
+aml_time_style = wb.styles.add_style(format_code: "dd-mmm-yyyy hh:mm")
 
 if params[:form_type_name] == "IndividualKyc"
   form_type, custom_field_names, custom_headers, _calcs, _calc_headers, field_types = get_form_type("IndividualKyc", form_type_id: params[:form_type_id])
 
   wb.add_worksheet(name: "IndividualKyc") do |sheet|
     # Create the header row
-    sheet.add_row(["Investor", "Investing Entity", "Date of Birth", "PAN", "Pan Verified", "Address", "Correspondence Address", "KYC Type", "Bank Name", "Branch Name", "Bank Account Number", "Bank Verified", "Account Type", "IFSC Code", *aba_header, "Verified", "Expiry Date", "Expired", "Investor Signatory Emails", "Agreement Committed Amount", "Agreement Unit Type", "Committed Amount", "Called Amount", "Collected Amount", "Distributed Amount", "Form Tag"] + custom_headers)
+    headers = ["Investor", "Investing Entity", "Date of Birth", "PAN", "Pan Verified", "Address", "Correspondence Address", "KYC Type", "Bank Name", "Branch Name", "Bank Account Number", "Bank Verified", "Account Type", "IFSC Code", *aba_header, "Verified", "Expiry Date", "Expired", *aml_header, "Investor Signatory Emails", "Agreement Committed Amount", "Agreement Unit Type", "Committed Amount", "Called Amount", "Collected Amount", "Distributed Amount", "Form Tag"] + custom_headers
+    sheet.add_row(headers)
 
     # Create entries for each item
     @investor_kycs.individual.each do |cc|
@@ -19,8 +27,9 @@ if params[:form_type_name] == "IndividualKyc"
       pan_verified = cc.pan_verified ? "Yes" : "No"
       verified = cc.verified ? "Yes" : "No"
 
-      sheet.add_row [cc.investor.investor_name, cc.full_name, cc.birth_date, cc.PAN, pan_verified, cc.address, cc.corr_address, cc.kyc_type, cc.bank_name, cc.bank_branch, "\t#{cc.bank_account_number}", bank_verified, cc.bank_account_type, cc.ifsc_code, *(aba ? [excel_text_if_numeric(cc.aba_routing_number)] : []), verified, cc.expiry_date, cc.expired?, cc.esign_emails, cc.agreement_committed_amount.to_f, cc.agreement_unit_type, cc.committed_amount.to_f, cc.call_amount.to_f, cc.collected_amount.to_f, cc.distribution_amount.to_f, form_type.tag] + custom_field_values
+      sheet.add_row [cc.investor.investor_name, cc.full_name, cc.birth_date, cc.PAN, pan_verified, cc.address, cc.corr_address, cc.kyc_type, cc.bank_name, cc.bank_branch, "\t#{cc.bank_account_number}", bank_verified, cc.bank_account_type, cc.ifsc_code, *(aba ? [excel_text_if_numeric(cc.aba_routing_number)] : []), verified, cc.expiry_date, cc.expired?, *(aml ? [last_aml_at[cc.id]] : []), cc.esign_emails, cc.agreement_committed_amount.to_f, cc.agreement_unit_type, cc.committed_amount.to_f, cc.call_amount.to_f, cc.collected_amount.to_f, cc.distribution_amount.to_f, form_type.tag] + custom_field_values
     end
+    sheet.col_style(headers.index("Last AML Report Generated"), aml_time_style, row_offset: 1) if aml
   end
 end
 
@@ -29,7 +38,8 @@ if params[:form_type_name] == "NonIndividualKyc"
 
   wb.add_worksheet(name: "NonIndividualKyc") do |sheet|
     # Create the header row
-    sheet.add_row(["Investor", "Investing Entity", "Date of Birth", "PAN", "Pan Verified", "Address", "Correspondence Address", "KYC Type", "Bank Name", "Branch Name", "Bank Account Number", "Bank Verified", "Account Type", "IFSC Code", *aba_header, "Verified", "Expiry Date", "Expired", "Esign Emails", "Agreement Committed Amount", "Agreement Unit Type", "Committed Amount", "Called Amount", "Collected Amount", "Distributed Amount", "Form Tag"] + custom_headers)
+    headers = ["Investor", "Investing Entity", "Date of Birth", "PAN", "Pan Verified", "Address", "Correspondence Address", "KYC Type", "Bank Name", "Branch Name", "Bank Account Number", "Bank Verified", "Account Type", "IFSC Code", *aba_header, "Verified", "Expiry Date", "Expired", *aml_header, "Esign Emails", "Agreement Committed Amount", "Agreement Unit Type", "Committed Amount", "Called Amount", "Collected Amount", "Distributed Amount", "Form Tag"] + custom_headers
+    sheet.add_row(headers)
 
     # Create entries for each item
     @investor_kycs.non_individual.each do |cc|
@@ -40,7 +50,8 @@ if params[:form_type_name] == "NonIndividualKyc"
       pan_verified = cc.pan_verified ? "Yes" : "No"
       verified = cc.verified ? "Yes" : "No"
 
-      sheet.add_row [cc.investor.investor_name, cc.full_name, cc.birth_date, cc.PAN, pan_verified, cc.address, cc.corr_address, cc.kyc_type, cc.bank_name, cc.bank_branch, "\t#{cc.bank_account_number}", bank_verified, cc.bank_account_type, cc.ifsc_code, *(aba ? [excel_text_if_numeric(cc.aba_routing_number)] : []), verified, cc.expiry_date, cc.expired?, cc.esign_emails, cc.agreement_committed_amount.to_f, cc.agreement_unit_type, cc.committed_amount.to_f, cc.call_amount.to_f, cc.collected_amount.to_f, cc.distribution_amount.to_f, form_type.tag] + custom_field_values
+      sheet.add_row [cc.investor.investor_name, cc.full_name, cc.birth_date, cc.PAN, pan_verified, cc.address, cc.corr_address, cc.kyc_type, cc.bank_name, cc.bank_branch, "\t#{cc.bank_account_number}", bank_verified, cc.bank_account_type, cc.ifsc_code, *(aba ? [excel_text_if_numeric(cc.aba_routing_number)] : []), verified, cc.expiry_date, cc.expired?, *(aml ? [last_aml_at[cc.id]] : []), cc.esign_emails, cc.agreement_committed_amount.to_f, cc.agreement_unit_type, cc.committed_amount.to_f, cc.call_amount.to_f, cc.collected_amount.to_f, cc.distribution_amount.to_f, form_type.tag] + custom_field_values
     end
+    sheet.col_style(headers.index("Last AML Report Generated"), aml_time_style, row_offset: 1) if aml
   end
 end

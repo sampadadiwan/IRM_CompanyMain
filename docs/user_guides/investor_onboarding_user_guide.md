@@ -86,7 +86,7 @@ The document is filled from what is known at onboarding: the commitment (amount 
 
 - A section is switched on by its **Add ...** column, or simply by filling in any of its columns.
 - Dates are read in your locale's format, the same as on your screens: `dd/mm/yyyy` for English, `mm/dd/yyyy` for US English. `yyyy-mm-dd` is accepted in any locale.
-- **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter); see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
+- **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter). To give one investor several agreements, put several names separated by commas, for example `PPM, Consent`: with **Generate Document** = Yes each is generated as its own document, and only the templates whose own setting sends them for eSign (for example the consent) go out for signature. One unknown name refuses the whole row; see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
 - **Pan/Tax Id** has the same heading as the KYC import, so one column of your sheet works for both. Any tax id (PAN, EIN, SSN/TIN) up to 15 characters is accepted; a number-formatted cell such as an SSN without dashes is read as typed. A Tax ID already on another stakeholder's KYC is not refused.
 - **Generate Document** = Yes generates the row's **Commitment Template** for the new commitment as soon as the row is imported; see [Generating the agreement at onboarding](#generating-the-agreement-at-onboarding). A **No** in this column does not switch the commitment on.
 - Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
@@ -142,6 +142,9 @@ In step 4 enter the emails in **Investor Signatory Emails**, comma separated, or
 
 **How do I choose which commitment agreement (commitment template) an investor gets?**
 In step 5, after picking the fund, choose one of the fund's templates in **Commitment Template**, or put the template's name in the import's **Commitment Template** column. Leave it on **All of the fund's templates** for the usual behaviour. The field shows only when the fund has commitment templates.
+
+**Can one investor get more than one commitment agreement from the import?**
+Yes. In the **Commitment Template** column list the templates separated by commas, for example `PPM, Consent`. Each one is saved on the commitment and, with **Generate Document** = Yes, generated as a separate document; a later fund-wide **Generate** also makes only those templates for that investor. Which of them is sent for eSign is decided by each template's own eSign setting, not by the import. If any name is not a template of the fund the row is refused and nothing is saved; if one of them generates only for verified KYCs, that one is skipped with a warning and the others are still generated.
 
 **How do I generate the commitment agreement as soon as I onboard an investor?**
 In step 5 pick the **Commitment Template** and switch on **Generate this document now**, or in the import set **Commitment Template** and put **Yes** in **Generate Document**. The document is generated for the new commitment right after it is saved, as long as the template's **Generate only when KYC is verified** setting is switched off.

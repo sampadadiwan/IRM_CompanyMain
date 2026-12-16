@@ -72,8 +72,30 @@ class CapitalCommitmentDocGenerator
       additional_footers += footer_docs
     end
 
+    additional_footers += commitment_docs_to_append(capital_commitment, fund_doc_template)
+
     additional_footers += capital_commitment.documents.where(name: ["#{@fund_doc_template_name} Footer", "#{@fund_doc_template_name} Signature"])
     additional_headers = capital_commitment.documents.where(name: ["#{@fund_doc_template_name} Header", "#{@fund_doc_template_name} Stamp Paper"])
     add_header_footers(capital_commitment, file_name, additional_headers, additional_footers, nil, file_name: @fund_doc_template_name)
+  end
+
+  # Documents attached to the commitment itself, in the order the template lists them. A generated document
+  # and its e-signed copy share a name and differ only in owner_tag, so an entry may be "Name:Tag" (no tag =
+  # any copy). A tag may differ per entry: "Side Letter:Signed, NDA:Generated". A name with no matching
+  # document is skipped, as with the KYC list above.
+  def commitment_docs_to_append(capital_commitment, fund_doc_template)
+    return [] if fund_doc_template.template_commitment_docs_to_append.blank?
+
+    entries = fund_doc_template.template_commitment_docs_to_append.downcase.split(",").map(&:strip).compact_blank.map do |entry|
+      name, _, tag = entry.rpartition(":")
+      name.blank? ? [tag.strip, nil] : [name.strip, tag.strip.presence] # no colon: rpartition leaves the name in `tag`
+    end
+    # LOWER() so the match is case-insensitive on every database, not only under MySQL's default collation
+    docs = capital_commitment.documents.where("LOWER(documents.name) IN (?)", entries.map(&:first)).to_a
+    picked = entries.flat_map do |name, tag|
+      docs.select { |doc| doc.name.downcase == name && (tag.nil? || doc.owner_tag.to_s.downcase == tag) }
+    end.uniq
+    Rails.logger.debug { "Appending commitment documents #{picked.map(&:name)} to the commitment agreement" }
+    picked
   end
 end

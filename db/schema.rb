@@ -2343,6 +2343,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.boolean "force_esign_order", default: false
     t.boolean "embed", default: false
     t.string "template_docs_to_append", limit: 2000
+    t.string "template_commitment_docs_to_append", limit: 2000
     t.date "as_of"
     t.string "pdf_conversion_engine", default: "libreoffice", null: false
     t.integer "esign_expiration_days"

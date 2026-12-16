@@ -1,0 +1,9 @@
+// The red asterisk after a mandatory field's label (FormTypeHelper#mandatory_marker). It sits beside the <label>,
+// never inside it: the label's text is also the uploaded document's name and the start of the JS validation
+// messages, and neither should read "PAN *".
+.mandatory-marker {
+  color: var(--bs-danger);
+  font-weight: 600;
+  margin-left: 0.15rem;
+  cursor: help;
+}

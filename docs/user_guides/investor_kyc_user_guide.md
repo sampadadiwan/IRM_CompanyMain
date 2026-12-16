@@ -241,7 +241,7 @@ Contact your CapHive administrator if the wizard does not appear after enabling 
 
 ## Core Fields
 
-These fields apply to all KYC records regardless of type:
+These fields apply to all KYC records regardless of type. On the KYC form a mandatory field has a red **\*** after its label, and the first step says *Fields marked \* are mandatory*. The mandatory core fields are **Stakeholder** (new KYCs only), **KYC Type**, **Full Name**, **Date of Birth / Incorporation**, **PAN**, **Permanent Address**, **Bank Name**, **Branch Name**, **Account Type**, **Bank Account Number** and **IFSC**; for the investor, also the **PAN** and **Address Proof** uploads. Every custom field whose **Required** is **Yes** gets the star too.
 
 ### Identity
 
@@ -756,6 +756,9 @@ Yes. **Investor Kyc Read** shows every KYC in your organisation on the KYCs list
 
 **Does seeing a KYC let someone change it?**
 No. Seeing a KYC only lets them open it and get its emails. Editing it, **Request Updates** and **KYC Actions → Generate Docs** need **Investor Kyc Update**; deleting needs **Investor Kyc Delete**; **Verify** needs **Investor Kyc Approve**. Each works only on KYCs the person can see.
+
+**Why do some fields on the KYC form have a red star?**
+The star marks a mandatory field: the core fields listed under [Core Fields](#core-fields), and each custom field set to **Required: Yes** under **Customize Forms**. Fund users see the stars too, even though they can save a half-filled KYC, because a KYC with a starred field blank can't be submitted or verified. The PAN and Address Proof uploads are starred only for the investor, as only the investor has to upload them. The star is not part of the field's name, so an uploaded document is saved as, for example, **Upload PAN**, not **Upload PAN \***.
 
 **How do I create a KYC record?**
 On the stakeholder's **KYC** tab (or on **Funds → KYCs**), click **New KYC** and choose **Individual** or **Non Individual**; if you have several KYC form types, each is listed with its tag, for example **Individual (SEBI)**. Fill in what you have and **Save**. See [Creating a KYC Record](#creating-a-kyc-record).

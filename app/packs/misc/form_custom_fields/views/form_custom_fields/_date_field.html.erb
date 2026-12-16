@@ -1,5 +1,5 @@
 <div class="form-group <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %> <%= field.data_attributes&.html_safe %> >
-    <%= f.label field.name, field.human_label %>
+    <%= f.label field.name, field.human_label %><%= mandatory_marker if local_assigns[:mandatory] %>
     <%= custom_field_info_icon(field) %>
 
     <%

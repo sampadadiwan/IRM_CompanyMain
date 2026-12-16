@@ -15,10 +15,11 @@ class CapitalCommitmentDocJob < DocGenJob
   # fund-wide run does not hand every investor every agreement. The exception is a template picked
   # by hand for this one commitment: that explicit choice wins.
   def only_designated_template(commitment, templates)
-    name = commitment.commitment_template_name
-    return templates if name.blank? || (@capital_commitment_id.present? && @template_id.present?)
+    names = commitment.commitment_template_names
+    name = names.join(", ")
+    return templates if names.empty? || (@capital_commitment_id.present? && @template_id.present?)
 
-    kept, skipped = Array(templates).partition { |template| template.name.casecmp?(name) }
+    kept, skipped = Array(templates).partition { |template| names.any? { |n| template.name.casecmp?(n) } }
     record_skip(commitment, name, skipped) if skipped.any?
     kept
   end

@@ -256,6 +256,16 @@
                         <div class="fs-4 fw-medium"><%= @document.template_docs_to_append %></div>
                      </div>
                   <% end %>
+
+                  <% if @document.template_commitment_docs_to_append.present? %>
+                     <div class="col-md-6">
+                        <label class="text-muted text-uppercase fw-bold fs-1 mb-1">
+                           Commitment Documents to Append
+                           <i class="ti ti-info-circle" data-bs-title="Documents on the commitment added after the KYC documents, an entry written Name:Tag takes only the copy with that tag"></i>
+                        </label>
+                        <div class="fs-4 fw-medium"><%= @document.template_commitment_docs_to_append %></div>
+                     </div>
+                  <% end %>
                </div>
 
                <%# Custom fields render as table rows (form_types/_display_custom_fields). Form Type, Created

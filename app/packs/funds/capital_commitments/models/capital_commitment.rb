@@ -373,6 +373,11 @@ class CapitalCommitment < ApplicationRecord
     json_fields.to_h["commitment_template"].to_s.strip.presence
   end
 
+  # commitment_template_name as a list: "PPM,Consent" is two templates (set from a comma list at onboarding)
+  def commitment_template_names
+    commitment_template_name.to_s.split(",").map(&:strip).compact_blank
+  end
+
   def commitment_template_name=(name)
     self.json_fields = json_fields.to_h.merge("commitment_template" => name.to_s.strip.presence).compact
   end

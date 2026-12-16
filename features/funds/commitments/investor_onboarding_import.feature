@@ -76,6 +76,18 @@ Scenario: Investor signatory emails go on the KYC and the commitment, and the ch
   And the commitment of "Signed LP" should be set to generate only "Class B Agreement"
   And generating commitment documents for the fund should use only "Class B Agreement" for "Signed LP"
 
+Scenario: Several comma-separated commitment templates are all kept for the commitment, and an unknown one refuses the row
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email        | Category    | Fund         | Fund Close  | Folio Id | Commitment Template                       |
+    | Both LP          | both@example.com     | Prospective | Onboard Fund | First Close | F-BOTH-1 | class b agreement, Class A Agreement      |
+    | Typo LP          | typo@example.com     | Prospective | Onboard Fund | First Close | F-BOTH-2 | Class A Agreement, Class C Agreement      |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 1
+  And the commitment of "Both LP" should be set to generate all of "Class B Agreement" and "Class A Agreement"
+  And generating commitment documents for the fund should use "Class A Agreement" and "Class B Agreement" for "Both LP"
+  And onboarding import row 3 should be reported with "'Class C Agreement' is not a commitment template of Onboard Fund"
+
 Scenario: A template the fund does not have and a bad signatory email are refused
   Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
   And an onboarding import sheet with the rows

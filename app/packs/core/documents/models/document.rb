@@ -120,6 +120,8 @@ class Document < ApplicationRecord
   # rather than a database error: H1, E1 up to 2000 characters save; X1 over 2000 is refused
   TEMPLATE_DOCS_TO_APPEND_MAX = 2000
   validates :template_docs_to_append, length: { maximum: TEMPLATE_DOCS_TO_APPEND_MAX }
+  # Commitment documents to append, "Name" or "Name:Tag" (tag = owner_tag) - see CapitalCommitmentDocGenerator
+  validates :template_commitment_docs_to_append, length: { maximum: TEMPLATE_DOCS_TO_APPEND_MAX }
   # The DB default only applies when the column is left unset; an explicit nil (e.g. from an
   # attributes hash written before this column existed) would otherwise fail the inclusion
   # validation below instead of quietly falling back to the safe default.

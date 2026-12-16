@@ -607,6 +607,25 @@ class InvestorKyc < ApplicationRecord
     GenerateAmlReportJob.perform_later(id, user_id) if id.present? && full_name.present?
   end
 
+  # { investor_kyc_id => when its newest AML report PDF was generated } for the KYCs in kyc_scope,
+  # in one grouped query (used by the KYC xlsx download's "Last AML Report Generated" column).
+  #
+  # Why the Document and not the AmlReport: a re-run re-uses the same AmlReport row
+  # (GenerateAmlReportJob find_or_create_by) and AmlReportAsyncDownloadJob files each finished
+  # report as a new Document owned by it, so the newest Document's created_at is the time the
+  # report was produced. aml_reports.updated_at is not: every IDFy poll saves the row, including
+  # failed and still-in-progress runs that never produced a report.
+  # Covers additional-name reports (custom_name) too — they are AmlReports of the same KYC.
+  # Driven from aml_reports so the large documents table is only reached via its owner index;
+  # the join repeats paranoia's deleted_at filter because a raw join skips the default scope.
+  def self.last_aml_report_generated_at(kyc_scope)
+    # unscope(:order): the list is DISTINCT, and MySQL rejects an ORDER BY column outside a DISTINCT select list
+    AmlReport.where(investor_kyc_id: kyc_scope.unscope(:order).select(:id))
+             .joins("INNER JOIN documents ON documents.owner_type = 'AmlReport' AND documents.owner_id = aml_reports.id AND documents.deleted_at IS NULL")
+             .group(:investor_kyc_id)
+             .maximum("documents.created_at")
+  end
+
   # Lets a fund manually correct an AML status set by the automated IDFy check (e.g. a false
   # positive from a name match). Once overridden, AmlReportAsyncDownloadJob stops auto-writing
   # aml_status so a later IDFy run can't silently revert the decision.
