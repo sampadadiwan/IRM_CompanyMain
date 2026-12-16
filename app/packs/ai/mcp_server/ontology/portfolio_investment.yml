@@ -214,9 +214,10 @@ measures:
 
 caveats:
   - >-
-    Money here is in the INSTRUMENT's currency, not the fund's. Sums are currency-resolved on
-    this entity (grouped by the instrument's currency), so a multi-currency total comes back
-    split rather than as one misleading number.
+    Money here (amount, fmv, gain, cost) is in the FUND's currency, not the instrument's. Sums are
+    currency-resolved (grouped by the fund's currency), so holdings of funds in different
+    currencies come back split per currency rather than as one misleading number. Only the
+    instrument_currency_* columns are in the instrument's currency.
   - >-
     Buys, sells and conversions share this table. Summing `amount` across all of them is
     almost never what a question means — apply a scope first.

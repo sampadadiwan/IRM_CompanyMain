@@ -608,23 +608,40 @@ class PortfolioAssistantDataManager
     tvpi = list_fund_ratios(portfolio_company_id: portfolio_company_id, query: { name_eq: 'TVPI', latest_eq: true }, limit: 1).first
     rvpi = list_fund_ratios(portfolio_company_id: portfolio_company_id, query: { name_eq: 'RVPI', latest_eq: true }, limit: 1).first
 
-    # Group by currency before summing -- a flat `sum(:fmv_cents)` across all of a company's
-    # investments silently mixes currencies (adding USD cents to EUR cents) whenever a cap
-    # table has instruments in more than one currency, then mislabels the wrong total with
-    # whichever currency the *first* investment happened to have. Multi-currency cap tables
-    # are reported as a "+"-joined breakdown instead of one misleading number.
-    fmv_by_currency = company.portfolio_investments.joins(:investment_instrument).group('investment_instruments.currency').sum(:fmv_cents)
-    current_fmv = if fmv_by_currency.size <= 1
-                    Money.new(fmv_by_currency.values.first || 0, fmv_by_currency.keys.first || 'USD').format
-                  else
-                    fmv_by_currency.map { |currency, cents| Money.new(cents, currency).format }.join(' + ')
-                  end
+    # portfolio_investments.fmv_cents / amount_cents are stored in the FUND's currency (not the
+    # instrument's), so a company held by several funds has no single FMV or invested total:
+    # adding Fund A's INR to Fund B's USD yields a meaningless number (and was once presented as
+    # one fund's figure). Report one row per fund instead, each in that fund's own currency.
+    # Scoping: only holdings the user's PortfolioInvestment policy scope allows, same as
+    # list_portfolio_investments / list_fund_ratios, so a fund the user cannot see never shows
+    # up by name, id or value. A subquery (not a join) keeps rows from being double counted when
+    # a user has several access rights on the same fund.
+    visible = company.portfolio_investments.where(id: Pundit.policy_scope(@user, PortfolioInvestment).select(:id))
+    # One grouped query: funds supplies name + currency, so there is no per-fund lookup (no N+1).
+    # holdings and invested count/sum BUYS only (quantity > 0); sells and conversions are excluded
+    # so "holdings" is the number of purchases, not every transaction row. FMV sums all rows,
+    # as it always did (sells carry no FMV).
+    fmv_rows = visible.joins(:fund)
+                      .group('funds.id', 'funds.name', 'funds.currency')
+                      .order('funds.name')
+                      .pluck('funds.id', 'funds.name', 'funds.currency',
+                             Arel.sql('SUM(portfolio_investments.fmv_cents)'),
+                             Arel.sql('SUM(CASE WHEN portfolio_investments.quantity > 0 THEN portfolio_investments.amount_cents ELSE 0 END)'),
+                             Arel.sql('SUM(CASE WHEN portfolio_investments.quantity > 0 THEN 1 ELSE 0 END)'))
+    fmv_by_fund = fmv_rows.map do |fund_id, fund_name, currency, fmv_cents, invested_cents, buys|
+      # Money formats in the fund's currency, so each figure carries its own symbol.
+      { fund: fund_name, fund_id: fund_id, currency: currency,
+        fmv: Money.new(fmv_cents.to_i, currency).format,
+        invested: Money.new(invested_cents.to_i, currency).format,
+        holdings: buys.to_i }
+    end
 
     {
       id: company.id,
       name: company.investor_name,
-      total_invested: company.amount_invested.format,
-      current_fmv: current_fmv,
+      fmv_by_fund: fmv_by_fund,
+      fmv_note: 'FMV and invested are shown per fund, in that fund\'s own currency, as stored today (not as of a ratio date). ' \
+                'Never add these figures across funds, and quote each against its fund.',
       latest_valuation: latest_valuation&.slice(:valuation_date, :per_share_value, :currency),
       multiples: {
         tvpi: tvpi&.dig(:display_value) || tvpi&.dig(:value),

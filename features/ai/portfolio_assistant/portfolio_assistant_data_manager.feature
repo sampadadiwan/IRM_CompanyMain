@@ -32,11 +32,27 @@ Feature: PortfolioAssistant data manager correctness fixes
     When I list portfolio KPIs for the portfolio company
     Then the "Revenue" KPI's percentage_change should be blank
 
-  Scenario: A company snapshot reports mixed currencies as a breakdown, not one misleading total
-    Given the portfolio company has a portfolio investment of 1000000 cents in "USD"
-    And the portfolio company has a portfolio investment of 500000 cents in "INR"
+  Scenario: A company held by two funds in different currencies gets one FMV per fund and no cross-fund total
+    Given the portfolio company is held by a "INR" fund and a "USD" fund
     When I get the portfolio company snapshot
-    Then the snapshot's current_fmv should report a per-currency breakdown across the investments
+    Then the snapshot should report one FMV per fund in that fund's own currency
+    And the snapshot should have no cross-fund current_fmv
+
+  Scenario: A company held by one fund gets a single per-fund FMV row
+    Given the portfolio company is held by a "INR" fund only
+    When I get the portfolio company snapshot
+    Then the snapshot should report exactly one fund FMV row
+
+  Scenario: An employee who can read only one fund sees only that fund in the snapshot
+    Given the portfolio company is held by a "INR" fund and a "USD" fund
+    And an employee who can read only the "USD" fund and the portfolio company
+    When the employee gets the portfolio company snapshot
+    Then the snapshot should list only the "USD" fund
+
+  Scenario: Summing FMV over funds in two currencies returns one total per currency
+    Given the portfolio company is held by a "INR" fund and a "USD" fund
+    When I sum fmv of the portfolio company investments across funds
+    Then the sum should be one total per fund currency
 
   Scenario: Unbounded relations are capped server-side by default
     When I bound a query relation with no explicit limit

@@ -53,6 +53,12 @@ class SqliteSnapshotStrategy < Cucumber::Rails::Database::Strategy
       ensure
         dst.close
       end
+      # Drop the schema cache once the schema is final. Boot-time code (and maintain_test_schema!'s
+      # table rebuilds) can populate it before the tables/indexes of this file exist, and the cache
+      # then answers `indexes(table)` with [] for the rest of the run. ruby_llm 2.2's
+      # upsert_all(unique_by: [:provider, :model_id]) reads indexes from that cache, so it raised
+      # "No unique index found" whenever a Chat was created with a model.
+      ActiveRecord::Base.connection_pool.schema_cache.clear!
       Rails.logger.info("[SqliteSnapshotStrategy] snapshot taken -> #{path}")
       @template_ready = true
     end

@@ -126,9 +126,10 @@ class FundAssistantDataManager
   #
   # Fund and Investment carry their own `currency` column. CapitalCall/CapitalDistribution/
   # AccountEntry have no currency of their own -- they're always in their fund's currency,
-  # so grouping by the joined `funds.currency` is safe. PortfolioInvestment is priced in its
-  # investment instrument's currency (the instrument being bought/sold, not necessarily the
-  # fund's currency), matching the join pattern already used for the FMV snapshot fix.
+  # so grouping by the joined `funds.currency` is safe. PortfolioInvestment's amount/fmv/gain/
+  # cost columns are ALSO stored in the FUND's currency (the instrument's own currency is kept
+  # only in the instrument_currency_* columns), so it groups by `funds.currency` too; grouping
+  # by the instrument's currency would add one fund's USD cents to another's INR under one label.
   #
   # CapitalCommitment, CapitalRemittance, CapitalRemittancePayment, CapitalDistributionPayment,
   # and FundUnit are deliberately NOT listed here: they have a fund-currency-vs-folio-currency
@@ -145,7 +146,9 @@ class FundAssistantDataManager
     'CapitalCall' => { join: :fund, column: 'funds.currency' },
     'CapitalDistribution' => { join: :fund, column: 'funds.currency' },
     'AccountEntry' => { join: :fund, column: 'funds.currency' },
-    'PortfolioInvestment' => { join: :investment_instrument, column: 'investment_instruments.currency' }
+    # Fund currency, not instrument currency (see comment above); instrument_currency_* columns
+    # are the exception and are not covered by this grouping.
+    'PortfolioInvestment' => { join: :fund, column: 'funds.currency' }
   }.freeze
 
   # Initializes the data manager.
