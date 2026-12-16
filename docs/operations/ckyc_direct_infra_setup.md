@@ -39,10 +39,10 @@ Exponentia's two hosts existed before tinyproxy, so steps 2 to 6 have to be done
 
 | Step | Staging (`43.204.198.206`, private `10.0.1.162`) | Production (`13.207.139.133`, private `10.0.1.111`) |
 |---|---|---|
-| 2. tinyproxy installed | Done | **Not done** (allow `10.0.2.137` and `10.0.1.56`) |
-| 3. Port 8888 open | Done 16 December: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | **Not done**: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` |
-| 4. `CKYC_EGRESS_PROXY` | Not done | Not done |
-| 5. Check from the app servers | Proxy reachable with `curl`; `ckyc:proxy:check` needs the direct code deployed | Not done |
+| 2. tinyproxy installed | Done | Done 16 December (allows `10.0.2.137` and `10.0.1.56`) |
+| 3. Port 8888 open | Done 16 December: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | Done 16 December: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` (rule `sgr-027fec00e1a94c012`) |
+| 4. `CKYC_EGRESS_PROXY` | In `.env.staging.in`; applies on the next deploy | In `.env.production.in`; applies on the next deploy |
+| 5. Check from the app servers | Proxy reachable with `curl`; run `ckyc:proxy:check` after the deploy | Proxy reachable with `curl` from both; run `ckyc:proxy:check` after the deploy |
 | 6. Real lookup from the app | Not done. Tested only from a laptop, through an SSH tunnel to tinyproxy | Not done. Tested only from a laptop, through SSH alone |
 
 A laptop test skips the security group, so it can pass while the app servers can't reach the proxy at all. That was the
