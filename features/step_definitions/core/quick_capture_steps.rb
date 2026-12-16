@@ -826,7 +826,9 @@ end
 
 When('I open the contact page of {string}') do |_full_name|
   visit investor_access_path(@qc_contact)
-  # The Notes tab is open by default; wait for its lazy list
+  # The Notes tab is open by default; bring it on screen so its lazy list loads (show_contact_tabs,
+  # lp_crm_steps.rb), then wait for it
+  show_contact_tabs
   within("#notes-tab") { expect(page).to have_content("New Note", wait: 15) }
   qc_mark_page
 end
