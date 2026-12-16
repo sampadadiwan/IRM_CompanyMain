@@ -1,0 +1,37 @@
+<%#
+  D-P1 — the distribution's Income / Face value for redemption / Reinvestment no longer equal the sum of its
+  payments (an edit after the payments were made; nothing re-shares them). Facts only.
+  Markup: capital_calls/_allocation_tab.html.erb:42 (alert alert-warning) with the ti-alert-triangle layout of
+  funds/_lp_portfolio_picks_notice.html.erb. Mock ① in docs/modules/ai/support_assistant_fixes_mocks.html.
+  locals: capital_distribution
+%>
+<%# Fund-side users only (B2 decision 5: the remittance card's investor_view test): investors see their own payment, not the distribution's totals %>
+<% investor_view = current_user.nil? || current_user.curr_role_investor? || current_user.entity_id != capital_distribution.entity_id %>
+<% drift = capital_distribution.payment_totals_drift unless investor_view %>
+<% if drift %>
+  <% currency = capital_distribution.fund.currency %>
+  <% audit = drift[:audit] %>
+  <div class="alert alert-warning d-flex align-items-start gap-2" id="distribution_totals_warning">
+    <i class="ti ti-alert-triangle"></i>
+    <div>
+      <% drift[:off].each do |key, sums| %>
+        <div>
+          Payments total <b><%= money_to_currency(Money.new(sums[:payments], currency), params) %></b> of <%= CapitalDistribution::PAYMENT_TOTAL_LABELS[key] %>,
+          but this distribution's <%= CapitalDistribution::PAYMENT_TOTAL_LABELS[key] %> is <b><%= money_to_currency(Money.new(sums[:own], currency), params) %></b>
+          (difference <%= money_to_currency(Money.new((sums[:own] - sums[:payments]).abs, currency), params) %>).
+        </div>
+      <% end %>
+      <div class="small">
+        <%# B2 decision 3 — neutral when no edit is found; the edit is named only when an audit shows it %>
+        <% if audit %>
+          Changed on <%= l(audit.created_at.to_date) %><%= " by #{audit.user.full_name}" if audit.user %>. Payments keep the amounts they were created with; edit the payments, or upload them again.
+        <% else %>
+          Payments keep the amounts they were created with. To change them, edit the payments or upload them again.
+        <% end %>
+        <% if drift[:percentage_total] %>
+          Payment percentages add to <%= format("%.2f", drift[:percentage_total]) %> %.
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

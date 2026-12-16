@@ -406,7 +406,8 @@ class WhatsappChatDispatcher
     text, choices = WhatsappOptions.split_answer(result[:ai_response].to_s)
     # E21 — documents the answer links arrive as attachments first; the answer names them, with no S3 URL
     text = attach_documents(support_agent, target, text)
-    formatted = WhatsappResponseFormatter.format(text)
+    # OB-8 — the Support Assistant's outside links are not tappable on WhatsApp, as on the web
+    formatted = WhatsappResponseFormatter.format(text, unwrap_outside_links: support_agent.agent_type == "CustomerSupportAgent")
     # The answer is saved by GenericChatAgent; it is only sent here
     return send_long_message(formatted) if choices.empty?
 

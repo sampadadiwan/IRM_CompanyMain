@@ -48,7 +48,13 @@ module CapHive
         # investor_kycs pack - openspec/changes/ckyc-2-0-digio
         path_str.match?(%r{/ckyc(/|$)}) ||
         # allocation_review/ is the AllocationReview:: namespace (AllocationReview::Diagnosis) in the funds pack
-        path_str.match?(%r{/allocation_review(/|$)})
+        path_str.match?(%r{/allocation_review(/|$)}) ||
+        # call_review/ is the CallReview:: namespace (CallReview::Diagnosis) in the capital_calls pack
+        path_str.match?(%r{/call_review(/|$)}) ||
+        # distribution_review/ is the DistributionReview:: namespace (DistributionReview::Diagnosis) in the capital_distributions pack
+        path_str.match?(%r{/distribution_review(/|$)}) ||
+        # ratio_review/ is the RatioReview:: namespace (RatioReview::RatioFinder) in the funds pack
+        path_str.match?(%r{/ratio_review(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

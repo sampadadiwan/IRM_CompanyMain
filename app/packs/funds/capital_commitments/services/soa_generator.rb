@@ -403,7 +403,7 @@ class SoaGenerator
     fund_ratios_struct = OpenStruct.new
 
     fund_ratios_by_name.each do |name, ratio|
-      fund_ratios_struct[name.parameterize.underscore] = ratio.value.to_d
+      fund_ratios_struct[name.parameterize.underscore] = ratio.value&.to_d # FP-G3: a NULL (Not defined) passes through as nil, not 0.0
     end
 
     folio_ratios = capital_commitment.fund_ratios
@@ -420,7 +420,7 @@ class SoaGenerator
     folio_ratios_struct = OpenStruct.new
 
     folio_ratios_by_name.each do |name, ratio|
-      folio_ratios_struct[name.parameterize.underscore] = ratio.value.to_d
+      folio_ratios_struct[name.parameterize.underscore] = ratio.value&.to_d # FP-G3: a NULL (Not defined) passes through as nil, not 0.0
     end
 
     context[:fund_lvl_ratios] = TemplateDecorator.decorate(fund_ratios_struct)

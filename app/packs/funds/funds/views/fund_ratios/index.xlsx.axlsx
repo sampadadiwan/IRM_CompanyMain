@@ -6,9 +6,9 @@ wb.add_worksheet(name: "FundRatio") do |sheet|
   # Create the header row
   sheet.add_row(["Fund", "Folio No", "Owner", "Investor", "Name", "Value", "Display Value", "End Date", "Label", "Notes", "Created", "Owner Type", "Owner ID", "Scenario"] + custom_headers)
 
-  # Create entries for each item
+  # Create entries for each item (FP-G3: a NULL value is written as the display value, "Not defined", so a re-import keeps it NULL)
   @fund_ratios.each do |fr|
     custom_field_values = get_custom_values(fr, form_type, custom_field_names)
-    sheet.add_row [fr.fund.name, fr.capital_commitment&.folio_id, fr.owner, fr.capital_commitment&.investor_name, fr.name, fr.value, fr.display_value, fr.end_date, fr.label, fr.notes, fr.created_at, fr.owner_type, fr.owner_id, fr.scenario] + custom_field_values
+    sheet.add_row [fr.fund.name, fr.capital_commitment&.folio_id, fr.owner, fr.capital_commitment&.investor_name, fr.name, (fr.value.nil? ? fr.display_value : fr.value), fr.display_value, fr.end_date, fr.label, fr.notes, fr.created_at, fr.owner_type, fr.owner_id, fr.scenario] + custom_field_values
   end
 end

@@ -9,9 +9,10 @@ class GetCommitmentDetailsTool < ApplicationMcpTool
   ontology "get_commitment_details"
 
   def self.call(server_context:, commitment_id:)
-    commitment = Pundit.policy_scope(server_context[:user], CapitalCommitment)
-                       .includes(:fund, :investor)
-                       .find_by(id: commitment_id)
+    # S-2 — scope + show?, as the commitment's show screen
+    commitment = AssistantRecordAccess.find(server_context[:user],
+                                            Pundit.policy_scope(server_context[:user], CapitalCommitment).includes(:fund, :investor),
+                                            commitment_id)
     return error("Commitment #{commitment_id} not found, or you do not have access to it.") unless commitment
 
     json(

@@ -271,7 +271,7 @@ class PortfolioReportDocGenerator
                     computation_context_id: nil, end_date: ..end_date)
              .order(end_date: :desc, id: :desc)
              .pluck(:fund_id, :name, :value)
-             .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] ||= value }
+             .each_with_object({}) { |(fund_id, name, value), latest| latest[[fund_id, name]] = value.nil? ? "Not defined" : value unless latest.key?([fund_id, name]) } # FP-G3: a NULL (Not defined) stands, it does not fall back to an older quarter
   end
 
   # The funds' own Gross Portfolio IRR (the return before fund fees and expenses), as the fund ratio run stored it: the latest
@@ -282,7 +282,7 @@ class PortfolioReportDocGenerator
                     computation_context_id: nil, end_date: ..end_date, entity_id: portfolio_company.entity_id)
              .order(end_date: :desc, id: :desc)
              .pluck(:owner_id, :value)
-             .each_with_object({}) { |(fund_id, value), latest| latest[fund_id] ||= value }
+             .each_with_object({}) { |(fund_id, value), latest| latest[fund_id] = value.nil? ? "Not defined" : value unless latest.key?(fund_id) } # FP-G3: a NULL (Not defined) stands, it does not fall back to an older quarter
   end
 
   # Across all the company's funds: the template reads the stake custom field off the latest investment, buy or

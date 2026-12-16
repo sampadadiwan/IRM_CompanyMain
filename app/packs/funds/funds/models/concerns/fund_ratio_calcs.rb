@@ -12,12 +12,18 @@ class FundRatioCalcs
   # run; nothing changes the formulas while ratios are computed.
   attr_writer :static_formula_cache
 
+  # FP-G1: set by FundRatiosJob for the one ratio it is computing; the calculator reports what it used to it (see
+  # FundRatioWorkingRecorder). nil everywhere else, so scenarios, multi-fund runs and the assistant's rebuilds are untouched.
+  attr_accessor :working_recorder
+
   def static_formula_cache
     @static_formula_cache ||= {}
   end
 
+  # FP-G3: not_defined_as_nil (only FundRatiosJob passes true) answers nil, not 0, when the flows have no inflow or no
+  # outflow: an IRR is not defined for them (xirr_py would answer 0). Every other caller keeps today's 0.
   def xirr(model:, net_irr: false, return_cash_flows: false,
-           adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, level: nil)
+           adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, level: nil, not_defined_as_nil: false)
     @model = model
     cf = XirrCashflow.new
     model_type = model.is_a?(Fund) ? "fund" : "capital_commitment"
@@ -26,7 +32,7 @@ class FundRatioCalcs
     # Capital Remittance Payments
     Rails.logger.debug { "Adding capital_remittance_payments for #{model_type}: #{model} on #{@end_date}" }
     # When computing ratios at kyc level, InvestorKycCalcs overrides this method to return KYC-scoped payments
-    capital_remittance_payments.where(capital_remittance_payments: { payment_date: ..@end_date }).find_each do |cr|
+    irr_remittance_payments.find_each do |cr|
       if use_tracking_currency
         # Add remittance payment in tracking currency if amount is not zero
         cf << XirrTransaction.new(-1 * cr.tracking_amount_cents, date: cr.payment_date, notes: "Remittance #{cr.id}") if cr.tracking_amount_cents != 0
@@ -39,7 +45,7 @@ class FundRatioCalcs
     # Capital Distribution Payments
     Rails.logger.debug { "Adding capital_distribution_payments for #{model_type}: #{model} on #{@end_date}" }
     # When computing ratios at kyc level, InvestorKycCalcs overrides this method to return KYC-scoped payments
-    capital_distribution_payments.where(capital_distribution_payments: { payment_date: ..@end_date }).find_each do |cdp|
+    irr_distribution_payments.find_each do |cdp|
       if use_tracking_currency
         # Add gross distribution payment in tracking currency if amount is not zero
         cf << XirrTransaction.new(cdp.tracking_gross_payable_cents, date: cdp.payment_date, notes: "Gross Payable from Distribution #{cdp.id}") if cdp.tracking_gross_payable_cents != 0
@@ -94,7 +100,16 @@ class FundRatioCalcs
     cf << XirrTransaction.new(ac, date: @end_date, notes: "Adjustment Cash") if ac != 0
 
     Rails.logger.debug { "#{model_type}.xirr cf: #{cf}" }
-    cf.each { |cash_flow| Rails.logger.debug "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" }
+    cf.each { |cash_flow| Rails.logger.debug { "#{cash_flow.date}, #{cash_flow.amount}, #{cash_flow.notes}" } }
+
+    # FP-G1: the flows as finished and the end-date values they carry, for the stored working
+    working_recorder&.irr_flows(cf, { fmv_cents: fmv.to_f, cash_in_hand_cents: cih.to_f, nca_cents: nca.to_f })
+
+    # FP-G3: money only one way (no inflow or no outflow) has no IRR: nil, "Not defined" (the FundScenarioXirr rule),
+    # before the service is asked. Without the opt-in the service's 0 stands, as before.
+    if not_defined_as_nil && (cf.none? { |t| t.amount.positive? } || cf.none? { |t| t.amount.negative? })
+      return return_cash_flows ? [nil, cf] : nil
+    end
 
     # Calculate XIRR using the cash flow
     lxirr = XirrApi.new.xirr(cf, "xirr_#{model_type}_#{model.id}_#{@end_date}") || 0
@@ -131,7 +146,16 @@ class FundRatioCalcs
     total_fmv = 0.to_d
 
     # Process portfolio investments up to the end date
-    portfolio_investments.where(portfolio_investments: { investment_date: ..@end_date }).includes(:fund, :investment_instrument).find_each do |pi|
+    # FP-G11: every buy's sold / converted quantities are read for all of them in grouped queries first (the batch
+    # forms AggregatePortfolioInvestment#as_of uses), so the same `as_of` per record costs a few queries in all
+    # instead of about four an investment; the instrument, company and fund are loaded with the records. Same rows,
+    # same order (id, as find_each walked them), same `as_of` per record, so the same figures.
+    investments = moic_investments.includes(:portfolio_company).reorder(:id).to_a
+    buys = investments.select(&:buy?)
+    PortfolioInvestment.with_buy_quantities(buys, date: @end_date)
+    # Today reads net_quantity; only a past date asks net_quantity_on
+    PortfolioInvestment.with_net_quantities_on(buys, @end_date) unless @end_date == Time.zone.today
+    investments.each do |pi|
       pi = pi.as_of(@end_date)
       amount_cents = convert_amount(@model, pi.amount_cents, pi.investment_date, use_tracking_currency)
       if pi.quantity.positive?
@@ -178,6 +202,8 @@ class FundRatioCalcs
     # Only consider FMV if no synthetic investments are provided
     cf << XirrTransaction.new(total_fmv, date: @end_date, notes: "FMV") if synthetic_investments.blank?
 
+    # FP-G1: MOIC's totals before the formulas, and the investments they were read from, for the stored working
+    working_recorder&.moic_parts(fmv: total_fmv, sold: total_sold, bought: total_bought, investment_ids: investments.map(&:id))
     total_amount, total_bought = apply_static_formulas('MOIC', total_amount, total_bought, use_tracking_currency, level, label: label, fmv: total_fmv)
 
     cf = nil unless return_cash_flows
@@ -192,6 +218,56 @@ class FundRatioCalcs
     raise "No exchange rate found for #{model.currency} to #{model.tracking_currency} on #{date}" unless tracking_exchange_rate
 
     (amount_cents * tracking_exchange_rate.rate).round
+  end
+
+  # FP-G8: the remittance payments an XIRR counts as money in, by payment date (all of them, verified or not). At
+  # KYC level InvestorKycCalcs overrides capital_remittance_payments, so this follows it.
+  # @return [ActiveRecord::Relation<CapitalRemittancePayment>]
+  def irr_remittance_payments
+    capital_remittance_payments.where(capital_remittance_payments: { payment_date: ..@end_date })
+  end
+
+  # FP-G8: the distribution payments an XIRR counts (gross payable and reinvestment), by payment date
+  # @return [ActiveRecord::Relation<CapitalDistributionPayment>]
+  def irr_distribution_payments
+    capital_distribution_payments.where(capital_distribution_payments: { payment_date: ..@end_date })
+  end
+
+  # FP-G8 / FP-G11: the portfolio investments MOIC reads: everything dated on or before the end date
+  # @return [ActiveRecord::Relation<PortfolioInvestment>]
+  def moic_investments
+    portfolio_investments.where(portfolio_investments: { investment_date: ..@end_date }).includes(:fund, :investment_instrument)
+  end
+
+  # FP-G8 / review finding 1: the date column a remittance is counted by for paid in (collected_cents): a folio and an
+  # investor count it by the call's remittance date; FundPortfolioCalcs overrides it (the fund counts the date paid).
+  # collected_remittances cuts on it and RatioParts reads it from here, so the two cannot differ.
+  # @return [Symbol]
+  def paid_in_date_column
+    :remittance_date
+  end
+
+  # FP-G8 / review finding 1: what one distribution payment counts for in distribution_cents (DPI, TVPI), as SQL: a
+  # folio's and an investor's take net payable; FundPortfolioCalcs overrides it (gross less reinvested).
+  # @return [String]
+  def distribution_amount_sql
+    "capital_distribution_payments.net_payable_cents"
+  end
+
+  # FP-G8 / review finding 1: the total of a set of distribution payments on this calculator's basis. distribution_cents
+  # is this over completed_distribution_payments, so the review's left-out sets use the very same basis. Cast to the
+  # column's type, as `sum(:column)` is, so the figure keeps its class and digits.
+  # @return [Integer]
+  def distribution_cents_of(relation)
+    total = relation.unscope(:order).pick(Arel.sql("COALESCE(SUM(#{distribution_amount_sql}), 0)"))
+    CapitalDistributionPayment.type_for_attribute("net_payable_cents").cast(total)
+  end
+
+  # FP-G8: the account entries a ratio formula adds to or takes from a ratio, exactly as the engine reads them
+  # (the same method apply_static_formulas and apply_formula_cashflows call)
+  # @return [Array<AccountEntry>]
+  def formula_entries(formula)
+    get_ratio_formula_entries(formula).to_a
   end
 
   private
@@ -212,6 +288,8 @@ class FundRatioCalcs
         multiplier = formula.action == 'add_cashflow' ? 1 : -1
         cf << XirrTransaction.new(multiplier * amount, date: ae.reporting_date, notes: "#{formula.action_text} #{ae.name}")
       end
+      # FP-G1: which entries this formula took, for the stored working
+      working_recorder&.formula_entries(formula, entries, use_tracking_currency)
     end
     skip_portfolio_fmv
   end
@@ -285,10 +363,13 @@ class FundRatioCalcs
     formulas = formulas.where(level: level) if level.present?
     formulas = static_formula_cache[formulas.to_sql] ||= formulas.to_a
     fmv_reduced = false
+    # FP-G1: the totals before any formula, for the stored working
+    working_recorder&.pre_formulas(ratio_name, numerator, denominator, fmv)
     formulas.each do |formula|
       if formula.skip_portfolio_fmv && !fmv_reduced
         numerator -= fmv
         fmv_reduced = true
+        working_recorder&.fmv_backed_out(fmv)
       end
       entries = get_ratio_formula_entries(formula)
       entries.each do |ae|
@@ -304,7 +385,10 @@ class FundRatioCalcs
           denominator -= amount
         end
       end
+      # FP-G1: which entries this formula took, for the stored working
+      working_recorder&.formula_entries(formula, entries, use_tracking_currency)
     end
+    working_recorder&.post_formulas(numerator, denominator)
     [numerator, denominator]
   end
 

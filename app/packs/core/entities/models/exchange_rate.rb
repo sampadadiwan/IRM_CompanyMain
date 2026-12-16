@@ -12,6 +12,10 @@ class ExchangeRate < ApplicationRecord
   validate :owner_rates_are_manual
 
   after_create_commit :ensure_latest
+  # B4 review item 6: buys valued with this rate (directly, or through a derived rate built from it) are
+  # recomputed once it is gone. Derived rows are the resolver's own bookkeeping, and a rate removed with its
+  # entity (destroyed_by_association) has nothing left to recompute.
+  after_destroy_commit :recompute_buys_valued_with_it, unless: -> { derived? || destroyed_by_association }
 
   # Keeps `latest` right and starts the work a new rate implies:
   # - derived rates start nothing (E25 — Edge case: derived rate starts no jobs)
@@ -45,6 +49,10 @@ class ExchangeRate < ApplicationRecord
   end
 
   private
+
+  def recompute_buys_valued_with_it
+    RecomputeBuysForRatesJob.enqueue_for(entity_id, id)
+  end
 
   # X33/X34 — Error case: a fund-specific rate must name a fund of this entity that uses its own rates
   def owner_is_fund_using_own_rates

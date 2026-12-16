@@ -20,6 +20,11 @@ namespace :support_assistant do
     case result.status
     when :published, :unchanged
       puts "Support Assistant code copy #{sha.first(12)}: #{result.status} (#{SupportAssistantCodeCopy.base_dir})"
+      # Review finding 7 — the generated list of scheduled jobs; 0 means the answers to "when does X run" will be empty
+      if result.jobs
+        puts "  scheduled_jobs.md: #{result.jobs} jobs listed"
+        warn "WARNING: scheduled_jobs.md lists 0 jobs — the sidekiq initializer's registrations were not found. Check config/initializers/sidekiq.rb." if result.jobs.zero?
+      end
     when :scan_failed
       # X25 — the files are named so the deployer can fix them; the values are never printed
       puts "Support Assistant code copy #{sha.first(12)} NOT published — secret found in:"

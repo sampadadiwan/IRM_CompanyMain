@@ -25,6 +25,8 @@ class DealingUndo < Trailblazer::Operation
       restore(order_ids, dealing_date, current_user, roll_back: false)
       restore(Array(snapshot.dig("rolled", "rolled")), dealing_date, current_user, roll_back: true)
       restore(Array(snapshot.dig("rolled", "cancelled")), dealing_date, current_user, roll_back: false, reopen: true)
+      # Orders closed as dealt at confirm (part-filled, KYC-held, no later date) reopen on this date
+      restore(Array(snapshot.dig("rolled", "closed")), dealing_date, current_user, roll_back: false, reopen: true)
       dealing_date.update!(status: "open", confirmed_by: nil, confirmed_at: nil, gate_snapshot: nil, settings_snapshot: nil)
     end
     dealing_date.journey_progress!(actor: current_user)

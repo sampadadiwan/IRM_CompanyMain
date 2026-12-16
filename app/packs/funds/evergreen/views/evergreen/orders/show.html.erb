@@ -178,6 +178,8 @@
               <tr>
                 <th><%= eg_t(:transaction_date) %></th><th class="text-end"><%= eg_t(:nav_per_unit_short) %></th><th class="text-end">Amount</th>
                 <th class="text-end"><%= eg_t(:Units) %></th><th class="text-end"><%= eg_t(:carried) %></th><th>Settlement</th>
+                <%# EV-G1: the gate working stored at Confirm, as the tooltip of the "At the gate" badge (fund team only) %>
+                <% if gp_user? %><th>At the gate</th><% end %>
                 <% if gp_user? %>
                   <th class="action-col" aria-label="Actions">Actions</th>
                 <% else %>
@@ -199,6 +201,7 @@
                   <td class="text-end"><%= f.carried_units.to_d.positive? ? eg_units(f.carried_units) : "—" %></td>
                   <%# Investors get the plain outcome; the staff status carries GP instructions %>
                   <td><%= gp_user? ? render("evergreen/dealing_dates/fill_status", fill: f) : eg_lp_fill_status(f) %></td>
+                  <% if gp_user? %><td id="fill_gate_<%= f.id %>"><%= eg_fill_gate_cell(f, @fund) %></td><% end %>
                   <% if gp_user? %>
                     <td class="action-col"><%= render "evergreen/dealing_dates/fill_actions", fill: f, show_view: false, accept_received: false %></td>
                   <% else %>

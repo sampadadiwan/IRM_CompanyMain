@@ -2,6 +2,40 @@
   # A muted ⓘ after a label whose tooltip says what the figure is and how it is worked out
   tip = ->(text) { tag.i(class: "ti ti-info-circle text-muted", data: { bs_toggle: "tooltip" }, title: text) }
   tracking_tip = "The same figure in the fund's tracking currency"
+
+  # PF-G1 / PF-G3 (mock 5): what the stored fair value was worked out with, derived from this holding's held buys
+  # (the holding is a roll-up; each buy stores its own date, price and rate)
+  fv = nil
+  unless aggregate_portfolio_investment.snapshot
+    api = aggregate_portfolio_investment
+    held = api.portfolio_investments.buys.where("portfolio_investments.net_quantity > 0")
+    rows = held.pluck(:fmv_as_of, :fmv_exchange_rate_id, :fmv_exchange_rate, :valuation_id, :net_quantity)
+    stored = rows.select { |r| r[0] }
+    # A buy with a price but no stored date was computed before PF-G1: it fills on its next recompute
+    older = rows.count { |r| r[0].nil? && r[3] }
+    dates = stored.map(&:first)
+    prices = Valuation.where(id: stored.filter_map { |r| r[3] }.uniq).to_a
+    fund_currency = api.fund.currency
+    foreign = prices.select { |v| v.currency.present? && v.currency != fund_currency }
+    rates = stored.select { |r| r[2] && r[2].to_d != 1 }.map { |r| [r[1], r[2].to_d] }.uniq
+    rate_row = rates.size == 1 && rates.first.first ? ExchangeRate.find_by(id: rates.first.first) : nil
+    # A price dated after today is applied on its date by the nightly recompute (PF-G3)
+    # B4 review item 8: only a price the fund accepts (its source policy) and this company owns can ever apply
+    upcoming = Valuation.where(investment_instrument_id: api.investment_instrument_id, owner: api.portfolio_company,
+                               source: SourcePolicy.for(api.fund).price_sources,
+                               valuation_date: (Time.zone.today + 1.day)..)
+                        .reorder(:valuation_date).first
+    fmt_rate = lambda do |from, to, rate|
+      text = rate.round(6).to_s("F")
+      text += "0" if text.match?(/\.\d\z/)
+      "1 #{from} = #{Money::Currency.new(to).symbol}#{text}"
+    end
+    price_text = lambda do |v|
+      "#{money_to_currency(Money.new(v.per_share_value_cents, v.currency), params)} (#{v.source.to_s.capitalize}, #{l(v.valuation_date)})"
+    end
+    fv = { dates:, prices:, foreign:, rates:, rate_row:, older:, upcoming:, held_count: rows.size,
+           held_quantity: rows.sum { |r| r[4].to_d }, stored: stored.size }
+  end
 %>
 <%# pt-3 only: the details card's mb-4 (24px) is the gap down to the tabs %>
 <div class="container-fluid px-3 pt-3">
@@ -127,6 +161,39 @@
                 <span class="text-muted">FMV <%= tip.("Fair market value: what the holding is worth now, per the latest valuation") %></span>
                 <span class="fw-bold "><%= money_to_currency aggregate_portfolio_investment.fmv, params %></span>
             </li>
+            <% if fv && (fv[:stored].positive? || fv[:older].positive? || fv[:upcoming]) %>
+              <%# PF-G1: the date, price and rate the stored fair value was worked out with %>
+              <li class="list-group-item py-2" id="fair_value_working">
+                <% if fv[:stored].positive? %>
+                  <div class="small text-muted">
+                    as of <%= fv[:dates].min == fv[:dates].max ? l(fv[:dates].min) : "#{l(fv[:dates].min)} to #{l(fv[:dates].max)}" %>
+                    <% if fv[:prices].size == 1 %>
+                      &middot; price <%= price_text.(fv[:prices].first) %>
+                    <% elsif fv[:prices].size > 1 %>
+                      &middot; prices differ by buy
+                    <% end %>
+                    <% if fv[:foreign].any? %>
+                      <% if fv[:rates].size == 1 %>
+                        &middot; <%= fmt_rate.(fv[:foreign].first.currency, fund_currency, fv[:rates].first.last) %>
+                        <%= "(#{fv[:rate_row].source.to_s.capitalize}, #{l(fv[:rate_row].as_of)})" if fv[:rate_row] %>
+                      <% elsif fv[:rates].size > 1 %>
+                        &middot; rates differ by buy
+                      <% end %>
+                    <% end %>
+                  </div>
+                <% end %>
+                <% if fv[:upcoming] %>
+                  <div class="small text-muted" id="fair_value_upcoming">
+                    A <%= money_to_currency(Money.new(fv[:upcoming].per_share_value_cents, fv[:upcoming].currency), params) %> valuation dated <%= l(fv[:upcoming].valuation_date) %> is applied on that day.
+                  </div>
+                <% end %>
+                <% if fv[:older].positive? %>
+                  <div class="small text-muted" id="fair_value_older_buys">
+                    Older buys: <%= pluralize(fv[:older], "held buy") %> computed before the date and rate were stored. Recompute to record them.
+                  </div>
+                <% end %>
+              </li>
+            <% end %>
             <% if aggregate_portfolio_investment.fund.tracking_currency.present? %>
                 <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                     <span class="text-muted">FMV (<%= aggregate_portfolio_investment.fund.tracking_currency %>) <%= tip.(tracking_tip) %></span>
@@ -195,6 +262,40 @@
                                 "valuation[investment_instrument_id]": aggregate_portfolio_investment.investment_instrument_id),
                             class: "btn btn-outline-success", data: { bs_toggle: "tooltip" }, title: "Record a new valuation; it updates FMV" do %>
                     <i class="ti ti-currency-dollar"></i>Add Valuation
+                <% end %>
+
+
+                <% if policy(aggregate_portfolio_investment).recompute_fair_value? %>
+                    <%# PF-G3 (mock 5): confirm popup = the global confirm modal, filled with Immediate Actions cards
+                        (the action-summary pattern of admin/application/_destroy_modal.html.erb) %>
+                    <%
+                      today = Time.zone.today
+                      instrument = aggregate_portfolio_investment.investment_instrument
+                      price = PriceResolver.lookup(instrument: instrument, owner: aggregate_portfolio_investment.portfolio_company,
+                                                   as_of: today, policy: SourcePolicy.for(aggregate_portfolio_investment.fund))&.valuation
+                      price_line = price ? "Accepted price: #{price_text.(price)}." : "No accepted price is dated on or before today, so the fair value is zero."
+                      if price && price.currency != aggregate_portfolio_investment.fund.currency
+                        # B4 review round 2: the rate the recompute will use today. Rendered on a GET, so the lookup never
+                        # writes (store: false); see AggregatePortfolioInvestmentsHelper#fair_value_popup_rate_line.
+                        price_line += fair_value_popup_rate_line(price:, fund: aggregate_portfolio_investment.fund, today:,
+                                                                 stored_rates: fv[:rates], stored_row: fv[:rate_row])
+                      end
+                      cards = [
+                        ["blue", "ti-building", aggregate_portfolio_investment.to_s,
+                         "#{pluralize(fv[:held_count], 'buy')} still held (#{number_with_delimiter(fv[:held_quantity].to_i)} shares)"],
+                        ["blue", "ti-calendar", "As of today, #{l(today)}", price_line],
+                        ["grey", "ti-clock", "Runs in the background",
+                         "You'll get a notification when it is done. Nothing else changes; fund ratios are not recomputed."]
+                      ]
+                    %>
+                    <%= button_to recompute_fair_value_aggregate_portfolio_investment_path(aggregate_portfolio_investment), method: :patch,
+                                class: "btn btn-outline-primary w-100", form_class: "recomputeFairValueButton",
+                                title: "Works out this holding's fair value again with today's accepted price and rate",
+                                data: { bs_toggle: "tooltip", action: "click->confirm#popup", turbo: false,
+                                        title: "Recompute fair value?", method: "patch",
+                                        msg: kpi_report_action_summary(cards, intro_action: "Proceed") } do %>
+                    <i class="ti ti-calculator"></i> Recompute fair value
+                    <% end %>
                 <% end %>
 
 

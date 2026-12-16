@@ -24,8 +24,11 @@ class WhatsappResponseFormatter
 
   # @param text [String] raw HTML or Markdown from the LLM
   # @return [String] WhatsApp-compatible plain text
-  def self.format(text)
-    new(text).format
+  # @param unwrap_outside_links [Boolean] OB-8 — Support Assistant only: a link outside the app (not an app path, not on
+  #   SupportAssistantAnswerFilter's allow-list) is sent as text WhatsApp does not turn into a tappable link, the same
+  #   rule the web window applies (AiChatHelper#unwrap_outside_link_nodes, via SupportAssistantAnswerFilter.outside_link?)
+  def self.format(text, unwrap_outside_links: false)
+    new(text, unwrap_outside_links:).format
   end
 
   # W16 — the formatted text as WhatsApp messages of at most WATI_MAX_LENGTH characters, split at
@@ -65,8 +68,9 @@ class WhatsappResponseFormatter
   end
   private_class_method :split_long
 
-  def initialize(text)
+  def initialize(text, unwrap_outside_links: false)
     @text = text.to_s
+    @unwrap_outside_links = unwrap_outside_links
     @tables = []
   end
 
@@ -78,6 +82,7 @@ class WhatsappResponseFormatter
     result = strip_html_tags(result)
     result = convert_markdown_tables(result)
     result = outside_code_blocks(result) do |part|
+      part = defang_bare_outside_links(part) if @unwrap_outside_links
       squeeze_spaces(convert_bullets(convert_headers(convert_bold(convert_markdown_links(part)))))
     end
     result = result.gsub(TABLE_PLACEHOLDER) { @tables[::Regexp.last_match(1).to_i] }
@@ -169,7 +174,8 @@ class WhatsappResponseFormatter
       next if value.blank?
 
       label = plain_cell(header[idx + 1])
-      value = convert_bold(convert_markdown_links(value.strip))
+      # OB-8 — a table's cells are put back after the text passes, so a bare outside address in a cell is defanged here
+      value = convert_bold(convert_markdown_links(@unwrap_outside_links ? defang_bare_outside_links(value.strip) : value.strip))
       lines << (label.empty? ? value : "#{label}: #{value}")
     end
     lines.join("\n")
@@ -182,7 +188,33 @@ class WhatsappResponseFormatter
 
   # Convert [text](url) Markdown links to "text: url"
   def convert_markdown_links(text)
-    text.gsub(/\[([^\]]+)\]\(([^)]+)\)/, '\1: \2')
+    text.gsub(/\[([^\]]+)\]\(([^)]+)\)/) do
+      label = ::Regexp.last_match(1)
+      url = ::Regexp.last_match(2)
+      "#{label}: #{@unwrap_outside_links ? defang_if_outside(url) : url}"
+    end
+  end
+
+  # OB-8 — WhatsApp makes any http(s) address or bare domain tappable. An outside address stays readable (a copied one carries the invisible characters)
+  # but gets a zero-width space after the scheme and after each dot of its host, which stops WhatsApp linking it.
+  def defang_if_outside(url)
+    # Already defanged (the bare pass runs before the Markdown pass and sees a link's target too)
+    # Only a web address is defanged: a mailto:/tel: or app-path target stays exactly as it is
+    return url unless url.match?(%r{\A(?:https?:)?//|\Awww\.}i)
+    return url if url.include?("\u200B") || !SupportAssistantAnswerFilter.outside_link?(url, whatsapp_link_hosts)
+
+    url.sub(%r{\A((?:https?:)?//)?([^/?#\s]*)}i) { "#{::Regexp.last_match(1)}\u200B#{::Regexp.last_match(2).gsub('.', ".\u200B")}" }
+  end
+
+  # OB-8 — a bare outside address in the text (the answer filter leaves one after turning a link into "label (url)")
+  def defang_bare_outside_links(text)
+    text.gsub(SupportAssistantAnswerFilter::BARE_WEB_LINK) { |url| defang_if_outside(url) }
+  end
+
+  # No request on a WhatsApp turn: the allow-list and the app's own host
+  def whatsapp_link_hosts
+    SupportAssistantAnswerFilter::OUTSIDE_LINK_HOSTS +
+      [Rails.application.routes.default_url_options[:host], ENV.fetch("HOST", nil)].compact_blank
   end
 
   # Convert **bold** and __bold__ to *bold* (WhatsApp bold)

@@ -60,12 +60,20 @@ class SupportAgentChatsController < ApplicationController
     render partial: "support_agents/chat_window", locals: window_locals
   end
 
+  # DELETE /support_agents/:support_agent_id/chats/:id — H49: the user's own conversation, marked deleted
+  # (soft delete), never removed. From the window's trash button (inside its frame) the window opens on a
+  # new conversation; any other request gets 204.
   def destroy
     @support_agent = SupportAgent.find(params[:support_agent_id])
     authorize @support_agent, :show?
-    session = AgentChatSession.find_by!(id: params[:id], analyst_id: current_user.id)
-    session.destroy!
-    head :no_content
+    # Only the user's own conversation with this agent, and not one already deleted
+    session = AgentChatSession.kept.find_by!(id: params[:id], support_agent: @support_agent, analyst_id: current_user.id)
+    session.soft_delete!
+    return head(:no_content) if request.headers["Turbo-Frame"].blank?
+
+    load_window
+    @session = nil
+    render partial: "support_agents/chat_window", locals: window_locals
   end
 
   private
@@ -125,9 +133,12 @@ class SupportAgentChatsController < ApplicationController
   def save_turn(message)
     request_id = request_id_param
     placeholder = AgentChatMessage.transaction do
-      # H35, E46 — the page the question was asked from, and whether the user left its chip on
+      # H35, E46 — the page the question was asked from, and whether the user left its chip on; H51, X77 — the
+      # model picked in the window, kept only when the firm is set up for it (else the agent's own answers)
+      model = SupportAssistantModelChoice.new(@support_agent).allowed(params[:llm_model])
       @session.agent_chat_messages.create!(role: "user", content: message, channel: "web",
-                                           metadata: { "request_id" => request_id, "page_ref" => page_ref&.to_h(included: include_page?) }.compact)
+                                           metadata: { "request_id" => request_id, "page_ref" => page_ref&.to_h(included: include_page?),
+                                                       "model" => model }.compact)
       @session.agent_chat_messages.create!(role: "assistant", content: AiChatItem::PLACEHOLDERS.first, channel: "web",
                                            metadata: { "turn_status" => "queued", "request_id" => request_id,
                                                        "progress" => [INVESTIGATING] }.compact)
@@ -219,9 +230,9 @@ class SupportAgentChatsController < ApplicationController
     latest unless latest.nil? || GenericChatAgent.session_expired?(latest)
   end
 
-  # X7, E13 — only the current user's conversations with this agent about this record.
+  # X7, E13 — only the current user's conversations with this agent about this record; H49 — none deleted.
   def window_sessions
-    AgentChatSession.where(chattable: @target, support_agent: @support_agent, analyst_id: current_user.id)
+    AgentChatSession.kept.where(chattable: @target, support_agent: @support_agent, analyst_id: current_user.id)
   end
 
   def window_locals

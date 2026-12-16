@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<!-- Mocks for approval: support_assistant_engine_fixes.md §8. Static. Each block copies the named existing partial;
+     anything new is outlined and tagged NEW. Data: the area plans' running examples (Golden Angels). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support Assistant engine fixes — screen mocks</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Mock-only: approximates the CapHive "modernize" theme (same rules as
+     openspec/changes/distribution-payout-files/mocks/mock.css). Nothing here ships. */
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #f5f7fb; color: #2a3547; font-size: .875rem; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+  .mock-title { font-size: 1rem; font-weight: 700; margin: 2.5rem 0 .25rem; }
+  .mock-sub { color: #5a6a85; margin-bottom: 1rem; }
+  .card { border-radius: 10px; }
+  .is-new { position: relative; outline: 2px dashed #13deb9; outline-offset: 3px; }
+  .is-new::after { content: "NEW"; position: absolute; top: -10px; right: -6px; background: #13deb9; color: #fff;
+    font-size: .6rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; z-index: 5; }
+  .is-changed { position: relative; outline: 2px dashed #5d87ff; outline-offset: 3px; }
+  .is-changed::after { content: "CHANGED"; position: absolute; top: -10px; right: -6px; background: #5d87ff; color: #fff;
+    font-size: .6rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; z-index: 5; }
+  .table > :not(caption) > * > * { padding: .55rem .75rem; }
+  .num { text-align: right; white-space: nowrap; }
+  .static-modal { position: relative; display: block; z-index: 1; }
+  .static-modal .modal-dialog { margin: 0 auto 1rem; }
+  .tip-static { display: inline-block; background: #2a3547; color: #fff; border-radius: 6px; padding: .5rem .75rem;
+    font-size: .75rem; max-width: 360px; }
+  .ref { font-size: .75rem; color: #5a6a85; }
+  .step { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="h3 fw-bold mb-1"><i class="ti ti-layout-dashboard me-2 text-primary"></i>Support Assistant engine fixes — screen mocks</h1>
+  <p class="text-muted">Hand-made mocks for approval before any code. Each block names the existing partial it copies.
+    New parts are outlined in green (<span class="badge bg-success">NEW</span>); changed text in blue
+    (<span class="badge bg-primary">CHANGED</span>). Design: <code>docs/modules/ai/support_assistant_engine_fixes.md</code> §8.</p>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-list-check me-2"></i>What users will see differently</h5></div>
+    <div class="card-body">
+      <ol class="mb-0">
+        <li><b>Distribution page</b>: a warning when the payments no longer add up to the distribution's Income, FVR or Reinvestment.</li>
+        <li><b>Distribution payment page</b>: how this investor's share was worked out (new payments only).</li>
+        <li><b>Fund › Ratios</b>: what IRR and TVPI count, "Not defined" instead of 0.0 % for an IRR with no money back yet, investor ratios labelled net, tracking-currency multiples labelled "same as INR".</li>
+        <li><b>Generate Fund Ratios form</b>: a warning when no investor has the value entries investor ratios read.</li>
+        <li><b>Holding page</b>: the date and rate behind the fair value, and a <b>Recompute fair value</b> action.</li>
+        <li><b>Evergreen order page</b>: how the gate filled each redemption.</li>
+        <li><b>Evergreen dealing day and orders</b>: orders held because the investor's KYC is no longer verified.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ① ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">① Distribution page — totals warning (D-P1)</div>
+  <div class="mock-sub">Copies <code>capital_calls/_allocation_tab.html.erb:42</code> (<code>alert alert-warning py-2</code>) with the
+    <code>ti-alert-triangle</code> layout of <code>funds/_lp_portfolio_picks_notice.html.erb</code>. Placed between the journey and the
+    details card (that card renders closed, so a warning inside it would be hidden). Example: plan E7, Income edited ₹1 Cr → ₹1.2 Cr after payments.</div>
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-3">
+      <div class="d-flex flex-wrap gap-2 small">
+        <span class="step bg-success-subtle text-success"><i class="ti ti-check"></i>Create payments</span>
+        <span class="step bg-success-subtle text-success"><i class="ti ti-check"></i>Generate notices</span>
+        <span class="step bg-info-subtle text-info"><i class="ti ti-point"></i>Approve notices</span>
+        <span class="step bg-body-tertiary text-body-secondary">Approve distribution</span>
+        <span class="step bg-body-tertiary text-body-secondary">Mark payments completed</span>
+      </div>
+    </div>
+  </div>
+  <div class="alert alert-warning d-flex align-items-start gap-2 is-new" id="distribution_totals_warning">
+    <i class="ti ti-alert-triangle"></i>
+    <div>
+      <div>Payments total <b>₹1,00,00,000.00</b> of Income, but this distribution's Income is <b>₹1,20,00,000.00</b> (difference ₹20,00,000.00).</div>
+      <div class="small">Changed on 16/12/2026 by Meera Iyer. Payments are not worked out again when a distribution is edited: edit the payments, or upload them again.</div>
+    </div>
+  </div>
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3 d-flex align-items-center">
+      <h6 class="mb-0 fw-bold"><i class="ti ti-chevron-right me-2 text-secondary"></i>Distribution: Distribution 2 — Nilgiri exit</h6>
+      <span class="ms-auto ref">existing ToggleCard, closed</span>
+    </div>
+  </div>
+
+  <!-- ② ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">② Distribution payment page — share working (D-G1)</div>
+  <div class="mock-sub">Copies <code>capital_remittances/_allocation_card.html.erb</code>; rendered only when the payment has a stored
+    working (as <code>capital_remittances/_show.html.erb:85</code>), so older payments look as today. Examples: Ravi Shah (Commitment Percentage)
+    and plan E16 (ICP entry) / a fallback.</div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 is-new">
+        <div class="card-header border-bottom py-3">
+          <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-math-function me-2 text-secondary"></i>How this share was worked out
+            <i class="ti ti-info-circle text-body-secondary ms-1" data-bs-toggle="tooltip" title="Stored when the payment was created. Editing the distribution later does not change it."></i></h6>
+        </div>
+        <div class="card-body">
+          <table class="table table-sm mb-2">
+            <tbody>
+              <tr><td class="text-muted">Basis</td><td>Commitment Percentage on 15/12/2026</td></tr>
+              <tr><td class="text-muted">Share</td><td>40.00000000 %</td></tr>
+              <tr><td class="text-muted">Income</td><td class="num">40.00000000 % of ₹1,00,00,000.00 = <b>₹40,00,000.00</b></td></tr>
+              <tr><td class="text-muted">Face value for redemption</td><td class="num">40.00000000 % of ₹40,00,000.00 = <b>₹16,00,000.00</b></td></tr>
+              <tr><td class="text-muted">Reinvestment</td><td class="num">40.00000000 % of ₹0.00 = <b>₹0.00</b></td></tr>
+            </tbody>
+          </table>
+          <div class="small text-muted">Fee lines (TDS) are applied after the share; see Fees below.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 is-new">
+        <div class="card-header border-bottom py-3">
+          <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-math-function me-2 text-secondary"></i>How this share was worked out</h6>
+        </div>
+        <div class="card-body">
+          <table class="table table-sm mb-2">
+            <tbody>
+              <tr><td class="text-muted">Basis</td><td>Investable Capital Percentage</td></tr>
+              <tr><td class="text-muted">Entry used</td><td><a href="#">Investable Capital Percentage, 30/11/2026</a></td></tr>
+              <tr><td class="text-muted">Share</td><td>42.00000000 %</td></tr>
+              <tr><td class="text-muted">Income</td><td class="num">42.00000000 % of ₹1,00,00,000.00 = <b>₹42,00,000.00</b></td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-info py-2 px-3 mb-0 small"><i class="ti ti-info-circle me-1"></i>For Kiran Rao (GA-4) there was no Investable Capital Percentage entry on or before 15/12/2026, so the commitment percentage (25.00 %) was used.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">③ Fund › Ratios tab — notes and labels (FP-P1, FP-P2, FP-P3, FP-G3)</div>
+  <div class="mock-sub">Note copies <code>fund_ratios/_commitment_empty_state.html.erb</code> (<code>alert alert-info py-2 px-3 mb-3</code>);
+    cards copy <code>fund_ratios/_headline_cards.html.erb</code> (tooltips from <code>FundRatio.help_for</code>); the grid's badge copies
+    <code>fund_ratio_decorator.rb:25</code> in its muted variant. Data: Golden Angels Fund I, 31/12/2025, and plan E3 (30/06/2024).</div>
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <div class="d-sm-flex align-items-center justify-content-between mb-3">
+        <div><h1 class="h3 mb-0"><i class="ti ti-chart-line me-2"></i>Ratios</h1><small class="text-muted">Golden Angels Fund I · as of 31/12/2025</small></div>
+        <button class="btn btn-outline-primary"><i class="ti ti-calculator me-1"></i>Compute Ratios</button>
+      </div>
+      <div class="alert alert-info py-2 px-3 mb-3 is-new"><i class="ti ti-info-circle me-1"></i>
+        <b>IRR</b> counts every remittance payment and every distribution payment by its payment date, verified or completed or not.
+        <b>TVPI, DPI and RVPI</b> count verified remittances' collected amount, and only distributions marked completed.
+        Investor ratios count remittances by remittance date and distributions net of tax, expenses and reinvestment.</div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="card border h-100"><div class="card-body py-3">
+          <div class="text-muted small">IRR <i class="ti ti-info-circle"></i></div><div class="h3 fs-4 mb-0">25.63 %</div></div></div></div>
+        <div class="col-md-3"><div class="card border h-100"><div class="card-body py-3">
+          <div class="text-muted small">TVPI <i class="ti ti-info-circle"></i></div><div class="h3 fs-4 mb-0">1.45x</div></div></div></div>
+        <div class="col-md-3"><div class="card border h-100"><div class="card-body py-3">
+          <div class="text-muted small">DPI</div><div class="h3 fs-4 mb-0">0.25x</div></div></div></div>
+        <div class="col-md-3"><div class="card border h-100 is-changed"><div class="card-body py-3">
+          <div class="text-muted small">IRR on 30/06/2024 (plan E3)</div><div class="h3 fs-4 mb-0">Not defined</div>
+          <div class="small text-muted">was "0.0 %"</div></div></div></div>
+      </div>
+      <div class="mb-3"><span class="tip-static is-changed">IRR not defined: every cash flow up to 30/06/2024 is money paid in (−₹2,00,00,000.00). IRR needs money coming back or a value.</span></div>
+      <table class="table table-bordered dataTable action_table hover align-middle mb-0">
+        <thead><tr><th>Name</th><th>For</th><th class="num">Value</th><th>As of</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td>TVPI</td><td>Golden Angels Fund I</td><td class="num">1.45x</td><td>31/12/2025</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr><td>DPI <span class="badge bg-secondary-subtle text-secondary is-new" data-bs-toggle="tooltip" title="Net of tax, expenses and reinvestment (net payable). The fund's DPI uses gross payable less reinvestment.">net</span></td>
+              <td>Ravi Shah · GA-1</td><td class="num">0.23x</td><td>31/12/2025</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr><td>TVPI <span class="badge bg-secondary-subtle text-secondary is-new">net</span></td>
+              <td>Ravi Shah · GA-1</td><td class="num">1.43x</td><td>31/12/2025</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr><td>TVPI (EUR) <small class="text-muted is-new">same as INR</small></td><td>Demo Fund (Master)</td><td class="num">1.379x</td><td>31/03/2026</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr><td>XIRR (EUR)</td><td>Demo Fund (Master)</td><td class="num">13.80 %</td><td>31/03/2026</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr class="is-changed"><td>XIRR</td><td>Golden Angels Fund I</td><td class="num">Not defined</td><td>30/06/2024</td><td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+        </tbody>
+      </table>
+      <div class="mt-2"><span class="tip-static is-changed">TVPI (EUR): same as the base-currency figure. These multiples are not converted (only formula entries are). IRR (EUR) and MOIC (EUR) are converted.</span></div>
+    </div>
+  </div>
+
+  <!-- ④ ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">④ Generate Fund Ratios form — missing value entries (FP-P4)</div>
+  <div class="mock-sub">Copies <code>funds/_lp_portfolio_picks_notice.html.erb</code> (<code>alert alert-warning d-flex align-items-start gap-2</code>).
+    Shown next to "Generate For Each Folio" when no investor in the fund has an entry with one of the three names. Example: Demo Fund names its value "FMV" (plan G7).</div>
+  <div class="card shadow-sm border-0 mb-4" style="max-width: 760px">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold"><i class="ti ti-calculator me-2 text-secondary"></i>Generate Fund Ratios</h6></div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">End date</label><input class="form-control" value="31/03/2026"></div>
+        <div class="col-md-6"><label class="form-label">Scenario</label><input class="form-control" value="Default"></div>
+        <div class="col-12">
+          <div class="form-check"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">Generate For Each Folio</label></div>
+        </div>
+        <div class="col-12">
+          <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 is-new" id="ratio_value_entries_notice">
+            <i class="ti ti-alert-triangle"></i>
+            <div>
+              <div>No investor has a <b>Portfolio FMV</b> account entry in this fund, so investor RVPI and TVPI will count no value.</div>
+              <div class="small">Investor ratios read entries named exactly Portfolio FMV, Cash In Hand and Net Current Assets. Similar names in this fund: FMV.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox"><label class="form-check-label">Return Cash Flows</label></div></div>
+      </div>
+      <button class="btn btn-primary mt-3">Compute Ratios</button>
+    </div>
+  </div>
+
+  <!-- ⑤ ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">⑤ Holding page — fair value as of, rate, and Recompute fair value (PF-G1, PF-G3)</div>
+  <div class="mock-sub">FMV rows copy <code>aggregate_portfolio_investments/_show.html.erb:127-133</code> (label + tooltip); the button copies the Actions
+    card (<code>:184-213</code>, Delete's <code>button_to … confirm#popup</code>) with the "Recompute Call" icon; the popup copies
+    <code>admin/application/_destroy_modal.html.erb</code> with action-summary cards. Data: Acme Robotics, Series B Preferred.</div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold"><i class="ti ti-building me-2 text-secondary"></i>Acme Robotics · Series B Preferred · Golden Angels Fund I</h6></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4"><div class="text-muted small">Shares held</div><div class="fs-4">2,000</div></div>
+            <div class="col-md-4"><div class="text-muted small">Fair value <i class="ti ti-info-circle" title="Shares held × accepted price, in the fund's currency"></i></div><div class="fs-4">₹1,01,40,000.00</div>
+              <div class="small text-muted is-new mt-1">as of 30/11/2026 · price $60.00 (Manual, 30/09/2026) · 1 USD = ₹84.50 (Manual, 30/11/2026)</div></div>
+            <div class="col-md-4"><div class="text-muted small">Unrealised gain</div><div class="fs-4">₹18,40,000.00</div></div>
+          </div>
+          <hr>
+          <div class="row g-3">
+            <div class="col-md-4"><div class="text-muted small">Series A CCPS (same company)</div><div class="fs-4">₹90,00,000.00</div>
+              <div class="small text-muted is-new mt-1">as of 30/09/2026 · ₹1,800.00 (Manual). A ₹2,000.00 valuation dated 31/12/2026 is applied on that day.</div></div>
+            <div class="col-md-8"><div class="text-muted small">Older buys (computed before this change)</div>
+              <div class="small text-muted is-new mt-1">Fair value date and rate not stored; recompute to record them.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-settings me-2 text-secondary"></i>Actions</h6></div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a class="btn btn-outline-success" href="#"><i class="ti ti-currency-dollar"></i>Add Valuation</a>
+            <button class="btn btn-outline-primary w-100 is-new" title="Works out this holding's fair value again with today's accepted price and rate"><i class="ti ti-calculator"></i> Recompute fair value</button>
+            <button class="btn btn-outline-danger w-100"><i class="ti ti-trash"></i> Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="static-modal is-new mb-4">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title"><i class="ti ti-calculator me-2"></i>Recompute fair value?</h5></div>
+      <div class="modal-body">
+        <div class="d-flex gap-2 p-2 rounded bg-body-tertiary mb-2"><i class="ti ti-building text-info"></i><div><b>Acme Robotics · Series B Preferred</b><div class="small text-muted">1 buy still held (2,000 shares)</div></div></div>
+        <div class="d-flex gap-2 p-2 rounded bg-body-tertiary mb-2"><i class="ti ti-calendar text-info"></i><div><b>As of today, 15/12/2026</b><div class="small text-muted">Accepted price: $60.00 (Manual, 30/09/2026). Rate: 1 USD = ₹84.50 (Manual, 30/11/2026)</div></div></div>
+        <div class="d-flex gap-2 p-2 rounded bg-body-tertiary"><i class="ti ti-clock text-info"></i><div><b>Runs in the background</b><div class="small text-muted">The page updates when it is done. Nothing else changes; fund ratios are not recomputed.</div></div></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary">Cancel</button><button class="btn btn-primary">Recompute fair value</button></div>
+    </div></div>
+  </div>
+
+  <!-- ⑥ ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">⑥ Evergreen order page — gate working (EV-G1)</div>
+  <div class="mock-sub">Copies the fills table (<code>evergreen/orders/show.html.erb:176-210</code>) and the "At the gate" badge + tooltip of
+    <code>eg_gate_cells</code> (<code>evergreen_orders_helper.rb:73-99</code>); the stored working becomes the tooltip. Data: Sunita Menon (GA-4), 1 Oct 2026.</div>
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold"><i class="ti ti-receipt me-2 text-secondary"></i>Fills</h6></div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable action_table hover align-middle" id="order_fills">
+        <thead><tr><th>Dealing date</th><th class="num">NAV per unit</th><th class="num">Asked</th><th class="num">Filled</th><th class="num">Carried</th><th class="num">Value</th><th>At the gate</th></tr></thead>
+        <tbody>
+          <tr><td>01/10/2026</td><td class="num">₹1,200.00</td><td class="num">30,000</td><td class="num">15,000</td><td class="num">15,000</td><td class="num">₹1,80,00,000.00</td>
+            <td><span class="badge bg-warning-subtle text-warning"><i class="ti ti-filter me-1"></i>Part filled</span></td></tr>
+        </tbody>
+      </table>
+      <span class="tip-static is-new">Queue #1 of 2. No investor cap applied. Pro rata: the fund's quarterly gate (5 % of NAV) let out ₹2,40,00,000 of ₹4,80,00,000 asked, so 50 %: ₹1,80,00,000 of ₹3,60,00,000. Limited by: the fund's gate. 15,000 units carried to 01/01/2027.</span>
+      <div class="ref mt-2">Fills confirmed before this change show today's tooltip ("Gate working not stored; pool totals from the dealing date").</div>
+    </div>
+  </div>
+
+  <!-- ⑦ ------------------------------------------------------------------------------------------------------ -->
+  <div class="mock-title">⑦ Evergreen dealing day and orders — KYC hold (EV-K1)</div>
+  <div class="mock-sub">Dealing-day unready rows copy <code>evergreen/dealing_dates/show.html.erb:295-300</code>
+    (<code>eg_badge(:amber, "alert-triangle", "Not ready") reason — fate</code>); the orders list badge is a new branch of
+    <code>eg_order_status_badge</code>. Data: 1 Jan 2027, Deepa Kapoor (GA-9), journeys off.</div>
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold"><i class="ti ti-calendar-event me-2 text-secondary"></i>Dealing date 01/01/2027 · Subscriptions</h6></div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable action_table hover align-middle mb-0">
+        <thead><tr><th>Received</th><th>Investor</th><th>Folio</th><th>Class</th><th class="num">Amount</th><th colspan="2">Allotment</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td>05/12/2026</td><td>Kiran Rao</td><td>GA-8</td><td>A</td><td class="num">₹50,00,000.00</td>
+            <td colspan="2"><span class="badge bg-warning-subtle text-warning"><i class="ti ti-alert-triangle me-1"></i>Not ready</span> Not ready — waiting on: Collect subscription money — will roll to 01 February 2027</td>
+            <td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+          <tr class="text-muted is-new"><td>08/12/2026</td><td>Deepa Kapoor</td><td>GA-9</td><td>A</td><td class="num">₹15,00,000.00</td>
+            <td colspan="2"><span class="badge bg-warning-subtle text-warning"><i class="ti ti-alert-triangle me-1"></i>Not ready</span> Not ready — KYC of Deepa Kapoor is not verified — will roll to 01 February 2027</td>
+            <td><a class="btn btn-outline-primary btn-sm ti ti-eye" href="#"></a></td></tr>
+        </tbody>
+      </table>
+      <div class="small text-muted mt-2">A KYC hold always rolls to the next dealing date, even when the fund cancels other unready orders. Verify the KYC again to deal it.</div>
+    </div>
+  </div>
+  <div class="card shadow-sm border-0 mb-5">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-bold"><i class="ti ti-list me-2 text-secondary"></i>Orders</h6></div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable action_table hover align-middle mb-0">
+        <thead><tr><th>Investor</th><th>Kind</th><th>Dealing date</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Ravi Shah</td><td>Redemption</td><td>01/01/2027</td><td><span class="badge bg-info-subtle text-info"><i class="ti ti-clock me-1"></i>Pending</span></td></tr>
+          <tr><td>Deepa Kapoor</td><td>Subscription</td><td>01/01/2027</td><td><span class="badge bg-warning-subtle text-warning is-new"><i class="ti ti-id-badge me-1"></i>KYC not verified</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

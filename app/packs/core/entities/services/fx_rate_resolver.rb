@@ -15,7 +15,8 @@
 # openspec/changes/fund-market-data — design card ⑤.
 # Worked examples H5, H21, E18–E28, E68–E71, X9, X10 — business-rules.md
 class FxRateResolver
-  Resolution = Struct.new(:rate, :source, :provider, :as_of, :row, :kind, :owner_fund_id, keyword_init: true) do
+  # legs: the direct rate rows a derived result was worked out from (empty for a direct rate)
+  Resolution = Struct.new(:rate, :source, :provider, :as_of, :row, :kind, :owner_fund_id, :legs, keyword_init: true) do
     def row_id
       row&.id
     end
@@ -41,21 +42,23 @@ class FxRateResolver
 
   class << self
     # Resolution, or MissingRate
-    def resolve(entity_id:, from:, to:, as_of:, policy:, model: ExchangeRate)
-      lookup(entity_id:, from:, to:, as_of:, policy:, model:) ||
+    def resolve(entity_id:, from:, to:, as_of:, policy:, model: ExchangeRate, store: true)
+      lookup(entity_id:, from:, to:, as_of:, policy:, model:, store:) ||
         raise(MissingRate.new(from:, to:, as_of:, policy:))
     end
 
-    # Resolution, or nil when no accepted rate exists
-    def lookup(entity_id:, from:, to:, as_of:, policy:, model: ExchangeRate)
+    # Resolution, or nil when no accepted rate exists.
+    # store: false never writes (B4 review round 2, item 1): a derived result is built in memory (row.id is nil)
+    # instead of being stored as a `derived` ExchangeRate. For screens rendered on a GET. Default stores, as always.
+    def lookup(entity_id:, from:, to:, as_of:, policy:, model: ExchangeRate, store: true)
       # E26 — Edge case: same currency needs no lookup
       return Resolution.new(rate: 1, source: "manual", provider: nil, as_of:, kind: :direct) if from == to
 
-      key = [model.name, entity_id, policy.key, from, to, as_of.to_date]
+      key = [model.name, entity_id, policy.key, from, to, as_of.to_date, store]
       cache = Thread.current[:fx_rate_resolver_cache]
       return cache[key] if cache&.key?(key)
 
-      result = new(entity_id:, policy:, model:).call(from, to, as_of.to_date)
+      result = new(entity_id:, policy:, model:, store:).call(from, to, as_of.to_date)
       cache[key] = result if cache
       result
     end
@@ -70,7 +73,8 @@ class FxRateResolver
     end
   end
 
-  def initialize(entity_id:, policy:, model:)
+  def initialize(entity_id:, policy:, model:, store: true)
+    @store = store
     @entity_id = entity_id
     @policy = policy
     @model = model
@@ -127,15 +131,16 @@ class FxRateResolver
     provider = candidate[:kind] == :reverse ? "reverse" : "via #{candidate[:pivot]}"
     row = store_derived(from, to, candidate, legs, owner_id, provider)
     Resolution.new(rate: candidate[:rate], source: "derived", provider:, as_of: candidate[:as_of], row:,
-                   kind: candidate[:kind], owner_fund_id: owner_id)
+                   kind: candidate[:kind], owner_fund_id: owner_id, legs:)
   end
 
   def store_derived(from, to, candidate, legs, owner_id, provider)
     attrs = { entity_id: @entity_id, from:, to:, as_of: candidate[:as_of], source: "derived",
               owner_type: owner_id ? "Fund" : nil, owner_id: }
     leg_ids = { leg1_id: legs[0]&.id, leg2_id: legs[1]&.id }
-    # The allocation engine's scratch SQLite copy is throwaway: build the derived rate, don't store it
-    return @model.new(attrs.merge(rate: candidate[:rate], provider:, rate_type: "reference", **leg_ids)) unless @model == ExchangeRate
+    # The allocation engine's scratch SQLite copy is throwaway, and a store: false lookup must not write:
+    # build the derived rate, don't store it
+    return @model.new(attrs.merge(rate: candidate[:rate], provider:, rate_type: "reference", **leg_ids)) unless @store && @model == ExchangeRate
 
     row = @model.find_by(attrs)
     if row

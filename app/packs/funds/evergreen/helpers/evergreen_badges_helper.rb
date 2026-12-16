@@ -103,6 +103,15 @@ module EvergreenBadgesHelper
       return eg_badge(:amber, "route", "Not ready", "Waiting on: #{waiting}.")
     end
 
+    # EV-K1: the KYC the order deals on is no longer verified — shown before Confirm. Fund team only (B3
+    # review 8): investors see today's status. The text states the real fate (B3 review 7, D-EV1): it only
+    # says "rolls" when Confirm will roll it, and names the KYC's investing entity.
+    # Round 2 (HIGH): `gp_user?` is a helper_method of Evergreen::BaseController only, so it 500ed on the
+    # investor/advisor fund page (FundsController#show -> _investor_show). curr_role_employee? works in every
+    # view context, but advisors default to the employee role and other firms' employees can view
+    # _investor_show, so the viewer must also belong to the order's own entity (the fund team).
+    return eg_kyc_hold_badge(order, date_label) if current_user&.curr_role_employee? && current_user.entity_id == order.entity_id && order.kyc_hold?
+
     case order.status
     when "pending" then eg_badge(:blue, "clock", "Pending", "Will be dealt on #{l(order.dealing_date.date)}.")
     when "partially_filled" then eg_badge(:teal, "chart-pie", "Part-filled", "The gate filled part of it; the rest is #{EvergreenLabels.lower(eg_word(:carried, order.fund))} to #{l(order.dealing_date.date)} at the front of the queue.")
@@ -110,6 +119,17 @@ module EvergreenBadgesHelper
     when "cancelled" then eg_badge(:grey, "x", "Cancelled", order.rejected_reason.presence)
     else eg_badge(:grey, "point", order.status.humanize)
     end
+  end
+
+  def eg_kyc_hold_badge(order, date_label)
+    who = order.held_kyc&.full_name.presence || order.investor&.investor_name
+    outcome = case DealingRoll.fate(order, order.dealing_date)
+              when :roll then "The order rolls to the next #{date_label} until it is verified again."
+              when :stay then "There is no later #{date_label} in the calendar, so it stays pending for a refund."
+              when :close then "There is no later #{date_label} in the calendar, so what was filled stands and the rest is not carried."
+              else "There is no later #{date_label} in the calendar, so it is cancelled at confirmation."
+              end
+    eg_badge(:amber, "id-badge", "KYC not verified", "The KYC of #{who} is not verified. #{outcome}")
   end
 
   def eg_queue_badge(order)
@@ -125,7 +145,9 @@ module EvergreenBadgesHelper
     place = "#{pos.ordinalize} in the redemption queue for #{l(order.dealing_date.date)}"
     place += " (Class #{order.unit_type})" if setting.gate_level == "class"
     if setting.gate_pct.to_d.zero? && setting.investor_gate_pct.to_d.positive?
-      "#{place} — no fund gate; each investor is capped at #{setting.investor_gate_pct.to_d.round(2).to_s.sub(/\.0+$/, '')}% of their holding per gate period."
+      # Round 2 nit: a later order of the same investor on the date gets only what the earlier one left of the cap
+      shared = eg_earlier_same_investor_order?(order) ? " An earlier order of the same investor on this date uses part of that cap first." : ""
+      "#{place} — no fund gate; each investor is capped at #{setting.investor_gate_pct.to_d.round(2).to_s.sub(/\.0+$/, '')}% of their holding per gate period.#{shared}"
     elsif setting.gate_pct.to_d.zero?
       "#{place} — this fund has no gate, so every request on the date is paid in full."
     elsif setting.gate_method == "fifo"
@@ -133,6 +155,14 @@ module EvergreenBadgesHelper
     else
       "#{place} — the gate is pro-rata: every request on the date is filled by the same %, whatever its place."
     end
+  end
+
+  # True when an earlier open redemption of the same investor shares this order's gate (same date, and
+  # same class when the gate is per class) — the only case where the investor cap is already part-used
+  def eg_earlier_same_investor_order?(order)
+    same_investor = DealingOrder.redemption_queue(order.fund, order.dealing_date.date, order.unit_type).where(investor_id: order.investor_id, unit_type: order.unit_type)
+    earlier = "dealing_orders.received_at < :t OR (dealing_orders.received_at = :t AND dealing_orders.id < :id)"
+    same_investor.exists?([earlier, { t: order.received_at, id: order.id || 0 }])
   end
 
   def eg_order_terms_badges(order)

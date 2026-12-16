@@ -1,0 +1,283 @@
+/*
+ * Print / "Save as PDF" for every app page (docs/engineering/pdf_printing_all_pages.md).
+ *
+ * Loaded by the modernize and application layouts as <link media="print">, and everything below is also
+ * inside @media print, so NOTHING here changes how a page looks on screen. The Print button in
+ * layouts/_breadcrumbs and page_print_controller.js prepare the page (all grid rows drawn, <details>
+ * opened); this file turns it into a sheet: no chrome, the page title as a band, tinted fact boxes,
+ * cards, coloured stat tops, striped tables, status pills.
+ *
+ * The look is the Support Assistant conversation PDF's (support_assistant_transcripts/print.html.erb).
+ * Colours are the Modernize theme's only: primary #5D87FF, info #539BFF, success #13DEB9,
+ * warning #FFAE1F, danger #FA896B, and their subtle tints (--p-s ... --d-s). One type scale:
+ * 10.5pt body, 9pt small, 8.5pt badges/labels, 15pt for the page title.
+ */
+@media print {
+  /* A4 with room for the browser's header/footer-free margins; tints and bands must print */
+  @page { size: A4; margin: 14mm 12mm 16mm; }
+
+  :root {
+    --p: #5D87FF; --p-s: #ECF2FF; --i: #539BFF; --i-s: #EBF3FE;
+    --s: #13DEB9; --s-s: #E6FFFA; --s-t: #0B8A72;
+    --w: #FFAE1F; --w-s: #FEF5E5; --w-t: #A66A00;
+    --d: #FA896B; --d-s: #FDEDE8; --d-t: #C4532F;
+    --pr-text: #2A3547; --pr-muted: #5A6A85; --pr-line: #E5EAEF; --pr-tint: #F6F9FC;
+  }
+
+  html, body {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    background: #fff !important; color: var(--pr-text);
+    font-size: 10.5pt; line-height: 1.5;
+  }
+
+  /* ---- Chrome that has no place on paper ---- */
+  .preloader, .left-sidebar, header.topbar, .app-header, .sidebartoggler, .dark-transparent,
+  #user_alert, #alert, .alert-dismissible .btn-close,
+  .breadcrumb-actions, .breadcrumb-home,
+  .btn, button, .dropdown-menu, .dropdown-toggle::after,
+  .modal, .offcanvas, .toast, .toast-container, .tooltip, .popover,
+  .customizer, .theme-chooser, [data-controller~="app-palette"] .modal,
+  #event_modal, #quick_view, [data-controller~="support-assistant-mount"],
+  /* The chat window and its bubble are position: fixed, so they would print over the page (ai_chat/_window) */
+  .aic-window, .aic-window-toggle, [class*="chat-bubble"], [class*="chat-fab"],
+  .show_filter, .toggle-card-filter, form.filter, [data-controller~="filter"],
+  .dataTables_filter, .dataTables_paginate, .dataTables_length, .dataTables_info,
+  .dt-search, .dt-length, .dt-column-order, th .arrow, .dt-paging, .dt-info, .sort-icons, .search-form, select, th.action-col, td.action-col,
+  .pagination, .pagy:not(.info), .ag-paging-panel, .ag-side-bar, .ag-header-cell-menu-button,
+  .ag-floating-filter, .ag-filter-toolbar,
+  .page-help, [data-controller~="help-slide-out"], .help-slide-out,
+  .nav-tabs-actions, .card-actions {
+    display: none !important;
+  }
+
+  /* ---- Controls that are not .btn / <button> but look like them on paper ---- */
+  /* mobile_actions_controller: on a narrow sheet an action row becomes a phone-style bar of tiles
+     ("Scenario Studio", "Fund Assistant", "More"; "Analytics", "New Commitment", "More") */
+  .mobile-actions, .mobile-actions__bar, .mobile-actions__more, .mobile-actions__extras, .mobile-actions__sheet,
+  [data-controller~="mobile-actions"],
+  /* Search boxes: DataTables' (datatable_controller adds the "Search:" label), search inputs, and GET forms,
+     which are the app's search and filter forms (forms that save are POST) */
+  .datatable-search-label, [role="searchbox"], input[type="search"],
+  form[method="get"]:not(:has(table, .ag-root-wrapper, canvas, .card)),
+  :has(> .datatable-search-label), .datatable-clear-btn,
+  /* Tab bars: the bar is itself the boxed strip (nav.nav-pills p-3 rounded); the pane under it prints with
+     its own heading ("Capital Commitments") */
+  .nav-pills, .nav-tabs,
+  /* Grid and list controls: the column chooser, toggles; and the ⓘ hint icons, which are hover tooltips */
+  .grid-columns-btn, .form-check.form-switch, a[role="button"], [role="tab"],
+  i.ti-info-circle, .ti-info-circle,
+  /* What is left empty once the controls go: a card footer that held only buttons (page_print_controller marks
+     it: it reads the footer's own text, so "Never run yet." in a plain span keeps its footer), and DataTables'
+     rows of controls above and below the table (search, page length, paging) */
+  .card-footer.page-print-empty,
+  .dt-layout-row:not(:has(table)), .dataTables_wrapper > .row:not(:has(table)) {
+    display: none !important;
+  }
+
+  /* The theme leaves room for the fixed sidebar and top bar; with those gone the page uses the whole sheet */
+  #main-wrapper, .page-wrapper, .body-wrapper, main.container-fluid, .container-fluid {
+    margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important;
+    min-height: 0 !important; display: block !important;
+  }
+  .body-wrapper > .container-fluid, main.container-fluid { padding: 0 !important; }
+  /* The theme's grey page background becomes plain white paper */
+  #main-wrapper, .page-wrapper, .body-wrapper, main.container-fluid { background: #fff !important; }
+  /* Sticky/fixed bits would repeat or float over the content on every page */
+  .sticky-top, .position-sticky, .fixed-top { position: static !important; }
+
+  * { box-shadow: none !important; }
+  a { color: var(--p); text-decoration: none; }
+  p { margin: 0 0 8px; }
+  .text-muted, .text-body-secondary, .muted { color: var(--pr-muted) !important; }
+  small, .small { font-size: 9pt; }
+
+  /* ---- The page title: the breadcrumb card becomes the band ---- */
+  /* Earlier crumbs become the small kicker line above the title, the last crumb is the title */
+  #page_breadcrumbs, .breadcrumbs {
+    background: linear-gradient(120deg, var(--p) 0%, var(--i) 100%) !important;
+    color: #fff; border: 0 !important; border-radius: 10px; margin: 0 0 12px !important;
+    break-inside: avoid; break-after: avoid;
+  }
+  .breadcrumbs .card-body { padding: 14px 20px !important; }
+  .breadcrumbs ol.breadcrumb { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0 !important; padding: 0 !important; }
+  .breadcrumbs .breadcrumb-item { display: inline-block; padding: 0 !important; font-size: 9pt; opacity: .85; }
+  .breadcrumbs .breadcrumb-item::before { display: none !important; }
+  .breadcrumbs .breadcrumb-sep, .breadcrumbs .breadcrumb-fold { display: none !important; }
+  /* "Funds › Domestic Opportunities Fund" : the separator is drawn between the kicker crumbs */
+  .breadcrumbs .breadcrumb-item:not(.breadcrumb-item--last)::after { content: "\203A"; margin: 0 6px; }
+  .breadcrumbs .breadcrumb-item a, .breadcrumbs .breadcrumb-text { color: #fff !important; }
+  /* The last crumb is the title on its own line */
+  .breadcrumbs .breadcrumb-item--last { flex-basis: 100%; opacity: 1; font-size: 15pt; font-weight: 600; margin-top: 4px; }
+  .breadcrumbs .breadcrumb-item--last .breadcrumb-text { font-size: 15pt; font-weight: 600; }
+  /* The folded crumbs (phone layout) still print as part of the kicker */
+  .breadcrumbs .breadcrumb-item--folded { display: inline-block !important; }
+
+  /* ---- Cards ---- */
+  .card {
+    border: 1px solid var(--pr-line) !important; border-radius: 8px !important; background: #fff !important;
+    margin-bottom: 10px !important; break-inside: avoid; overflow: visible;
+  }
+  /* A card holding a long table or grid has to be allowed to run over onto the next page */
+  .card:has(table), .card:has(.ag-root-wrapper), .card:has(.tab-content), .card:has(canvas.chart-too-long) { break-inside: auto; }
+  .card-header { background: transparent !important; padding: 7px 12px !important; border-bottom: 1px solid var(--pr-line) !important; break-after: avoid; }
+  .card-body { padding: 8px 12px !important; }
+  .card-body > :last-child { margin-bottom: 0; }
+  .card-footer { background: transparent !important; border-top: 1px solid var(--pr-line) !important; }
+
+  /* One heading size everywhere: a heading never ends a page */
+  h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, legend {
+    font-size: 10.5pt !important; font-weight: 600 !important; margin: 10px 0 6px; color: var(--pr-text);
+    break-after: avoid; break-inside: avoid;
+  }
+  .card-header :is(h1, h2, h3, h4, h5, h6, .card-title) { margin: 0; }
+
+  /* ---- Stat cards: a row of cards (number_stats_component), each topped with its theme colour ---- */
+  /* The row becomes an even grid like the reference's key figures, instead of Bootstrap's squeezed columns */
+  .row:has(> [class*="col"] > .stat-card-accent) {
+    display: grid !important; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; align-content: start; grid-auto-rows: min-content; margin: 0 0 12px !important; break-inside: avoid;
+  }
+  .row:has(> [class*="col"] > .stat-card-accent) > [class*="col"] { display: flex !important; width: auto !important; max-width: none !important; padding: 0 !important; margin: 0 !important; flex: none; }
+  .stat-card-accent { margin: 0 !important; flex: 1; border-top: 3px solid var(--p) !important; }
+  .stat-card-accent .card-body { padding: 8px 12px !important; }
+  .stat-card-accent h2, .stat-card-accent .h2 { font-size: 12pt !important; font-weight: 600 !important; margin: 0; }
+  .stat-card-accent .card-subtitle { font-size: 8.5pt; }
+  /* The card's own colour class (border-primary / -info / ...) picks the theme colour of its top edge */
+  .stat-card-accent.border-primary { border-top-color: var(--p) !important; }
+  .stat-card-accent.border-info    { border-top-color: var(--i) !important; }
+  .stat-card-accent.border-success { border-top-color: var(--s) !important; }
+  .stat-card-accent.border-warning { border-top-color: var(--w) !important; }
+  .stat-card-accent.border-danger  { border-top-color: var(--d) !important; }
+  .stat-card-accent.border-secondary { border-top-color: var(--pr-muted) !important; }
+  /* Coloured figure labels use the readable tint of their colour */
+  .text-primary { color: var(--p) !important; } .text-info { color: var(--i) !important; }
+  .text-success { color: var(--s-t) !important; } .text-warning { color: var(--w-t) !important; } .text-danger { color: var(--d-t) !important; }
+  /* A row of columns may run over onto the next page; a single small column is kept whole */
+  .row { break-inside: auto; }
+
+  /* ---- Dashboards (dashboard_widgets/_dashboard): one widget per row, the sheet's full width ---- */
+  /* On screen widgets sit side by side (col-6, col-4…). On paper a pair of them is one flex line that Chrome
+     will not split, so a tall pair jumped to the next page and left half a page blank, and a wide table in a
+     half-width column was cut at the right edge. Stacked, each widget has the whole width and may run over
+     onto the next page like any long card. */
+  .dashboard-nav, .widget-settings-btn { display: none !important; }
+  .row:has(> .dashboard-widget-container) { display: block !important; margin: 0 !important; }
+  .dashboard-widget-container {
+    display: block !important; width: 100% !important; max-width: 100% !important; flex: none !important;
+    padding: 0 !important; margin: 0 0 10px !important; break-inside: auto;
+  }
+  /* Widgets set fixed heights for the screen grid (h-100, inline heights); on paper they take their content's */
+  .dashboard-widget-container .card, .dashboard-widget-container .h-100 { height: auto !important; min-height: 0 !important; }
+  /* A widget is often most of a page tall (a chart and its figures); kept whole it jumps to the next page and
+     leaves the rest blank. It may run over instead: the chart itself, a figure and a table row stay whole */
+  .dashboard-widget-container .card { break-inside: auto !important; }
+  /* What else stops Chrome splitting a widget: its frame is a flex box (dashboard-widget-frame) and its card
+     clips its overflow (e.g. .fund-card); on paper both are plain blocks */
+  .dashboard-widget-frame { display: block !important; }
+  .dashboard-widget-container [class*="card"] { overflow: visible !important; }
+  .dashboard-widget-container canvas, .dashboard-widget-container [data-controller~="chart-renderer"],
+  .dashboard-widget-container .chart-container, .dashboard-widget-container .highcharts-container { break-inside: avoid; }
+
+  /* ---- Tabs: only the active pane prints (the tab bar itself is hidden with the other controls) ---- */
+  .tab-content > .tab-pane:not(.active) { display: none !important; }
+  .tab-content > .tab-pane.active { display: block !important; opacity: 1 !important; }
+  .tab-pane.fade { opacity: 1 !important; }
+
+  /* ---- Tables ---- */
+  table, .table { width: 100% !important; border-collapse: collapse; font-size: 9.5pt; color: var(--pr-text); }
+  thead { display: table-header-group; }          /* the header row repeats on every page */
+  th, .table > thead > tr > th, .table > :not(caption) > * > th {
+    background: var(--p-s) !important; text-align: left; font-weight: 600; padding: 6px 8px !important;
+    border-bottom: 2px solid var(--p) !important; color: var(--pr-text);
+  }
+  td, .table > :not(caption) > * > td {
+    padding: 5px 8px !important; border-bottom: 1px solid var(--pr-line) !important; vertical-align: top; background: transparent;
+  }
+  tr { break-inside: avoid; }
+  tbody tr:nth-child(even) > td { background: #F9FAFC !important; }
+  /* The theme hover highlight must not print */
+  tbody tr:hover td { box-shadow: none !important; }
+  /* Sort links in a header are plain labels on paper (the theme paints them white on its dark header) */
+  th a, th .sort_link, th .dt-column-title { color: var(--pr-text) !important; }
+  /* Wide tables wrap instead of running off the sheet: cells may break anywhere, nothing scrolls or clips */
+  td, th { white-space: normal !important; word-break: normal; overflow-wrap: break-word; }
+  /* Figures and dates stay on one line, aligned right */
+  td.num-col, td.date-col { white-space: nowrap !important; }
+  th.num-col, td.num-col { text-align: right; }
+  .table-responsive, .dt-container, .dt-layout-table, .dataTables_wrapper, .grid-columns-host { overflow: visible !important; max-width: 100% !important; }
+  .table-responsive > table, .dt-container table { min-width: 0 !important; table-layout: auto; }
+  td, th { font-size: 8.5pt; }
+  /* Tighter cells so a wide table (a dozen figure columns) fits the sheet without clipping */
+  th, .table > thead > tr > th, .table > :not(caption) > * > th { padding: 5px 5px !important; }
+  td, .table > :not(caption) > * > td { padding: 4px 5px !important; }
+
+  /* ---- Lists paged by the server (pagy) ---- */
+  /* Only the page on screen is in the browser, so only it can print. pagy's own line under the table says so
+     ("Displaying Commitments 1-10 of 50 in total", or "Displaying all 8 …" when nothing is left out): it is
+     kept on paper as a note, so a partial list never passes for the whole one. */
+  .pagy.info {
+    display: block !important; margin: 6px 0 0; padding: 4px 10px; border-left: 3px solid var(--w);
+    background: var(--w-s) !important; color: var(--pr-text); font-size: 8.5pt; break-before: avoid;
+  }
+
+  /* ---- ag-Grid: with domLayout "print" (page_print_controller) every row is drawn; the box must not clip them ---- */
+  .ag-root-wrapper, .ag-root, .ag-body-viewport, .ag-center-cols-viewport, .ag-center-cols-container,
+  .ag-theme-quartz, .ag-theme-quartz-dark, .ag-theme-alpine, [class*="ag-theme-"] {
+    height: auto !important; max-height: none !important; overflow: visible !important;
+  }
+  [class*="ag-theme-"] { border: 0 !important; font-size: 9pt; }
+  .ag-header { background: var(--p-s) !important; border-bottom: 2px solid var(--p) !important; }
+  .ag-header-cell, .ag-header-group-cell { background: var(--p-s) !important; font-weight: 600; }
+  /* The theme paints header labels white on its dark header; on the tint they must be the text colour */
+  .ag-header-cell, .ag-header-cell *, .ag-header-group-cell, .ag-header-group-cell * { color: var(--pr-text) !important; }
+  /* Sort / menu icons and the "drag here to group" panel are for the screen */
+  .ag-sort-indicator-container, .ag-header-icon, .ag-column-drop-wrapper, .ag-column-drop, .ag-row-group-panel { display: none !important; }
+  .ag-row { break-inside: avoid; }
+  .ag-row-odd { background: #F9FAFC !important; }
+  .ag-row-even { background: #fff !important; }
+  /* The row-action buttons column is for the screen */
+  .ag-header-cell[col-id="dt_actions"], .ag-cell[col-id="dt_actions"] { visibility: hidden; }
+  .ag-cell { border-color: var(--pr-line) !important; }
+
+  /* ---- Status words: rounded pills in the subtle tint ---- */
+  .badge, .status {
+    display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: 600; border: 0;
+  }
+  .badge.bg-success, .bg-success-subtle, .badge-success { background: var(--s-s) !important; color: var(--s-t) !important; }
+  .badge.bg-danger, .bg-danger-subtle, .badge-danger { background: var(--d-s) !important; color: var(--d-t) !important; }
+  .badge.bg-warning, .bg-warning-subtle, .badge-warning { background: var(--w-s) !important; color: var(--w-t) !important; }
+  .badge.bg-info, .badge.bg-primary, .bg-info-subtle, .bg-primary-subtle, .badge-info, .badge-primary { background: var(--p-s) !important; color: var(--p) !important; }
+  .badge.bg-secondary, .bg-secondary-subtle, .badge-secondary, .badge.bg-light, .badge.bg-dark { background: var(--pr-tint) !important; color: var(--pr-muted) !important; }
+
+  /* Alerts and verdict banners */
+  .alert { border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; border: 0 !important; border-left: 4px solid var(--pr-muted) !important; background: var(--pr-tint) !important; color: var(--pr-text) !important; break-inside: avoid; }
+  .alert-success { background: var(--s-s) !important; border-left-color: var(--s) !important; }
+  .alert-danger { background: var(--d-s) !important; border-left-color: var(--d) !important; }
+  .alert-warning { background: var(--w-s) !important; border-left-color: var(--w) !important; }
+  .alert-info, .alert-primary { background: var(--i-s) !important; border-left-color: var(--i) !important; }
+
+  /* Lists in cards */
+  .list-group { list-style: none; margin: 0; padding: 0; }
+  .list-group-item { padding: 6px 12px !important; border: 0 !important; border-top: 1px solid var(--pr-line) !important; background: transparent !important; break-inside: avoid; }
+  .list-group-item:first-child { border-top: 0 !important; }
+  blockquote { border-left: 3px solid var(--pr-line); margin: 0 0 8px; padding: 2px 10px; color: var(--pr-muted); }
+  code { font-size: 9pt; background: var(--pr-tint); padding: 0 3px; border-radius: 3px; }
+
+  /* Forms printed on a show page: values as plain boxes, no input chrome */
+  .form-control, .form-select { border: 1px solid var(--pr-line) !important; background: var(--pr-tint) !important; font-size: 9.5pt; }
+
+  /* ---- Charts: a fixed box, so a canvas never stretches the page ---- */
+  canvas { max-width: 100% !important; }
+  [data-controller~="chart-renderer"], .chart-container, .highcharts-container, [id^="highcharts"] {
+    max-height: 300px; break-inside: avoid;
+  }
+  .highcharts-container, .highcharts-root { max-width: 100% !important; }
+  .highcharts-credits, .highcharts-exporting-group, .highcharts-contextbutton { display: none !important; }
+
+  /* Details are opened by the controller; their summary reads as a heading, without the marker */
+  details > summary { list-style: none; font-weight: 600; break-after: avoid; }
+  details > summary::-webkit-details-marker { display: none; }
+
+  /* Images and long text never push past the right edge */
+  img, svg { max-width: 100%; }
+  pre { white-space: pre-wrap; }
+}

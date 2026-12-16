@@ -25,6 +25,9 @@
                         fund_ratio.owner.respond_to?(:name) ? fund_ratio.owner.name : fund_ratio.owner_type
                       end,
                       tag.td(class: "text-end") do
+                        # FP-G3: a NULL value is "Not defined", not " %"
+                        next(fund_ratio.display_value.presence || "Not defined") if fund_ratio.value.nil?
+
                         display_val = "#{number_with_precision(fund_ratio.value, precision: decimals)}"
                         if fund_ratio.name.upcase.include?("IRR")
                           display_val += " %"

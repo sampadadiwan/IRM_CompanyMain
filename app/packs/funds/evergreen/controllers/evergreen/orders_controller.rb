@@ -12,7 +12,7 @@ module Evergreen
 
     def index
       authorize DealingOrder.new(fund: @fund, entity_id: @fund.entity_id), :index?
-      @orders = policy_scope(DealingOrder).where(fund_id: @fund.id).includes(:investor, :capital_commitment, :dealing_date, :dealing_fills)
+      @orders = policy_scope(DealingOrder).where(fund_id: @fund.id).includes(:investor, :investor_kyc, :fund, :capital_remittance, :dealing_date, :dealing_fills, capital_commitment: :investor_kyc) # B3 review 4: kyc_hold? reads these per row
       @orders = @orders.where(kind: params[:kind]) if DealingOrder::KINDS.include?(params[:kind])
       # Finished orders are hidden unless asked for: the list opens on what is still waiting to be dealt
       # (an explicit ?status= link still works, against every status)

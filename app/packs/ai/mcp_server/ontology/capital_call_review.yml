@@ -1,0 +1,155 @@
+# Explaining a capital call over MCP from start to end: where it is and what it waits for, why one investor is called
+# what they are, why an investor has no remittance or no units, and who would pay what in a call not yet made.
+# Read only; no lookup here creates, approves, sends, verifies or allocates anything (CallReview::*).
+# openspec/changes/add-support-assistant-capital-calls/design.md
+---
+entity: capital_call_review
+label: Capital Call Review
+model: CapitalCall
+area: funds
+description: >-
+  Where a capital call is in its steps and what it waits for, and why each investor's part of it is what it is.
+  All arithmetic is done for you: copy the amounts, counts and reasons as returned, and never work out your own.
+
+tools:
+  diagnose_capital_call:
+    kind: detail
+    summary: >-
+      Use it first for any question about one capital call as a whole: "what's left", "what's next", "where is it",
+      "why can't it be approved", "is it done", "why is collected lower than paid". Returns the step the call is on
+      (the same steps and counts as the call's step bar), what that step waits for and who, the firm's approval rules
+      that fire while it is unapproved, warnings before notices are sent, and figures worth knowing.
+    params:
+      capital_call_id:
+        type: integer
+        required: true
+        description: The call's ID, from list_capital_calls.
+    returns:
+      call: The call's name, fund, basis, approval, dates, called and collected, and a link.
+      overall: '"complete", "in_progress", or "blocked" (an approval rule blocks it).'
+      journey: '"on" when the firm tracks calls with the step bar; "off" when not (review steps are then "not_tracked").'
+      current_step: The step the call waits on, its message and the button that does it (action.label, action.view_link).
+      steps: >-
+        Every step in order with its state: done, current, to_do (comes after the current one; not a problem),
+        not_applicable, not_tracked or could_not_check.
+      findings: >-
+        In order of importance. severity problem = what stops the call now; check = worth acting on; note = background.
+        investors = up to 5 named, more = how many others.
+
+  explain_remittance_amount:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor is called an amount in a call, why it is more or less than their
+      percentage, or why it did not change when their commitment did. Returns the stored working as lines.
+    params:
+      capital_remittance_id:
+        type: integer
+        description: The remittance's ID, from list_capital_remittances. Or pass capital_call_id with investor_name or folio_id.
+      capital_call_id:
+        type: integer
+        description: The call's ID, from list_capital_calls.
+      investor_name:
+        type: string
+        description: All or part of the investor's name, as the user wrote it.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      mode: >-
+        breakdown (the stored working), not_adjusted (nothing excluded, capped or rounded), uploaded (from the call's
+        sheet), stored_only (a call from before the working was stored; say so).
+      lines: Each part of the amount with its label, in order; copy them. Parts that are zero are left out.
+      called: The amount called on the remittance. due_with_other_fees when other fees are due on top.
+      changed_since: The commitment then and now, when it was changed after the remittance was worked out.
+      candidates: Several folios match; ask which one, or answer for each.
+
+  why_no_remittance:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor is not in a call or has no remittance in it. Returns the first reason.
+    params:
+      capital_call_id:
+        type: integer
+        required: true
+        description: The call's ID, from list_capital_calls.
+      investor_name:
+        type: string
+        description: All or part of the investor's name.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      reason: >-
+        has_remittance, excluded, close_not_in_call, zero_commitment, none_created, not_generated, upload_rows_failed or
+        not_uploaded.
+      detail: The reason in words, naming the investor and the call.
+      what_to_do: The button or screen, when there is one.
+      failed_rows: For an Upload call, the upload's failed rows and their messages (rows, not investors).
+      closest_names: No investor of that name or folio; the names it may have meant.
+
+  why_no_units:
+    kind: detail
+    summary: >-
+      Use it when the user asks why an investor got no fund units for a call, or what units they got.
+    params:
+      capital_remittance_id:
+        type: integer
+        description: The remittance's ID. Or pass capital_call_id with investor_name or folio_id.
+      capital_call_id:
+        type: integer
+        description: The call's ID, from list_capital_calls.
+      investor_name:
+        type: string
+        description: All or part of the investor's name.
+      folio_id:
+        type: string
+        description: The investor's folio in the fund.
+    returns:
+      units: The units issued for this remittance (type, quantity, price, date), when there are any.
+      reasons: Why Allocate Units gave none, in CapHive's own words.
+      what_to_do: What to fix, then Allocate Units on the call.
+
+  preview_capital_call:
+    kind: detail
+    summary: >-
+      Use it before a call exists: "if we call 10%, who is capped", "how much would we collect", "what would stop the
+      notices". Works the call out exactly as the New Capital Call form does, and saves nothing.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund's ID, from list_funds.
+      percentage:
+        type: number
+        description: Percentage of commitment to call (more than 0, at most 100), for a Percentage of Commitment call.
+      amount:
+        type: number
+        description: Amount to be called in the fund's currency (major units), for an account-entry basis such as Investable Capital Percentage.
+      call_basis:
+        type: string
+        description: '"Percentage of Commitment" (with percentage) or the account-entry basis name (with amount). Default from which one is given.'
+      fund_closes:
+        type: array
+        items:
+          type: string
+        description: The closes the call covers, by name. Default every close.
+      call_date:
+        type: string
+        format: date
+        description: The call date (YYYY-MM-DD); exchange rates are taken on it. Default today.
+      excluded_folio_ids:
+        type: array
+        items:
+          type: string
+        description: Folios to leave out of the call.
+      cover_shortfall:
+        type: boolean
+        description: Whether the other investors make up what excluded or capped investors do not pay. Default as the form.
+    returns:
+      investors_count: How many investors would pay.
+      to_be_called: What the call asks for before caps. called = what it would collect.
+      capped: Investors cut to what they have left uncalled (up to 5, capped_more for the rest).
+      excluded: Investors left out and their share.
+      shortfall: What nobody would pay, by reason (excluded, capped, no_room).
+      warnings: Investors whose notices would not be generated or would reach nobody, and a missing call notice template.
+      missing_rate: An exchange rate the call needs is missing; no amounts are given.

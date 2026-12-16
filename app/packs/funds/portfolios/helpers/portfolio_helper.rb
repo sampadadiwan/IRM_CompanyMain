@@ -160,8 +160,9 @@ module PortfolioHelper
     if pc_frs.present?
       grouped = pc_frs.group_by { |fr| fr.owner.name }
       chart_data = [
-        { name: "IRR", data: grouped.map { |name, ratios| [name, ratios.find { |r| r.name == "IRR" }&.value || 0] } },
-        { name: "MOIC", data: grouped.map { |name, ratios| [name, ratios.find { |r| r.name == "MOIC" }&.value || 0] } }
+        # FP-G3: no row still plots 0 as before; a row whose value is NULL (Not defined) stays nil, a gap in the chart
+        { name: "IRR", data: grouped.map { |name, ratios| [name, (row = ratios.find { |r| r.name == "IRR" }) ? row.value : 0] } },
+        { name: "MOIC", data: grouped.map { |name, ratios| [name, (row = ratios.find { |r| r.name == "MOIC" }) ? row.value : 0] } }
       ]
 
       options = {

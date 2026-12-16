@@ -24,8 +24,11 @@ Scenario Outline: Transfer keeps every source record and adds one "out" unit
   Given the units are generated
   And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   Given I note the records of the transfer's from and to commitments
+  # B2 decision 2 — the retained and the copied payment keep no share working: "pct of total = amount" would be false for both
+  And the from commitment's distribution payments carry a share working
   When fund units are transferred "<transfer>"
   Then no record of the from commitment is deleted by the transfer
+  And no distribution payment of the from or the to commitment carries a share working
   And the from commitment gains exactly one fund unit
   And the to commitment gains a copy of every from commitment remittance, payment and distribution payment
 

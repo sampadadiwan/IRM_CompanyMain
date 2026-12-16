@@ -1,7 +1,7 @@
 class AggregatePortfolioInvestmentsController < ApplicationController
   # LPs never see the holding page: old links go to the company's LP page, which authorises them (H16, E68, X16)
   before_action :redirect_lp_to_company_page, only: %i[show]
-  before_action :set_aggregate_portfolio_investment, only: %i[show edit update destroy]
+  before_action :set_aggregate_portfolio_investment, only: %i[show edit update destroy recompute_fair_value]
 
   # GET /aggregate_portfolio_investments or /aggregate_portfolio_investments.json
   def index
@@ -67,6 +67,17 @@ class AggregatePortfolioInvestmentsController < ApplicationController
         format.json { render json: @aggregate_portfolio_investment.errors, status: :unprocessable_entity }
       end
     end
+  end
+
+  # PATCH /aggregate_portfolio_investments/1/recompute_fair_value (PF-G3)
+  # set_aggregate_portfolio_investment has already authorized it (recompute_fair_value?). The work runs in a job.
+  def recompute_fair_value
+    # A snapshot is a frozen copy: there is nothing to recompute (the Actions card is hidden on it too)
+    return redirect_to(aggregate_portfolio_investment_path(@aggregate_portfolio_investment), alert: "A snapshot cannot be recomputed.") if @aggregate_portfolio_investment.snapshot
+
+    RecomputeHoldingFairValueJob.perform_later(@aggregate_portfolio_investment.id, current_user.id)
+    redirect_to aggregate_portfolio_investment_path(@aggregate_portfolio_investment),
+                notice: "Fair value is being recomputed. You'll get a notification when it is done."
   end
 
   # DELETE /aggregate_portfolio_investments/1 or /aggregate_portfolio_investments/1.json

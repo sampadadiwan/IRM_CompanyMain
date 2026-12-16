@@ -22,22 +22,16 @@ class XirrCashflow < Array
     flatten!
   end
 
-  # Check if Cashflow is invalid
-  # @return [Boolean]
-  def invalid?
-    inflow.empty? || outflows.empty?
-  end
+  # FP-G10: the sum of every transaction's amount. This used to call itself (`sum(&:amount)`), so it overflowed the
+  # stack; the unused `invalid?` / `valid?` / `invalid_message` called `inflow` / `outflows`, which nothing defines,
+  # and are gone (no caller in app/ or lib/).
+  # With a block it is Array#sum, as before. Review nit: the init value (`sum(0.0)`) is kept, as Array#sum takes it.
+  # @return [Numeric]
+  def sum(init = 0, &)
+    return super if block_given?
 
-  # Inverse of #invalid?
-  # @return [Boolean]
-  def valid?
-    !invalid?
-  end
-
-  # @return [Float]
-  # Sums all amounts in a cashflow
-  def sum
-    sum(&:amount)
+    # FP-G10: add up the amounts, not the transactions themselves
+    super(init, &:amount)
   end
 
   # Last investment date
@@ -52,23 +46,14 @@ class XirrCashflow < Array
     @min_date ||= map(&:date).min
   end
 
-  # @return [String]
-  # Error message depending on the missing transaction
-  def invalid_message
-    return 'No positive transaction' if inflow.empty?
-
-    'No negative transaction' if outflows.empty?
-  end
-
   def period
     @temporary_period || @period
   end
 
-  # rubocop:disable Performance/CompareWithBlock
+  # rubocop:disable-next Performance/CompareWithBlock
   def <<(arg)
     super
     sort! { |x, y| x.date <=> y.date }
     self
   end
-  # rubocop:enable Performance/CompareWithBlock
 end

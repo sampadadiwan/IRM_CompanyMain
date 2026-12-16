@@ -140,10 +140,13 @@ module AiChatHelper
   # @param ask_buttons [Boolean] give each Questions-card item an Ask button (H16) — every kit thread
   #   handles them (ai_chat_thread#askNow)
   # @param record_names [Hash{String => String}] record path → name to show beside its links
+  # @param unwrap_outside_links [Boolean] Support Assistant only (review finding 1, design S-4): in :rich mode, a link
+  #   that is not an app path and not on SupportAssistantAnswerFilter's allow-list is shown as its text. The in-app
+  #   assistants leave it off and render links as before.
   # @return [ActiveSupport::SafeBuffer]
   # @raise [ArgumentError] for an unknown mode
-  def ai_answer_html(text, mode:, ask_buttons: true, record_names: {})
-    fragment = Nokogiri::HTML5.fragment(ai_chat_markdown(text, mode).to_s)
+  def ai_answer_html(text, mode:, ask_buttons: true, record_names: {}, unwrap_outside_links: false)
+    fragment = Nokogiri::HTML5.fragment(ai_chat_markdown(text, mode, unwrap_outside_links:).to_s)
 
     # Element-level classes first, so the sections built below carry them along.
     decorate_answer_elements(fragment)
@@ -617,11 +620,11 @@ module AiChatHelper
   # @param mode [Symbol] :strict or :rich
   # @return [ActiveSupport::SafeBuffer]
   # @raise [ArgumentError] for an unknown mode
-  def ai_chat_markdown(text, mode)
+  def ai_chat_markdown(text, mode, unwrap_outside_links: false)
     raise ArgumentError, "unknown answer mode #{mode.inspect}" unless ANSWER_MODES.include?(mode)
     return ActiveSupport::SafeBuffer.new if text.blank?
     # E8 — :rich is MarkdownHelper's allow-list (charts kept); X6 — it drops scripts and on*=.
-    return rich_answer_markdown(text) if mode == :rich
+    return rich_answer_markdown(text, unwrap_outside_links:) if mode == :rich
 
     strict_answer_markdown(text)
   end
@@ -631,8 +634,11 @@ module AiChatHelper
   #   data-* only for the chart renderer (X40) — an answer must not take the place of the page's
   #   own elements (e.g. id="assistant-composer") or attach other Stimulus controllers — and without
   #   the answer's own classes (X71).
-  def rich_answer_markdown(text)
+  # @param unwrap_outside_links [Boolean] Support Assistant only: see ai_answer_html
+  def rich_answer_markdown(text, unwrap_outside_links: false)
     fragment = Nokogiri::HTML5.fragment(markdown_to_html(text).to_s)
+    # Review finding 1 — before the pass below, so an unwrapped link's text is not decorated as a link
+    unwrap_outside_link_nodes(fragment) if unwrap_outside_links
     fragment.traverse do |node|
       next unless node.element?
 
@@ -652,6 +658,25 @@ module AiChatHelper
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety
   end
 
+  # Review finding 1 (design S-4) — an <a> whose href is neither an app path (/x, not //x), nor a fragment, nor on the
+  # allow-list is replaced by its text (as a text node, never parsed as markup). Whatever the filter let through in
+  # another spelling (HTTPS://, //host, www., a reference-style link) therefore never renders as a link.
+  def unwrap_outside_link_nodes(fragment)
+    fragment.css("a").each do |link|
+      # OB-8 — the rule lives in SupportAssistantAnswerFilter.outside_link?, shared with the WhatsApp formatter
+      next unless SupportAssistantAnswerFilter.outside_link?(link["href"], support_assistant_link_hosts)
+
+      link.replace(Nokogiri::XML::Text.new(link.text, link.document))
+    end
+  end
+
+  # @return [Array<String>] the hosts a Support Assistant answer may link to besides the CapHive family: the list, the
+  #   app's own host and the request's
+  def support_assistant_link_hosts
+    SupportAssistantAnswerFilter::OUTSIDE_LINK_HOSTS +
+      [Rails.application.routes.default_url_options[:host], ENV.fetch("HOST", nil), (request.host if respond_to?(:request) && request)].compact_blank
+  end
+
   # X71 — keeps only RICH_CLASS_TOKEN classes on a node; drops the attribute when none is left.
   def rich_answer_classes(node)
     return unless node["class"]
@@ -668,7 +693,8 @@ module AiChatHelper
     href = node["href"].to_s.strip
 
     # Outside the app: a new tab that cannot reach back to this page
-    if href.match?(%r{\Ahttps?://}i)
+    # Round-2 finding 3 — a protocol-relative allow-listed link (//docs.caphive.com/x) is outside the app too
+    if href.match?(%r{\A(?:https?:)?//}i)
       node["target"] = "_blank"
       node["rel"] = OUTSIDE_LINK_REL
     # Inside the app (a path from the site root, not a protocol-relative //host link): leave the frame

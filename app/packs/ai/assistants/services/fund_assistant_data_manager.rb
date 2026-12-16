@@ -126,9 +126,10 @@ class FundAssistantDataManager
   #
   # Fund and Investment carry their own `currency` column. CapitalCall/CapitalDistribution/
   # AccountEntry have no currency of their own -- they're always in their fund's currency,
-  # so grouping by the joined `funds.currency` is safe. PortfolioInvestment is priced in its
-  # investment instrument's currency (the instrument being bought/sold, not necessarily the
-  # fund's currency), matching the join pattern already used for the FMV snapshot fix.
+  # so grouping by the joined `funds.currency` is safe. PortfolioInvestment's amount/fmv/gain/
+  # cost columns are ALSO stored in the FUND's currency (the instrument's own currency is kept
+  # only in the instrument_currency_* columns), so it groups by `funds.currency` too; grouping
+  # by the instrument's currency would add one fund's USD cents to another's INR under one label.
   #
   # CapitalCommitment, CapitalRemittance, CapitalRemittancePayment, CapitalDistributionPayment,
   # and FundUnit are deliberately NOT listed here: they have a fund-currency-vs-folio-currency
@@ -145,7 +146,9 @@ class FundAssistantDataManager
     'CapitalCall' => { join: :fund, column: 'funds.currency' },
     'CapitalDistribution' => { join: :fund, column: 'funds.currency' },
     'AccountEntry' => { join: :fund, column: 'funds.currency' },
-    'PortfolioInvestment' => { join: :investment_instrument, column: 'investment_instruments.currency' }
+    # Fund currency, not instrument currency (see comment above); instrument_currency_* columns
+    # are the exception and are not covered by this grouping.
+    'PortfolioInvestment' => { join: :fund, column: 'funds.currency' }
   }.freeze
 
   # Initializes the data manager.
@@ -229,7 +232,8 @@ class FundAssistantDataManager
   # @return [Hash, String] Fund details or error message if not found/denied.
   def get_fund_details(fund_id:)
     Rails.logger.debug { "[FundAssistantDataManager] get_fund_details called with fund_id: #{fund_id.inspect}" }
-    fund = Pundit.policy_scope(@user, Fund).find_by(id: fund_id)
+    # S-2 — scope + show? (enable_funds; an RM is refused)
+    fund = AssistantRecordAccess.find(@user, Fund, fund_id)
     return "Fund not found or access denied" unless fund
 
     details = {
@@ -620,14 +624,16 @@ class FundAssistantDataManager
   # @param limit [Integer, nil] Maximum number of records to return.
   # @param aggregate [String, nil] Optional aggregation: 'count'.
   # @return [Array<Hash>, Hash] List of distribution payments or aggregate result.
-  def list_capital_distribution_payments(fund_ids: nil, folio_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
-    Rails.logger.debug { "[FundAssistantDataManager] list_capital_distribution_payments called with fund_ids: #{fund_ids.inspect}, folio_ids: #{folio_ids.inspect}, scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
+  def list_capital_distribution_payments(fund_ids: nil, folio_ids: nil, capital_distribution_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+    Rails.logger.debug { "[FundAssistantDataManager] list_capital_distribution_payments called with fund_ids: #{fund_ids.inspect}, folio_ids: #{folio_ids.inspect}, capital_distribution_ids: #{capital_distribution_ids.inspect}, scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
     ransack_query[:fund_id_in] = Array(fund_ids) if fund_ids.present?
     ransack_query[:capital_commitment_folio_id_in] = Array(folio_ids) if folio_ids.present?
 
     relation = Pundit.policy_scope(@user, CapitalDistributionPayment).includes(:fund, :capital_commitment)
+    # B10-5 — capital_distribution_id is not a ransackable attribute (a condition on it is dropped), so it is a parameter
+    relation = relation.where(capital_distribution_id: Array(capital_distribution_ids)) if capital_distribution_ids.present?
 
     # Use HasScope to apply filters safely
     scope_error = unrecognized_scope_error(CapitalDistributionPaymentQuery, scope)

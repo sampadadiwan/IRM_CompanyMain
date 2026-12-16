@@ -163,6 +163,13 @@
         </div>
       </div>
 
+      <%# D-G1 — only on payments the distribution job stored a share working for; older payments look as before %>
+      <%# B2 decision 5 — the remittance card's own investor_view test (capital_remittances/_show.html.erb): fund-side users only %>
+      <% investor_view = current_user.nil? || current_user.curr_role_investor? || current_user.entity_id != capital_distribution_payment.entity_id %>
+      <% if capital_distribution_payment.allocation_breakdown.present? && !investor_view %>
+        <%= render "capital_distribution_payments/share_working_card", capital_distribution_payment: capital_distribution_payment %>
+      <% end %>
+
        <% if current_user %>
             <!-- Other Details Card -->
            <div class="card shadow-sm border-0 mb-4">

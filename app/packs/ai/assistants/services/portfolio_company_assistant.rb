@@ -8,7 +8,7 @@ class PortfolioCompanyAssistant < BaseAssistant
   AI_MODEL = ENV.fetch('DEFAULT_MODEL', 'gemini-3-flash-preview').freeze
 
   MONTHLY_REPORT_QUERIES = [
-    "Provide a detailed snapshot and one-page summary of this company. Include its name, current stage, sector, profile, total invested, current FMV, and performance multiples.",
+    "Provide a detailed snapshot and one-page summary of this company. Include its name, current stage, sector, profile, FMV per fund (with invested per fund), and performance multiples.",
     "List the valuation history for this company. Include date, per-share value, and currency. Highlight the most recent valuation.",
     "Plot a line chart of the company's valuation vs time using all available valuation data.",
     "List all our investment transactions in this company. Include dates, amounts, quantity, and whether it was a buy or sell.",

@@ -72,7 +72,8 @@ class CapitalDistributionPolicy < FundBasePolicy
   end
 
   def redeem_units?
-    record.unit_prices.present? && update?
+    # B2 decision 1 — hidden when no unit type has a positive price (all-blank prices redeem nothing)
+    record.priced_unit_types.any? && update?
   end
 
   def generate_docs?

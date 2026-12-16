@@ -75,6 +75,19 @@
                                              report: favorite_target_report(favorite_url), style: :breadcrumb %>
             <% end %>
 
+            <%# Print or save the page as a PDF (print.css restyles it; page_print_controller opens every grid fully first).
+                Same round icon as its neighbours. Hidden on paper by print.css. The page-print controller sits on <body>
+                (modernize layout), so Ctrl+P prepares the page too, on pages with no breadcrumbs as well. %>
+            <button type="button"
+                    class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center breadcrumb-wide"
+                    id="page-print-button"
+                    data-action="page-print#print"
+                    data-bs-toggle="tooltip"
+                    title="Print or save as PDF"
+                    aria-label="Print or save as PDF">
+              <i class="ti ti-printer"></i>
+            </button>
+
             <% owner_id = @owner_id || params[:id] %>
             <% event_owner = nil %>
             <% upcoming = [] %>

@@ -18,7 +18,7 @@ Fund ratios are calculated performance metrics for a fund or commitment. Each ra
 | fund_id | bigint | FK to `funds.id` (always required for LP scoping) |
 | entity_id | bigint | FK to `entities.id` (always required for LP scoping) |
 | name | varchar | Ratio name. Common: 'NAV', 'IRR', 'TVPI', 'DPI', 'MOIC', 'RVPI'. Custom names also possible |
-| value | decimal(20,8) | Raw numeric value — use for math/comparisons |
+| value | decimal(20,8) | Raw numeric value — use for math/comparisons. NULL means "Not defined" (an IRR whose cash flows all run one way has no rate); it is not 0, so never report it as a 0 % return — show `display_value` |
 | display_value | varchar(50) | Pre-formatted string for display (use this when showing to the user) |
 | end_date | date | As-of date for this ratio |
 | owner_type | varchar | 'Fund', 'CapitalCommitment', 'Investor' (a portfolio company — portcos are `investors` rows) or 'AggregatePortfolioInvestment'. There is no 'PortfolioCompany' owner_type |

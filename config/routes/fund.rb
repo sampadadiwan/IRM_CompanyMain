@@ -130,6 +130,8 @@ get 'lp/portfolio_companies/:id/preview', to: 'lp_company_dashboards#preview', a
 
 resources :aggregate_portfolio_investments do
   put :restore_deleted, on: :member
+  # PF-G3: the holding page's Recompute fair value button
+  patch :recompute_fair_value, on: :member
   get :show_deleted, on: :collection
 end
 

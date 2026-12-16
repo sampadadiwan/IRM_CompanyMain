@@ -20,18 +20,25 @@ allocations:
   guides: [allocation_runs]
 
 calls:
-  about: commitments and folios, capital calls, each investor's remittance and payments, call fees, call notices
-  lookups: [list_capital_calls, list_capital_remittances, list_capital_remittance_payments, list_capital_commitments,
+  about: >-
+    commitments and folios, capital calls, each investor's remittance and payments, call fees, call notices; where a
+    call is and what is next, why an investor's amount, missing remittance or missing units, previewing a call
+  lookups: [diagnose_capital_call, explain_remittance_amount, why_no_remittance, why_no_units, preview_capital_call,
+            list_capital_calls, list_capital_remittances, list_capital_remittance_payments, list_capital_commitments,
             get_commitment_details, list_call_fees, explain_remittance_fees, explain_notice_status]
   record_types: [CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalCommitment]
   paths: [capital_calls, capital_remittances, capital_remittance_payments, capital_commitments]
-  guides: [payments_and_collected]
+  guides: [payments_and_collected, capital_calls]
 
 distributions:
-  about: distributions, each investor's distribution payment, distribution notices
-  lookups: [list_capital_distributions, list_capital_distribution_payments, explain_notice_status]
+  about: >-
+    distributions, each investor's distribution payment, distribution notices; where a distribution is and what is
+    next, why an investor's amount, net against gross, a missing payment, units redeemed, previewing a distribution
+  lookups: [diagnose_capital_distribution, explain_distribution_payment, why_no_distribution_payment,
+            why_no_units_redeemed, preview_capital_distribution, list_capital_distributions, list_capital_distribution_payments, explain_notice_status]
   record_types: [CapitalDistribution, CapitalDistributionPayment]
   paths: [capital_distributions, capital_distribution_payments]
+  guides: [distributions]
 
 investors:
   about: investors (stakeholders) and their KYCs
@@ -48,10 +55,15 @@ documents:
   guides: [document_not_generated, esign_stuck, document_templates]
 
 funds:
-  about: one fund's details, ratios (IRR, TVPI, DPI), units, events and deadlines
-  lookups: [get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
-  record_types: [Fund]
+  about: >-
+    one fund's details, ratios (IRR, TVPI, DPI, RVPI, MOIC): why a ratio is what it is, what moved it, which cash flows
+    went into it, the records behind any figure, an investor's ratio against the fund's, a missing ratio; units,
+    events and deadlines
+  lookups: [explain_fund_ratio, list_ratio_inputs, explain_ratio_change, compare_folio_with_fund, why_no_fund_ratio,
+            get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
+  record_types: [Fund, FundRatio]
   paths: [funds, fund_ratios, fund_units]
+  guides: [fund_performance]
 
 notifications:
   about: emails and notices sent, bounced emails, notice templates

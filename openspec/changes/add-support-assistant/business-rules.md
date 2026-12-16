@@ -498,6 +498,20 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | H46 | One entry twice is the difference (added 2026-12-15) | Operating Expenses of 10,000 uploaded twice for 20 February | Meera's sheet says 10,000, the run 20,000 | Both entries as links; verdict check_record, not "half the run's" | — | sa/allocation_answers.feature |
 | E59 | A shorter run inside the period (added 2026-12-14) | Runs to 8 June and to 30 June of the same quarter | Meera asks whether capital collected changed | Each period shows one total; the balances of the shorter run are not added to it | — | sa/allocation_answers.feature |
 
+## 14. One conversation — PDF, link, delete, one topic, model (added 2026-12-15)
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H47 | Download a conversation as a PDF | Meera asked "Why is my unfunded zero?" and got a Summary, Key figures and a link to the fund | She presses the window's download icon | An A4 PDF in colour: her question, the answer's cards and figures, charts drawn, "How this was worked out", the version line and the model, "Page 1 of 1" at the foot | — | sa/conversations.feature |
+| H48 | A colleague opens a shared conversation | Ravi, a company admin at Golden Angels, can open Golden Angels Fund I | Meera presses Copy link and sends it; Ravi opens it | A read-only page: the conversation as the window shows it, "Meera Iyer shared this conversation" (worked out with her access), Copy link and Download PDF; no question box | — | sa/conversations.feature |
+| H49 | Delete a conversation | Meera's open conversation | She presses the trash icon and Proceed | The window opens on a new conversation; the old one leaves her list, but is only marked deleted (deleted_at): its messages and read log stay for CapHive, and today's question count is unchanged (X70) | — | sa/conversations.feature |
+| H50 | One topic per chat | The window is open | Meera reads under the box | "Ask about one thing per chat. For a different question, start a new chat"; the link opens a new conversation | — | sa/conversations.feature |
+| H51 | Pick the model that answers | Golden Angels has a Google Gemini key | Meera opens the window, picks Gemini 3.7 Flash and asks | The list (bottom right, under the box) holds only the firm's providers' models and starts on Gemini 3.8 Flash (or this conversation's last choice); the answer comes from Gemini 3.7 Flash and is named so | — | sa/conversations.feature |
+| E60 | A deleted conversation's link | Meera deleted the conversation she had copied the link of | Anyone opens the link, Meera included | Refused | — | sa/conversations.feature |
+| X75 | A colleague without access to a linked record | Priya, an employee with no access right to Golden Angels Fund I | She opens Meera's link to an answer that links the fund | Refused, the whole conversation: the answers were worked out with Meera's access. Every record linked in the answers, the page each question was asked from and the window's record are checked with their own policy | — | sa/conversations.feature |
+| X76 | Another firm's user | Arjun at Other Capital | He opens Meera's link | Refused (the Support Assistant's own gate: this firm's agent only) | — | sa/conversations.feature |
+| X77 | A model the firm is not set up for | Golden Angels has a Gemini key only | A post names gpt-5.5 | Not used: the question keeps no model and the agent's own answers. Checked when the question is saved and again when the answer runs | — | sa/conversations.feature |
+
 ---
 
 ## Coverage
@@ -517,4 +531,5 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | 11 Review fixes | — | E42–E45 | X48–X55 | every |
 | 12 On every page | H35–H38 | E46–E53 | X56–X61 | every |
 | 13 CapHive terms | H39–H40 | — | — | every |
+| 14 One conversation | H47–H51 | E60 | X75–X77 | every |
 | **Total** | **40** | **53** | **61** | |

@@ -60,6 +60,8 @@ class FmCsChatProvider < BaseChatProvider
   # Progress labels shown while a turn runs (H4) — what is happening, never which file or table
   CODE_LABEL = "Reading how the app works this out"
   GUIDES_LABEL = "Searching the user guides"
+  # S-5 L6 — the label for a tool name that is not one of this assistant's tools
+  UNKNOWN_TOOL_LABEL = "Working on your question"
   PAST_LABEL = "Checking your past conversations"
   ESCALATE_LABEL = "Passing this to the support team"
   # add-sablon-template-check, card ⑧
@@ -82,6 +84,13 @@ class FmCsChatProvider < BaseChatProvider
     why a KYC is not verified or is no longer verified, and why Verify is greyed out. allocation_runs — why an
     allocation run's total, a folio's fee or balance is what it is or looks wrong, how a figure is worked out, a missing
     entry, a figure that changed between runs, a feeder fund that does not match its master fund, a failed run.
+    capital_calls — what is left or next on a capital call, why it can't be approved, why an investor is called an
+    amount, why an investor has no remittance or no units, and what a call would ask before it is made.
+    distributions — what is left or next on a distribution, why payments can't be marked completed or sent, why an
+    investor gets an amount or net differs from gross, why an investor has no payment or no units redeemed.
+    fund_performance — why a fund's or an investor's IRR, TVPI, DPI, RVPI or MOIC is what it is, what moved it between
+    two dates, which cash flows and records went into any of its figures, why an investor's differs from the fund's,
+    why a ratio is missing or 0, and where NAV per unit comes from.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
@@ -121,6 +130,15 @@ class FmCsChatProvider < BaseChatProvider
       - **What an allocation run produced** (a total, a folio's fee or balance, how a figure is computed, a figure that
         looks wrong or far off, a missing entry, a change between runs, a feeder fund against its master, a failed run): your first call is load_skill
         with allocation_runs. Follow it. Do not read formulas one by one or search the code for the cause of a figure.
+      - **A capital call** (what is left or next on it, why it can't be approved, why an investor is called an amount,
+        is not in it or has no units, or what a call would ask before it is made): your first call is load_skill with
+        capital_calls. Follow it. Do not count remittances or work out amounts yourself.
+      - **A distribution** (what is left or next on it, why an investor gets an amount, is not in it or has no units
+        redeemed): your first call is load_skill with distributions. Follow it. Do not list payments or add up amounts
+        yourself.
+      - **Fund performance** (IRR, TVPI, DPI, RVPI, MOIC, a ratio that moved, an investor's ratio against the fund's, a
+        missing ratio, NAV per unit): your first call is load_skill with fund_performance. Follow it. Do not work out a
+        ratio or an IRR from calls and distributions yourself, and do not add up input lines.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
@@ -265,7 +283,7 @@ class FmCsChatProvider < BaseChatProvider
     lookup_tools = McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder,
                                            keep_terms: template_terms)
     @lookups = SupportAssistantLookups.new(lookup_tools.map(&:name))
-    [
+    tool_list = [
       SearchUserGuidesTool.new,
       # add-sablon-template-check H11 — the document templates guide, on demand
       LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
@@ -278,6 +296,9 @@ class FmCsChatProvider < BaseChatProvider
       # add-sablon-template-check D8, E55 — the only write, in the web chat only (never WhatsApp or MCP)
       *template_fix_tool
     ]
+    # S-5 L6 — progress_label names only tools in this list; an invented tool name never becomes a label
+    @registered_tool_names = tool_list.to_set { |tool| tool.name.to_s }
+    tool_list
   end
 
   # @return [Integer] D11 — 50 lookups, then the model answers from what it has found (answer_at_limit)
@@ -294,11 +315,20 @@ class FmCsChatProvider < BaseChatProvider
     true
   end
 
+  # Review finding 8 (Lint/UselessConstantScoping: kept above `private`): app-written tools whose results carry no user or document content (skill and guide files, topic names)
+  RULE_B_EXEMPT_TOOLS = %w[load_skill open_lookups search_user_guides].freeze
+
   # Shows the model the starting tools and the lookups this question is already known to need: those for the page
   # it was asked from, and those used in the conversation's last questions. Both save the model a round trip.
   def chat_ready(chat)
     # E5, E57 — out of lookups or time, the question ends with an answer
     chat.extend(SupportAssistantFinalAnswer)
+    # S-6 Rule B reads this turn's messages from it
+    @chat = chat
+    # Review finding 9: this turn's question is the next message the chat gets (history is loaded, the question is not
+    # yet added: GenericChatAgent#build_chat then #execute_chat's chat.ask), so Rule B scans from here, not from the last
+    # :user message (SupportAssistantFinalAnswer adds a :user NOTE mid-turn, which would hide earlier tool results)
+    @turn_start = chat.messages.length
     # The general limit on requests (RubyLlmChatPatch, 25) must not stop the question first with its raw error: a
     # request per lookup and per free open, and a few to spare for the last answer
     chat.max_tool_iterations = MAX_TOOL_CALLS + FREE_OPENS + 5 if chat.respond_to?(:max_tool_iterations=)
@@ -334,6 +364,7 @@ class FmCsChatProvider < BaseChatProvider
     # tools and the check share the one set and list)
     template_terms.clear
     answer_notices.clear
+    pending_template_fixes.clear
     self
   end
 
@@ -364,6 +395,12 @@ class FmCsChatProvider < BaseChatProvider
     @answer_notices ||= []
   end
 
+  # The signed references this turn's fix previews made, { document_id => reference } (the latest per template): the app keeps them in the answer's metadata, so the
+  # next turn's apply needs nothing from the model
+  def pending_template_fixes
+    @pending_template_fixes ||= {}
+  end
+
   # The merge field names the template lookup returned this turn (filled while the turn runs)
   def template_terms
     @template_terms ||= Set.new
@@ -376,7 +413,8 @@ class FmCsChatProvider < BaseChatProvider
       "data_as_of" => Time.current.iso8601,
       "filtered" => answer_filter.kinds.presence,
       "request_id" => @request_id,
-      "progress" => progress.presence
+      "progress" => progress.presence,
+      "pending_template_fix" => pending_template_fixes.presence&.transform_keys(&:to_s)
     }.compact
   end
 
@@ -403,6 +441,9 @@ class FmCsChatProvider < BaseChatProvider
 
   # @return [String, nil]
   def progress_label(tool_name, arguments = nil)
+    # S-5 L6 — only a registered tool gets a specific label; a name the model made up must not show as "Looking up …"
+    return UNKNOWN_TOOL_LABEL unless @registered_tool_names&.include?(tool_name.to_s)
+
     case tool_name
     # The fix's two steps read differently (add-sablon-template-check card ⑧)
     when "fix_document_template"
@@ -439,14 +480,32 @@ class FmCsChatProvider < BaseChatProvider
     { user: analyst, entity: support_agent.entity, session: chat_session, request_id: @request_id, code_rev: @code_rev }
   end
 
-  # X31 — the firm's own LLM keys are removed from an answer even if they have no provider prefix
+  # X31, S-5 L3 — the firm's own secrets are removed from an answer even if they have no provider prefix: every
+  # encrypted EntitySetting attribute (LLM keys, WhatsApp token, Digio secret), read from the model so a new one is
+  # picked up without a change here
   def firm_llm_keys
     setting = support_agent.entity&.entity_setting
     return [] unless setting
 
-    %i[openai_api_key gemini_api_key anthropic_api_key openrouter_api_key].filter_map do |key|
-      setting.public_send(key) if setting.respond_to?(key)
+    EntitySetting.encrypted_attributes.filter_map do |key|
+      setting.public_send(key).presence if setting.respond_to?(key)
     end
+  end
+
+  # S-6 Rule B — whether an earlier model response in this turn (after the user's message, before the response that
+  # holds this call) got a tool result back that is not one of the exempt loaders'. Calls in the same response don't count.
+  # @param tool_call [RubyLLM::ToolCall, nil]
+  def earlier_tool_result?(tool_call)
+    messages = @chat&.messages.to_a
+    return false if tool_call.nil? || messages.empty?
+
+    # from the question's own message (index @turn_start) onward; the question holds no tool result, so +1 is the same
+    from = @turn_start ? @turn_start + 1 : messages.rindex { |m| m.role == :user }.to_i + 1
+    to = messages.index { |m| m.role == :assistant && m.tool_calls.to_h.key?(tool_call.id) }
+    return true if to.nil? # unknown position: refuse rather than guess
+
+    names = messages.select { |m| m.role == :assistant }.flat_map { |m| m.tool_calls.to_h.values }.to_h { |tc| [tc.id, tc.name.to_s] }
+    messages[from...to].any? { |m| m.role == :tool && RULE_B_EXEMPT_TOOLS.exclude?(names[m.tool_call_id]) }
   end
 
   # @return [Array<Fund>]
@@ -469,7 +528,10 @@ class FmCsChatProvider < BaseChatProvider
     return [] unless channel == "web"
 
     [SupportAssistantFixTemplateTool.new(user: analyst, session: chat_session, request_id: @request_id,
-                                         recorder: read_recorder, keep_terms: template_terms, notices: answer_notices)]
+                                         recorder: read_recorder, keep_terms: template_terms, notices: answer_notices,
+                                         pending: pending_template_fixes,
+                                         # S-6 (Rule B) — an earlier model response of this turn got a lookup result
+                                         earlier_results: ->(tool_call) { earlier_tool_result?(tool_call) })]
   end
 
   # The fix rules (card ⑧): preview only when asked, apply only after "yes, overwrite" in the next message
@@ -480,7 +542,8 @@ class FmCsChatProvider < BaseChatProvider
         - Call fix_document_template with mode "preview" only when the user asks you to fix the template. The app
           shows the overwrite warning under your answer: do not repeat it; ask the user to read it and reply
           "yes, overwrite".
-        - Call mode "apply" with the preview's reference only when the user's next message says "yes, overwrite".
+        - Call mode "apply" (no reference: the app keeps the preview's; the document_id is in the warning, and optional when only one fix is waiting) only when the user's next message says "yes, overwrite",
+          and make it your first tool call of that turn: do no lookup before it.
           Never call apply in the same turn as preview. If the user says anything else, do not apply and say
           "OK, I've left the template as it is."
         - If apply is refused as expired or because the file changed, call preview again.

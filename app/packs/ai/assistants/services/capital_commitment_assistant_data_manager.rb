@@ -6,6 +6,9 @@
 # Ransack for flexible querying.
 #
 class CapitalCommitmentAssistantDataManager
+  # Documents are named, opened and analysed only when the user may open them (security review H1)
+  include AssistantDocumentAccess
+
   # Query object for filtering CapitalCommitments.
   class CapitalCommitmentQuery
     include HasScope
@@ -105,7 +108,8 @@ class CapitalCommitmentAssistantDataManager
   # @return [Hash, String] Commitment details or error message.
   def get_commitment_details(*)
     Rails.logger.debug { "[CapitalCommitmentAssistantDataManager] get_commitment_details called" }
-    commitment = Pundit.policy_scope(@user, CapitalCommitment).includes(:fund, :investor).find_by(id: @capital_commitment.id)
+    # S-2 — scope + show? (RMs and advisor edge rules)
+    commitment = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, CapitalCommitment).includes(:fund, :investor), @capital_commitment.id)
     return "Commitment not found or access denied" unless commitment
 
     {
@@ -224,7 +228,8 @@ class CapitalCommitmentAssistantDataManager
   # Lists documents associated with the commitment.
   def list_documents(scope: nil, query: {}, sort: nil, limit: nil)
     Rails.logger.debug { "[CapitalCommitmentAssistantDataManager] list_documents called with scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}" }
-    commitment = Pundit.policy_scope(@user, CapitalCommitment).find_by(id: @capital_commitment.id)
+    # S-2 — the commitment guard is scope + show?
+    commitment = AssistantRecordAccess.find(@user, CapitalCommitment, @capital_commitment.id)
     return [] unless commitment
 
     ransack_query = query || {}
@@ -246,7 +251,8 @@ class CapitalCommitmentAssistantDataManager
     documents = relation.ransack(ransack_query).result
     documents = bounded_limit(documents, limit)
 
-    documents.map do |d|
+    # H1 — only the documents the user may open
+    visible_documents(documents).map do |d|
       {
         id: d.id,
         name: d.name,
@@ -259,7 +265,8 @@ class CapitalCommitmentAssistantDataManager
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
-        file_url: d.file.url,
+        # S-1b — the signed link is built only for a document the user may open (visible_documents above)
+        file_url: d.file&.url,
         view_link: "/documents/#{d.id}"
       }
     end
@@ -269,11 +276,8 @@ class CapitalCommitmentAssistantDataManager
   def get_document(document_id: nil, name: nil)
     Rails.logger.debug { "[CapitalCommitmentAssistantDataManager] get_document called with document_id: #{document_id.inspect}, name: #{name.inspect}" }
     scope = Pundit.policy_scope(@user, Document).where(owner_id: @capital_commitment.id, owner_type: 'CapitalCommitment')
-    document = if document_id.present?
-                 scope.find_by(id: document_id)
-               elsif name.present?
-                 scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
-               end
+    # H1 — only a document the user may open; a hidden one reads as not found
+    document = visible_document(scope, document_id:, name:)
 
     return "Document not found or access denied" unless document
 
@@ -286,7 +290,8 @@ class CapitalCommitmentAssistantDataManager
       created_at: (I18n.l(document.created_at) if document.created_at),
       belongs_to: document.owner_type,
       owner_name: (document.owner.respond_to?(:name) ? document.owner.name : document.owner&.to_s),
-      file_url: document.file.url,
+      # S-1b — only reached past the visible_document guard, so a hidden document stays "not found"
+      file_url: document.file&.url,
       view_link: "/documents/#{document.id}"
     }
   end
@@ -297,11 +302,12 @@ class CapitalCommitmentAssistantDataManager
     scope = Pundit.policy_scope(@user, Document).where(owner_id: @capital_commitment.id, owner_type: 'CapitalCommitment')
     documents = []
 
-    documents += scope.where(id: document_ids).to_a if document_ids.present?
+    # H1 — only documents the user may open are sent for analysis
+    documents += visible_documents(scope.where(id: document_ids)) if document_ids.present?
 
     if document_names.present?
       document_names.each do |name|
-        doc = scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
+        doc = visible_document(scope, name:)
         documents << doc if doc
       end
     end

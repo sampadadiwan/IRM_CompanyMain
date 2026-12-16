@@ -35,6 +35,32 @@ class InvestorKycCalcs < FundRatioCalcs
     @capital_distribution_payments ||= @fund.capital_distribution_payments.where(capital_commitment_id: @kyc_commitment_ids)
   end
 
+  # FP-G8: the entries one of the investor's value lines (Portfolio FMV, Cash In Hand, Net Current Assets, Estimated
+  # Carry) is read from: the latest non-cumulative entry of that name on or before the end date, one per folio
+  # @return [ActiveRecord::Relation<AccountEntry>]
+  def value_entries(name)
+    latest_per_commitment(value_entry_scope(name).where(reporting_date: ..@end_date))
+  end
+
+  # FP-G8 / review finding 1: the entries of that name value_entries picks from, before the date cut (RatioParts reads
+  # the later-dated ones from this same scope)
+  # @return [ActiveRecord::Relation<AccountEntry>]
+  def value_entry_scope(name)
+    @fund.account_entries.where(name:, fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, cumulative: false)
+  end
+
+  # FP-G8: the investor's paid in: verified remittances of all the investor's folios, by the call's remittance date
+  # @return [ActiveRecord::Relation<CapitalRemittance>]
+  def collected_remittances
+    @fund.capital_remittances.verified.where(capital_commitment_id: @kyc_commitment_ids, paid_in_date_column => ..@end_date)
+  end
+
+  # FP-G8: the investor's distributions: completed payments of all the investor's folios, by payment date
+  # @return [ActiveRecord::Relation<CapitalDistributionPayment>]
+  def completed_distribution_payments
+    @fund.capital_distribution_payments.completed.where(capital_commitment_id: @kyc_commitment_ids, payment_date: ..@end_date)
+  end
+
   # Calculates the Fair Market Value (FMV) in cents for the investor's portfolio.
   # Aggregates FMV from the latest non-cumulative portfolio account entries for all related
   # capital commitments within the investor's KYC, up to the specified end date.
@@ -43,10 +69,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total portfolio FMV in cents
   def fmv_cents
-    @fmv_cents ||= begin
-      aes = @fund.account_entries.where(name: "Portfolio FMV", fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, cumulative: false, reporting_date: ..@end_date)
-      latest_per_commitment(aes).sum(:amount_cents)
-    end
+    @fmv_cents ||= value_entries("Portfolio FMV").sum(:amount_cents)
   end
 
   # Calculates the total cash in hand in cents for the investor's portfolio.
@@ -55,10 +78,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total cash in hand in cents
   def cash_in_hand_cents
-    @cash_in_hand_cents ||= begin
-      aes = @fund.account_entries.where(name: "Cash In Hand", fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, cumulative: false, reporting_date: ..@end_date)
-      latest_per_commitment(aes).sum(:amount_cents)
-    end
+    @cash_in_hand_cents ||= value_entries("Cash In Hand").sum(:amount_cents)
   end
 
   # Calculates net current assets in cents for the investor's portfolio.
@@ -67,10 +87,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total net current assets in cents
   def net_current_assets_cents
-    @net_current_assets_cents ||= begin
-      aes = @fund.account_entries.where(name: "Net Current Assets", cumulative: false, fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, reporting_date: ..@end_date)
-      latest_per_commitment(aes).sum(:amount_cents)
-    end
+    @net_current_assets_cents ||= value_entries("Net Current Assets").sum(:amount_cents)
   end
 
   # Calculates the estimated carry amount in cents for the investor's portfolio.
@@ -79,10 +96,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total estimated carry in cents
   def estimated_carry_cents
-    @estimated_carry_cents ||= begin
-      aes = @fund.account_entries.where(name: "Estimated Carry", fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, cumulative: false, reporting_date: ..@end_date)
-      latest_per_commitment(aes).sum(:amount_cents)
-    end
+    @estimated_carry_cents ||= value_entries("Estimated Carry").sum(:amount_cents)
   end
 
   # Calculates the total collected/called capital in cents for the investor's portfolio.
@@ -90,8 +104,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total collected capital in cents
   def collected_cents
-    @collected_cents ||=
-      @fund.capital_remittances.verified.where(capital_commitment_id: @kyc_commitment_ids, remittance_date: ..@end_date).sum(:collected_amount_cents)
+    @collected_cents ||= collected_remittances.sum(:collected_amount_cents)
   end
 
   # Calculates the total distributions paid to the investor in cents.
@@ -100,8 +113,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total distributions in cents
   def distribution_cents
-    @distribution_cents ||=
-      @fund.capital_distribution_payments.completed.where(capital_commitment_id: @kyc_commitment_ids, payment_date: ..@end_date).sum(:net_payable_cents)
+    @distribution_cents ||= distribution_cents_of(completed_distribution_payments)
   end
 
   # Calculates the Distributions Per Dollar Invested (DPI) ratio.
@@ -157,10 +169,7 @@ class InvestorKycCalcs < FundRatioCalcs
   #
   # @return [Integer] Total portfolio FMV in cents, or 0 if not found
   def fmv_on_date
-    @fmv_on_date ||= begin
-      aes = @fund.account_entries.where(name: "Portfolio FMV", fund_id: @fund.id, capital_commitment_id: @kyc_commitment_ids, cumulative: false, reporting_date: ..@end_date)
-      latest_per_commitment(aes).sum(:amount_cents)
-    end
+    @fmv_on_date ||= value_entries("Portfolio FMV").sum(:amount_cents)
   end
 
   # Calculates the Extended Internal Rate of Return (XIRR) for the investor's capital commitment.
@@ -174,7 +183,8 @@ class InvestorKycCalcs < FundRatioCalcs
   # @param use_tracking_currency [Boolean] Apply static formula adjustments using tracking currency
   # @param label [String, nil] Optional label for the formula
   # @return [Float] XIRR percentage as a decimal (e.g., 0.15 for 15%)
-  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil)
-    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level)
+  # FP-G3: not_defined_as_nil is passed through for FundRatiosJob
+  def xirr(net_irr: false, return_cash_flows: false, adjustment_cash: 0, scenarios: nil, use_tracking_currency: false, label: nil, not_defined_as_nil: false)
+    super(model: @capital_commitment, net_irr:, return_cash_flows:, adjustment_cash:, scenarios:, use_tracking_currency:, label: label, level: ratio_formula_level, not_defined_as_nil:)
   end
 end

@@ -141,11 +141,14 @@ tools:
     returns:
       id: Portfolio company ID.
       name: Company name.
-      total_invested: Total invested across the funds.
-      current_fmv: >-
-        Current fair market value. When the company's instruments span several currencies
-        this is a "+"-joined breakdown rather than one number, because adding them would be
-        meaningless — quote it as given.
+      fmv_by_fund: >-
+        Current fair market value per fund that holds the company: fund, fund_id, currency,
+        fmv and invested (both formatted in that fund's own currency; invested is the sum of buy rows, as amount_invested counts them: a stock conversion adds a buy row) and holdings (number of buy rows, sells excluded). Only funds the user may see are listed. One
+        row per fund; there is deliberately no cross-fund total (neither FMV nor invested) because the funds can be in
+        different currencies.
+      fmv_note: >-
+        Reminder that FMV is per fund, in that fund's currency, as stored today (not as of a
+        ratio date), and must never be added across funds.
       latest_valuation: The most recent valuation's date, per-share value and currency.
       multiples: >-
         TVPI and RVPI read from the stored fund ratios for this company, using each metric's

@@ -66,7 +66,7 @@ class PortfolioAssistant < BaseAssistant
         - When `aggregate` is `'group_by'`, you MUST provide both `aggregate_field` and `group_by_field`.
       - If you need to find a portfolio company, use `ListPortfolioCompanies`.
       - Once you have the `portfolio_company_id`, you can query its valuations, investments, extracts, or documents.
-      - For a general "overview" or "summarize this company" question about ONE company, prefer `GetPortfolioCompanySnapshot` (total invested, current FMV, latest valuation, TVPI/RVPI in one call) over chaining several other tools together.
+      - For a general "overview" or "summarize this company" question about ONE company, prefer `GetPortfolioCompanySnapshot` (FMV per fund (with invested per fund), latest valuation, TVPI/RVPI in one call) over chaining several other tools together.
       - NEVER call `list_portfolio_kpis`, `list_fund_ratios`, or `list_portfolio_investments` without filters (portfolio_company_ids, fund_ids, or a specific query/scope). These datasets are too large to retrieve unfiltered.
       - **KPI Date Range Default**: `list_portfolio_kpis` defaults to the last 12 months when no date filter is given. If the user asks for a longer history (e.g. "3-year trend", "since inception", "all time"), you MUST pass `all_time_eq: 'true'` or an explicit `kpi_report_as_of_gteq` in the query -- otherwise you will silently get only 12 months of data and must NOT present it as the full history the user asked for.
       - For cap table information for a single company, use `GetCapTable`.

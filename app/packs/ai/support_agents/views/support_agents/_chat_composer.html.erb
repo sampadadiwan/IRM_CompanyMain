@@ -45,6 +45,32 @@
   <% if local_assigns[:value].present? %>
     <div class="text-center small text-muted mt-2"><i class="ti ti-arrow-back-up me-1"></i>Your question is back in the box — press Enter to try again.</div>
   <% end %>
+  <% if background %>
+    <% new_chat_params = page_ref ? { page_type: page_ref.type, page_id: page_ref.id, page_path: page_ref.path, page_label: page_ref.label }.compact : {} %>
+    <% choice = SupportAssistantModelChoice.new(support_agent) %>
+    <%# One row under the box: the one-topic hint on the left, the model on the right %>
+    <div class="d-flex align-items-start justify-content-between gap-3 mt-2 small">
+      <%# H50 — one question per conversation: a new topic in an old chat drags its earlier answers along and
+          makes the new answer slower and less precise %>
+      <div class="text-muted d-flex align-items-start gap-1" id="<%= frame_id %>-one-topic-hint">
+        <i class="ti ti-bulb text-warning mt-1"></i>
+        <span>Ask about one thing per chat. For a different question,
+          <%= link_to "start a new chat", agent_chat_url(support_agent, chattable, new_session: 1, **new_chat_params),
+                      data: { turbo_frame: frame_id }, id: "#{frame_id}-hint-new-chat" %>
+          — each answer stays focused and comes faster.</span>
+      </div>
+      <%# H51 — which model answers: any the firm is set up for; this conversation's last choice, else Gemini 3.8
+          Flash (SupportAssistantModelChoice#current) %>
+      <% if choice.options.any? %>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0" id="<%= frame_id %>-model">
+          <label class="text-body-secondary text-nowrap mb-0" for="<%= frame_id %>-model-select">Model</label>
+          <%= select_tag :llm_model, grouped_options_for_select(choice.options, choice.current(session)),
+                         id: "#{frame_id}-model-select", form: form_id, class: "form-select form-select-sm w-auto",
+                         title: "The AI model that answers your next question. Only models your firm is set up for are listed." %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 <% end %>
 <%= render "ai_chat/composer", id: "#{frame_id}-composer", form_url: support_agent_chats_path(support_agent), field: :message,
                                hidden: { chattable_type: chattable.class.name, chattable_id: chattable.id,

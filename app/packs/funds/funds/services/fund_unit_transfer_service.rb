@@ -401,6 +401,8 @@ class FundUnitTransferService < Trailblazer::Operation
       new_payment.tracking_net_payable_cents          = (orig_tracking_net_payable          * transfer_ratio).round(2)
       new_payment.tracking_gross_payable_cents        = (orig_tracking_gross_payable        * transfer_ratio).round(2)
       new_payment.tracking_reinvestment_with_fees_cents = (orig_tracking_reinvestment_with_fees * transfer_ratio).round(2)
+      # D-G1 — the dup would copy the source folio's share working; this folio's share was not worked out that way
+      new_payment.allocation_breakdown = nil
       new_payment.created_at = Time.zone.now
       new_payment.updated_at = Time.zone.now
 
@@ -412,6 +414,8 @@ class FundUnitTransferService < Trailblazer::Operation
       payment.json_fields["transfer_notes"] = "Transfer from #{from_commitment.folio_id} to #{to_commitment.folio_id}, transfer_ratio: #{transfer_ratio}"
 
       payment.update_columns(
+        # B2 decision 2 — the retained amounts are a part of the share, so the stored working ("pct of total = amount") would be false
+        allocation_breakdown: nil,
         income_cents: (orig_income * retained_ratio).round(2),
         percentage: (orig_percentage * retained_ratio).round(10),
         units_quantity: (orig_units_quantity * retained_ratio).round(10),

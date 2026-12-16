@@ -157,7 +157,8 @@
                     <td>
                       <%= link_to fund_ratio.name, fund_ratio %>
                       <%# Plain-language meaning of each ratio (FundRatio.help_for), as a tooltip on its name %>
-                      <% if (ratio_help = FundRatio.help_for(fund_ratio.name)) %>
+                      <%# FP-P2: these cards show the fund's own ratios, so owner_type picks the fund wording (not the folio net text) %>
+                      <% if (ratio_help = FundRatio.help_for(fund_ratio.name, owner_type: fund_ratio.owner_type, scenario_row: fund_ratio.scenario_row?)) %>
                         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= ratio_help %>"></i>
                       <% end %>
                     </td>

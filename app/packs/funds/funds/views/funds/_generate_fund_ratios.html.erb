@@ -27,6 +27,8 @@
         <%= form.check_box :generate_for_commitments, class: "form-check-input", name: "generate_for_commitments", value: true %>
         <small class="text-muted">Check if you want the ratios to be generated for each folio / commitment</small>
     </div>
+    <%# FP-P4: warn when no investor entry carries a name the investor ratios read %>
+    <%= render "funds/ratio_value_entries_notice", missing: @missing_value_entries || [] %>
     <% elsif type == "cross-fund" %>
     <div class="alert alert-info py-2 px-3 mb-3" style="font-size:0.85rem">
       Ratios are computed by aggregating data across the selected funds. The results are stored against <strong><%= @fund.name %></strong> (the fund you launched this from), but the underlying calculations draw from all selected funds. The run name is derived automatically from the selected funds and date.

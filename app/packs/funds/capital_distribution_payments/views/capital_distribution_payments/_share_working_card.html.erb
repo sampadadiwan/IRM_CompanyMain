@@ -1,0 +1,52 @@
+<%#
+  D-G1 — "How this share was worked out": the working CapitalDistributionJob stored with the payment
+  (allocation_breakdown, Share#breakdown). Rendered only when the column is present, so older payments look as before.
+  Markup: capital_remittances/_allocation_card.html.erb (card, table, tooltip); mock ② in docs/modules/ai/support_assistant_fixes_mocks.html.
+  locals: capital_distribution_payment
+%>
+<% b = capital_distribution_payment.allocation_breakdown %>
+<% currency = capital_distribution_payment.fund.currency %>
+<% pct = "#{CapitalDistribution.pct_as_stored(b['pct_exact'])} %" %>
+<% of = b["of"] || {} %>
+<% entry = b["icp_entry"] %>
+<div class="card shadow-sm border-0 mb-4" id="distribution_share_working">
+  <div class="card-header border-bottom py-3">
+    <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-math-function me-2 text-secondary"></i>How this share was worked out
+      <i class="ti ti-info-circle text-body-secondary ms-1" data-bs-toggle="tooltip" title="Stored when the payment was created. Editing the distribution later does not change it."></i></h6>
+  </div>
+  <div class="card-body">
+    <table class="table table-sm mb-2">
+      <tbody>
+        <tr>
+          <td class="text-muted">Basis</td>
+          <td><%= b["basis"] %><%= " on #{l(b['as_of'].to_date)}" unless b["basis"] == "Investable Capital Percentage" %></td>
+        </tr>
+        <% if entry %>
+          <tr>
+            <td class="text-muted">Entry used</td>
+            <%# B2 decision 8 — AccountEntry's key is [id, reporting_date]; the date is in the stored working %>
+            <td><%= link_to "Investable Capital Percentage, #{l(entry['reporting_date'].to_date)}", account_entry_path(entry["id"], reporting_date: entry["reporting_date"]) %></td>
+          </tr>
+        <% end %>
+        <tr><td class="text-muted">Share</td><td><%= pct %></td></tr>
+        <%# B2 decision 2 — an "=" row only while the stored working still gives the payment's own amount; else the amount stands alone, labelled %>
+        <% [["Income", "income_cents", :income], ["Face value for redemption", "cost_of_investment_cents", :cost_of_investment], ["Reinvestment", "reinvestment_cents", :reinvestment]].each do |label, key, reader| %>
+          <tr>
+            <td class="text-muted"><%= label %></td>
+            <td class="num">
+              <% if CapitalDistribution.share_matches?(b, key, capital_distribution_payment.public_send("#{key}")) %>
+                <%= pct %> of <%= money_to_currency(Money.new(of[key].to_d, currency), params) %> = <b><%= money_to_currency(capital_distribution_payment.public_send(reader), params) %></b>
+              <% else %>
+                <b><%= money_to_currency(capital_distribution_payment.public_send(reader), params) %></b> <span class="text-muted small">edited after the payment was created</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if b["fell_back_to_commitment_pct"] %>
+      <div class="alert alert-info py-2 px-3 mb-2 small"><i class="ti ti-info-circle me-1"></i>For <%= capital_distribution_payment.investor_name %> (<%= capital_distribution_payment.folio_id %>) there was no Investable Capital Percentage entry on or before <%= l(b["as_of"].to_date) %>, so the commitment percentage (<%= format("%.2f", b["pct_exact"].to_d) %> %) was used.</div>
+    <% end %>
+    <div class="small text-muted">Fee lines are applied after the share; see Financials.</div>
+  </div>
+</div>

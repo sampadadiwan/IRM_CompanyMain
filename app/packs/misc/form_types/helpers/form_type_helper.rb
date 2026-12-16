@@ -126,7 +126,8 @@ module FormTypeHelper
   # cell (date/number) and applies locale-sensitive formatting, matching how native DB columns
   # of the same type behave, instead of exporting every custom field as plain text.
   def get_custom_values(model, form_type, custom_field_names, field_types: {})
-    if form_type && model&.properties
+    # OB-4 — a model with no properties column (FundRatio) has no custom values to export; it used to raise NoMethodError
+    if form_type && model.respond_to?(:properties) && model.properties
       model.properties.values_at(*custom_field_names).each_with_index.map do |v, i|
         custom_value_for_export(v, field_types[custom_field_names[i]])
       end
@@ -170,7 +171,7 @@ module FormTypeHelper
   def get_custom_calc_values(model, form_type, custom_calcs)
     calc_values = []
     custom_calcs.each do |custom_calc|
-      val = form_type && model&.properties ? model.perform_custom_calculation(custom_calc) : nil
+      val = form_type && model.respond_to?(:properties) && model.properties ? model.perform_custom_calculation(custom_calc) : nil
       calc_values << val
     end
     calc_values
