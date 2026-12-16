@@ -156,6 +156,9 @@ The bank verification checks the name at the bank. If the account is a joint acc
 **Where is the AML report stored?**
 The AML report PDF is filed against the AML report record, not the KYC's **Documents** tab. Open the KYC and click **KYC Actions → View AML Reports** to see each report and download it.
 
+**How do I see which KYCs have a recent AML report?**
+Download the KYC list (**Download** on the KYCs page). With AML screening on, the sheet has a **Last AML Report Generated** column, right after **Expired**. It shows the date and time of the KYC's newest AML report PDF, for example `20-Nov-2026 10:05`. Reports run for an extra name on the KYC (a joint holder or signatory) count too. The column is blank if no report has been produced: a run that failed, or one still waiting on the provider, does not count. A report PDF that was deleted does not count either. Sort or filter on the column to find KYCs whose screening is older than your policy allows.
+
 **Why is Clear AML match still waiting after I overrode the AML status?**
 It is done only when the status is overridden to **No Match**. An override to **Potential Match** confirms the match, and the panel says "AML match confirmed — this KYC should not be verified".
 
