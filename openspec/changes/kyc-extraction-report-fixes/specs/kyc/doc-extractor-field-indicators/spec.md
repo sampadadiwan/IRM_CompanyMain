@@ -64,3 +64,23 @@ Then the tooltip Source row shows "Entered manually"
 Given a field was extracted from a document
 When hovering over the field's extraction badge
 Then the tooltip Source row shows "Extracted from {document name}"
+
+### Requirement: Invalid documents do not populate form values
+
+When `validate_documents` is enabled and the LLM determines the uploaded document is invalid (`document_valid == false`), the agent must NOT write extracted values to the form fields. The validation result (Invalid Doc badge) is still stored and shown.
+
+#### Scenario: Invalid document skips extraction
+
+Given validate_documents is enabled
+And a Cancelled Cheque upload slot has an "Account Payment Instruction" form uploaded
+When extraction runs
+Then the document is flagged as invalid
+And no values from that document are written to Bank Name, Branch Name, etc.
+And the "Invalid Doc" badge is shown on each field
+
+#### Scenario: Valid document proceeds with extraction
+
+Given validate_documents is enabled
+And a valid Cancelled Cheque is uploaded
+When extraction runs
+Then values are extracted and written to the form as normal
