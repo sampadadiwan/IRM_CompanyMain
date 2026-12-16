@@ -491,9 +491,10 @@ class KycDocExtractorAgent < SupportAgentService
       xv_doc = investor_kyc.documents.find { |d| d.name.to_s.strip == xv_doc_label }
 
       if xv_doc&.file.blank?
+        # XV document not uploaded — skip entirely. No XV result is created, so no stub
+        # entry appears in the report for fields that were only manually entered.
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
-          per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
           ctx[:results] << { status: :xv_skipped, field: tf, message: "Cross-verify document '#{xv_doc_label}' not uploaded." }
         end
         next
