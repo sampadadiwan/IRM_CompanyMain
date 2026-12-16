@@ -165,18 +165,36 @@ After this, Sidekiq runs the same check every 5 minutes and emails `SUPPORT_EMAI
 ## The key and certificate as PEM
 
 The fund's key is in a keystore on its CKYC host, `/opt/ckyc/<code>/api-server/ckyc-keys/private_key.jks`
-(`<code>_uat` for a testbed service). Its password is in SSM. `/dev/shm` is memory, so nothing lands on the disk:
+(a testbed service may have its copy under `<code>_uat`). The keystore's password is in SSM. The certificate is the
+public half and is also in this repo, at `config/ckyc/<code>/<code>_public_key.cer`.
 
-```sh
-mkdir /dev/shm/ckyc && cd /dev/shm/ckyc
-ssh ckyc-dev 'sudo cat /opt/ckyc/<code>_uat/api-server/ckyc-keys/private_key.jks' > private_key.jks
-keytool -importkeystore -srckeystore private_key.jks -destkeystore k.p12 -deststoretype PKCS12   # asks for the password
-openssl pkcs12 -in k.p12 -nocerts -nodes -out k.pem      # -> Signing key
-openssl pkcs12 -in k.p12 -nokeys -clcerts -out cert.pem  # -> Signing certificate
-```
+A fund uses one key for testbed and live, so treat it as the live key: never in chat, a ticket, email or this repo.
+That includes selecting its text in an editor with an AI assistant connected, which sends the selection to the assistant.
 
-Paste both into the Admin form, then `cd ~ && rm -r /dev/shm/ckyc`. A fund uses one key for testbed and live, so treat
-`k.pem` as the live key: never in chat, a ticket or email.
+The commands are for staging, from a laptop. `/dev/shm` is memory, so the key doesn't land on the disk.
+
+1. Download the keystore:
+   ```sh
+   mkdir -m 700 /dev/shm/ckyc && cd /dev/shm/ckyc
+   ssh ckyc-dev 'sudo cat /opt/ckyc/<code>/api-server/ckyc-keys/private_key.jks' > private_key.jks
+   ```
+2. Get its password. It is read through the CKYC host, which has access to the parameter:
+   ```sh
+   ssh ckyc-dev 'PATH=$PATH:/snap/bin; aws ssm get-parameter --region ap-south-1 --with-decryption \
+     --name /ckyc/staging/<code>/keystore_password --query Parameter.Value --output text'
+   ```
+3. Convert to PEM. Give the password from step 2 at every prompt:
+   ```sh
+   keytool -importkeystore -srckeystore private_key.jks -destkeystore k.p12 -deststoretype PKCS12
+   openssl pkcs12 -in k.p12 -nocerts -nodes -out k.pem      # -> Signing key
+   openssl pkcs12 -in k.p12 -nokeys -clcerts -out cert.pem  # -> Signing certificate
+   ```
+4. Paste `k.pem` into **Signing key** and `cert.pem` into **Signing certificate**, with the `-----BEGIN` and `-----END`
+   lines. Saving checks that the two belong together.
+5. Delete the files:
+   ```sh
+   cd ~ && rm -r /dev/shm/ckyc
+   ```
 
 ## Test from your laptop
 
