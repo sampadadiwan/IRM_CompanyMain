@@ -41,10 +41,23 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
 
   COLLECTION_FILTERS = {}.freeze
 
-  # Only the certificates the stack's CKYC version uses (CkycConnection.used_certificates)
+  # Nothing reads these, on either CKYC version
+  UNUSED_ATTRIBUTES = %i[re_id region_code].freeze
+  # The fund's hosted Digio service, which only CKYC 2.0 calls
+  V2_ATTRIBUTES = %i[branch_code service_url api_client_id api_client_secret].freeze
+
+  # Only the fields and certificates the stack's CKYC version uses (CkycConnection.used_certificates)
   def form_attributes(action = nil)
     unused = (CkycConnection::CERTIFICATES - CkycConnection.used_certificates).map { |name| :"#{name}_cert_pem" }
-    super - unused
+    super - unused - hidden_attributes
+  end
+
+  def show_page_attributes
+    super - hidden_attributes
+  end
+
+  def collection_attributes
+    super - hidden_attributes
   end
 
   # "CKYC connection(s)" in titles, buttons and flashes (the default would be "Ckyc Connections")
@@ -54,5 +67,11 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
 
   def display_resource(connection)
     connection.to_s
+  end
+
+  private
+
+  def hidden_attributes
+    Ckyc.v2? ? UNUSED_ATTRIBUTES : UNUSED_ATTRIBUTES + V2_ATTRIBUTES
   end
 end

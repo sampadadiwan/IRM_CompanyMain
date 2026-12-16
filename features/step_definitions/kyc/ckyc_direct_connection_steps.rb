@@ -109,6 +109,26 @@ Then('it ran at most {int} database queries') do |limit|
   expect(@query_count).to be <= limit
 end
 
+Then('the CKYC connection pages for {string} show none of the Digio or unused fields') do |name|
+  connection = ckyc_connection_for(name)
+  labels = ["RE ID (CERSAI)", "Branch code", "Region code", "Service URL", "API client ID", "API client secret"]
+  fields = %w[re_id branch_code region_code service_url api_client_id api_client_secret]
+
+  [new_admin_ckyc_connection_path, edit_admin_ckyc_connection_path(connection)].each do |path|
+    visit path
+    expect(page).to have_field("ckyc_connection[signing_private_key]")
+    fields.each do |field|
+      expect(page).to have_no_field("ckyc_connection[#{field}]")
+    end
+  end
+
+  [admin_ckyc_connection_path(connection), admin_ckyc_connections_path].each do |path|
+    visit path
+    expect(page).to have_text("Acme Capital")
+    labels.each { |label| expect(page).to have_no_text(label, exact: false) }
+  end
+end
+
 Then('the CKYC connection for {string} is signed with {string}') do |name, pair|
   connection = ckyc_connection_for(name)
   expect(connection.signing_private_key).to eq(CersaiCkycFixtures.key_pem(pair))
