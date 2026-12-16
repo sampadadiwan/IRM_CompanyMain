@@ -663,12 +663,8 @@ module AiChatHelper
   # another spelling (HTTPS://, //host, www., a reference-style link) therefore never renders as a link.
   def unwrap_outside_link_nodes(fragment)
     fragment.css("a").each do |link|
-      href = link["href"].to_s.strip
-      next if href.start_with?("/") && !href.start_with?("//") && !href.start_with?("/\\")
-      next if href.start_with?("#")
-      # Round-2 finding 3 — a mailto: link (support@caphive.com) is not a web page and stays clickable
-      next if href.match?(/\Amailto:/i)
-      next if SupportAssistantAnswerFilter.link_allowed?(href, support_assistant_link_hosts)
+      # OB-8 — the rule lives in SupportAssistantAnswerFilter.outside_link?, shared with the WhatsApp formatter
+      next unless SupportAssistantAnswerFilter.outside_link?(link["href"], support_assistant_link_hosts)
 
       link.replace(Nokogiri::XML::Text.new(link.text, link.document))
     end

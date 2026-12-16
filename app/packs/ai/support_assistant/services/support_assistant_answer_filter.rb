@@ -243,6 +243,23 @@ class SupportAssistantAnswerFilter
     host.match?(CAPHIVE_HOST) && INTERNAL_HOSTS.exclude?(host) && !host.match?(INTERNAL_FAMILY)
   end
 
+  # OB-8 — the one "is this link outside the app" rule, shared by the web renderer (AiChatHelper#unwrap_outside_link_nodes)
+  # and the WhatsApp formatter. An app path (/x, not //x), a fragment, a mailto: link and an allow-listed host are
+  # not outside; everything else is.
+  #
+  # @param href [String]
+  # @param hosts [Array<String>] see .link_allowed?
+  # @return [Boolean]
+  def self.outside_link?(href, hosts = OUTSIDE_LINK_HOSTS)
+    href = href.to_s.strip
+    return false if href.start_with?("/") && !href.start_with?("//") && !href.start_with?("/\\")
+    return false if href.start_with?("#")
+    # Round-2 finding 3 — a mailto: link (support@caphive.com) is not a web page and stays clickable
+    return false if href.match?(/\Amailto:/i)
+
+    !link_allowed?(href, hosts)
+  end
+
   private
 
   # The rules, on the model's text only
