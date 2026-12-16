@@ -18,6 +18,13 @@ Feature: A commitment template appends documents attached to the commitment, pic
     When I open the show page of the document
     Then the show page should show the commitment docs "Side Letter:Signed, NDA:Generated"
 
+  # H6 — Happy path: the form explains wildcards, and how one entry can add several documents
+  Scenario: The wildcard help opens under the append lists
+    When I edit the document
+    Then the wildcard help should be closed
+    When I open the wildcard help
+    Then the wildcard help should explain that one entry can add several documents
+
   # H2 — Happy path: each entry takes its own tag, in the listed order
   Scenario: Different tags per document
     Given a commitment has documents "Side Letter" tagged "Generated" and "Side Letter" tagged "Signed"

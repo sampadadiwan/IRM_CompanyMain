@@ -66,3 +66,21 @@ end
 Then('the KYC docs picked should be {string}') do |expected|
   expect(@picked.map(&:name).join(", ")).to eq(expected)
 end
+
+# H6: the "How names are matched" panel (documents/_append_docs_help) is collapsed until clicked
+Then('the wildcard help should be closed') do
+  expect(page).to have_css("#append_docs_help_toggle", visible: true)
+  expect(page).to have_no_css("#append_docs_help_body", visible: true)
+end
+
+When('I open the wildcard help') do
+  find("#append_docs_help_toggle").click
+end
+
+Then('the wildcard help should explain that one entry can add several documents') do
+  within("#append_docs_help_body") do
+    expect(page).to have_content("One entry, several documents")
+    expect(page).to have_content("alphabetical order")
+    expect(page).to have_css("#append_docs_help_examples", text: "Side Letter*:Signed")
+  end
+end

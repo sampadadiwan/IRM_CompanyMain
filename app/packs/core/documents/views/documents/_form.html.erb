@@ -204,6 +204,8 @@
                   <div class="form-text">Comma separated names of documents on the commitment, appended after the KYC documents. Add <code>:Tag</code> to pick the generated or signed copy when both share a name. <code>*</code> matches any text.</div>
                 </div>
 
+                <%= render "documents/append_docs_help" %>
+
                 <%= render "documents/name_pattern_help", document: %>
 
                 <%# Internal-only knob, not for general consumption: only ever shown to someone

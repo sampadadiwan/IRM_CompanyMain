@@ -91,6 +91,7 @@ export default class extends Controller {
       $("#e_signatures").show();
       $("#template_docs_to_append_div").show();
       $("#template_commitment_docs_div").show();
+      $("#append_docs_help").show();
       $("#require_kyc_verified_div").show();
       $("#document_name_pattern_help").show();
     } else {
@@ -103,6 +104,7 @@ export default class extends Controller {
       $("#e_signatures").hide();
       $("#template_docs_to_append_div").hide();
       $("#template_commitment_docs_div").hide();
+      $("#append_docs_help").hide();
       $("#require_kyc_verified_div").hide();
       $("#document_name_pattern_help").hide();
     }
