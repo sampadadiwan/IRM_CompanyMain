@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2339,6 +2339,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
     t.boolean "force_esign_order", default: false
     t.boolean "embed", default: false
     t.string "template_docs_to_append", limit: 2000
+    t.string "template_commitment_docs_to_append", limit: 2000
     t.date "as_of"
     t.string "pdf_conversion_engine", default: "libreoffice", null: false
     t.integer "esign_expiration_days"

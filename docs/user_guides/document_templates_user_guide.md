@@ -92,6 +92,7 @@ Use **Actions → Fund Setup → New Template** rather than **New Document** on 
 | **Send email** | Leave unticked. On a fund template it emails everyone with access to the fund that a document was uploaded. |
 | **Template** | Set automatically on save when **Document For** contains "Template". Tick it yourself to reveal the e-signature fields. |
 | **Template: Docs to append** | Comma-separated names of KYC documents (for example a passport copy) to add at the end of each generated commitment agreement or KYC document. |
+| **Template: Commitment docs to append** | Comma-separated documents uploaded on the commitment itself (for example a side letter) to add to each generated commitment agreement, after the KYC documents. Write `Name:Tag` to take only the copy with that tag, for example `Side Letter:Signed, NDA:Generated`. A name with no tag accepts any copy. |
 | **Description** | Free text for your team. |
 | **eSignatures** (**Add Signature**) | Signer slots copied to each generated document. **Investor Signatories** uses the commitment's **Investor Signatory Emails**; **Fund Signatories** uses the fund's **Fund Signatory Emails**; any other label uses the email typed in **Notes**. **Esign display on page** and **eSign Order** are copied too. |
 | **Add Stamp Paper** | Only when your e-sign provider is Digio. |
@@ -162,6 +163,7 @@ For commitment agreements (and KYC documents), CapHive adds extra PDF pages from
 - Before the agreement: **Header**, **Stamp Paper**, **[template name] Header**, **[template name] Stamp Paper**.
 - After the agreement: **Footer**, **[template name] Footer**, **[template name] Signature**.
 - After that, the KYC documents listed in the template's **Template: Docs to append**, in that order.
+- Then the commitment documents listed in **Template: Commitment docs to append**, in that order, each limited to its `:Tag` if it has one.
 
 When you upload a document on a commitment, the **Name** list already offers "[template name] Header" and "[template name] Footer" for each fund template.
 
@@ -354,7 +356,10 @@ Yes. Give each a different name and the tag **Commitment Template**, for example
 Open the commitment → **Documents** tab, add a document, choose the fund template's name from the **Name** list, tick **Template**, upload the variant Word file and save. That folio's commitment agreement, statements and notices then use its own template instead of the fund's one with that name. See [A Different Template for One Commitment](#a-different-template-for-one-commitment).
 
 **How do I add a header, footer or stamp paper to a generated commitment agreement?**
-Upload a PDF or image to the commitment named "[template name] Header", "[template name] Stamp Paper", "[template name] Footer" or "[template name] Signature" (or just "Header" / "Footer"). They are added before or after the agreement pages. KYC documents named in the template's **Template: Docs to append** are added at the end.
+Upload a PDF or image to the commitment named "[template name] Header", "[template name] Stamp Paper", "[template name] Footer" or "[template name] Signature" (or just "Header" / "Footer"). They are added before or after the agreement pages. KYC documents named in the template's **Template: Docs to append** are added at the end, followed by any commitment documents named in **Template: Commitment docs to append**.
+
+**Why does my commitment agreement carry the wrong copy of an appended document, or both copies?**
+A generated document and its e-signed copy have the same name. They differ only in their tag: "Generated" or "Signed". If an entry has no tag, every document with that name is added, so both copies go in. Example: "Side Letter" exists as Generated and as Signed, and "NDA" only as Generated. Set **Template: Commitment docs to append** to `Side Letter:Signed, NDA:Generated`, and only the signed side letter and the generated NDA are appended, in that order. A listed name with no matching document is skipped without an error.
 
 **How do I add a secondary sale SPA or allocation template?**
 Open the sale → **Actions → New Template**, set **Document For** to **Offer Template** (seller SPA), **Buyer Template** (buyer document) or **Allocation Template**, upload the Word file and save. Generate from an offer, interest or allocation's **Generate Document** menu. See [Secondary Sale Templates](#secondary-sale-templates).

@@ -184,6 +184,14 @@
                   <div class="form-text">Comma separated list of documents to append to generate document</div>
                 </div>
 
+                <%# Documents attached to the commitment itself. "Name:Tag" tells a generated document from its signed copy,
+                    which share a name. Shown with the Template toggle. %>
+                <div class="col-md-6" id="template_commitment_docs_div">
+                  <%= form.label :template_commitment_docs_to_append, "Template: Commitment docs to append", class: "form-label" %>
+                  <%= form.text_field :template_commitment_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX %>
+                  <div class="form-text">Comma separated documents on the commitment, added after the KYC documents. Add <code>:Tag</code> to pick one copy when a generated and a signed document share a name, e.g. <code>Side Letter:Signed, NDA:Generated</code>. No tag accepts any.</div>
+                </div>
+
                 <%# Shown with the Template toggle (docform#showSignature). Ticked by default; untick for documents such as
                     a PPM that investors get before their KYC is done (template-kyc-verification-toggle H1, E2) %>
                 <div class="col-md-6" id="require_kyc_verified_div">
