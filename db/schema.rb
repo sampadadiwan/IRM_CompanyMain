@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1364,8 +1364,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
     t.string "re_id", limit: 30
     t.string "branch_code", limit: 30
     t.string "region_code", limit: 30
-    t.string "service_url", null: false
-    t.string "api_client_id", limit: 100, null: false
+    t.string "service_url"
+    t.string "api_client_id", limit: 100
     t.text "api_client_secret"
     t.string "status", limit: 20, default: "not_tested", null: false
     t.datetime "last_tested_at"
@@ -1379,6 +1379,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100300) do
     t.text "encryption_cert_pem"
     t.text "signing_cert_pem"
     t.text "mtls_cert_pem"
+    t.text "signing_private_key"
+    t.integer "request_number", default: 0, null: false
+    t.date "setup_alerted_on"
     t.index ["entity_id"], name: "index_ckyc_connections_on_entity_id", unique: true
   end
 

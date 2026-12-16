@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<REQ_ROOT><HEADER><FI_CODE>IN13819</FI_CODE><REQUEST_ID>00000001</REQUEST_ID><VERSION>1.3</VERSION></HEADER><CKYC_INQ><PID>Zml4ZWQgUElEIGJ5dGVzIGZvciB0aGUgZ29sZGVuIHZlY3Rvcg==</PID><SESSION_KEY>Zml4ZWQgc2Vzc2lvbiBrZXkgYnl0ZXM=</SESSION_KEY></CKYC_INQ><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>qebvY7S833fB8oOTDe1NslioXrZ7bmSSBBliaVMhu+Q=</DigestValue></Reference></SignedInfo><SignatureValue>u+F2ZOMQKmtZqM0Fk+8s4Tsf8mQUonlLYBVxYJj6aR+QK574qSj6R8DfJDLlICTi
+CbIOvKXNtW7nackpDdwbFfwzgKkKjZL5FsRDrQqtBJt002Fj0akeOJGUZM2MZ/OJ
+KRCL+fNLMgnTTP8Vr5tGNeRws7cTAWkTfSPPf97qoU0LsPG9gpu/aiBZ5rVtQ1Yo
+WObbUHjL8BToxQId1M4CZ+v7s7fjEtlsmM95S/HhkigyStCoRcS40/Cl0TmADi7j
+doqRJBB7VMeCfvG2jA918j9Lq5uQK3sNRfIC+g67Ksu8WYShvO+DqX828CxP9DYh
+2ZPFut6Oe4HCVt8eHkLSaw==</SignatureValue></Signature></REQ_ROOT>

@@ -1,7 +1,7 @@
 <%#
-# Show (Admin::CkycConnections) - openspec/changes/ckyc-2-0-digio, ①
-The shared admin show page plus Test connection and the three public certificates with their
-validity. Private keys are never stored or shown (D2).
+# Show (Admin::CkycConnections) - openspec/changes/ckyc-direct-cersai-1-3, ①
+The shared admin show page plus Test connection, the fund's public certificates with their validity
+and, for CKYC 1.0, CERSAI's own certificate from config/ckyc. The signing key is never shown.
 %>
 <% content_for(:title) { t("administrate.actions.show_resource", name: page.page_title) } %>
 <% connection = page.resource %>
@@ -46,7 +46,21 @@ validity. Private keys are never stored or shown (D2).
               <span class="text-muted">Not added</span>
             <% end %>
           </td>
-          <td><%= link_to "Download", certificate_admin_ckyc_connection_path(connection, name:), class: "btn btn-link btn-sm" if connection.certificate_pem(name).present? %></td>
+          <td><%= link_to "Download", certificate_admin_ckyc_connection_path(connection, name:), class: "btn btn-link btn-sm" if connection.certificate_pem(name).present? && CkycConnection.used_certificates.include?(name) %></td>
+        </tr>
+      <% end %>
+      <% unless Ckyc.v2? %>
+        <tr id="cert_cersai">
+          <td>CERSAI</td>
+          <td>
+            <% expires = Ckyc::Cersai::Registry.for(connection.environment).certificate.not_after.in_time_zone.to_date %>
+            <%= l(expires) %>
+            <% days = (expires - Date.current).to_i %>
+            <% if days <= CkycConnection::EXPIRY_ALERT_DAYS %>
+              <span class="badge bg-warning-subtle text-warning"><%= days.negative? ? "Expired" : "Expires in #{days} days" %></span>
+            <% end %>
+          </td>
+          <td><span class="text-muted">Comes with the release</span></td>
         </tr>
       <% end %>
     </tbody>

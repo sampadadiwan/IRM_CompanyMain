@@ -7,10 +7,9 @@ Given('that company KYC has no date of incorporation') do
   @ckyc_kra_kyc.update_columns(birth_date: nil)
 end
 
-Given("Digio's CKYC get_otp answers with the company's record {string}") do |name|
-  record = ckyc_v1_download_answer(first_name: name, last_name: "", pan: @ckyc_kra_kyc&.PAN || "AAACK1234F")
-  record[:personal_details].merge!(identification_type: "LEGAL_ENTITY", constitution_type: "Private Limited Company", prefix: "")
-  @digio_ckyc.answer("get_otp", record)
+Given("CERSAI answers the company download with the record {string}") do |name|
+  details = CersaiCkycFake.personal_details(CONSTI_TYPE: "02", PREFIX: "", FNAME: name, LNAME: "", PAN: @ckyc_kra_kyc&.PAN || "AAACK1234F")
+  cersai_ckyc.answer(:download_business, pid: CersaiCkycFake.record_pid(details))
 end
 
 Then('the new non-individual KYC form asks for the date of incorporation and no mobile') do

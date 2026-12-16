@@ -1,7 +1,7 @@
 @ckyc-http @kyc
 Feature: CKYC 1.0 lookup by PAN, mobile and OTP
 
-  The live CKYC: Digio's v1.3 API, asked with the PAN, an OTP sent to the investor's registered mobile.
+  The live CKYC: CERSAI's v1.3 API, asked with the PAN, an OTP sent to the investor's registered mobile.
   Rules and worked examples: openspec/changes/restore-ckyc-1-0/business-rules.md
 
   Background:
@@ -107,26 +107,9 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     And I should not see the text "Fetched from CKYC 1.0"
 
   @ckyc
-  Scenario: Sample requests
-    Given CKYC is enabled for the entity with the FI code "IN13819"
-    And Digio's CKYC service is faked
-    And the investor has an unverified KYC with PAN "ABCDE1234F"
-    When I start a CKYC fetch with mobile "9820012345"
-    Then I should be on the OTP entry page
-    And Digio's CKYC search was asked with:
-      """
-      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "id_values": [{"id_no": "ABCDE1234F", "id_type": "PAN"}]}
-      """
-    And Digio's CKYC get_otp was asked with:
-      """
-      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "ckyc_id": "INHELN17011111", "customer_type": "INDIVIDUAL",
-       "auth_values": [{"auth_factor_type": "MOBILE_NO", "auth_factor_value": "9820012345"}]}
-      """
-
-  @ckyc
   Scenario: Download read
     Given CKYC is enabled for the entity with the FI code "IN13819"
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And I start a CKYC fetch with mobile "9820012345"
     When I download the CKYC data with OTP "474746"
@@ -134,50 +117,42 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     And the CKYC data status is "Success"
     And the page shows "Ravi Kumar"
     And the page shows "Mumbai"
-    And Digio's CKYC download was asked with:
-      """
-      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "otp": "474746", "request_id": "RQTQR89WVNH5RAHY", "validate": "Y"}
-      """
+    And CERSAI was asked to validate the OTP "474746" under the OTP request's number
     And the CKYC data page shows the record's photo
 
   @ckyc
   Scenario: Resend
     Given CKYC is enabled for the entity with the FI code "IN13819"
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And I start a CKYC fetch with mobile "9820012345"
     And 2 minutes pass since the last OTP
     When I ask for another OTP
     Then I should see the message "The OTP was sent again to ••••••2345."
-    And Digio's CKYC resend was asked with:
-      """
-      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "otp": "", "request_id": "RQTQR89WVNH5RAHY", "validate": "Y"}
-      """
-    And Digio was asked for 1 new OTP
+    And CERSAI was asked to resend the OTP under the OTP request's number
+    And CERSAI was asked for 1 new OTP
     And the CKYC data has 1 OTPs left
 
   @ckyc
   Scenario: Choose screen
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC search finds "INHELN11111111" with mobile "XXXXXX6045" and "INHELN22222222" with mobile "XXXXXX2345"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC search finds "INHELN11111111" and "INHELN22222222"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     When I start a CKYC fetch with mobile "9820012345"
     Then I should see the message "Choose the investor's CKYC record"
     And the page shows "CKYC no. ••••1111"
-    And the page shows "Mobile ••••6045"
-    And the page shows "Mobile ••••2345"
     And the CKYC records offered are "INHELN11111111" and "INHELN22222222"
     When I choose the CKYC record "INHELN22222222"
     And I click the "Send OTP to this record" button
     Then I should be on the OTP entry page
-    And Digio's CKYC get_otp asked for the record "INHELN22222222"
+    And CERSAI was asked for an OTP for the record "INHELN22222222"
 
   @ckyc
   Scenario: No mobile on the record
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC get_otp answers "Download failed. Mobile number is not registered in the KYC record. Please download using bulk file methods"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC OTP request answers "Download failed. Mobile number is not registered in the KYC record. Please download using bulk file methods"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     When I start a CKYC fetch with mobile "9820012345"
     Then the fetch fails with "This CKYC record has no mobile number, so CKYC can't send an OTP."
@@ -186,8 +161,8 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
   @ckyc
   Scenario: Attempts left
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC download answers "Invalid OTP entered. Remaining attempts:2"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC download answers "Invalid OTP entered. Remaining attempts:2"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And I start a CKYC fetch with mobile "9820012345"
     When I download the CKYC data with OTP "111111"
@@ -197,8 +172,8 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
   @ckyc
   Scenario: OTP cancelled
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC download answers "Download failed as OTP validation was unsuccessful"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC download answers "Download failed as OTP validation was unsuccessful"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And I start a CKYC fetch with mobile "9820012345"
     When I download the CKYC data with OTP "111111"
@@ -207,14 +182,14 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     And the CKYC data has 2 OTPs left
     When 2 minutes pass since the last OTP
     And I ask for another OTP
-    Then Digio was asked for 2 new OTPs
-    And Digio was asked for 0 resends
+    Then CERSAI was asked for 2 new OTPs
+    And CERSAI was asked for 0 resends
 
   @ckyc
   Scenario: Resends used up
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC resend answers "Download failed. Number of attempts to resend OTP exceeded 3"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC resend answers "Download failed. Number of attempts to resend OTP exceeded 3"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And I start a CKYC fetch with mobile "9820012345"
     And 2 minutes pass since the last OTP
@@ -223,38 +198,21 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     And the CKYC data has no pending OTP
 
   @ckyc
-  Scenario: Digio's own 90 s rule
-    Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC resend answers "Resend OTP will be enabled after 90s from first request"
-    And the investor has an unverified KYC with PAN "ABCDE1234F"
-    And I start a CKYC fetch with mobile "9820012345"
-    And 2 minutes pass since the last OTP
-    When I ask for another OTP
-    Then the fetch fails with "An OTP was sent a moment ago. Please wait 90 seconds before requesting another."
-    And the CKYC data has 2 OTPs left
-
-  @ckyc
   Scenario: Company KYC downloaded with its date of incorporation
     Given CKYC is enabled for the entity with the FI code "IN13819"
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
-    And Digio's CKYC get_otp answers with the company's record "Kumar Traders Pvt Ltd"
+    And CERSAI answers the company download with the record "Kumar Traders Pvt Ltd"
     When I open the CKYC step of that KYC
     Then I should see the message "CKYC Data found for PAN: AAACK1234F"
     And the CKYC data status is "Success"
-    And Digio's CKYC get_otp was asked with:
-      """
-      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "ckyc_id": "INHELN17011111", "customer_type": "LEGAL_ENTITY",
-       "auth_values": [{"auth_factor_type": "DOI", "auth_factor_value": "24-03-1987"}]}
-      """
-    And Digio was asked for 0 downloads
+    And CERSAI was asked for the company record "INHELN17011111" with the date of incorporation "24-03-1987"
 
   @ckyc
   Scenario: Company KYC with the wrong date of incorporation
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC get_otp answers "Download failed. Auth Factor does not match that registered in the KYC record"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC company download answers "Download failed. Auth Factor does not match that registered in the KYC record"
     And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
     When I open the CKYC step of that KYC
     Then I should see the message "The date of incorporation doesn't match CKYC's record for PAN AAACK1234F."
@@ -263,26 +221,26 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
   @ckyc
   Scenario: Company KYC without a date of incorporation
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F"
     And that company KYC has no date of incorporation
     When I open the CKYC step of that KYC
     Then I should see the message "Add the date of incorporation to the KYC first"
-    And Digio's CKYC service was not called
+    And CERSAI was not called
 
   @ckyc
   Scenario: Company KYC with several CKYC records
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC search finds "INHELN11111111" with mobile "" and "INHELN22222222" with mobile ""
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC search finds "INHELN11111111" and "INHELN22222222"
     And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
-    And Digio's CKYC get_otp answers with the company's record "Kumar Traders Pvt Ltd"
+    And CERSAI answers the company download with the record "Kumar Traders Pvt Ltd"
     When I open the CKYC step of that KYC
     Then I should see the message "Pick the one that belongs to this company"
     When I choose the CKYC record "INHELN22222222"
     And I click the "Use this record" button
     Then I should see the message "CKYC Data found for PAN: AAACK1234F"
-    And Digio's CKYC get_otp asked for the record "INHELN22222222"
+    And CERSAI was asked for the company record "INHELN22222222" with the date of incorporation "24-03-1987"
 
   @ckyc
   Scenario: The company lookup form asks for the date of incorporation, not a mobile
@@ -291,22 +249,14 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     Then the new non-individual KYC form asks for the date of incorporation and no mobile
 
   @ckyc
-  Scenario: Fund's own CKYC service
-    Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And the investor has an unverified KYC with PAN "ABCDE1234F"
-    When the CKYC registry is searched for the KYC
-    Then Digio's CKYC search went to "http://ckyc-test.test:1431/digio-ckyc/v4/client/kyc/ckyc/search" with the fund's API login
-
-  @ckyc
   Scenario Outline: No usable CKYC connection
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the fund's CKYC connection is "<state>"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     When I start a CKYC fetch with mobile "9820012345"
     Then the fetch fails with "CKYC isn't set up for this fund yet."
-    And Digio's CKYC service was not called
+    And CERSAI was not called
 
     Examples:
       | state      |
@@ -317,29 +267,17 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
   @ckyc
   Scenario: Search refused
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And Digio's CKYC search answers HTTP 400 "Provided Id no's is invalid"
+    And CERSAI's CKYC service is faked
+    And CERSAI's CKYC search answers "Provided Id no's is invalid"
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     When I start a CKYC fetch with mobile "9820012345"
-    Then the fetch fails with "No CKYC record was found for PAN ABCDE1234F. Continue with KRA data if you have it, or fill the KYC by hand. (Registry said: Provided Id no's is invalid)"
-    And the CKYC data status is "Not Found"
-
-  @ckyc
-  Scenario: Download only
-    Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
-    And the investor has an unverified KYC with PAN "ABCDE1234F"
-    And I start a CKYC fetch with mobile "9820012345"
-    And 2 minutes pass since the last OTP
-    And I ask for another OTP
-    When I download the CKYC data with OTP "474746"
-    Then the fetch succeeds
-    And Digio was called only at its CKYC search, get_otp and download addresses
+    Then the fetch fails with "The CKYC registry returned an error. Please try again in a few minutes, or continue without it. (CKYC said: Provided Id no's is invalid)"
+    And the CKYC data status is "Unavailable"
 
   @ckyc
   Scenario: 2.0 answer kept
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And the KYC has a CKYC 2.0 download for "Sourav Kumar"
     When I open the KYC's CKYC data page

@@ -1,0 +1,11 @@
+<p>CERSAI's certificate, which CKYC lookups use to encrypt requests and to check CERSAI's answers, expires on
+<strong><%= l(@expires_on, format: :email, locale: :en) %></strong>. Once CERSAI starts using its new certificate,
+CKYC lookups will stop for these funds until the new one is deployed:</p>
+<ul>
+  <% @funds.each do |fund| %>
+    <li><%= fund %></li>
+  <% end %>
+</ul>
+<p>Get CERSAI's new public certificate (testbed and live), replace <code>config/ckyc/cersai_uat.cer</code> and
+<code>config/ckyc/cersai_live.cer</code>, deploy, and click <em>Test connection</em> on one fund in
+Admin › CKYC connections.</p>

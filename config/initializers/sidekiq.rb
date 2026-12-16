@@ -176,6 +176,13 @@ Sidekiq.configure_server do |config|
     else
       Sidekiq::Cron::Job.destroy('CkycCertificateExpiryJob')
     end
+    # CKYC 1.0 reaches CERSAI through tinyproxy on the CKYC host: emails ops when that stops working. India only;
+    # does nothing until CKYC_EGRESS_PROXY is set.
+    if in_region
+      Sidekiq::Cron::Job.create(name: 'CkycProxyCheckJob', cron: '*/5 * * * *', class: 'CkycProxyCheckJob')
+    else
+      Sidekiq::Cron::Job.destroy('CkycProxyCheckJob')
+    end
     # fund-compliance-monitoring: hourly tick; each entity's runs start at 02:00 and its digest at 08:00 in
     # the entity's own time zone, so one UTC-agnostic hourly cron serves every region (task 1.12, R67).
     Sidekiq::Cron::Job.create(name: 'ComplianceScheduleJob', cron: '5 * * * *', class: 'ComplianceScheduleJob')

@@ -12,6 +12,7 @@ class CkycKraService
   KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED WEBERR-001].freeze
   KRA_NOT_CONFIGURED = "Not Configured".freeze
   CKYC_NOT_SET_UP = "CKYC isn't set up for this fund yet. Continue with KRA data if you have it, or fill the KYC by hand, and ask CapHive support to connect the fund's CKYC service.".freeze
+  CKYC_SETUP_REFUSED = "CKYC isn't working for this fund right now because of its CKYC setup. CapHive support has been told. Continue with KRA data if you have it, or fill the KYC by hand.".freeze
   CKYC_BUSINESS_NEEDS_DOI = "Add the date of incorporation to the KYC first: CKYC checks it instead of sending an OTP for a company or other entity.".freeze
 
   # Finds this KYC's CKYC row for its PAN. With create: true the row is created if missing, and the
@@ -39,7 +40,7 @@ class CkycKraService
   REGISTRY_DOWN_MESSAGE = "The %s registry isn't responding right now. Please try again in a few minutes, or continue without it.".freeze
   REGISTRY_ERROR_MESSAGE = "The %s registry returned an error. Please try again in a few minutes, or continue without it.".freeze
 
-  # Each CKYC step runs CKYC 1.0 (Digio v1.3, the live one) unless the server runs CKYC 2.0 (Ckyc.v2?,
+  # Each CKYC step runs CKYC 1.0 (direct to CERSAI's v1.3 API, the live one) unless the server runs CKYC 2.0 (Ckyc.v2?,
   # restore-ckyc-1-0 D2). Each returns [success, message, request_id]. success with a request_id = an OTP
   # was sent; on 2.0, success without one = the record was downloaded (consent already on file).
 
@@ -124,7 +125,7 @@ class CkycKraService
 
   private
 
-  # ── CKYC 1.0 (Digio v1.3), restored from before #1980 ──
+  # ── CKYC 1.0 (CERSAI v1.3; answers arrive in the shape Digio's v1.3 answers had) ──
 
   # H2 one record -> OTP; H6 several -> MULTIPLE_FOUND, nothing sent; X7/X12 not found; E9 OTP limits first.
   # A business is downloaded with its date of incorporation instead of an OTP (no OTP limits apply).
@@ -434,10 +435,13 @@ class CkycKraService
       kyc_data.persist_call_log!
     end
 
-    if error.is_a?(KycVerify::CkycNotSetUp)
+    case error
+    when KycVerify::CkycNotSetUp
       Rails.logger.warn("#{label} #{step} not set up for KycData #{kyc_data&.id}: #{error.message}")
       CKYC_NOT_SET_UP
-    elsif error.is_a?(KycVerify::RegistryUnavailable)
+    when KycVerify::CkycSetupRefused
+      ckyc_setup_refused_failure(kyc_data, step, error)
+    when KycVerify::RegistryUnavailable
       digio_says = error.reply.is_a?(Hash) ? error.reply.values_at("message", "error").compact_blank.first.to_s : ""
       Rails.logger.warn("#{label} #{step} unavailable for KycData #{kyc_data&.id}: #{error.message} #{error.reply&.slice('code', 'message', 'details')&.to_json}")
       kyc_data&.update(status: "Unavailable") if kyc_data&.persisted?
@@ -449,6 +453,16 @@ class CkycKraService
       Rails.logger.error("#{label} #{step} failed for KycData #{kyc_data&.id}: #{error.class}: #{error.message}\n#{error.backtrace&.first(5)&.join("\n")}")
       "Something went wrong while contacting #{label}. Please try again; if it keeps happening, contact support."
     end
+  end
+
+  # H13, X25: nothing about the investor was checked, so their PAN and mobile aren't blamed. Ops are told once a
+  # day per fund (E24); the connection stays as it is, so lookups resume as soon as it is fixed (E25).
+  def ckyc_setup_refused_failure(kyc_data, step, error)
+    Rails.logger.warn("CKYC #{step} setup refused (#{error.kind}) for KycData #{kyc_data.id}")
+    kyc_data.update(status: "Unavailable") if kyc_data.persisted?
+    connection = kyc_data.entity.ckyc_connection
+    CkycOpsMailer.with(ckyc_connection_id: connection.id, step: step, kind: error.kind.to_s, registry_text: error.registry_text).setup_refused.deliver_later if connection&.claim_setup_alert!
+    [CKYC_SETUP_REFUSED, registry_detail(error.registry_text)].compact_blank.join(" ")
   end
 
   # Precedence (LLD › Error Mapping): KRA error code -> KRA status -> HTTP 400 code -> not found.

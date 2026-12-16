@@ -250,8 +250,8 @@ Then("I can re-fetch the KYC's KRA data") do
 end
 
 Then("I can download the KYC's CKYC data with an OTP") do
-  # The OTP page's form posts the OTP with the request id the send step returned
-  sr_request(:put, download_ckyc_with_otp_kyc_data_path(@c7_ckyc), otp: "123456", request_id: "req-1")
+  @c7_ckyc.update_columns(otp_sent_at: Time.current, response_data: { Time.current.to_s => { "request_id" => "req-1" } })
+  sr_request(:put, download_ckyc_with_otp_kyc_data_path(@c7_ckyc), otp: "123456")
   expect(page).not_to have_text("Access Denied")
   expect(c7_calls).to include(:get_ckyc_data)
 end

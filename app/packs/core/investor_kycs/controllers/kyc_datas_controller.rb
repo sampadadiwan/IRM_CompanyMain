@@ -256,9 +256,11 @@ class KycDatasController < ApplicationController
   # without a new OTP (each one is a paid call and an SMS). Only success leaves the screen.
   def download_ckyc_with_otp
     otp = params[:otp]
-    # The OTP's request id is read from the record (logged when the OTP was sent), not from the page address;
-    # a posted one is still accepted for API callers that saved it from the OTP step
-    request_id = @kyc_data.pending_otp_request_id || params[:request_id]
+    # The OTP's request id is read from the record (logged when the OTP was sent). CKYC 1.0's is the fund's request
+    # counter, so it can be guessed: a posted one would download another investor's record onto this KYC. CKYC 2.0's
+    # ids are random, and a posted one is still accepted for API callers that saved it from the OTP step.
+    request_id = @kyc_data.pending_otp_request_id
+    request_id ||= params[:request_id] unless @kyc_data.ckyc_v1?
     back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id, **kyc_link_params)
 
     # Without a request_id there is no OTP to check: the OTP step has to start again

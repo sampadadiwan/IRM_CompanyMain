@@ -712,7 +712,9 @@ class InvestorKyc < ApplicationRecord
       imgtype = image_data['image_type']
       next unless imgtype.to_s.casecmp?("pan")
 
-      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.to_s.delete('/')}-#{imgtype}.png"
+      extension = image_data['type'].to_s.downcase
+      extension = "png" unless %w[jpg jpeg png pdf].include?(extension)
+      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.to_s.delete('/')}-#{imgtype}.#{extension}"
       file_path = "tmp/#{file_name}"
       begin
         Rails.root.join(file_path).binwrite(Base64.decode64(image_data['data']))
