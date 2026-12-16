@@ -20,7 +20,7 @@ Feature: Fund staff can Submit and Verify a KYC whatever required details are mi
     When I open the KYC page as the fund admin
     Then the Send To Fund button is enabled
     When I open the send popup from the document check bar
-    Then a "Send To Fund" popup is open
+    Then a "Mark as Submitted" popup is open
 
   # DK-2 — Verify is enabled with required details missing, and verifies
   Scenario: Verify works while required details are missing
