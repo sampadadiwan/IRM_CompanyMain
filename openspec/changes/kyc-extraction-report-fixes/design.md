@@ -6,11 +6,19 @@
 
 ## What this fixes
 
-Two related problems in how the Extraction Report and field tooltips attribute value sources:
+Six issues with how the KYC Doc Extractor agent attributes value sources, handles invalid documents, and creates phantom entries:
 
 1. **XV stub and placeholder loop credit a document even when the value was never extracted from it.** Both paths create entries for fields that were NOT in the extraction results — meaning the value was already on the form (typed by hand, from CKYC, etc.). But they set `primary_doc` to the rule's document name, making it look like the agent extracted the value from that document.
 
 2. **The Extraction Report column header says "Extracted Value" for all rows**, even when some values were manually entered. The "Source Doc" column shows a document name regardless of whether the value was extracted or entered by hand.
+
+3. **`value_source` constant mismatch in UI.** The Ruby constant `VALUE_READ` is `"document"`, but the ERB template and JS tooltip checked for `"read"`. Every field displayed "Entered manually" even when the agent had extracted it.
+
+4. **Invalid documents still populated form values.** When `validate_documents` is enabled and the LLM determines the document is invalid, extracted values were still written to form fields — defeating the purpose of validation.
+
+5. **XV loop created phantom entries when the XV document was not uploaded.** The XV loop pushed `{ status: "extracted", value: nil }` into `per_field_xvs` even when the XV document had no file. This triggered the XV stub to create noise entries showing "Entered manually" in the Extracted tab for fields that were never extracted or cross-verified.
+
+6. **Nominee prompt returns `"0"` for no-nominees but dropdown expects `""`** (config fix, not code). The extraction prompt says "Return 0 if none", but the dropdown options are `["", "1", "2", "3"]`. The mismatch causes the `compared` loop on Save to overwrite `value_source` to `"form"`, making a legitimately extracted field show "Entered manually".
 
 ## Root cause analysis
 
@@ -88,13 +96,49 @@ The validation result is still stored (the "Invalid Doc" badge still shows), but
 
 When `validate_documents` is off, this check doesn't trigger — extraction proceeds as before.
 
+### Fix 6: XV loop — no phantom entries when XV document not uploaded
+
+When the XV document (e.g. CML) has no uploaded file, the XV loop previously still pushed `{ status: "extracted", value: nil }` into `per_field_xvs`. This phantom XV result triggered the XV stub to create entries for every field under that XV rule — producing noise rows in the Extracted tab.
+
+**Before:** XV loop pushes a nil-value result even when `xv_doc.file.blank?`
+
+**After:** When `xv_doc.file.blank?`, the loop logs the skip and calls `next` without pushing any XV result. No stub entry is created.
+
+### Bug found during testing: `value_source` constant mismatch
+
+The ERB template checked `value_source == "read"` and the JS tooltip checked `d.value_source === "read"`, but the Ruby constant `VALUE_READ = "document"`. Every field displayed "Entered manually" regardless of actual source. Fixed by changing all UI checks to compare against `"document"`.
+
+### Config note: Nominee prompt
+
+The nominee count extraction prompt needs updating in the agent config UI (not a code change): change "Return 0 if none" to "Return empty string if none" so the LLM output matches dropdown options `["", "1", "2", "3"]`.
+
 ## Files changed
 
 | File | Change |
 |---|---|
-| `app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` | XV stub: always "Manual"; placeholder loop: always "Manual"; skip extraction from invalid docs |
-| `app/packs/core/investor_kycs/views/investor_kycs/_details.html.erb` | Report columns renamed; per-row source label from `value_source` |
-| `app/javascript/controllers/extraction_indicator_controller.js` | Tooltip source label from `value_source` |
+| `app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` | XV stub: always "Manual"; placeholder loop: always "Manual"; skip extraction from invalid docs; XV loop: no phantom entries when XV doc not uploaded |
+| `app/packs/core/investor_kycs/views/investor_kycs/_details.html.erb` | Report columns renamed; per-row source label from `value_source`; fixed `value_source` check from `"read"` to `"document"` |
+| `app/javascript/controllers/extraction_indicator_controller.js` | Tooltip source label from `value_source`; fixed check from `"read"` to `"document"` |
+
+## Commits
+
+| SHA | Description |
+|---|---|
+| `d5639ef2e3` | XV stub credits "Manual" when the rule's document is not uploaded |
+| `cb4186eeca` | Per-row source labels and always-Manual for non-extracted fields |
+| `ad2099f273` | Fix value_source check: constant is "document" not "read" |
+| `3aec050c63` | Skip writing values from invalid documents |
+| `9084a0ec60` | Do not create XV result when XV document is not uploaded |
+
+## Bugs found during testing
+
+1. **value_source === "read" everywhere** — the UI was written against the wrong constant value. Every tooltip and report row showed "Entered manually" regardless. Root cause: `VALUE_READ = "document"` in Ruby, but `"read"` in the UI checks.
+2. **Nominee shows "Entered manually" despite extraction from CML** — the LLM returns `"0"` for no nominees, which doesn't match the dropdown option `""`. The `compared` loop overwrites `value_source` to `"form"`. Fix: config change, not code.
+3. **Phantom "Entered manually" rows in Extracted tab** — fields that were only on the form (never extracted, never cross-verified) appeared in the report because the XV loop created nil XV results even when the document wasn't uploaded.
+
+## QA test scenarios
+
+Eight manual test scenarios covering all fixes have been prepared as a separate QA document. See `qa-checklist.md` in this change directory.
 
 ## Security
 
@@ -102,4 +146,5 @@ No new endpoints, params, queries, or views. Changes affect stored strings in `e
 
 ## Post-deploy
 
-None — code-only change. Old entries will retain their original `primary_doc` values; only new extractions follow the updated logic.
+1. **Code changes** take effect immediately on new extractions. Old entries retain their original `primary_doc` values.
+2. **Nominee prompt** — update extraction prompt in agent config UI for nominee count field: "Return empty string if none" (manual step by FM admin).
