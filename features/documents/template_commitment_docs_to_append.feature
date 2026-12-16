@@ -69,3 +69,23 @@ Feature: A commitment template appends documents attached to the commitment, pic
     Given a KYC has documents "Address Proof - Front, Address Proof - Back, PAN"
     When the template lists the KYC docs "address proof*"
     Then the KYC docs picked should be "Address Proof - Back, Address Proof - Front"
+
+  # H7 — Happy path: only templates that read an append list offer it
+  Scenario Outline: The append lists show only where generation reads them
+    Given the template is tagged "<tag>" with no append lists
+    When I edit the document
+    Then the KYC append list should be <kyc>
+    And the commitment append list should be <commitment>
+
+    Examples:
+      | tag                         | kyc    | commitment |
+      | Commitment Template         | shown  | shown      |
+      | Investor Statement Template | shown  | hidden     |
+      | Call Template               | hidden | hidden     |
+
+  # E3 — Edge case: a list that already holds names stays visible even where it would not apply
+  Scenario: A filled list is never hidden
+    Given the template is tagged "Call Template" with the commitment docs "NDA"
+    When I edit the document
+    Then the KYC append list should be hidden
+    And the commitment append list should be shown

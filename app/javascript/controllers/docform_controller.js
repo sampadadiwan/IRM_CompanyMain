@@ -9,6 +9,15 @@ export default class extends Controller {
     this.checkOtherName();
     this.showSignature();
     this.toggleReminderPeriod();
+    // Folder is a select2 and tags are free text: both can change which append lists apply (appendListsApply).
+    // select2 fires jQuery's change, not a native event a data-action would hear.
+    $("#document_folder_id").on("change.docform", () => this.showSignature());
+    $("#document_tag_list").on("input.docform", () => this.showSignature());
+  }
+
+  disconnect() {
+    $("#document_folder_id").off("change.docform");
+    $("#document_tag_list").off("input.docform");
   }
 
   // The "Document For" tag decides which tokens a template's document_name_pattern can use, so re-render
@@ -16,6 +25,7 @@ export default class extends Controller {
   // carrying the pattern typed so far. Remembered across a tag whose panel has no input (evergreen /
   // secondaries), so switching back does not lose it.
   async ownerTagChanged(event) {
+    this.showSignature(); // the tag decides which append lists apply, whether or not there is a naming panel
     const panel = document.getElementById("document_name_pattern_help");
     if (!panel) return;
 
@@ -89,9 +99,12 @@ export default class extends Controller {
       $("#add_stamp_paper_btn").show();
       $("#stamp_papers").show();
       $("#e_signatures").show();
-      $("#template_docs_to_append_div").show();
-      $("#template_commitment_docs_div").show();
-      $("#append_docs_help").show();
+      const lists = this.appendListsApply();
+      $("#template_docs_to_append_div").toggle(lists.kyc);
+      $("#template_commitment_docs_div").toggle(lists.commitment);
+      $("#append_docs_help").toggle(lists.kyc || lists.commitment);
+      // The help's :Tag card is about the commitment list only
+      $("#append_docs_help_tag_rule").toggle(lists.commitment);
       $("#require_kyc_verified_div").show();
       $("#document_name_pattern_help").show();
     } else {
@@ -110,4 +123,30 @@ export default class extends Controller {
     }
   }
 
+  // Which append lists generation from this template actually reads, so a call notice or other template
+  // does not offer lists that are silently ignored. Mirrors the callers of AppendDocumentPicker:
+  //   - Append commitment documents: CapitalCommitmentDocGenerator only - "Commitment Template".
+  //   - Append KYC documents: the commitment generator too, plus KycDocGenerator, which generates
+  //     templates from the "KYC Templates" folder (investor_kycs#generate_docs), a KYC's own templates,
+  //     and SOA / investor statement templates run for an Investing Entity (Document#is_soa_template?).
+  // A list that already holds a value always shows, so nothing in effect is hidden from view or edit.
+  appendListsApply() {
+    // A document with no owner (a firm folder) has no "Document For" select: use its saved tag
+    const tagSelect = $("#document_owner_tag");
+    const tag = ((tagSelect.length ? tagSelect.val() : $("#append_docs_help").data("ownerTag")) || "").trim();
+    const tags = $("#document_tag_list").val() || "";
+    const folderPath = $("#document_folder_id option:selected").text() || "";
+    const filled = (id) => ($(id).val() || "").trim() !== "";
+
+    // A commitment's own template stands in for the fund's one of the same name, often untagged
+    const commitment = tag === "Commitment Template" || $("#document_owner_type").val() === "CapitalCommitment";
+    const statement = /\b(soa|investor statement)\b/i.test(`${tag} ${tags}`);
+    const kycTemplate = folderPath.split("/").map((p) => p.trim()).includes("KYC Templates") ||
+                        $("#document_owner_type").val() === "InvestorKyc";
+
+    return {
+      kyc: commitment || statement || kycTemplate || filled("#document_template_docs_to_append"),
+      commitment: commitment || filled("#document_template_commitment_docs_to_append")
+    };
+  }
 }

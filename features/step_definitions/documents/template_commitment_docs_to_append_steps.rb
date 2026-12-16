@@ -84,3 +84,21 @@ Then('the wildcard help should explain that one entry can add several documents'
     expect(page).to have_css("#append_docs_help_examples", text: "Side Letter*:Signed")
   end
 end
+
+# H7, E3: docform#appendListsApply shows each list only on templates whose generator reads it
+Given('the template is tagged {string} with no append lists') do |tag|
+  @document.update_columns(owner_tag: tag, template_docs_to_append: nil, template_commitment_docs_to_append: nil)
+end
+
+Given('the template is tagged {string} with the commitment docs {string}') do |tag, names|
+  @document.update_columns(owner_tag: tag, template_docs_to_append: nil, template_commitment_docs_to_append: names)
+end
+
+Then('the KYC append list should be {word}') do |state|
+  expect(page).to have_css("#template_docs_to_append_div", visible: state == "shown" ? :visible : :hidden)
+  expect(page).to have_css("#append_docs_help", visible: true) if state == "shown"
+end
+
+Then('the commitment append list should be {word}') do |state|
+  expect(page).to have_css("#template_commitment_docs_div", visible: state == "shown" ? :visible : :hidden)
+end

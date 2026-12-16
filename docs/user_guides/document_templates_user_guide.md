@@ -165,6 +165,8 @@ For commitment agreements (and KYC documents), CapHive adds extra PDF pages from
 - After that, the KYC documents listed in the template's **Append KYC documents**, in that order.
 - Then the commitment documents listed in **Append commitment documents**, in that order, each limited to its `:Tag` if it has one.
 
+The form shows each list only on templates that use it. **Append commitment documents** shows on commitment templates (Document For "Commitment Template", or a template uploaded on the commitment itself). **Append KYC documents** shows on commitment templates, templates in the "KYC Templates" folder, and SOA / investor statement templates. A list that already has names in it always shows, so you can still see and clear it.
+
 In both lists, `*` in a name matches any text, so one entry can pick documents whose names vary per investor. Capitals don't matter. Example: a commitment holds "Side Letter - Fund I", "Side Letter - Fund II" and "NDA".
 
 | Entry | Appended |
