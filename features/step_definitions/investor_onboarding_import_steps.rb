@@ -168,3 +168,16 @@ end
 Then('the stakeholder {string} KYC should be on the form tagged {string}') do |name, tag|
   expect(onboarded_investor(name).investor_kycs.first.form_type&.tag).to eq(tag)
 end
+
+Then('the commitment of {string} should be set to generate all of {string} and {string}') do |name, first, second|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  expect(CapitalCommitment.find_by!(investor_id: investor.id).commitment_template_names).to eq([first, second])
+end
+
+Then('generating commitment documents for the fund should use {string} and {string} for {string}') do |first, second, name|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  commitment = CapitalCommitment.find_by!(investor_id: investor.id)
+  job = CapitalCommitmentDocJob.new
+  job.instance_variable_set(:@fund, commitment.fund)
+  expect(Array(job.templates(commitment)).map(&:name)).to contain_exactly(first, second)
+end

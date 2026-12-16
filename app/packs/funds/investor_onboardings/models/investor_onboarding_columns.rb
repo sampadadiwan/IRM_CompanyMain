@@ -50,7 +50,7 @@ module InvestorOnboardingColumns
     Column.new(attribute: :unit_type, header: "Unit Type", type: :string, section: :commitment, help: "Optional."),
     Column.new(attribute: :fund_close, header: "Fund Close", type: :string, section: :commitment, help: "Needed when a commitment is added."),
     Column.new(attribute: :folio_id, header: "Folio Id", type: :string, section: :commitment, help: "Blank takes the fund's next folio id when the fund numbers folios itself."),
-    Column.new(attribute: :commitment_template, header: "Commitment Template", type: :string, section: :commitment, help: "Name of the fund's commitment template to generate for this investor. Blank generates all of them."),
+    Column.new(attribute: :commitment_template, header: "Commitment Template", type: :string, section: :commitment, help: "Name of the fund's commitment template to generate for this investor. Several, separated by commas (PPM, Consent), generate one document each. Blank generates all of them."),
     Column.new(attribute: :generate_documents, header: "Generate Document", type: :bool, section: :commitment, help: "Yes generates the Commitment Template's document for the new commitment as soon as the row is imported. Needs a Commitment Template. Skipped, with a warning, when the template generates only for verified KYCs. Blank means No."),
 
     Column.new(attribute: :add_advisor, header: "Add Advisor", type: :bool, section: :advisor, help: "Yes adds an investor advisor. Needs a commitment. Blank means Yes when any advisor column is filled."),

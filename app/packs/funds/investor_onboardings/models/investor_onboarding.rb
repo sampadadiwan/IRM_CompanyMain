@@ -174,9 +174,21 @@ class InvestorOnboarding
   # The fund's Commitment Template named commitment_template (case as the sheet gives it does not
   # matter), or nil. Its own name is what the commitment stores.
   def commitment_template_document
-    return nil if commitment_template.blank? || fund.nil?
+    commitment_template_documents.first
+  end
 
-    fund.documents.templates.where(owner_tag: "Commitment Template").detect { |t| t.name.casecmp?(commitment_template) }
+  # The names in commitment_template: one, or several separated by commas ("PPM, Consent") so one
+  # investor gets several agreements (e.g. a PPM and a consent) from the one row.
+  def commitment_template_names
+    commitment_template.to_s.split(",").map(&:strip).compact_blank.uniq(&:downcase)
+  end
+
+  # The fund's template for each name that matches one, in the order given
+  def commitment_template_documents
+    return [] if fund.nil?
+
+    templates = fund.documents.templates.where(owner_tag: "Commitment Template").to_a
+    commitment_template_names.filter_map { |name| templates.detect { |t| t.name.casecmp?(name) } }
   end
 
   def kyc_class_name
@@ -288,9 +300,13 @@ class InvestorOnboarding
   # would block a user who picked a template and then dropped the commitment.
   def commitment_template_is_the_funds
     return if commitment_template.blank? || !add_commitment
-    return if fund.nil? || commitment_template_document
+    return if fund.nil?
 
-    errors.add(:commitment_template, "'#{commitment_template}' is not a commitment template of #{fund.name}")
+    found = commitment_template_documents.map { |t| t.name.downcase }
+    missing = commitment_template_names.reject { |name| found.include?(name.downcase) }
+    return if missing.empty?
+
+    errors.add(:commitment_template, "#{missing.map { |n| "'#{n}'" }.to_sentence} #{missing.size == 1 ? 'is' : 'are'} not #{missing.size == 1 ? 'a commitment template' : 'commitment templates'} of #{fund.name}")
   end
 
   def advisor_firm_is_known

@@ -143,7 +143,7 @@ class ListRecordDocumentsTool < ApplicationMcpTool
 
     templates = job.only_designated_template(commitment, all)
     if templates.empty?
-      return [{ reasons: ["The commitment is set to use the template \"#{commitment.commitment_template_name}\", and there is none of that name. " \
+      return [{ reasons: ["The commitment is set to use the template \"#{commitment.commitment_template_names.join(', ')}\", and there is none of that name. " \
                           "The templates there are: #{all.map(&:name).join(', ')}"] }]
     end
 
