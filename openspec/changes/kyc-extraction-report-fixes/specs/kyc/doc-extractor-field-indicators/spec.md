@@ -39,13 +39,13 @@ The report uses `value_source` to display the correct source per row.
 
 #### Scenario: Extracted value in report
 
-Given a field was extracted by the agent (`value_source == "read"`)
+Given a field was extracted by the agent (`value_source == "document"`)
 When viewing the Extraction Report
 Then the Source column shows "Extracted from {document name}"
 
 #### Scenario: Manually entered value in report
 
-Given a field was entered manually (`value_source == "form"`)
+Given a field was entered manually (`value_source == "form"` or absent)
 When viewing the Extraction Report
 Then the Source column shows "Entered manually"
 
