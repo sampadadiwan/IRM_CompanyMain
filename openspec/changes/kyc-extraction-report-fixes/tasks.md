@@ -1,12 +1,27 @@
 # Tasks
 
-## 1. XV stub document check
+## 1. XV stub — always "Manual"
 
-- [x] 1.1 In `KycDocExtractorAgent#store_extraction_results` XV stub path (L857-867), check if the rule's document is uploaded and visible before crediting it; use "Manual" when the document is missing
-- [ ] 1.2 Verify on local: KYC with bank fields filled manually, no cancelled cheque uploaded → Save → tooltip shows Source = "Manual", XV status preserved
-- [ ] 1.3 Verify on local: KYC with bank fields filled and cancelled cheque uploaded → Save → tooltip shows Source = "Cancelled Cheque"
+- [x] 1.1 In `KycDocExtractorAgent#store_extraction_results` XV stub path, remove document-uploaded check and always set `primary_doc = "Manual"` — the value was never extracted from a document
+- [ ] 1.2 Verify on local: XV-only rule (blank extraction prompt), document uploaded → tooltip Source = "Entered manually", XV status preserved
 
-## 2. Whole-change checks
+## 2. Placeholder loop — always "Manual"
 
-- [ ] 2.1 `bundle exec rubocop app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` clean
-- [ ] 2.2 (user runs) `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature features/kyc/kyc_doc_extractor_indicators.feature` green
+- [x] 2.1 In the placeholder loop, change `primary_doc` from `doc_label` to `"Manual"` — same reasoning as XV stub
+- [ ] 2.2 Verify on local: field with value, no prior entry, document uploaded → tooltip Source = "Entered manually"
+
+## 3. Extraction Report — per-row source label
+
+- [x] 3.1 Rename column headers: "Extracted Value" → "Value", "Source Doc" → "Source" in Mismatched, Partial Match, Verified, and Extracted sections
+- [x] 3.2 Add per-row `source_label`: "Extracted from {doc}" when `value_source == "read"`, "Entered manually" when `value_source == "form"`
+- [ ] 3.3 Verify on local: report shows correct source per row for mixed extracted/manual fields
+
+## 4. Field tooltip — source from value_source
+
+- [x] 4.1 In `extraction_indicator_controller.js`, change Source row to use `value_source` for label
+- [ ] 4.2 Verify on local: tooltip shows "Extracted from {doc}" for extracted fields, "Entered manually" for manual fields
+
+## 5. Whole-change checks
+
+- [ ] 5.1 `bundle exec rubocop app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` clean
+- [ ] 5.2 (user runs) `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature features/kyc/kyc_doc_extractor_indicators.feature` green
