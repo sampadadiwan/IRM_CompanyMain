@@ -923,10 +923,6 @@ class InvestorKycsController < ApplicationController
       if result.success?
         format.html { redirect_to(*verified_redirect(new_verified, status)) }
         format.json { render :show, status: :ok, location: @investor_kyc }
-      elsif result[:missing_required_details].present?
-        # DK-2 — Verify refused for missing details: back to the KYC page, which lists them, not the edit form
-        format.html { redirect_to investor_kyc_url(@investor_kyc), alert: result[:errors] }
-        format.json { render json: { errors: [result[:errors]] }, status: :unprocessable_entity }
       else
         format.html { render :edit, status: :unprocessable_entity }
         format.json { render json: @investor_kyc.errors, status: :unprocessable_entity } # phase 9 (#19 X51): `result` was undefined here (NameError 500)

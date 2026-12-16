@@ -38,45 +38,8 @@ class InvestorKycAction < Trailblazer::Operation
     # Submit runs full validation.
     # KYC-X3 (form), IMP-X2 (import) - features/kyc/kyc_custom_field_rules.feature, form_custom_field_validations.feature
     return false if !validate && !ctx[:investor_user] && !custom_field_values_valid?(investor_kyc)
-    # D-K — a save without full validation (fund staff, imports, bulk actions, the API) may not move the KYC to
-    # Submitted or Verified while required details are missing: Mark as Submitted, Submit on the form, Verify,
-    # Bulk Verify and an API `verified` all come through here. (A validated save is refused by valid? anyway.)
-    # DK-1..DK-4 — features/kyc/kyc_complete_before_submit.feature
-    return refuse_incomplete_status_change(ctx, investor_kyc) if !validate && entering_submitted_or_verified?(investor_kyc)
 
     investor_kyc.save(validate:)
-  end
-
-  # Does this save move the KYC to Submitted (from a not-yet-sent status) or to Verified? UnVerify (verified →
-  # completed) and saves that keep the status are not a step forward, so they are never blocked (DK-5).
-  def entering_submitted_or_verified?(investor_kyc)
-    return false unless investor_kyc.will_save_change_to_submission_status?
-
-    from = investor_kyc.submission_status_in_database
-    case investor_kyc.submission_status
-    when "verified" then true
-    when "completed" then %w[completed verified].exclude?(from)
-    else false
-    end
-  end
-
-  # Fails the save when required details are missing, naming them; true (go ahead) when nothing is missing.
-  # The list is kept in ctx so handle_errors reports it instead of re-running full validation (format errors of old
-  # values would then crowd out what actually blocks).
-  def refuse_incomplete_status_change(ctx, investor_kyc)
-    missing = investor_kyc.missing_required_details
-    return investor_kyc.save(validate: false) if missing.empty?
-
-    ctx[:missing_required_details] = missing
-    investor_kyc.errors.add(:base, self.class.incomplete_message(missing))
-    false
-  end
-
-  # "Complete the form first — 2 required details are missing: Address, PAN"
-  def self.incomplete_message(missing)
-    count = missing.size
-    "Complete the form first — #{count} required #{'detail'.pluralize(count)} #{count == 1 ? 'is' : 'are'} missing: " \
-      "#{missing.join(', ')}"
   end
 
   # True unless a changed custom field value breaks its rule (the errors are left on the KYC for the form to show).
@@ -118,13 +81,6 @@ class InvestorKycAction < Trailblazer::Operation
   end
 
   def handle_errors(ctx, investor_kyc:, **)
-    # D-K — refused for missing details: report exactly those (valid? would clear the message and add format errors)
-    if ctx[:missing_required_details].present?
-      ctx[:errors] = self.class.incomplete_message(ctx[:missing_required_details])
-      investor_kyc.errors.add(:base, ctx[:errors]) unless investor_kyc.errors.added?(:base, ctx[:errors])
-      return false
-    end
-
     unless investor_kyc.valid?
       ctx[:errors] = investor_kyc.errors.full_messages.join(", ")
       Rails.logger.error("Investor KYC errors: #{investor_kyc.errors.full_messages}")

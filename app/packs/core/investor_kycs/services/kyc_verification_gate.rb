@@ -194,8 +194,8 @@ class KycVerificationGate
   # @return [Boolean]
   def sendable?(investor:)
     return false if sent?
-    # DK-1 — staff: missing details block, a check under way does not (the typed "confirm" covers it)
-    return missing_details.empty? unless investor
+    # Staff are never blocked by missing details, nor by a check under way (the typed "confirm" covers it)
+    return true unless investor
 
     form_errors.empty? && state != :running
   end
