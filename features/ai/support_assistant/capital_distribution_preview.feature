@@ -81,16 +81,26 @@ Feature: Support Assistant previews a capital distribution
     When Meera asks the Support Assistant "If we distribute on 1 Oct?"
     Then the distribution preview has a missing rate saying "no exchange rate from INR to USD"
 
-  # B9 review 1 — the job (CapitalDistributionPayment#set_net_payable) stops at the first folio with no rate: the answer says
-  # creating payments would fail, not that "those folios could not be paid"
+  # B9 review 1 / OB-2 — the job checks every folio first and creates no payments when a rate is missing: the answer says
+  # creating payments would stop, add the rate and create them again
   Scenario: Missing exchange rate says creating the payments would fail
     Given the model will preview a distribution with:
       """
       {"income": 10000000, "distribution_date": "2026-10-01"}
       """
     When Meera asks the Support Assistant "Can we create the distribution on 1 Oct?"
-    Then the distribution preview has a missing rate saying "creating the payments would fail"
-    And the distribution preview has a missing rate saying "before creating the distribution"
+    Then the distribution preview has a missing rate saying "would stop before any payment is made"
+    And the distribution preview has a missing rate saying "checks again every hour for 7 days"
+
+  # B10 review 2 — a folio with no currency set fails in the job like a missing rate, so the preview reports it too
+  Scenario: A folio with no currency set is reported
+    Given the folio "GA-3" has no folio currency
+    And the model will preview a distribution with:
+      """
+      {"income": 10000000, "distribution_date": "2026-12-15"}
+      """
+    When Meera asks the Support Assistant "Can we create the distribution?"
+    Then the distribution preview has a missing rate saying "folio currency is not set for GA-3"
 
   # B9 review 3 — the job pays every folio, a zero share included: the count of folios with nothing is given
   Scenario: A folio with a zero share is counted

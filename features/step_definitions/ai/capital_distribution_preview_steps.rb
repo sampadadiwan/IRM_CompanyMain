@@ -90,3 +90,8 @@ Then("previewing a distribution of {string} rupees by commitment takes at most {
   used = cca_count_queries { DistributionReview::Preview.new(@user, @fund, income: rupees, distribution_date: CapitalDistributionAnswerSteps::DIST_DATE.iso8601).call }
   expect(used).to be <= budget
 end
+
+# B10 review 2 — a folio whose currency was never set (the job reports it like a missing rate)
+Given("the folio {string} has no folio currency") do |folio|
+  cca_commitment(folio).update_columns(folio_currency: nil)
+end

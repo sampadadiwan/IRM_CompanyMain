@@ -103,7 +103,8 @@ module RatioReview
       out
     end
 
-    def level_name(row) = { "Fund" => "fund", "CapitalCommitment" => "folio", "InvestorKyc" => "investor" }.fetch(row.owner_type, row.owner_type.to_s.underscore)
+    # B10-1 — shared wording (a company row and a holding row are told apart)
+    def level_name(row) = level_label(row)
 
     def folio_hash(commitment) = { investor: commitment.investor_name, folio_id: commitment.folio_id, view_link: commitment_link(commitment.id) }
 

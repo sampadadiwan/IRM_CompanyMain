@@ -95,7 +95,8 @@ module DistributionReview
         totals: { income: money(sum(rows, :income_cents), currency), face_value_for_redemption: money(sum(rows, :cost_of_investment_cents), currency),
                   reinvestment: money(sum(rows, :reinvestment_cents), currency),
                   percentage: CapitalDistribution.pct_as_stored(rows.sum { |_, share| share.percentage.to_d }) },
-        investors: paid.first(MAX_LISTED).map { |cc, share| investor_row(cc, share) }, more: [paid.size - MAX_LISTED, 0].max,
+        # B10-4 — largest total share first (ties by name), so "the top N" is the first N listed
+        investors: largest_first(paid).first(MAX_LISTED).map { |cc, share| investor_row(cc, share) }, investors_order: "largest share first, ties by name", more: [paid.size - MAX_LISTED, 0].max,
         # E40 — ICP basis: folios with no entry on or before the date took their commitment percentage
         icp_fallbacks: fell_back.first(MAX_NAMES).map { |cc, _| { investor: cc.investor_name, folio_id: cc.folio_id } },
         icp_fallbacks_more: [fell_back.size - MAX_NAMES, 0].max,
@@ -104,6 +105,12 @@ module DistributionReview
               "#{'. Creating the distribution also creates a payment of nothing for each of the zero_share_folios' if zero_share.positive?}",
         missing_rates: missing_rates(dist, rows.map(&:first)), saved: false }
         .reject { |key, value| (value.respond_to?(:empty?) && value.empty?) || (key == :zero_share_folios && value.zero?) }
+    end
+
+    # B10-4 — total share = income + face value for redemption + reinvestment; rows arrive in name order, so the
+    # stable sort keeps name order within a tie
+    def largest_first(paid)
+      paid.each_with_index.sort_by { |(_, share), index| [-(share.income_cents.to_d + share.cost_of_investment_cents.to_d + share.reinvestment_cents.to_d), index] }.map(&:first)
     end
 
     def investor_row(cc, share)
@@ -121,21 +128,27 @@ module DistributionReview
 
     # E41 — share_for does no currency conversion, so a folio in another currency would still need a rate on
     # the day to be paid: one lookup per distinct folio currency, by the same call payment creation uses.
-    # B9 review 1: with no rate the job does not skip that folio - CapitalDistributionPayment#set_net_payable → convert_currency
-    # raises RecordInvalid; generate_payments saves each payment separately (no wrapping transaction), so it stops at the
-    # first such folio: earlier folios keep their payments, later ones get none, no email, and a retry fails at the same folio.
-    # Every folio is checked, a zero share included: the distribution's fee lines can still give it a net to convert
+    # B9 review 1 / B10-2: the job (CapitalDistributionJob, OB-2) checks every folio before it makes any payment; if a rate (or a
+    # folio currency) is missing it creates NO payments and tells the team which currency/date is missing (danger notice, and an
+    # error email when there is a user). Add the rate: the job checks again every hour for 7 days and creates the payments within an hour; folios already paid are skipped.
+    # Every folio is checked, a zero share included: the distribution's fee lines can still give it a net to convert.
+    # A folio with no currency set fails the same way in the job, so it is reported here too.
     def missing_rates(dist, commitments)
       policy = SourcePolicy.for(@fund)
-      commitments.select { |cc| cc.folio_currency.present? && cc.folio_currency != currency }.uniq(&:folio_currency).filter_map do |cc|
-        # store: false — the lookup builds a derived rate in memory instead of storing it (the rollback is a second guard)
-        next if FxRateResolver.lookup(entity_id: @fund.entity_id, from: currency, to: cc.folio_currency, as_of: dist.distribution_date,
+      todo = commitments.reject { |cc| cc.folio_currency == currency }
+      todo.group_by(&:folio_currency).filter_map do |folio_currency, ccs|
+        if folio_currency.blank?
+          folios = ccs.first(10).map(&:folio_id).join(", ")
+          next "The folio currency is not set for #{folios}#{" and #{ccs.size - 10} more" if ccs.size > 10}, so creating the payments would stop " \
+               "(no payments are created and the team is told). Set the folio currency before creating the distribution"
+        end
+        # store: false - the lookup builds a derived rate in memory instead of storing it (the rollback is a second guard)
+        next if FxRateResolver.lookup(entity_id: @fund.entity_id, from: currency, to: folio_currency, as_of: dist.distribution_date,
                                       policy: policy, store: false)
 
-        "There is no exchange rate from #{currency} to #{cc.folio_currency} on #{date(dist.distribution_date)}, " \
-          "so creating the payments would fail. " \
-          "Creating payments would stop at the first such folio: folios before it get their payments, the rest get none, " \
-          "and no email is sent. Add the rate before creating the distribution"
+        "There is no exchange rate from #{currency} to #{folio_currency} on #{date(dist.distribution_date)}, so creating the payments would " \
+          "stop before any payment is made: the team gets a notice and an error email naming the currency and date. " \
+          "Add the rate: the system checks again every hour for 7 days and creates the payments within an hour of the rate being added (folios already paid are skipped). After 7 days, ask CapHive support to re-run it"
       end
     end
 

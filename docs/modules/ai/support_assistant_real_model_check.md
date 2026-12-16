@@ -112,7 +112,7 @@ Not product bugs:
 
 | Item | Why |
 |---|---|
-| `search_code` returns `no_code_copy` (A12, A13, A20, B10–B13) | The dev DB has no code copy. Production does; the 9.3.24 deploy checklist rebuilds it |
+| `search_code` returns `no_code_copy` (A12, A13, A20, B10–B13) | The dev DB has no code copy. Production does; the 9.3.25 deploy checklist rebuilds it |
 | Missing-exchange-rate preview path not exercised (A12) | Firm 157 has rates through Oct 2026. The Cucumber scenarios cover it |
 | Stored ratios stale in dev (Fund 1 TVPI 15.65x vs rebuilt 5.91x) | Dev data; the assistant reported it honestly (B3, B14, B20) |
 | Dates shown as MM/DD/YYYY | User 103's locale is `en-US` — as designed |

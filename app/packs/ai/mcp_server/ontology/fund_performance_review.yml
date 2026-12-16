@@ -45,7 +45,8 @@ tools:
         type: string
         description: All or part of the investor's name, for an investor's ratio.
     returns:
-      ratio: The stored ratio's name, shown_as (as the Ratios tab shows it), as_of date, level (fund, folio or investor), the day it was computed and a link.
+      ratio: >-
+        The stored ratio's name, shown_as (as the Ratios tab shows it), as_of date, level (fund, folio, investor, "portfolio company (all its holdings in the fund)" or "one holding: <company> <instrument>"), the day it was computed and a link. same_date_at_other_level (with same_date_at_other_level_more when not all are listed, largest first): for a portfolio company or holding row, the other level's rows of the same name, date and scenario (a holding names its company's figure and a company lists its holdings'). A company figure (IRR, MOIC, Value To Cost) and a holding figure are different: never compare them as like for like.
       fund: The fund's name, currency and link.
       folio: The investor and folio, for an investor's ratio.
       mode: >-
@@ -156,7 +157,8 @@ tools:
         type: integer
         description: Lines to skip, for the next page (50 lines a page). Use the more count of the last page.
     returns:
-      ratio: The ratio's name, shown_as, as_of date and a link.
+      ratio: >-
+        The ratio's name, shown_as, as_of date, level (as in explain_fund_ratio: fund, folio, investor, portfolio company or one holding), a link, and for a portfolio company or holding row the other level's figures of the same date (same_date_at_other_level, with level_note).
       mode: As in explain_fund_ratio. For uploaded, scenario_run and could_not_rebuild there are no lines, only message or reason.
       input: The set that was opened.
       figure: The figure the records should add up to, as the engine has it.
@@ -211,7 +213,8 @@ tools:
         type: string
         description: All or part of the investor's name, for an investor's ratio.
     returns:
-      ratio: The ratio's name. level (fund, folio or investor), fund and folio say whose it is.
+      ratio: >-
+        The ratio's name. level (fund, folio, investor, portfolio company (all its holdings in the fund) or one holding: <company> <instrument>), fund and folio say whose it is.
       from: The earlier date, with the stored and rebuilt figures, whether they match, and a link.
       to: The later date, in the same way.
       earlier_ratio_out_of_date: >-

@@ -63,6 +63,7 @@ tools:
         type: string
         description: The investor's folio in the fund.
     returns:
+      how_made: A ready sentence saying how the payment was made. Say it as returned; left out when there is none.
       mode: >-
         generated (the distribution's job shared its totals by the folio's percentage), uploaded (the amounts came from a
         payment upload), transferred (made by a unit transfer), stored_only (a payment from before the distribution kept
@@ -167,11 +168,13 @@ tools:
     returns:
       investors_count: How many folios would be paid something.
       totals: The income, face_value_for_redemption and reinvestment shared, and the folios' percentages added up (100 when the fund is fully committed).
-      investors: Each folio with its percentage as stored, income, face value for redemption and reinvestment (up to 30, more for the rest).
+      investors: "Each folio with its percentage as stored, income, face value for redemption and reinvestment: the 30 with the largest total share, largest first (ties by name), so the top N is the first N listed (more for the rest)."
+      investors_order: Says how investors is ordered (largest share first, ties by name).
       icp_fallbacks: On an Investable Capital Percentage basis, folios with no entry on or before the date, who would take their commitment percentage (icp_fallbacks_more for the rest).
       note: Fee lines such as TDS are worked out when payments are created, so net amounts are not given.
       zero_share_folios: How many folios get a zero share (e.g. a 0 Investable Capital Percentage). Creating the distribution still creates a payment of nothing for each. Left out when 0.
-      missing_rates: An exchange rate a folio's currency needs on the date is missing. Creating payments would stop at the first such folio (folios before it get their payments, the rest get none, and no email is sent). Add the rate before the distribution is created. Every folio is checked, a zero-share one included (fee lines can still give it a net to convert).
+      missing_rates: >-
+        An exchange rate a folio's currency needs on the date is missing, or a folio has no currency set. Creating the payments checks every folio first and, if any is missing, creates NO payments: the team gets a notice (and an error email when a user started it) naming the currency and date. Add the rate (or set the currency): the system checks again every hour for 7 days and creates the payments within an hour of the fix; folios already paid are skipped. After 7 days, support has to re-run it. Every folio is checked, a zero-share one included (fee lines can still give it a net to convert).
       more: How many further folios are paid something beyond the 30 listed.
       fund: The fund's name.
       basis: The basis used, Commitment Percentage or Investable Capital Percentage.

@@ -101,8 +101,10 @@ module RatioReview
     end
 
     def header(result)
-      { ratio: { name: @ratio.name, shown_as: shown_as, as_of: date(@ratio.end_date), view_link: fund_ratio_link(@ratio.id) },
-        mode: result.mode.to_s, input: @input }
+      # B10-1 — which level the ratio is at, and the other level's figure for the same date
+      ratio = { name: @ratio.name, shown_as: shown_as, as_of: date(@ratio.end_date), level: level_label(@ratio),
+                view_link: fund_ratio_link(@ratio.id) }.merge(other_level_keys(@user, @ratio))
+      { ratio:, mode: result.mode.to_s, input: @input }
     end
 
     def shown_as = @ratio.display_value.presence || @ratio.value.to_s

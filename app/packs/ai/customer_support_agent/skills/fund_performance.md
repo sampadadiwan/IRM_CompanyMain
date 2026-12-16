@@ -30,6 +30,29 @@ Because only the figure is stored, every lookup here **works the ratio out again
 investor's are the net payable. The investor's own ratios are worked out from the investor's own entries, so they can differ
 from the fund's for reasons that are not errors.
 
+**Which money each ratio counts (say it in these words, never "net of management fees" or "gross of carry")**
+
+| Ratio | Counts |
+|---|---|
+| Fund XIRR, and a folio's or investor's XIRR | Every remittance payment by its payment date (verified or not) and every distribution payment by its payment date (completed or not) at **gross payable less reinvested**, plus the value left on the date. Withheld tax and expenses are **not** taken off, so it is the same basis for a folio as for the fund |
+| Folio's or investor's DPI and TVPI | Verified remittances only, by remittance date; completed distribution payments only, at the **net payable** (net of tax, expenses and reinvestment) |
+| Fund's DPI and TVPI | Verified paid in by payment date; completed distributions at gross payable less reinvested |
+| RVPI, Paid In to Committed Capital | Paid in as above; no distributions |
+
+- There is **no stored "Net IRR" ratio**. Only a firm's own label can read that way, and it is a ratio of its own: say what
+  the lookup returns for it. Do not describe any ratio as net or gross of management fees or carry unless a lookup says so.
+- A folio's DPI/TVPI and its XIRR therefore use different distribution amounts when tax or expenses were withheld:
+  `compare_folio_with_fund` gives the withheld amount (distribution_basis).
+
+**Company or holding**
+
+- A stored **IRR**, MOIC or Value To Cost row of a portfolio company is at one of two levels, and the lookups say which in `ratio.level`: **"portfolio company
+  (all its holdings in the fund)"** or **"one holding: <company> <instrument>"**. They are different figures.
+- When a result carries `same_date_at_other_level`, name it: "25.3 % is the OCGRGQJF holding; Ace Limited as a whole is
+  19.44 %". Always say which level a figure is at.
+- Never compare a company figure with a holding figure (IRR, MOIC or Value To Cost; or one fund's company IRR with another
+  fund's holding IRR) as like for like. Compare company with company, or holding with holding, and say so when the user's two figures are at different levels.
+
 ## Step 1 — pick the lookup
 
 | The user says | Lookup |
@@ -48,7 +71,7 @@ from the fund's for reasons that are not errors.
 - The fund's id comes from the page the user asked from or from `list_funds`. A ratio's id is in its link (`/fund_ratios/812`
   is 812) and in the `inputs` a result carries.
 - "IRR" means the stored ratio named XIRR; the lookups understand both. A currency in brackets ("TVPI (USD)") is the same
-  ratio in the fund's tracking currency. A firm's own label ("Net IRR") is a ratio of its own.
+  ratio in the fund's tracking currency. A firm's own label ("Net IRR") is a ratio of its own; CapHive stores no ratio called Net IRR.
 - Name the date the user means. Left out, the latest date stored is used: say which date you used.
 - An investor may be named by part of their name. When a lookup returns candidates, ask which folio, or answer for each if
   there are two or three. When it returns closest_names, say none matched and offer them. When it returns names_on_date,
@@ -194,7 +217,8 @@ Give the detail as returned, in these words for each reason, and the what_to_do:
   not match.
 - An **evergreen** fund's NAV per unit is on its approved NAV: `list_fund_navs`.
 - Units held, or why none: `list_fund_units`; for "why no units", load_skill capital_calls.
-- One portfolio company's IRR or MOIC is that company's own figure: `get_portfolio_company_snapshot`.
+- One portfolio company's IRR or MOIC is that company's own figure: `get_portfolio_company_snapshot`. A holding's IRR is a
+  different figure: see "Company or holding" above.
 
 ## How to answer
 

@@ -37,6 +37,14 @@ module DistributionReview
     # D-G1 — the breakdown layout this reads (Share#breakdown); another version is shown as generated
     BREAKDOWN_VERSION = 1
 
+    # B10-6 — what the mode means, as a ready sentence, so an answer never has to write "The payment mode is, meaning ..."
+    # around a bare keyword (and a mode with no wording here is left out, never blank)
+    HOW_MADE = { "transferred" => "Made by a unit transfer",
+                 "uploaded" => "The amounts came from a payment upload",
+                 "breakdown" => "The distribution shared its totals by the investor's percentage when the payments were made",
+                 "stored_only" => "From before the distribution kept its working: only the payment's own figures are shown",
+                 "generated" => "The distribution shared its totals by the investor's percentage when the payments were made" }.freeze
+
     def initialize(payment)
       @payment = payment
       @dist = payment.capital_distribution
@@ -47,7 +55,7 @@ module DistributionReview
       lines = capital_lines + fee_lines + other_entries_line
       # Older payments never stored a gross payable: 0 there means not stored
       gross_payable = money(@payment.gross_payable_cents, fund_currency) if @payment.gross_payable_cents.to_d.nonzero?
-      { investor: @payment.investor_name, folio_id: @payment.folio_id, distribution: @dist.title, basis: @dist.distribution_on, mode:,
+      { investor: @payment.investor_name, folio_id: @payment.folio_id, distribution: @dist.title, basis: @dist.distribution_on, mode:, how_made:,
         lines: lines.reject { |line| line[:amount].nil? },
         net_payable: money(@payment.net_payable_cents, fund_currency),
         gross_payable:, gross_vs_net:, **currency_detail, status:, changed_since:, **edited, distribution_changed:,
@@ -57,6 +65,8 @@ module DistributionReview
     private
 
     # ── Mode ─────────────────────────────────────────────────────────────────
+
+    def how_made = HOW_MADE[mode].presence
 
     def mode
       @mode ||= if transfer_note.present? then "transferred"

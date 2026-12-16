@@ -621,14 +621,16 @@ class FundAssistantDataManager
   # @param limit [Integer, nil] Maximum number of records to return.
   # @param aggregate [String, nil] Optional aggregation: 'count'.
   # @return [Array<Hash>, Hash] List of distribution payments or aggregate result.
-  def list_capital_distribution_payments(fund_ids: nil, folio_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
-    Rails.logger.debug { "[FundAssistantDataManager] list_capital_distribution_payments called with fund_ids: #{fund_ids.inspect}, folio_ids: #{folio_ids.inspect}, scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
+  def list_capital_distribution_payments(fund_ids: nil, folio_ids: nil, capital_distribution_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+    Rails.logger.debug { "[FundAssistantDataManager] list_capital_distribution_payments called with fund_ids: #{fund_ids.inspect}, folio_ids: #{folio_ids.inspect}, capital_distribution_ids: #{capital_distribution_ids.inspect}, scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
     ransack_query[:fund_id_in] = Array(fund_ids) if fund_ids.present?
     ransack_query[:capital_commitment_folio_id_in] = Array(folio_ids) if folio_ids.present?
 
     relation = Pundit.policy_scope(@user, CapitalDistributionPayment).includes(:fund, :capital_commitment)
+    # B10-5 — capital_distribution_id is not a ransackable attribute (a condition on it is dropped), so it is a parameter
+    relation = relation.where(capital_distribution_id: Array(capital_distribution_ids)) if capital_distribution_ids.present?
 
     # Use HasScope to apply filters safely
     scope_error = unrecognized_scope_error(CapitalDistributionPaymentQuery, scope)

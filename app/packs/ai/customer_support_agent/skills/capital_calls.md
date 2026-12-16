@@ -31,6 +31,10 @@ An imported call is recorded only: it has just Create remittances, Collect payme
 | Pending, Overdue, paid but not verified, outstanding for one investor | load_skill payments_and_collected |
 | An investor's fees on the call | `explain_remittance_fees` |
 
+- **Amounts in words or units ** For `preview_capital_call`, if the user gives an amount in words or a unit ("five
+  crore", "10 lakh"), you may convert it, but **state the figure you used**. If it is unclear whether it is a percentage,
+  a total to collect or a per-unit amount, ask, or say the assumption in the first line. Never run several previews with
+  different guesses without saying so. Its `largest` list is largest first, so "top N" is the first N of it.
 - The call's id comes from the page the user asked from, or from `list_capital_calls` with the fund and the call's name.
 - An investor may be named by part of their name. When a lookup returns candidates, ask which folio, or answer for each
   if there are two or three. When it returns closest_names, say none matched and offer them.

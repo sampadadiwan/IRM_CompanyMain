@@ -68,6 +68,8 @@ module RatioReview
                        computed_on: date(@ratio.created_at), view_link: fund_ratio_link(@ratio.id) },
               fund: ({ name: fund.name, currency: fund.currency, view_link: fund_link(fund.id) } if fund) }
       out[:folio] = folio_of(result) if @ratio.capital_commitment_id
+      # B10-1 — the other level's figure for the same date, when there is one
+      out[:ratio].merge!(other_level_keys(@user, @ratio))
       out[:mode] = result.mode.to_s
       out.compact
     end
@@ -78,7 +80,7 @@ module RatioReview
     end
 
     def level_name
-      { "Fund" => "fund", "CapitalCommitment" => "folio", "InvestorKyc" => "investor" }.fetch(@ratio.owner_type, @ratio.owner_type.to_s.underscore)
+      level_label(@ratio)
     end
 
     def folio_of(result)
@@ -120,10 +122,13 @@ module RatioReview
       out[:formula_adjustments] = formula_adjustments(parts)
       out[:notes] = notes(result, parts)
       # Only IRR and MOIC rows ever get a Cash Flows document (FundRatio#create_cashflow_document); the multiples never do
-      out[:stored_cash_flows_document] = cash_flows_document if RatioRebuild::IRR_KINDS.include?(result.base)
-      out[:changed_since] = result.matches? ? nil : changed_since(result)
-      out[:what_to_do] = out[:changed_since][:what_to_do] unless result.matches?
-      out
+      out[:stored_cash_flows_document] = cash_flows_document if RatioRebuild::IRR_KINDS.include?(result.base) # nil is dropped below (B10-6)
+      # B10-6 — a key with nothing in it is left out, so the model has no empty field to write "()" from
+      unless result.matches?
+        out[:changed_since] = changed_since(result)
+        out[:what_to_do] = out[:changed_since][:what_to_do]
+      end
+      out.compact
     end
 
     # A problem reading the stored working never costs the answer: the rebuilt working above stands alone

@@ -40,7 +40,9 @@ fields:
     sortable: true
   completed:
     type: boolean
-    description: Whether this investor's payment has been completed.
+    description: >-
+      Whether this investor's payment has been completed. Filter with completed_eq (true or false), completed_true or
+      completed_false, or the completed and incomplete scopes.
     sortable: true
   percentage:
     type: percent
@@ -161,7 +163,9 @@ fields:
 returned_only:
   capital_distribution_id:
     type: integer
-    description: ID of the distribution this payment belongs to.
+    description: >-
+      ID of the distribution this payment belongs to. Not a query condition: filter by distribution with the
+      capital_distribution_ids parameter.
   notification_sent:
     type: boolean
     description: >-
@@ -221,5 +225,14 @@ tools:
     params:
       fund_ids:
       folio_ids:
+      # B10-5 — CapitalDistributionPayment.capital_distribution_id is not a ransackable attribute (Ransack would drop
+      # capital_distribution_id_eq silently), so the filter is a parameter, applied like fund_ids and folio_ids
+      capital_distribution_ids:
+        type: array
+        items:
+          type: integer
+        description: >-
+          Restrict to the payments of these capital distribution IDs. Find them with list_capital_distributions.
+          Use this, not payment_date, to get one distribution's payments.
       scope:
-    require_one_of: [fund_ids, folio_ids, scope, aggregate]
+    require_one_of: [fund_ids, folio_ids, capital_distribution_ids, scope, aggregate]
