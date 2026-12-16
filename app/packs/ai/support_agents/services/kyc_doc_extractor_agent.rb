@@ -855,7 +855,14 @@ class KycDocExtractorAgent < SupportAgentService
       next if new_fields.include?(target_field)
 
       unless existing_by_field[target_field]
-        primary_doc = rules.find { |r| r["target_field"].to_s.strip == target_field }&.dig("doc_label") || "Unknown"
+        # Credit the rule's document only when it is uploaded and visible — same guard as the
+        # placeholder loop and extraction loop. Otherwise label as "Manual" (the value came from
+        # the form, not a document).
+        rule_doc = rules.find { |r| r["target_field"].to_s.strip == target_field }&.dig("doc_label").to_s.strip
+        doc_present = rule_doc.present? &&
+                      !conditional_field_hidden?(investor_kyc, rule_doc) &&
+                      investor_kyc.documents.find { |d| d.name.to_s.strip == rule_doc }&.file.present?
+        primary_doc = doc_present ? rule_doc : "Manual"
         existing_by_field[target_field] = {
           "target_field" => target_field,
           "primary_doc" => primary_doc,
