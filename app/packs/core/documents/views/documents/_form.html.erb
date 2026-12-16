@@ -177,26 +177,31 @@
                              data: { action: "click->docform#showSignature", checked_value: "true", unchecked_value: "false" } %>
                 </div>
 
-                <div class="col-md-6" id="template_docs_to_append_div">
-                  <%= form.label :template_docs_to_append, "Template: Docs to append", class: "form-label" %>
-                  <%# E3: the input stops at the same limit the model enforces %>
-                  <%= form.text_field :template_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX %>
-                  <div class="form-text">Comma separated list of documents to append to generate document</div>
-                </div>
-
-                <%# Documents attached to the commitment itself. "Name:Tag" tells a generated document from its signed copy,
-                    which share a name. Shown with the Template toggle. %>
-                <div class="col-md-6" id="template_commitment_docs_div">
-                  <%= form.label :template_commitment_docs_to_append, "Template: Commitment docs to append", class: "form-label" %>
-                  <%= form.text_field :template_commitment_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX %>
-                  <div class="form-text">Comma separated documents on the commitment, added after the KYC documents. Add <code>:Tag</code> to pick one copy when a generated and a signed document share a name, e.g. <code>Side Letter:Signed, NDA:Generated</code>. No tag accepts any.</div>
-                </div>
-
                 <%# Shown with the Template toggle (docform#showSignature). Ticked by default; untick for documents such as
                     a PPM that investors get before their KYC is done (template-kyc-verification-toggle H1, E2) %>
                 <div class="col-md-6" id="require_kyc_verified_div">
                   <%= render "documents/form_toggle", form:, field: :require_kyc_verified, label: "Generate only when KYC is verified",
                              help: "Untick for documents such as a PPM that investors get before their KYC is verified." %>
+                </div>
+
+                <%# The two append lists read from different places (the investor's KYC vs the commitment), so they sit
+                    side by side under one heading and each label names its source - two "docs to append" labels
+                    read as duplicates. The generator appends KYC documents first, then commitment documents. %>
+                <div class="col-md-6" id="template_docs_to_append_div">
+                  <%= form.label :template_docs_to_append, "Append KYC documents", class: "form-label" %>
+                  <%# E3: the input stops at the same limit the model enforces %>
+                  <%= form.text_field :template_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX,
+                                      placeholder: "e.g. PAN, Address Proof" %>
+                  <div class="form-text">Comma separated names of documents uploaded on the investor's KYC. Appended first.</div>
+                </div>
+
+                <%# Documents attached to the commitment itself. "Name:Tag" tells a generated document from its signed copy,
+                    which share a name. Shown with the Template toggle. %>
+                <div class="col-md-6" id="template_commitment_docs_div">
+                  <%= form.label :template_commitment_docs_to_append, "Append commitment documents", class: "form-label" %>
+                  <%= form.text_field :template_commitment_docs_to_append, class: "form-control", maxlength: Document::TEMPLATE_DOCS_TO_APPEND_MAX,
+                                      placeholder: "e.g. Side Letter:Signed, NDA" %>
+                  <div class="form-text">Comma separated names of documents on the commitment, appended after the KYC documents. Add <code>:Tag</code> to pick the generated or signed copy when both share a name.</div>
                 </div>
 
                 <%= render "documents/name_pattern_help", document: %>
