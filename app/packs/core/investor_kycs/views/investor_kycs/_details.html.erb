@@ -164,7 +164,7 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% mismatches.each do |entry| %>
-                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -205,7 +205,7 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% partial_matches.each do |entry| %>
-                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -262,7 +262,7 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Source</th><th>Verified Against</th></tr></thead>
                         <tbody>
                           <% verified.each do |entry| %>
-                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
@@ -290,7 +290,7 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead>
                         <tbody>
                           <% extracted_only.each do |entry| %>
-                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
