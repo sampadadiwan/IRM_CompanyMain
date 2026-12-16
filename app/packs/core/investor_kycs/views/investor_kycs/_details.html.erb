@@ -161,9 +161,10 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% mismatches.each do |entry| %>
+                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -171,7 +172,7 @@
                                   <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
-                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= source_label %></td>
                                   <td class="text-muted"><%= xv["doc"] %></td>
                                 </tr>
                               <% end %>
@@ -180,7 +181,7 @@
                                 <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
-                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= source_label %></td>
                                 <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
                               </tr>
                             <% end %>
@@ -201,9 +202,10 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% partial_matches.each do |entry| %>
+                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -211,7 +213,7 @@
                                   <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
-                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= source_label %></td>
                                   <td class="text-muted"><%= xv["doc"] %></td>
                                 </tr>
                               <% end %>
@@ -220,7 +222,7 @@
                                 <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
-                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= source_label %></td>
                                 <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
                               </tr>
                             <% end %>
@@ -257,14 +259,15 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Source</th><th>Verified Against</th></tr></thead>
                         <tbody>
                           <% verified.each do |entry| %>
+                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
-                              <td class="text-muted"><%= entry["primary_doc"] %></td>
+                              <td class="text-muted"><%= source_label %></td>
                               <td class="text-muted"><%= xv_docs&.any? ? xv_docs.join(", ") : entry["cross_verify_doc"] %></td>
                             </tr>
                           <% end %>
@@ -287,10 +290,11 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead>
                         <tbody>
                           <% extracted_only.each do |entry| %>
+                            <% source_label = entry["value_source"] == "read" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
-                              <td><%= entry["primary_doc"] %></td>
+                              <td><%= source_label %></td>
                             </tr>
                           <% end %>
                         </tbody>

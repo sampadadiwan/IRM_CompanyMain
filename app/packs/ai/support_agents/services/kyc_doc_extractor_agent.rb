@@ -855,17 +855,12 @@ class KycDocExtractorAgent < SupportAgentService
       next if new_fields.include?(target_field)
 
       unless existing_by_field[target_field]
-        # Credit the rule's document only when it is uploaded and visible — same guard as the
-        # placeholder loop and extraction loop. Otherwise label as "Manual" (the value came from
-        # the form, not a document).
-        rule_doc = rules.find { |r| r["target_field"].to_s.strip == target_field }&.dig("doc_label").to_s.strip
-        doc_present = rule_doc.present? &&
-                      !conditional_field_hidden?(investor_kyc, rule_doc) &&
-                      investor_kyc.documents.find { |d| d.name.to_s.strip == rule_doc }&.file.present?
-        primary_doc = doc_present ? rule_doc : "Manual"
+        # The XV stub only runs for fields that were NOT in the extraction results — the value
+        # was already on the form (typed by hand, from CKYC, etc.), never extracted from a document.
+        # Always label as "Manual" regardless of whether the rule's document is uploaded.
         existing_by_field[target_field] = {
           "target_field" => target_field,
-          "primary_doc" => primary_doc,
+          "primary_doc" => "Manual",
           "primary_value" => read_field(investor_kyc, target_field).to_s,
           "value_source" => VALUE_ON_FORM,
           "status" => "extracted",
@@ -911,14 +906,16 @@ class KycDocExtractorAgent < SupportAgentService
       current_value = read_field(investor_kyc, tf).to_s
       next if current_value.blank?
 
-      # Only credit a document that actually exists on the KYC — same checks as the extraction loop.
+      # The rule's document must be uploaded and visible for a stub to be created.
       doc_label = rule["doc_label"].to_s.strip
       next if doc_label.blank? || conditional_field_hidden?(investor_kyc, doc_label)
       next if investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }&.file.blank?
 
+      # The placeholder loop only runs for fields that were NOT extracted — the value was already
+      # on the form (typed by hand, from CKYC, etc.). Label as "Manual", not the document name.
       existing_by_field[tf] = {
         "target_field" => tf,
-        "primary_doc" => doc_label,
+        "primary_doc" => "Manual",
         "primary_value" => current_value,
         "value_source" => VALUE_ON_FORM,
         "status" => "extracted",
