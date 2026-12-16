@@ -93,9 +93,10 @@ end
 
 # Creates one portfolio investment per fund; fmv_cents is in the FUND's currency, so the
 # two funds deliberately differ in currency to prove the snapshot never adds them together.
-def create_fund_holding(currency)
+def create_fund_holding(currency, instrument_currency = currency)
   fund = FactoryBot.create(:fund, entity: @entity, currency: currency, name: "#{currency} Fund")
-  instrument = FactoryBot.create(:investment_instrument, entity: @entity, portfolio_company: @portfolio_company, currency: currency)
+  instrument = FactoryBot.create(:investment_instrument, entity: @entity, portfolio_company: @portfolio_company,
+                                                         currency: instrument_currency)
   pi = FactoryBot.build(:portfolio_investment, fund: fund, entity: @entity, portfolio_company: @portfolio_company,
                                                investment_instrument: instrument, investment_date: Time.zone.today,
                                                ex_expenses_base_amount_cents: 1_000_000, quantity: 100)
@@ -107,6 +108,15 @@ end
 
 Given('the portfolio company is held by a {string} fund and a {string} fund') do |c1, c2|
   [c1, c2].each { |c| create_fund_holding(c) }
+end
+
+# Both funds buy an instrument in the SAME currency: the old grouping (by instrument currency) would
+# return one total adding USD cents to INR; grouping by the fund's currency returns two
+Given('the portfolio company is held by a {string} fund and a {string} fund, both buying {string} instruments') do |c1, c2, instrument_currency|
+  [c1, c2].uniq.reject { |c| c == instrument_currency }.each do |fund_currency|
+    ExchangeRate.create!(entity_id: @entity.id, from: instrument_currency, to: fund_currency, rate: 0.012, as_of: Time.zone.today - 1)
+  end
+  [c1, c2].each { |c| create_fund_holding(c, instrument_currency) }
 end
 
 Given('the portfolio company is held by a {string} fund only') do |c1|
@@ -159,6 +169,8 @@ end
 
 Then('the sum should be one total per fund currency') do
   totals = @aggregate[:totals_by_currency].to_h { |t| [t[:currency], t[:total]] }
+  # One total per fund currency, each equal to that fund's stored fmv_cents (never mixed)
+  expect(totals.keys).to match_array(@holdings_by_fund_currency.keys)
   @holdings_by_fund_currency.each do |currency, pi|
     expect(totals[currency]).to eq(pi.reload.fmv_cents)
   end

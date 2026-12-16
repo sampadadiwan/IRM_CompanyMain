@@ -618,9 +618,9 @@ class PortfolioAssistantDataManager
     # a user has several access rights on the same fund.
     visible = company.portfolio_investments.where(id: Pundit.policy_scope(@user, PortfolioInvestment).select(:id))
     # One grouped query: funds supplies name + currency, so there is no per-fund lookup (no N+1).
-    # holdings and invested count/sum BUYS only (quantity > 0); sells and conversions are excluded
-    # so "holdings" is the number of purchases, not every transaction row. FMV sums all rows,
-    # as it always did (sells carry no FMV).
+    # holdings and invested count/sum BUY rows only (quantity > 0), so sells are left out. A stock
+    # conversion creates a new buy row carrying the converted cost, so it is counted here exactly
+    # as Investor#amount_invested counts it. FMV sums all rows, as it always did (sells carry no FMV).
     fmv_rows = visible.joins(:fund)
                       .group('funds.id', 'funds.name', 'funds.currency')
                       .order('funds.name')

@@ -50,7 +50,7 @@ Feature: PortfolioAssistant data manager correctness fixes
     Then the snapshot should list only the "USD" fund
 
   Scenario: Summing FMV over funds in two currencies returns one total per currency
-    Given the portfolio company is held by a "INR" fund and a "USD" fund
+    Given the portfolio company is held by a "INR" fund and a "USD" fund, both buying "INR" instruments
     When I sum fmv of the portfolio company investments across funds
     Then the sum should be one total per fund currency
 
