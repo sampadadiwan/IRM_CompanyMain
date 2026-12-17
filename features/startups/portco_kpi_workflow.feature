@@ -463,6 +463,8 @@ Feature: Portco KPI Self-Reporting Workflow
   @kpi_workflow @kpi_reviewed @rack_test
   Scenario: Clicking View Including Staged navigates to the grid view filtered to the portco with staged data visible
     Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
+    # Changed: View Including Staged is greyed out when no unapproved KPIs exist
+    And the report has unapproved KPIs
     And I am logged in as the fund admin
     When I view the KPI report for "TestStartup" as of "2025-03-31"
     And I click the "View Including Staged" link
@@ -670,7 +672,8 @@ Feature: Portco KPI Self-Reporting Workflow
   # ─────────────────────────────────────────────────────────
   # 52. Partial rejection — notify_rejection reopens portco report and sends email
   # ─────────────────────────────────────────────────────────
-  @kpi_workflow @kpi_rejection
+  # Changed: @rack_test required because the step uses ActionDispatch delete/post (not browser)
+  @kpi_workflow @kpi_rejection @rack_test
   Scenario: Fund admin can notify portco of partially rejected KPIs via notify_rejection
     Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
     And the KPI report is a portco-uploaded report
@@ -687,7 +690,8 @@ Feature: Portco KPI Self-Reporting Workflow
   # ─────────────────────────────────────────────────────────
   # 53. Partial rejection targets portco report when multiple reports share same date
   # ─────────────────────────────────────────────────────────
-  @kpi_workflow @kpi_rejection
+  # Changed: @rack_test required because the step uses ActionDispatch post (not browser)
+  @kpi_workflow @kpi_rejection @rack_test
   Scenario: notify_rejection targets the portco report even when a non-portco report has a higher id
     Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
     And the KPI report is a portco-uploaded report

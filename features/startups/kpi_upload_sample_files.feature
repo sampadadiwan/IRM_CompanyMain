@@ -26,7 +26,7 @@ Feature: Sample portco KPI workbooks — what the portco sees on the magic link
     Then the workbook check panel shows "No blocking errors"
     And the workbook check panel shows "You were asked for Jun 2026 (Month)"
     And the workbook check panel shows "column present"
-    And the workbook check panel shows "KPIs filled: 4 of 4"
+    And the workbook check panel shows "4/4 KPIs"
     And the workbook check panel shows "header 'Comments' is not a period we recognise"
     And the workbook check panel shows "Hidden: Scratch"
     And the workbook check panel shows "This file also updates 2 other periods"
@@ -44,7 +44,6 @@ Feature: Sample portco KPI workbooks — what the portco sees on the magic link
   Scenario: 02 — the template layout with only the requested column filled passes cleanly
     When I pick the sample KPI workbook "02_success_template_shape.xlsx" in the file picker
     Then the workbook check panel shows "No blocking errors"
-    And the workbook check panel shows "KPIs filled: 4 of 4"
     And the workbook check panel shows "4/4 KPIs"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Submit Report" button should be enabled

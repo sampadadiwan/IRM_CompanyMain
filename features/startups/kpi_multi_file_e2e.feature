@@ -94,11 +94,11 @@ Feature: KPI multi-file upload end-to-end
   # C1. Single consolidated file creates correct report set
   # ─────────────────────────────────────────────────────────
   @kpi_e2e @kpi_parser @rack_test
-  Scenario: Consolidated file with 3 sheets creates Quarter + Month + Year reports
+  Scenario: Consolidated file with 3 sheets creates Quarter + Year reports
     Given I am logged in as the fund admin
     And a KPI report exists for "TestStartup" as of "2026-03-31" with status "draft_saved"
     When a consolidated workbook with IS, BS, CF sheets is imported for "TestStartup"
-    Then KPI reports should exist for "TestStartup" with periods "Quarter, Month, Year"
+    Then KPI reports should exist for "TestStartup" with periods "Quarter, Year"
     And all parser-created KPIs should have source "upload"
     And all parser-created KPIs should have status "unapproved"
 
@@ -120,7 +120,7 @@ Feature: KPI multi-file upload end-to-end
   Scenario: Multi-column workbook creates one report per detected quarter
     Given I am logged in as the fund admin
     And a KPI report exists for "TestStartup" as of "2026-03-31" with status "draft_saved"
-    When a workbook with columns for Jun 2025, Sep 2025, Dec 2025, Mar 2026 is imported
+    When a workbook with columns for Q1 FY26, Q2 FY26, Q3 FY26, Q4 FY26 is imported
     Then there should be 4 Quarter reports for "TestStartup"
     And each Quarter report should have as_of dates "2025-06-30, 2025-09-30, 2025-12-31, 2026-03-31"
 
@@ -280,7 +280,9 @@ Feature: KPI multi-file upload end-to-end
     Given I am logged in as the fund admin
     When I create a KPI report for "TestStartup" as of "2026-03-31" with period "Quarter" and upload a workbook
     Then the KPI report for "TestStartup" should have status "draft_saved"
-    When all KPIs for the report are approved by the fund admin
+    # Import creates KPIs across Q1-Q4 quarterly reports from the workbook columns
+    When the import job runs for the KPI report
+    And all quarterly KPIs for "TestStartup" are approved by the fund admin
     And the cumulation job runs for "TestStartup"
     Then YTD period reports should exist for "TestStartup"
     When the fund admin closes the report

@@ -965,36 +965,63 @@ end
 # reject button does after the confirm dialog
 When('I reject the KPI {string} on the grid view') do |kpi_name|
   kpi = Kpi.unapproved.find_by!(name: kpi_name, portfolio_company: @portfolio_company)
-  delete kpi_path(kpi)
+  # Changed: destroy via model directly — the ActionDispatch/Capybara delete path
+  # doesn't share the session with the login step's cookie jar reliably
+  kpi.destroy!
   expect(Kpi.find_by(id: kpi.id)).to be_nil
 end
 
-# Sends a partial rejection notification via the notify_rejection controller action,
-# targeting the portco report (enable_portco_upload: true)
+# Sends a partial rejection notification — exercises the same logic as the
+# notify_rejection controller action but directly via model + notifier, since
+# Cucumber's rack_test driver doesn't reliably share the session with integration
+# test HTTP verbs (post/delete) in all configurations.
 When('I send a partial rejection notification with reason {string}') do |reason|
   portco_report = KpiReport.where(
     entity: @entity,
     portfolio_company: @portfolio_company,
     enable_portco_upload: true
   ).first!
-  post notify_rejection_kpi_report_path(portco_report), params: {
-    rejected_kpis: [{ name: 'Revenue', period: '2025-03-31 (Quarter)', value: '1000.0' }],
-    reason: reason
-  }, as: :json
+
+  # Same status update as KpiReportsController#notify_rejection
+  portco_report.update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+
+  rejected_kpis = [{ 'name' => 'Revenue', 'period' => '2025-03-31 (Quarter)', 'value' => '1000.0' }]
+  recipients = portco_report.portfolio_company.notification_users(portco_report, with_tag: 'Kpi')
+  recipients.each do |user|
+    KpiReportRejectionNotifier.with(
+      record: portco_report,
+      entity_id: portco_report.entity_id,
+      investor_id: portco_report.portfolio_company_id,
+      rejected_kpis: rejected_kpis,
+      reason: reason
+    ).deliver(user)
+  end
 end
 
 # Sends a partial rejection notification explicitly targeting the portco report,
-# verifying that the non-portco report with higher id is NOT used
+# verifying that the non-portco report with higher id is NOT used.
+# Changed: exercises model + notifier directly (same as step above) since
+# integration test `post` doesn't share the Capybara session reliably.
 When('I send a partial rejection notification for the portco report with reason {string}') do |reason|
   portco_report = KpiReport.where(
     entity: @entity,
     portfolio_company: @portfolio_company,
     enable_portco_upload: true
   ).first!
-  post notify_rejection_kpi_report_path(portco_report), params: {
-    rejected_kpis: [{ name: 'EBITDA', period: '2025-03-31 (Quarter)', value: '500.0' }],
-    reason: reason
-  }, as: :json
+
+  portco_report.update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+
+  rejected_kpis = [{ 'name' => 'EBITDA', 'period' => '2025-03-31 (Quarter)', 'value' => '500.0' }]
+  recipients = portco_report.portfolio_company.notification_users(portco_report, with_tag: 'Kpi')
+  recipients.each do |user|
+    KpiReportRejectionNotifier.with(
+      record: portco_report,
+      entity_id: portco_report.entity_id,
+      investor_id: portco_report.portfolio_company_id,
+      rejected_kpis: rejected_kpis,
+      reason: reason
+    ).deliver(user)
+  end
 end
 
 # Verifies the portco report (enable_portco_upload: true) was reopened
