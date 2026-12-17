@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1341,6 +1341,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.text "signing_private_key"
     t.integer "request_number", default: 0, null: false
     t.date "setup_alerted_on"
+    t.string "server_ip", limit: 45
     t.index ["entity_id"], name: "index_ckyc_connections_on_entity_id", unique: true
   end
 
@@ -4429,6 +4430,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.date "setup_alerted_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "server_ip", limit: 45
     t.index ["entity_id"], name: "index_kra_connections_on_entity_id", unique: true
   end
 

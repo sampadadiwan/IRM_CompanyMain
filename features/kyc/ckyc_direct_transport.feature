@@ -11,7 +11,7 @@ Feature: CKYC 1.0 direct to CERSAI: how the request travels
     And the investor has an unverified KYC with PAN "ABCDE1234F"
 
   Scenario: E38 The request goes through the proxy
-    Given the CKYC egress proxy is "http://10.9.9.9:8888"
+    Given the fund's CKYC server is "10.9.9.9"
     When the CKYC search of the KYC runs
     Then the CERSAI connection to "www.ckycindia.in" was opened through "10.9.9.9" port 8888
     And CERSAI was asked for 1 search

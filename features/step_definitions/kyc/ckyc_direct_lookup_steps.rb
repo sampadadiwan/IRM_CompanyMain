@@ -229,14 +229,9 @@ Then('the CKYC call log holds no key, signature, encrypted payload or OTP {strin
   sealed.each { |value| expect(logged).not_to include(value.first(40)) }
 end
 
-Given('the CKYC egress proxy is {string}') do |proxy|
-  @ckyc_proxy_before = [ENV.fetch("CKYC_EGRESS_PROXY", nil)]
-  ENV["CKYC_EGRESS_PROXY"] = proxy
+Given("the fund's CKYC server is {string}") do |ip|
+  @entity.reload.ckyc_connection.update_columns(server_ip: ip)
   allow(Net::HTTP).to receive(:new).and_call_original
-end
-
-After('@ckyc-http') do
-  ENV["CKYC_EGRESS_PROXY"] = @ckyc_proxy_before.first if @ckyc_proxy_before
 end
 
 Then('the CERSAI connection to {string} was opened through {string} port {int}') do |host, proxy, port|
@@ -244,7 +239,7 @@ Then('the CERSAI connection to {string} was opened through {string} port {int}')
 end
 
 When('the CERSAI connection for a live search is prepared') do
-  @cersai_http = Ckyc::Cersai::Transport.http_for(Ckyc::Cersai::Registry.for("live").url(:search))
+  @cersai_http = Ckyc::Cersai::Transport.http_for(Ckyc::Cersai::Registry.for("live").url(:search), "10.0.1.111")
 end
 
 Then("it accepts nothing older than TLS 1.3 and verifies the server's certificate") do

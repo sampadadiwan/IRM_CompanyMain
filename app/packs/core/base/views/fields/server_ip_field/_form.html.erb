@@ -1,0 +1,10 @@
+<div class="field-unit__label">
+  <%= f.label field.attribute, safe_join(["Server IP", tag.span(" *", class: "text-danger")]) %>
+  <% if field.hint.present? %>
+    <i class="ti ti-info-circle ms-1" tabindex="0" data-controller="scoring-tooltips" data-bs-toggle="tooltip"
+       title="<%= field.hint %>"></i>
+  <% end %>
+</div>
+<div class="field-unit__field">
+  <%= f.text_field field.attribute, placeholder: "10.0.1.111", required: true %>
+</div>

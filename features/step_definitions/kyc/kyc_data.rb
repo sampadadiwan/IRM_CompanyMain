@@ -18,13 +18,17 @@ end
 
 # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC needs a Live, Connected CKYC connection.
 # In @ckyc-http scenarios its service is CkycFake, which knows the PANs these features look up.
+def test_server_ip(entity)
+  entity.kra_connection&.server_ip || "10.200.#{(entity.id / 250) % 250}.#{(entity.id % 250) + 1}"
+end
+
 CKYC_LOOKUP_PEOPLE = {
   "ABCDE1234F" => "REFABCDE1234F", "ABCDE1234A" => "REFABCDE1234A", "ABCDE1234H" => "REFABCDE1234H", "ABCDE1234L" => "REFABCDE1234L"
 }.freeze
 
 def ckyc_ready_connection(entity)
   ckyc_fake_people if defined?(WebMock) && WebMock::Config.instance.respond_to?(:allow_net_connect) && !WebMock::Config.instance.allow_net_connect
-  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: "http://ckyc-test.test:1431",
+  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", server_ip: test_server_ip(entity), service_url: "http://ckyc-test.test:1431",
                                                    api_client_id: "test-app", api_client_secret: "test-secret", **ckyc_test_signing_pair).tap { |c| c.update_columns(status: "connected") }
 end
 
@@ -32,7 +36,7 @@ CKYC_FUND_SERVICE_URL = "http://ckyc-test.test:1431".freeze
 
 def ckyc_fund_service(entity)
   ENV["AWS_REGION"] = "ap-south-1"
-  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: CKYC_FUND_SERVICE_URL,
+  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", server_ip: test_server_ip(entity), service_url: CKYC_FUND_SERVICE_URL,
                                                    api_client_id: "fund-app", api_client_secret: "fund-secret", **ckyc_test_signing_pair).tap { |c| c.update_columns(status: "connected") }
 end
 

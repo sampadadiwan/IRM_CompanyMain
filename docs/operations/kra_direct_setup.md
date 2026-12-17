@@ -64,12 +64,12 @@ curl -s -o /dev/null -w "%{http_code}\n" -x http://127.0.0.1:8888 https://api.kr
 
 ## Step 3. App env
 
-Nothing new if direct CKYC is already set up: KRA uses the same `CKYC_EGRESS_PROXY`.
+None. KRA calls leave through the fund's own CKYC host, named by the **Server IP** on the fund's KRA connection.
 
 ## Step 4. Add the fund's connection and test it
 
-1. Admin › KRA connections › New. Pick the fund, environment **Live**, paste username, POS code, password, API key,
-   encryption key. Save.
+1. Admin › KRA connections › New. Pick the fund, environment **Live**, enter the Server IP (the private IP of the fund's
+   CKYC host, the same as on its CKYC connection), paste username, POS code, password, API key, encryption key. Save.
 2. Click **Test connection**. It logs in to CVL and fetches nobody's record.
 3. **Connected** switches that fund's KRA lookups to CVL. Until then they keep going through Digio.
 4. Run one real lookup: PAN + date of birth of someone who has agreed to it.
@@ -85,10 +85,10 @@ These steps follow the CKYC ones and have not been run against CVL yet.
    ```
 2. In another terminal, in the IRM folder, start the app through it:
    ```sh
-   CKYC_EGRESS_PROXY=http://127.0.0.1:8888 bin/dev
+   bin/dev
    ```
    Add `KRA_ALLOW_UAT=1` only if the connection is a UAT one. `AWS_REGION` must be `ap-south-1`.
-3. Admin > KRA connections > New, then **Test connection** (step 4).
+3. Admin > KRA connections > New with Server IP `127.0.0.1`, the laptop end of the tunnel, then **Test connection** (step 4).
 4. Watch the requests and CVL's answers, decrypted and with secrets masked:
    ```sh
    tail -f log/development.log | grep kra_direct

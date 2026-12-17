@@ -1,6 +1,6 @@
 #!/bin/bash
-# First boot of a fund's own CKYC 1.0 host (lib/tasks/support/ckyc_host.rb passes this file as the instance's
-# user data). IRM-Infra's ckyc/host_setup.sh, plus Digio's two pinned images pulled in advance.
+# Only for hosts that ran Digio's CKYC service (Docker + a data disk at /opt/ckyc). New hosts don't run this:
+# direct CKYC and KRA need only tinyproxy (tinyproxy_setup.sh). IRM-Infra's ckyc/host_setup.sh, plus Digio's images.
 # Safe to run again on a live host:  ssh -J ubuntu@$APP ubuntu@$CKYC 'sudo bash -s' < config/ckyc/host_setup.sh
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive

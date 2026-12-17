@@ -1,7 +1,7 @@
 module Kra
   module Cvl
-    # One sealed POST to CVL. CVL answers only whitelisted IPs, so in production the call leaves through the CONNECT
-    # proxy on the CKYC host (CKYC_EGRESS_PROXY); TLS still runs from here to CVL. Never retried.
+    # One sealed POST to CVL. CVL answers only whitelisted IPs, so the call leaves through the CONNECT proxy on the
+    # fund's own server (KraConnection#server_ip); TLS still runs from here to CVL. Never retried.
     module Transport
       # The only two addresses a call can go to
       HOSTS = { "live" => "https://api.kracvl.com/int/api/", "uat" => "https://krapancheck.cvlindia.com/V3/api/" }.freeze
@@ -30,7 +30,7 @@ module Kra
         headers = { "Content-Type" => "application/json", "User-Agent" => USER_AGENT }
         headers.merge!(token ? { "Token" => token } : { "api_key" => connection.api_key })
         body = body_for(Cipher.seal(payload, connection.aes_key))
-        http_for(url).start { |http| http.post(url.path, body, headers) }
+        http_for(url, connection.server_ip).start { |http| http.post(url.path, body, headers) }
       rescue Net::OpenTimeout, Net::ReadTimeout => e
         unavailable!(:timeout, e.class.name)
       rescue *NETWORK_ERRORS => e
@@ -60,10 +60,10 @@ module Kra
       end
 
       # TLS 1.2 or higher: CVL's UAT host takes only 1.3, its live host takes both
-      def http_for(url)
-        proxy = ENV["CKYC_EGRESS_PROXY"].presence&.then { |value| URI.parse(value) }
-        # An explicit nil proxy address: never fall back to the machine's http_proxy variables
-        http = Net::HTTP.new(url.host, url.port, proxy&.host, proxy&.port)
+      def http_for(url, server_ip)
+        unavailable!(:no_server, "the connection has no server IP") if server_ip.blank?
+
+        http = Net::HTTP.new(url.host, url.port, server_ip, WithServerIp::PROXY_PORT)
         http.use_ssl = true
         http.min_version = OpenSSL::SSL::TLS1_2_VERSION
         http.verify_mode = OpenSSL::SSL::VERIFY_PEER

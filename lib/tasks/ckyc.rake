@@ -10,7 +10,7 @@
 #   bin/rails ckyc:keys:show ENV_NAME=staging.in FUND=acme           # what a backup holds (names, sizes, hashes)
 #
 # A fund's own CKYC host (lib/tasks/support/ckyc_host.rb); dry run unless EXECUTE=1:
-#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance + tinyproxy, security group, Elastic IP (DATA_GB=20)
+#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # t3.small + tinyproxy, security group, Elastic IP (INSTANCE_TYPE to change)
 #                                                                     # a new Elastic IP also needs NEW_IP=1
 #   bin/rails ckyc:host:admin_open CLIENT=acme ENV_NAME=staging.in PORT=1432   # Digio's UI from your IP only
 #   bin/rails ckyc:host:admin_close CLIENT=acme ENV_NAME=staging.in   # back to the Rails servers only
@@ -55,14 +55,23 @@ namespace :ckyc do
   end
 
   namespace :proxy do
-    desc "Check that this server reaches CERSAI through CKYC_EGRESS_PROXY (sends no CKYC request)"
+    desc "Check that CERSAI is reachable through each client's CKYC/KRA server (sends no CKYC request)"
     task check: :environment do
-      abort "CKYC_EGRESS_PROXY is not set" unless Ckyc::Cersai::ProxyCheck.configured?
+      servers = WithServerIp.clients_by_server
+      puts "No CKYC or KRA connection has a server IP" if servers.empty?
+      problems = servers.count do |server_ip, clients|
+        failure = Ckyc::Cersai::ProxyCheck.failure(server_ip)
+        puts "#{clients.sort.join(', ')}  #{server_ip}  #{failure ? "FAILED: #{failure}" : 'OK'}"
+        failure
+      end
 
-      failure = Ckyc::Cersai::ProxyCheck.failure
-      abort "FAILED: CERSAI can't be reached through the proxy. #{failure}" if failure
+      # CKYC 2.0 connections go to a service URL and need no server
+      without = (Ckyc.v2? ? [KraConnection] : [CkycConnection, KraConnection]).flat_map do |model|
+        model.where(server_ip: [nil, ""]).includes(:entity).map { |c| "#{c.entity.name} (#{WithServerIp::LABELS.fetch(model.name)})" }
+      end
+      without.each { |name| puts "#{name}  no server IP: enter it on the connection in Admin, then Test connection" }
 
-      puts "OK: CERSAI is reachable through the proxy"
+      abort if problems.positive? || without.any?
     end
   end
 
@@ -115,9 +124,9 @@ namespace :ckyc do
                    execute: ENV["EXECUTE"] == "1", new_ip: ENV["NEW_IP"] == "1", app_server: ENV.fetch("APP_SERVER", "AppServer"))
     end
 
-    desc "Create a fund's own CKYC host: instance with Docker, security group, Elastic IP (dry run unless EXECUTE=1)"
+    desc "Create a fund's own CKYC host: instance with tinyproxy, security group, Elastic IP (dry run unless EXECUTE=1)"
     task :create do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
-      host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", "t3.medium"), data_gb: ENV.fetch("DATA_GB", CkycHost::DATA_VOLUME_GB))
+      host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", CkycHost::INSTANCE_TYPE))
     rescue CkycHost::Error => e
       abort e.message
     end

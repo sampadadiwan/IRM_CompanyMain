@@ -25,7 +25,7 @@ module CkycDirectConnectionSteps
   def direct_connection(name, environment, pair, status)
     entity = ckyc_fund(name)
     entity.entity_setting.update!(fi_code: "IN13819") if entity.entity_setting.fi_code.blank?
-    CkycConnection.create!(entity:, environment:, **ckyc_test_signing_pair(pair))
+    CkycConnection.create!(entity:, environment:, server_ip: test_server_ip(entity), **ckyc_test_signing_pair(pair))
                   .tap { |c| c.update_columns(status: status.parameterize(separator: "_")) }
   end
 end
@@ -75,6 +75,7 @@ When('I add a direct CKYC connection for {string} with key {string} and certific
   select CkycConnection::ENVIRONMENT_LABELS.fetch("uat"), from: "ckyc_connection[environment]"
   fill_in "ckyc_connection[signing_private_key]", with: direct_key_pem(key)
   fill_in "ckyc_connection[signing_cert_pem]", with: direct_cert_pem(cert)
+  fill_in "ckyc_connection[server_ip]", with: test_server_ip(fund)
   click_on "Create CKYC connection"
 end
 

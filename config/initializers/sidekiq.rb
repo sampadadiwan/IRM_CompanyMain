@@ -176,8 +176,8 @@ Sidekiq.configure_server do |config|
     else
       Sidekiq::Cron::Job.destroy('CkycCertificateExpiryJob')
     end
-    # CKYC 1.0 reaches CERSAI through tinyproxy on the CKYC host: emails ops when that stops working. India only;
-    # does nothing until CKYC_EGRESS_PROXY is set.
+    # CKYC 1.0 and direct KRA leave through tinyproxy on each client's own server: emails ops when one stops working.
+    # India only; checks the server IPs saved on the connections, so it does nothing until there is one.
     if in_region
       Sidekiq::Cron::Job.create(name: 'CkycProxyCheckJob', cron: '*/5 * * * *', class: 'CkycProxyCheckJob')
     else

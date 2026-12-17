@@ -9,6 +9,7 @@ en:
       ckyc_connection: &ckyc_connection_labels
         entity: Fund entity
         environment: Environment
+        server_ip: Server IP
         re_id: RE ID (CERSAI)
         branch_code: Branch code
         region_code: Region code

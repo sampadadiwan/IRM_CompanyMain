@@ -331,8 +331,10 @@ SSH; its security group lets in only the app servers.
 **The host**
 3. **[Laptop]** Start it: `aws ec2 start-instances --instance-ids i-0ff8246a92bd61b80` (R3: `i-0df38ef157ffca0ac`). Wait a
    minute.
-   A fund with its own host (Exponentia) on a stack where it doesn't exist yet: make it instead. It comes with
-   Docker, the data disk and Digio's images (`config/ckyc/host_setup.sh`, a few minutes after it starts):
+   A fund with its own host (Exponentia) on a stack where it doesn't exist yet: make it instead.
+   **A host made now is for direct CKYC and KRA only** (t3.small, tinyproxy, no Docker, no data disk, no Digio images),
+   so it can't run Digio's service or the Docker steps here: see [CKYC direct](ckyc_direct_infra_setup.md). The
+   Docker checks below apply only to hosts made before 17 December 2026:
    ```bash
    # NEW_IP=1: this fund has no Elastic IP yet. Leave it out when it has one, so the whitelisted IP is reused
    bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true NEW_IP=1            # dry run: read it

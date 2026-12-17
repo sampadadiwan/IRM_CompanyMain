@@ -33,7 +33,7 @@ module Ckyc2Steps
   def ckyc_create_connection(name, environment: "live", status: "connected", **attrs)
     entity = ckyc_fund(name)
     entity.entity_setting.update!(fi_code: "IN13819") if entity.entity_setting.fi_code.blank?
-    CkycConnection.create!({ entity:, environment:, re_id: "TBRC00369", branch_code: "MUM01", region_code: "WEST",
+    CkycConnection.create!({ entity:, environment:, server_ip: test_server_ip(entity), re_id: "TBRC00369", branch_code: "MUM01", region_code: "WEST",
                              service_url: ACME_SERVICE, api_client_id: "acme-app", api_client_secret: "s3cret-value" }.merge(attrs))
                   .tap { |c| c.update_columns(status:) }
   end

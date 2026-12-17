@@ -9,6 +9,7 @@ en:
       kra_connection: &kra_connection_labels
         entity: Fund entity
         environment: Environment
+        server_ip: Server IP
         username: CVL username
         pos_code: POS code
         password: CVL password

@@ -3,13 +3,17 @@
 #
 # openspec/changes/kra-direct-cvl/specs/kyc/kra-connection/spec.md
 class KraConnection < ApplicationRecord
+  include WithServerIp
+
   ENVIRONMENTS = %w[live uat].freeze
   STATUSES = %w[untested connected failed].freeze
   ENVIRONMENT_LABELS = { "live" => "Live", "uat" => "UAT (testing)" }.freeze
   STATUS_LABELS = { "untested" => "Not tested", "connected" => "Connected", "failed" => "Failed" }.freeze
   SECRET_ATTRIBUTES = %w[password api_key aes_key token].freeze
-  # What a login is made of: a change to any of them makes the last test meaningless
+  # What a login is made of
   LOGIN_ATTRIBUTES = %w[environment username pos_code password api_key aes_key].freeze
+  # A change to any of them makes the last test meaningless: CVL whitelists the server's IP on the login
+  TESTED_ATTRIBUTES = (LOGIN_ATTRIBUTES + %w[server_ip]).freeze
 
   belongs_to :entity
   # Security item 11: who changed a fund's connection, and when, without the secrets or the daily token
@@ -54,7 +58,7 @@ class KraConnection < ApplicationRecord
   end
 
   def usable?
-    connected? && self.class.india_region? && (live? || self.class.uat_allowed?)
+    connected? && server_ip.present? && self.class.india_region? && (live? || self.class.uat_allowed?) # X8
   end
 
   def record_test!(ok:, message: nil)
@@ -90,7 +94,7 @@ class KraConnection < ApplicationRecord
 
   def reset_when_login_changes
     return if new_record?
-    return unless LOGIN_ATTRIBUTES.any? { |name| will_save_change_to_attribute?(name) }
+    return unless TESTED_ATTRIBUTES.any? { |name| will_save_change_to_attribute?(name) }
 
     assign_attributes(status: "untested", token: nil, token_expires_at: nil, last_test_message: nil)
   end
@@ -99,6 +103,7 @@ class KraConnection < ApplicationRecord
     change = if destroyed? then "deleted"
              elsif previous_changes.key?("id") then "created"
              elsif LOGIN_ATTRIBUTES.any? { |name| previous_changes.key?(name) } then "credentials"
+             elsif previous_changes.key?("server_ip") then "server"
              end
     return unless change
 

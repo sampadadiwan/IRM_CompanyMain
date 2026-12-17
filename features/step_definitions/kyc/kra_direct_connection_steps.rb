@@ -23,6 +23,7 @@ module KraDirectConnectionSteps
     fill_in "kra_connection[password]", with: KRA_SECRETS["password"]
     fill_in "kra_connection[api_key]", with: KRA_SECRETS["api_key"]
     fill_in "kra_connection[aes_key]", with: aes_key
+    fill_in "kra_connection[server_ip]", with: test_server_ip(fund)
     click_on "Create KRA connection"
   end
 end

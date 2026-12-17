@@ -1,33 +1,38 @@
-Given('the CKYC proxy check is set up') do
-  @proxy_env_before = [ENV.fetch("CKYC_EGRESS_PROXY", nil)]
-  ENV["CKYC_EGRESS_PROXY"] = "http://10.9.9.9:8888"
+Given('the CKYC server check is set up') do
   allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-  @cersai_probe = instance_double(Net::HTTP)
-  allow(@cersai_probe).to receive(:start)
-  allow(Ckyc::Cersai::Transport).to receive(:http_for).and_return(@cersai_probe)
+  @servers_down = []
+  @servers_checked = Hash.new(0)
+  down = @servers_down
+  checked = @servers_checked
+  allow(Ckyc::Cersai::Transport).to receive(:http_for) do |_url, server_ip|
+    checked[server_ip] += 1
+    probe = instance_double(Net::HTTP)
+    if down.include?(server_ip)
+      allow(probe).to receive(:start).and_raise(Errno::ECONNREFUSED)
+    else
+      allow(probe).to receive(:start)
+    end
+    probe
+  end
   ActionMailer::Base.deliveries.clear
 end
 
-After do
-  ENV["CKYC_EGRESS_PROXY"] = @proxy_env_before.first if @proxy_env_before
+Given("CERSAI can't be reached through server {string}") do |ip|
+  @servers_down.push(ip)
 end
 
-Given('no CKYC proxy is configured') do
-  ENV.delete("CKYC_EGRESS_PROXY")
+When('CERSAI can be reached through server {string}') do |ip|
+  @servers_down.delete(ip)
 end
 
-Given("CERSAI can't be reached through the CKYC proxy") do
-  allow(@cersai_probe).to receive(:start).and_raise(Errno::ECONNREFUSED)
-end
-
-When('CERSAI can be reached through the CKYC proxy') do
-  allow(@cersai_probe).to receive(:start).and_return(nil)
-end
-
-When('the CKYC proxy check runs {int} times') do |times|
+When('the CKYC server check runs {int} times') do |times|
   times.times { CkycProxyCheckJob.perform_now }
 end
 
-Then('no connection to CERSAI was tried') do
-  expect(Ckyc::Cersai::Transport).not_to have_received(:http_for)
+Then('server {string} was checked {int} time(s)') do |ip, times|
+  expect(@servers_checked[ip]).to eq(times)
+end
+
+Then('the {string} email says {string}') do |subject, text|
+  expect(ops_emails(subject).sole.body.encoded).to include(text)
 end

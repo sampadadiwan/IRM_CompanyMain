@@ -14,6 +14,7 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
     api_client_id: Field::String,
     api_client_secret: WriteOnlySecretField,
     signing_private_key: WriteOnlyPemField,
+    server_ip: ServerIpField.with_options(hint: "The private IP of this client's CKYC server, like 10.0.1.111. Not the Elastic IP the client whitelists."),
     status: LabelledSelectField.with_options(collection: CkycConnection::STATUS_LABELS.invert.to_a),
     last_tested_at: Field::DateTime,
     last_test_message: Field::String,
@@ -30,13 +31,13 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
   COLLECTION_ATTRIBUTES = %i[entity environment status last_tested_at service_url].freeze
 
   SHOW_PAGE_ATTRIBUTES = %i[
-    entity environment signing_private_key re_id branch_code region_code service_url api_client_id api_client_secret
+    entity environment server_ip signing_private_key re_id branch_code region_code service_url api_client_id api_client_secret
     status last_tested_at last_test_message created_at updated_at
   ].freeze
 
   FORM_ATTRIBUTES = %i[
-    entity environment signing_private_key signing_cert_pem re_id branch_code region_code service_url api_client_id
-    api_client_secret encryption_cert_pem mtls_cert_pem
+    entity environment server_ip signing_private_key signing_cert_pem re_id branch_code region_code service_url
+    api_client_id api_client_secret encryption_cert_pem mtls_cert_pem
   ].freeze
 
   COLLECTION_FILTERS = {}.freeze
@@ -45,6 +46,8 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
   UNUSED_ATTRIBUTES = %i[re_id region_code].freeze
   # The fund's hosted Digio service, which only CKYC 2.0 calls
   V2_ATTRIBUTES = %i[branch_code service_url api_client_id api_client_secret].freeze
+  # The fund's own server, which only direct CKYC goes through
+  DIRECT_ATTRIBUTES = %i[server_ip].freeze
 
   # Only the fields and certificates the stack's CKYC version uses (CkycConnection.used_certificates)
   def form_attributes(action = nil)
@@ -72,6 +75,6 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
   private
 
   def hidden_attributes
-    Ckyc.v2? ? UNUSED_ATTRIBUTES : UNUSED_ATTRIBUTES + V2_ATTRIBUTES
+    UNUSED_ATTRIBUTES + (Ckyc.v2? ? DIRECT_ATTRIBUTES : V2_ATTRIBUTES)
   end
 end

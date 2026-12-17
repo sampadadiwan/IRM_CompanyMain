@@ -8,5 +8,6 @@ FactoryBot.define do
     password { "made-up-password" }
     api_key { "made-up-api-key" }
     aes_key { Base64.strict_encode64("made-up-aes-key-for-test") }
+    server_ip { entity.ckyc_connection&.server_ip || "10.200.#{(entity.id / 250) % 250}.#{(entity.id % 250) + 1}" }
   end
 end
