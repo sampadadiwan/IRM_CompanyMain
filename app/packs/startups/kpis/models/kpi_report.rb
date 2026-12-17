@@ -169,11 +169,23 @@ class KpiReport < ApplicationRecord
   # cannot see failures that only happen while saving (it never looks up period reports). The stored
   # verdict is read under a row lock, so a check and the import finishing together cannot both win.
   # openspec/changes/fix-kpi-import-wide-row-sort/report.md (Fix B1)
+  # Changed: multi-file verdicts have no top-level 'document_id' — they store per-file
+  # results under 'files'. The guard must also protect multi-file import verdicts from
+  # being overwritten by a re-check (source: 'document').
   def store_verdict!(verdict)
     self.class.transaction do
       stored = self.class.lock.where(id:).pick(:validation_result) || {}
-      next if stored["source"] == "import" && verdict["source"] != "import" && stored["document_id"].present? &&
-              (verdict["document_id"].blank? || stored["document_id"].to_s == verdict["document_id"].to_s)
+      has_import = stored["source"] == "import"
+      # Multi-file imports have 'files' hash; single-file imports have 'document_id'.
+      # Either shape means the import covered the attached workbook(s).
+      stored_multi = stored["files"].is_a?(Hash)
+      has_doc_ref = stored["document_id"].present? || stored_multi
+      # When stored is a multi-file import verdict, any non-import re-check (single or multi)
+      # should never overwrite it — the import's per-file results are authoritative.
+      same_or_subset = stored_multi ||
+                       verdict["document_id"].blank? ||
+                       stored["document_id"].to_s == verdict["document_id"].to_s
+      next if has_import && verdict["source"] != "import" && has_doc_ref && same_or_subset
 
       update_columns(validation_result: verdict, validated_at: Time.current)
     end
