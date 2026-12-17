@@ -205,13 +205,19 @@ class AccessRight < ApplicationRecord
 
   # add_to_user_access_rights_cache / remove_from_user_access_rights_cache callbacks removed:
   # Policies now query access_rights directly; no serialized cache to maintain on users.
-  def users
+  #
+  # with_tag: a notification topic (InvestorAccess::NOTIFICATION_TOPICS), e.g. "Commitment" for a
+  # commitment's documents. Contacts whose Notification Topics leave it out are dropped; a contact with
+  # no topics gets everything. A right naming a person directly (user_id, usually an employee) is not
+  # a subscription, so it is never filtered.
+  def users(with_tag: nil)
     if user_id.present?
       [user]
     elsif access_to_investor_id.present?
-      investor.notification_users(owner)
+      investor.notification_users(owner, with_tag:)
     elsif access_to_category.present?
-      User.joins(investor_accesses: :investor).where(entity_id:, 'investors.category': access_to_category).where(investor_accesses: { approved: true })
+      scope = User.joins(investor_accesses: :investor).where(entity_id:, 'investors.category': access_to_category).where(investor_accesses: { approved: true })
+      with_tag.present? ? scope.merge(InvestorAccess.subscribed_to(with_tag)) : scope
     else
       []
     end
@@ -227,7 +233,9 @@ class AccessRight < ApplicationRecord
   # The recipient set is deliberately derived from #users in every branch, so this cannot
   # widen or narrow who gets emailed - it only attaches the investor. See
   # docs/modules/notifications/document_notification_cc_resolution.md.
-  def notification_recipients(model = owner)
+  #
+  # with_tag: as in #users - the notification topic the email belongs to, or nil for none.
+  def notification_recipients(model = owner, with_tag: nil)
     if user_id.present?
       # Guarded for the same reason as Investor#notification_users: a right naming a user whose
       # row is gone must not put a nil recipient into the fan-out.
@@ -236,10 +244,10 @@ class AccessRight < ApplicationRecord
       # investor.notification_users applies the Pundit filter against `model`, exactly as
       # #users does - passing `model` through keeps a document-level right judged against the
       # document and a fund-level right against the fund.
-      investor.notification_users(model).map { |contact| [contact, investor] }
+      investor.notification_users(model, with_tag:).map { |contact| [contact, investor] }
     elsif access_to_category.present?
       # No policy filter here, so `model` is not needed - see category_recipients.
-      category_recipients
+      category_recipients(with_tag:)
     else
       []
     end
@@ -289,9 +297,9 @@ class AccessRight < ApplicationRecord
   # Starts from #users so the recipient set stays byte-identical to today's - that query has
   # its own quirks (it filters on users.entity_id, not investor_accesses.entity_id) and
   # changing who receives mail is not this change's job.
-  def category_recipients
+  def category_recipients(with_tag: nil)
     category_investors = investors.index_by(&:id)
-    return users.map { |contact| [contact, nil] } if category_investors.empty?
+    return users(with_tag:).map { |contact| [contact, nil] } if category_investors.empty?
 
     # One query for the whole category rather than per user - #users is already flagged as
     # inefficient upstream; no need to add an N+1 underneath it.
@@ -300,7 +308,7 @@ class AccessRight < ApplicationRecord
                              .pluck(:email, :investor_id)
                              .group_by { |email, _| email.to_s.downcase }
 
-    users.map do |contact|
+    users(with_tag:).map do |contact|
       investor_ids = by_email[contact.email.to_s.downcase].to_a.map(&:last).uniq
       [contact, investor_ids.one? ? category_investors[investor_ids.first] : nil]
     end

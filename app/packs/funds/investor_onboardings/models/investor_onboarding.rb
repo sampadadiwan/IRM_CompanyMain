@@ -31,6 +31,10 @@ class InvestorOnboarding
   attribute :last_name, :string
   attribute :call_code, :string
   attribute :phone, :string
+  # The user's Notification Topics (InvestorAccess#tag_list), e.g. "Commitment" so they are sent only the
+  # commitment emails. Blank = every topic. Canonical topic names: the import checks them
+  # (InvestorAccess.parse_notification_topics) before they get here.
+  attribute :notification_topics, :string
 
   # 3. KYC
   attribute :kyc_type, :string, default: "Individual"
@@ -74,6 +78,8 @@ class InvestorOnboarding
   # name typed in advisor_entity_name, which always creates a new firm
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  # The advisor's Notification Topics, saved on the access the advisor is given to this stakeholder
+  attribute :advisor_notification_topics, :string
   NEW_FIRM = "other".freeze
 
   # 6. Notification
@@ -98,6 +104,7 @@ class InvestorOnboarding
   validates :pan, length: { maximum: PAN_MAX_LENGTH }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
   validate :esign_emails_are_valid
+  validate :notification_topics_are_known
 
   with_options if: :add_user do
     validates :first_name, :last_name, presence: true
@@ -136,7 +143,8 @@ class InvestorOnboarding
     investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
-    add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
+    add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
+    notification_topics: "Notification Topics", advisor_notification_topics: "Advisor Notification Topics"
   }.freeze
 
   def self.human_attribute_name(attr, options = {})
@@ -288,6 +296,19 @@ class InvestorOnboarding
   end
 
   # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations
+  # The wizard's topic boxes can be typed into, so the same check as the import's: a contact with topics
+  # set gets only those, and a typo would quietly cut them off from every email. Only for a section that
+  # is on - a hidden step's fields are still posted.
+  def notification_topics_are_known
+    { notification_topics: add_user, advisor_notification_topics: add_advisor }.each do |attribute, on|
+      next unless on
+
+      InvestorAccess.parse_notification_topics(public_send(attribute))
+    rescue InvestorAccess::UnknownNotificationTopic => e
+      errors.add(attribute, e.message.sub(/\AUnknown notification topic/, "has an unknown topic"))
+    end
+  end
+
   def esign_emails_are_valid
     return if esign_emails.blank?
 

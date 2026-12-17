@@ -87,7 +87,9 @@ class InvestorOnboard
 
     @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
                                           first_name: onboarding.first_name, last_name: onboarding.last_name,
-                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id, **import_attrs)
+                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id,
+                                          # Canonical spelling ("kyc" -> "KYC"); known topics only (InvestorOnboarding validates)
+                                          tag_list: InvestorAccess.parse_notification_topics(onboarding.notification_topics), **import_attrs)
     @investor_access.call_code = onboarding.call_code if onboarding.call_code.present?
     # Same rule as the "Add user" screen (InvestorAccessesController#create): an advisor's login
     # is added through the advisor step, not as the stakeholder's own user
@@ -158,7 +160,16 @@ class InvestorOnboard
                                    first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
     result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
     @investor_advisor = result[:investor_advisor] || @investor_advisor
-    run_operation(result, @investor_advisor, "Investor advisor")
+    run_operation(result, @investor_advisor, "Investor advisor") && apply_advisor_notification_topics(result[:investor_access])
+  end
+
+  # The advisor's Notification Topics go on the access AddFolioInvestorAdvisor gave them to this stakeholder:
+  # that access is what Investor#notification_users reads, the same as for the stakeholder's own user.
+  def apply_advisor_notification_topics(investor_access)
+    return true if onboarding.advisor_notification_topics.blank? || investor_access.nil?
+
+    investor_access.tag_list = InvestorAccess.parse_notification_topics(onboarding.advisor_notification_topics)
+    save_record(investor_access, "Advisor user")
   end
 
   # After commit only. The KYC was saved with send_kyc_form_to_user off so InvestorKycCreate did

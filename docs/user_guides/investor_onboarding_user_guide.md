@@ -78,10 +78,10 @@ The document is filled from what is known at onboarding: the commitment (amount 
 | Columns | Wizard step | Needed? |
 |---|---|---|
 | Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
-| Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
+| Add User, First Name, Last Name, Country Code, Phone, Notification Topics | 3. User | Only for a user |
 | Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your Default KYC form — or the only one, no Tax ID, no signatories) |
 | Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template, Generate Document | 5. Commitment | Only for a commitment (Commitment Template and Generate Document optional) |
-| Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
+| Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm, Advisor Notification Topics | 6. Investor Advisor | Only for an advisor (needs a commitment) |
 | Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |
 
 - A section is switched on by its **Add ...** column, or simply by filling in any of its columns.
@@ -89,6 +89,7 @@ The document is filled from what is known at onboarding: the commitment (amount 
 - **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter). To give one investor several agreements, put several names separated by commas, for example `PPM, Consent`: with **Generate Document** = Yes each is generated as its own document, and only the templates whose own setting sends them for eSign (for example the consent) go out for signature. One unknown name refuses the whole row; see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
 - **Pan/Tax Id** has the same heading as the KYC import, so one column of your sheet works for both. Any tax id (PAN, EIN, SSN/TIN) up to 15 characters is accepted; a number-formatted cell such as an SSN without dashes is read as typed. A Tax ID already on another stakeholder's KYC is not refused.
 - **Generate Document** = Yes generates the row's **Commitment Template** for the new commitment as soon as the row is imported; see [Generating the agreement at onboarding](#generating-the-agreement-at-onboarding). A **No** in this column does not switch the commitment on.
+- **Notification Topics** and **Advisor Notification Topics** say which emails the user and the advisor get, comma separated, for example `Commitment` for only the commitment agreement and commitment notices. Blank means every topic. They are the same **Notification Topics** as on the stakeholder's **Users** tab. An unknown topic, such as a typo, refuses the row. The wizard has the same two boxes, on the User and Investor Advisor steps.
 - Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
 - Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
 - The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
@@ -244,6 +245,12 @@ Nothing automatically: it keeps the blank KYC details it was generated with. Gen
 The stakeholder's user and the advisor receive the KYC email (if sent) and, after signing in, see the blank KYC to complete, with the Tax ID already filled in if you entered one (they can correct it). With a commitment, the advisor also sees the fund.
 
 ### Troubleshooting and edge cases
+
+**How do I make only the investor, not the advisor, receive the commitment agreement?**
+Set the user's **Notification Topics** to `Commitment` (in the wizard's User step, or the **Notification Topics** column) and give the advisor topics without it, for example `KYC` in **Advisor Notification Topics**. Commitment documents and per-commitment fund notices go only to contacts with no topics or with `Commitment` in their topics, so the advisor is left out. Leaving a box blank means that person gets every email.
+
+**Why was my onboarding row refused with "Unknown notification topic"?**
+A **Notification Topics** or **Advisor Notification Topics** cell names a topic CapHive does not have, usually a typo such as `Comitment`. The row is not saved and the message lists the valid topics. **Why it is refused rather than saved:** a person with any topic set gets only those topics, so a misspelt one would stop every email to them without anyone noticing.
 
 **Why does onboarding say the KYC email needs someone to send it to?**
 A new stakeholder has no users yet, so the email can only go to people the wizard adds. Switch on **Add the primary email as a user** in step 3 or add an advisor in step 6, or switch off **Send the KYC email**.

@@ -1,8 +1,14 @@
 class ImportInvestorAdvisor < ImportUtil
-  STANDARD_HEADERS = ["Email", "Add To", "Name", "Stakeholder", "Allowed Roles"].freeze
+  STANDARD_HEADERS = ["Email", "Add To", "Name", "Stakeholder", "Allowed Roles", "Notification Topics"].freeze
 
   def standard_headers
     STANDARD_HEADERS
+  end
+
+  # Notification Topics came later than the other columns: optional, so a sheet made before it still imports
+  # (a missing standard column otherwise fails the whole upload - ImportUtil#validate_headers)
+  def optional_standard_headers
+    ["Notification Topics"]
   end
 
   def save_row(user_data, import_upload, _custom_field_headers, _ctx)
@@ -14,6 +20,11 @@ class ImportInvestorAdvisor < ImportUtil
     # Finding 2: Validate roles in the import spreadsheet against the whitelist.
     invalid_roles = allowed_roles - InvestorAdvisor::ALLOWED_ADVISOR_ROLES
     raise "Invalid roles in 'Allowed Roles' column: #{invalid_roles.join(', ')}" if invalid_roles.any?
+
+    # Read before anything is saved, so a bad topic fails the row cleanly. Saved on the advisor's access to
+    # the stakeholder, which only Add To creates - so topics without it would be silently dropped.
+    notification_topics = InvestorAccess.parse_notification_topics(user_data['Notification Topics'])
+    raise "Notification Topics need 'Add To' and 'Name': they are set on the advisor's access to the stakeholder, which is given only then" if notification_topics && (user_data['Add To'].blank? || user_data['Name'].blank?)
 
     # Finding 2: Ensure 'company_admin' can only be granted by a company admin during import.
     # R1b: the importer must be a company admin OF THIS IMPORT'S ENTITY. Roles are global in rolify,
@@ -53,7 +64,7 @@ class ImportInvestorAdvisor < ImportUtil
       saved = investor_advisor.save!
     end
 
-    add_to_owner(user_data, import_upload, investor_advisor, investor)
+    add_to_owner(user_data, import_upload, investor_advisor, investor, notification_topics:)
     saved
   end
 
@@ -77,7 +88,8 @@ class ImportInvestorAdvisor < ImportUtil
     raise "Error creating user: #{user_result[:errors]}" unless user_result.success?
   end
 
-  def add_to_owner(user_data, import_upload, investor_advisor, investor)
+  # notification_topics: the canonical tag_list for the advisor's access to the stakeholder, or nil to leave it
+  def add_to_owner(user_data, import_upload, investor_advisor, investor, notification_topics: nil)
     Rails.logger.debug { "######## add_to_owner #{user_data['Name']} #{import_upload.owner}" }
 
     if user_data["Add To"].present? && user_data["Name"].present?
@@ -111,6 +123,9 @@ class ImportInvestorAdvisor < ImportUtil
                                                                         entity_id: import_upload.entity_id,
                                                                         granted_by_user_id: import_upload.user_id)
         raise "Error creating Investor Access: #{inv_access_result[:errors]}" unless inv_access_result.success?
+
+        # Only when the sheet gives topics: a blank cell keeps an existing access's topics as they are
+        inv_access_result[:investor_access].update!(tag_list: notification_topics) if notification_topics
 
       else
         Rails.logger.debug { "Specified #{user_data['Add To']} #{user_data['Name']} not found" }

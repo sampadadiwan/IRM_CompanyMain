@@ -19,7 +19,8 @@ module InvestorOnboardingColumns
 
   # attribute - the InvestorOnboarding attribute the cell fills
   # header   - the column heading in the sheet (matched after ImportUtil#get_headers titleizes it)
-  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), :tax_id, or one of the
+  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), :tax_id, :topics
+  #            (comma-separated notification topics, checked against InvestorAccess::NOTIFICATION_TOPICS), or one of the
   #            :lookup_* types, where the cell holds a NAME and the form holds an id
   # section  - :stakeholder, :user, :kyc, :commitment, :advisor or :notify: the wizard step it belongs to
   # help     - one line for the import screen and the sample sheet
@@ -36,6 +37,8 @@ module InvestorOnboardingColumns
     Column.new(attribute: :last_name, header: "Last Name", type: :string, section: :user, help: "Needed when a user is added."),
     Column.new(attribute: :call_code, header: "Country Code", type: :phone, section: :user, help: "E.g. 91. Blank uses the default."),
     Column.new(attribute: :phone, header: "Phone", type: :phone, section: :user, help: "Digits only, up to 15."),
+    Column.new(attribute: :notification_topics, header: "Notification Topics", type: :topics, section: :user,
+               help: "Which emails the user gets, comma separated: #{InvestorAccess::NOTIFICATION_TOPICS.keys.join(', ')}. E.g. Commitment for only the commitment agreement and commitment notices. Blank means every topic. An unknown topic fails the row."),
 
     Column.new(attribute: :kyc_type, header: "Kyc Type", type: :kyc_type, section: :kyc, help: "Individual (default) or Non Individual."),
     Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your Default KYC form of that type (or the only one)."),
@@ -58,6 +61,8 @@ module InvestorOnboardingColumns
     Column.new(attribute: :advisor_first_name, header: "Advisor First Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
     Column.new(attribute: :advisor_last_name, header: "Advisor Last Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
     Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "A firm you already work with, or any other name to create a new firm."),
+    Column.new(attribute: :advisor_notification_topics, header: "Advisor Notification Topics", type: :topics, section: :advisor,
+               help: "Which of this stakeholder's emails the advisor gets, comma separated, as for Notification Topics. Blank means every topic."),
 
     Column.new(attribute: :send_notification, header: "Send Kyc Email", type: :bool, section: :notify, help: "Yes queues the KYC email. Needs a user or an advisor on the row. Blank means No."),
     Column.new(attribute: :kyc_required_notification_id, header: "Kyc Email Template", type: :lookup_kyc_notification, section: :notify, help: "Subject of one of your KYC required emails. Blank uses the latest.")
@@ -140,6 +145,7 @@ module InvestorOnboardingColumns
     when :decimal then read_decimal(value)
     when :phone then read_phone(value)
     when :tax_id then read_tax_id(value)
+    when :topics then read_topics(value)
     when :kyc_type then read_kyc_type(value)
     when :lookup_fund then read_fund(value)
     when :lookup_form_type then read_form_type(value)
@@ -163,6 +169,14 @@ module InvestorOnboardingColumns
     Date.local_parse(value)
   rescue StandardError
     raise RowError, "'#{value}' is not a date. Use #{Time.zone.today.strftime(I18n.t('date.formats.default'))} (day, month and year in that order) or yyyy-mm-dd"
+  end
+
+  # "commitment, kyc" -> "Commitment, KYC". An unknown topic fails the row: a user with topics set gets only
+  # those, so a typo would quietly cut them off from every email.
+  def read_topics(value)
+    InvestorAccess.parse_notification_topics(value)
+  rescue InvestorAccess::UnknownNotificationTopic => e
+    raise RowError, e.message
   end
 
   def read_decimal(value)

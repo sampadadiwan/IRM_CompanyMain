@@ -417,6 +417,20 @@ class Document < ApplicationRecord
     end
   end
 
+  # Documents whose emails belong to a notification topic, by owner type. A contact whose
+  # Notification Topics leave the topic out is not emailed the document; one with no topics is.
+  #
+  # Why: a firm wants e.g. only the investor (set to "Commitment") to receive the commitment
+  # agreement, not the accountant set to "CapitalCall". Covers both the "Send" button (DocumentSender)
+  # and the automatic email on upload (#send_notification_for_owner), and the "who gets emailed"
+  # preview, because all three go through #notification_recipients.
+  NOTIFICATION_TOPIC_FOR_OWNER = { "CapitalCommitment" => "Commitment" }.freeze
+
+  # The notification topic this document's emails belong to, or nil when they go to every contact
+  def notification_topic
+    NOTIFICATION_TOPIC_FOR_OWNER[owner_type]
+  end
+
   # The access right - not the person - is the unit of delivery.
   #
   # One contact can reach the same document through several access rights: a fund's data room
@@ -440,7 +454,7 @@ class Document < ApplicationRecord
     # per right. Preloader on the rights already in hand, so the same rights (saved or not) are used.
     ActiveRecord::Associations::Preloader.new(records: rights, associations: :investor).call
 
-    rights.flat_map(&:notification_recipients)
+    rights.flat_map { |right| right.notification_recipients(with_tag: notification_topic) }
           .uniq { |user, investor| [user&.id, investor&.id] }
           .select(&:first)
   end

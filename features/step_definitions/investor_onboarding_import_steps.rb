@@ -42,7 +42,8 @@ When('the imported data is deleted') do
 end
 
 Then('the onboarding import should have imported {int} row(s) and failed {int}') do |imported, failed|
-  expect([@import_upload.processed_row_count, @import_upload.failed_row_count]).to eq([imported, failed])
+  expect([@import_upload.processed_row_count, @import_upload.failed_row_count]).to eq([imported, failed]),
+                                                                                   "status: #{@import_upload.status}, row errors: #{@import_upload.row_errors.inspect}"
 end
 
 # Row numbers are spreadsheet rows: the header is row 1

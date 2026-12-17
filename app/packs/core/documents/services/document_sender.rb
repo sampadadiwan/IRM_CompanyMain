@@ -47,6 +47,11 @@ class DocumentSender
         end
       else
         msg = "No users to send #{document.name} #{document.id} to"
+        # A topic-filtered document (e.g. on a commitment) can have contacts who are all subscribed to other
+        # topics only: say so, or the fund user goes looking for missing access rights instead
+        if (topic = document.notification_topic)
+          msg += ". Only contacts with no Notification Topics, or with #{topic} in them, receive this document"
+        end
         Rails.logger.error(msg)
         raise StandardError, msg
       end

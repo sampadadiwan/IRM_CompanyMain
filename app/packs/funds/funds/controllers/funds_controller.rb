@@ -531,6 +531,9 @@ class FundsController < ApplicationController
     @capital_call = @fund.capital_calls.find(params[:capital_call_id]) if params[:capital_call_id].present?
     @capital_distribution = @fund.capital_distributions.find(params[:capital_distribution_id]) if params[:capital_distribution_id].present?
     @capital_distribution_payment = @fund.capital_distribution_payments.find(params[:capital_distribution_payment_id]) if params[:capital_distribution_payment_id].present?
+    # Set by the fund notice's "View Who Gets Notified" link, so the list shows only the contacts subscribed
+    # to that topic - the ones the send will reach. Only known topics; anything else shows the plain list.
+    @notification_topic = params[:topic] if InvestorAccess::NOTIFICATION_TOPICS.key?(params[:topic])
   end
 
   def trigger_adhoc_notification

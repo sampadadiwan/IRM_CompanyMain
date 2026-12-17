@@ -101,6 +101,48 @@ class InvestorAccess < ApplicationRecord
     where("investor_accesses.tag_list IS NULL OR investor_accesses.tag_list = '' OR investor_accesses.tag_list LIKE ?", "%#{topic}%")
   }
 
+  # The notification topics a contact can subscribe to (tag_list) => what each one covers. Each key is
+  # a with_tag: value some sender passes to Investor#notification_users, so a contact set to
+  # "Commitment" only is sent the commitment emails and nothing else. A sender with a new topic adds
+  # it here; the Stakeholder User form's dropdown (InvestorAccessesHelper) and the imports'
+  # "Notification Topics" columns (.parse_notification_topics) both read this list.
+  NOTIFICATION_TOPICS = {
+    "CapitalCall" => "Capital call notices and remittance confirmations",
+    "Distribution" => "Distribution payment notices",
+    "Commitment" => "Commitment documents (e.g. the commitment agreement) and fund notices sent per commitment",
+    "KYC" => "KYC requests and reminders",
+    "Approval" => "Approval requests",
+    "Deal" => "Deal stage updates",
+    "InvestmentOpportunity" => "New investment opportunity alerts",
+    "SecondarySale" => "Secondary sale interest and SPA notices",
+    "Kpi" => "KPI reporting requests and reminders"
+  }.freeze
+
+  # A "Notification Topics" cell names a topic that is not in NOTIFICATION_TOPICS
+  class UnknownNotificationTopic < StandardError; end
+
+  # Reads an imported "Notification Topics" cell into the tag_list to save.
+  #
+  # Why imports reject an unknown topic while the form accepts free text: a contact with ANY topic set
+  # receives only those topics, so a typo ("Comitment") silently cuts them off from every email. On a
+  # form the user sees the dropdown; in a sheet of hundreds of rows nobody would notice.
+  #
+  #   parse_notification_topics("commitment, kyc")  # => "Commitment, KYC" (canonical spelling)
+  #   parse_notification_topics("")                 # => nil  (blank = every topic)
+  #   parse_notification_topics("Comitment")        # raises UnknownNotificationTopic
+  def self.parse_notification_topics(value)
+    names = value.to_s.split(",").map(&:strip).compact_blank
+    canonical = NOTIFICATION_TOPICS.keys.index_by(&:downcase)
+    unknown = names.reject { |name| canonical.key?(name.downcase) }
+    if unknown.any?
+      raise UnknownNotificationTopic,
+            "Unknown notification topic #{unknown.map { |name| "'#{name}'" }.join(', ')}. " \
+            "Use one or more of: #{NOTIFICATION_TOPICS.keys.join(', ')}"
+    end
+
+    names.map { |name| canonical[name.downcase] }.uniq.join(", ").presence
+  end
+
   scope :approved_for_user, lambda { |user, across_all_entities: false|
     if across_all_entities && user.has_cached_role?(:investor_advisor)
       where("investor_accesses.user_id=? and investor_accesses.approved=?", user.id, true).distinct

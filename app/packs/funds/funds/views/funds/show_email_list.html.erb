@@ -11,7 +11,7 @@
         model = @fund
     end
 
-    @results_map = email_list_for(model)
+    @results_map = email_list_for(model, topic: @notification_topic)
 %>
 
   <div class="card mb-3">
