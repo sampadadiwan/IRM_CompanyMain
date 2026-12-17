@@ -14,7 +14,9 @@
       subtitle: shared_date || fund_ratio.end_date.nil? ? fund_ratio.name : "#{fund_ratio.name} · as of #{l(fund_ratio.end_date)}",
       progress_bar_color: colors[i % colors.size],
       text_info: "chart-line",
-      tooltip: FundRatio.help_for(fund_ratio.name),
+      tooltip: FundRatio.help_for(fund_ratio.name, owner_type: fund_ratio.owner_type, scenario_row: fund_ratio.scenario_row?), # FP-P1: fund wording
+      # An IRR with no number says why, in the card's grey small line
+      footnote: (FundRatio::NOT_DEFINED_NOTE if FundRatio.not_defined?(fund_ratio.value, fund_ratio.display_value, fund_ratio.name)),
       fs_size: 4
     )) %>
   <% end %>

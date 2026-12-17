@@ -82,6 +82,9 @@ class FundRatiosJob < ApplicationJob
     calc, owner = FundRatioCalcInitializer.call(fund, capital_commitment, end_date)
     # Every folio's calc reads the same formulas: look each one up once per run
     calc.static_formula_cache = (@static_formula_cache ||= {})
+    # FP-G1: this owner's input id lists (read once for all its ratios) and the workings waiting to be written
+    @working_inputs = FundRatioWorkingRecorder::InputIds.new(calc)
+    @pending_workings = []
 
     _create_xirr_ratios(calc, owner, fund, capital_commitment, end_date, return_cash_flows, user_id)
     _create_moic_ratios(calc, owner, fund, capital_commitment, end_date, return_cash_flows, user_id)
@@ -96,10 +99,51 @@ class FundRatiosJob < ApplicationJob
     end
 
     calc_only_fund(calc, fund, capital_commitment, end_date, owner, return_cash_flows:, user_id:) unless capital_commitment
+  ensure
+    # FP-G1: one insert for the owner's workings, also for the ratios made before an error
+    _flush_workings
   end
 
   def _delete_previous_fund_ratios(fund, capital_commitment, end_date)
+    # FP-G1: the workings of the ratios about to go, first (delete_all runs no callbacks; the MySQL foreign key would
+    # cascade, SQLite does not enforce it)
+    FundRatioWorking.where(fund_ratio_id: FundRatio.where(fund:, capital_commitment:, end_date:).select(:id)).delete_all
     FundRatio.where(fund:, capital_commitment:, end_date:).delete_all
+  end
+
+  # FP-G1: runs the block (which asks the calculator for one ratio) with a recorder on the calculator, so the working
+  # is collected from the very computation that makes the value
+  # @return [Array] the block's value, the recorder
+  def _with_working(calc)
+    recorder = FundRatioWorkingRecorder.new(calc, @working_inputs)
+    calc.working_recorder = recorder
+    [yield, recorder]
+  ensure
+    calc.working_recorder = nil
+  end
+
+  # FP-G1: queues the working of a ratio just created; written by _flush_workings. A working is a record of how the
+  # value came about, never a reason to fail the run: a problem building one is logged and the ratio stays.
+  def _keep_working(ratio, recorder, base:, label: nil, tracking: false)
+    built = recorder.build(base:, label:, tracking:, value: ratio.value)
+    if built
+      @pending_workings << { fund_ratio_id: ratio.id, working: built[:working], inputs_fingerprint: built[:inputs_fingerprint],
+                             version: FundRatioWorking::CURRENT_VERSION }
+    end
+  rescue StandardError => e
+    Rails.logger.warn { "FundRatiosJob: no working for #{ratio.name} (#{ratio.id}): #{e.class}: #{e.message}" }
+  end
+
+  def _flush_workings
+    return if @pending_workings.blank?
+
+    FundRatioWorking.insert_all(@pending_workings)
+  rescue StandardError => e
+    # Review finding 1: runs from `ensure`; a working is a record, never a reason to fail the run or mask the original
+    # error (e.g. an FK error when two runs for the same fund and date overlap)
+    Rails.logger.warn { "FundRatiosJob: workings not stored (#{@pending_workings.size}): #{e.class}: #{e.message}" }
+  ensure
+    @pending_workings = []
   end
 
   # The labels the fund's formulas use for one ratio and level, plus nil for unlabeled formulas: one
@@ -115,17 +159,20 @@ class FundRatiosJob < ApplicationJob
     labels = formula_labels(fund, "XIRR", calc.ratio_formula_level)
     # create FundRatio records for each label
     labels.each do |label|
-      xirr, cash_flows = calc.xirr(return_cash_flows:, label: label)
+      # FP-G3: not_defined_as_nil: money only one way has no IRR; stored as value NULL + "Not defined", not 0.0 %
+      (xirr, cash_flows), recorder = _with_working(calc) { calc.xirr(return_cash_flows:, label: label, not_defined_as_nil: true) }
       name = label.presence || "XIRR"
-      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: xirr, display_value: "#{xirr} %")
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: xirr, display_value: _irr_display(xirr))
+      _keep_working(fr, recorder, base: "XIRR", label:)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
 
       next unless fund.has_tracking_currency?
 
-      tracking_xirr, cash_flows = calc.xirr(return_cash_flows:, use_tracking_currency: true, label: label)
+      (tracking_xirr, cash_flows), recorder = _with_working(calc) { calc.xirr(return_cash_flows:, use_tracking_currency: true, label: label, not_defined_as_nil: true) }
       name = label.presence || "XIRR"
       name += " (#{fund.tracking_currency})"
-      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: tracking_xirr, display_value: "#{tracking_xirr} %")
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: tracking_xirr, display_value: _irr_display(tracking_xirr))
+      _keep_working(fr, recorder, base: "XIRR", label:, tracking: true)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
     end
   end
@@ -139,17 +186,19 @@ class FundRatiosJob < ApplicationJob
 
     # create FundRatio records for each label
     labels.each do |label|
-      moic, cash_flows = calc.moic(return_cash_flows:, label: label)
+      (moic, cash_flows), recorder = _with_working(calc) { calc.moic(return_cash_flows:, label: label) }
       name = label.presence || "MOIC"
       fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: moic, display_value: "#{moic} x")
+      _keep_working(fr, recorder, base: "MOIC", label:)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
 
       next unless fund.has_tracking_currency?
 
-      tracking_moic, cash_flows = calc.moic(return_cash_flows:, use_tracking_currency: true, label: label)
+      (tracking_moic, cash_flows), recorder = _with_working(calc) { calc.moic(return_cash_flows:, use_tracking_currency: true, label: label) }
       name = label.presence || "MOIC"
       name += " (#{fund.tracking_currency})"
       fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value: tracking_moic, display_value: "#{tracking_moic} x")
+      _keep_working(fr, recorder, base: "MOIC", label:, tracking: true)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
     end
   end
@@ -158,11 +207,12 @@ class FundRatiosJob < ApplicationJob
     labels = formula_labels(fund, "RVPI", calc.ratio_formula_level)
     # create FundRatio records for each label
     labels.each do |label|
-      value = calc.rvpi(use_tracking_currency:, label: label)
+      value, recorder = _with_working(calc) { calc.rvpi(use_tracking_currency:, label: label) }
       display_value = value ? "#{value.round(2)}x" : nil
       name = label.presence || "RVPI"
       name += " (#{fund.tracking_currency})" if use_tracking_currency
-      FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      _keep_working(fr, recorder, base: "RVPI", label:, tracking: use_tracking_currency)
     end
   end
 
@@ -170,11 +220,12 @@ class FundRatiosJob < ApplicationJob
     labels = formula_labels(fund, "DPI", calc.ratio_formula_level)
     # create FundRatio records for each label
     labels.each do |label|
-      value = calc.dpi(use_tracking_currency:, label: label)
+      value, recorder = _with_working(calc) { calc.dpi(use_tracking_currency:, label: label) }
       display_value = value ? "#{value.round(2)}x" : nil
       name = label.presence || "DPI"
       name += " (#{fund.tracking_currency})" if use_tracking_currency
-      FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      _keep_working(fr, recorder, base: "DPI", label:, tracking: use_tracking_currency)
     end
   end
 
@@ -182,11 +233,12 @@ class FundRatiosJob < ApplicationJob
     labels = formula_labels(fund, "TVPI", calc.ratio_formula_level)
     # create FundRatio records for each label
     labels.each do |label|
-      value = calc.tvpi(use_tracking_currency:, label: label)
+      value, recorder = _with_working(calc) { calc.tvpi(use_tracking_currency:, label: label) }
       display_value = value ? "#{value.round(2)}x" : nil
       name = label.presence || "TVPI"
       name += " (#{fund.tracking_currency})" if use_tracking_currency
-      FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      _keep_working(fr, recorder, base: "TVPI", label:, tracking: use_tracking_currency)
     end
   end
 
@@ -206,20 +258,22 @@ class FundRatiosJob < ApplicationJob
   end
 
   def _create_portfolio_value_to_cost_ratio(calc, owner, fund, capital_commitment, end_date, use_tracking_currency: false)
-    value = calc.portfolio_value_to_cost(use_tracking_currency:)
+    value, recorder = _with_working(calc) { calc.portfolio_value_to_cost(use_tracking_currency:) }
     display_value = value ? "#{value.round(2)}x" : nil
     name = use_tracking_currency ? "Portfolio Value to Cost (#{fund.tracking_currency})" : "Portfolio Value to Cost"
-    FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+    fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+    _keep_working(fr, recorder, base: "Portfolio Value to Cost", tracking: use_tracking_currency)
   end
 
   def _create_paid_in_to_committed_capital_ratio(calc, owner, fund, capital_commitment, end_date, use_tracking_currency: false)
     labels = formula_labels(fund, "PIC", calc.ratio_formula_level)
     labels.each do |label|
-      value = calc.paid_in_to_committed_capital(use_tracking_currency:, label: label)
+      value, recorder = _with_working(calc) { calc.paid_in_to_committed_capital(use_tracking_currency:, label: label) }
       display_value = value ? "#{value.round(2)}x" : nil
       name = label.presence || "Paid In to Committed Capital"
       name += " (#{fund.tracking_currency})" if use_tracking_currency
-      FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name:, value:, display_value:)
+      _keep_working(fr, recorder, base: "Paid In to Committed Capital", label:, tracking: use_tracking_currency)
     end
   end
 
@@ -293,25 +347,32 @@ class FundRatiosJob < ApplicationJob
   def _create_gross_portfolio_irr_ratios(calc, owner, fund, capital_commitment, end_date, return_cash_flows:, user_id:)
     labels = formula_labels(fund, "Gross Portfolio IRR", "Fund")
     labels.each do |label|
-      result = calc.gross_portfolio_irr(return_cash_flows:, label: label)
+      result, recorder = _with_working(calc) { calc.gross_portfolio_irr(return_cash_flows:, label: label) }
       xirr_value = result[:xirr]
       cash_flows = result[:cash_flows]
       display_value = "#{xirr_value} %"
       name = label.presence || "Gross Portfolio IRR"
       fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name: name, value: xirr_value, display_value:)
+      _keep_working(fr, recorder, base: "Gross Portfolio IRR", label:)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
 
       next unless fund.has_tracking_currency?
 
-      result = calc.gross_portfolio_irr(return_cash_flows:, use_tracking_currency: true, label: label)
+      result, recorder = _with_working(calc) { calc.gross_portfolio_irr(return_cash_flows:, use_tracking_currency: true, label: label) }
       xirr_value = result[:xirr]
       cash_flows = result[:cash_flows]
       display_value = "#{xirr_value} %"
       name = label.presence || "Gross Portfolio IRR"
       name += " (#{fund.tracking_currency})"
       fr = FundRatio.create!(owner:, entity_id: fund.entity_id, fund:, capital_commitment:, end_date:, name: name, value: xirr_value, display_value:)
+      _keep_working(fr, recorder, base: "Gross Portfolio IRR", label:, tracking: true)
       fr.create_cashflow_document(cash_flows, user_id) if return_cash_flows && cash_flows.present?
     end
+  end
+
+  # FP-G3: an IRR that is not defined (nil) shows "Not defined"; otherwise "12.34 %" as before
+  def _irr_display(irr)
+    irr.nil? ? "Not defined" : "#{irr} %"
   end
 
   def notify(message, user_id, level: "success")

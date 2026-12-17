@@ -19,7 +19,7 @@ class FundXlExport
 
       # Generate some data
       fund.fund_ratios.includes(:capital_commitment, :fund).each_with_index do |fr, _idx|
-        sheet.add_row [fr.fund.name, fr.capital_commitment&.folio_id, fr.capital_commitment&.investor_name, fr.name, fr.value, fr.display_value, fr.end_date, fr.notes]
+        sheet.add_row [fr.fund.name, fr.capital_commitment&.folio_id, fr.capital_commitment&.investor_name, fr.name, (fr.value.nil? ? fr.display_value : fr.value), fr.display_value, fr.end_date, fr.notes]
       end
     end
 

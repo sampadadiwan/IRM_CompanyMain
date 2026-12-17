@@ -42,7 +42,7 @@ module PortfolioAssistantTools
     def name = "get_portfolio_company_snapshot"
 
     description "Get a high-level financial snapshot for a specific portfolio company in one call: " \
-                "total invested, current FMV, latest valuation, and TVPI/RVPI multiples. " \
+                "FMV and invested per fund (each in that fund's own currency, never summed across funds), latest valuation, and TVPI/RVPI multiples. " \
                 "Prefer this over separate detail/valuation/fund-ratio calls for a general company overview."
     parameter :portfolio_company_id, type: "integer", description: "The ID of the portfolio company", required: true
 

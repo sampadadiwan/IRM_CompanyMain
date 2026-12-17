@@ -1,0 +1,251 @@
+# CKYC direct to CERSAI: setting up the infrastructure, step by step
+
+CKYC lookups call CERSAI (the CKYC registry) directly, signed with the fund's key. CERSAI answers only calls that come
+from the IP the fund whitelisted. That IP belongs to a **CKYC host**, and our app runs on other servers. So the CKYC
+host runs **tinyproxy**: the app sends its CERSAI calls to it, and it passes them on.
+
+```
+ app server  --port 8888-->  CKYC host (tinyproxy)  --443-->  CERSAI
+ own IP, not whitelisted     whitelisted Elastic IP           sees the whitelisted IP
+
+ your laptop --ssh tunnel--> the same tinyproxy                (for testing locally)
+```
+
+tinyproxy only forwards. TLS runs from the app to CERSAI, so it can't read or change a request or an answer, and it
+holds no keys and no investor data.
+
+This page is the infrastructure only. Registering a fund with CERSAI, its certificate and the IP whitelisting are
+steps 1 to 3 of [CKYC 1.0 setup](ckyc_1_3_setup.md). Its steps 4 to 6 (Digio's service) are not needed any more.
+
+## At a glance
+
+| Step | What | Where | How often |
+|---|---|---|---|
+| 1 | Reach the CKYC host over SSH | Laptop | Once per laptop |
+| 2 | Install and configure tinyproxy | Laptop, one command | Once per host, and when app servers change |
+| 3 | Open port 8888 to the app servers | AWS | Once per host |
+| 4 | Point the app at the proxy | IRM repo + deploy | Once per stack |
+| 5 | Check from each app server | App server | After 2, 3, 4 |
+| 6 | Add the fund's key and test | CapHive Admin | Once per fund |
+
+**A host launched from now on already has steps 2 and 3 done** (see [Launching a new host](#launching-a-new-host)),
+so for it start at step 4. Steps 2 and 3 are for hosts that existed before.
+
+To **test from a laptop** you only need steps 1 and 2: see [Test from your laptop](#test-from-your-laptop).
+
+## Where this is done
+
+Exponentia's two hosts existed before tinyproxy, so steps 2 to 6 have to be done by hand on each. As of 16 December 2026:
+
+| Step | Staging (`43.204.198.206`, private `10.0.1.162`) | Production (`13.207.139.133`, private `10.0.1.111`) |
+|---|---|---|
+| 2. tinyproxy installed | Done | Done 16 December (allows `10.0.2.137` and `10.0.1.56`) |
+| 3. Port 8888 open | Done 16 December: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | Done 16 December: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` (rule `sgr-027fec00e1a94c012`) |
+| 4. `CKYC_EGRESS_PROXY` | In `.env.staging.in`; applies on the next deploy | In `.env.production.in`; applies on the next deploy |
+| 5. Check from the app servers | Proxy reachable with `curl`; run `ckyc:proxy:check` after the deploy | Proxy reachable with `curl` from both; run `ckyc:proxy:check` after the deploy |
+| 6. Real lookup from the app | Not done. Tested only from a laptop, through an SSH tunnel to tinyproxy | Not done. Tested only from a laptop, through SSH alone |
+
+A laptop test skips the security group, so it can pass while the app servers can't reach the proxy at all. That was the
+case on staging until the rule in step 3 was added.
+
+## What you need first
+
+- A running CKYC host with an Elastic IP. Each fund's host is in `config/ckyc/<code>/hosts.yml`: `private_ip` is what
+  the app connects to, `public_ip` is what CERSAI whitelists.
+- That Elastic IP approved for the fund on CERSAI's portal (testbed and live are approved separately).
+- The SSH key for the stack: `~/.ssh/altxdev.pem` for staging, `~/.ssh/caphive2.pem` for production.
+- Production steps are run by someone with production access.
+
+## Step 1. Reach the CKYC host
+
+The CKYC host takes SSH only from the stack's app server, so we jump through it. Add this to `~/.ssh/config`, with the
+host's `private_ip` from `hosts.yml`:
+
+```
+Host ckyc-dev
+  HostName <CKYC host private_ip on staging>
+  User ubuntu
+  IdentityFile ~/.ssh/altxdev.pem
+  ProxyCommand ssh -i ~/.ssh/altxdev.pem -W %h:%p ubuntu@<staging app server public IP>
+```
+
+The app server's IP is in `config/deploy/staging_in.rb`. For production, add a second entry `ckyc-prod` with
+`caphive2.pem`, the production host and an app server from `config/deploy/production_in.rb`.
+
+Check: `ssh ckyc-dev hostname` prints a hostname.
+
+## Step 2. Install and configure tinyproxy
+
+One command, from the IRM folder on your laptop. Give the **private IP of every app server** of the stack that will
+call CERSAI (run `hostname -I` on each; the first address).
+
+```sh
+# staging (one app server)
+ssh ckyc-dev 'sudo bash -s -- <app-private-ip>' < config/ckyc/tinyproxy_setup.sh
+
+# production (one argument per app server; they can be in different subnets)
+ssh ckyc-prod 'sudo bash -s -- <app1-private-ip> <app2-private-ip>' < config/ckyc/tinyproxy_setup.sh
+```
+
+[The script](../../config/ckyc/tinyproxy_setup.sh) is safe to run again. It:
+
+1. installs tinyproxy from Ubuntu's packages, if it isn't there
+2. writes `/etc/tinyproxy/tinyproxy.conf` (the original is kept as `tinyproxy.conf.orig`):
+   - listens on `127.0.0.1:8888` and `<host private IP>:8888`
+   - accepts connections only from the host itself and the app server IPs you gave
+   - forwards only to port 443
+3. writes `/etc/tinyproxy/filter`: the only sites it will connect to are `testbed.ckycindia.in` and `www.ckycindia.in`
+4. makes it start on boot and restart if it crashes
+5. restarts it and checks itself
+
+It must end like this. Any `FAIL` line means stop and fix that first.
+
+```
+  OK    running
+  OK    starts on boot
+  OK    reaches testbed.ckycindia.in
+  OK    reaches www.ckycindia.in
+  OK    refuses any other site (example.com)
+This host goes out as <IP>: that is the IP CERSAI must have whitelisted.
+```
+
+Check that the IP in the last line is the fund's whitelisted Elastic IP.
+
+## Step 3. Open port 8888 to the app servers
+
+In the CKYC host's security group, allow inbound TCP 8888 **from the app servers' security group and nothing else**.
+`security_group_id` of the host is in `hosts.yml`; the app servers' group is on their EC2 instance page.
+
+```sh
+aws ec2 authorize-security-group-ingress --region ap-south-1 \
+  --group-id <CKYC host security group> \
+  --ip-permissions 'IpProtocol=tcp,FromPort=8888,ToPort=8888,UserIdGroupPairs=[{GroupId=<app servers security group>,Description=tinyproxy for CKYC}]'
+```
+
+Never add a rule for 8888 from `0.0.0.0/0`: anyone could then send traffic from our whitelisted IP.
+
+Check, from an app server. It must print `200`, which means the proxy opened the connection to CERSAI (CERSAI's
+homepage itself never answers, so don't wait for a page):
+
+```sh
+curl -s -o /dev/null --max-time 10 -w '%{http_connect}\n' -x http://<host private_ip>:8888 https://testbed.ckycindia.in
+```
+
+## Step 4. Point the app at the proxy
+
+The env files are in the IRM repo and are linked into each release. Add one line to `.env.staging.in` (staging) or
+`.env.production.in` (production), merge, and deploy:
+
+```
+CKYC_EGRESS_PROXY=http://<host private_ip>:8888
+```
+
+On staging, a UAT (testbed) connection also needs `CKYC_ALLOW_UAT=1` in `.env.staging.in`.
+
+## Step 5. Check from each app server
+
+```sh
+cd ~/IRM/current
+RAILS_ENV=<staging|production> bundle exec rails ckyc:proxy:check
+```
+
+Every app server must print `OK: CERSAI is reachable through the proxy`. Check all of them: tinyproxy allows each
+server by IP, so one can work while the other doesn't.
+
+After this, Sidekiq runs the same check every 5 minutes and emails `SUPPORT_EMAIL_TO` after two failures in a row.
+
+## Step 6. Add the fund's key and test
+
+1. Get the fund's signing key and certificate as PEM. See [the key and certificate](#the-key-and-certificate-as-pem).
+2. In CapHive: Admin › CKYC connections › the fund. Environment **UAT** for testbed or **Live**. Paste the key into
+   **Signing key** and the certificate into **Signing certificate**. Save.
+3. Click **Test connection**. A failure says what to fix: IP, signature, FI code or clock.
+4. Run one lookup.
+
+## The key and certificate as PEM
+
+The fund's key is in a keystore on its CKYC host, `/opt/ckyc/<code>/api-server/ckyc-keys/private_key.jks`
+(`<code>_uat` for a testbed service). Its password is in SSM. `/dev/shm` is memory, so nothing lands on the disk:
+
+```sh
+mkdir /dev/shm/ckyc && cd /dev/shm/ckyc
+ssh ckyc-dev 'sudo cat /opt/ckyc/<code>_uat/api-server/ckyc-keys/private_key.jks' > private_key.jks
+keytool -importkeystore -srckeystore private_key.jks -destkeystore k.p12 -deststoretype PKCS12   # asks for the password
+openssl pkcs12 -in k.p12 -nocerts -nodes -out k.pem      # -> Signing key
+openssl pkcs12 -in k.p12 -nokeys -clcerts -out cert.pem  # -> Signing certificate
+```
+
+Paste both into the Admin form, then `cd ~ && rm -r /dev/shm/ckyc`. A fund uses one key for testbed and live, so treat
+`k.pem` as the live key: never in chat, a ticket or email.
+
+## Test from your laptop
+
+Needs steps 1 and 2 only. No security group change, no deploy.
+
+1. Open the tunnel and leave it running:
+   ```sh
+   ssh -N -L 8888:127.0.0.1:8888 ckyc-dev
+   ```
+2. In another terminal, in the IRM folder:
+   ```sh
+   CKYC_EGRESS_PROXY=http://127.0.0.1:8888 bin/rails ckyc:proxy:check
+   # OK: CERSAI is reachable through the proxy
+   ```
+3. Start the app with the proxy, and with testbed connections allowed:
+   ```sh
+   CKYC_EGRESS_PROXY=http://127.0.0.1:8888 CKYC_ALLOW_UAT=1 bin/dev
+   ```
+4. On a local entity, set the FI code to the fund's **testbed** FI code. Add its CKYC connection as in step 6
+   (environment UAT), click **Test connection**, enable CKYC for the entity, and run a lookup with a testbed record.
+5. Watch the requests and CERSAI's answers:
+   ```sh
+   tail -f log/development.log | grep ckyc_direct
+   ```
+
+## When something breaks
+
+| You see | Likely cause | Do |
+|---|---|---|
+| `Connection refused` on 8888 | tinyproxy is not running, or the tunnel is closed | `ssh ckyc-dev systemctl status tinyproxy`; reopen the tunnel |
+| Times out on 8888 from an app server | Security group | Step 3 |
+| `403` from the proxy, one app server only | That server's IP is not allowed (only if step 2 was given IPs) | Step 2 again, with all app server IPs |
+| `403` from the proxy, every server | The host asked for is not in the filter | `/etc/tinyproxy/filter` on the host; step 2 again |
+| CERSAI says the IP does not match | The call left from another IP | Compare step 2's last line with the IP on CERSAI's portal; check `CKYC_EGRESS_PROXY` is set |
+| CERSAI says the signature cannot be verified | Wrong key or certificate on the connection | Step 6; the certificate must be the one approved on CERSAI's portal |
+| "CKYC isn't set up for this fund yet" | No key on the connection, or it isn't Connected | Step 6 |
+| Email "CKYC is unreachable" | Host down, tinyproxy down, or CERSAI down | Step 5 on an app server, then the host |
+
+tinyproxy's own log, one line per connection: `/var/log/tinyproxy/tinyproxy.log` on the host.
+
+## Changes later
+
+- **An app server is added or replaced:** run step 2 again with the new list of private IPs. Nothing to do on a host
+  that installed tinyproxy at launch: it allows the whole VPC, and the security group lets in only the app servers.
+- **The CKYC host is replaced:** keep the same Elastic IP (a new one means the fund re-whitelists with CERSAI), then
+  steps 2 and 3, and step 4 if the private IP changed.
+- **A second fund with its own whitelisted IP:** not supported yet. `CKYC_EGRESS_PROXY` is one proxy for the whole app,
+  so it has to become a per-fund setting first.
+
+## Launching a new host
+
+Both ways of making a CKYC host install tinyproxy on first boot (the same script, with no arguments, so it allows the
+host's VPC), open 8888 to the app servers only, and **reuse the whitelisted Elastic IP if it exists**.
+
+**A fund's own host**, from the IRM folder. Without `EXECUTE=1` it is a dry run and changes nothing:
+
+```sh
+bin/rails ckyc:host:create CLIENT=<code> ENV_NAME=staging.in              # dry run: read it
+bin/rails ckyc:host:create CLIENT=<code> ENV_NAME=staging.in EXECUTE=1
+```
+
+What the dry run says about the IP:
+
+- `elastic ip <IP> exists and is reused: nothing to re-whitelist`: go ahead. On a host that already exists, the only
+  change should be opening 8888.
+- `No Elastic IP is tagged for CLIENT=<code>`: it stops, and lists the CKYC IPs that do exist. Usually `CLIENT` is
+  mistyped. Only for a fund that has never had a host, add `NEW_IP=1`; the fund then whitelists the new IP with CERSAI.
+
+On a host that already exists, `EXECUTE=1` opens the port but does not install tinyproxy: run step 2 once.
+
+**The stack's shared host** is Pulumi's, in the IRM-Infra repo: see its `ckyc/README.md`, "Applying changes to the CKYC
+host". Use the targeted commands there, never a bare `pulumi up`.

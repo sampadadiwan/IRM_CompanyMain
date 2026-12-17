@@ -102,9 +102,10 @@ class PortfolioInvestmentCreate < PortfolioInvestmentAction
 
       last_valuation.per_share_value_cents = base_cost_cents
       ctx[:valuation] = last_valuation
-      result = last_valuation.save
-      portfolio_investment.valuation = last_valuation if result && portfolio_investment.valuation.blank?
-      result
+      # PF-G2: valuation_id is no longer set here. compute_buy_metrics (step 12) sets it to the price the
+      # FMV used; the old `valuation.blank?` assignment kept the previous accepted price. ctx[:valuation]
+      # stays for handle_valuation_errors.
+      last_valuation.save
     else
       true
     end

@@ -369,7 +369,7 @@ flowchart LR
 
 With the check on, the form has **no** *I confirm…* tick — the confirmation is given in the Send To Fund popup.
 
-**Fund staff** see the same bar and button, labelled **Mark as Submitted**: no popups open by themselves for staff, a staff **Save** also runs the check, and **Mark as Submitted** is greyed out while required details are missing (hover for the list). Marking a complete KYC as submitted emails no one. To let a submitted KYC be edited again, staff use **Re-open KYC** on the KYC page (silent — use **Request Updates** to ask the investor); the earlier send, with any acknowledged issues, stays listed in the **Extraction Report** tab under **Sent to the fund**.
+**Fund staff** see the same bar and button, labelled **Mark as Submitted**: no popups open by themselves for staff, a staff **Save** also runs the check, and staff may mark an incomplete KYC as submitted (no one is emailed). To let a submitted KYC be edited again, staff use **Re-open KYC** on the KYC page (silent — use **Request Updates** to ask the investor); the earlier send, with any acknowledged issues, stays listed in the **Extraction Report** tab under **Sent to the fund**.
 
 ---
 
@@ -445,7 +445,7 @@ After the investor has submitted their KYC and all documents are in order, a com
 
 If the KYC's bank details changed and wait for a second person, **Verify** opens a **Verify KYC — <name>** popup that shows the new account, who made the change, whether the investor was emailed and any bank check that has not passed; the person who made the change sees **Verify** greyed out (see [When the bank details change](kyc_verification_checks_user_guide#when-the-bank-details-change)).
 
-**Verify needs a complete KYC.** While a required detail is blank — a required field, a required custom field shown on the form, or a required document not uploaded — **Verify** is greyed out; hover over it for the list (*Complete the form first — 2 required details are missing: Bank name, PAN*). Fill them in on **Edit**, then verify. Only blanks count: an older value that breaks a newer format rule does not block. **UnVerify** is never blocked.
+**Verify works on an incomplete KYC.** Fund staff can verify a KYC even when a required detail is blank; the KYC page and the document check bar still list what is missing, so you can decide. **UnVerify** is never blocked.
 
 Once verified, the KYC is considered compliant and active. A verified KYC cannot be edited, deleted or sent **Request Updates**; click **UnVerify** first, which sets the status back to **Completed**.
 
@@ -633,8 +633,8 @@ You can bulk-import KYC records from a spreadsheet.
 | **Account Type** | Account type |
 | **Ifsc Code** | Bank IFSC code |
 | **ABA Routing Number** | US servers only, optional: the 9-digit ABA routing number (a number Excel shows as `21000021` is read as `021000021`). Ignored on India servers |
-| **Verified** | `Yes` to import as verified. A row with a required detail blank is still saved, but **not verified**: the row shows *Success with warnings* and names what is missing |
-| **Update Only** | `Yes` to update an existing KYC with the same PAN and Investing Entity. Every column is written, blank cells included — a row that would blank a required detail of a **Verified** KYC fails ("…'s KYC is Verified - this row would leave Bank name blank") |
+| **Verified** | `Yes` to import as verified |
+| **Update Only** | `Yes` to update an existing KYC with the same PAN and Investing Entity |
 | **Send Kyc Form To User** | `Yes` to email the form to the stakeholder's users |
 | **Investor Signatory Emails** | Comma-separated signers for documents generated for this KYC; commitments created later copy it into their own field |
 | **Agreement Committed Amount** / **Agreement Unit Type** | Agreement details |
@@ -867,19 +867,10 @@ The values saved on the KYC against the uploaded documents: each document must b
 The send popup lists the open issues and asks you to tick the confirmation and type `confirm`. The KYC is then **Completed** and the fund team is notified as usual; the KYC page shows it was *sent with* those issues, so the fund team can review them.
 
 **Why is Send To Fund greyed out?**
-Required details are still missing (the bar lists them), or the document check is still running. Hover over the button for the reason. Fill in the details and **Submit KYC** again. Fund staff's **Mark as Submitted** follows the same rule: it stays greyed out until every required detail is filled in.
+For an investor: required details are still missing or invalid (the bar lists them), or the document check is still running. Hover over the button for the reason. Fill in the details and **Submit KYC** again. Fund staff are not held back by missing details: **Mark as Submitted** stays available, and the bar still lists what is blank.
 
-**Why can't fund staff mark an incomplete KYC as submitted or verified?**
-A Submitted or Verified KYC is used as it is: payouts read its bank details, commitment agreements and statements print its PAN and address, and CKYC registration sends them to the registry. A KYC verified with the bank name blank surfaces later as a broken payout file or an empty field in a signed document. So **Mark as Submitted**, **Verify**, **Bulk Verify**, an import's *Verified = Yes* and the API all refuse while a required detail is blank. Staff can still save an incomplete KYC at any time — fill it in over several visits, then submit or verify.
-
-**What happens to an incomplete KYC in a Bulk Verify?**
-It is left as it was; the complete ones are verified. The notification reads *Verify completed for 5 records, with 1 errors*, and the errors email lists each skipped KYC with what is missing (*Not verified — Complete the form first — 1 required detail is missing: Bank name*).
-
-**I imported KYCs with Verified = Yes but some are not verified — why?**
-Those rows had a required detail blank (for example the Investing Entity, PAN or a bank field, or a required document the import cannot carry). The row's details are saved, its status is left as it was (*Not Sent* for a new KYC), and the results file marks it *Success with warnings — Not verified — required details missing: …*. Fill in what is missing on the KYC, then click **Verify**.
-
-**Were KYCs verified before this rule changed?**
-No — KYCs already Submitted or Verified stay as they are. The rule applies from their next status change: if you **UnVerify** such a KYC, **Verify** asks for the missing details before it can be verified again.
+**Can fund staff mark an incomplete KYC as submitted or verified?**
+Yes. **Mark as Submitted**, **Verify**, **Bulk Verify**, an import's *Verified = Yes* and the API all work while a required detail is blank, so KYCs already in use can be verified without first back-filling every field. The KYC page and the bar still list what is missing. Be aware that payouts read a KYC's bank details and generated documents print its PAN and address, so a blank there shows up later as an empty field.
 
 **What happens when I leave the page while the documents are being checked?**
 Nothing is lost: the check finishes on its own and the result is stored. When you come back, the bar at the top of the KYC page shows it with the next step; the popup opens only on the page you submitted from.

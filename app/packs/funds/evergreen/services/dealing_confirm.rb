@@ -60,6 +60,9 @@ class DealingConfirm < Trailblazer::Operation
     dealing_date.redemption_fills.where("carried_units > 0").find_each { |fill| EvergreenNotifier.gate_notice(fill) }
     DealingOrder.where(id: ctx[:rolled]["rolled"]).find_each { |o| EvergreenNotifier.order_rolled(o) }
     DealingOrder.where(id: ctx[:rolled]["cancelled"]).find_each { |o| EvergreenNotifier.order_cancelled(o) }
+    # Closed as dealt (part-filled, KYC-held, no later date): no email. The only fill the order has is from an
+    # EARLIER date, so gate_notice would repeat that date's "carried to <date>" notice, and no existing template
+    # states this outcome. The order's status and reason show it on screen.
     dealing_date.journey_progress!(actor: current_user)
     # Gate applied → Compliance and Fund ops (§ Notifications)
     EvergreenAlerts.dealing_confirmed(dealing_date)
@@ -96,7 +99,8 @@ class DealingConfirm < Trailblazer::Operation
     end
     pricing.redemptions.each do |row|
       create_fill(dealing_date, row.order, row.nav, kind: "redemption", requested_units: row.requested_units, units: row.filled_units,
-                                                    amount_cents: row.value_cents, carried_units: row.carried_units, early_fee_cents: row.early_fee_cents)
+                                                    amount_cents: row.value_cents, carried_units: row.carried_units, early_fee_cents: row.early_fee_cents,
+                                                    gate_working: row.gate_working) # EV-G1; subscriptions stay NULL
       # Nothing filled: still pending, moved to the next date with its queue place (E3 C HUF)
       status = if row.filled_units.zero? then "pending"
                elsif row.carried_units.positive? then "partially_filled"

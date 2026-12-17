@@ -17,8 +17,11 @@ module Admin
     def certificate
       connection = requested_resource
       authorize connection
-      name = CkycConnection::CERTIFICATES.find { |n| n == params[:name].to_s }
-      pem = name && connection.certificate_pem(name)
+      # Only a certificate the stack uses: the signing key, or any other name, is not found (E34)
+      name = CkycConnection.used_certificates.find { |n| n == params[:name].to_s }
+      return head(:not_found) unless name
+
+      pem = connection.certificate_pem(name)
       return redirect_to(admin_ckyc_connection_path(connection), alert: "No such certificate") if pem.blank?
 
       send_data pem, filename: "#{connection.entity.name.parameterize}-#{name}.crt", type: "application/x-x509-ca-cert"

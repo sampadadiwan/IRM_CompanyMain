@@ -86,6 +86,8 @@ class SupportAssistantTurnJob < ApplicationJob
         request_id: @message.metadata.to_h["request_id"],
         # H35 — the page the question was asked from, when its chip was left on (E46: off, nothing sent)
         page_ref: question_page_ref(included_only: true),
+        # H51, X77 — the question's model, checked again now (a firm's key may have gone since); else the agent's
+        model: SupportAssistantModelChoice.new(@session.support_agent).allowed(@question.metadata.to_h["model"]),
         on_progress: ->(labels) { broadcast_progress(labels) }
       )
     end
@@ -162,7 +164,7 @@ class SupportAssistantTurnJob < ApplicationJob
       [@session, :support_assistant],
       target: ActionView::RecordIdentifier.dom_id(@message),
       partial: "ai_chat/answer",
-      locals: { item: AiChatItem.from_agent_chat_message(@message), mode: :rich }
+      locals: { item: AiChatItem.from_agent_chat_message(@message), mode: :rich, support_assistant: true }
     )
   end
 

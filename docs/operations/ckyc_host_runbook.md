@@ -11,6 +11,10 @@ and `ckyc/` (branch `ckyc-2-0-digio`).
 >
 > Testing a new setup end to end in staging: [ckyc_staging_test_plan.md](ckyc_staging_test_plan.md).
 
+> The same host also runs **tinyproxy** for CKYC 1.0, which calls CERSAI directly and needs its calls to leave from
+> this host's whitelisted IP. See [CKYC 1.0 setup › tinyproxy](ckyc_1_3_setup.md#we-call-cersai-directly-through-tinyproxy).
+> Don't stop or re-IP this host without checking that.
+
 ## The pieces
 
 | Piece | What it is | Who owns it |

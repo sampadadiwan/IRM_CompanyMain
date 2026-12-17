@@ -1,8 +1,9 @@
-# Tests a fund's CKYC connection by running one PAN search through its hosted service (design ①).
-# Any registry answer - found or not found - proves the path app → service → CERSAI works, so both
-# pass (assumption A15). Records the outcome on the connection and returns [ok, message].
+# Tests a fund's CKYC connection by running one PAN search. CKYC 1.0 sends it straight to CERSAI, signed with the
+# fund's key; CKYC 2.0 (Ckyc.v2?) sends it through the fund's hosted service. A record or "No records found" proves
+# that the signature, FI code and IP are accepted, so both pass. Records the outcome on the connection and returns
+# [ok, message].
 #
-# openspec/changes/ckyc-2-0-digio/specs/kyc/ckyc-connection/spec.md - Connection test
+# openspec/changes/ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md - Connection test
 module Ckyc
   class ConnectionTest
     # PAN searched by the test; CERSAI's testbed sheet may name a better one (CKYC_TEST_PAN)
@@ -12,6 +13,18 @@ module Ckyc
       down: "CapHive's CKYC service for this fund is not responding",
       refused: "The API login for this fund's CKYC service was refused"
     }.freeze
+
+    # CKYC 1.0: what a failed test tells the admin, by the kind of refusal (X8-X13)
+    SETUP_MESSAGES = {
+      ip: "CERSAI doesn't accept CapHive's IP for this fund yet. The fund's CKYC admins must register it on the CKYC portal and approve it.",
+      signature: "CERSAI couldn't verify the fund's signature. Check that the certificate approved on the CKYC portal is the one on this connection.",
+      fi_code: "CERSAI doesn't recognise the fund's FI code",
+      clock: "CERSAI refused the request time. CapHive's server clock needs checking."
+    }.freeze
+    CERSAI_DOWN = "CERSAI is not responding. Please try again later.".freeze
+    UNVERIFIED = "The answer could not be verified as coming from CERSAI".freeze
+    UNVERIFIED_REASONS = %i[unverified unsigned undecryptable].freeze
+    NO_KEY = "A CKYC connection needs the fund's signing key and certificate".freeze
 
     # How a search says the PAN isn't in CKYC (the test PAN usually isn't)
     NOT_FOUND = /not\s*found|no\s+(record|data|result|match)/i
@@ -23,7 +36,7 @@ module Ckyc
     end
 
     def call
-      ok, message = run
+      ok, message = Ckyc.v2? ? run_hosted : run_direct
       @connection.record_test!(ok:, message:)
       [ok, message]
     end
@@ -35,7 +48,32 @@ module Ckyc
 
     private
 
-    def run
+    def run_direct
+      return [false, NO_KEY] if @connection.signing_private_key.blank?
+
+      Ckyc::Cersai::Gateway.new(@connection).search(pan: test_pan)
+      [true, nil]
+    rescue KycVerify::CkycSetupRefused => e
+      [false, setup_message(e)]
+    rescue KycVerify::RegistryUnavailable => e
+      [false, unavailable_message(e)]
+    end
+
+    def setup_message(error)
+      message = SETUP_MESSAGES.fetch(error.kind)
+      message = "#{message} [#{error.registry_text}]" unless error.kind == :clock
+      message.truncate(255)
+    end
+
+    # X28: an answer that isn't provably CERSAI's. Any other text CERSAI answers with is shown as it is.
+    def unavailable_message(error)
+      return UNVERIFIED if UNVERIFIED_REASONS.include?(error.reason)
+      return "CERSAI answered: #{error.reply['message']}".truncate(255) if error.reason == :error_answer
+
+      CERSAI_DOWN
+    end
+
+    def run_hosted
       body = @connection.client(allow_unusable: true)
                         .search(customer_ref: "CH-#{@connection.entity_id}-TEST", customer_type: "individual", pan: test_pan)
       return [true, nil] if registry_answer?(body)

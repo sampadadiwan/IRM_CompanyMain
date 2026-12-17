@@ -7,7 +7,7 @@ Feature: CKYC 1.0 robustness
   @ckyc @kra
   Scenario: Mobile kept across a KRA retry
     Given CKYC and KRA are enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And KRA returns the found record only for date of birth "16/08/1985"
     When I navigate to the new individual KYC page
@@ -19,12 +19,12 @@ Feature: CKYC 1.0 robustness
     Then I should see the message "KRA record found"
     When I click the "Continue to CKYC" button
     Then the OTP screen names the mobile "••••••2345"
-    And Digio's CKYC get_otp was sent the mobile "9820012345"
+    And CERSAI was sent the mobile "9820012345"
 
   @ckyc
   Scenario: Back then Next
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
     And I fill in kyc "phone" with "9820012345"
@@ -36,12 +36,12 @@ Feature: CKYC 1.0 robustness
     And I click the "Next" button
     Then the OTP screen names the mobile "••••••2345"
     And the investor has 1 KYC with PAN "ABCDE1234F"
-    And Digio was asked for 1 new OTP
+    And CERSAI was asked for 1 new OTP
 
   @ckyc @kra
   Scenario: Mobile not in addresses
     Given CKYC and KRA are enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     And the investor has an unverified KYC with PAN "ABCDE1234F"
     And KRA returns the found record
     And request paths are recorded
@@ -56,7 +56,7 @@ Feature: CKYC 1.0 robustness
   @ckyc
   Scenario: Double-click on Next and Submit
     Given CKYC is enabled for the entity with a valid FI code
-    And Digio's CKYC service is faked
+    And CERSAI's CKYC service is faked
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234S"
     And I fill in kyc "phone" with "9820012345"
@@ -64,11 +64,11 @@ Feature: CKYC 1.0 robustness
     When I double-click the "Next" button
     Then I should be on the OTP entry page
     And the investor has 1 KYC with PAN "ABCDE1234S"
-    And Digio was asked for 1 search
+    And CERSAI was asked for 1 search
     And the "Submit" button is guarded against a second submit
     When I double-click Submit with the OTP "474746"
     Then the fetch succeeds
-    And Digio was asked for 1 download
+    And CERSAI was asked for 1 download
 
   @security
   Scenario: Development scrub replaces CKYC phone digits

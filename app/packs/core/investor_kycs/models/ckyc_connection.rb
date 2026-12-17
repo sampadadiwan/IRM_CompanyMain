@@ -1,8 +1,10 @@
-# A fund's link to its CapHive-hosted Digio CKYC 2.0 service (design ①). Holds only the service
-# address and the API login to it; CERSAI's consumer key/secret and the fund's private keys stay on
-# the CKYC host (D2). Managed by CapHive admins in Admin › CKYC connections.
+# A fund's set-up for the CKYC registry, managed by CapHive admins in Admin › CKYC connections.
 #
-# openspec/changes/ckyc-2-0-digio/specs/kyc/ckyc-connection/spec.md
+# CKYC 1.0 lookups call CERSAI directly (Ckyc::Cersai) with the fund's signing key and certificate, held here
+# with the key encrypted. The service address and API login belong to a fund's hosted Digio service: only
+# CKYC 2.0 (Ckyc.v2?) still uses them.
+#
+# openspec/changes/ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md
 class CkycConnection < ApplicationRecord
   ENVIRONMENTS = %w[uat live].freeze
   STATUSES = %w[not_tested connected failed].freeze
@@ -19,17 +21,25 @@ class CkycConnection < ApplicationRecord
   # Hosts a service address may point at outside production, besides CKYC_ALLOWED_HOSTS
   DEV_HOSTS = %w[localhost 127.0.0.1].freeze
 
+  # CERSAI's REQUEST_ID has at most 8 digits
+  MAX_REQUEST_NUMBER = 99_999_999
+  SECRET_ATTRIBUTES = %w[api_client_secret signing_private_key].freeze
+
   belongs_to :entity
-  # Security item 11: who changed a fund's connection, and when (the secret and certificates are not copied)
-  audited except: %i[api_client_secret encryption_cert_pem signing_cert_pem mtls_cert_pem expiry_alerts]
+  # Security item 11: who changed a fund's connection, and when (the secrets and certificates are not copied,
+  # and the request counter moves on every lookup)
+  audited except: %i[api_client_secret signing_private_key encryption_cert_pem signing_cert_pem mtls_cert_pem
+                     expiry_alerts request_number setup_alerted_on]
   encrypts :api_client_secret
+  encrypts :signing_private_key
 
   attr_readonly :entity_id
 
   validates :environment, inclusion: { in: ENVIRONMENTS }
   validates :status, inclusion: { in: STATUSES }
-  validates :service_url, :api_client_id, presence: true
-  validates :api_client_secret, presence: true, on: :create
+  validates :service_url, :api_client_id, presence: true, if: -> { Ckyc.v2? }
+  validates :api_client_secret, presence: true, on: :create, if: -> { Ckyc.v2? }
+  validate :signing_pair_usable, unless: -> { Ckyc.v2? }
   validates :entity_id, uniqueness: { message: "This entity already has a CKYC connection" }
   validate :india_region_only
   validate :entity_has_fi_code
@@ -46,6 +56,41 @@ class CkycConnection < ApplicationRecord
     super if value.present? || new_record?
   end
 
+  # The same for the signing key (H5); a PEM pasted from Windows is stored with Unix line endings (E4)
+  def signing_private_key=(value)
+    super(value.presence&.gsub(/\r\n?/, "\n")) if value.present? || new_record?
+  end
+
+  # The fund's RSA key, which signs requests to CERSAI and opens its answers
+  def signing_key
+    OpenSSL::PKey::RSA.new(signing_private_key.to_s, "")
+  end
+
+  # The next CERSAI REQUEST_ID for this fund, as 8 digits. CERSAI refuses a number the fund already used that
+  # day, so the counter only goes up, under a row lock, and never resets (design D7: E5, E10, E14).
+  def next_request_number!
+    number = self.class.transaction do
+      current = self.class.lock.where(id:).pick(:request_number)
+      raise ActiveRecord::RecordNotFound, "CkycConnection #{id}" unless current
+
+      following = current >= MAX_REQUEST_NUMBER ? 1 : current + 1
+      self.class.where(id:).update_all(request_number: following)
+      following
+    end
+    format("%08d", number)
+  end
+
+  # True for the first caller of the day (India time) only, so a fund's setup refusals send ops one email a
+  # day (design D9: H13, E24)
+  def claim_setup_alert!(today: Ckyc::Cersai::Registry.today)
+    mine = self.class.where(id:)
+    mine.where(setup_alerted_on: nil).or(mine.where(setup_alerted_on: ...today)).update_all(setup_alerted_on: today) == 1
+  end
+
+  def serializable_hash(options = nil)
+    super.except(*SECRET_ATTRIBUTES)
+  end
+
   def self.india_region?
     # Same test as config/initializers/sidekiq.rb, which schedules the CKYC jobs: unset means not India
     ENV.fetch("AWS_REGION", "").start_with?("ap-south")
@@ -54,10 +99,12 @@ class CkycConnection < ApplicationRecord
   ENVIRONMENTS.each { |env| define_method(:"#{env}?") { environment == env } }
   STATUSES.each { |st| define_method(:"#{st}?") { status == st } }
 
-  # CKYC actions run only on a Live connection whose last test passed (D10). Staging talks to Digio's UAT
-  # service, so there CKYC_ALLOW_UAT=1 lets a Connected UAT connection count too (never in production; E49, A53).
+  # CKYC actions run only on a Live connection whose last test passed (D10). On staging, CKYC_ALLOW_UAT=1 lets
+  # a Connected UAT connection count too (never in production; E49, A53). CKYC 1.0 also needs the signing key:
+  # a connection saved before lookups went direct to CERSAI has none until ops add it (E9).
   def usable?
-    (live? || self.class.uat_allowed?) && connected? && self.class.india_region?
+    (live? || self.class.uat_allowed?) && connected? && self.class.india_region? &&
+      (Ckyc.v2? || signing_private_key.present?)
   end
 
   def self.uat_allowed?
@@ -135,11 +182,38 @@ class CkycConnection < ApplicationRecord
     end
   end
 
+  # X1-X5: a key and a certificate, readable, belonging together, the certificate in date. The last three are
+  # checked when either is new, so a certificate that expires later doesn't block other edits.
+  def signing_pair_usable
+    if signing_private_key.blank? || signing_cert_pem.blank?
+      errors.add(:base, "A CKYC connection needs the fund's signing key and certificate")
+      return
+    end
+    return unless new_record? || will_save_change_to_signing_private_key? || will_save_change_to_signing_cert_pem?
+
+    key = readable_signing_key
+    return errors.add(:base, "The signing key could not be read") unless key
+
+    certificate = OpenSSL::X509::Certificate.new(signing_cert_pem)
+    errors.add(:base, "The signing certificate has expired") if certificate.not_after < Time.current
+    errors.add(:base, "The signing key does not match the signing certificate") unless certificate.check_private_key(key)
+  rescue OpenSSL::X509::CertificateError
+    nil # certificates_readable names it
+  end
+
+  def readable_signing_key
+    key = signing_key
+    key if key.private?
+  rescue OpenSSL::PKey::PKeyError
+    nil
+  end
+
   def reset_status_when_login_changes
     return if new_record?
-    # A test passed against UAT says nothing about Live: switching environment needs a new test (E50)
-    return unless will_save_change_to_service_url? || will_save_change_to_api_client_id? || will_save_change_to_api_client_secret? ||
-                  will_save_change_to_environment?
+    # A test passed against UAT says nothing about Live, and one passed with another key or certificate says
+    # nothing about this one (E2, H4)
+    return unless %w[service_url api_client_id api_client_secret environment signing_private_key signing_cert_pem]
+                  .any? { |name| will_save_change_to_attribute?(name) }
 
     self.status = "not_tested"
     self.last_test_message = nil
@@ -157,6 +231,7 @@ class CkycConnection < ApplicationRecord
   def record_security_event
     change = if previous_changes.key?("id") then "created"
              elsif previous_changes.key?("api_client_secret") then "secret_replaced"
+             elsif previous_changes.key?("signing_private_key") || previous_changes.key?("signing_cert_pem") then "signing_key"
              elsif previous_changes.key?("service_url") || previous_changes.key?("environment") then "service_changed"
              end
     return unless change

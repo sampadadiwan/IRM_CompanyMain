@@ -8,7 +8,8 @@ class PortfolioInvestment < ApplicationRecord
     cost_of_remaining_cents instrument_currency_cost_of_remaining_cents
     unrealized_gain_cents instrument_currency_unrealized_gain_cents gain_cents
     unrealized_price_effect_cents realized_price_effect_cents valuation_id
-  ].freeze
+    fmv_as_of fmv_exchange_rate_id fmv_exchange_rate
+  ].freeze # PF-G1: the date and rate behind fmv_cents are recomputed with it, so they write no audits either
 
   ##########################################################
   ###################### INCLUDED MODULES ##################

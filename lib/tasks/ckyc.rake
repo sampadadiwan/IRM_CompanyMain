@@ -4,12 +4,14 @@
 #   EXECUTE=1 bin/rails ckyc:import_districts  # replaces ckyc_districts from db/data/ckyc
 #   bin/rails ckyc:link_identities             # dry run: counts KYCs saved before CKYC 2.0
 #   EXECUTE=1 bin/rails ckyc:link_identities   # gives each of them its CKYC identity
+#   bin/rails ckyc:proxy:check                 # CKYC 1.0: does this server reach CERSAI through tinyproxy?
 #   … | bin/rails ckyc:keys:backup ENV_NAME=staging.in FUND=acme     # fund's private keys → encrypted file
 #   bin/rails ckyc:keys:restore ENV_NAME=staging.in FUND=acme | …    # and back (lib/tasks/support/ckyc_key_vault.rb)
 #   bin/rails ckyc:keys:show ENV_NAME=staging.in FUND=acme           # what a backup holds (names, sizes, hashes)
 #
 # A fund's own CKYC host (lib/tasks/support/ckyc_host.rb); dry run unless EXECUTE=1:
-#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance, security group, Elastic IP (DATA_GB=20)
+#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance + tinyproxy, security group, Elastic IP (DATA_GB=20)
+#                                                                     # a new Elastic IP also needs NEW_IP=1
 #   bin/rails ckyc:host:admin_open CLIENT=acme ENV_NAME=staging.in PORT=1432   # Digio's UI from your IP only
 #   bin/rails ckyc:host:admin_close CLIENT=acme ENV_NAME=staging.in   # back to the Rails servers only
 #   bin/rails ckyc:host:show CLIENT=acme ENV_NAME=staging.in
@@ -50,6 +52,18 @@ namespace :ckyc do
     end
     puts "#{ENV['EXECUTE'] == '1' ? 'Linked' : 'Would link'} #{linked} KYCs; #{skipped} skipped (PAN not an Indian PAN, or no fund)"
     puts "Dry run - set EXECUTE=1 to link" unless ENV["EXECUTE"] == "1"
+  end
+
+  namespace :proxy do
+    desc "Check that this server reaches CERSAI through CKYC_EGRESS_PROXY (sends no CKYC request)"
+    task check: :environment do
+      abort "CKYC_EGRESS_PROXY is not set" unless Ckyc::Cersai::ProxyCheck.configured?
+
+      failure = Ckyc::Cersai::ProxyCheck.failure
+      abort "FAILED: CERSAI can't be reached through the proxy. #{failure}" if failure
+
+      puts "OK: CERSAI is reachable through the proxy"
+    end
   end
 
   # Each fund's private keys live only on the CKYC host's data disk; this keeps an encrypted copy in the repo
@@ -98,7 +112,7 @@ namespace :ckyc do
       Rake::Task["aws:environment"].reenable
       Rake::Task["aws:environment"].invoke(env_name)
       CkycHost.new(client: ENV.fetch("CLIENT", nil), stack:, region: ENV.fetch("AWS_REGION", nil),
-                   execute: ENV["EXECUTE"] == "1", app_server: ENV.fetch("APP_SERVER", "AppServer"))
+                   execute: ENV["EXECUTE"] == "1", new_ip: ENV["NEW_IP"] == "1", app_server: ENV.fetch("APP_SERVER", "AppServer"))
     end
 
     desc "Create a fund's own CKYC host: instance with Docker, security group, Elastic IP (dry run unless EXECUTE=1)"

@@ -28,11 +28,13 @@ Feature: Report Builder security — injection prevention and allow-listing
     Then the formula validation API response should indicate failure
     And the formula validation error should mention "entity.api_secret"
 
+  # committed_amount, not folio_committed_amount: the builder stopped offering folio_committed_amount (784cd440f1 -
+  # not ransackable, so its sorts and filters were silently dropped), so adding it now fails before the formula check
   Scenario: validate_formula accepts a formula using a column that is in the report's GVPs
     When I create a new report for root model "Investor"
-    And I add the column "capital_commitments.folio_committed_amount" to the report
+    And I add the column "capital_commitments.committed_amount" to the report
     And I add the join "capital_commitments" with model "CapitalCommitment" to the report
-    And I validate the formula "[capital_commitments.folio_committed_amount] * 2" via the API
+    And I validate the formula "[capital_commitments.committed_amount] * 2" via the API
     Then the formula validation API response should indicate success
 
   Scenario: add_formula rejects an expression referencing columns outside the report's GVPs

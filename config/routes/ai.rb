@@ -38,6 +38,8 @@ resources :support_agents do
   resources :chats, controller: 'support_agent_chats', only: %i[index create destroy] do
     member do
       patch :feedback, controller: 'support_agent_chat_feedbacks', action: :update
+      # H47 — one Support Assistant conversation as a PDF (its owner only, X75)
+      get :transcript, controller: 'support_assistant_transcripts', action: :show
     end
   end
 end

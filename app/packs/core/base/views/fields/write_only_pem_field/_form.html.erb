@@ -1,0 +1,9 @@
+<div class="field-unit__label">
+  <%= f.label field.attribute, "Signing key" %>
+</div>
+<div class="field-unit__field">
+  <%# Empty on purpose: the saved key is never sent to the browser. Leave blank to keep it. %>
+  <%= f.text_area field.attribute, value: "", rows: 6, autocomplete: "off", spellcheck: false, class: "font-monospace",
+                  placeholder: field.data.present? ? "Saved - paste a new one to replace it" : "-----BEGIN PRIVATE KEY-----" %>
+  <div class="form-text">The fund's private key in PEM format, matching its signing certificate. Stored encrypted and never shown again.</div>
+</div>

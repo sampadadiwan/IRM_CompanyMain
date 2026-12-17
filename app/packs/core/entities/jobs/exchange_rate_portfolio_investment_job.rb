@@ -4,11 +4,7 @@ class ExchangeRatePortfolioInvestmentJob < ApplicationJob
   def perform(id)
     Chewy.strategy(:sidekiq) do
       @exchange_rate = ExchangeRate.find(id)
-      # Find all the portfolio_investments that are in the same currency as the exchange rate
-      portfolio_investments = @exchange_rate.entity.portfolio_investments
-      portfolio_investments = portfolio_investments.joins(:investment_instrument, :fund).where(investment_instruments: { currency: @exchange_rate.from }).where(funds: { currency: @exchange_rate.to })
-      # E29 / E72 — recompute only the funds whose accepted sources include this rate
-      portfolio_investments = portfolio_investments.where(fund_id: accepting_fund_ids)
+      portfolio_investments = self.class.portfolio_investments_for(@exchange_rate)
 
       count = portfolio_investments.count
 
@@ -25,16 +21,25 @@ class ExchangeRatePortfolioInvestmentJob < ApplicationJob
     nil
   end
 
-  private
+  # The portfolio_investments this rate can change: same entity, instrument currency = rate.from, fund
+  # currency = rate.to, in a fund that accepts the rate (E29 / E72). B4 review item 5: FairValueDueJob reuses
+  # this on :low, with held_only so a sale or a fully sold buy is not walked.
+  def self.portfolio_investments_for(rate, held_only: false)
+    scope = rate.entity.portfolio_investments
+                .joins(:investment_instrument, :fund)
+                .where(investment_instruments: { currency: rate.from }).where(funds: { currency: rate.to })
+    scope = scope.buys.where("portfolio_investments.net_quantity > 0") if held_only
+    scope.where(fund_id: accepting_fund_ids(rate))
+  end
 
   # Funds of the entity that would use this rate: a fund's own rate → that fund (while it uses its
   # own rates); otherwise every fund whose policy accepts the rate's source.
-  def accepting_fund_ids
-    funds = Fund.where(entity_id: @exchange_rate.entity_id)
-    if @exchange_rate.owner_type == "Fund"
-      funds.where(id: @exchange_rate.owner_id).select { |f| f.features.use_own_fx_rates? }.map(&:id)
+  def self.accepting_fund_ids(rate)
+    funds = Fund.where(entity_id: rate.entity_id)
+    if rate.owner_type == "Fund"
+      funds.where(id: rate.owner_id).select { |f| f.features.use_own_fx_rates? }.map(&:id)
     else
-      funds.select { |f| SourcePolicy.for(f).rate_sources.include?(@exchange_rate.source) }.map(&:id)
+      funds.select { |f| SourcePolicy.for(f).rate_sources.include?(rate.source) }.map(&:id)
     end
   end
 end

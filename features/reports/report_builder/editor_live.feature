@@ -24,11 +24,11 @@ Feature: Report Builder in the browser — live preview, header menus, filters a
     When I rename the "Committed" column to "Total committed" from its header
     Then the preview header reads "Total committed"
 
-  # H7 — Happy path: Commitment date on or after 01/02/2026 saves by itself and leaves F-2, F-3, F-4
+  # H7 — Happy path: Commitment Date on or after 01/02/2026 saves by itself and leaves F-2, F-3, F-4
   Scenario: Date filter
     Given a "CapitalCommitment" report with columns "folio_id,commitment_date"
     And Meera is on the builder for the report
-    When I add a filter on "Commitment date"
+    When I add a filter on "Commitment Date"
     And I choose the operator "is on or after"
     And I type the date "01/02/2026" in the filter
     Then the report's own filters are '{"commitment_date_gteq": "2026-02-01"}'
@@ -55,7 +55,7 @@ Feature: Report Builder in the browser — live preview, header menus, filters a
   Scenario: Unreadable date
     Given a "CapitalCommitment" report with columns "folio_id,commitment_date"
     And Meera is on the builder for the report
-    When I add a filter on "Commitment date"
+    When I add a filter on "Commitment Date"
     And I type the date "31/31/2026" in the filter
     Then the filter row says "Enter a date like 19/08/2026"
     And the report's own filters stay empty

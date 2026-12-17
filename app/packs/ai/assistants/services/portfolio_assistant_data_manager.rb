@@ -4,6 +4,9 @@
 # Focused on portfolio company specific data: valuations, investments, KPIs, and documents.
 #
 class PortfolioAssistantDataManager
+  # Documents are named, opened and analysed only when the user may open them (security review H1)
+  include AssistantDocumentAccess
+
   include WithFilterParams
 
   # Query object for filtering Investors/portfolio companies. HasScope only ever invokes
@@ -173,7 +176,8 @@ class PortfolioAssistantDataManager
   # Gets basic details for a specific portfolio company.
   def get_portfolio_company_details(portfolio_company_id:)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_portfolio_company_details called with portfolio_company_id: #{portfolio_company_id.inspect}" }
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
+    # S-2 — scope + show? (enable_investors), as the company's show screen
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
     return "Portfolio Company not found or access denied" unless company
 
     {
@@ -308,6 +312,8 @@ class PortfolioAssistantDataManager
     companies = Pundit.policy_scope(@user, Investor).portfolio_companies
     companies = companies.where(id: portfolio_company_ids) if portfolio_company_ids.present?
     return [] if companies.empty?
+    # S-2 — the KPI screen needs enable_kpis
+    return [] unless Pundit.policy(@user, Kpi).index?
 
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
@@ -328,7 +334,8 @@ class PortfolioAssistantDataManager
 
     # Helper lambda to build and execute the query
     execute_query = lambda do |current_scope|
-      relation = Kpi.where(portfolio_company_id: companies.pluck(:id)).includes(:portfolio_company)
+      # S-2 — the KPI scope (firm-level rows only, as the KPI screen lists), not every KPI of the company
+      relation = Pundit.policy_scope(@user, Kpi).where(portfolio_company_id: companies.pluck(:id)).includes(:portfolio_company)
 
       if current_scope.present?
         # If scope is a comma-separated string, convert to hash for KpiQuery
@@ -453,7 +460,8 @@ class PortfolioAssistantDataManager
     documents = relation.ransack(ransack_query).result
     documents = bounded_limit(documents, limit)
 
-    documents.map do |d|
+    # H1 — only the documents the user may open
+    visible_documents(documents).map do |d|
       {
         id: d.id,
         name: d.name,
@@ -466,7 +474,8 @@ class PortfolioAssistantDataManager
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
-        download_file_url: d.file.url,
+        # S-1b — the signed link is built only for a document the user may open (visible_documents above)
+        download_file_url: d.file&.url,
         view_link: "/documents/#{d.id}"
       }
     end
@@ -476,12 +485,8 @@ class PortfolioAssistantDataManager
   def get_document(document_id: nil, name: nil)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_document called with document_id: #{document_id.inspect}, name: #{name.inspect}" }
     scope = Pundit.policy_scope(@user, Document)
-    document = if document_id.present?
-                 scope.find_by(id: document_id)
-               elsif name.present?
-                 # Try exact match first, then partial match
-                 scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
-               end
+    # H1 — only a document the user may open; a hidden one reads as not found
+    document = visible_document(scope, document_id:, name:)
 
     return "Document not found or access denied" unless document
 
@@ -494,7 +499,8 @@ class PortfolioAssistantDataManager
       created_at: (I18n.l(document.created_at) if document.created_at),
       belongs_to: document.owner_type,
       owner_name: (document.owner.respond_to?(:name) ? document.owner.name : document.owner&.to_s),
-      file_url: document.file.url,
+      # S-1b — only reached past the visible_document guard, so a hidden document stays "not found"
+      file_url: document.file&.url,
       view_link: "/documents/#{document.id}"
     }
   end
@@ -505,11 +511,12 @@ class PortfolioAssistantDataManager
     scope = Pundit.policy_scope(@user, Document)
     documents = []
 
-    documents += scope.where(id: document_ids).to_a if document_ids.present?
+    # H1 — only documents the user may open are sent for analysis
+    documents += visible_documents(scope.where(id: document_ids)) if document_ids.present?
 
     if document_names.present?
       document_names.each do |name|
-        doc = scope.find_by(name: name) || scope.where("name LIKE ?", "%#{name}%").first
+        doc = visible_document(scope, name:)
         documents << doc if doc
       end
     end
@@ -534,12 +541,13 @@ class PortfolioAssistantDataManager
   # @return [Array<Hash>] The cap table data.
   def get_cap_table(portfolio_company_id:, funding_rounds: nil, group_by_field: :investor_name)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_cap_table called with portfolio_company_id: #{portfolio_company_id.inspect}, funding_rounds: #{funding_rounds.inspect}, group_by_field: #{group_by_field.inspect}" }
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
-    return "Portfolio Company not found or access denied" unless company
+    # S-2 — the company's show? and the investments the cap table screen lists (enable_investments)
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
+    return "Portfolio Company not found or access denied" unless company && Pundit.policy(@user, Investment).index?
 
     # If funding_rounds not provided, we might want to get all funding rounds for that company
     rounds = funding_rounds
-    rounds = Investment.where(portfolio_company_id: company.id).pluck(:funding_round).uniq if rounds.blank?
+    rounds = Pundit.policy_scope(@user, Investment).where(portfolio_company_id: company.id).unscope(:order).distinct.pluck(:funding_round) if rounds.blank?
 
     return [] if rounds.blank?
 
@@ -563,11 +571,13 @@ class PortfolioAssistantDataManager
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_investments_in_cap_table called with portfolio_company_ids: #{portfolio_company_ids.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}" }
     companies = Pundit.policy_scope(@user, Investor).portfolio_companies.where(id: portfolio_company_ids)
     return [] if companies.empty?
+    # S-2 — the Investments screen needs enable_investments, and its scope is the user's firm
+    return [] unless Pundit.policy(@user, Investment).index?
 
     ransack_query = query || {}
     ransack_query[:s] ||= sort if sort.present?
 
-    investments = Investment.where(portfolio_company_id: companies.pluck(:id)).ransack(ransack_query).result
+    investments = Pundit.policy_scope(@user, Investment).where(portfolio_company_id: companies.pluck(:id)).ransack(ransack_query).result
     investments = bounded_limit(investments, limit)
 
     investments.map do |i|
@@ -590,30 +600,48 @@ class PortfolioAssistantDataManager
 
   # Gets a high-level snapshot for a specific portfolio company.
   def get_portfolio_company_snapshot(portfolio_company_id:)
-    company = Pundit.policy_scope(@user, Investor).portfolio_companies.find_by(id: portfolio_company_id)
+    # S-2 — scope + show? (enable_investors)
+    company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, portfolio_company_id)
     return "Portfolio Company not found or access denied" unless company
 
     latest_valuation = list_valuations(portfolio_company_id: portfolio_company_id, sort: 'valuation_date desc', limit: 1).first
     tvpi = list_fund_ratios(portfolio_company_id: portfolio_company_id, query: { name_eq: 'TVPI', latest_eq: true }, limit: 1).first
     rvpi = list_fund_ratios(portfolio_company_id: portfolio_company_id, query: { name_eq: 'RVPI', latest_eq: true }, limit: 1).first
 
-    # Group by currency before summing -- a flat `sum(:fmv_cents)` across all of a company's
-    # investments silently mixes currencies (adding USD cents to EUR cents) whenever a cap
-    # table has instruments in more than one currency, then mislabels the wrong total with
-    # whichever currency the *first* investment happened to have. Multi-currency cap tables
-    # are reported as a "+"-joined breakdown instead of one misleading number.
-    fmv_by_currency = company.portfolio_investments.joins(:investment_instrument).group('investment_instruments.currency').sum(:fmv_cents)
-    current_fmv = if fmv_by_currency.size <= 1
-                    Money.new(fmv_by_currency.values.first || 0, fmv_by_currency.keys.first || 'USD').format
-                  else
-                    fmv_by_currency.map { |currency, cents| Money.new(cents, currency).format }.join(' + ')
-                  end
+    # portfolio_investments.fmv_cents / amount_cents are stored in the FUND's currency (not the
+    # instrument's), so a company held by several funds has no single FMV or invested total:
+    # adding Fund A's INR to Fund B's USD yields a meaningless number (and was once presented as
+    # one fund's figure). Report one row per fund instead, each in that fund's own currency.
+    # Scoping: only holdings the user's PortfolioInvestment policy scope allows, same as
+    # list_portfolio_investments / list_fund_ratios, so a fund the user cannot see never shows
+    # up by name, id or value. A subquery (not a join) keeps rows from being double counted when
+    # a user has several access rights on the same fund.
+    visible = company.portfolio_investments.where(id: Pundit.policy_scope(@user, PortfolioInvestment).select(:id))
+    # One grouped query: funds supplies name + currency, so there is no per-fund lookup (no N+1).
+    # holdings and invested count/sum BUY rows only (quantity > 0), so sells are left out. A stock
+    # conversion creates a new buy row carrying the converted cost, so it is counted here exactly
+    # as Investor#amount_invested counts it. FMV sums all rows, as it always did (sells carry no FMV).
+    fmv_rows = visible.joins(:fund)
+                      .group('funds.id', 'funds.name', 'funds.currency')
+                      .order('funds.name')
+                      .pluck('funds.id', 'funds.name', 'funds.currency',
+                             Arel.sql('SUM(portfolio_investments.fmv_cents)'),
+                             Arel.sql('SUM(CASE WHEN portfolio_investments.quantity > 0 THEN portfolio_investments.amount_cents ELSE 0 END)'),
+                             Arel.sql('SUM(CASE WHEN portfolio_investments.quantity > 0 THEN 1 ELSE 0 END)'))
+    fmv_by_fund = fmv_rows.map do |fund_id, fund_name, currency, fmv_cents, invested_cents, buys|
+      # Money formats in the fund's currency, so each figure carries its own symbol.
+      { fund: fund_name, fund_id: fund_id, currency: currency,
+        fmv: Money.new(fmv_cents.to_i, currency).format,
+        invested: Money.new(invested_cents.to_i, currency).format,
+        holdings: buys.to_i }
+    end
 
     {
       id: company.id,
       name: company.investor_name,
-      total_invested: company.amount_invested.format,
-      current_fmv: current_fmv,
+      fmv_by_fund: fmv_by_fund,
+      fmv_note: 'FMV and invested are shown per fund, in that fund\'s own currency, as stored today (not as of a ratio date). ' \
+                'Never add these figures across funds, and quote each against its fund.',
       latest_valuation: latest_valuation&.slice(:valuation_date, :per_share_value, :currency),
       multiples: {
         tvpi: tvpi&.dig(:display_value) || tvpi&.dig(:value),

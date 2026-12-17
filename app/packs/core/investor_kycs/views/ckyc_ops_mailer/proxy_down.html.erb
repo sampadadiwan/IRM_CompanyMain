@@ -1,0 +1,11 @@
+<p>CapHive can't reach CERSAI through the proxy on the CKYC host. The last two checks, 5 minutes apart, failed.
+<strong>CKYC lookups are likely failing for every fund.</strong></p>
+<p>Error: <%= @error %></p>
+<p>What to check, in order:</p>
+<ol>
+  <li>The CKYC host is running.</li>
+  <li>tinyproxy is running on it: <code>systemctl status tinyproxy</code></li>
+  <li>Port 8888 is open from the app servers, and tinyproxy's <code>Allow</code> lines name both of them.</li>
+  <li>CERSAI itself is up.</li>
+</ol>
+<p>To check again from an app server: <code>bin/rails ckyc:proxy:check</code>. You will get another email when it is back.</p>

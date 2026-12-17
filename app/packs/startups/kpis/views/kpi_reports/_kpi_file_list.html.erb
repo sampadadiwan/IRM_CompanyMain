@@ -85,7 +85,10 @@
   <%# Hidden Uppy upload widget — triggered by dropzone click or "Add More Files" button.
       The widget is visually hidden but functional; upload:complete events are caught by
       the kpi-multi-upload Stimulus controller to add files to the list. %>
-  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none;">
+  <%# Reverted aggressive hiding (position:absolute, opacity:0, pointer-events:none) back to
+      simple height:0 — the aggressive style broke Capybara make_visible in tests, and the
+      actual Uppy stall fix is in the JS (single_upload_controller), not here. %>
+  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
     <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
   </div>
 

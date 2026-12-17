@@ -156,3 +156,24 @@ Feature: Evergreen orders and folios carry an approved KYC
     When the fund admin tries to confirm dealing date "2026-11-02"
     Then the confirm should be refused with "P Family Trust has no single approved KYC for this order — choose the investing entity on the order"
     And "P Family Trust" should have no folio
+
+  # EV-K1 / D-EV1 — Edge case: with order journeys off, a redemption whose KYC was unverified after it was placed is listed as not ready
+  # with the KYC named, and rolls to 1 Dec at confirm even though the fund cancels unready orders (never cancelled, folio kept);
+  # the investor whose KYC is still verified is dealt as before.
+  Scenario: A KYC no longer verified holds the order and rolls it, even when the fund cancels unready orders
+    Given the evergreen fund "Alpha Evergreen Fund" with classes "A" and settings "redemption_calendar=monthly;unready_handling=cancel"
+    And "B LLP" holds "7000" units of class "A" in folio "F-031" issued "2025-09-01"
+    And "A Ltd" holds "5000" units of class "A" in folio "F-012" issued "2025-09-01"
+    And today is "2026-10-01"
+    And "B LLP" has placed a "redemption" order "folio=F-031;units=100" received "2026-10-01 09:00"
+    And "A Ltd" has placed a "redemption" order "folio=F-012;units=100" received "2026-10-01 09:05"
+    And "B LLP" has no approved KYC
+    And an approved NAV for class "A" on "2026-10-31" with NAV per unit "10,220" and units "100000"
+    And today is "2026-11-02"
+    Then the pricing of "2026-11-02" should list "B LLP" as "Not ready — KYC of B LLP is not verified — will roll to 01 December 2026"
+    When the fund admin confirms dealing date "2026-11-02"
+    Then the dealing date "2026-11-02" should have "1" fills
+    And the order of "A Ltd" should be "dealt" on dealing date "2026-11-02"
+    And the order of "B LLP" should be "pending" on dealing date "2026-12-01"
+    And the order of "B LLP" should have no cancellation recorded
+    And folio "F-031" should be for investing entity "B LLP"

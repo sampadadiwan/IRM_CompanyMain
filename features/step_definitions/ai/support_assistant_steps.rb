@@ -195,7 +195,9 @@ When("Meera deletes all her Support Assistant conversations") do
   JS
   # Capybara's `all` is the page finder here, so the statuses are compared as a list
   expect(statuses).to eq([204] * paths.size)
-  expect(AgentChatSession.where(support_agent: sa_agent, analyst: @user)).to be_empty
+  # H49 — deleting only marks a conversation: none is left for Meera, every one is still kept
+  expect(AgentChatSession.kept.where(support_agent: sa_agent, analyst: @user)).to be_empty
+  expect(AgentChatSession.where(support_agent: sa_agent, analyst: @user).count).to eq(paths.size)
 end
 
 # ---- The model's script --------------------------------------------------------------------------------
@@ -378,7 +380,8 @@ Then("the answer recorded the steps {string}") do |labels|
 end
 
 Then("Meera has {int} question(s) in the Support Assistant") do |count|
-  expect(AgentChatMessage.joins(:agent_chat_session).where(agent_chat_sessions: { support_agent_id: sa_agent.id }, role: "user").count)
+  # The questions in the conversations Meera still has (H49: a deleted one is kept, but not hers to see)
+  expect(AgentChatMessage.joins(:agent_chat_session).where(agent_chat_sessions: { support_agent_id: sa_agent.id, deleted_at: nil }, role: "user").count)
     .to eq(count)
 end
 
@@ -1154,4 +1157,13 @@ end
 # X61 — every fund name in the model's context is one quoted string
 Then("the model's fund list shows {string}") do |line|
   expect(@scripted_llm.question_chat.instructions).to include(line)
+end
+
+# S-5 L3 — the firm's own credentials, set on its entity settings (encrypted at rest)
+Given("the firm's WhatsApp token is {string}") do |value|
+  @entity.entity_setting.update!(whatsapp_token: value)
+end
+
+Given("the firm's Digio client secret is {string}") do |value|
+  @entity.entity_setting.update!(digio_client_secret: value)
 end

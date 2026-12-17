@@ -27,7 +27,10 @@ fields:
     type: decimal
     description: >-
       Numeric value of the metric. A multiple like TVPI is a multiple (1.8 means 1.8x); an
-      IRR is a percentage. Read display_value on the returned row when presenting it.
+      IRR is a percentage. null means "not defined" (an IRR whose cash flows all run one way
+      has no rate; display_value says "Not defined"): it is not 0, so do not report it as a
+      0 % return, and rows with a null value sort before every number. Read display_value on
+      the returned row when presenting it.
     sortable: true
     aggregatable: false
   end_date:

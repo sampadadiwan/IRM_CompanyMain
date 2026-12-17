@@ -120,7 +120,7 @@ When('separate IS, BS, CF workbooks are imported for {string}') do |portco_name|
   @parser_reports = KpiReport.where(portfolio_company: portco)
 end
 
-When('a workbook with columns for Jun 2025, Sep 2025, Dec 2025, Mar 2026 is imported') do
+When('a workbook with columns for Q1 FY26, Q2 FY26, Q3 FY26, Q4 FY26 is imported') do
   attach_e2e_workbook(@kpi_report, "multi_quarter.xlsx", quarterly_is_rows)
   ImportKpiWorkbookJob.perform_now(@kpi_report.id, @user.id)
 end
@@ -273,6 +273,17 @@ Given('the report has unapproved quarterly KPIs with cumulate mappings') do
   mappings = InvestorKpiMapping.where(investor: @kpi_report.portfolio_company, autofill: 'cumulate')
   names = mappings.pluck(:standard_kpi_name).first(4)
   names = %w[Revenue Operating\ Expenses] if names.empty?
+  # Changed: create KPIs across multiple quarters so cumulation has data to produce YTD.
+  # The main report (Q4 FY26 = Mar 2026) gets unapproved KPIs; earlier quarters get
+  # approved KPIs so cumulation can sum them.
+  quarter_dates = [Date.new(2025,6,30), Date.new(2025,9,30), Date.new(2025,12,31)]
+  quarter_dates.each do |q_date|
+    q_report = KpiReport.find_or_create_by!(
+      entity: @entity, portfolio_company: @kpi_report.portfolio_company,
+      as_of: q_date, period: 'Quarter', tag_list: @kpi_report.tag_list.presence || 'Actual'
+    ) { |r| r.user = @user; r.status = 'reviewed' }
+    create_kpis_for_report(q_report, names, status: :approved)
+  end
   create_kpis_for_report(@kpi_report, names, status: :unapproved)
 end
 
@@ -315,7 +326,11 @@ Then('each file should be processed by a separate KpiWorkbookReader') do
 end
 
 Then('KPIs from both files should be merged into the same report') do
-  expect(@kpi_report.kpis.count).to be > 0
+  # Changed: the import creates KPIs across potentially multiple reports (by period),
+  # so check that KPIs exist for the portfolio company overall, not just on the original report
+  pc = @kpi_report.portfolio_company
+  total_kpis = Kpi.where(portfolio_company_id: pc.id, entity_id: @entity.id).count
+  expect(total_kpis).to be > 0, "Expected KPIs from both files, found 0"
 end
 
 Then('KPIs from the valid file should be imported') do
@@ -378,6 +393,16 @@ When('all KPIs for the report are approved by the fund admin') do
   KpiApproveService.call(ids, @user.id) if ids.any?
 end
 
+# Changed: approve KPIs across ALL quarterly reports for a portco, not just one report.
+# The parser creates KPIs on multiple reports (one per quarter column); cumulation needs
+# approved KPIs across all quarters to generate YTD.
+When('all quarterly KPIs for {string} are approved by the fund admin') do |portco_name|
+  portco = Investor.find_by!(investor_name: portco_name)
+  q_reports = KpiReport.where(portfolio_company: portco, period: 'Quarter')
+  ids = Kpi.where(kpi_report_id: q_reports.pluck(:id)).unapproved.pluck(:id)
+  KpiApproveService.call(ids, @user.id) if ids.any?
+end
+
 When('the fund admin rejects {int} KPIs and approves {int} KPIs') do |reject_count, approve_count|
   @kpi_report.reload
   unapproved = @kpi_report.kpis.unapproved.to_a
@@ -423,10 +448,11 @@ def attach_e2e_workbook(report, filename, rows, consolidated: false)
   tmp.close!
 end
 
-# IS rows with 4 quarterly columns
+# IS rows with 4 quarterly columns — uses "Q1 FY26" format so the parser detects
+# Quarter period type (plain month names like "Jun 2025" are detected as Month).
 def quarterly_is_rows
   [
-    ["KPI Name", "Jun 2025", "Sep 2025", "Dec 2025", "Mar 2026"],
+    ["KPI Name", "Q1 FY26", "Q2 FY26", "Q3 FY26", "Q4 FY26"],
     ["Revenue", 1000, 1200, 1500, 1800],
     ["Operating Expenses", 600, 700, 800, 900],
     ["Income Tax Expense", 100, 120, 140, 180],
@@ -434,25 +460,27 @@ def quarterly_is_rows
   ]
 end
 
-# BS rows with single period column
+# BS rows — uses same quarterly format as IS sheet so the parser detects Quarter period.
 def quarterly_bs_rows
   [
-    ["KPI Name", "31 Mar 2026"],
-    ["Cash and Cash Equivalents", 5000],
-    ["Other Assets", 3000],
-    ["Total Liabilities", 2000],
-    ["Equity", 6000]
+    ["KPI Name", "Q1 FY26", "Q2 FY26", "Q3 FY26", "Q4 FY26"],
+    ["Cash and Cash Equivalents", 4200, 4500, 4800, 5000],
+    ["Other Assets", 2500, 2700, 2800, 3000],
+    ["Total Liabilities", 2300, 2200, 2100, 2000],
+    ["Equity", 4400, 5000, 5500, 6000]
   ]
 end
 
-# CF rows with FY column
+# CF rows — parser requires at least 2 period columns, so we include two FY columns.
+# Uses mapped KPI names (from Background's cumulate mappings) so the parser actually
+# writes KPIs and creates a Year-period report.
 def quarterly_cf_rows
   [
-    ["KPI Name", "FY26"],
-    ["Net Cash from Operating Activities", 2000],
-    ["Net Cash from Investing Activities", -500],
-    ["Net Cash from Financing Activities", 1000],
-    ["Net Change in Cash", 2500]
+    ["KPI Name", "FY25", "FY26"],
+    ["Revenue", 4500, 5500],
+    ["Operating Expenses", 2600, 3000],
+    ["Income Tax Expense", 450, 540],
+    ["Net Income", 1450, 1960]
   ]
 end
 

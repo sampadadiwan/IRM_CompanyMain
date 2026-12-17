@@ -94,7 +94,8 @@
             </td>
             <% scenarios.each do |scenario| %>
               <td class="text-center">
-                <%= scenario_map[scenario] ? link_to(scenario_map[scenario].display_value, scenario_map[scenario]) : " " %>
+                <%# FP-G3: a ratio that is not defined has display_value "Not defined"; link_to(nil, ...) would print the URL %>
+                <%= scenario_map[scenario] ? link_to(scenario_map[scenario].display_value.presence || "Not defined", scenario_map[scenario]) : " " %>
               </td>
             <% end %>
           </tr>

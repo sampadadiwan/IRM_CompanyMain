@@ -27,7 +27,7 @@
         <span class="text-muted ms-2"><%= l(@message.created_at, format: :abbr_date_time) %></span>
       </div>
       <div class="card-body">
-        <div class="markdown-body"><%= render_markdown(@message.content) %></div>
+        <div class="markdown-body"><%# Round-2 finding 2 — outside links in the assistant answer are text, not clickable %><%= ai_answer_html(@message.content, mode: :rich, ask_buttons: false, unwrap_outside_links: true) %></div>
       </div>
     </div>
 
@@ -86,7 +86,7 @@
             <div class="alert alert-info mb-2">
               <strong>New response</strong> (session #<%= @retest_session_id %>):
             </div>
-            <div class="markdown-body border rounded p-3 bg-light"><%= render_markdown(@retest_response) %></div>
+            <div class="markdown-body border rounded p-3 bg-light"><%# Round-2 finding 2 %><%= ai_answer_html(@retest_response, mode: :rich, ask_buttons: false, unwrap_outside_links: true) %></div>
           <% elsif @retest_error.present? %>
             <div class="alert alert-danger"><%= @retest_error %></div>
           <% else %>

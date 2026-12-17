@@ -72,6 +72,21 @@ module McpToolRegistry
     ListFinancialStatementsTool
     GetStatementChecksTool
     CheckDocumentTemplateTool
+    DiagnoseCapitalCallTool
+    ExplainRemittanceAmountTool
+    WhyNoRemittanceTool
+    WhyNoUnitsTool
+    PreviewCapitalCallTool
+    PreviewCapitalDistributionTool
+    DiagnoseCapitalDistributionTool
+    ExplainDistributionPaymentTool
+    WhyNoDistributionPaymentTool
+    WhyNoUnitsRedeemedTool
+    ExplainFundRatioTool
+    ListRatioInputsTool
+    ExplainRatioChangeTool
+    CompareFolioWithFundTool
+    WhyNoFundRatioTool
   ].freeze
 
   module_function

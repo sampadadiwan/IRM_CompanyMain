@@ -92,6 +92,7 @@ flowchart LR
 16. [FAQ](#16-faq)
 17. [Document templates: the Template Check lookup](#17-document-templates-the-template-check-lookup)
 18. [Allocation figures that look wrong](#18-allocation-figures-that-look-wrong)
+19. [One conversation: PDF, link, delete, one topic, model](#19-one-conversation-pdf-link-delete-one-topic-model)
 
 ---
 
@@ -1142,3 +1143,520 @@ The records did not show a cause, or the fund's documents must decide. That is s
 
 **Q: Why are most reads of `account_entries` given an index by name?**
 Left to itself MySQL has read every entry of a period (38 seconds for one lookup; about 2 with the index named).
+
+---
+
+## 19. One conversation: PDF, link, delete, one topic, model
+
+Added 2026-12-15. Rules H47–H51, E60, X75–X77 (business-rules.md § 14), tested in
+`features/ai/support_assistant/conversations.feature`.
+
+### The idea
+
+A conversation is something to keep, send and tidy, as well as read. The window's header has three icons for the
+open conversation, and the area under the question box has a hint and the model list.
+
+```mermaid
+flowchart LR
+  W["Support Assistant window<br/>(open conversation)"] -->|link icon| L["Copy link<br/>/support_agents/:a/chats/:c/transcript"]
+  W -->|download icon| P["PDF<br/>(headless Chrome)"]
+  W -->|trash icon + Proceed| D["Soft delete<br/>deleted_at set"]
+  L --> G{"AgentChatSessionPolicy#show?"}
+  P --> G
+  G -->|own conversation| OK["Read-only page / PDF"]
+  G -->|colleague who can open<br/>every linked record| OK
+  G -->|missing one record, other firm,<br/>or deleted| NO["Access Denied"]
+```
+
+### The parts
+
+| Part | What it does | Where |
+|---|---|---|
+| Copy link | Copies the conversation's own address | `support_agents/_chat_window` (clipboard controller) |
+| Shared page | The conversation read-only, as the window draws it, with Copy link and Download PDF | `SupportAssistantTranscriptsController#show` (HTML), `support_assistant_transcripts/show` |
+| PDF | An A4 print of the conversation in the theme's colours: question blocks, Summary card, Key figures, striped tables, charts drawn, steps and version line, page numbers | same action (`.pdf`), `support_assistant_transcripts/print`, `SupportAssistantTranscriptPdf` |
+| Who may open | Its own user; or a colleague in the same firm, with the Support Assistant on, who can open every record it links to | `AgentChatSessionPolicy`, `SupportAssistantSharedRecords` |
+| Delete | Marks the conversation deleted; it leaves the user's list, link and PDF | `SupportAgentChatsController#destroy`, `AgentChatSession#soft_delete!`, `.kept` |
+| One topic hint | "Ask about one thing per chat", with a link that starts a new chat | `support_agents/_chat_composer` |
+| Model list | Bottom right under the box: the models the firm has a key for, starting on Gemini 3.8 Flash | `SupportAssistantModelChoice`, `_chat_composer`, `SupportAssistantTurnJob`, `GenericChatAgent` |
+
+### Worked example: a link sent to two colleagues
+
+1. Meera asks "Why is my unfunded zero?". The answer links Golden Angels Fund I (`/funds/12`).
+2. She presses the link icon and sends the address to Ravi and Priya.
+3. **Ravi** is a company admin: he can open fund 12. `SupportAssistantSharedRecords` finds one link, `/funds/12`,
+   asks `FundPolicy#show?` for Ravi, and lets him in. He sees the conversation read-only, with a note that it was
+   worked out with Meera's access, and can download the PDF.
+4. **Priya** is an employee with no access right to fund 12. The same check says no, so the whole conversation is
+   refused. Showing her the answers without the link would still show her the fund's figures.
+5. Later Meera deletes the conversation. Its `deleted_at` is set, so the link refuses everyone, Meera included. The
+   rows stay, and today's question count does not go down.
+
+### Why the PDF draws its own page
+
+- **Its own page, not the app layout.** Headless Chrome prints exactly what the page holds, so the page carries its
+  own styles (the theme's colours only) and loads nothing from the network.
+- **The same answer renderer.** Each answer goes through `AiChatHelper#ai_answer_html`, the window's own sanitiser and
+  layout, so the PDF never shows anything the window would not. "Where this comes from" is printed open.
+- **Charts.** chart.js is carried inside the page (only when an answer has a chart) and imported from a blob URL. A
+  module fetched from our host would need CORS headers, because the print page has no origin of its own. The print
+  waits for `window.transcriptReady`, for at most 10 seconds.
+
+### Limits
+
+- **Figures without a link.** The record check covers links, the page asked from and the window's record. A figure
+  the model wrote without linking its record is not checked. The model is told to link the records it names (H40).
+- **A model the firm has no key for** is never used (X77). The list is empty and hidden when the firm has no keys; then
+  the agent's own model answers, as before.
+
+### FAQ
+
+**Q: Can a colleague ask more questions in a conversation I shared?**
+No. The shared page is read-only, and the window only ever continues the user's own conversations.
+
+**Q: Is a deleted conversation gone?**
+Not from the database. It is hidden from its user, its link and its PDF; CapHive support can still read it, and its
+questions still count towards the day's limit.
+
+**Q: Why does the model list start on Gemini 3.8 Flash?**
+In the allocation exams it was as accurate as the larger Gemini models and the fastest. A conversation keeps the model
+its last question used.
+
+---
+
+## 20. Capital calls, from planning to units
+
+Code: `app/packs/funds/capital_calls/services/call_review/`. Lookups (all read-only, never offered to investors):
+`diagnose_capital_call`, `explain_remittance_amount`, `why_no_remittance`, `why_no_units`, `preview_capital_call`.
+Guide the model follows: `customer_support_agent/skills/capital_calls.md`. Surfaces: `mcp_server/ontology/capital_call_review.yml`.
+
+### Key concepts
+
+- **Step bar / journey**: the call's steps as the call page shows them (Create remittances … Allocate units). A firm
+  may run calls without a journey; the steps are then the seeded Full list.
+- **Dry run**: `WorkflowEvaluator.call(instance:, persist: false)`: the journey's checks run and their results come
+  back, with nothing saved and nobody emailed. It is the same code the panel uses, so the counts match.
+- **Finding**: something about the call worth saying, with a severity. `problem` stops the call now, `check` is worth
+  acting on, and `note` is background.
+- **Stored working**: `capital_remittances.allocation_breakdown`, written when the call worked out each amount (base,
+  share of excluded investors, cut to what is left uncalled, rounding). The explanation reads it and never works the
+  amount out again.
+- **Capped**: an investor whose share is more than they have left uncalled. Their share is cut, and the cut is either
+  spread over the others (cover shortfall on) or not collected (off).
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  subgraph Before["Before the call"]
+    P["preview_capital_call<br/>CapitalCallAllocation on an<br/>unsaved call + warnings"]
+  end
+  subgraph During["The call's steps"]
+    D["diagnose_capital_call<br/>dry run of the journey,<br/>approval rules, warnings, figures"]
+  end
+  subgraph Investor["One investor"]
+    A["explain_remittance_amount<br/>the stored working"]
+    R["why_no_remittance<br/>first reason in the call's own order"]
+    U["why_no_units<br/>the unit engine's skip reasons"]
+  end
+  Q["Meera's question"] --> G["load_skill capital_calls"]
+  G --> P & D & A & R & U
+  D -. "notices / payments" .-> O["notices_not_sent,<br/>payments_and_collected guides"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I. Ravi Shah (GA-1) has ₹50,00,000 committed, of which ₹45,80,000 has already been called.
+
+1. **Before the call.** Meera asks "If we call 10% of First Close on 1 Dec, who is capped?". The preview works the call
+   out as the New Capital Call form would. Ravi's 10% share is ₹5,00,000, but he has only ₹4,20,000 left, so he is
+   capped by ₹80,000. With cover shortfall on, the ₹80,000 is spread over the others. The preview also warns that
+   Ankit Das has no verified KYC, so his notice would not be generated. Nothing is saved.
+2. **The call is made and approved.** "What's left on Drawdown 3?": the diagnosis is `in_progress`, waiting on
+   **Send notices**, "2 notices not yet sent". It names Ravi Shah and Kiran Rao and gives the button: **Send
+   Notification**.
+3. **One investor's amount.** "Why is Ravi called ₹4,20,000?":
+
+   | Line | Amount |
+   |---|---|
+   | 10% of ₹50,00,000 committed (First Close) | ₹5,00,000 |
+   | Cut to what is left uncalled (₹4,20,000 left) | −₹80,000 |
+   | Capital called | ₹4,20,000 |
+
+4. **Missing investor.** "Why isn't Priya in Drawdown 3?": `close_not_in_call`. Her commitment is in the Second
+   Close, and Drawdown 3 covers the First Close.
+5. **Units.** "Why no units for Ravi?": "Remittance not verified". Verify it, then press **Allocate Units**.
+
+### How the diagnosis finds the step
+
+```mermaid
+flowchart TD
+  C["Call"] --> J{"Has a journey?"}
+  J -- yes --> E["WorkflowEvaluator dry run<br/>(persist: false)"]
+  J -- no --> S["Seeded Full / Light steps<br/>run check by check"]
+  E --> F["First step not done = current"]
+  S --> F
+  F --> N["StepInvestors: who that step waits on<br/>(5 names + how many more)"]
+  C --> V["ValidationRuleEvaluator<br/>(only while unapproved)"]
+  C --> W["CapitalCallWarnings<br/>(until notices are sent)"]
+  C --> X["Figures: paid not verified,<br/>shortfall, still generating"]
+  N & V & W & X --> O["findings, problem → check → note"]
+```
+
+- Only the first step that is not done is explained. The steps after it are `to_do`, which is not a problem.
+- `not_tracked`: without a journey, the two review steps (custom notification, preview) have no data to check.
+- A step whose check raises is `could_not_check`, and the rest still run.
+
+### The parts
+
+| Part | Class | What it does |
+|---|---|---|
+| Diagnosis | `CallReview::Diagnosis` | Steps, current step, findings, overall (complete / in_progress / blocked) |
+| Who a step waits on | `CallReview::StepInvestors` | One scope per check (notices not sent, not paid, without units…) |
+| Amount | `CallReview::AmountExplanation` | Modes `breakdown`, `not_adjusted`, `uploaded`, `stored_only`; fees, other currency, commitment changed since |
+| Missing remittance | `CallReview::MissingRemittance` | has_remittance → excluded → close not in call → zero commitment → none created → not generated; an Upload call's failed rows |
+| Missing units | `CallReview::MissingUnits` | `DefaultUnitAllocationEngine#allocate_skip_reasons`, plus "the fund has no unit types" |
+| Preview | `CallReview::Preview` | Unsaved `CapitalCall` + `CapitalCallAllocation`; create permission checked; warnings |
+| Finding the investor | `CallReview::InvestorFinder` | Folio exact, name by part; several → candidates, none → closest names |
+
+All arithmetic is done in Ruby. The capital call engine is not changed, and no lookup saves, approves, sends,
+verifies or allocates anything.
+
+### What it cannot do
+
+- **Act.** It names the button and the page instead.
+- **Explain a call from before the working was stored** line by line. It gives the remittance's own figures and says so.
+- **Name an investor for an upload's failed row.** An upload's errors name rows, so the rows are listed for the user to recognise.
+
+### FAQ
+
+**Q: Why a dry run of the journey instead of calling each check?**
+The panel's text comes from the evaluator. Running the same code gives the same steps, counts and messages, with
+skips and removed steps included, and it saves nothing.
+
+**Q: Why does the amount explanation not work the amount out again?**
+Commitments, other calls and exchange rates change after a call. A new calculation would explain a number the
+investor was never billed. The stored working is what produced the bill.
+
+**Q: Why can't someone who may only view calls preview one?**
+A preview shows every investor's amount in a call that does not exist yet. That is what the New Capital Call form
+shows, so the lookup asks the same permission the form does: create.
+
+**Q: How many queries does a diagnosis cost?**
+A few for a call with a journey (5 on a 275-remittance imported call in the dev data), about 40 for one without. It
+does not grow with the number of remittances: names are limited to 5 and counts are done in SQL.
+
+## 21. Distributions, from payments to units
+
+Code: `app/packs/funds/capital_distributions/services/distribution_review/`. Lookups (all read-only, never offered to investors):
+`diagnose_capital_distribution`, `explain_distribution_payment`, `why_no_distribution_payment`, `why_no_units_redeemed`.
+`preview_capital_distribution` is not built (it waits for engine change G2, see "What it cannot do").
+Guide the model follows: `customer_support_agent/skills/distributions.md`. Surfaces: `mcp_server/ontology/capital_distribution_review.yml`.
+Plan, with the 62 worked examples: [support_assistant_plans/distributions.md](support_assistant_plans/distributions.md).
+
+### Key concepts
+
+- **Distribution**: one fund-level payout event, with Income, Face Value For Redemption (FVR), Reinvestment, a date and
+  a basis. **Distribution payment**: one folio's part of it.
+- **Basis**: how shares are decided: Commitment Percentage, Investable Capital Percentage (ICP), or Upload (the amounts
+  come from a sheet).
+- **Share**: the folio's percentage multiplied by each distribution total. The percentage is stored **rounded to 2
+  decimals**, so the stored percentage times the total is not exactly the stored amount.
+- **Fee line**: a rule on the distribution that sums a folio's account entries by name (TDS, carry kept back…) and treats
+  them as Income, FVR, Tax, Expense, Reinvestment or Display Only. The working is stored on the payment (`ae_audit`).
+  This is the whole of a distribution's "waterfall": gross to net. Carry and hurdle are account entries, which belong to
+  `allocation_runs`.
+- **Net / gross payable**: net is what the investor is paid. Tax and Expense lines reduce net, not gross.
+- **Marked completed**: a payment is completed or not. CapHive records no part payments.
+- **Imported (recorded only)**: made by the distribution import. It has 3 steps, is never approved in CapHive and is never
+  emailed.
+- **Dry run**: as in §20: the step bar's own evaluation, with nothing saved and nobody emailed.
+- **Finding**: as in §20: `problem`, `check` or `note`.
+- **Evergreen settlement**: a distribution made by a dealing date. Its steps are on the dealing date's page.
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  subgraph Steps["The distribution's steps"]
+    D["diagnose_capital_distribution<br/>dry run of the journey,<br/>warnings, approval state, totals"]
+  end
+  subgraph One["One investor"]
+    A["explain_distribution_payment<br/>stored columns + fee lines"]
+    W["why_no_distribution_payment<br/>first reason, in the job's own order"]
+    U["why_no_units_redeemed<br/>stored units, or stored facts"]
+  end
+  Q["Meera's question"] --> G["load_skill distributions"]
+  G --> D & A & W & U
+  D -. "notices / emails" .-> N["notices_not_sent,<br/>explain_notice_status"]
+  D -. "KYC" .-> K["kyc_not_verified"]
+  A -. "carry / TDS entry amount" .-> R["allocation_runs"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I (INR). "Distribution 2 — Nilgiri exit", created 15/12/2026 on Commitment Percentage: Income
+₹1,00,00,000, FVR ₹40,00,000, unit price A = ₹100. One fee line, "TDS" (Tax), reads the folio's TDS entries (10% of income).
+
+| Folio | Investor | % stored | Income | FVR | TDS | Net | Gross |
+|---|---|---|---|---|---|---|---|
+| GA-1 | Ravi Shah | 40.00 | ₹40,00,000 | ₹16,00,000 | −₹4,00,000 | ₹52,00,000 | ₹56,00,000 |
+| GA-3 | Ankit Das (KYC not verified) | 35.00 | ₹35,00,000 | ₹14,00,000 | −₹3,50,000 | ₹45,50,000 | ₹49,00,000 |
+| GA-4 | Kiran Rao (USD folio) | 25.00 | ₹25,00,000 | ₹10,00,000 | −₹2,50,000 | ₹32,50,000 | ₹35,00,000 |
+| GA-5 | Priya Nair | — | — | — | — | — | — |
+
+1. **During.** "What's left on Distribution 2?": `in_progress`, waiting on **Generate notices**: "1 investor has
+   unverified KYC — notices are not generated for them". It names Ankit Das (GA-3), gives the button **Generate
+   Documents**, and points to `kyc_not_verified`. A note says Mark Payments Completed and Send Payment Notifications
+   wait for approval.
+2. **One investor's amount.** "Why does Ravi get ₹52,00,000?":
+
+   | Line | Amount |
+   |---|---|
+   | Income: 40.00% of ₹1,00,00,000 (percentage as stored, rounded) | ₹40,00,000 |
+   | Face value for redemption: 40.00% of ₹40,00,000 | ₹16,00,000 |
+   | TDS (Tax) | −₹4,00,000 |
+   | Net payable / Gross payable | ₹52,00,000 / ₹56,00,000 |
+
+   Gross is higher because Tax does not reduce gross. Priya joined later, so Ravi's percentage now is 30.77%: the answer
+   shows it as `changed_since` and says nothing re-shares an existing distribution.
+3. **Other currency.** "Why is Kiran's amount in dollars?": net ₹32,50,000 becomes $39,000.00 at the stored rate of 0.012
+   on 15/12/2026.
+4. **Missing investor.** "Why isn't Priya in it?": `joined_after`. Her commitment (18/12) is later than the distribution
+   (15/12), and payments are made for the commitments that existed then. Add a payment on the Payments tab or with
+   **Upload Payments**.
+5. **Paid and units.** After approval and **Mark Payments Completed**, "How many units did Ravi redeem?": −16,000 of
+   type A at ₹100 on 15/12/2026, worked out as ₹16,00,000 ÷ ₹100. Before that: "Payment not completed". Mark it
+   completed, then press **Redeem Units**.
+6. **Notice.** "Why didn't Ankit get the email?" goes to `notices_not_sent`, then `explain_notice_status`.
+
+### How the diagnosis finds the step
+
+```mermaid
+flowchart TD
+  C["Distribution"] --> T{"Evergreen settlement?"}
+  T -- yes --> EV["overall evergreen:<br/>points to the dealing date"]
+  T -- no --> J{"Has a journey?"}
+  J -- yes --> E["WorkflowEvaluator dry run<br/>(persist: false)"]
+  J -- no --> S["Seeded Full / Light steps<br/>run check by check"]
+  E --> F["First step not done = current"]
+  S --> F
+  F --> N["StepInvestors: who that step waits on<br/>(5 names + how many more)"]
+  C --> W["CapitalDistributionWarnings"]
+  C --> X["Totals, approval state,<br/>income edited after payments"]
+  N & W & X --> O["findings, problem → check → note"]
+```
+
+- Only the first step that is not done is explained. Later steps are `to_do`, which is not a problem.
+- `not_tracked`: without a journey, the review steps have no data to check. `not_applicable`: skipped on purpose (an
+  imported distribution is not approved in CapHive).
+- A step whose check raises is `could_not_check`, and the rest still run.
+- There is no `blocked`: distributions have no firm validation rules.
+
+### The parts
+
+| Lookup | What it answers | Code that decides |
+|---|---|---|
+| `diagnose_capital_distribution` | What's left, who it waits on, why it can't be approved, whether the totals match | `DistributionReview::Diagnosis`, `StepInvestors`; `WorkflowEvaluator`, `WorkflowChecks::CapitalDistributionWarnings`, `CapitalDistributionPolicy` record-state rules |
+| `explain_distribution_payment` | Why one investor gets this amount, net against gross, fee lines, currency, paid or not | `DistributionReview::AmountExplanation`; modes `generated`, `uploaded`, `transferred`, `stored_only`; `build_fee_structs`, the stored rate |
+| `why_no_distribution_payment` | The first reason a folio has no payment | `DistributionReview::MissingPayment`: has payment → deleted → evergreen redemption → upload rows failed / not uploaded → joined after → still generating → missing rate → not generated |
+| `why_no_units_redeemed` | Units redeemed, or the stored facts that stand in the way | `DistributionReview::MissingUnits`: `FundUnit` rows, `DealingFill`, completed flag, unit prices, unit type |
+| (finding the investor) | Folio exact, name by part; several → candidates, none → closest names | `DistributionReview::InvestorFinder` |
+
+All arithmetic is done in Ruby. The distribution engine is not changed, and no lookup saves, approves, sends, marks paid
+or redeems anything.
+
+### What it cannot do
+
+- **Act.** It names the button (Approve, Mark Payments Completed, Send Payment Notifications, Redeem Units) and the page.
+- **Prove an investor's exact share (G1).** CapHive stores only the rounded percentage, not the exact share, the basis
+  actually used (an ICP entry, or the silent fall back to commitment percentage), or the totals the share was taken
+  from. So the answer says "percentage as stored, rounded", copies the payment's own amounts, and never multiplies out.
+- **Preview a distribution (G2).** There is no preview in CapHive, and the share sum is written inline in the job. The
+  lookup waits for that sum to be pulled out. Until then the guide says there is no preview yet.
+- **Give the unit engine's own reasons (G3).** The engine's skip reasons are written inline and save a unit on success,
+  so they cannot be asked for. `why_no_units_redeemed` reads stored facts only and says so (`reasons_note`).
+- **Say why generation failed (G4).** The errors are emailed to the creator or logged, and not stored. A folio with no
+  other reason reads `not_generated`.
+- **Fix totals that drifted from payments.** Nothing re-shares the payments when Income is edited. The diagnosis reports
+  the difference, who changed it and when. No lookup repairs it.
+- **Show an earlier notice's fee lines.** Recompute Fees overwrites them, so only today's lines are shown.
+- **Name an investor for an upload's failed row.** The rows are listed for the user to recognise.
+
+### FAQ
+
+**Q: Why does the amount explanation not multiply the percentage out?**
+The stored percentage is rounded to 2 decimals, but the job shared with the unrounded value. A product would give a
+number the investor was never paid. The payment's own amounts are what was paid.
+
+**Q: Why did Ravi's amount not change when Priya joined?**
+Payments are made once, for the commitments that exist when the distribution is created. His stored percentage stays.
+His percentage now (30.77%) is shown beside it as `changed_since`, and nothing re-shares an existing distribution.
+
+**Q: Why are the payments not adding up to the Income?**
+Editing Income, FVR or Reinvestment after payments exist does not re-share them. The diagnosis shows the totals, who
+changed them and when. It cannot fix it.
+
+**Q: Why can't I mark the payments completed?**
+That button needs an approved distribution (or an imported one). The diagnosis names the current step, and with
+maker-checker on it says the approver must be someone who did not prepare it. It never reads the user's own role.
+
+**Q: Why does an imported distribution show only three steps?**
+Import sets `manual_generation`, which gives the Light journey: Create payments, Mark payments completed, Redeem units.
+It is not approved or emailed in CapHive.
+
+**Q: How many queries does a lookup cost?**
+A diagnosis stays within 40 with a journey and 60 without, whatever the number of payments: names are limited to 5 and
+counts are done in SQL. The investor lookups are within 12, 10 and 8.
+
+## 22. Fund performance: why a ratio is what it is
+
+Code: `app/packs/funds/funds/services/ratio_review/`. Lookups (all read-only, never offered to investors):
+`explain_fund_ratio`, `list_ratio_inputs`, `explain_ratio_change`, `compare_folio_with_fund`, `why_no_fund_ratio`.
+Guide the model follows: `customer_support_agent/skills/fund_performance.md`. Surfaces: `mcp_server/ontology/fund_performance_review.yml`.
+Plan, with the 71 worked examples and the engine gaps: [support_assistant_plans/fund_performance.md](support_assistant_plans/fund_performance.md).
+
+### Key concepts
+
+- **Ratio**: a stored `FundRatio` row: a name (IRR, TVPI, DPI, RVPI, MOIC, Paid In to Committed, with a label or a
+  tracking-currency suffix such as "IRR (USD)"), a date and a value. CapHive keeps **only** the name and the value, not
+  the working (gap G1).
+- **Rebuild**: the lookup runs the engine's own calculator again, on today's records, and compares with the stored
+  value. The mode says how they compare: `rebuilt_matches`, `rebuilt_differs` (the records changed since), `uploaded`,
+  `scenario_run`, or `could_not_rebuild` (the stored value is still given, with the reason).
+- **Level**: fund, folio (one commitment) or KYC (an investor's folios together). It decides which payments and which
+  entries are read.
+- **Input set**: the records behind one figure (the remittances in paid in, an IRR's cash flows, a holding's value, a
+  formula's entries). It comes with a total, and `ties` says whether the total equals the engine's own figure.
+- **Left out**: records the rule does not count but a reader would expect to see (an unverified remittance, a payment not
+  marked completed, a later-dated entry), each with the reason.
+- **Effect**: one cause of a change between two dates (a holding revalued, a call paid in, a distribution). An IRR's
+  change is split into **time**, **new flows** and **end value**.
+- **Tracking currency**: a second currency a fund reports in. IRRs use each payment's stored tracking amount; multiples
+  are worked out from the fund-currency sums (G5), so "TVPI (USD)" equals "TVPI".
+
+### The idea in one picture
+
+```mermaid
+flowchart LR
+  Q["Meera's question"] --> G["load_skill fund_performance"]
+  G --> E["explain_fund_ratio<br/>rebuild + parts + formula"]
+  G --> C["explain_ratio_change<br/>effects between two dates"]
+  G --> F["compare_folio_with_fund<br/>why an LP differs"]
+  G --> M["why_no_fund_ratio<br/>first reason missing or 0"]
+  E & C & F --> I["list_ratio_inputs<br/>the records, with a total"]
+  I --> T{"Lines add up<br/>to the figure?"}
+  T -- yes --> OK["ties: true"]
+  T -- no --> X["ties: false + difference<br/>reported, escalation offered"]
+  E -. "entry behind a value" .-> R["trace_allocation_figure"]
+```
+
+### One example, start to finish
+
+Golden Angels Fund I (INR), 31/12/2025. Paid in ₹2,00,00,000 (two calls, 15/01/2024 and 15/07/2024), a distribution of
+₹50,00,000 gross on 30/06/2025, three holdings worth ₹2,20,00,000 and Cash In Hand ₹20,00,000. Ravi Shah (GA-1) came in
+at the second close.
+
+| Date | What | Amount |
+|---|---|---|
+| 15/01/2024 | Call 1 paid | −₹1,00,00,000 |
+| 15/07/2024 | Call 2 paid | −₹1,00,00,000 |
+| 30/06/2025 | Distribution 1, gross | +₹50,00,000 |
+| 31/12/2025 | Portfolio value + Cash In Hand | +₹2,40,00,000 |
+
+1. **Why the IRR.** "Why is the IRR 25.63%?": mode `rebuilt_matches`, the four flow lines above, and the rate at which
+   their present values net to zero.
+2. **Check it.** "Prove the 25.63%": `list_ratio_inputs` with `verify`: each line's years from the first flow, discount
+   factor and present value; the sum is ≈ ₹0 (`ties: true`, within ₹1, because the rate is rounded).
+3. **A multiple.** "How is TVPI 1.45x worked out?": (₹50,00,000 + ₹2,40,00,000) ÷ ₹2,00,00,000 = 1.45x, each part with
+   its rule and a reference to its records.
+4. **A change.** Acme Robotics is revalued from ₹80,00,000 to ₹40,00,000 on 31/03/2026. "Why did TVPI drop?": −0.20x,
+   all of it `fmv_revalued`, −₹40,00,000 ÷ ₹2,00,00,000, with both valuations linked. The IRR's drop is shown in steps:
+   −3.08 points for three more months, −9.41 for the write-down.
+5. **A folio.** "Why is Ravi's IRR 31.13% and the fund's 25.63%?": `timing` first (he paid everything on 15/07/2024), then
+   his DPI counting net ₹4,50,000 where the fund's counts gross.
+6. **Missing.** "Why is there no DPI for March?": `not_computed_for_date`; the nearest date with ratios is 31/12/2025;
+   press **Compute Ratios** on the fund's Ratios tab. The assistant cannot run it.
+
+### Every number can be checked
+
+Each figure in an answer carries its arithmetic with the real numbers, the rule for which records count, and a
+reference that opens those records. `list_ratio_inputs` opens them, 50 lines to a page, sorted by date, and:
+
+| Part of the result | What it tells the user |
+|---|---|
+| `figure` / `total` / `ties` | The engine's number, what the lines add up to (the **whole** set, not the page), and whether they match. `ties: false` adds `difference` and is reported as a finding |
+| `rule` | Which records count, in screen words, with the date limit |
+| `lines` + `more` | Each record with its link; how many are on the next page (`offset`) |
+| `left_out` | What the rule excluded, with the reason and a link |
+| `note` / `changed_since` | When the ratio is out of date: these are today's records, and what was added, edited or removed since |
+
+The model never adds lines itself. Lines the user may not open are one "N other records" line with their total, so the
+set still ties without naming anyone. The input sets: `cash_flows` (grouped by date and kind, or one line per payment),
+`paid_in`, `distributions`, `fmv`, `cash_in_hand`, `net_current_assets`, `folio_value`, `committed`, `formula`, `moic`,
+`effect`, `irr_step`, `changed_since`, `left_out`.
+
+### The parts
+
+| Lookup | What it answers | Code that decides |
+|---|---|---|
+| `explain_fund_ratio` | Why a ratio has its value: mode, parts, formula adjustments, notes (unverified payments counted) | `RatioReview::RatioExplanation`, `RatioRebuild`, `MoicParts` |
+| `list_ratio_inputs` | The records behind a figure, with a total that ties | `RatioReview::InputSet`, `RatioParts`, `FlowSummary`, `ChangedSince` |
+| `explain_ratio_change` | What moved a ratio between two dates, one effect per cause | `RatioReview::RatioChange`, `ChangeEffects` |
+| `compare_folio_with_fund` | Why an investor's ratio differs from the fund's | `RatioReview::FolioVsFund` |
+| `why_no_fund_ratio` | Why a ratio is missing or 0: the first reason only | `RatioReview::MissingRatio` |
+| (finding the ratio) | Name, date, fund or folio; several investors → candidates, none → closest names | `RatioReview::RatioFinder` |
+
+Every rebuild runs inside `RatioRebuild.read_only` (a transaction that is always rolled back), because working out a
+reverse or cross exchange rate can write a derived rate row. The tests check the exchange-rate and ratio counts are
+unchanged afterwards.
+
+### Worked examples and tests
+
+71 planned examples: 26 happy path (H), 36 edge cases (E), 9 not allowed (X). **70 are built**; E32 is skipped (see
+below). The four features hold 75 scenarios (the 70 plus guard scenarios such as T10b, which opens every reference an
+answer gives and checks each ties), and all 75 pass:
+`features/ai/support_assistant/fund_performance_{explain,compare,missing,inputs}.feature`, steps in
+`features/step_definitions/ai/fund_performance_answer_steps.rb`.
+
+### What it cannot do
+
+- **Act.** It cannot recompute or edit a ratio. It names **Compute Ratios** and the ratio page's Edit, and the tests check
+  no job is enqueued and no row changes (X5, X6).
+- **Show the working a ratio was stored with (G1, G9).** CapHive stores only name and value. The lookups rebuild now, so
+  an out-of-date figure's own records cannot be listed exactly: it shows today's and says what changed since.
+- **Say why a ratio run failed (G2).** A failed run leaves only an alert, nothing stored.
+- **Tell "0%" from "not defined" (G3).** The engine stores 0 for an IRR with money in one direction. The lookup flags it
+  (`irr_not_defined`) instead of trusting the 0.
+- **Reconcile paid in across ratios (G4)** or convert tracking-currency multiples (G5): engine questions.
+- **G6, G10, G11** (a broken `XirrCashflow#invalid?` and `#sum`, MOIC and Value to Cost costing ~10 queries per
+  holding) are engine fixes; the lookups work around them (`to_a`, fewer calls).
+- **G7.** A fund that names its folio value "FMV" gets RVPI 0 for folios; the lookup names the similar entry.
+- **G8.** The calculators do not expose the records they sum, so `RatioParts` repeats their `where` clauses. The tie
+  check guards the copy.
+- **Hide one folio from an employee (E32, not built).** An employee's scope is per fund, not per folio, so there is no
+  user who sees a fund but not one of its folios. The "N other records" line is still built for any record a policy
+  hides; it just has no scenario that can reach it.
+
+All gaps are written up, with where each lives in the code and the proposed fix, in
+[§4 of the plan](support_assistant_plans/fund_performance.md).
+
+### FAQ
+
+**Q: Why does the lookup rebuild the ratio instead of reading it?**
+CapHive keeps only the name and value (G1). Running the same calculator on today's records gives the working, and the
+mode says whether it matches what was stored.
+
+**Q: Why does the figure not match what I saw in March?**
+The ratio was computed from the records of that day. Mode `rebuilt_differs` says so, and `changed_since` lists the
+payments, entries or valuations added, edited or removed since.
+
+**Q: Why is TVPI (USD) the same as TVPI?**
+Multiples are worked out from the fund-currency sums; only an IRR uses the payments' stored tracking amounts (G5).
+
+**Q: Why do IRR and TVPI disagree about paid in?**
+The IRR counts every remittance payment; TVPI counts verified, collected amounts. The explanation notes the unverified
+payments counted and gives the amount.
+
+**Q: Does asking change anything?**
+No. Nothing is saved, enqueued or sent. Reverse and cross exchange rates that a rebuild works out are rolled back.

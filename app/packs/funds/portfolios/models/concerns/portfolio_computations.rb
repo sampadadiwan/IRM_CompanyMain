@@ -108,11 +108,20 @@ module PortfolioComputations
     self.cost_of_remaining_cents = net_quantity * cost_cents
 
     # Fair Market Value (FMV) and gains in fund currency
-    self.fmv_cents = compute_fmv_cents_on(date)
+    # PF-G1 / PF-G2: the price is picked once; the same row prices the FMV, names the valuation_id and
+    # drives the stored rate. The cache makes the rate lookup below free after the conversion's own.
+    priced_by = latest_valuation_on(date)
+    FxRateResolver.with_cache do
+      self.fmv_cents = compute_fmv_cents_on(date, priced_by)
+      # PF-G2: valuation_id is the price the FMV used (nil when none is dated on or before `date`)
+      self.valuation = priced_by
+      # PF-G1: the date and rate behind fmv_cents
+      store_fmv_working(date, priced_by)
+    end
     self.unrealized_gain_cents = fmv_cents - cost_of_remaining_cents
 
     # FMV and gains in instrument currency
-    self.instrument_currency_fmv_cents = compute_instrument_currency_fmv_cents_on(date)
+    self.instrument_currency_fmv_cents = compute_instrument_currency_fmv_cents_on(date, priced_by)
     self.instrument_currency_cost_of_remaining_cents = net_quantity * base_cost_cents
     self.instrument_currency_unrealized_gain_cents = instrument_currency_fmv_cents - instrument_currency_cost_of_remaining_cents
 
@@ -145,6 +154,11 @@ module PortfolioComputations
 
     # No FMV for sell positions
     self.fmv_cents                    = 0
+    # PF-G1: a sale has no date or rate behind it. B4 review item 2: valuation_id is left as it was on a
+    # sell (PF-G2 corrects it for buys only), so a sell's valuation_id is identical to before the fix.
+    self.fmv_as_of                    = nil
+    self.fmv_exchange_rate_id         = nil
+    self.fmv_exchange_rate            = nil
     self.unrealized_gain_cents = 0
     self.instrument_currency_fmv_cents = 0
     self.instrument_currency_cost_of_remaining_cents = 0
@@ -188,21 +202,52 @@ module PortfolioComputations
 
   # Compute FMV based on latest valuation (in fund currency)
   def compute_fmv
-    self.fmv_cents = buy? ? compute_fmv_cents_on(Time.zone.today) : 0
+    # PF-G1: TrackingCurrencyJob writes fmv_cents with the same working fields. B4 review round 2, item 4: a buy's
+    # valuation_id is the price it used, as compute_buy_metrics sets it (G2), so the working line never shows a
+    # price the fair value did not use. In memory only; the caller decides what to save.
+    FxRateResolver.with_cache do
+      today = Time.zone.today
+      priced_by = buy? ? latest_valuation_on(today) : nil
+      self.fmv_cents = buy? ? compute_fmv_cents_on(today, priced_by) : 0
+      self.valuation = priced_by if buy?
+      store_fmv_working(today, priced_by)
+    end
+  end
+
+  # PF-G1: the date and the rate behind fmv_cents, so the number can be reproduced and explained.
+  # Reads the rate through FxRateResolver, never the valuation's @exchange_rate (it leaks across calls and
+  # across PriceResolver-cached objects). Same currency = rate 1 and no rate row. NULLs when no price.
+  def store_fmv_working(date, priced_by)
+    unless buy? && priced_by
+      self.fmv_as_of = nil
+      self.fmv_exchange_rate_id = nil
+      self.fmv_exchange_rate = nil
+      return
+    end
+
+    self.fmv_as_of = date
+    if priced_by.currency == fund.currency
+      # Same currency: nothing to convert
+      self.fmv_exchange_rate_id = nil
+      self.fmv_exchange_rate = 1
+    else
+      resolution = FxRateResolver.lookup(entity_id: priced_by.entity_id, from: priced_by.currency, to: fund.currency,
+                                         as_of: date, policy: SourcePolicy.for(fund))
+      self.fmv_exchange_rate_id = resolution&.row_id
+      self.fmv_exchange_rate = resolution&.rate
+    end
   end
 
   # FMV = latest price * quantity held (in fund currency)
-  def compute_fmv_cents_on(date)
+  def compute_fmv_cents_on(date, valuation = latest_valuation_on(date))
     Rails.logger.debug { "compute_fmv_cents_on called for date #{date} for PI id=#{id}" }
-    valuation = latest_valuation_on(date)
     quantity_to_use = date == Time.zone.today ? net_quantity : net_quantity_on(date)
 
     valuation ? quantity_to_use * valuation.per_share_value_in(fund.currency, date, fund:) : 0
   end
 
   # FMV = latest price * quantity held (in base/instrument currency)
-  def compute_instrument_currency_fmv_cents_on(date)
-    valuation = latest_valuation_on(date)
+  def compute_instrument_currency_fmv_cents_on(date, valuation = latest_valuation_on(date))
     quantity_to_use = date == Time.zone.today ? net_quantity : net_quantity_on(date)
 
     valuation ? quantity_to_use * valuation.per_share_value_cents : 0

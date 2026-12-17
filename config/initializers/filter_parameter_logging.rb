@@ -67,3 +67,6 @@ end
 # distribution-payout-files (design Security items 11, 21): the fund's own bank account on its payout file format
 # (encrypted at rest) never appears in request logs, exception mail or #inspect.
 Rails.application.config.filter_parameters += [:offset_account_number]
+# ckyc-direct-cersai-1-3 (Security item 21): a fund's CERSAI signing key, pasted into Admin › CKYC connections.
+# "_key" above happens to match it too; named here so it stays filtered if that entry ever narrows.
+Rails.application.config.filter_parameters += [/signing_private_key/i]

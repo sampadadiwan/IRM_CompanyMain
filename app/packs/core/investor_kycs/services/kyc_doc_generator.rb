@@ -290,7 +290,7 @@ class KycDocGenerator
     fund_ratios_struct = OpenStruct.new
 
     fund_ratios_by_name.each do |name, ratio|
-      fund_ratios_struct[name.parameterize.underscore] = ratio.value.to_d
+      fund_ratios_struct[name.parameterize.underscore] = ratio.value&.to_d # FP-G3: a NULL (Not defined) passes through as nil, not 0.0
     end
 
     # Single query with subquery to get latest ratio for each name
@@ -306,7 +306,7 @@ class KycDocGenerator
     kyc_ratios_struct = OpenStruct.new
 
     kyc_ratios_by_name.each do |name, ratio|
-      kyc_ratios_struct[name.parameterize.underscore] = ratio.value.to_d
+      kyc_ratios_struct[name.parameterize.underscore] = ratio.value&.to_d # FP-G3: a NULL (Not defined) passes through as nil, not 0.0
     end
 
     context[:fund_lvl_ratios] = TemplateDecorator.decorate(fund_ratios_struct)

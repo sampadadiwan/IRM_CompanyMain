@@ -3,6 +3,8 @@
 <%# Optional muted line under the title (e.g. the headline ratio cards' "as of" date). The title column is
     .flex-grow-1 with the small right after the h1, so scaffolds.scss indents it to start where the title does %>
 <% subtitle ||= nil %>
+<%# FP-P1: set by fund_ratios/_index only - the one-line note on which payments IRR and TVPI count %>
+<% show_basis_note ||= nil %>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <div class="flex-grow-1">
@@ -103,3 +105,13 @@
     <% end %>
   </div>
 </div>
+<%# FP-P1: which payments IRR vs TVPI/DPI/RVPI count, FP-P2: investor ratios are net. Copies
+    fund_ratios/_commitment_empty_state (alert alert-info py-2 px-3 mb-3); wording matches FundRatio.help_for %>
+<% if show_basis_note && fund.present? %>
+  <div class="alert alert-info py-2 px-3 mb-3" id="fund_ratios_basis_note">
+    <i class="ti ti-info-circle me-1"></i>
+    <strong>XIRR</strong> counts every remittance payment and every distribution payment by its payment date, verified or completed or not.
+    <strong>TVPI, DPI and RVPI</strong> count verified remittances' collected amount, and only distributions marked completed.
+    Investor TVPI, DPI and RVPI count remittances by remittance date and distributions net of tax, expenses and reinvestment.
+  </div>
+<% end %>

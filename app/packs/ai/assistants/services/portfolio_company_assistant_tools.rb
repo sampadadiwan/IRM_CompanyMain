@@ -8,7 +8,7 @@ module PortfolioCompanyAssistantTools
   class GetPortfolioCompanySnapshot < RubyLLM::Tool
     def name = "get_portfolio_company_snapshot"
 
-    description "Get a high-level summary of the company including total invested, FMV, multiples (TVPI, RVPI), and latest valuation."
+    description "Get a high-level summary of the company including FMV and invested per fund (each in that fund's own currency, never summed across funds), multiples (TVPI, RVPI), and latest valuation."
 
     def initialize(data_manager)
       super()

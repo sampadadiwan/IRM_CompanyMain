@@ -14,7 +14,11 @@
   <%= form.submit "Submit", {hidden: true, id: "submit"} %>
 <% end %>
 
-<% if current_user.entity_type == "Investor Advisor" %>
+<%# At home in an advisory firm, every page switches the advisor into their first client. Not on a page opened from a
+    KYC email link: the link has already put them where its KYC is - back home (Self) for their own firm's KYC - and
+    the switch would undo that, or send a visitor who is not signed in to the sign-in page.
+    Scenario H5 — features/kyc/kyc_link_advisor_switch.feature %>
+<% if current_user.entity_type == "Investor Advisor" && params[:signed_id].blank? %>
   <script>
     document.addEventListener("DOMContentLoaded", function() {
       var investorAdvisors = <%= raw investor_advisors.to_json %>;

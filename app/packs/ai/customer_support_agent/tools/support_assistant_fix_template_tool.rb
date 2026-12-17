@@ -4,11 +4,19 @@
 # (openspec/changes/add-sablon-template-check, card ⑥/⑧, decisions D8–D10). Web chat only (E55).
 #
 # Two calls, so an overwrite is never a surprise:
-#   preview — the fix is worked out on a scratch copy; nothing is saved. Returns the overwrite warning,
-#             written here (never by the model) and shown by the app under the answer word for word, and
-#             a signed reference.
-#   apply   — needs that reference: signed (purpose :template_fix), 15 minutes, bound to this user, this
-#             chat, this template and its current file, issued in an EARLIER turn, used once.
+#   preview — the fix is worked out on a scratch copy; nothing is saved. Returns what it would change; the
+#             overwrite warning (with the template's document ID) is written here (never by the model) and shown by
+#             the app under the answer word for word. The app keeps the signed proposal.
+#   apply   — the model carries nothing from the preview: the proposal exists only in the preview's tool result,
+#             which the next turn's history does not hold, and the answer check would blank it. The app keeps it:
+#             the provider saves it (a signed reference per template) in the preview turn's answer message metadata
+#             ("pending_template_fix"), and apply reads it from the latest earlier answer of THIS chat. The
+#             document_id is optional for apply (the one kept proposal is used; several: the model must say which).
+#             Apply also needs the user's own message of this turn to say "yes, overwrite". A reference the model
+#             still passes counts only if it verifies and equals the kept one. The reference is signed (purpose
+#             :template_fix), 15 minutes, bound to this user, this chat, this template and its current file, issued
+#             in the turn directly before (S-6), used once, and applied before any lookup result has come back in
+#             the turn.
 #
 # Apply, in one transaction (lld › Transactions): lock the template → the file is still the previewed one →
 # the old file is kept as a "(before fix …)" copy that is not a template → the fixed file replaces the
@@ -19,6 +27,8 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   PURPOSE = :template_fix
   EXPIRES_IN = 15.minutes
   CONFIRM = "yes, overwrite"
+  # Turns with no answer yet (or none at all): never the proposal's turn
+  UNANSWERED_STATUSES = %w[failed queued running].freeze
 
   # Fixed replies (the model relays them; none depends on the model's wording)
   NOT_ALLOWED = "You can view this template but not change it, so it cannot be fixed from here. " \
@@ -33,19 +43,40 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
                "new warning."
   SAME_TURN = "A fix is applied only after the user replies \"#{CONFIRM}\" to the warning, in their next message. " \
               "Show the warning and wait.".freeze
+  # S-6 Rule A — the proposal is not the latest turn's; Rule B — an earlier model response in this turn already
+  # got a lookup result back
+  NOT_LATEST = "That proposal is no longer the latest. Ask me to check the template again."
+  NOT_FIRST = "A fix is applied only when it is the first thing done after the user's \"#{CONFIRM}\", and " \
+              "something was looked up before it in this turn. Nothing was changed. Tell the user: ask me to check " \
+              "the template again, then reply \"#{CONFIRM}\" to the new warning.".freeze
   CHANGED = "The template's file was changed after the preview. Call mode \"preview\" again and show the new warning " \
             "for the file as it is now."
   USED = "This fix was already applied; nothing more was changed."
+  # No proposal kept for apply to use: nothing was previewed in this chat, or it is not the latest turn's
+  NO_PROPOSAL = "There is no fix waiting for the user's confirmation in this chat. Call fix_document_template with " \
+                "mode \"preview\" first and show the new warning. Nothing was changed."
+  NOT_CONFIRMED = "The user's message does not say \"#{CONFIRM}\", so nothing was changed. Tell them the template is " \
+                  "unchanged and that they can reply \"#{CONFIRM}\" to go ahead.".freeze
+  NEEDS_DOCUMENT_ID = "More than one fix is waiting in this chat (%<list>s). Call apply again with the document_id of " \
+                      "the one the user confirmed. Nothing was changed."
+  NO_PROPOSAL_FOR_TEMPLATE = "There is no fix waiting for this template in this chat. Call fix_document_template with " \
+                             "mode \"preview\" for it and show the new warning. Nothing was changed."
   FAILED = "The fix could not be applied; nothing was changed."
 
   description "Fix a Word template's merge-field problems that the Template Check marks auto_fixable (never its " \
-              "words). Two steps: mode \"preview\" (nothing is saved; returns a reference, and the app shows the " \
-              "overwrite warning to the user itself), then — only in a later turn, after the user replies " \
-              "\"#{CONFIRM}\" — mode \"apply\" with that reference. Never call apply in the same turn as preview."
+              "words). Two steps: mode \"preview\" (nothing is saved; the app shows the overwrite warning, with the " \
+              "template's document ID, to the user itself and keeps the proposal), then — only in a later turn, when " \
+              "the user's message says \"#{CONFIRM}\" — mode \"apply\", as your first call of that turn, with no " \
+              "other lookup before it. Apply needs no reference; document_id is optional (the app uses the one " \
+              "waiting proposal; give it when the user previewed several). Never call apply in the same turn as " \
+              "preview, or when the user did not say \"#{CONFIRM}\"."
 
-  parameter :document_id, type: :integer, description: "The template's document ID.", required: true
+  parameter :document_id, type: :integer, required: false,
+                          description: "The template's document ID (required for preview; for apply only when " \
+                                       "more than one fix is waiting)."
   parameter :mode, type: :string, description: "\"preview\" or \"apply\".", required: true
-  parameter :reference, type: :string, description: "For apply: the reference the preview returned.", required: false
+  parameter :reference, type: :string, required: false,
+                        description: "Not needed: the app keeps the preview's reference and apply uses it. Leave it out."
 
   # @param user [User] the GP asking
   # @param session [AgentChatSession, nil] this chat
@@ -53,7 +84,11 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   # @param recorder [#call, nil] the read log (tool:, summary:, outcome:, reason:)
   # @param keep_terms [Set, nil] field names the answer check keeps (the fix names the fields it changed)
   # @param notices [Array, nil] app-written text shown under the answer word for word (the warning)
-  def initialize(user:, session:, request_id:, recorder: nil, keep_terms: nil, notices: nil)
+  # @param earlier_results [#call, nil] S-6 Rule B — called with the apply's tool call; true when an earlier model
+  #   response in this turn got a (non-exempt) tool result back (nil: unchecked)
+  # @param pending [Hash, nil] this turn's proposals { document_id => signed reference } (the provider saves it in the
+  #   turn's answer metadata so a later turn's apply finds it)
+  def initialize(user:, session:, request_id:, recorder: nil, keep_terms: nil, notices: nil, earlier_results: nil, pending: nil)
     super()
     @user = user
     @session = session
@@ -61,16 +96,19 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
     @recorder = recorder
     @keep_terms = keep_terms
     @notices = notices
+    @earlier_results = earlier_results
+    @pending = pending
   end
 
   def name
     "fix_document_template"
   end
 
-  def execute(document_id:, mode:, reference: nil)
+  # @param tool_call [RubyLLM::ToolCall, nil] passed by ruby_llm; tells Rule B which model response this call is in
+  def execute(mode:, document_id: nil, reference: nil, tool_call: nil)
     case mode.to_s
-    when "preview" then preview(document_id)
-    when "apply" then apply(document_id, reference)
+    when "preview" then document_id ? preview(document_id) : refuse(nil, mode, "document_id is required for preview", "invalid_arguments")
+    when "apply" then apply(document_id, reference, tool_call)
     else refuse(document_id, mode, "mode must be \"preview\" or \"apply\"", "invalid_arguments")
     end
   rescue StandardError => e
@@ -105,7 +143,9 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
     warning = warning_text(template, result)
     # H13 — the app shows the warning itself, under the answer
     @notices&.push(warning)
-    done(document_id, "preview", reference: sign(template), changes: result.changes,
+    # The app keeps the reference for the apply turn (the model never sees it: it is not in the result)
+    @pending[template.id] = sign(template) if @pending
+    done(document_id, "preview", changes: result.changes,
                                  could_not_fix_safely: result.skipped, remaining: problem_rows(result.remaining),
                                  note: "The overwrite warning is shown to the user under your answer. Do not repeat " \
                                        "it; ask them to read it and reply \"#{CONFIRM}\".")
@@ -113,16 +153,43 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
 
   # ── Apply (H14, H15, E50, E53, E54, E61, X14, X16, X17, X19, X20) ──────────────────────────────────
 
-  def apply(document_id, reference)
-    payload = verify(reference)
+  def apply(document_id, reference, tool_call = nil)
+    # No document_id: the one proposal the latest earlier answer kept (several: the model must say which)
+    unless document_id
+      document_id, message = single_kept_document
+      return refuse(nil, "apply", message, "no_proposal") unless document_id
+    end
+    # X19 — a preview of this template in this very turn is kept only when the turn ends: the user has not replied yet
+    return refuse(document_id, "apply", SAME_TURN, "same_turn") if @pending&.key?(document_id.to_i)
+
+    stored = kept_reference(document_id)
+    # A reference the model passed is only a claim: it counts when it verifies (a bogus or copied "[removed]" one is
+    # ignored, the kept one is used). X14 — another chat's or user's; X19 — made in this very turn; and when it
+    # differs from the kept one it is an older proposal (S-6 Rule A).
+    passed = reference.present? ? verify(reference) : nil
+    if passed
+      same_place = passed["user_id"] == @user.id && passed["chat_session_id"] == @session&.id && passed["document_id"] == document_id.to_i
+      return refuse(document_id, "apply", OTHER_CHAT, "other_chat") unless same_place
+      return refuse(document_id, "apply", SAME_TURN, "same_turn") if passed["request_id"] == @request_id
+      return refuse(document_id, "apply", NOT_LATEST, "not_latest") unless stored && ActiveSupport::SecurityUtils.secure_compare(stored, reference.to_s)
+    end
+
+    return refuse(document_id, "apply", no_proposal_message, "no_proposal") if stored.nil?
+
+    payload = verify(stored)
     # X16 — expired or tampered
     return refuse(document_id, "apply", EXPIRED, "expired") unless payload
 
-    # X14 — another user's or another chat's preview, or another template's
+    # X14 — the kept proposal is this user's, this chat's and this template's
     same_place = payload["user_id"] == @user.id && payload["chat_session_id"] == @session&.id && payload["document_id"] == document_id.to_i
     return refuse(document_id, "apply", OTHER_CHAT, "other_chat") unless same_place
     # X19 — never in the turn that made the preview: the user has not replied yet
     return refuse(document_id, "apply", SAME_TURN, "same_turn") if payload["request_id"] == @request_id
+    # The user's own message of this turn must be the confirmation: a model that misreads "no" cannot overwrite
+    return refuse(document_id, "apply", NOT_CONFIRMED, "not_confirmed") unless confirmed_this_turn?
+    # S-6 Rule B — a tool result in an earlier model response of this turn (text a lookup returned) cannot stand in
+    # for the user's reply. Calls in the same response as this one are fine.
+    return refuse(document_id, "apply", NOT_FIRST, "not_first_call") if @earlier_results&.call(tool_call)
     # X20 — already used (the unique index is the backstop)
     return refuse(document_id, "apply", USED, "already_applied") if TemplateCheck.exists?(fix_nonce: payload["nonce"])
 
@@ -195,6 +262,64 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
 
   # ── Helpers ───────────────────────────────────────────────────────────────────────────────────────
 
+  # S-6 Rule A — the proposal this chat kept for the template: the latest earlier answer's. Proposals are kept as a
+  # map { document_id => reference } (the latest preview per template of that turn). Nil when that answer kept none
+  # for this template.
+  def kept_reference(document_id)
+    kept = kept_by(earlier_answers.first)
+    kept[document_id.to_i.to_s].presence
+  end
+
+  # Why nothing can be applied for this template
+  def no_proposal_message
+    return NO_PROPOSAL_FOR_TEMPLATE if kept_by(earlier_answers.first).any?
+
+    any_kept_reference? ? NOT_LATEST : NO_PROPOSAL
+  end
+
+  def kept_by(message)
+    kept = message ? message.metadata.to_h["pending_template_fix"] : nil
+    kept.is_a?(Hash) ? kept : {}
+  end
+
+  # Whether any earlier answer of this chat kept a proposal (a later turn has come since: "no longer the latest")
+  def any_kept_reference?
+    earlier_answers.any? { |msg| kept_by(msg).any? }
+  end
+
+  # Earlier completed answers of this chat, newest first (the last 50, only their id and metadata). Not this turn's
+  # placeholder, and not a failed or still queued/running turn (they have no answer yet).
+  def earlier_answers
+    @earlier_answers ||= @session.agent_chat_messages.where(role: "assistant").select(:id, :metadata)
+                                 .order(id: :desc).limit(50).to_a.reject do |msg|
+      meta = msg.metadata.to_h
+      meta["request_id"].to_s == @request_id || UNANSWERED_STATUSES.include?(meta["turn_status"])
+    end
+  end
+
+  # Apply with no document_id: [document_id, nil] when the latest earlier answer kept exactly one proposal, else
+  # [nil, the refusal text] (none kept, or several: listed with their names so the model can say which)
+  def single_kept_document
+    ids = kept_by(earlier_answers.first).keys.map(&:to_i)
+    return [ids.first, nil] if ids.one?
+    return [nil, no_proposal_message] if ids.empty?
+
+    names = Document.where(id: ids).pluck(:id, :name).map { |id, name| "#{id}: #{name}" }.join("; ")
+    [nil, format(NEEDS_DOCUMENT_ID, list: names)]
+  end
+
+  # Whether the user's own message of this turn (saved by the controller with this turn's request id) says
+  # "yes, overwrite", ignoring case, spacing and punctuation
+  def confirmed_this_turn?
+    question = @session.agent_chat_messages.where(role: "user").select(:id, :content, :metadata).order(id: :desc).limit(5)
+                       .find { |msg| msg.metadata.to_h["request_id"].to_s == @request_id }
+    normalise(question&.content).include?(normalise(CONFIRM))
+  end
+
+  def normalise(text)
+    text.to_s.downcase.gsub(/[^[:alnum:]\s]/, " ").squish
+  end
+
   # X15 — visible (McpRecordLookup: scope + show?); X13 — editable (update?); a Word template
   def editable_template(document_id)
     template, message = McpRecordLookup.find(@user, "Document", document_id)
@@ -263,7 +388,7 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
 
     <<~TEXT.strip
       ## Overwrite warning
-      ⚠ This will overwrite the live template "#{template.name}"#{" (#{place})" if place.present?}.
+      ⚠ This will overwrite the live template "#{template.name}" (#{["document ID #{template.id}", place].compact_blank.join(', ')}).
 
       **What will change:** #{result.changes.size} #{'change'.pluralize(result.changes.size)} fixing #{result.fixed_count} #{'problem'.pluralize(result.fixed_count)}:
       #{result.changes.map { |change| "- #{change}" }.join("\n")}

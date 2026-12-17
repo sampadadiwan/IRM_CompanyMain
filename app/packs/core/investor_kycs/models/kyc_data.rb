@@ -395,6 +395,47 @@ class KycData < ApplicationRecord
       info["status_description"].to_s.include?("KYC details have been successfully verified")
   end
 
+  # CERSAI's codes. Constitution types K to R are left out: published lists disagree on them, so those show as the code.
+  CONSTITUTION_TYPES = {
+    "01" => "Individual", "A" => "Sole Proprietorship", "B" => "Partnership Firm", "C" => "Hindu Undivided Family (HUF)",
+    "D" => "Private Limited Company", "E" => "Public Limited Company", "F" => "Society",
+    "G" => "Association of Persons / Body of Individuals", "H" => "Trust", "I" => "Liquidator",
+    "J" => "Limited Liability Partnership (LLP)", "S" => "Foreign Portfolio Investor"
+  }.freeze
+  RESIDENTIAL_STATUSES = {
+    "01" => "Resident Individual", "02" => "Non-Resident Indian (NRI)", "03" => "Foreign National", "04" => "Person of Indian Origin"
+  }.freeze
+
+  # nil on records downloaded before other_details was saved
+  def constitution_type
+    other_detail_name("consti_type", CONSTITUTION_TYPES)
+  end
+
+  def residential_status
+    other_detail_name("resi_status", RESIDENTIAL_STATUSES)
+  end
+
+  def other_detail_name(key, names)
+    return unless ckyc? && response.is_a?(Hash)
+
+    code = response.dig("other_details", key).presence
+    code && names.fetch(code, code)
+  end
+
+  # Stored JSON as the ?debug tables show it. A photo or document is one unbroken string, which stretches the table
+  # so wide that every value is off screen, and a list of people is easier to read as rows than as one column per field.
+  def self.for_debug_table(data)
+    case data
+    when nil then {}
+    when Hash then data.transform_values { |value| value.nil? ? value : for_debug_table(value) }
+    when Array
+      items = data.map { |value| for_debug_table(value) }
+      items.first.is_a?(Hash) ? items.each.with_index(1).to_h { |item, number| [number.to_s, item] } : items
+    when String then data.match?(/\S{512,}/) ? "[file, #{data.bytesize / 1024} KB]" : data
+    else data
+    end
+  end
+
   def get_json_table
     if source == "ckyc"
       Json2table.get_html_table(ckyc_record.without_images, JsonTable::TABLE_OPTIONS)

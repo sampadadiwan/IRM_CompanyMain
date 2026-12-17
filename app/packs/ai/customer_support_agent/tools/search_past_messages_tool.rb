@@ -47,7 +47,8 @@ class SearchPastMessagesTool < RubyLLM::Tool
 
     AgentChatMessage
       .joins(:agent_chat_session)
-      .where(agent_chat_sessions: { analyst_id: @analyst_id, support_agent_id: @support_agent_id })
+      # H49 — a conversation the user deleted is not brought back into a new answer
+      .where(agent_chat_sessions: { analyst_id: @analyst_id, support_agent_id: @support_agent_id, deleted_at: nil })
       .where(conditions.join(" OR "), *values)
       .order(created_at: :desc)
       .limit(MAX_RESULTS)

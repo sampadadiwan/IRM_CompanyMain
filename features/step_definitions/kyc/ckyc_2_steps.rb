@@ -42,9 +42,8 @@ module Ckyc2Steps
     @ckyc_funds.keys.last
   end
 
-  # A self-signed PEM certificate valid until `not_after`
-  def ckyc_certificate(not_after)
-    key = OpenSSL::PKey::RSA.new(2048)
+  def ckyc_certificate(not_after, key: nil)
+    key ||= OpenSSL::PKey::RSA.new(2048)
     cert = OpenSSL::X509::Certificate.new
     cert.version = 2
     cert.serial = rand(1_000_000)
@@ -114,7 +113,8 @@ end
 
 Given("{string}'s CKYC {word} certificate expires in {int} days") do |name, cert, days|
   connection = ckyc_connection_for(name)
-  connection.update!("#{cert}_cert_pem": ckyc_certificate((Time.zone.today + days).in_time_zone.change(hour: 12)))
+  key = connection.signing_key if cert == "signing" && connection.signing_private_key.present?
+  connection.update!("#{cert}_cert_pem": ckyc_certificate((Time.zone.today + days).in_time_zone.change(hour: 12), key:))
 end
 
 # ── Admin › CKYC connections ──

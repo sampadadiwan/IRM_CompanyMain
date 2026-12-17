@@ -28,6 +28,18 @@ class AgentChatSession < ApplicationRecord
   scope :active, -> { where(status: "active") }
   scope :escalated, -> { where(status: "escalated") }
   scope :for_whatsapp, -> { where(channel: "whatsapp") }
+  # H49 — the conversations their user has not deleted. Deleting only marks one (soft_delete!): it leaves the
+  # user's window, its link and its PDF, and stays for CapHive support with its messages and read log.
+  scope :kept, -> { where(deleted_at: nil) }
+
+  # H49 — marks the conversation deleted. Its messages stay: today's question count reads them (X70).
+  def soft_delete!
+    update!(deleted_at: Time.current)
+  end
+
+  def deleted?
+    deleted_at.present?
+  end
 
   # @return [Boolean]
   def escalated?

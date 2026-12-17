@@ -294,6 +294,9 @@ class FundsController < ApplicationController
       notice ||= "Fund ratio calculation has started in the background. This can take a few minutes."
       redirect_to fund_path(@fund, tab: "fund-ratios-tab"), notice: notice
     else
+      # FP-P4: warn on the form when no investor entry carries a name the investor ratios read
+      # (B5c review nit: skipped when the page opens on the Cross Fund / Cross Portfolio tab - the warning sits on the Fund tab only)
+      @missing_value_entries = missing_investor_value_entries(@fund) unless %w[cross-fund-tab cross-portfolio-tab].include?(params[:tab])
       render "generate_fund_ratios"
     end
   end
@@ -557,6 +560,36 @@ class FundsController < ApplicationController
   end
 
   private
+
+  # FP-P4: the names the investor ratios read (RatioReview::RatioParts::SIMILAR_NAME_LIKE's keys) that no investor
+  # (folio) entry of the fund carries - fund-wide, as no end date is chosen yet. One SELECT 1 ... LIMIT 1 per name
+  # on account_entries (no load). Each missing name comes with the fund formulas that look like it (E22, the same
+  # RatioParts.similar_names_for the assistant uses) and the Folio-level ratio formulas that add entries to RVPI / TVPI
+  # (apply_static_formulas reads those) and the Folio XIRR cash-flow formulas (apply_formula_cashflows), since they can supply the value the missing entry would have.
+  # B5c review 3: the entry is read by the folio's RVPI, TVPI *and* XIRR (CapitalCommitmentCalcs#fmv_on_date /
+  # #cash_in_hand_cents / #net_current_assets_cents feed rvpi, tvpi and the XIRR end-date flows; InvestorKycCalcs likewise),
+  # so the warning names all three; a Folio formula only softens the ratio it is written for (`ratios`).
+  # @return [Array<Hash>] [{ name:, similar: [String], added_by: [String], ratios: [String] }]
+  def missing_investor_value_entries(fund)
+    added_by = ratios = nil
+    RatioReview::RatioParts::SIMILAR_NAME_LIKE.each_key.filter_map do |name|
+      next if AccountEntry.where(fund_id: fund.id, name:, cumulative: false).where.not(capital_commitment_id: nil).exists?
+
+      # Folio RVPI / TVPI add_numerator formulas, read once and only when a name is missing. label: nil - apply_static_formulas
+      # applies only label-less formulas to the plain RVPI / TVPI rows, a labelled one belongs to another row
+      added_by ||= begin
+        formulas = fund.ratio_formulas.where(level: "Folio", ratio: %w[RVPI TVPI], action: "add_numerator", label: nil).order(:ratio, :id).to_a
+        # B5c: the folio XIRR reads label-less Folio add_cashflow formulas too (apply_formula_cashflows adds the entries' amounts
+        # as dated cash flows), so they can supply the value the missing entry would have. reduce_cashflow is left out: it takes
+        # the entries off as outflows (multiplier -1), so it cannot stand in for a missing end value - as reduce_numerator above
+        cashflow_formulas = fund.ratio_formulas.where(level: "Folio", ratio: "XIRR", action: "add_cashflow", label: nil).order(:id).to_a
+        ratios = (formulas + cashflow_formulas).map(&:ratio).uniq
+        formulas.map { |f| "Folio #{f.ratio} formula adds #{Array(f.account_entry_names).join(', ')}" } +
+          cashflow_formulas.map { |f| "Folio XIRR formula adds #{Array(f.account_entry_names).join(', ')} as cash flows" }
+      end
+      { name:, similar: RatioReview::RatioParts.similar_names_for(fund, name), added_by:, ratios: }
+    end
+  end
 
   def advisor_kyc_status_filters
     params.permit(:advisor_entity_id, :fund_id, :investor_id, :kyc_status, :agent_status, :extraction_status)

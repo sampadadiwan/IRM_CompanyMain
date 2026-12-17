@@ -37,8 +37,8 @@
                 <% if number.present? %>CKYC no. ••••<%= number.last(4) %> · <% end %>
                 <% contacts = [("Mobile ••••#{candidate['mobile_number'].to_s.last(4)}" if candidate["mobile_number"].present?),
                                ("Email #{KycData.mask_contact(candidate['email'])}" if candidate["email"].present?)].compact %>
-                <%= contacts.presence&.join(" · ") || (ckyc_data.ckyc_v2? ? "No mobile or email on record" : "No mobile on record") %>
-                <% if candidate["kyc_date"].present? %> · KYC on <%= candidate["kyc_date"] %><% end %>
+                <% contacts = ["No mobile or email on record"] if contacts.empty? && ckyc_data.ckyc_v2? %>
+                <%= [*contacts, ("KYC on #{candidate['kyc_date']}" if candidate["kyc_date"].present?)].compact.join(" · ") %>
               </span>
             </span>
           </label>

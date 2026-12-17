@@ -79,7 +79,10 @@ class InvestorKycsController < ApplicationController
   # always current. Investors — logged in or on the emailed link (no current_user) — never do.
   # Worked examples H2, X1 — openspec/changes/investor-kyc-journey/design.md#worked-examples
   def show
-    @journey = evaluate_journey(@investor_kyc) if current_user && !current_user.curr_role_investor?
+    # The journey panel is for fund staff. Not from a KYC email link, whatever the visitor's role (an advisor at home in
+    # an advisory firm is an "employee"): the page is investor-facing there, and the panel's live reload (/journey)
+    # needs a sign-in, so it took a visitor who is not signed in to the sign-in page (H5)
+    @journey = evaluate_journey(@investor_kyc) if current_user && !current_user.curr_role_investor? && params[:signed_id].blank?
     # Breadcrumb bell → the notifications sent for this KYC (layouts/_breadcrumbs)
     @notifications_record = @investor_kyc
   end
@@ -920,10 +923,6 @@ class InvestorKycsController < ApplicationController
       if result.success?
         format.html { redirect_to(*verified_redirect(new_verified, status)) }
         format.json { render :show, status: :ok, location: @investor_kyc }
-      elsif result[:missing_required_details].present?
-        # DK-2 — Verify refused for missing details: back to the KYC page, which lists them, not the edit form
-        format.html { redirect_to investor_kyc_url(@investor_kyc), alert: result[:errors] }
-        format.json { render json: { errors: [result[:errors]] }, status: :unprocessable_entity }
       else
         format.html { render :edit, status: :unprocessable_entity }
         format.json { render json: @investor_kyc.errors, status: :unprocessable_entity } # phase 9 (#19 X51): `result` was undefined here (NameError 500)

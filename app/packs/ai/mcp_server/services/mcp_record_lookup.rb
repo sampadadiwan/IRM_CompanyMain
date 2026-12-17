@@ -27,6 +27,7 @@ module McpRecordLookup
     "FundFormula" => { model: "FundFormula", area: "funds" },
     "PortfolioInvestment" => { model: "PortfolioInvestment", area: "funds" },
     "Valuation" => { model: "Valuation", area: "funds" },
+    "FundRatio" => { model: "FundRatio", area: "funds" },
     "Investor" => { model: "Investor", area: "investors" },
     "InvestorAccess" => { model: "InvestorAccess", area: "investors" },
     "InvestorKyc" => { model: "InvestorKyc", area: "kycs" },

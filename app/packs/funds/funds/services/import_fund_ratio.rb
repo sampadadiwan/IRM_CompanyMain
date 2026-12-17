@@ -120,11 +120,21 @@ class ImportFundRatio < ImportUtil
 
   # Store as BigDecimal for precision; display value is formatted separately
   def parse_value(value)
+    # FP-G3: the export writes "Not defined" for a ratio whose value is NULL; coming back in it stays NULL, not 0
+    return nil if not_defined?(value)
+
     value.to_d
+  end
+
+  # FP-G3: the text the exports write for a ratio that is not defined
+  def not_defined?(value)
+    value.is_a?(String) && value.strip.casecmp?("Not defined")
   end
 
   # IRR-style ratios display as percentage; everything else is a multiplier (e.g. 2.5 x)
   def format_display_value(value, ratio_name)
+    return "Not defined" if not_defined?(value) # FP-G3
+
     formatted_value = value.to_d.to_f.round(2)
 
     if ["XIRR", "Fund Utilization", "Gross Portfolio IRR"].include?(ratio_name) || ratio_name.include?("IRR")

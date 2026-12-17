@@ -494,3 +494,189 @@ Then('I should see the headline ratio cards {string}') do |expected|
   # One shared date: a single line above the cards names the fund and the date
   expect(page).to have_css("#fund-ratios-tab #fund_ratios_subtitle", text: "Latest ratios for #{@fund.name}")
 end
+
+# --- B5c: FP-P1…P4 labels on the Ratios tab and the Compute Ratios form ---------------------------------------
+
+Then('the folio ratio help for {string} should mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "CapitalCommitment")).to include(text)
+end
+
+Then('the fund ratio help for {string} should mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Fund")).to include(text)
+end
+
+Then('the scenario row ratio help for {string} should mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Fund", scenario_row: true)).to include(text)
+end
+
+Then('the scenario row ratio help for {string} should not mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Fund", scenario_row: true)).not_to include(text)
+end
+
+# FundRatio.not_defined? only offers NOT_DEFINED_NOTE for XIRR names
+Then('a {string} row named {string} should not get the XIRR explanation') do |shown, name|
+  expect(FundRatio.not_defined?(nil, shown, name)).to be(false)
+end
+
+Then('a {string} row named {string} should get the XIRR explanation') do |shown, name|
+  expect(FundRatio.not_defined?(nil, shown, name)).to be(true)
+end
+
+Then('the fund ratio help for {string} should not mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Fund")).not_to include(text)
+end
+
+# An IRR with no number (B5b: one-way flows store NULL + "Not defined")
+Given('the fund has a one-way IRR {string} shown as {string}') do |name, shown|
+  FactoryBot.create(:fund_ratio, entity: @fund.entity, fund: @fund, owner: @fund, name:, value: nil, display_value: shown,
+                                 end_date: Time.zone.today)
+end
+
+Given('the fund has a folio ratio {string} with value {string}') do |name, value|
+  commitment = CapitalCommitment.where(fund_id: @fund.id).first
+  FactoryBot.create(:fund_ratio, entity: @fund.entity, fund: @fund, owner: commitment, capital_commitment: commitment, name:,
+                                 display_value: value, end_date: Time.zone.today)
+end
+
+# The grid row whose name link reads exactly `name` (FundRatioDecorator#name); a folio's DPI / TVPI row carries the
+# "net" badge, the fund's does not, so `owner` (:folio / :fund) tells two rows of one name apart
+def ratio_grid_row(name, owner = nil)
+  rows = all("#fund-ratios-tab table tbody tr", wait: 15).select { |tr| tr.has_css?("td a", exact_text: name, wait: 0) }
+  rows = rows.select { |tr| tr.has_css?(".badge", text: "net", wait: 0) } if owner == :folio
+  rows = rows.reject { |tr| tr.has_css?(".badge", text: "net", wait: 0) } if owner == :fund
+  expect(rows).not_to be_empty, "no #{owner || 'grid'} row named #{name}"
+  rows.first
+end
+
+Then('the Ratios tab should show the note on which payments IRR and TVPI count') do
+  note = find("#fund-ratios-tab #fund_ratios_basis_note", wait: 15)
+  expect(note.text).to include("IRR counts every remittance payment and every distribution payment by its payment date")
+  expect(note.text).to include("only distributions marked completed")
+  expect(note.text).to include("net of tax, expenses and reinvestment")
+end
+
+Then('the Ratios grid row {string} for the folio should carry the badge {string} explaining {string}') do |name, badge, text|
+  row = ratio_grid_row(name, :folio)
+  expect(row).to have_css(".badge.bg-secondary-subtle", text: badge)
+  tip = row.find(".badge.bg-secondary-subtle")
+  expect([tip[:title], tip["data-bs-original-title"]].compact.join(" ")).to include(text)
+end
+
+When("I open the commitment's Ratios tab") do
+  commitment = CapitalCommitment.where(fund_id: @fund.id).first
+  visit(capital_commitment_path(commitment))
+  open_tab_pane('fund-ratios-tab')
+  expect(page).to have_css("#fund-ratios-tab table tbody tr", wait: 15)
+end
+
+Then('the Ratios tab should show no basis note') do
+  expect(page).to have_no_css("#fund_ratios_basis_note")
+end
+
+Then('the Ratios note should say {string}') do |text|
+  expect(find("#fund-ratios-tab #fund_ratios_basis_note").text).to include(text)
+end
+
+Then('the Ratios grid row {string} should explain {string}') do |name, text|
+  expect(ratio_grid_row(name)).to have_css("small.text-muted", text:)
+end
+
+Then('the headline card {string} should explain {string}') do |name, text|
+  card = find("#fund_ratio_headline_stats .card-subtitle", exact_text: name).ancestor(".card")
+  expect(card).to have_css(".small.text-muted", text:)
+end
+
+Then('the investor ratio help for {string} should mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "InvestorKyc")).to include(text)
+end
+
+Then('the portfolio company ratio help for {string} should mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Investor")).to include(text)
+end
+
+Then('the portfolio company ratio help for {string} should not mention {string}') do |name, text|
+  expect(FundRatio.help_for(name, owner_type: "Investor")).not_to include(text)
+end
+
+Then('the Ratios grid row {string} for the fund should carry no net badge') do |name|
+  # Every grid row of that name (B5c review nit): none of them may carry the badge - filtering the badged rows out first
+  # (ratio_grid_row's :fund) made this pass whatever the grid showed
+  rows = all("#fund-ratios-tab table tbody tr", wait: 15).select { |tr| tr.has_css?("td a", exact_text: name, wait: 0) }
+  expect(rows).not_to be_empty, "no grid row named #{name}"
+  rows.each { |tr| expect(tr).to have_no_css(".badge", text: "net", wait: 0) }
+end
+
+Then('the Ratios grid row {string} should carry the hint {string}') do |name, hint|
+  expect(ratio_grid_row(name)).to have_css("small.text-muted", text: hint)
+end
+
+Then('the Ratios grid row {string} should carry no {string} hint') do |name, hint|
+  expect(ratio_grid_row(name)).to have_no_css("small.text-muted", text: hint)
+end
+
+Then('the Ratios grid row {string} should show {string}') do |name, shown|
+  expect(ratio_grid_row(name).text).to include(shown)
+end
+
+Then('the name tooltip of {string} should say {string}') do |name, text|
+  icon = ratio_grid_row(name).find("i.ti-info-circle")
+  expect([icon[:title], icon["data-bs-original-title"]].compact.join(" ")).to include(text)
+end
+
+Given('the fund has a formula named {string}') do |name|
+  FundFormula.create!(fund: @fund, entity_id: @fund.entity_id, name:, entry_type: "Reporting", rule_for: "accounting",
+                      rule_type: "GenerateAccountEntry", formula: "1", enabled: true)
+end
+
+# Folio (investor) entries carrying the names the investor ratios read
+Given('the fund has investor entries {string}') do |names|
+  commitment = CapitalCommitment.where(fund_id: @fund.id).first
+  names.split(",").map(&:strip).each do |name|
+    FactoryBot.create(:account_entry, entity: @fund.entity, fund: @fund, capital_commitment: commitment, folio_id: commitment.folio_id,
+                                      name:, entry_type: "Reporting", amount_cents: 100_000, reporting_date: Time.zone.today, cumulative: false)
+  end
+end
+
+Given('the fund has a fund-level entry {string}') do |name|
+  FactoryBot.create(:account_entry, entity: @fund.entity, fund: @fund, capital_commitment: nil, name:, entry_type: "Reporting",
+                                    amount_cents: 100_000, reporting_date: Time.zone.today, cumulative: false)
+end
+
+Then('the Compute Ratios form should warn that no investor has a {string} entry') do |name|
+  notice = find("#ratio_value_entries_notice")
+  expect(notice.text).to include("No investor has a #{name} account entry in this fund")
+  expect(notice.text).to include("Investor ratios read entries named exactly Portfolio FMV, Cash In Hand and Net Current Assets")
+end
+
+Then('the Compute Ratios warning should list the similar names {string}') do |names|
+  expect(find("#ratio_value_entries_notice")).to have_text("Similar names in this fund: #{names}.")
+end
+
+Then('the Compute Ratios warning should not mention {string}') do |name|
+  expect(find("#ratio_value_entries_notice").text).not_to include("No investor has a #{name}")
+end
+
+Then('the Compute Ratios warning should not list {string}') do |name|
+  expect(find("#ratio_value_entries_notice").text).not_to match(/Similar names in this fund:.*#{Regexp.escape(name)}/)
+end
+
+Then('the Compute Ratios warning should say {string}') do |text|
+  expect(find("#ratio_value_entries_notice").text).to include(text)
+end
+
+# A Folio-level numerator formula on RVPI / TVPI (apply_static_formulas reads these)
+Given('the fund has a Folio {word} numerator formula adding {string}') do |ratio, entry_name|
+  RatioFormula.create!(fund: @fund, entity: @fund.entity, level: "Folio", ratio:, action: "add_numerator", period: "as_on",
+                       account_entry_names: [entry_name], entry_type: "Reporting")
+end
+
+Given('the fund has a Folio XIRR cash flow formula adding {string}') do |entry_name|
+  RatioFormula.create!(fund: @fund, entity: @fund.entity, level: "Folio", ratio: "XIRR", action: "add_cashflow", period: "as_on",
+                       account_entry_names: [entry_name], entry_type: "Reporting")
+end
+
+Then('the Compute Ratios form should show no value entries warning') do
+  expect(page).to have_no_css("#ratio_value_entries_notice")
+  # date_field renders a display input plus a hidden ISO input named end_date (Capybara's field matcher skips hidden ones)
+  expect(page).to have_css("input[name='end_date']", visible: :all)
+end

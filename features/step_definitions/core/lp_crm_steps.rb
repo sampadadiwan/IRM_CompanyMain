@@ -1,3 +1,17 @@
+# The contact page's Notes and Tasks lists are lazy turbo frames: Turbo fetches one only when it
+# scrolls into the viewport. The details table above them grew (d809c22773: Type, Cc, Phone, topics,
+# WhatsApp rows), pushing the tabs below the 1100px test viewport, so the open Notes tab sat on
+# "Loading..." - a user scrolls down to them, the test browser never did. Scroll the tab bar to the
+# top of the viewport so the open tab's frame is on screen and loads, as it does for a user.
+def show_contact_tabs
+  # @rack_test scenarios (e.g. investor_access.feature "Edit from the show page") have no browser,
+  # no JavaScript and no lazy loading - nothing to scroll
+  return if Capybara.current_driver == :rack_test
+
+  # ?. - a page without the tab bar has nothing to scroll
+  page.execute_script("document.getElementById('investor_access_tabs')?.scrollIntoView({ block: 'start' })")
+end
+
 # Waits up to `cap` seconds for the block to turn truthy, then carries on either way. Replaces fixed
 # sleeps after a submit whose result the next step reads straight from the DB: returns as soon as
 # the record lands, and never fails on its own - the next step's assertion still decides, as it
@@ -75,7 +89,9 @@ When('I visit the contact page for {string}') do |email|
   @contact = InvestorAccess.find_by(email: email)
   expect(@contact).to be_present
   visit(investor_access_path(@contact))
-  # No sleep(1): visit waits for the page load and the next steps' finders wait for content
+  # No sleep(1): visit waits for the page load and the next steps' finders wait for content.
+  # The Notes/Tasks frames load only once on screen (see show_contact_tabs)
+  show_contact_tabs
 end
 
 Then('I should see the contact details {string}, {string} and {string}') do |designation, poc_role, intro|

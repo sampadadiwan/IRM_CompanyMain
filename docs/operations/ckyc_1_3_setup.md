@@ -19,6 +19,33 @@ calls CERSAI (the CKYC registry) **in the fund's name**, under the fund's FI cod
 Commands and host details are in the [host runbook](ckyc_host_runbook.md) and the
 [setup checklist](ckyc_setup_checklist.md). Digio's and CERSAI's source files are kept in [ckyc_1_3_digio/](ckyc_1_3_digio/README.md).
 
+## We call CERSAI directly, through tinyproxy
+
+> Since the `ckyc-direct-cersai-1-3` change, CKYC 1.0 lookups **do not use Digio's DigiCKYC service**. CapHive signs
+> the request with the fund's key and sends it to CERSAI itself. Where this page talks about deploying or connecting
+> the DigiCKYC service (steps 4 to 6), that is the old path.
+
+CERSAI answers only calls that come from the IP the fund whitelisted. That IP is the CKYC host's. Our app runs on
+other servers, with other IPs. So the CKYC host runs **tinyproxy**, a small forwarding proxy: the app sends its
+CERSAI calls to it, and it passes them on, so CERSAI sees the whitelisted IP.
+
+```
+ app server  --port 8888-->  CKYC host (tinyproxy)  -->  CERSAI
+ own IP, not whitelisted     whitelisted IP              sees the whitelisted IP
+```
+
+- It only forwards. TLS runs from the app to CERSAI, so tinyproxy can't read or change the request or the answer. It
+  holds no keys and no investor data.
+- It forwards only to `testbed.ckycindia.in` and `www.ckycindia.in`, and port 8888 is open only to the app servers.
+- The app finds it through the env var `CKYC_EGRESS_PROXY=http://<CKYC host private IP>:8888`.
+- **If tinyproxy or the CKYC host is down, CKYC lookups fail for every fund.** `CkycProxyCheckJob` checks every 5
+  minutes and emails `SUPPORT_EMAIL_TO` after two failures in a row, and again when it is back. To check by hand, run
+  `bin/rails ckyc:proxy:check` on an app server. If it fails, check `systemctl status tinyproxy` on the host first.
+- **Setting it up, or testing from a laptop: [CKYC direct infrastructure setup](ckyc_direct_infra_setup.md).**
+
+To debug a lookup, grep `ckyc_direct.` in the Rails log: each request and CERSAI's answer are logged, including
+investor data (OTP masked). `CKYC_LOG_EXCHANGES=false` turns this off.
+
 ## Terms used on this page
 
 ### `<code>`: the fund's short name
@@ -307,8 +334,9 @@ SSH; its security group lets in only the app servers.
    A fund with its own host (Exponentia) on a stack where it doesn't exist yet: make it instead. It comes with
    Docker, the data disk and Digio's images (`config/ckyc/host_setup.sh`, a few minutes after it starts):
    ```bash
-   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true            # dry run: read it
-   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true EXECUTE=1
+   # NEW_IP=1: this fund has no Elastic IP yet. Leave it out when it has one, so the whitelisted IP is reused
+   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true NEW_IP=1            # dry run: read it
+   bin/rails ckyc:host:create CLIENT=$CODE ENV_NAME=production.in CONFIRM_PRODUCTION=true NEW_IP=1 EXECUTE=1
    export CKYC=$(ruby -ryaml -e "puts YAML.load_file('config/ckyc/$CODE/hosts.yml').dig('production', 'private_ip')")
    ssh -J ubuntu@$APP ubuntu@$CKYC 'cloud-init status --wait; df -h /opt/ckyc; docker images'   # runs on the CKYC host: done, disk, 2 images
    ```

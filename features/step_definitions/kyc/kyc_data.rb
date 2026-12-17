@@ -25,7 +25,7 @@ CKYC_LOOKUP_PEOPLE = {
 def ckyc_ready_connection(entity)
   ckyc_fake_people if defined?(WebMock) && WebMock::Config.instance.respond_to?(:allow_net_connect) && !WebMock::Config.instance.allow_net_connect
   entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: "http://ckyc-test.test:1431",
-                                                   api_client_id: "test-app", api_client_secret: "test-secret").tap { |c| c.update_columns(status: "connected") }
+                                                   api_client_id: "test-app", api_client_secret: "test-secret", **ckyc_test_signing_pair).tap { |c| c.update_columns(status: "connected") }
 end
 
 CKYC_FUND_SERVICE_URL = "http://ckyc-test.test:1431".freeze
@@ -33,7 +33,7 @@ CKYC_FUND_SERVICE_URL = "http://ckyc-test.test:1431".freeze
 def ckyc_fund_service(entity)
   ENV["AWS_REGION"] = "ap-south-1"
   entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: CKYC_FUND_SERVICE_URL,
-                                                   api_client_id: "fund-app", api_client_secret: "fund-secret").tap { |c| c.update_columns(status: "connected") }
+                                                   api_client_id: "fund-app", api_client_secret: "fund-secret", **ckyc_test_signing_pair).tap { |c| c.update_columns(status: "connected") }
 end
 
 def ckyc_fake_people

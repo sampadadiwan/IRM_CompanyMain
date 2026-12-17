@@ -1,0 +1,67 @@
+<%#
+  H48 — one Support Assistant conversation at its own address (the window's Copy link), read-only: the questions
+  and answers drawn by the chat kit's own partials, as in the window, with Copy link and Download PDF. Who may open
+  it: AgentChatSessionPolicy#show?. Assigns: @session, @messages (oldest first), @title.
+%>
+<%
+  items = @messages.map { |message| AiChatItem.from_agent_chat_message(message) }
+  messages_by_id = @messages.index_by(&:id)
+  asker = @session.analyst
+  own = asker == current_user
+  page_label = transcript_page_label(@messages)
+  link = transcript_support_agent_chat_url(@session.support_agent, @session)
+%>
+<div class="container-fluid p-3">
+  <div class="card shadow-none border mb-3">
+    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+      <div class="flex-grow-1" style="min-width: 0;">
+        <h5 class="mb-1 text-break" id="transcript-title"><%= @title %></h5>
+        <div class="text-muted small">
+          <%= [("Asked by #{asker&.full_name}" unless own), ("from #{page_label}" if page_label),
+               pluralize(items.count(&:question?), "question"), (l(items.first.time) if items.any?)].compact.join(" · ") %>
+        </div>
+      </div>
+      <div class="d-flex gap-2" data-controller="clipboard">
+        <%# What Copy link copies: this page's own address %>
+        <span class="d-none" data-clipboard-target="source"><%= link %></span>
+        <button type="button" class="btn btn-outline-primary" id="transcript-copy-link" data-action="click->clipboard#copy"
+                title="Copy this conversation's link to send to a colleague">
+          <i class="ti ti-link"></i> Copy link
+        </button>
+        <%= link_to transcript_support_agent_chat_path(@session.support_agent, @session, format: :pdf), class: "btn btn-outline-success",
+                    id: "transcript-download", data: { turbo: false }, title: "Download this conversation as a PDF" do %>
+          <i class="ti ti-download"></i> Download PDF
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <%# H48 — whose access the answers were worked out with, and that this page only shows them %>
+  <div class="alert alert-info d-flex gap-2 align-items-start" id="transcript-notice">
+    <i class="ti ti-info-circle mt-1"></i>
+    <div>
+      <% if own %>
+        This is your conversation. Anyone you send this link to sees it only if they are in your firm, have the
+        Support Assistant, and can open every record it links to. To ask more, use the Support Assistant window.
+      <% else %>
+        <%= asker&.full_name %> shared this conversation. The answers were worked out with their access; you can see it
+        because you can open every record it links to. It is read-only: to ask your own question, use the Support Assistant window.
+      <% end %>
+    </div>
+  </div>
+
+  <div class="ai-chat">
+    <div class="card shadow-none border">
+      <div class="card-body" id="transcript-thread">
+        <% items.each do |item| %>
+          <% if item.question? %>
+            <%= render "ai_chat/question", item: item %>
+          <% else %>
+            <% version = render("support_assistant/version_line", message: messages_by_id[item.message_id]) if item.message_id %>
+            <%= render "ai_chat/answer", item: item, mode: :rich, ask_buttons: false, feedback: version, support_assistant: true %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

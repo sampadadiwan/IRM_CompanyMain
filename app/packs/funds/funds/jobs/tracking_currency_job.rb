@@ -360,6 +360,11 @@ class TrackingCurrencyJob < ApplicationJob
       # --- FMV: always refresh to pick up new valuations or corrected exchange rates ---
       pi.compute_fmv
       updates[:fmv_cents] = pi.fmv_cents
+      # PF-G1 / B4 review round 2 item 4: the date, rate and price (valuation_id) behind fmv_cents, set by
+      # compute_fmv (the other fair-value figures are left as they were; see the design's section 10).
+      # A sale has no price, so its valuation_id is left alone.
+      updates.merge!(pi.slice(:fmv_as_of, :fmv_exchange_rate_id, :fmv_exchange_rate).symbolize_keys)
+      updates[:valuation_id] = pi.valuation_id if pi.buy?
 
       latest_valuation = pi.latest_valuation_on(Time.zone.today)
       if latest_valuation

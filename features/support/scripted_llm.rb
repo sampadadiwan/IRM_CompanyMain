@@ -23,7 +23,14 @@ class ScriptedLlm
       @results = []
       @history = []
       @hooks = []
+      @messages = []
     end
+
+    # As RubyLLM::Chat#messages for this turn: the question, then one assistant response (with its call) and its
+    # tool result per scripted call — the shape the fix tool's S-6 Rule B reads
+    attr_reader :messages
+
+    Message = Struct.new(:role, :content, :tool_calls, :tool_call_id)
 
     def with_instructions(text)
       @instructions = text
@@ -46,28 +53,31 @@ class ScriptedLlm
     end
 
     def before_message(*) = self
-    def messages = []
 
     # Runs the scripted lookups, then answers (or fails, for E7).
-    def ask(_question)
+    def ask(question)
       raise @script.error if @script.error
       # Only the question's chat runs the lookups; another chat (the answer judge) has no tools
       return Struct.new(:content).new(@script.answer) if @tools.empty?
 
-      @script.calls.each do |name, args|
+      @messages << Message.new(:user, question, {}, nil)
+      @script.calls.each_with_index do |(name, args), index|
         # Arguments known only when the call is made (a fix reference a preview returned, even in this turn)
         args = args.call if args.respond_to?(:call)
-        call = Struct.new(:name, :arguments).new(name, args)
+        call = Struct.new(:id, :name, :arguments).new("scripted_call_#{index}", name, args)
+        @messages << Message.new(:assistant, nil, { call.id => call }, nil)
         @hooks.each { |hook| hook.call(call) }
         tool = @tools.find { |candidate| candidate.name == name }
         # X16 — as RubyLLM::Chat#execute_tool (2.1): an unknown name is answered with an error, never looked up
         unless tool
           @results << [name, { error: "Model tried to call unavailable tool `#{name}`. Available tools: #{@tools.map(&:name).to_json}." }]
+          @messages << Message.new(:tool, nil, {}, call.id)
           next
         end
 
         # As RubyLLM::Chat calls a tool: keyword arguments plus the tool_call
         @results << [name, tool.call(**args.transform_keys(&:to_sym), tool_call: call)]
+        @messages << Message.new(:tool, nil, {}, call.id)
       end
       Struct.new(:content).new(@script.answer)
     end

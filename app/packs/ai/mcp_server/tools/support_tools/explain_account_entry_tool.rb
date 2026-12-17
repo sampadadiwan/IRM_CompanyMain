@@ -6,13 +6,18 @@
 class ExplainAccountEntryTool < ApplicationMcpTool
   ontology "explain_account_entry"
 
+  # investor_id: AccountEntryPolicy#show? reads record.investor for an LP or advisor (review finding 2: without it the
+  # tool raised MissingAttributeError for every investor-side user once S-2 added the show? check)
   COLUMNS = %i[id name entry_type reporting_date amount_cents folio_id fund_id entity_id capital_commitment_id
-               explanation fund_formula_id].freeze
+               explanation fund_formula_id investor_id].freeze
 
   def self.call(server_context:, id:, reporting_date:)
     date = Date.iso8601(reporting_date.to_s)
-    entry = Pundit.policy_scope(server_context[:user], AccountEntry).where(id: id.to_i, reporting_date: date)
-                  .select(*COLUMNS).first
+    user = server_context[:user]
+    # S-2 — one entry in the user's scope AND allowed by show? (RMs, the M23 rule); AssistantRecordAccess does
+    # find_by(id:), so the reporting_date narrowing (the table's composite key) is applied to the relation first
+    scope = Pundit.policy_scope(user, AccountEntry).where(reporting_date: date).select(*COLUMNS)
+    entry = AssistantRecordAccess.find(user, scope, id.to_i)
     # E34 — one entry the user may see, or the shared "not found" text
     return error("AccountEntry #{id} #{McpRecordLookup::NOT_FOUND}") unless entry
 

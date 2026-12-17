@@ -145,3 +145,48 @@ Scenario: Distribution actions menu offers Replicate Distribution and no separat
   Then the distribution actions menu should offer "Replicate Distribution" but not "Clone"
   When I visit the capital distributions list for the fund
   Then the distribution actions menu should offer "Replicate Distribution" but not "Clone"
+
+# D-G1, E16 — an Investable Capital Percentage distribution: investor 1 has an entry (42%) on or before the distribution date, investor 2
+# has none, so the commitment percentage (50%) is used and the stored working says so. The payment page shows the working (mock ②).
+Scenario: Investable Capital Percentage distribution stores each payment's share working
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=ICP Fund;currency=INR" for the entity
+  Given there is an existing investor "name=Investor 1"
+  Given there is a capital commitment of "orig_folio_committed_amount_cents=100000000;folio_currency=INR" for the last investor
+  Given there is an existing investor "name=Investor 2"
+  Given there is a capital commitment of "orig_folio_committed_amount_cents=100000000;folio_currency=INR" for the last investor
+  And the commitment of investor 1 has an Investable Capital Percentage entry of "42" percent dated "2024-12-02"
+  When I create a Capital Distribution on the Investable Capital Percentage basis "title=ICP Distribution;income_cents=10000000;cost_of_investment_cents=5000000;reinvestment_cents=0;distribution_date=2024-12-15"
+  Then the payment of investor 1 should carry a share working that used the Investable Capital Percentage entry of "42" percent
+  And the payment of investor 2 should carry a share working that fell back to the commitment percentage
+  When I open the payment of investor 1
+  Then I should see the share working card with the entry used
+  When I open the payment of investor 2
+  Then I should see the share working card saying the commitment percentage was used
+  # Mock ②: a shot of the card itself, scrolled into view
+  And I save a screenshot of the element "#distribution_share_working" as "distribution_payment_share_working"
+  # B2 decision 2 — a hand-edited amount is shown alone and labelled, never as "pct of total = amount"
+  Given the income of the payment of investor 2 is edited by hand to "123456"
+  When I open the payment of investor 2
+  Then I should see the share working card labelling the income as edited after the payment was created
+  # B2 decision 3 — nobody edited the distribution: the warning blames no edit, and says what the ICP entries add to (42 + 50)
+  When I open the capital distribution page
+  Then I should see the totals warning without an edit and saying the payment percentages add to "92.00 %"
+
+# D-P1 — Income raised after the payments were made: the distribution page warns that the payments no longer add up to it, and who changed
+# it and when; with nothing edited there is no warning (mock ①)
+Scenario: Distribution page warns when its income is no longer the sum of its payments
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Totals Warning Fund;currency=INR" for the entity
+  Given there is an existing investor "name=Investor 1"
+  Given there is a capital commitment of "orig_folio_committed_amount_cents=100000000;folio_currency=INR" for the last investor
+  When I create a Capital Distribution "title=Totals Distribution;income_cents=10000000;cost_of_investment_cents=5000000;reinvestment_cents=0;distribution_date=2024-12-15"
+  And I open the capital distribution page
+  Then I should not see the totals warning
+  Given the income of the distribution is changed to "12000000" after the payments were made
+  When I open the capital distribution page
+  Then I should see the totals warning with the payments total and the distribution's income
+  # Mock ①: a shot of the warning itself, scrolled into view
+  And I save a screenshot of the element "#distribution_totals_warning" as "distribution_totals_warning"

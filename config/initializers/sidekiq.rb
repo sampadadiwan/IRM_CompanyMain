@@ -127,16 +127,22 @@ Sidekiq.configure_server do |config|
     #   00:00 RecurringTaskGeneratorJob — today's recurring tasks exist before
     #         anything downstream looks for them
     #   00:15 MultiSiteUserSyncAllJob   — user data other jobs may reference
+    #   00:20 FairValueDueJob           — prices and rates that reached their date overnight
+    #                                     recompute fair values (PF-G3); before TrackingCurrencyJob,
+    #                                     which writes the same fair-value fields; own slot, not
+    #                                     shared with MultiSiteUserSyncAllJob (B4 review item 10)
     #   00:30 TrackingCurrencyJob
     #   00:45 CapitalRemittanceStatusJob — reads updated currency data
     #   01:00 DailyMorningJob           — general DB cleanup, after the above
     #   01:15 WebsiteLeadPurgeJob       — non-essential retention purge
     #   01:30 FaqVerificationJob        — non-essential link/staleness check, last
-    # UTC per slot: in -> 18:30/18:45/19:00/19:15/19:30/19:45/20:00 (day
+    # UTC per slot (FairValueDueJob: in 18:50, us 04:50): in -> 18:30/18:45/19:00/19:15/19:30/19:45/20:00 (day
     # before); us -> 04:30/04:45/05:00/05:15/05:30/05:45/06:00 (same day).
     recurring_task_cron        = in_region ? '30 18 * * *' : '30 4 * * *'
     multi_site_sync_cron       = in_region ? '45 18 * * *' : '45 4 * * *'
     tracking_currency_cron     = in_region ? '0 19 * * *'  : '0 5 * * *'
+    # PF-G3: 00:20 IST (18:50 UTC) for IN, 04:50 UTC for US, 10 minutes before TrackingCurrencyJob (both write the fair-value fields)
+    fair_value_due_cron        = in_region ? '50 18 * * *' : '50 4 * * *'
     capital_remittance_cron    = in_region ? '15 19 * * *' : '15 5 * * *'
     daily_morning_cron         = in_region ? '30 19 * * *' : '30 5 * * *'
     website_lead_purge_cron    = in_region ? '45 19 * * *' : '45 5 * * *'
@@ -169,6 +175,13 @@ Sidekiq.configure_server do |config|
       Sidekiq::Cron::Job.create(name: 'CkycCertificateExpiryJob', cron: '30 21 * * *', class: 'CkycCertificateExpiryJob')
     else
       Sidekiq::Cron::Job.destroy('CkycCertificateExpiryJob')
+    end
+    # CKYC 1.0 reaches CERSAI through tinyproxy on the CKYC host: emails ops when that stops working. India only;
+    # does nothing until CKYC_EGRESS_PROXY is set.
+    if in_region
+      Sidekiq::Cron::Job.create(name: 'CkycProxyCheckJob', cron: '*/5 * * * *', class: 'CkycProxyCheckJob')
+    else
+      Sidekiq::Cron::Job.destroy('CkycProxyCheckJob')
     end
     # fund-compliance-monitoring: hourly tick; each entity's runs start at 02:00 and its digest at 08:00 in
     # the entity's own time zone, so one UTC-agnostic hourly cron serves every region (task 1.12, R67).
@@ -225,6 +238,9 @@ Sidekiq.configure_server do |config|
     # than in the off-peak block above: a divergence breaks EVERY region switch, and the
     # 90-minute cache TTL on the result assumes an hourly cadence.
     Sidekiq::Cron::Job.create(name: 'CrossSiteTrustCheckJob', cron: ENV.fetch('CROSS_SITE_TRUST_CRON', 'every 1 hour'), class: 'CrossSiteTrustCheckJob')
+    # PF-G3: a price or rate that reaches its date overnight (or a rate edited in place) recomputes the
+    # holdings it prices; runs before TrackingCurrencyJob, which writes the same fair-value fields
+    Sidekiq::Cron::Job.create(name: 'FairValueDueJob', cron: fair_value_due_cron, class: 'FairValueDueJob')
     Sidekiq::Cron::Job.create(name: 'TrackingCurrencyJob', cron: tracking_currency_cron, class: 'TrackingCurrencyJob')
     # fund-market-data: ECB publishes its reference rates around 16:00 CET on TARGET business days;
     # load them at 15:30 UTC on weekdays in both regions (FxFeedJob skips weekends itself).

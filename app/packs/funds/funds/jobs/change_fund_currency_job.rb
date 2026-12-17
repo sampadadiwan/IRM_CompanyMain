@@ -319,7 +319,11 @@ class ChangeFundCurrencyJob < ApplicationJob
       )
     end
     # Propagates total_units_amount_cents / total_units_premium_cents to CapitalCommitment and Fund
-    FundUnit.counter_culture_fix_counts(where: { fund_id: fund.id })
+    # OB-3 — `where:` applies to the table each counter rolls up INTO, not to fund_units: `{ fund_id: }` raised
+    # "Unknown column 'funds.fund_id'" on the :fund relation. One call per rolled-up table, each scoped to this fund.
+    FundUnit.counter_culture_fix_counts(only: :owner, where: { fund_id: fund.id })
+    FundUnit.counter_culture_fix_counts(only: :capital_commitment, where: { fund_id: fund.id })
+    FundUnit.counter_culture_fix_counts(only: :fund, where: { id: fund.id })
   end
 
   def reprocess_remittance_payments(fund, new_currency, user_id)
@@ -372,7 +376,13 @@ class ChangeFundCurrencyJob < ApplicationJob
     end
     # Propagates call_amount_cents, capital_fee_cents, other_fee_cents, collected_amount_cents
     # to CapitalCall and CapitalCommitment
-    CapitalRemittance.counter_culture_fix_counts(where: { fund_id: fund.id })
+    # OB-3 — as for FundUnit above: capital_calls, capital_commitments and funds each need their own `where:`
+    # (funds has no fund_id), and the investor_kycs rollup is scoped to this fund's commitments.
+    CapitalRemittance.counter_culture_fix_counts(only: :capital_call, where: { fund_id: fund.id })
+    CapitalRemittance.counter_culture_fix_counts(only: :fund, where: { id: fund.id })
+    CapitalRemittance.counter_culture_fix_counts(only: :capital_commitment, where: { fund_id: fund.id })
+    CapitalRemittance.counter_culture_fix_counts(only: [%i[capital_commitment investor_kyc]],
+                                                 where: { id: fund.capital_commitments.select(:investor_kyc_id) })
   end
 
   def reprocess_distribution_payments(fund, old_currency, new_currency, user_id)
@@ -388,6 +398,8 @@ class ChangeFundCurrencyJob < ApplicationJob
       # folio_amount_cents is in folio currency — untouched
       # tracking_net_payable_cents is rebuilt by TrackingCurrencyJob
       # net_of_account_entries_cents participates in fund-currency arithmetic despite its monetize declaration
+      # allocation_breakdown holds the old-currency working (of totals) that no longer matches the rescaled amounts, so it is
+      # cleared, not left to show every payment as "edited after it was created"
       fund.capital_distribution_payments.where(payment_date: date).update_all(
         "income_cents                       = income_cents                       * #{er.rate},
          income_with_fees_cents             = income_with_fees_cents             * #{er.rate},
@@ -398,12 +410,21 @@ class ChangeFundCurrencyJob < ApplicationJob
          reinvestment_cents                 = reinvestment_cents                 * #{er.rate},
          reinvestment_with_fees_cents       = reinvestment_with_fees_cents       * #{er.rate},
          gross_of_account_entries_cents     = gross_of_account_entries_cents     * #{er.rate},
-         net_of_account_entries_cents       = net_of_account_entries_cents       * #{er.rate}"
+         net_of_account_entries_cents       = net_of_account_entries_cents       * #{er.rate},
+         allocation_breakdown               = NULL"
       )
     end
     # Propagates distribution_amount_cents, completed_distribution_amount_cents, gross_amount_cents
     # to CapitalDistribution, and distribution_amount_cents to CapitalCommitment and Fund
-    CapitalDistributionPayment.counter_culture_fix_counts(where: { fund_id: fund.id })
+    # OB-3 — `where:` is applied to the table each counter rolls UP INTO (funds, capital_distributions,
+    # capital_commitments, investor_kycs), not to capital_distribution_payments, so one `{ fund_id: }` hash raised
+    # "Unknown column 'funds.fund_id'" on the Fund relation after every conversion step had already run.
+    # One call per rolled-up table, each scoped to this fund's rows.
+    kyc_ids = fund.capital_commitments.select(:investor_kyc_id)
+    CapitalDistributionPayment.counter_culture_fix_counts(only: :fund, where: { id: fund.id })
+    CapitalDistributionPayment.counter_culture_fix_counts(only: :capital_distribution, where: { fund_id: fund.id })
+    CapitalDistributionPayment.counter_culture_fix_counts(only: :capital_commitment, where: { fund_id: fund.id })
+    CapitalDistributionPayment.counter_culture_fix_counts(only: [%i[capital_commitment investor_kyc]], where: { id: kyc_ids })
   end
 
   def reprocess_capital_distributions(fund, old_currency, new_currency, user_id)

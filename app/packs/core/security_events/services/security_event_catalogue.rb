@@ -167,7 +167,7 @@ module SecurityEventCatalogue
     "connected_app.authorised" => { normal: "Expected when the person connects an app, such as an AI assistant.",
                                     act: "If they didn't mean to, ask them to sign out of it and " \
                                          "#{SUPPORT_REPORT}." },
-    "ckyc_connection.changed" => { normal: "Expected when CapHive support sets up or changes the firm's CKYC registry connection, or switches CKYC on.",
+    "ckyc_connection.changed" => { normal: "Expected when CapHive support sets up or changes the firm's CKYC registry connection (such as its signing key), or switches CKYC on.",
                                    act: "If nobody meant to, #{SUPPORT_REPORT}." },
     "integration.connected" => { normal: "Expected when a company admin connects the firm to another system, such as Slack.",
                                  act: "If nobody meant to, disconnect it in Settings › Integrations and #{SUPPORT_REPORT}." },

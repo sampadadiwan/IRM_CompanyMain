@@ -1,33 +1,8 @@
-# Steps for: features/kyc/kyc_complete_before_submit.feature (D-K — no Submitted / Verified KYC with required details
+# Steps for: features/kyc/kyc_complete_before_submit.feature (fund staff can Submit / Verify a KYC with required details
 # missing). KYC setup comes from investor_kyc_send_workflow_steps.rb; the document check and the Send To Fund button
 # checks from kyc_send_to_fund_steps.rb; "the KYC import row fails with / succeeds" from kyc_type_switch_custom_fields_steps.rb.
 
 module KycCompleteBeforeSubmitWorld
-  # Submits a form the page would not offer, from the browser (with the page's CSRF token), the way a hand-enabled
-  # button would: proves the server refuses on its own, not just the greyed-out button
-  def post_from_browser(path, method:, fields: {})
-    mark_page_before_submit
-    page.execute_script(<<~JS, path, method, fields)
-      const [path, method, fields] = arguments;
-      const form = document.createElement("form");
-      form.method = "post";
-      form.action = path;
-      const add = (name, value) => {
-        const input = document.createElement("input");
-        input.type = "hidden"; input.name = name; input.value = value;
-        form.appendChild(input);
-      };
-      // Tests run without forgery protection, so the page may carry no token
-      const token = document.querySelector("meta[name='csrf-token']");
-      if (token) add("authenticity_token", token.content);
-      if (method !== "post") add("_method", method);
-      Object.entries(fields).forEach(([name, value]) => add(name, value));
-      document.body.appendChild(form);
-      form.submit();
-    JS
-    eventually { expect(page_replaced?).to be(true) }
-  end
-
   # A one-row KYC sheet uploaded on the Upload KYC Details screen, then the import job; the upload is kept in
   # @kyc_import_upload for the row checks. values: the row's cells by header
   def import_kyc_row(values)
@@ -64,22 +39,15 @@ module KycCompleteBeforeSubmitWorld
 end
 World(KycCompleteBeforeSubmitWorld)
 
-# DK-1 — Mark as Submitted (Send To Fund) posted with the tick and the typed word, as the popup would
-When("in the browser I post Mark as Submitted for the KYC anyway") do
-  post_from_browser(send_to_fund_investor_kyc_path(@investor_kyc), method: "post",
-                                                                   fields: { confirm_details: "1", typed_confirm: "confirm" })
+# DK-1 — the bar's send button is live (the blocked wrapper is gone)
+Then("the Send To Fund button is enabled") do
+  expect(page).to have_css("#kyc_send_to_fund_btn:not([disabled])")
+  expect(page).to have_no_css("#kyc_send_to_fund_blocked")
 end
 
-# DK-2 — the Verify button's PUT, as the enabled button would send it
-When("in the browser I post Verify for the KYC anyway") do
-  post_from_browser(toggle_verified_investor_kyc_path(@investor_kyc), method: "put")
-end
-
-Then("the Verify button is disabled with the reason {string}") do |reason|
-  expect(page).to have_css("#investor_kyc_toggle_verified_btn[disabled]")
-  # Bootstrap moves title into data-bs-original-title once the tooltip is set up
-  holder = find("#investor_kyc_verify_incomplete [data-bs-toggle='tooltip']", visible: :all)
-  expect(holder["data-bs-original-title"].presence || holder["title"]).to include(reason)
+# DK-1 — the standard or the acknowledge popup, whichever the document check state calls for
+Then("a {string} popup is open") do |label|
+  expect(open_popup).to have_css(".modal-title", text: /\A#{Regexp.escape(label)}( anyway)?\?/)
 end
 
 # The KYC page's Verify / UnVerify button (by id: other "Verify" labels share the page)
@@ -90,18 +58,9 @@ When("I press the KYC's {string} button") do |label|
   eventually { expect(page_replaced?).to be(true) }
 end
 
-# The details the "no mandatory fields filled in" KYC lacks, as a fund user would type them in (fixture setup)
-Given("the KYC's required details are filled in") do
-  @investor_kyc.update_columns(full_name: "Complete Entity", PAN: "ABCDE1234F", birth_date: Date.new(1980, 1, 1),
-                               address: "1 Main Street", bank_name: "HDFC", bank_branch: "Fort",
-                               bank_account_type: "Savings", bank_account_number: "1234567890", ifsc_code: "HDFC0000001")
-end
-
-# DK-3 — the first KYC (complete) verified; the second (no mandatory fields) left as it was
-Then("the complete KYC is verified and the incomplete one is still {string}") do |status|
-  complete, incomplete = InvestorKyc.where(investor: @investor).order(:id).to_a
-  eventually { expect(complete.reload.submission_status).to eq("verified") }
-  expect(incomplete.reload.submission_status).to eq(status)
+# DK-3 — every KYC of the investor (complete or not) verified by the bulk action
+Then("every KYC of the investor is {string}") do |status|
+  eventually { expect(InvestorKyc.where(investor: @investor).pluck(:submission_status).uniq).to eq([status]) }
 end
 
 # DK-4 — a new KYC for the investor, Verified = Yes, every bank cell blank
@@ -111,15 +70,10 @@ When("I import a new KYC row for the investor with Verified {string} and no bank
                  "Date Of Birth" => "1975-05-05", "Verified" => verified, "Update Only" => "No", "Send Kyc Form To User" => "No")
 end
 
-Then("the KYC import row is saved with the warning {string}") do |warning|
-  expect(@kyc_import_upload.failed_row_count.to_i).to eq(0), [@kyc_import_upload.error_text, @kyc_import_upload.row_errors].inspect
-  expect(import_result_rows(@kyc_import_upload).join(" ")).to include(warning)
-end
-
-Then("the imported KYC is not verified") do
+Then("the imported KYC is verified") do
   kyc = InvestorKyc.find_by!(investor: @investor, full_name: "Imported Entity")
-  expect(kyc.verified).to be(false)
-  expect(kyc.submission_status).to eq("not_sent")
+  expect(kyc.verified).to be(true)
+  expect(kyc.submission_status).to eq("verified")
 end
 
 # DK-6 — an Update Only row with every cell as saved, except the one named, left blank
@@ -128,7 +82,6 @@ When("I import an Update Only row for the KYC with the {string} cell blank") do 
   import_kyc_row(kyc_row_values(kyc).merge("Update Only" => "Yes", header => nil))
 end
 
-Then("the KYC still has its bank name") do
-  expect(@investor_kyc.reload.bank_name).to be_present
-  expect(@investor_kyc.submission_status).to eq("verified")
+Then("the KYC is still verified") do
+  expect(@investor_kyc.reload.submission_status).to eq("verified")
 end

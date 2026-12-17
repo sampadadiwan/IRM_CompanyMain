@@ -24,8 +24,8 @@ relationships:
     target: investment_instrument
     cardinality: many_to_one
     note: >-
-      The instrument bought or sold. It carries its own currency, which is what money on this
-      entity is denominated in — not the fund's currency.
+      The instrument bought or sold. It carries its own currency; only the instrument_currency_*
+      columns are in it. Every other money field on this entity is in the fund's currency.
 
 fields:
   investment_date:
@@ -58,28 +58,28 @@ fields:
   amount:
     type: money
     stored_as: amount_cents
-    currency: the investment instrument's currency
+    currency: the fund's currency
     description: Transaction amount.
     sortable: true
     aggregatable: true
   fmv:
     type: money
     stored_as: fmv_cents
-    currency: the investment instrument's currency
+    currency: the fund's currency
     description: Fair market value of the position, from the latest valuation.
     sortable: true
     aggregatable: true
   gain:
     type: money
     stored_as: gain_cents
-    currency: the investment instrument's currency
+    currency: the fund's currency
     description: Realised gain. Meaningful on sells; unrealised gain is a separate returned field.
     sortable: true
     aggregatable: true
   cost_of_sold:
     type: money
     stored_as: cost_of_sold_cents
-    currency: the investment instrument's currency
+    currency: the fund's currency
     description: Cost basis of the quantity sold. Meaningful on sells.
     sortable: true
     aggregatable: true
@@ -152,8 +152,8 @@ returned_only:
   instrument_currency:
     type: string
     description: >-
-      Currency of the instrument, and therefore of every money field on the row. Not
-      filterable — filter the instrument instead.
+      Currency of the instrument. NOT the currency of the money fields (amount, fmv, gain...),
+      which are in the fund's currency. Not filterable — filter the instrument instead.
   startup:
     type: boolean
     description: >-
@@ -214,9 +214,10 @@ measures:
 
 caveats:
   - >-
-    Money here is in the INSTRUMENT's currency, not the fund's. Sums are currency-resolved on
-    this entity (grouped by the instrument's currency), so a multi-currency total comes back
-    split rather than as one misleading number.
+    Money here (amount, fmv, gain, cost) is in the FUND's currency, not the instrument's. Sums are
+    currency-resolved (grouped by the fund's currency), so holdings of funds in different
+    currencies come back split per currency rather than as one misleading number. Only the
+    instrument_currency_* columns are in the instrument's currency.
   - >-
     Buys, sells and conversions share this table. Summing `amount` across all of them is
     almost never what a question means — apply a scope first.

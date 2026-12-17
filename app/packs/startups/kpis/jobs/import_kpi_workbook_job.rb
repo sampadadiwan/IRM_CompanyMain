@@ -143,15 +143,17 @@ class ImportKpiWorkbookJob < ApplicationJob
     # Changed: aggregate per-file summary fields for mailer/show page backward compat
     total_cells_ok = 0
     total_cells_changed = 0
+    total_cells_staged = 0
     all_kpis_found = []
 
     file_verdicts.each_value do |verdict|
       all_ok = false if verdict['ok'] == false
       total_errors += Array(verdict['errors']).count { |e| e['severity'] == 'error' }
       total_warnings += Array(verdict['warnings']).size
-      # Changed: sum cells_ok/cells_changed and union kpis_found across all files
+      # Changed: sum cells_ok/cells_changed/cells_staged and union kpis_found across all files
       total_cells_ok += verdict.dig('summary', 'cells_ok').to_i
       total_cells_changed += verdict.dig('summary', 'cells_changed').to_i
+      total_cells_staged += verdict.dig('summary', 'cells_staged').to_i
       all_kpis_found |= Array(verdict.dig('summary', 'kpis_found'))
     end
 
@@ -163,10 +165,12 @@ class ImportKpiWorkbookJob < ApplicationJob
         'errors_count' => total_errors,
         'warnings_count' => total_warnings
       },
-      # Changed: top-level summary for submitted_notification mailer and fund show page
+      # Changed: top-level summary for submitted_notification mailer and fund show page;
+      # cells_staged drives the "X values staged" label on the show page (vs "X values read")
       'summary' => {
         'cells_ok' => total_cells_ok,
         'cells_changed' => total_cells_changed,
+        'cells_staged' => total_cells_staged,
         'kpis_found' => all_kpis_found
       },
       'source' => 'import',

@@ -166,7 +166,8 @@ Feature: Support Assistant fixes a document template
     Then the lookup "fix_document_template" returned "file was changed after the preview"
     And there is no before-fix copy of "FATCA check"
 
-  # E53 — Edge case: two previews; the first is applied, then the second is refused (the file changed)
+  # E53, S-6 — Edge case: two previews; only the newest is the latest proposal, so applying the first (two turns
+  # later) is refused ("no longer the latest") and nothing is written; applying the second works
   Scenario: Two previews
     Given the model will preview a fix of the template "FATCA check"
     When Meera asks the Support Assistant "Fix the FATCA check template"
@@ -174,15 +175,21 @@ Feature: Support Assistant fixes a document template
     Given the model's next turn starts afresh
     And the model will apply the fix from preview 1 for "FATCA check"
     When Meera asks the Support Assistant "yes, overwrite"
-    Then the template "FATCA check" has the fixed file with 0 problems left
+    Then the lookup "fix_document_template" returned "That proposal is no longer the latest"
+    And the template "FATCA check" has not changed
+    And there is no before-fix copy of "FATCA check"
     Given the model's next turn starts afresh
-    And the model will apply the fix from preview 2 for "FATCA check"
-    When Meera asks the Support Assistant "yes, overwrite the second one"
-    Then the lookup "fix_document_template" returned "file was changed after the preview"
+    And the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Check it once more"
+    Given the model's next turn starts afresh
+    And the model will apply the fix it previewed for "FATCA check"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
     And the old file of "FATCA check" is kept as a before-fix copy that is not a template
 
-  # X20 — Error case: the same reference applied twice: "already applied", no second copy. Before that, an
-  # apply that fails after the copy is made (lld › Transactions) leaves the template, and its file, unchanged
+  # X20, S-6 — Error case: an apply that fails after the copy is made leaves the template, and its file, unchanged.
+  # The retry comes in a later turn, so the proposal is no longer the latest: refused, nothing written (before S-6
+  # the retry applied, and a third reply read "already applied")
   Scenario: Apply twice
     Given the model will preview a fix of the template "FATCA check"
     When Meera asks the Support Assistant "Fix the FATCA check template"
@@ -193,10 +200,57 @@ Feature: Support Assistant fixes a document template
     Then the lookup "fix_document_template" returned "The fix could not be applied; nothing was changed."
     And the template "FATCA check" has not changed
     When Meera asks the Support Assistant "yes, overwrite"
-    Then the template "FATCA check" has the fixed file with 0 problems left
+    Then the lookup "fix_document_template" returned "That proposal is no longer the latest"
+    And the template "FATCA check" has not changed
+    And there is no before-fix copy of "FATCA check"
+
+  # S-6 Rule B — Security: a lookup result that came back earlier in the apply turn cannot stand in for the user's
+  # reply: the apply is refused although the reference is valid and the proposal is the latest. The refusal says
+  # what works next: ask for a new check, then reply "yes, overwrite" (the refusal turn is then the latest)
+  Scenario: A lookup before the confirmation
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will look up "list_funds"
+    And the model will apply the fix it previewed for "FATCA check"
     When Meera asks the Support Assistant "yes, overwrite"
-    Then the lookup "fix_document_template" returned "This fix was already applied"
+    Then the lookup "fix_document_template" returned "something was looked up before it"
+    And the template "FATCA check" has not changed
+    And there is no before-fix copy of "FATCA check"
+    Given the model's next turn starts afresh
+    And the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Check the template again"
+    Given the model's next turn starts afresh
+    And the model will apply the fix it previewed for "FATCA check"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
     And the old file of "FATCA check" is kept as a before-fix copy that is not a template
+
+  # S-6 Rule B — a guide search is the app's own text, not data: it does not block the apply
+  Scenario: A guide search before the confirmation
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will look up "search_user_guides" with:
+      """
+      {"keywords": "template"}
+      """
+    And the model will apply the fix it previewed for "FATCA check"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
+
+  # S-6 Rule A — a confirm turn that failed is not the latest turn: the retry applies
+  Scenario: A failed confirmation turn, then a retry
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the AI service fails
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has not changed
+    Given the AI service works again
+    And the model will apply the fix it previewed for "FATCA check"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
 
   # X13 — Error case: a user who may only view the template cannot fix it
   Scenario: View-only user
@@ -235,3 +289,161 @@ Feature: Support Assistant fixes a document template
     Then the lookup "fix_document_template" returned "cannot be fixed automatically without changing the document's words"
     And the answer shows no overwrite warning
     And there is no before-fix copy of "FATCA check"
+
+  # B8, H14 — Happy path: a real model's apply carries NO reference and has no earlier tool result (the next turn's
+  # history is the saved answer text only): the app kept the proposal with the preview turn's answer, and the
+  # apply uses it. The answer never holds the reference.
+  Scenario: Apply without a reference
+    Given the model will preview a fix of the template "FATCA check"
+    And the model will answer "Please read the warning below."
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the answer holds no fix reference
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the fix made 6 changes without changing a word
+    And the template "FATCA check" has the fixed file with 0 problems left
+    And the old file of "FATCA check" is kept as a before-fix copy that is not a template
+
+  # B8, E70 — Error case: an apply with no proposal made in this chat is refused; nothing is written
+  Scenario: Apply without a proposal
+    Given the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "no fix waiting for the user's confirmation"
+    And there is no before-fix copy of "FATCA check"
+
+  # B8, X14 — Security: the proposal kept by another conversation of Meera's is not this one's
+  Scenario: Proposal from another conversation
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    When Meera closes the Support Assistant
+    And Meera presses "s"
+    Then the Support Assistant shows a new conversation
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "no fix waiting for the user's confirmation"
+    And the template "FATCA check" has not changed
+
+  # B8, X20 — Error case: a second "yes, overwrite" with the proposal still the latest and kept is refused as already
+  # applied (the single-use nonce, not Rule A)
+  Scenario: Second apply
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
+    Given the newest answer keeps the proposal of the one before it
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "already applied"
+    And the old file of "FATCA check" is kept as a before-fix copy that is not a template
+
+  # B8, S-6 Rule A — a later turn that kept nothing: the proposal is no longer the latest
+  Scenario: Retry after the apply turn
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "no longer the latest"
+
+  # B8, X16 — Error case: the kept proposal expires after 15 minutes like the reference it holds
+  Scenario: Expired kept proposal
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the last answer kept a fix proposal
+    Given 15 minutes and 1 seconds pass
+    And the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "This preview has expired"
+    And the template "FATCA check" has not changed
+
+  # B8, S-6 Rule A, X19 — Security: an apply in the turn that made the proposal is refused, with or without a reference
+  Scenario: Apply in the same turn
+    Given the model will preview a fix of the template "FATCA check"
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "Fix the FATCA check template and overwrite it"
+    Then the lookup "fix_document_template" returned "only after the user replies"
+    And the template "FATCA check" has not changed
+
+  # C2 — Edge case: a made-up or copied "[removed]" reference from the model is ignored; the kept proposal applies
+  Scenario: Bogus reference from the model
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" with the reference "[removed]"
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
+
+  # C3 — Edge case: two templates previewed in one turn; each is applied by its document id, the other stays unchanged
+  Scenario: Two templates previewed in one turn
+    Given the fund has the template "Second check" made from "fatca_broken"
+    And the model will preview a fix of the template "FATCA check"
+    And the model will preview a fix of the template "Second check"
+    When Meera asks the Support Assistant "Fix both templates"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the template "FATCA check" has the fixed file with 0 problems left
+    And there is no before-fix copy of "Second check"
+
+  # C3 — Error case: a template that was not previewed has no fix waiting, even though another does
+  Scenario: Apply for a template that was not previewed
+    Given the fund has the template "Second check" made from "fatca_broken"
+    And the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "Second check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "no fix waiting for this template"
+    And there is no before-fix copy of "Second check"
+
+  # B8 — Happy path: the warning names the template's document ID, so the model has it in the confirm turn's history;
+  # and apply with no document_id uses the one fix that is waiting
+  Scenario: Apply with no document ID
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the overwrite warning names the document ID of "FATCA check"
+    Given the model's next turn starts afresh
+    And the model will apply the fix without a document ID
+    When Meera asks the Support Assistant "Yes, Overwrite!"
+    Then the template "FATCA check" has the fixed file with 0 problems left
+
+  # B8 — Error case: two fixes waiting and no document_id: the model is asked which; nothing is written
+  Scenario: Apply with no document ID, two fixes waiting
+    Given the fund has the template "Second check" made from "fatca_broken"
+    And the model will preview a fix of the template "FATCA check"
+    And the model will preview a fix of the template "Second check"
+    When Meera asks the Support Assistant "Fix both templates"
+    Given the model's next turn starts afresh
+    And the model will apply the fix without a document ID
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "More than one fix is waiting"
+    And there is no before-fix copy of "FATCA check"
+    And there is no before-fix copy of "Second check"
+
+  # B8, E49 — Security: the user said "no" and the model (wrongly) calls apply: the app checks the user's own message,
+  # so nothing is overwritten
+  Scenario: Apply after a reply that is not a confirmation
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "no, leave it"
+    Then the lookup "fix_document_template" returned "does not say"
+    And the template "FATCA check" has not changed
+
+  # B8, X19 — Security: preview and apply of the same template in one turn, while an earlier turn's proposal is kept:
+  # the earlier proposal is not applied
+  Scenario: Preview and apply in one turn with an earlier proposal kept
+    Given the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Given the model's next turn starts afresh
+    And the model will preview a fix of the template "FATCA check"
+    And the model will apply the fix for "FATCA check" without a reference
+    When Meera asks the Support Assistant "yes, overwrite"
+    Then the lookup "fix_document_template" returned "only after the user replies"
+    And the template "FATCA check" has not changed

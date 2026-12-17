@@ -61,7 +61,8 @@ class GenericChatAgent < SupportAgentService
   #
   # @return [AgentChatSession]
   def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false)
-    sessions = AgentChatSession.where(
+    # H49 — a deleted conversation is never continued: a question naming one starts a new conversation
+    sessions = AgentChatSession.kept.where(
       chattable: target,
       support_agent: support_agent,
       analyst_id: analyst&.id,
@@ -140,9 +141,11 @@ class GenericChatAgent < SupportAgentService
     # buttons or a list (WhatsappOptions); the web prompt never gets this rule (E11).
     instructions += "\n\n#{WhatsappOptions::INSTRUCTIONS}" if ctx[:channel] == "whatsapp"
 
+    # H51 — the model the user picked (already checked against the firm's models, X77), else the agent's own
+    ctx[:model] = ctx[:model].presence || @support_agent.chat_model
     chat = LlmService.ruby_llm_chat(
       entity: @support_agent.entity,
-      model: @support_agent.chat_model
+      model: ctx[:model]
     )
     chat.with_instructions(instructions)
     # Build the tools once and keep them: `provider.tools` returns new instances on every call,
@@ -174,6 +177,8 @@ class GenericChatAgent < SupportAgentService
     true
   rescue MaxToolIterationsExceeded => e
     Rails.logger.warn "[GenericChatAgent] #{e.message} — auto-escalating session #{ctx[:chat_session]&.id}"
+    # The answer check and the warning did not run: a fix proposed this turn was never shown, so it cannot be applied
+    ctx[:provider].pending_template_fixes.clear if ctx[:provider].respond_to?(:pending_template_fixes)
     auto_escalate(ctx)
     true
   rescue StandardError => e
@@ -227,6 +232,8 @@ class GenericChatAgent < SupportAgentService
     content = failed ? "The AI service could not answer (#{ctx[:llm_error].class.name.demodulize}). Please try again." : ai_response
     metadata = (message.metadata || {}).merge(attributes.delete(:metadata) || {})
                .merge("turn_status" => failed ? "failed" : "completed")
+    # H51 — which model answered, by its name in the picker (shown beside the answer's time and in the PDF)
+    metadata["model"] = SupportAssistantModelChoice.new(@support_agent).label(ctx[:model]) if ctx[:model].present?
     message.update!(content: content, metadata: metadata, **attributes)
     message
   end

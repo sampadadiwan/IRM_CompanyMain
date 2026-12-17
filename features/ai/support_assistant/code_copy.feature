@@ -101,3 +101,36 @@ Feature: Support Assistant code copy
   # (otherwise every deploy would keep the previous copy) and holds no security or sign-in code
   Scenario: The real code builds clean
     Then a copy of this repository's committed code passes the secret scan without security code
+
+  # S-3, review finding 7 — Happy path: the infrastructure and schedule files are not in the copy; what stands in
+  # for the schedule is a generated list of business jobs and when they run, built from the revision's own sidekiq
+  # initializer (not Redis, which at deploy still holds the previous release's jobs)
+  Scenario: Dropped files are absent and the jobs list is generated
+    When the code copy "test0005" is built
+    Then the build says "published"
+    And the copy "test0005" does not hold "config/puma.rb"
+    And the copy "test0005" does not hold "config/initializers/sidekiq.rb"
+    And the copy "test0005" holds "config/support_assistant/scheduled_jobs.md"
+    And the copy "test0005" lists 2 scheduled jobs, each with its timing
+    And the copy "test0005" file "config/support_assistant/scheduled_jobs.md" shows "FixtureReminderJob — every 15 minutes"
+    And the copy "test0005" file "config/support_assistant/scheduled_jobs.md" shows "FixtureRemittanceStatusJob — every day at"
+
+  # S-3 — Not allowed: no ops job (the S3 check, the backup check), no command and no path in the list
+  Scenario: The jobs list holds no ops job, command or path
+    When the code copy "test0005" is built
+    Then the copy "test0005" file "config/support_assistant/scheduled_jobs.md" does not show "S3CheckJob"
+    And the copy "test0005" file "config/support_assistant/scheduled_jobs.md" does not show "DbBackupFreshnessJob"
+    And the copy "test0005" file "config/support_assistant/scheduled_jobs.md" does not show "rake"
+    And the copy "test0005" file "config/support_assistant/scheduled_jobs.md" does not show "/var/backups"
+
+  # Round-2 finding 4 — Not allowed: the replay of the revision's initializer never reaches the real Sidekiq, never runs
+  # a block other than a capsule's, and a ScriptError does not fail the build
+  Scenario Outline: The jobs-list replay stays inside its stubs
+    When the jobs list is replayed from an initializer that "<initializer>"
+    Then the replayed jobs list is "<jobs>"
+
+    Examples:
+      | initializer                   | jobs |
+      | names ::Sidekiq               |      |
+      | raises a NotImplementedError  |      |
+      | runs a block of its own       | Y    |

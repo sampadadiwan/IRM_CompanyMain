@@ -73,7 +73,8 @@
           Value
         </td>
         <td>
-          <%= @fund_ratio.value %>
+          <%# FP-G3: a NULL value (Not defined) shows what the ratio row says, not a blank %>
+          <%= @fund_ratio.value.nil? ? @fund_ratio.display_value : @fund_ratio.value %>
         </td>
       </tr>
       <tr>
