@@ -10,7 +10,14 @@
 #   bin/rails fund_clone:extras FUND_ID=109 CLONE_FUND_ID=385 [EXECUTE=1]            # catch up an older clone
 #   bin/rails fund_clone:guard                                                       # schema drift check only
 #
-# FUND_ID           the fund to copy (any entity)
+#   bin/rails fund_clone:copy FUND_ID=2,5,9 NEW_ENTITY=true ENTITY_NAME="Demo Alternatives" \
+#                             NEW_USER=true USER_EMAIL=fm1@demo.com EXECUTE=1          # several funds, one entity
+#
+# FUND_ID           the fund to copy (any entity), or several, comma-separated. Each is cloned on its own,
+#                   in order; with EXECUTE=1 the first creates NEW_ENTITY / NEW_USER and the rest go into
+#                   that entity as that user (investors / instruments the first copied are reused). The run
+#                   stops at the first fund that fails, and says which were already cloned. NAME= is
+#                   single-fund only. A dry run checks each fund against a fresh (rolled-back) new entity.
 # TARGET_ENTITY_ID  the existing entity that receives the copy — or, instead:
 # NEW_ENTITY=true   create the receiving entity, named ENTITY_NAME (an "Investment Fund" entity with the
 #                   source entity's currency, units and module switches); needs NEW_USER=true
@@ -48,21 +55,46 @@ namespace :fund_clone do
   task copy: :environment do
     # true / 1 / yes switch a flag on
     flag = ->(key) { %w[1 true yes].include?(ENV.fetch(key, "").strip.downcase) }
-    FundClone::Cloner.new(
-      fund_id: ENV.fetch("FUND_ID") { abort "FUND_ID is required" },
-      target_entity_id: ENV.fetch("TARGET_ENTITY_ID", nil),
-      as_user_id: ENV.fetch("AS_USER_ID", nil),
-      name: ENV.fetch("NAME", nil),
-      execute: ENV["EXECUTE"] == "1",
-      new_entity: flag.call("NEW_ENTITY"),
-      entity_name: ENV.fetch("ENTITY_NAME", nil),
-      new_user: flag.call("NEW_USER"),
-      user_email: ENV.fetch("USER_EMAIL", nil),
-      user_name: ENV.fetch("USER_NAME", nil)
-    ).run
+    execute = ENV["EXECUTE"] == "1"
+    # FUND_ID=2 or FUND_ID=2,5,9 — each fund is its own clone (own transaction), in the order given
+    fund_ids = ENV.fetch("FUND_ID") { abort "FUND_ID is required" }.split(",").map(&:strip).compact_blank.uniq
+    abort "FUND_ID is required" if fund_ids.empty?
+    # NAME renames one fund; with several it would give them all the same name (and clash)
+    abort "NAME= renames a single fund — leave it out when FUND_ID lists several" if fund_ids.size > 1 && ENV["NAME"].present?
+
+    target_entity_id = ENV.fetch("TARGET_ENTITY_ID", nil)
+    as_user_id = ENV.fetch("AS_USER_ID", nil)
+    new_entity = flag.call("NEW_ENTITY")
+    new_user = flag.call("NEW_USER")
+    done = []
+
+    fund_ids.each_with_index do |fund_id, i|
+      puts "\n===== Fund #{fund_id} (#{i + 1} of #{fund_ids.size}) =====" if fund_ids.size > 1
+      cloner = FundClone::Cloner.new(
+        fund_id:, target_entity_id:, as_user_id:, execute:, new_entity:, new_user:,
+        name: ENV.fetch("NAME", nil),
+        entity_name: ENV.fetch("ENTITY_NAME", nil),
+        user_email: ENV.fetch("USER_EMAIL", nil),
+        user_name: ENV.fetch("USER_NAME", nil)
+      )
+      ok = cloner.run
+      abort "Stopped at fund #{fund_id}: nothing of it was saved. Done before it: #{done.presence&.join(', ') || 'none'}" unless ok
+      done << fund_id
+
+      # A real run created the entity / user with the first fund: the rest go into that same entity, as
+      # that same user. A dry run rolled them back, so each fund dry-runs against a fresh new entity again.
+      next unless execute
+
+      target_entity_id = cloner.target_entity_id.to_s
+      as_user_id = cloner.stand_in_user_id.to_s
+      new_entity = new_user = false
+    end
+    puts "\nAll #{fund_ids.size} funds cloned into entity #{target_entity_id}." if execute && fund_ids.size > 1
   rescue FundClone::Error => e
     # Precheck / guard / source-data stops: a message, not a stack trace (bugs keep their trace)
-    abort e.message
+    msg = e.message
+    msg += "\nAlready cloned into entity #{target_entity_id}: funds #{done.join(', ')} — re-run the rest with TARGET_ENTITY_ID=#{target_entity_id}" if execute && done.any?
+    abort msg
   end
 
   # A fund cloned before saved reports, grid layouts and dashboards were copied: copy just those into the
