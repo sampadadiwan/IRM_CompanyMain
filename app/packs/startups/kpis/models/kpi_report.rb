@@ -180,11 +180,15 @@ class KpiReport < ApplicationRecord
       # Either shape means the import covered the attached workbook(s).
       stored_multi = stored["files"].is_a?(Hash)
       has_doc_ref = stored["document_id"].present? || stored_multi
-      # When stored is a multi-file import verdict, any non-import re-check (single or multi)
-      # should never overwrite it — the import's per-file results are authoritative.
-      same_or_subset = stored_multi ||
-                       verdict["document_id"].blank? ||
-                       stored["document_id"].to_s == verdict["document_id"].to_s
+      # When stored is a multi-file import verdict, block re-checks for files the import
+      # already covered (listed in the 'files' hash). A check of a NEW workbook (different
+      # document_id not in 'files') should replace the old import — the user swapped the file.
+      same_or_subset = if stored_multi
+                         verdict["document_id"].blank? || stored["files"].key?(verdict["document_id"].to_s)
+                       else
+                         verdict["document_id"].blank? ||
+                           stored["document_id"].to_s == verdict["document_id"].to_s
+                       end
       next if has_import && verdict["source"] != "import" && has_doc_ref && same_or_subset
 
       update_columns(validation_result: verdict, validated_at: Time.current)
