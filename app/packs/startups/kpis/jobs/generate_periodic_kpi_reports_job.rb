@@ -67,7 +67,10 @@ class GeneratePeriodicKpiReportsJob < ApplicationJob
     users = portco.notification_users(report, with_tag: 'Kpi')
     if users.any?
       users.each do |user|
-        KpiReportNotifier.with(record: report, entity_id: entity.id).deliver_later(user)
+        # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+        # the portfolio company's folio and email_enabled reads the correct InvestorAccess
+        KpiReportNotifier.with(record: report, entity_id: entity.id,
+                               investor_id: report.portfolio_company_id).deliver_later(user)
       end
     else
       KpiReportsMailer.with(portfolio_company_id: portco.id, kpi_report_id: report.id).send_no_users_warning.deliver_later

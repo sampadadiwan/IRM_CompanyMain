@@ -668,6 +668,40 @@ Feature: Portco KPI Self-Reporting Workflow
     Then I should see "Let's get started"
 
   # ─────────────────────────────────────────────────────────
+  # 52. Partial rejection — notify_rejection reopens portco report and sends email
+  # ─────────────────────────────────────────────────────────
+  @kpi_workflow @kpi_rejection
+  Scenario: Fund admin can notify portco of partially rejected KPIs via notify_rejection
+    Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
+    And the KPI report is a portco-uploaded report
+    And there is an unapproved KPI "name=Revenue;value=1000" for the company
+    And the email queue is cleared
+    And I am logged in as the fund admin
+    When I reject the KPI "Revenue" on the grid view
+    And I send a partial rejection notification with reason "Revenue figure incorrect"
+    Then the KPI report for "TestStartup" should have status "link_sent"
+    And the portco user receives a rejection notification email
+    And the rejection email contains "Revenue"
+    And the rejection email contains "Revenue figure incorrect"
+
+  # ─────────────────────────────────────────────────────────
+  # 53. Partial rejection targets portco report when multiple reports share same date
+  # ─────────────────────────────────────────────────────────
+  @kpi_workflow @kpi_rejection
+  Scenario: notify_rejection targets the portco report even when a non-portco report has a higher id
+    Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "submitted"
+    And the KPI report is a portco-uploaded report
+    And a second non-portco KPI report exists for "TestStartup" as of "2025-03-31"
+    And there is an unapproved KPI "name=EBITDA;value=500" for the company
+    And the email queue is cleared
+    And I am logged in as the fund admin
+    When I send a partial rejection notification for the portco report with reason "EBITDA needs audit"
+    Then the portco report should have status "link_sent"
+    And the non-portco report should still have its original status
+    And the portco user receives a rejection notification email
+    And the rejection email contains "EBITDA needs audit"
+
+  # ─────────────────────────────────────────────────────────
   # 51. The staged review has no empty KPIs chart (the chart plots approved values only)
   # ─────────────────────────────────────────────────────────
   @kpi_workflow @kpi_reviewed @rack_test

@@ -937,3 +937,97 @@ end
 Then('the grid shows the KPIs chart') do
   expect(page).to have_css("#kpi_grid_view_chart_container .card", text: "KPIs")
 end
+
+# ── Scenarios 52–53: Partial rejection notification ──────────────────────────
+
+# Marks the existing @kpi_report as a portco-uploaded report
+Given('the KPI report is a portco-uploaded report') do
+  @kpi_report.update!(enable_portco_upload: true)
+end
+
+# Creates a second non-portco report for the same portco and date — simulates
+# the case where multi-file import creates Month/Year reports alongside the portco report
+Given('a second non-portco KPI report exists for {string} as of {string}') do |portco_name, date_str|
+  portco = Investor.find_by!(investor_name: portco_name)
+  @non_portco_report = FactoryBot.create(
+    :kpi_report,
+    entity: @entity,
+    portfolio_company: portco,
+    user: @user,
+    as_of: Date.parse(date_str),
+    period: 'Month',
+    enable_portco_upload: false,
+    status: 'reviewed'
+  )
+end
+
+# Rejects a single KPI via the controller (backend) — mirrors what the grid view's
+# reject button does after the confirm dialog
+When('I reject the KPI {string} on the grid view') do |kpi_name|
+  kpi = Kpi.unapproved.find_by!(name: kpi_name, portfolio_company: @portfolio_company)
+  delete kpi_path(kpi)
+  expect(Kpi.find_by(id: kpi.id)).to be_nil
+end
+
+# Sends a partial rejection notification via the notify_rejection controller action,
+# targeting the portco report (enable_portco_upload: true)
+When('I send a partial rejection notification with reason {string}') do |reason|
+  portco_report = KpiReport.where(
+    entity: @entity,
+    portfolio_company: @portfolio_company,
+    enable_portco_upload: true
+  ).first!
+  post notify_rejection_kpi_report_path(portco_report), params: {
+    rejected_kpis: [{ name: 'Revenue', period: '2025-03-31 (Quarter)', value: '1000.0' }],
+    reason: reason
+  }, as: :json
+end
+
+# Sends a partial rejection notification explicitly targeting the portco report,
+# verifying that the non-portco report with higher id is NOT used
+When('I send a partial rejection notification for the portco report with reason {string}') do |reason|
+  portco_report = KpiReport.where(
+    entity: @entity,
+    portfolio_company: @portfolio_company,
+    enable_portco_upload: true
+  ).first!
+  post notify_rejection_kpi_report_path(portco_report), params: {
+    rejected_kpis: [{ name: 'EBITDA', period: '2025-03-31 (Quarter)', value: '500.0' }],
+    reason: reason
+  }, as: :json
+end
+
+# Verifies the portco report (enable_portco_upload: true) was reopened
+Then('the portco report should have status {string}') do |status|
+  portco_report = KpiReport.where(
+    entity: @entity,
+    portfolio_company: @portfolio_company,
+    enable_portco_upload: true
+  ).first!
+  expect(portco_report.reload.status).to eq(status)
+end
+
+# Verifies the non-portco report was not affected by the rejection notification
+Then('the non-portco report should still have its original status') do
+  expect(@non_portco_report.reload.status).to eq('reviewed')
+end
+
+# Checks that the portco user received a rejection notification email
+Then('the portco user receives a rejection notification email') do
+  eventually do
+    rejection_email = ActionMailer::Base.deliveries.find do |mail|
+      Array(mail.to).include?(@portco_user.email) && mail.subject.to_s.downcase.include?('rejected')
+    end
+    expect(rejection_email).to be_present, "expected a rejection email to #{@portco_user.email}"
+  end
+end
+
+# Checks that the rejection email body contains a specific string
+Then('the rejection email contains {string}') do |text|
+  rejection_email = ActionMailer::Base.deliveries.find do |mail|
+    Array(mail.to).include?(@portco_user.email) && mail.subject.to_s.downcase.include?('rejected')
+  end
+  expect(rejection_email).to be_present
+  body = rejection_email.body.decoded
+  expect(body).to include(text)
+end

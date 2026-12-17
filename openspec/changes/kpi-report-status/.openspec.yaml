@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-11-25
+goal: >
+  Fix KPI report status transitions so the status accurately reflects
+  the stage of the KPI process — fund uploads should land at "submitted",
+  status should not regress on re-saves within the same step.
+skip_specs: true

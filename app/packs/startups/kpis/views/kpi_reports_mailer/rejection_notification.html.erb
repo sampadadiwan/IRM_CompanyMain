@@ -1,0 +1,31 @@
+<%# Rejection notification email sent to portco users when the fund manager rejects KPIs.
+     Includes the list of rejected KPIs, the reason, and a magic link to re-upload.
+     @see openspec/changes/kpi-rejection-notification/design.md box ⑤ %>
+
+<p>Dear <%= @user.name %>,</p>
+
+<p><strong><%= @entity.name %></strong> has reviewed the KPIs submitted for
+<strong><%= @kpi_report.for_name %></strong> for the period ending
+<strong><%= l @kpi_report.as_of %></strong> and rejected the following values:</p>
+
+<ul>
+  <% Array(@rejected_kpis).each do |kpi| %>
+    <li><strong><%= kpi['name'] || kpi[:name] %></strong> — <%= kpi['period'] || kpi[:period] %> — <%= kpi['value'] || kpi[:value] %></li>
+  <% end %>
+</ul>
+
+<p><strong>Reason:</strong> <%= @reason %></p>
+
+<p>You can re-upload your KPI data using the link below. You can upload the entire
+excel file — the platform will identify new and changed values, and values that
+have not changed will remain as they are.</p>
+
+<p class="btn btn-outline-primary"><%= link_to 'Upload KPIs',
+    edit_kpi_report_url(id: :shared,
+      signed_id: KpiReport.signed_id_for_user(@kpi_report, @user),
+      host: @entity.sub_domain + '.' + ENV.fetch('DOMAIN', 'localhost')) %></p>
+
+<p>If you have questions, please contact the fund team directly.</p>
+
+<p>Thank you,<br>
+<%= @entity.name %> Team</p>
