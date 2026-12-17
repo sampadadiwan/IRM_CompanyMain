@@ -261,6 +261,8 @@ jobs:
           WORKERS=${{ inputs.workers }}
           TAGS="${{ inputs.tags }}"
           FEATURES="${{ inputs.features }}"
+          # parallel_cucumber expects space-separated paths, not commas
+          FEATURES="${FEATURES//,/ }"
 
           # No profile — FailuresLogger is incompatible with Cucumber 12 on Ruby 4.
           # All options inline; JSON report + rerun file + progress formatter.
