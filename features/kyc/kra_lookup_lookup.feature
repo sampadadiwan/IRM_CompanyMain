@@ -2,21 +2,19 @@
 Feature: KRA lookup - request, answer, messages and reuse rule — looking up a KRA record
 
   Worked examples: openspec/changes/kra-lookup-phase-1/design.md#worked-examples
-  KRA is faked below KycVerify#get_kra_pan_response, so the real request body is built and recorded.
+  KRA is faked at Kra::Cvl::Gateway#lookup (see features/step_definitions/kyc/kra_lookup_steps.rb).
 
   Background:
     Given an entity with a fund and an investor exists
     And only KRA is enabled for the entity
     And the investor has an unverified KYC with PAN "ABCDE1234F" born on "16/08/1985"
 
-  # H1 — Happy path: a day > 12 DOB is sent day-first, data only, and the Validated record is found
+  # H1 — Happy path: a day > 12 DOB is sent day-first and the Validated record is found
   @kra
   Scenario: Correct details find the KRA record
     Given KRA returns the found record
     When I fetch KRA data for the KYC
     Then the KRA request date of birth is "16/08/1985"
-    And the KRA request asks for data only
-    And the KRA request service provider is "CDSL"
     And the KYC record found message is shown
 
   # H2 — Happy path: the KRA address has line 3, state and country names and the pin_code

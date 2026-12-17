@@ -1,5 +1,5 @@
 # A fund's own login at CVL KRA, managed by CapHive admins in Admin › KRA connections. While it is usable the
-# fund's KRA lookups go straight to CVL (Kra::Cvl::Gateway); otherwise they go through Digio.
+# fund's KRA lookups go to CVL (Kra::Cvl::Gateway); otherwise the fund has no KRA lookups.
 #
 # openspec/changes/kra-direct-cvl/specs/kyc/kra-connection/spec.md
 class KraConnection < ApplicationRecord

@@ -220,7 +220,6 @@ Then('the {string} field should be pre-filled with the valid PAN') do |string|
 end
 
 Given('KRA is enabled for the entity') do
-  @entity.entity_setting.update!(kra_service_provider: "CDSL")
   @entity.permissions.set(:enable_kra)
   @entity.save!
 end
@@ -275,7 +274,7 @@ When('I navigate to the {string} tab for the investor kyc') do |string|
 end
 
 Given('CKYC and KRA are enabled for the entity with a valid FI code') do
-  @entity.entity_setting.update!(fi_code: 'FI123456', kra_service_provider: "CDSL")
+  @entity.entity_setting.update!(fi_code: 'FI123456')
   ckyc_fund_service(@entity)
   @entity.reload.permissions.set(:enable_kra)
   @entity.permissions.set(:enable_ckyc)

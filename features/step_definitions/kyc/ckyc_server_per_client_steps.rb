@@ -159,10 +159,7 @@ When('a CKYC search runs for {string}') do |name|
 end
 
 When('a KRA lookup runs for {string}') do |name|
-  if kra_connection_for(name)&.server_ip.blank?
-    ckyc_fund(name).entity_setting.update!(kra_service_provider: "CDSL")
-    fake_kra(json_answer(kra_spec_sample_answer(pan: kyc_of_fund(name).PAN)))
-  end
+  allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_call_original if kra_connection_for(name)&.server_ip.blank?
   run_kra_fetch(name)
 end
 
@@ -198,6 +195,7 @@ Then("the search finds the investor's record") do
   expect(@search_result[0]).to be(true), @search_result.inspect
 end
 
-Then('the KRA lookup was answered by Digio') do
-  expect(registry_calls[:api_get_kra_pan_response]).to eq(1)
+Then('the KRA lookup is refused with {string}') do |message|
+  expect(@kra_result[0]).to be(false)
+  expect(@kra_result[1]).to include(message)
 end

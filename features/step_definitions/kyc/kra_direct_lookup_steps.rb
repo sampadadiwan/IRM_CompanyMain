@@ -10,7 +10,7 @@ module KraDirectLookupHelpers
   end
 
   def digio_kra_calls
-    registry_calls[:api_get_kra_pan_response]
+    kra_request_bodies.size
   end
 
   def run_kra_lookup
@@ -39,7 +39,13 @@ Given('the fund has a tested KRA connection') do
 end
 
 Given("Digio's KRA fetch is being counted") do
-  fake_kra(json_answer(kra_spec_sample_answer(pan: @ckyc_kra_kyc.PAN)))
+  allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_call_original
+  bodies = kra_request_bodies
+  answer = kra_spec_sample_answer(pan: @ckyc_kra_kyc.PAN).to_json
+  WebMock.stub_request(:post, %r{/kra/download_pan}).to_return do |request|
+    bodies << JSON.parse(request.body, symbolize_names: true)
+    { status: 200, body: answer }
+  end
 end
 
 Given('CVL holds the record with status {string}') do |status|
@@ -63,10 +69,6 @@ Given("the fund's KRA connection is for UAT and UAT is allowed") do
   allow(ENV).to receive(:[]).with("KRA_ALLOW_UAT").and_return("1")
   fund_kra_connection.update_columns(environment: "uat")
   expect(fund_kra_connection).to be_usable
-end
-
-Given('the fund has no KRA service provider') do
-  @entity.entity_setting.update!(kra_service_provider: nil)
 end
 
 Given("the fund's KRA connection holds the token {string}") do |token|
@@ -153,35 +155,19 @@ Then('support sees both CVL calls in debug mode and as JSON') do
   expect(JSON.parse(page.source).keys).to include("request_data", "response_data")
 end
 
-Then('a KRA lookup goes to Digio while the fund\'s connection is {string}') do |label|
+Then('a KRA lookup is refused while the fund\'s connection is {string}') do |label|
   fund_kra_connection.update_columns(status: KraConnection::STATUS_LABELS.invert.fetch(label))
-  before = digio_kra_calls
-  run_kra_lookup
-  expect(digio_kra_calls).to eq(before + 1)
-  expect(kra_request_bodies.last).to include(pan_no: "ABCDE1234F", dob: "16/08/1985", fetch_type: "E", service_provider: "CDSL")
+  expect(run_kra_lookup).to eq([false, CkycKraService::KRA_NOT_SET_UP])
+  expect(digio_kra_calls).to eq(0)
 end
 
-Then('a KRA lookup in production goes to Digio') do
+Then('a KRA lookup in production is refused') do
   kra_data = ckyc_kra_svc.fetch_kra_data(@ckyc_kra_kyc, create: true).reload
   allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("production"))
-  usable = kra_data.entity.kra_connection.usable?
+  result = ckyc_kra_svc.get_kra_data(kra_data)
   RSpec::Mocks.space.proxy_for(Rails).reset
-  expect(usable).to be(false)
-
-  allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("production"))
-  KycVerify.new.get_kra_pan_response(kra_data)
-  RSpec::Mocks.space.proxy_for(Rails).reset
-  expect(digio_kra_calls).to eq(1)
-end
-
-Then('KRA can be switched on for the fund without a service provider') do
-  @entity.reload.permissions.unset(:enable_kra)
-  @entity.save!
-  @entity.permissions.set(:enable_kra)
-  expect(@entity).to be_valid, @entity.errors.full_messages.to_sentence
-  fund_kra_connection.destroy!
-  @entity.reload.permissions.set(:enable_kra)
-  expect(@entity).not_to be_valid
+  expect(result).to eq([false, CkycKraService::KRA_NOT_SET_UP])
+  expect(digio_kra_calls).to eq(0)
 end
 
 module KraDirectLookupHelpers

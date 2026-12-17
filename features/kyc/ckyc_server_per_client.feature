@@ -184,12 +184,12 @@ Feature: CKYC and KRA go through the client's own server
     Then the search is refused with "CKYC isn't set up for this fund yet."
     And no request left for "www.ckycindia.in"
 
-  # X8 — Error: a KRA connection with no server leaves the lookup to Digio
-  Scenario: X8 KRA goes through Digio without a server
+  # X8 — Error: a KRA connection with no server makes no call, at CVL or through Digio
+  Scenario: X8 KRA is not usable without a server
     Given "Acme Capital" has a KRA connection on server "10.0.1.150" that is "Connected"
     And "Acme Capital"'s KRA connection has lost its server
     When a KRA lookup runs for "Acme Capital"
-    Then the KRA lookup was answered by Digio
+    Then the KRA lookup is refused with "KRA isn't set up for this fund yet."
     And no request left for "api.kracvl.com"
 
   # X9 — Error: one client's server down is that client's outage only

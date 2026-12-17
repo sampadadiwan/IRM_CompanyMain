@@ -19,8 +19,8 @@ somewhere else**. Two government-backed registries keep a copy:
 **Why we use them:** instead of the investor typing everything, we *pull* their details and
 **pre-fill** the KYC form. Less typing, fewer typos, and the data comes from an official source.
 
-We don't talk to KRA/CKYC directly. We call **Digio** (a vendor), and Digio talks to the registries.
-Every call is **paid**.
+KRA lookups go straight to **CVL KRA** with the fund's own login ([kra.md](kra.md)); Digio is not involved. The Digio
+KRA calls described in the dated sections below were removed in Dec 2026. Every lookup is **paid**.
 
 ```mermaid
 flowchart LR
@@ -40,10 +40,8 @@ Per entity (fund manager), in **Entity → Permissions**:
 - `enable_kra` and/or `enable_ckyc` — flags in `app/packs/core/entities/models/concerns/entity_enabled.rb:28`
 - An **FI code** (`entity_setting.fi_code`) is **required for CKYC only** (validation at line 46). It's the fund's ID
   with the registry, sent on every CKYC call (search, OTP, download). KRA never sends it, so KRA can be on without one.
-- A **KRA service provider** (`entity_setting.kra_service_provider`: NDML, CDSL or CAMS) is **required to turn KRA on**.
-  It's the KRA agency Digio fetches through, sent as `service_provider` on every KRA lookup. Ask Digio which one is
-  set up for our account. An entity that had KRA on before this setting existed gets "set the provider" instead of a
-  lookup until it's set.
+- KRA lookups also need the fund's **KRA connection** to be tested (Admin › KRA connections). Without one, KRA can
+  still be switched on, but a lookup says KRA isn't set up for the fund and makes no call.
 - `Entity#ckyc_or_kra_enabled?` (`entity.rb:220`) is the "is either on?" shortcut used everywhere.
 
 If both are off, the KYC form behaves exactly as it did before — no extra steps.
@@ -552,5 +550,4 @@ calls that service's URL with credentials the service issues. Digio's `dev.digio
   to monitoring.
 - Settings are per client so one client can never make CKYC calls under another client's registration.
 
-**KRA for several clients.** See [kra.md](kra.md) §7: every client's KRA lookups currently go through our one
-Digio account, so confirm with Digio whose KRA registration it uses before a second client relies on KRA.
+**KRA for several clients.** Each fund's KRA lookups use its own CVL login, from its KRA connection. See [kra.md](kra.md).

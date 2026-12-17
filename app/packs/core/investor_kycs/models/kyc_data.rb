@@ -200,11 +200,12 @@ class KycData < ApplicationRecord
   end
 
   # Saves the request/response log alone, without validations or the fetch-input callbacks, so an error
-  # after a registry call doesn't lose the record of what was sent and returned
-  def persist_call_log!
+  # after a registry call doesn't lose the record of what was sent and returned. touch: false leaves updated_at,
+  # which the KRA reuse window is measured from, as it was - for an entry about a call that was never made (X3).
+  def persist_call_log!(touch: true)
     return unless persisted? && (will_save_change_to_request_data? || will_save_change_to_response_data?)
 
-    update_columns(request_data:, response_data:, updated_at: Time.current)
+    update_columns({ request_data:, response_data:, updated_at: (Time.current if touch) }.compact)
   end
 
   def record_otp_sent!
@@ -294,9 +295,9 @@ class KycData < ApplicationRecord
     ckyc_record.ckyc_number
   end
 
-  # eg - Validated
+  # eg - Validated, or Registered (held by NDML)
   def kra_status
-    return nil if ckyc? || response.blank? || !kra_success
+    return nil if ckyc? || !usable_response?
 
     response.dig("kyc_information", "status")
   end
@@ -371,11 +372,12 @@ class KycData < ApplicationRecord
     comparable_address(corr_address) == comparable_address(investor_kyc.corr_address)
   end
 
-  # A registry answer worth reading: a successful CKYC download or a verified KRA record
+  # A registry answer a person may read and copy: a successful CKYC download, or a KRA record that is Validated or
+  # Registered. It does not mean validated - anything that needs a validated KRA record asks #kra_success (E5).
   def usable_response?
     return false if response.blank?
 
-    ckyc? ? ckyc_record.usable? : kra_success.present?
+    ckyc? ? ckyc_record.usable? : kra_success || KycData.kra_registered?(response)
   end
 
   def kra_success
@@ -393,6 +395,29 @@ class KycData < ApplicationRecord
     info = response["kyc_information"] || {}
     info["status_code"].to_s.strip == KRA_VALIDATED_CODE ||
       info["status_description"].to_s.include?("KYC details have been successfully verified")
+  end
+
+  # H1, E1: CVL's state 02, whichever KRA holds the record. Only CVL answers carry cvl_status_code, so a record
+  # fetched through Digio is never Registered here (E2).
+  CVL_REGISTERED_STATUS = /\A[01346]02\z/
+  def self.kra_registered?(response)
+    return false unless response.is_a?(Hash)
+
+    info = response["kyc_information"]
+    info.is_a?(Hash) && info["cvl_status_code"].to_s.match?(CVL_REGISTERED_STATUS)
+  end
+
+  def kra_registered_record?
+    kra? && KycData.kra_registered?(response)
+  end
+
+  # Set for the rest of the request when a lookup was refused because the fund has no usable KRA connection
+  attr_accessor :kra_lookup_refused
+
+  # The latest attempt's outcome was a Registered record. X2: a later attempt that couldn't reach CVL keeps the
+  # record but isn't announced as found, and neither does one that was never made (remove-kra-digio E8).
+  def kra_registered_result?
+    !kra_lookup_refused && status == "Failed" && kra_registered_record?
   end
 
   # CERSAI's codes. Constitution types K to R are left out: published lists disagree on them, so those show as the code.

@@ -3,7 +3,9 @@
     - CKYC on: unchanged - Continue to CKYC, and the comparison happens on the review screen (E12).
     - Failure / no DOB: editable PAN and DOB with Try again (D4, E8, E11), gated by the reuse rule (E5).
     - Support with ?debug=true: Force re-fetch (H7). %>
-<% found = @kra_result[:success] && @kra_data&.full_name.present? %>
+<% registered = !@kra_result[:success] && @kra_data&.kra_registered_result? %>
+<% record_shown = @kra_result[:success] || registered %>
+<% found = record_shown && @kra_data&.full_name.present? %>
 <% ckyc_v1 = @ckyc_enabled && !Ckyc.v2? %>
 <% ckyc_row = ckyc_v1 ? CkycKraService.new.fetch_ckyc_data(@investor_kyc) : nil %>
 <% ckyc_business = ckyc_v1 && @investor_kyc.non_individual? %>
@@ -12,7 +14,7 @@
 <%# With no usable mobile there is no CKYC step to come, so KRA's data is reviewed here, as with CKYC off (V9.3.16) %>
 <% review_here = found && (!@ckyc_enabled || ckyc_phone_invalid) %>
 <% can_assign = policy(@investor_kyc).assign_kyc_data? %>
-<% can_retry = !@kra_result[:success] && policy(@investor_kyc).compare_kyc_datas? && !@investor_kyc.verified %>
+<% can_retry = !record_shown && policy(@investor_kyc).compare_kyc_datas? && !@investor_kyc.verified && @investor_kyc.entity.kra_connection&.usable? %>
 <% fill_locked = @investor_kyc.registry_fill_locked_for?(current_user) %>
 <% block_reason = @kra_data&.persisted? ? @kra_data.kra_refetch_block_reason : nil %>
 <% can_force = params[:debug].present? && @kra_data&.persisted? && policy(@kra_data).force_refetch? %>
@@ -35,6 +37,15 @@
           Next, fetch the CKYC record too. You'll be able to compare KRA and CKYC side by side and pick one.
         <% end %>
       </div>
+    </div>
+  </div>
+<% elsif registered %>
+  <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+    <i class="ti ti-alert-triangle fs-5"></i>
+    <div>
+      <strong>KRA record found, not validated</strong>
+      <%= render "/kyc_datas/registered_badge" %>
+      <div class="small mt-1"><%= @kra_result[:message] %></div>
     </div>
   </div>
 <% else %>
@@ -121,7 +132,7 @@
                       end %>
       <span class="d-inline-block" data-bs-toggle="tooltip" title="<%= ckyc_title %>">
         <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get, params: kyc_link_params,
-              class: (@kra_result[:success] && !review_here ? "btn btn-primary" : "btn btn-outline-primary"),
+              class: (record_shown && !review_here ? "btn btn-primary" : "btn btn-outline-primary"),
               disabled: ckyc_phone_invalid, form: { data: { turbo: false, controller: "submit-once" } } do %>
           Continue to CKYC <i class="ti ti-arrow-right"></i>
         <% end %>

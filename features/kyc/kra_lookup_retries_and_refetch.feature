@@ -2,7 +2,7 @@
 Feature: KRA lookup - request, answer, messages and reuse rule — retries and re-fetches
 
   Worked examples: openspec/changes/kra-lookup-phase-1/design.md#worked-examples
-  KRA is faked below KycVerify#get_kra_pan_response, so the real request body is built and recorded.
+  KRA is faked at Kra::Cvl::Gateway#lookup (see features/step_definitions/kyc/kra_lookup_steps.rb).
 
   Background:
     Given an entity with a fund and an investor exists

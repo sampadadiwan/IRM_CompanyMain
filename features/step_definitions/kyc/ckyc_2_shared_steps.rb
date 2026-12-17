@@ -28,7 +28,7 @@
 # end
 
 # Given('CKYC and KRA are enabled for the entity with a valid FI code') do
-#   @entity.entity_setting.update!(fi_code: 'FI123456', kra_service_provider: "CDSL")
+#   @entity.entity_setting.update!(fi_code: 'FI123456')
 #   ckyc_ready_connection(@entity)
 #   @entity.permissions.set(:enable_kra)
 #   @entity.permissions.set(:enable_ckyc)

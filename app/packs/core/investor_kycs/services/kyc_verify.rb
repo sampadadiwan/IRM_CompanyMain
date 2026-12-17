@@ -63,6 +63,9 @@ class KycVerify
     end
   end
 
+  # The fund has no usable KRA connection (none, not tested, no server, UAT in production, or outside India)
+  class KraNotSetUp < StandardError; end
+
   # CVL refused the fund's own KRA login, keys, IP or privileges (Kra::Cvl). Nothing about the investor was checked.
   class KraSetupRefused < StandardError
     attr_reader :code, :registry_text
@@ -100,29 +103,13 @@ class KycVerify
     ckyc_call(ckyc_data) { |gateway| gateway.resend_otp(request_id:) }
   end
 
-  # Digio's KRA fetch endpoint. get_pan_details, which we used to call, now answers API_DEPRECATED.
-  KRA_FETCH_PATH = "/v3/client/kyc/kra/download_pan".freeze
-
-  # API to fetch KRA details using PAN and DOB.
-  # H1/E2/E3: Digio wants the date day-first (DD/MM/YYYY) - the date of incorporation for a company goes in
-  # the same field. fetch_type "E" asks for data only, no images. service_provider is the KRA agency set for the
-  # entity (EntitySetting#kra_service_provider: NDML, CDSL or CAMS).
+  # KRA record for the row's PAN and date of birth (of incorporation for a company), from CVL with the fund's own
+  # login. There is no other route: without a usable connection nothing is called (X1, E1, E2, E3).
   def get_kra_pan_response(kra_data)
-    # A fund with its own tested CVL login is looked up at CVL, with no fallback to Digio (kra-direct-cvl D1)
     connection = kra_data.entity&.kra_connection
-    return cvl_kra_lookup(kra_data, connection) if connection&.usable?
+    raise KraNotSetUp, "No usable KRA connection for entity #{kra_data.entity_id}" unless connection&.usable?
 
-    request_body = {
-      pan_no: kra_data.PAN,
-      dob: kra_data.birth_date&.strftime("%d/%m/%Y"),
-      fetch_type: "E",
-      unique_request_id: SecureRandom.hex(10),
-      service_provider: kra_data.entity&.entity_setting&.kra_service_provider
-    }.compact
-
-    json_response = parse_registry_response { api_get_kra_pan_response(request_body) }
-    store_kyc_data(kra_data, json_response, request: request_body)
-    json_response
+    cvl_kra_lookup(kra_data, connection)
   end
 
   private
@@ -178,46 +165,6 @@ class KycVerify
     }
   end
 
-  # The Digio account KRA calls use (CKYC calls each fund's own DigiCKYC service: #ckyc_service, Ckyc::Client). Digio's
-  # sandbox has no real registry data, so staging carries the live account's keys as DIGIO_CLIENT_ID_PROD /
-  # DIGIO_SECRET_PROD with DIGIO_BASE_URL_PROD, and its KRA calls go to live Digio (paid, real records).
-  # Production's own account is already live. Without those keys (development) the environment's own account is
-  # used, which is the sandbox.
-  def digio_credentials
-    live_id = Rails.application.credentials[:DIGIO_CLIENT_ID_PROD]
-    live_secret = Rails.application.credentials[:DIGIO_SECRET_PROD]
-    live_url = ENV.fetch("DIGIO_BASE_URL_PROD", nil)
-    return [BASE_URL, AUTH_TOKEN] if Rails.env.production? || [live_id, live_secret, live_url].any?(&:blank?)
-
-    [live_url, Base64.strict_encode64("#{live_id}:#{live_secret}")]
-  end
-
-  # Runs one Digio call and returns its JSON body. A 4xx with a JSON body is a normal "no" from the
-  # registry (not found, wrong OTP, ...) and is returned for the caller to explain; anything else is
-  # RegistryUnavailable.
-  def parse_registry_response
-    response = yield
-    # A 5xx may still carry Digio's reply, e.g. WEBERR-001 when CVL refuses the KRA login set up in KRA Hub
-    raise RegistryUnavailable.new("Digio returned HTTP #{response.code}", reply: json_reply(response)) if response.code.to_i >= 500
-
-    parsed = JSON.parse(response.body.to_s)
-    raise RegistryUnavailable, "Digio returned an unexpected body" unless parsed.is_a?(Hash)
-
-    parsed
-  rescue JSON::ParserError
-    raise RegistryUnavailable, "Digio returned a non-JSON body (HTTP #{response&.code})"
-  rescue *NETWORK_ERRORS => e
-    raise RegistryUnavailable, "Digio could not be reached: #{e.class}"
-  end
-
-  # The body as a Hash when it is a JSON object, else nil
-  def json_reply(response)
-    parsed = JSON.parse(response.body.to_s)
-    parsed if parsed.is_a?(Hash)
-  rescue JSON::ParserError
-    nil
-  end
-
   # Stores the request and response data in the KYC data object, under one key per call. The key is the time to
   # the second, as KycData#log_registry_event writes it, with " #2" etc. added for calls in the same second (a
   # CKYC search and its OTP request usually are): a bare time key would let one call's entry overwrite the other's.
@@ -254,17 +201,5 @@ class KycVerify
   def api_download_ckyc_response(request_body, service)
     base_url, auth_token = service
     HTTParty.post("#{base_url}#{CKYC_PATH}/download", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
-  end
-
-  # deserialize_codes: state/country (and other KRA codes) come back as names, e.g. "Maharashtra" not "006" (H2)
-  # Logs the URL and HTTP status of every KRA call - never the PAN or date of birth
-  def api_get_kra_pan_response(request_body)
-    base_url, auth_token = digio_credentials
-    url = "#{base_url}#{KRA_FETCH_PATH}"
-    Rails.logger.info("KRA fetch: POST #{url}")
-    response = HTTParty.post(url, query: { deserialize_codes: true }, body: request_body.to_json, **TIMEOUTS,
-                                  headers: { "authorization" => "Basic #{auth_token}", "Content-Type" => "application/json" })
-    Rails.logger.info("KRA fetch: HTTP #{response.code}")
-    response
   end
 end

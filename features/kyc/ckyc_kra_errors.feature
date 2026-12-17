@@ -2,8 +2,7 @@
 Feature: CKYC and KRA - edge and error cases
 
   What the user sees and what is stored when a registry says no, is down, or the inputs change.
-  KRA's Digio call is faked inside KycVerify and CKYC's calls at CERSAI's addresses, so parsing, timeouts
-  and request/response logging run for real.
+  KRA is faked at Kra::Cvl::Gateway#lookup and CKYC's calls at CERSAI's addresses.
   See docs/modules/investors/ckyc_kra_explained.md, section 10.
 
   Background:
@@ -26,8 +25,6 @@ Feature: CKYC and KRA - edge and error cases
       | with a timeout                                    | The KRA registry isn't responding right now            | Unavailable |
       | with HTTP 502                                     | The KRA registry isn't responding right now            | Unavailable |
       | with a non-JSON body                              | The KRA registry isn't responding right now            | Unavailable |
-      | with HTTP 500 and the message "Upstream busy"     | The KRA registry returned an error                     | Unavailable |
-      | with HTTP 500 and the message "Upstream busy"     | (KRA said: Upstream busy)                              | Unavailable |
       | that the KYC is "On Hold" with code "005"         | its status is On Hold, code 005                        | Failed      |
       | with the error "Date of birth does not match"     | but the date of birth doesn't match                    | Failed      |
       | with the error "Record not found"                 | No KRA record was found for PAN ABCDE1234F             | Failed      |

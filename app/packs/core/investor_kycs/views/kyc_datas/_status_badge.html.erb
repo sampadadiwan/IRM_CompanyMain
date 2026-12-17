@@ -1,4 +1,7 @@
 <%# Status of a CKYC/KRA fetch, with what it means for the user. locals: kyc_data %>
+<% if kyc_data.kra_registered_result? %>
+<%= render "/kyc_datas/registered_badge" %>
+<% else %>
 <% status = kyc_data.status.to_s %>
 <% icon, css, hint =
      case status.downcase
@@ -12,3 +15,4 @@
 <span class="badge <%= css %>" data-bs-toggle="tooltip" title="<%= hint %>">
   <i class="ti <%= icon %>"></i> <%= status.presence || "Not fetched" %>
 </span>
+<% end %>

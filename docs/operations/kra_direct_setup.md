@@ -48,7 +48,7 @@ The fund's CVL admin does this themselves, no ticket to CVL needed:
 2. Edit the API user.
 3. Add the IP from the table above (production, and staging too if we'll test from staging). Save.
 
-Leave any IPs that are already on the user (Digio's, for example) until direct lookups are working.
+Leave any IPs that are already on the user.
 
 ## Step 2. Let the proxy reach CVL
 
@@ -71,7 +71,9 @@ None. KRA calls leave through the fund's own CKYC host, named by the **Server IP
 1. Admin › KRA connections › New. Pick the fund, environment **Live**, enter the Server IP (the private IP of the fund's
    CKYC host, the same as on its CKYC connection), paste username, POS code, password, API key, encryption key. Save.
 2. Click **Test connection**. It logs in to CVL and fetches nobody's record.
-3. **Connected** switches that fund's KRA lookups to CVL. Until then they keep going through Digio.
+3. **Connected** switches that fund's KRA lookups on. Until then, and again whenever the connection is not Connected
+   (a failed test after a CVL password change, say), the fund has no KRA lookups: staff see "KRA isn't set up for this
+   fund yet". There is no fallback.
 4. Run one real lookup: PAN + date of birth of someone who has agreed to it.
 
 ## Test from your laptop

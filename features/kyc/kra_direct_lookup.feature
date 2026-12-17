@@ -1,6 +1,6 @@
 @kyc @kra-http
 Feature: KRA direct to CVL: looking up an investor
-  A fund with a tested CVL login is looked up at CVL with the KYC's PAN and date of birth. Every other fund stays on Digio.
+  A fund with a tested CVL login is looked up at CVL with the KYC's PAN and date of birth. Every other fund has no KRA lookup, and nothing goes to Digio.
 
   Background:
     Given an entity with a fund and an investor exists
@@ -56,10 +56,10 @@ Feature: KRA direct to CVL: looking up an investor
 
   # E4 — not tested or failed
   @rack_test
-  Scenario: E4 A connection that is not Connected leaves the fund on Digio
+  Scenario: E4 A connection that is not Connected is not used, and nor is another fund's
     Given another fund has a tested KRA connection
-    Then a KRA lookup goes to Digio while the fund's connection is "Not tested"
-    And a KRA lookup goes to Digio while the fund's connection is "Failed"
+    Then a KRA lookup is refused while the fund's connection is "Not tested"
+    And a KRA lookup is refused while the fund's connection is "Failed"
     And CVL was not called
 
   # E5 — UAT in production
@@ -67,17 +67,8 @@ Feature: KRA direct to CVL: looking up an investor
   Scenario: E5 A UAT connection is never used in production
     Given the fund's KRA connection is for UAT and UAT is allowed
     And CVL holds the record with status "007"
-    Then a KRA lookup in production goes to Digio
+    Then a KRA lookup in production is refused
     And CVL was not called
-
-  # E6 — no service provider
-  @rack_test
-  Scenario: E6 A connected fund needs no KRA service provider
-    Given the fund has no KRA service provider
-    And CVL holds the record with status "007"
-    When I open the KRA step for the KYC
-    Then the KRA answer is validated as "Validated" for "Rahul K Mehta"
-    And KRA can be switched on for the fund without a service provider
 
   # E7 — token revoked
   @rack_test

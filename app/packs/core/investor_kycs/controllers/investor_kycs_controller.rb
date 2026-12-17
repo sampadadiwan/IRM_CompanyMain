@@ -475,7 +475,7 @@ class InvestorKycsController < ApplicationController
       # Show results to user
       if @kra_result[:success]
         flash.now[:notice] = @kra_result[:message]
-      else
+      elsif !@kra_data&.kra_registered_result? # H1: a Registered record is shown by the step itself
         # The KRA step card shows the failure with its fix-and-retry form; a page alert repeated it word for word
         @investor_kyc.errors.add(:base, @kra_result[:message])
       end

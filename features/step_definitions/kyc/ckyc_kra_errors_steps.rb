@@ -1,6 +1,6 @@
 # Steps for features/kyc/ckyc_kra_errors.feature.
-# KRA: Digio is faked one level below KycVerify's public method (its private api_* HTTP call). CKYC: CERSAI is faked
-# over HTTP (CersaiCkycFake), so the sealing, the signatures and the call log run for real.
+# KRA is faked at Kra::Cvl::Gateway#lookup (KraLookupHelpers#fake_kra). CKYC: CERSAI is faked over HTTP
+# (CersaiCkycFake), so the sealing, the signatures and the call log run for real.
 
 module CkycKraErrorHelpers
   FakeHttpResponse = Struct.new(:code, :body)
@@ -9,15 +9,9 @@ module CkycKraErrorHelpers
     @ckyc_kra_svc ||= CkycKraService.new
   end
 
-  # Count of each api_* call actually made, so a scenario can say "the registry was not called"
+  # Count of each registry call actually made, so a scenario can say "the registry was not called"
   def registry_calls
     @registry_calls ||= Hash.new(0)
-  end
-
-  # Sends KycVerify#<public_method> through its real code and fakes the HTTP call underneath with
-  # `answer` (a FakeHttpResponse, or a Proc that raises / returns one).
-  def registry_bodies
-    @registry_bodies ||= Hash.new { |bodies, api_method| bodies[api_method] = [] }
   end
 
   def fake_ckyc(*ops, **spec, &)
@@ -25,17 +19,6 @@ module CkycKraErrorHelpers
       allow_any_instance_of(KycVerify).to receive(call).and_call_original
     end
     ops.each { |op| cersai_ckyc.answer(op, **spec, &) }
-  end
-
-  def fake_registry(public_method, api_method, answer)
-    allow_any_instance_of(KycVerify).to receive(public_method).and_call_original
-    calls = registry_calls
-    bodies = registry_bodies
-    allow_any_instance_of(KycVerify).to receive(api_method) do |_verify, body|
-      calls[api_method] += 1
-      bodies[api_method] << body
-      answer.is_a?(Proc) ? answer.call : answer
-    end
   end
 
   def otp_requests_made
@@ -51,8 +34,6 @@ module CkycKraErrorHelpers
     when "with a timeout" then -> { raise Net::ReadTimeout }
     when "with HTTP 502" then FakeHttpResponse.new(502, "<html>Bad gateway</html>")
     when "with a non-JSON body" then FakeHttpResponse.new(200, "not json")
-    when /\Awith HTTP (\d+) and the message "(.+)"\z/
-      json_answer({ code: "UPSTREAM_ERROR", message: Regexp.last_match(2) }, code: Regexp.last_match(1).to_i)
     when /\Athat the KYC is "(.+)" with code "(.+)"\z/
       json_answer({ kyc_information: { status: Regexp.last_match(1), status_code: Regexp.last_match(2) },
                     personal_information: { pan_number: "ABCDE1234F", name: "TEST INVESTOR" } })
@@ -133,7 +114,7 @@ Given('the investor has an unverified KYC with PAN {string}') do |pan|
 end
 
 Given('the KRA registry answers {}') do |description|
-  fake_registry(:get_kra_pan_response, :api_get_kra_pan_response, kra_answer(description))
+  fake_kra(kra_answer(description))
 end
 
 When('I fetch KRA data for the KYC') do
@@ -170,7 +151,7 @@ Then('no exception text is shown to the user') do
 end
 
 Then('the KRA registry was not called') do
-  expect(registry_calls[:api_get_kra_pan_response]).to eq(0)
+  expect(registry_calls[:kra_lookup]).to eq(0)
 end
 
 Given('the CKYC registry rejects the OTP request with {string}') do |error|
@@ -234,7 +215,7 @@ Then('the CKYC data has {int} OTPs left') do |count|
 end
 
 Given('KRA data was fetched for the KYC') do
-  fake_registry(:get_kra_pan_response, :api_get_kra_pan_response, kra_answer('that the KYC is "Validated" with code "007"'))
+  fake_kra(kra_answer('that the KYC is "Validated" with code "007"'))
   step "I fetch KRA data for the KYC"
   step "the fetch succeeds"
 end
@@ -311,7 +292,7 @@ Then('no KYC with PAN {string} was saved') do |pan|
 end
 
 Then('the KRA registry was called {int} time(s)') do |count|
-  expect(registry_calls[:api_get_kra_pan_response]).to eq(count)
+  expect(registry_calls[:kra_lookup]).to eq(count)
 end
 
 When('I open the edit page of the KYC sent to the investor') do
