@@ -92,15 +92,16 @@ Scenario Outline: Bulk Actions on kycs
   # now leaves KYCs "Completed" like the single UnVerify (investor-kyc-journey E17), which a reminder skips
   Given I filter the "investor_kycs" by "verified=false"
   And I trigger the bulk action for "Send Reminder"
-  Then I should see the "SendReminder completed"
+  # Waits on the data, not the "<action> completed" toast - see the step's comment
+  Then the bulk KYC reminder emails should have gone out
   Then the kycs users should receive the kyc reminder email
   Given I filter the "investor_kycs" by "verified=false"
   And I trigger the bulk action for "Verify"
-  Then I should see the "Verify completed"
+  Then the bulk action should leave every kyc "verified"
   Then the kycs should be verified
   Given I filter the "investor_kycs" by "verified=true"
   And I trigger the bulk action for "Unverify"
-  Then I should see the "Unverify completed"
+  Then the bulk action should leave every kyc "unverified"
   Then the kycs should be unverified
   And the unverified kycs should be completed
 

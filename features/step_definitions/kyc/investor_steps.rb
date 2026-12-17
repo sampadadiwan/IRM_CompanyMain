@@ -179,6 +179,26 @@ Then('when I Send KYC reminder for the kyc') do
   click_on("Proceed")
 end
 
+# Bulk KYC actions: wait for the job's effect on the data rather than its "<action> completed" toast.
+# In tests BulkActionJob runs inside the request, so the toast is broadcast before the redirected page
+# has loaded and is sometimes never shown - the scenario then failed at random under load (pcuc).
+def wait_for_bulk_kyc_action(seconds = 20)
+  deadline = Time.zone.now + seconds
+  sleep(0.25) until yield || Time.zone.now > deadline
+end
+
+Then('the bulk action should leave every kyc {string}') do |state|
+  verified = state == "verified"
+  wait_for_bulk_kyc_action { InvestorKyc.where(verified: !verified).none? }
+  expect(InvestorKyc.where(verified: !verified).count).to eq(0), "the bulk action did not leave every KYC #{state}"
+end
+
+Then('the bulk KYC reminder emails should have gone out') do
+  reminders = -> { ActionMailer::Base.deliveries.count { |mail| mail.subject.to_s.include?("Reminder to update KYC") } }
+  wait_for_bulk_kyc_action { reminders.call.positive? }
+  expect(reminders.call).to be_positive, "no KYC reminder email was sent by the bulk action"
+end
+
 Then('the kycs should be verified') do
   expect(InvestorKyc.where(verified: false).count).to eq(0)
 end
