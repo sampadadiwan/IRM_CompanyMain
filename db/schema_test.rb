@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -266,9 +266,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.string "channel", limit: 20, default: "web", null: false
     t.string "wa_state", limit: 30
     t.json "wa_metadata"
+    t.datetime "deleted_at"
     t.index ["analyst_id"], name: "index_agent_chat_sessions_on_analyst_id"
     t.index ["channel"], name: "index_agent_chat_sessions_on_channel"
     t.index ["chattable_type", "chattable_id"], name: "index_agent_chat_sessions_on_chattable"
+    t.index ["deleted_at"], name: "index_agent_chat_sessions_on_deleted_at"
     t.index ["status"], name: "index_agent_chat_sessions_on_status"
     t.index ["support_agent_id", "chattable_type", "chattable_id", "analyst_id"], name: "index_agent_chat_sessions_lookup"
     t.index ["support_agent_id"], name: "index_agent_chat_sessions_on_support_agent_id"
@@ -791,9 +793,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.string "remote_address"
     t.string "request_uuid"
     t.datetime "created_at"
+    t.bigint "entity_id"
     t.index ["associated_type", "associated_id"], name: "associated_index"
     t.index ["auditable_type", "auditable_id", "version"], name: "auditable_index"
     t.index ["created_at"], name: "index_audits_on_created_at"
+    t.index ["entity_id", "id"], name: "index_audits_on_entity_id_and_id"
     t.index ["request_uuid"], name: "index_audits_on_request_uuid"
     t.index ["user_id", "user_type"], name: "user_index"
   end
@@ -825,6 +829,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["deleted_at"], name: "index_bank_detail_changes_on_deleted_at"
     t.index ["entity_id", "status"], name: "index_bank_detail_changes_on_entity_id_and_status"
     t.index ["investor_kyc_id", "status"], name: "index_bank_detail_changes_on_investor_kyc_id_and_status"
+  end
+
+  create_table "bank_feed_deposits", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "transaction_id", limit: 100, null: false
+    t.string "account_id", limit: 100
+    t.string "account_mask", limit: 10
+    t.date "date", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, null: false
+    t.string "currency", limit: 5
+    t.string "description", limit: 1000
+    t.string "counterparty_name"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_bank_feed_deposits_on_entity_id"
+    t.index ["fund_id", "date"], name: "index_bank_feed_deposits_on_fund_id_and_date"
+    t.index ["integration_connection_id", "transaction_id"], name: "idx_bank_feed_deposits_conn_txn", unique: true
   end
 
   create_table "blazer_audits", force: :cascade do |t|
@@ -1069,6 +1093,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.decimal "tracking_expense_with_fees_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "tracking_tax_with_fees_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "tracking_display_only_with_fees_cents", precision: 20, scale: 2, default: "0.0"
+    t.json "allocation_breakdown"
     t.index ["capital_commitment_id"], name: "index_capital_distribution_payments_on_capital_commitment_id"
     t.index ["capital_distribution_id"], name: "index_capital_distribution_payments_on_capital_distribution_id"
     t.index ["deleted_at"], name: "index_capital_distribution_payments_on_deleted_at"
@@ -1223,6 +1248,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.boolean "enable_broadcast", default: true, null: false
     t.string "assistant_type", limit: 50
     t.boolean "cancelled", default: false, null: false
+    t.string "claim_token"
+    t.datetime "claimed_until"
+    t.index ["claimed_until"], name: "index_chats_on_claimed_until"
     t.index ["entity_id"], name: "index_chats_on_entity_id"
     t.index ["owner_type", "owner_id"], name: "index_chats_on_owner"
     t.index ["ruby_llm_model_id"], name: "index_chats_on_ruby_llm_model_id"
@@ -1295,8 +1323,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.string "re_id", limit: 30
     t.string "branch_code", limit: 30
     t.string "region_code", limit: 30
-    t.string "service_url", null: false
-    t.string "api_client_id", limit: 100, null: false
+    t.string "service_url"
+    t.string "api_client_id", limit: 100
     t.text "api_client_secret"
     t.string "status", limit: 20, default: "not_tested", null: false
     t.datetime "last_tested_at"
@@ -1310,6 +1338,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.text "encryption_cert_pem"
     t.text "signing_cert_pem"
     t.text "mtls_cert_pem"
+    t.text "signing_private_key"
+    t.integer "request_number", default: 0, null: false
+    t.date "setup_alerted_on"
     t.index ["entity_id"], name: "index_ckyc_connections_on_entity_id", unique: true
   end
 
@@ -1854,6 +1885,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.datetime "document_sent_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "gate_working"
     t.index ["capital_distribution_payment_id"], name: "index_dealing_fills_on_capital_distribution_payment_id"
     t.index ["capital_remittance_id"], name: "index_dealing_fills_on_capital_remittance_id"
     t.index ["dealing_date_id", "dealing_order_id"], name: "index_dealing_fills_on_dealing_date_id_and_dealing_order_id", unique: true
@@ -2269,7 +2301,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.datetime "last_status_updated_at"
     t.boolean "force_esign_order", default: false
     t.boolean "embed", default: false
-    t.string "template_docs_to_append"
+    t.string "template_docs_to_append", limit: 2000
     t.date "as_of"
     t.string "pdf_conversion_engine", default: "libreoffice", null: false
     t.integer "esign_expiration_days"
@@ -2278,11 +2310,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.boolean "esign_email_reminders", default: true, null: false
     t.integer "position"
     t.boolean "require_kyc_verified", default: true, null: false
+    t.string "template_commitment_docs_to_append", limit: 2000
     t.index ["approved_by_id"], name: "index_documents_on_approved_by_id"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["entity_id"], name: "index_documents_on_entity_id"
     t.index ["folder_id"], name: "index_documents_on_folder_id"
     t.index ["form_type_id"], name: "index_documents_on_form_type_id"
+    t.index ["from_template_id"], name: "index_documents_on_from_template_id"
     t.index ["owner_tag", "created_at"], name: "index_documents_on_owner_tag_and_created_at"
     t.index ["owner_type", "owner_id"], name: "index_documents_on_owner"
     t.index ["provider_doc_id"], name: "index_documents_on_provider_doc_id"
@@ -2458,12 +2492,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.string "mcp_allowed_roles", default: "[\"employee\"]"
     t.string "mcp_allowed_clients", default: "[]"
     t.boolean "kyc_doc_first_wizard", default: false, null: false
-    t.boolean "cs_judge_enabled", default: true, null: false
-    t.string "cs_judge_model"
     t.boolean "weekly_task_digest_enabled", default: false, null: false
     t.json "evergreen_labels"
     t.boolean "approval_maker_checker", default: false, null: false
     t.json "integration_enable_requests"
+    t.string "kra_service_provider", limit: 10
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
@@ -2935,6 +2968,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.integer "import_upload_id", comment: "ID of the import upload that created or updated this form custom field"
     t.json "validation_rules"
     t.boolean "filter_in_search", default: false, null: false
+    t.text "info", comment: "Additional information shown as a tooltip beside the field's label (plain text; was ActionText)"
     t.index ["form_type_id"], name: "index_form_custom_fields_on_form_type_id"
     t.index ["import_upload_id"], name: "index_form_custom_fields_on_import_upload_id"
     t.index ["name", "form_type_id"], name: "index_form_custom_fields_on_name_and_form_type_id", unique: true
@@ -3213,6 +3247,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["entity_id"], name: "index_fund_ratio_runs_on_entity_id"
     t.index ["fund_ratio_run_template_id"], name: "index_fund_ratio_runs_on_fund_ratio_run_template_id"
     t.index ["user_id"], name: "index_fund_ratio_runs_on_user_id"
+  end
+
+  create_table "fund_ratio_workings", force: :cascade do |t|
+    t.bigint "fund_ratio_id", null: false
+    t.json "working", null: false
+    t.string "inputs_fingerprint", limit: 64
+    t.integer "version", limit: 2, default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fund_ratio_id"], name: "index_fund_ratio_workings_on_fund_ratio_id", unique: true
   end
 
   create_table "fund_ratios", force: :cascade do |t|
@@ -4123,6 +4167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.text "aml_override_reason"
     t.bigint "ckyc_identity_id"
     t.json "ckyc_details"
+    t.string "aba_routing_number", limit: 9
     t.index ["ckyc_identity_id"], name: "index_investor_kycs_on_ckyc_identity_id"
     t.index ["deleted_at"], name: "index_investor_kycs_on_deleted_at"
     t.index ["document_folder_id"], name: "index_investor_kycs_on_document_folder_id"
@@ -4369,6 +4414,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["status"], name: "index_kpis_on_status"
   end
 
+  create_table "kra_connections", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "environment", limit: 10, default: "live", null: false
+    t.string "status", limit: 20, default: "untested", null: false
+    t.string "username", limit: 100, null: false
+    t.string "pos_code", limit: 50, null: false
+    t.text "password", null: false
+    t.text "api_key", null: false
+    t.text "aes_key", null: false
+    t.text "token"
+    t.datetime "token_expires_at"
+    t.datetime "last_tested_at"
+    t.string "last_test_message"
+    t.date "setup_alerted_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_kra_connections_on_entity_id", unique: true
+  end
+
   create_table "kyc_data", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "investor_kyc_id"
@@ -4513,6 +4577,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.json "raw_content"
     t.json "raw_reasoning"
     t.string "cache_ttl"
+    t.string "phase"
+    t.text "continuation"
     t.index ["chat_id"], name: "index_messages_on_chat_id"
   end
 
@@ -4932,6 +4998,75 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 
+  create_table "payout_batch_items", force: :cascade do |t|
+    t.bigint "payout_batch_id", null: false
+    t.bigint "capital_distribution_payment_id", null: false
+    t.bigint "investor_kyc_id"
+    t.string "investor_name", null: false
+    t.string "routing_number", limit: 20
+    t.string "account_last4", limit: 4
+    t.decimal "amount_cents", precision: 20, scale: 2, null: false
+    t.string "sec_code", limit: 3
+    t.datetime "created_at", null: false
+    t.index ["capital_distribution_payment_id"], name: "index_payout_batch_items_on_capital_distribution_payment_id"
+    t.index ["payout_batch_id"], name: "index_payout_batch_items_on_payout_batch_id"
+  end
+
+  create_table "payout_batches", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "capital_distribution_id", null: false
+    t.integer "number", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "open", null: false
+    t.date "effective_date", null: false
+    t.integer "payments_count", default: 0, null: false
+    t.decimal "total_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "currency", limit: 3, null: false
+    t.text "file_data", null: false
+    t.string "file_name", null: false
+    t.integer "format_version"
+    t.bigint "created_by_id", null: false
+    t.bigint "cancelled_by_id"
+    t.datetime "cancelled_at"
+    t.string "cancel_reason", limit: 500
+    t.datetime "approvers_notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["capital_distribution_id", "number"], name: "index_payout_batches_on_capital_distribution_id_and_number", unique: true
+    t.index ["entity_id"], name: "index_payout_batches_on_entity_id"
+    t.index ["fund_id"], name: "index_payout_batches_on_fund_id"
+  end
+
+  create_table "payout_file_formats", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "awaiting", null: false
+    t.string "bank_routing_number", limit: 9
+    t.string "bank_name", limit: 23
+    t.string "company_id", limit: 10
+    t.string "company_name", limit: 16
+    t.string "entry_description", limit: 10, default: "DISTRIB"
+    t.string "routing_source", limit: 100
+    t.json "account_type_map"
+    t.boolean "offset_debit", default: false, null: false
+    t.string "offset_account_number"
+    t.text "template_data"
+    t.integer "header_row", default: 1, null: false
+    t.json "column_mappings"
+    t.bigint "changed_by_id"
+    t.datetime "changed_at"
+    t.bigint "confirmed_by_id"
+    t.datetime "confirmed_at"
+    t.boolean "only_approver", default: false, null: false
+    t.datetime "approvers_notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_payout_file_formats_on_entity_id"
+    t.index ["fund_id"], name: "index_payout_file_formats_on_fund_id", unique: true
+  end
+
   create_table "permissions", force: :cascade do |t|
     t.bigint "user_id"
     t.string "owner_type", null: false
@@ -5076,6 +5211,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.decimal "entity_currency_fmv_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "unrealized_price_effect_cents", precision: 20, scale: 2, default: "0.0", null: false
     t.decimal "realized_price_effect_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.date "fmv_as_of"
+    t.bigint "fmv_exchange_rate_id"
+    t.decimal "fmv_exchange_rate", precision: 20, scale: 8
     t.index ["aggregate_portfolio_investment_id"], name: "index_portfolio_investments_on_aggregate_portfolio_investment_id"
     t.index ["capital_commitment_id"], name: "index_portfolio_investments_on_capital_commitment_id"
     t.index ["capital_distribution_id"], name: "index_portfolio_investments_on_capital_distribution_id"
@@ -5369,6 +5507,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["status"], name: "index_ruby_llm_batches_on_status"
   end
 
+  create_table "ruby_llm_chat_files", force: :cascade do |t|
+    t.string "chat_type", null: false
+    t.bigint "chat_id", null: false
+    t.string "owner_type"
+    t.bigint "owner_id"
+    t.string "path", null: false
+    t.string "content_type"
+    t.bigint "byte_size"
+    t.string "digest"
+    t.text "text"
+    t.string "read_digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_type", "chat_id", "path"], name: "index_ruby_llm_chat_files_on_chat_type_and_chat_id_and_path"
+    t.index ["owner_type", "owner_id"], name: "index_ruby_llm_chat_files_on_owner_type_and_owner_id"
+  end
+
   create_table "ruby_llm_mcp_credentials", force: :cascade do |t|
     t.string "owner_type"
     t.bigint "owner_id"
@@ -5412,6 +5567,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["blob_key", "provider", "account"], name: "index_ruby_llm_provider_files_uniqueness", unique: true
   end
 
+  create_table "ruby_llm_queued_messages", force: :cascade do |t|
+    t.string "chat_type", null: false
+    t.bigint "chat_id", null: false
+    t.string "sender_type"
+    t.bigint "sender_id"
+    t.text "content"
+    t.boolean "steer", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_type", "chat_id"], name: "index_ruby_llm_queued_messages_on_chat_type_and_chat_id"
+    t.index ["sender_type", "sender_id"], name: "index_ruby_llm_queued_messages_on_sender_type_and_sender_id"
+  end
+
   create_table "ruby_llm_tool_calls", force: :cascade do |t|
     t.string "tool_call_id", null: false
     t.string "name", null: false
@@ -5427,6 +5595,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.boolean "remote", default: false, null: false
     t.json "mcp_state"
     t.json "mcp_result"
+    t.string "provider_call_id"
+    t.string "namespace"
+    t.datetime "claimed_until"
     t.index ["message_type", "message_id"], name: "index_ruby_llm_tool_calls_on_message_type_and_message_id"
     t.index ["name"], name: "index_ruby_llm_tool_calls_on_name"
     t.index ["result_type", "result_id"], name: "index_ruby_llm_tool_calls_on_result_type_and_result_id"
@@ -5458,11 +5629,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.json "server_tool_use"
     t.string "owner_type"
     t.bigint "owner_id"
+    t.bigint "entity_id"
+    t.string "api_key_fingerprint", limit: 12
+    t.string "workflow_id"
+    t.string "workflow_name"
+    t.string "workflow_step_id"
+    t.string "workflow_step_name"
+    t.integer "characters"
+    t.decimal "audio_seconds", precision: 16, scale: 6
+    t.integer "search_units"
+    t.decimal "characters_cost", precision: 16, scale: 10
+    t.decimal "audio_seconds_cost", precision: 16, scale: 10
+    t.decimal "search_units_cost", precision: 16, scale: 10
     t.index ["chat_type", "chat_id"], name: "index_ruby_llm_usages_on_chat_type_and_chat_id"
+    t.index ["entity_id"], name: "index_ruby_llm_usages_on_entity_id"
     t.index ["message_type", "message_id"], name: "index_ruby_llm_usages_on_message_type_and_message_id"
     t.index ["owner_type", "owner_id"], name: "index_ruby_llm_usages_on_owner"
     t.index ["status"], name: "index_ruby_llm_usages_on_status"
-    t.check_constraint "operation in ('chat','embedding','moderation','image','speech','transcription','ocr','rerank','judgment','video','research')"
+    t.index ["workflow_id"], name: "index_ruby_llm_usages_on_workflow_id"
+    t.check_constraint "operation in ('chat','embedding','moderation','image','speech','transcription','ocr','rerank','judgment','video','research','code_execution')"
     t.check_constraint "status in ('pending','succeeded','failed','cancelled')"
   end
 
@@ -5793,6 +5978,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["form_type_id"], name: "index_support_agents_on_form_type_id"
   end
 
+  create_table "support_assistant_reads", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "entity_id", null: false
+    t.bigint "agent_chat_session_id"
+    t.bigint "agent_chat_message_id"
+    t.string "request_id", limit: 64
+    t.string "tool", limit: 60, null: false
+    t.string "argument_summary"
+    t.string "outcome", limit: 10, null: false
+    t.string "reason", limit: 60
+    t.boolean "flagged", default: false, null: false
+    t.string "code_rev", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["agent_chat_session_id"], name: "index_support_assistant_reads_on_agent_chat_session_id"
+    t.index ["entity_id", "created_at"], name: "index_support_assistant_reads_on_entity_id_and_created_at"
+    t.index ["flagged", "created_at"], name: "index_support_assistant_reads_on_flagged_and_created_at"
+    t.index ["request_id"], name: "index_support_assistant_reads_on_request_id"
+    t.index ["user_id", "created_at"], name: "index_support_assistant_reads_on_user_id_and_created_at"
+  end
+
   create_table "support_client_mappings", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "entity_id", null: false
@@ -5823,6 +6028,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.integer "lag_seconds"
     t.string "code_rev", limit: 40, null: false
     t.datetime "created_at", null: false
+    t.boolean "hide_pii", default: false, null: false
+    t.integer "masked_count", default: 0, null: false
     t.index ["agent_chat_message_id", "event_seq"], name: "idx_on_agent_chat_message_id_event_seq_d01e8f181d", unique: true
     t.index ["agent_chat_session_id"], name: "index_support_console_queries_on_agent_chat_session_id"
     t.index ["entity_id", "created_at"], name: "index_support_console_queries_on_entity_id_and_created_at"
@@ -5953,6 +6160,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["portfolio_report_extract_id"], name: "index_tear_sheet_presentations_on_portfolio_report_extract_id", unique: true
   end
 
+  create_table "template_checks", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "document_id", null: false
+    t.string "file_id", null: false
+    t.string "status", limit: 12, null: false
+    t.integer "problem_count", default: 0, null: false
+    t.integer "stop_count", default: 0, null: false
+    t.integer "auto_fixable_count", default: 0, null: false
+    t.json "result"
+    t.string "source", limit: 12, null: false
+    t.bigint "user_id"
+    t.bigint "before_fix_document_id"
+    t.string "fix_nonce", limit: 36
+    t.datetime "created_at", null: false
+    t.index ["before_fix_document_id"], name: "index_template_checks_on_before_fix_document_id"
+    t.index ["document_id", "file_id", "created_at"], name: "index_template_checks_on_doc_file_created"
+    t.index ["entity_id"], name: "index_template_checks_on_entity_id"
+    t.index ["fix_nonce"], name: "index_template_checks_on_fix_nonce", unique: true
+    t.index ["user_id"], name: "index_template_checks_on_user_id"
+  end
+
   create_table "ticker_feeds", force: :cascade do |t|
     t.string "ticker", limit: 10
     t.decimal "price_cents", precision: 20, scale: 2
@@ -6053,6 +6281,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.integer "two_factor_reset_by_id"
     t.string "calendar_feed_token", limit: 40
     t.index ["calendar_feed_token"], name: "index_users_on_calendar_feed_token", unique: true
+    t.index ["call_code", "phone"], name: "index_users_on_call_code_and_phone"
     t.index ["deleted_at"], name: "index_users_on_deleted_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["entity_id"], name: "index_users_on_entity_id"
@@ -6732,6 +6961,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   add_foreign_key "fund_ratio_runs", "fund_ratio_run_templates"
   add_foreign_key "fund_ratio_runs", "funds", column: "anchor_fund_id"
   add_foreign_key "fund_ratio_runs", "users"
+  add_foreign_key "fund_ratio_workings", "fund_ratios", on_delete: :cascade
   add_foreign_key "fund_ratios", "capital_commitments"
   add_foreign_key "fund_ratios", "entities"
   add_foreign_key "fund_ratios", "form_types"
@@ -6870,6 +7100,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   add_foreign_key "kpis", "investor_kpi_mappings"
   add_foreign_key "kpis", "investors", column: "portfolio_company_id"
   add_foreign_key "kpis", "kpi_reports"
+  add_foreign_key "kra_connections", "entities"
   add_foreign_key "kyc_data", "entities"
   add_foreign_key "kyc_data", "investor_kycs"
   add_foreign_key "kyc_inspection_records", "entities"
