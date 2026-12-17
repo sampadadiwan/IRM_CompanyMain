@@ -552,45 +552,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.index ["user_id"], name: "index_allocation_group_runs_on_user_id"
   end
 
-  create_table "allocation_run_formula_stats", force: :cascade do |t|
-    t.bigint "entity_id", null: false
-    t.bigint "fund_id", null: false
-    t.bigint "allocation_run_id", null: false
-    t.bigint "fund_formula_id", null: false
-    t.string "formula_name", limit: 125
-    t.string "rule_type", limit: 50
-    t.integer "sequence"
-    t.integer "entries_count", default: 0, null: false
-    t.integer "zero_count", default: 0, null: false
-    t.integer "skipped_count", default: 0, null: false
-    t.integer "duration_ms"
-    t.string "fingerprint", limit: 64
-    t.json "json_fields"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["allocation_run_id", "fund_formula_id"], name: "idx_allocation_run_formula_stats_unique", unique: true
-    t.index ["entity_id"], name: "index_allocation_run_formula_stats_on_entity_id"
-    t.index ["fund_id"], name: "index_allocation_run_formula_stats_on_fund_id"
-  end
-
-  create_table "allocation_run_replaced_entries", force: :cascade do |t|
-    t.bigint "entity_id", null: false
-    t.bigint "fund_id", null: false
-    t.bigint "replaced_by_run_id", null: false
-    t.bigint "allocation_run_id"
-    t.bigint "fund_formula_id"
-    t.bigint "capital_commitment_id"
-    t.string "name", limit: 125
-    t.string "entry_type", limit: 60
-    t.date "reporting_date", null: false
-    t.boolean "cumulative", default: false, null: false
-    t.decimal "amount_cents", precision: 30, scale: 8, default: "0.0", null: false
-    t.datetime "created_at", null: false
-    t.index ["entity_id"], name: "idx_allocation_run_replaced_entries_entity"
-    t.index ["fund_id"], name: "idx_allocation_run_replaced_entries_fund"
-    t.index ["replaced_by_run_id", "name"], name: "idx_allocation_run_replaced_entries_run_name"
-  end
-
   create_table "allocation_run_reports", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "fund_id", null: false
@@ -672,7 +633,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.string "tag_list"
     t.boolean "locked", default: false
     t.string "statement_for", limit: 20
-    t.json "receipt"
     t.index ["entity_id"], name: "index_allocation_runs_on_entity_id"
     t.index ["fund_id"], name: "index_allocation_runs_on_fund_id"
     t.index ["user_id"], name: "index_allocation_runs_on_user_id"
@@ -2342,7 +2302,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.boolean "force_esign_order", default: false
     t.boolean "embed", default: false
     t.string "template_docs_to_append", limit: 2000
-    t.string "template_commitment_docs_to_append", limit: 2000
     t.date "as_of"
     t.string "pdf_conversion_engine", default: "libreoffice", null: false
     t.integer "esign_expiration_days"
@@ -2350,6 +2309,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.datetime "esign_expires_at"
     t.boolean "esign_email_reminders", default: true, null: false
     t.boolean "require_kyc_verified", default: true, null: false
+    t.string "template_commitment_docs_to_append", limit: 2000
     t.index ["approved_by_id"], name: "index_documents_on_approved_by_id"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["entity_id"], name: "index_documents_on_entity_id"
@@ -2538,6 +2498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.string "kra_service_provider", limit: 10
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
+    t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
   end
 
   create_table "esign_logs", force: :cascade do |t|
@@ -3686,11 +3647,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.datetime "expires_at", null: false
     t.datetime "used_at"
     t.datetime "replaced_at"
-    t.boolean "simulated", default: false, null: false
     t.bigint "sent_by_id"
     t.bigint "integration_connection_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "simulated", default: false, null: false
     t.datetime "opened_at"
     t.index ["entity_id"], name: "index_integration_connect_links_on_entity_id"
     t.index ["integration_connection_id"], name: "index_integration_connect_links_on_integration_connection_id"
@@ -6103,68 +6064,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
     t.index ["portfolio_report_extract_id"], name: "index_tear_sheet_presentations_on_portfolio_report_extract_id", unique: true
   end
 
-  create_table "template_authoring_runs", force: :cascade do |t|
-    t.bigint "entity_id", null: false
-    t.bigint "support_agent_id", null: false
-    t.bigint "requested_by_id", null: false
-    t.bigint "source_document_id", null: false
-    t.string "source_checksum", limit: 64
-    t.string "template_type", limit: 40, null: false
-    t.string "primary_sample_type", null: false
-    t.bigint "primary_sample_id", null: false
-    t.string "second_sample_type"
-    t.bigint "second_sample_id"
-    t.string "state", limit: 20, default: "analysing", null: false
-    t.integer "round", default: 0, null: false
-    t.integer "max_rounds", default: 5, null: false
-    t.bigint "result_document_id"
-    t.bigint "primary_proof_document_id"
-    t.bigint "second_proof_document_id"
-    t.text "error"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["entity_id", "state"], name: "index_template_authoring_runs_on_entity_id_and_state"
-    t.index ["entity_id"], name: "index_template_authoring_runs_on_entity_id"
-    t.index ["primary_proof_document_id"], name: "idx_tar_on_primary_proof"
-    t.index ["primary_sample_type", "primary_sample_id"], name: "idx_tar_on_primary_sample"
-    t.index ["requested_by_id"], name: "index_template_authoring_runs_on_requested_by_id"
-    t.index ["result_document_id"], name: "idx_tar_on_result_document"
-    t.index ["second_proof_document_id"], name: "idx_tar_on_second_proof"
-    t.index ["second_sample_type", "second_sample_id"], name: "idx_tar_on_second_sample"
-    t.index ["source_document_id"], name: "index_template_authoring_runs_on_source_document_id"
-    t.index ["support_agent_id"], name: "index_template_authoring_runs_on_support_agent_id"
-  end
-
-  create_table "template_brackets", force: :cascade do |t|
-    t.bigint "template_authoring_run_id", null: false
-    t.string "normalised_text", null: false
-    t.string "raw_text", limit: 500, null: false
-    t.json "locations", null: false
-    t.integer "occurrence_count", default: 0, null: false
-    t.text "context_sentence"
-    t.string "kind", limit: 20
-    t.string "expression"
-    t.string "expected_meaning", limit: 500
-    t.text "rendered_value"
-    t.text "second_rendered_value"
-    t.string "consistency_verdict", limit: 20
-    t.string "exercised_by", limit: 20
-    t.decimal "ai_confidence", precision: 5, scale: 4
-    t.string "review_status", limit: 20, default: "proposed", null: false
-    t.text "question"
-    t.text "reason"
-    t.json "shown_values"
-    t.bigint "answered_by_id"
-    t.datetime "answered_at"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.json "rejected_expressions"
-    t.index ["answered_by_id"], name: "idx_tb_on_answered_by"
-    t.index ["template_authoring_run_id", "normalised_text"], name: "idx_tb_unique_text_per_run", unique: true
-    t.index ["template_authoring_run_id", "review_status"], name: "idx_tb_on_run_and_review_status"
-    t.index ["template_authoring_run_id"], name: "idx_tb_on_run"
-  end
-
   create_table "template_checks", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "document_id", null: false
@@ -6654,12 +6553,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
   add_foreign_key "allocation_group_runs", "allocation_run_template_groups"
   add_foreign_key "allocation_group_runs", "entities"
   add_foreign_key "allocation_group_runs", "users"
-  add_foreign_key "allocation_run_formula_stats", "allocation_runs"
-  add_foreign_key "allocation_run_formula_stats", "entities"
-  add_foreign_key "allocation_run_formula_stats", "funds"
-  add_foreign_key "allocation_run_replaced_entries", "allocation_runs", column: "replaced_by_run_id"
-  add_foreign_key "allocation_run_replaced_entries", "entities"
-  add_foreign_key "allocation_run_replaced_entries", "funds"
   add_foreign_key "allocation_run_reports", "allocation_runs"
   add_foreign_key "allocation_run_reports", "entities"
   add_foreign_key "allocation_run_reports", "funds"
@@ -7265,15 +7158,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_163826) do
   add_foreign_key "tasks", "users"
   add_foreign_key "tear_sheet_presentations", "entities"
   add_foreign_key "tear_sheet_presentations", "portfolio_report_extracts"
-  add_foreign_key "template_authoring_runs", "documents", column: "primary_proof_document_id"
-  add_foreign_key "template_authoring_runs", "documents", column: "result_document_id"
-  add_foreign_key "template_authoring_runs", "documents", column: "second_proof_document_id"
-  add_foreign_key "template_authoring_runs", "documents", column: "source_document_id"
-  add_foreign_key "template_authoring_runs", "entities"
-  add_foreign_key "template_authoring_runs", "support_agents"
-  add_foreign_key "template_authoring_runs", "users", column: "requested_by_id"
-  add_foreign_key "template_brackets", "template_authoring_runs"
-  add_foreign_key "template_brackets", "users", column: "answered_by_id"
   add_foreign_key "tie_out_figures", "capital_commitments"
   add_foreign_key "tie_out_figures", "entities"
   add_foreign_key "tie_out_figures", "funds"
