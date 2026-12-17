@@ -21,6 +21,7 @@
   - [④ Cross-file KPI missing downgrade](#④-cross-file-kpi-missing-downgrade)
 - [⑤ Prevent double-enqueue of ImportKpiWorkbookJob](#⑤-prevent-double-enqueue-of-importkpiworkbookjob)
 - [⑥ Fix Uppy upload stall, restyle remove button, improve dropzone UX](#⑥-fix-uppy-upload-stall-restyle-remove-button-improve-dropzone-ux)
+- [⑦ Protect multi-file import verdicts in store_verdict!](#⑦-protect-multi-file-import-verdicts-in-store_verdict)
 - [4. Reference](#4-reference)
 
 ---
@@ -421,13 +422,99 @@ With `autoProceed: true`, this handler removed files from Uppy's queue before th
 
 ---
 
+### ⑦ Protect multi-file import verdicts in `store_verdict!`
+
+**File:** `app/packs/startups/kpis/models/kpi_report.rb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| `store_verdict!` guard logic | Incoming verdict, stored verdict (row-locked) | Decision: overwrite or preserve the stored verdict |
+
+**The problem:**
+
+`store_verdict!` prevents a background re-check (`source: "document"`) from overwriting an import's verdict (`source: "import"`). The guard checked `stored["document_id"].present?` to confirm the import covered a specific workbook.
+
+Multi-file imports produce a **different verdict shape**: instead of a top-level `document_id`, they store per-file results under a `files` hash:
+
+```json
+// Single-file (old shape) — guard worked
+{ "source": "import", "document_id": 123, "errors": [...] }
+
+// Multi-file (new shape) — guard failed: no top-level document_id
+{ "source": "import", "files": { "123": {...}, "456": {...} }, "aggregate": {...} }
+```
+
+Because `stored["document_id"]` was `nil` for multi-file verdicts, the guard let re-check verdicts through — silently replacing the import's authoritative results.
+
+**When the re-check runs:**
+
+Three triggers, all from user actions:
+1. **Edit page load** — Stimulus controller auto-checks when no stored verdict exists
+2. **"Re-check file" button** — manual re-check on the edit page
+3. **After saving with new attachments** — controller runs validation after update
+
+The dangerous sequence: import finishes → user opens edit page → auto re-check fires → overwrites import verdict with `source: "document"`.
+
+**The fix:**
+
+Teach the guard to recognize both verdict shapes:
+
+```ruby
+stored_multi = stored["files"].is_a?(Hash)
+has_doc_ref = stored["document_id"].present? || stored_multi
+same_or_subset = stored_multi ||
+                 verdict["document_id"].blank? ||
+                 stored["document_id"].to_s == verdict["document_id"].to_s
+next if has_import && verdict["source"] != "import" && has_doc_ref && same_or_subset
+```
+
+- `stored_multi` — detects the multi-file shape
+- `has_doc_ref` — true for either shape (single-file `document_id` OR multi-file `files` hash)
+- `same_or_subset` — when stored is multi-file, **any** non-import re-check is blocked (the import's per-file results are authoritative for all attached workbooks)
+
+```mermaid
+flowchart TD
+    A["store_verdict!(new_verdict)"]
+    B{"stored.source == 'import'?"}
+    C{"new.source != 'import'?"}
+    D{"stored has doc_id<br/>OR stored has files hash?"}
+    E{"stored is multi-file<br/>OR doc IDs match?"}
+    F["SKIP — preserve import verdict"]
+    G["OVERWRITE — save new verdict"]
+
+    A --> B
+    B -- "no" --> G
+    B -- "yes" --> C
+    C -- "no (also import)" --> G
+    C -- "yes (re-check)" --> D
+    D -- "no" --> G
+    D -- "yes" --> E
+    E -- "yes" --> F
+    E -- "no" --> G
+
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    classDef bad fill:#f8d7da,stroke:#842029,color:#000
+    class F fix
+    class G bad
+```
+
+**What stays the same:**
+- Single-file imports are unaffected (still checks `stored["document_id"].present?`)
+- Import-to-import overwrites work (new import replaces old import)
+- Reports with no verdict allow any verdict to be stored
+
+**Also in this fix:** `find_or_create_kpi_report` changed from `first_or_create` (which uses ORDER BY) to `find_or_create_by` (which uses `find_by` with no ORDER BY) — avoids full-row sort on the `kpi_reports` table.
+
+---
+
 ## 4. Reference
 
 ### Files changed
 
 | File | Change | Risk |
 |---|---|---|
-| `app/packs/startups/kpis/services/kpi_workbook_reader.rb` | Add `report_cache:` param to `initialize`; rescue in `find_or_create_kpi_report` | Low — optional param, rescue only on specific errors |
+| `app/packs/startups/kpis/models/kpi_report.rb` | `store_verdict!` guard: recognize multi-file verdict shape (`files` hash) alongside single-file (`document_id`) | Medium — protects import verdicts from re-check overwrite; without this, multi-file verdicts are silently replaced |
+| `app/packs/startups/kpis/services/kpi_workbook_reader.rb` | Add `report_cache:` param to `initialize`; rescue in `find_or_create_kpi_report`; `first_or_create` → `find_or_create_by` to avoid ORDER BY | Low — optional param, rescue only on specific errors |
 | `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb` | Create shared cache; pass to readers; call period downgrade + KPI missing downgrade after loop; filter `all_errors` before email | Medium — changes import flow; must test with multi-file and single-file |
 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Extract `downgrade_cross_file_period_errors` to concern; include concern; call KPI missing downgrade | Low — behavior unchanged for period, new KPI dedup |
 | `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb` | New file — extracted period method + new KPI missing method | Low — stateless methods |
@@ -456,6 +543,8 @@ With `autoProceed: true`, this handler removed files from Uppy's queue before th
 | `find_or_create_kpi_report` resilience | Uniqueness collision rescued and retried | RSpec unit test |
 | Cross-file period downgrade concern | Same behavior as current `KpiUploadValidate` method | Existing cucumber scenarios pass after extraction |
 | Double-enqueue prevention | Portco submit enqueues exactly 1 import job; Edit page file reorder still enqueues 1 job | Rails log check — verify single `Enqueued ImportKpiWorkbookJob` per action |
+| Multi-file `store_verdict!` guard | Import verdict with `files` hash survives re-check; re-check verdict has `source: "document"` | `kpi_import_wide_row_sort.feature` scenarios E2, X2, X3 |
+| Multi-file verdict shape in step definitions | Step definitions handle both `document_id` and `files` verdict shapes | `kpi_import_wide_row_sort_steps.rb` — 3 updated steps |
 
 ### FAQ
 

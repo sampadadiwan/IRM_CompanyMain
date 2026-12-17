@@ -879,15 +879,16 @@ class KpiWorkbookReader
     end
 
     @results[key] = begin
-      KpiReport.where(
+      # find_or_create_by uses find_by (no ORDER BY) instead of
+      # first_or_create which adds ORDER BY id — avoids full-row sort
+      KpiReport.find_or_create_by(
         entity_id: @kpi_report.entity_id,
         tag_list: effective_tag_list,
         as_of: parsed_period,
         period: period_type,
         portfolio_company_id: @portfolio_company_id
-      ).first_or_create.tap do |report|
-        report.user ||= @user
-        report.save! unless report.persisted?
+      ) do |report|
+        report.user = @user
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
       Rails.logger.warn { "[KPI reader] #{@file_name}: uniqueness collision for #{key}, retrying with find_by — #{e.message}" }
