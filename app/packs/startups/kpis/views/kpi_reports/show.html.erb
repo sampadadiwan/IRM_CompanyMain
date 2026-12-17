@@ -218,7 +218,8 @@
         reviewed. Shown once the report has KPIs (imported or entered) and isn't closed. The journey panel's
         "Close report" button clicks this one (WorkflowChecks::KpiReport::Support::CLOSE_BTN).
         Worked examples H5, E6 — openspec/changes/kpi-report-journey/design.md#worked-examples %>
-    <% if policy(@kpi_report).mark_reviewed? && !@kpi_report.status_reviewed? && @kpi_report.kpis.exists? && @kpi_report.enable_portco_upload %>
+    <%# Reverted: enable_portco_upload gate removed — Close report should work for FM-uploaded reports too %>
+    <% if policy(@kpi_report).mark_reviewed? && !@kpi_report.status_reviewed? && @kpi_report.kpis.exists? %>
       <%= button_to "Close report", mark_reviewed_kpi_report_path(@kpi_report), method: :patch, form_class: "d-inline",
                     id: "kpi_report_close_btn", class: "btn btn-outline-success",
                     data: { action: "click->confirm#popup", msg: close_report_action_summary(@kpi_report), method: :patch, turbo: false } %>
