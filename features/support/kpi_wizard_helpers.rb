@@ -16,6 +16,10 @@ def advance_kpi_wizard_to(step)
   target = step.is_a?(Symbol) ? KPI_WIZARD_STEPS.fetch(step) : step
   return unless page.has_css?(".wizard_container", wait: Capybara.default_max_wait_time)
 
+  # Changed: rack_test driver has no JS — all wizard steps are visible at once (no
+  # wizard_controller.js to hide them), so advancing is a no-op.
+  return if Capybara.current_driver == :rack_test
+
   # target is always one of KPI_WIZARD_STEPS' fixed integer values (2/3/4/5) — never user input —
   # so interpolating it directly is safe, and avoids depending on this project's custom Playwright
   # driver correctly supporting execute_script's optional-argument-passing convention.

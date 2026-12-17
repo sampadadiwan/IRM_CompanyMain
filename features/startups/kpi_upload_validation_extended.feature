@@ -427,7 +427,7 @@ Feature: Server-side KPI workbook validation — extended coverage
     # Changed: validation/workbook check now on Validate step (4) in 5-step wizard
     And I go to the "Validate KPIs" step of the KPI report wizard
     Then the workbook check panel shows "No blocking errors"
-    And the workbook check panel shows "KPIs filled: 5 of 5"
+    And the workbook check panel shows "5/5 KPIs"
     And the workbook check panel shows "North"
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard

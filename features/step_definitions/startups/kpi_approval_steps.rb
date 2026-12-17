@@ -2,7 +2,12 @@ Given('there is an unapproved KPI {string} for the company') do |args|
   @kpi_report ||= FactoryBot.create(:kpi_report, entity: @entity, portfolio_company: @portfolio_company, user: @user, as_of: Date.today.beginning_of_month)
   @kpi = Kpi.new(kpi_report: @kpi_report, entity: @entity, portfolio_company: @portfolio_company, status: :unapproved)
   key_values(@kpi, args)
-  @kpi.investor_kpi_mapping = InvestorKpiMapping.find_by(standard_kpi_name: @kpi.name, entity: @entity, investor: @portfolio_company)
+  # Changed: find_or_create_by so scenarios without explicit KPI mappings in their
+  # Background still pass the investor_kpi_mapping_id validation (required since 2026-07-24)
+  @kpi.investor_kpi_mapping = InvestorKpiMapping.find_or_create_by!(
+    standard_kpi_name: @kpi.name, entity: @entity, investor: @portfolio_company,
+    reported_kpi_name: @kpi.name
+  )
   @kpi.save!
 end
 
@@ -10,7 +15,11 @@ Given('there is an approved KPI {string} for the company') do |args|
   @kpi_report ||= FactoryBot.create(:kpi_report, entity: @entity, portfolio_company: @portfolio_company, user: @user, as_of: Date.today.beginning_of_month)
   @kpi = Kpi.new(kpi_report: @kpi_report, entity: @entity, portfolio_company: @portfolio_company, status: :approved, approved_by_user_id: @user.id, approved_at: Time.zone.now)
   key_values(@kpi, args)
-  @kpi.investor_kpi_mapping = InvestorKpiMapping.find_by(standard_kpi_name: @kpi.name, entity: @entity, investor: @portfolio_company)
+  # Changed: find_or_create_by for consistency with unapproved step above
+  @kpi.investor_kpi_mapping = InvestorKpiMapping.find_or_create_by!(
+    standard_kpi_name: @kpi.name, entity: @entity, investor: @portfolio_company,
+    reported_kpi_name: @kpi.name
+  )
   @kpi.save!
 end
 

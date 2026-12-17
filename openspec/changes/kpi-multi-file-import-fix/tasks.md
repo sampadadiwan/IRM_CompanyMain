@@ -164,13 +164,37 @@
 1. Remove the `file-added` handler from `single_upload_controller.js` that was breaking Uppy's upload pipeline by removing files mid-upload when `autoProceed: true` is set
 2. Change the remove button on file rows from red cross (`ti-x` / `btn-outline-danger`) to grey trash (`ti-trash` / `btn-outline-secondary`) in both server-rendered `_kpi_file_row.html.erb` and client-rendered rows in `kpi_multi_upload_controller.js`
 3. Replace "Drag & drop files here" dropzone text with "Click here to browse your files" since drag-drop was unreliable
-4. Hide the Uppy upload widget with `position: absolute; opacity: 0; pointer-events: none` instead of `height: 0; overflow: hidden` to prevent focus leaks
+4. ~~Hide the Uppy upload widget with `position: absolute; opacity: 0; pointer-events: none` instead of `height: 0; overflow: hidden` to prevent focus leaks~~ **Reverted:** the aggressive hiding (`opacity:0; pointer-events:none; width:0`) broke Capybara's `make_visible: true` on the file input — it only un-hides the `<input>`, not its parent container. Reverted to `height: 0; overflow: hidden` which is sufficient and test-compatible.
 5. Add `defocusHiddenInputs()` method that sets `tabindex="-1"` on all focusable elements inside the hidden Uppy container
 6. Add blur calls in `triggerUpload()`, `resetUppyForNextUpload()`, and `updateUI()` to prevent blinking cursor after file dialog closes
 
 **Why:** The `file-added` handler (added in PR #2025 on Dec 11) enforced single-file-per-field for other upload contexts, but broke the multi-file KPI upload by removing files from Uppy's queue before they could be uploaded. The remove button restyle aligns with the Dec 12 commit (74cd90d) that updated the single-file upload partial styling. The dropzone text was misleading since drag-drop was not functioning reliably.
 
 **Verify:** Upload 3 KPI files via "browse files" — all 3 should upload and appear in the file list. Single-file upload (e.g., KYC document) should also work correctly.
+
+---
+
+### Task 9 — Fix cucumber test failures and add cells_staged to merged verdict
+
+**Files modified:**
+- `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb` — add `cells_staged` aggregation
+- `features/startups/kpi_multi_file_e2e.feature` — fix scenario steps (import job + cross-report approval)
+- `features/step_definitions/startups/kpi_multi_file_e2e_steps.rb` — fix test data (Q-format headers, multi-quarter data, assertions)
+- `features/startups/kpi_upload_sample_files.feature` — update assertions for new validation UI text
+- `features/startups/kpi_upload_validation_extended.feature` — update assertions for new validation UI text
+- `features/startups/portco_kpi_workflow.feature` — wizard step names, `@rack_test` tags, unapproved KPIs step
+- `features/step_definitions/startups/kpi_approval_steps.rb` — `find_or_create_by!` for mapping validation
+- `features/step_definitions/startups/portco_kpi_workflow_steps.rb` — model-direct rejection calls for rack_test
+- `features/support/kpi_wizard_helpers.rb` — rack_test guard for `execute_script`
+
+**Bug fixes:**
+1. `build_merged_verdict` aggregated `cells_ok` and `cells_changed` but missed `cells_staged` — show page displayed "values read" instead of "values staged"
+2. E2e test data used "Jun 2025" headers (detected as Month, not Quarter); BS/CF sheets had only 1 period column (parser needs ≥2); CF KPI names had no mappings
+3. Full lifecycle scenario did not run import job after upload, and only approved KPIs on one report (parser creates KPIs across Q1-Q4 reports)
+4. Rejection scenarios needed `@rack_test` tag + model-direct calls (ActionDispatch HTTP verbs don't share Capybara session)
+5. `advance_kpi_wizard_to` used `execute_script` which fails under rack_test driver
+
+**Verify:** Run all KPI e2e, sample files, validation extended, portco workflow, and workbook reading scenarios — all 47 should pass.
 
 ---
 
@@ -187,6 +211,7 @@ flowchart LR
     T6["T6: Double-enqueue guard"]
     T7["T7: Update docs"]
     T8["T8: Uppy fix + UX"]
+    T9["T9: Cucumber fixes + cells_staged"]
     T1 --> T4
     T2 --> T4
     T3 --> T4
@@ -196,6 +221,8 @@ flowchart LR
     T6 --> T5
     T5 --> T7
     T8 --> T7
+    T8 --> T9
+    T5 --> T9
 ```
 
 - T1, T2, T3 can be done in parallel (independent files)
@@ -205,3 +232,4 @@ flowchart LR
 - T8 is independent (frontend-only: Uppy upload stall, button restyle, dropzone UX)
 - T5 depends on T4b and T6 (tests all fixes including double-enqueue prevention)
 - T7 is last (documents the final state, including T8 UX changes)
+- T9 depends on T8 (reverts Uppy CSS) and T5 (fixes test data and assertions)
