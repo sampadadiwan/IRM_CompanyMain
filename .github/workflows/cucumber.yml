@@ -113,6 +113,14 @@ jobs:
                   stale.each { |v| ActiveRecord::Base.connection.execute(\"DELETE FROM schema_migrations WHERE version = '#{v}'\") }
                   puts \"  Removed #{stale.size} stale migration entries\"
                 end
+
+                # Run any pending migrations not yet in schema_test.rb
+                pending = file_versions - db_versions
+                if pending.any?
+                  puts \"  Running #{pending.size} pending migrations...\"
+                  ActiveRecord::MigrationContext.new('db/migrate').migrate
+                  puts \"  Migrations complete\"
+                end
               "
             ) &
             PIDS="$PIDS $!"
