@@ -307,7 +307,7 @@ jobs:
           # even when all scenarios pass. Capture exit code, then check rerun files
           # to determine real pass/fail.
           set +e
-          PCUC_QUIET=1 RUBYOPT="-W0" bundle exec parallel_cucumber \
+          RUBYOPT="-W0" bundle exec parallel_cucumber \
             -n "$WORKERS" --first-is-1 \
             --group-by runtime --allowed-missing 100 \
             -o "$CUKE_OPTS" \
