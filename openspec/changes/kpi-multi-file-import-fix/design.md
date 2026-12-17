@@ -478,7 +478,7 @@ flowchart TD
     B{"stored.source == 'import'?"}
     C{"new.source != 'import'?"}
     D{"stored has doc_id<br/>OR stored has files hash?"}
-    E{"stored is multi-file<br/>OR doc IDs match?"}
+    E{"Multi: new doc in files hash?<br/>Single: doc IDs match?"}
     F["SKIP — preserve import verdict"]
     G["OVERWRITE — save new verdict"]
 
@@ -502,6 +502,7 @@ flowchart TD
 - Single-file imports are unaffected (still checks `stored["document_id"].present?`)
 - Import-to-import overwrites work (new import replaces old import)
 - Reports with no verdict allow any verdict to be stored
+- A check of a **new** workbook (different document, not in the import's `files` hash) replaces the old import verdict — the user swapped the file, so the old import is stale (E3 scenario)
 
 **Also in this fix:** `find_or_create_kpi_report` changed from `first_or_create` (which uses ORDER BY) to `find_or_create_by` (which uses `find_by` with no ORDER BY) — avoids full-row sort on the `kpi_reports` table.
 
