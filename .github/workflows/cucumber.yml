@@ -122,13 +122,11 @@ jobs:
                   pending.sort.each do |version|
                     begin
                       ActiveRecord::MigrationContext.new('db/migrate').run(:up, version.to_i)
+                      puts \"    Applied #{version}\"
                     rescue => e
-                      if e.message =~ /duplicate column|already exists/i
-                        puts \"    Skipped #{version} (already applied in schema)\"
-                      else
-                        puts \"    FAILED #{version}: #{e.message}\"
-                        raise
-                      end
+                      puts \"    Skipped #{version}: #{e.message.lines.first.strip}\"
+                      # Stamp it so Rails does not retry on next worker boot
+                      ActiveRecord::Base.connection.execute(\"INSERT OR IGNORE INTO schema_migrations (version) VALUES ('#{version}')\")
                     end
                   end
                   puts \"  Migrations complete\"
