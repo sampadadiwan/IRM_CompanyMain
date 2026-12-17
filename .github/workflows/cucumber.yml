@@ -114,11 +114,23 @@ jobs:
                   puts \"  Removed #{stale.size} stale migration entries\"
                 end
 
-                # Run any pending migrations not yet in schema_test.rb
+                # Run pending migrations one at a time, skipping any that
+                # fail on duplicate column/table (already in schema_test.rb).
                 pending = file_versions - db_versions
                 if pending.any?
-                  puts \"  Running #{pending.size} pending migrations...\"
-                  ActiveRecord::MigrationContext.new('db/migrate').migrate
+                  puts \"  #{pending.size} pending migrations — running individually...\"
+                  pending.sort.each do |version|
+                    begin
+                      ActiveRecord::MigrationContext.new('db/migrate').run(:up, version.to_i)
+                    rescue => e
+                      if e.message =~ /duplicate column|already exists/i
+                        puts \"    Skipped #{version} (already applied in schema)\"
+                      else
+                        puts \"    FAILED #{version}: #{e.message}\"
+                        raise
+                      end
+                    end
+                  end
                   puts \"  Migrations complete\"
                 end
               "
