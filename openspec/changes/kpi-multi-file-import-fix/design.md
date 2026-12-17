@@ -109,7 +109,7 @@ flowchart TD
 | `find_or_create_kpi_report` | `KpiWorkbookReader#find_or_create_kpi_report` | Adds `rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique` with `find` retry | Resilient to collisions the cache doesn't catch |
 | `downgrade_cross_file_period_errors` | Extracted to a shared module `KpiCrossFilePeriodDowngrade` | Called in `ImportKpiWorkbookJob#run_import` after the file loop, before `build_merged_verdict` | Import applies same period rules as validation |
 | `downgrade_cross_file_kpi_missing` | In the same `KpiCrossFilePeriodDowngrade` concern | Called after period downgrade; removes per-file `kpi_missing` warnings when the KPI is found in another file; also filters `all_errors` for the email | Multi-file: each file only covers its statement; KPI is not "missing" if another file has it |
-| `build_merged_verdict` | `ImportKpiWorkbookJob#build_merged_verdict` | Recalculates `all_ok` / `total_errors` / `total_warnings` after downgrades | Aggregate reflects downgraded state |
+| `build_merged_verdict` | `ImportKpiWorkbookJob#build_merged_verdict` | Recalculates `all_ok` / `total_errors` / `total_warnings` after downgrades; aggregates `cells_staged` alongside `cells_ok` and `cells_changed` | Aggregate reflects downgraded state; `cells_staged` needed for show page "values staged" display |
 
 ### Design decisions
 
