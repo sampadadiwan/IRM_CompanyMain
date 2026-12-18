@@ -43,13 +43,13 @@ class JarvisTokenService
 
     # What the browser and the token's constraints share: model, system instruction and tool declarations.
     # @param session [JarvisSession]
-    # @param page_path [String, nil] already validated
+    # @param page_ref [SupportAssistantPageRef, nil] already validated as the user
     # @return [Hash]
-    def setup_for(session, page_path: nil)
+    def setup_for(session, page_ref: nil)
       user = session.user
       entity = session.entity
       { model: session.live_model,
-        system_instruction: JarvisInstruction.render(user: user, entity: entity, page_path: page_path),
+        system_instruction: JarvisInstruction.render(user: user, entity: entity, page_ref: page_ref),
         tools: JarvisToolDeclarations.for(user: user, entity: entity) }
     end
 
@@ -83,6 +83,11 @@ class JarvisTokenService
           sessionResumption: {},
           systemInstruction: { parts: [{ text: setup[:system_instruction] }] },
           tools: [{ functionDeclarations: setup[:tools] }],
+          # Hold-to-talk: the browser marks the start and end of each question (activityStart / activityEnd), so Gemini's
+          # own voice-activity detection is off. It must be locked here, not only in the browser's setup: Google keeps the
+          # token's setup, and without this a spoken question got no answer at all (Gemini ignored the end marker and waited
+          # for a pause in audio that stops when the key is released). Found on the first real run, 2026-12-18.
+          realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
           inputAudioTranscription: {},
           outputAudioTranscription: {}
         }

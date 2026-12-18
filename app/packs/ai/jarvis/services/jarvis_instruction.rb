@@ -13,12 +13,13 @@ module JarvisInstruction
 
   # @param user [User]
   # @param entity [Entity]
-  # @param page_path [String, nil] validated by the caller against SupportAssistantPageRef::PATH
+  # @param page_ref [SupportAssistantPageRef, nil] the page the user is on, already re-checked as the user (JarvisPageContext)
   # @return [String]
-  def render(user:, entity:, page_path: nil)
+  def render(user:, entity:, page_ref: nil)
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
-      today: I18n.l(Time.zone.today), page_path: page_path
+      today: I18n.l(Time.zone.today),
+      page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name))
     )
   end
 

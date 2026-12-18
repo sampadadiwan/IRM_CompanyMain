@@ -95,7 +95,7 @@ flowchart LR
 |---|---|---|
 | `show_table(source_call_id, columns, title)` | Renders rows a previous data tool returned | Screen figures come from the database result, never from model text |
 | `show_kpis(items)` | Up to 4 tiles; each value references a field of a previous result | Same |
-| `show_chart(source_call_id, x, y, kind)` | Reuses agent-chart rendering | "Charts that draw as it speaks" (Phase 3) |
+| `show_chart(source_call_id, x, y, kind, title)` | Line, bar or stacked bar of rows a previous data tool returned. Rails builds the chart config itself from the cached rows and renders it with the app's Chart.js (as the KPI and deal screens do). No LLM writes chart code, unlike `ChartAgentService` | Asked for in the first real session ("plot nice graphs" of Honasa's KPIs; Jarvis could only offer a table). **Phase 1**; drawing in step with speech stays Phase 3 |
 | `navigate_to(record_type, id)` | Turbo-visits the record page after a Pundit `show?` check | "Ghost driver" (Phase 3) |
 | `highlight(selector_key)` | Glow ring on a named element of the current page | Same |
 
@@ -174,10 +174,10 @@ Worked example throughout: Demo Fund II, Call 4 due Dec 06, 2026, 7 LPs unpaid, 
 | Phase | Scope | Rough size | Exit test |
 |---|---|---|---|
 | **0 · Spike** (`add-jarvis-voice-spike`) | Hold Space to talk on the dashboard; token endpoint; tool-call endpoint with the **full Jarvis read allowlist declared**; spoken answer + `show_table` with server-rendered labels; live captions; `JarvisTurn` with timings; behind `enable_jarvis`, off by default | ~1 week | A **scored question set** (about 30 questions) run on a seeded demo firm: right tool and arguments chosen; 20 real-style Indian investor names and crore/lakh amounts recognised; spoken headline figure matches the tool result; Hindi questions answered; time to first spoken word recorded. Token/Vertex question answered |
-| **1 · Console** | Name resolution (`resolve_investor`, `resolve_fund`) as a first-class feature, `show_kpis`, run audit screen (G6, brought forward), house rules record (G4), interruptions, on-demand "what changed since yesterday" briefing, ready-to-speak money, text fallback for noisy rooms | 2–3 weeks | Demo script steps 1–4 on the demo firm |
+| **1 · Console** | Name resolution (`resolve_investor`, `resolve_fund`) as a first-class feature, `show_kpis`, **`show_chart`** (line / bar / stacked bar from a cached lookup: KPI trends, called vs paid by call, NAV over time; built by Rails, never by the model; one chart per answer, next to the table), run audit screen (G6, brought forward), house rules record (G4), interruptions, on-demand "what changed since yesterday" briefing, ready-to-speak money, text fallback for noisy rooms | 2–3 weeks | Demo script steps 1–4 on the demo firm |
 | **2a · Outbox** (its own change) | `AgentOutboxMessage` across investor-facing agents, WebAuthn approval bound to server state | 4–5 weeks | "Send five, hold Bluepeak" end to end, nothing sent without a tap |
 | **2b · Slow brain** (its own change) | §7.6: server routing by question type (A/B/C), `search_user_guides` as a fast tool, gold question set from real support tickets (first), context pack, 2–3 diagnostic playbooks, reproduce-don't-infer tools, evidence-bound claims, slow brain on the Support Assistant engine with the strongest text model, 30 s quick dig then briefing, progress on screen, Spoken (read verbatim) + Key points, key figures rendered from tool-call ids, typed mode replacing the Support Assistant chat window. Later, gated on the gold set: promoting answers to FAQs, code graph | ~5–6 weeks | Scored why/how question set (about 30) beats today's Support Assistant; no unverified figure shown as verified |
-| **3 · Wow** | Event-triggered briefings (G1), charts in step with speech, "three slides for IC" by voice, stage kiosk mode; stretch: ghost navigation | ~3 weeks | Full 3-minute stage script |
+| **3 · Wow** | Event-triggered briefings (G1), charts that draw in step with speech (the Phase 1 chart, animated to the spoken words), "three slides for IC" by voice, stage kiosk mode; stretch: ghost navigation | ~3 weeks | Full 3-minute stage script |
 
 Sizes are estimates. About two months gets a stage-ready demo on a seeded firm; production quality for real firms is more like **3–4 months**.
 
@@ -187,6 +187,13 @@ Sizes are estimates. About two months gets a stage-ready demo on a seeded firm; 
 - **Dropped:** standing orders *set by voice* (G3) and house-rule *edits by voice* (G4). Both work as ordinary forms; the house-rules record itself stays (Phase 1). Mock screens 3 and 4 show the voice flows only as ideas.
 - **Dropped:** the "Jarvis" wake word. Hold Space / a button stays: no on-device model, no streaming silence.
 - **Kept as a Phase 3 stretch:** ghost navigation (`navigate_to`, `highlight`), because it is one of the strongest stage moments.
+
+**Decided 2026-12-18 (after the first real session, entity 157, 8 questions):**
+- **Charting moves to Phase 1.** Asked for a KPI graph, Jarvis said it "cannot generate or plot visual graphs" and offered a table. `show_chart` (§2.3) joins `show_table` as a screen tool. It follows the same rule: the figures come from the cached lookup, and Rails draws the chart with the app's Chart.js. The system instruction stops saying charts are impossible once the tool exists.
+- **Also for Phase 1, from the same session:**
+  - **The figure check flags rounded figures.** "Approximately three hundred seventy-five crore" and "seven lakh fifty thousand rupees" were marked mismatches. The check must read spoken number words, crore and lakh, and treat "approximately" as rounding, before its result means anything.
+  - **The first answer was slow** (first word after 12.7 s; later turns 0.7–5 s). Measure where the time goes: the 81-row commitments lookup, or the model starting up.
+  - **Jarvis overclaims.** It offered to "manage capital calls" when it can only read. The instruction must say plainly that Jarvis only looks things up until the Outbox (2a).
 
 ---
 
@@ -376,6 +383,7 @@ Phase 0 (OpenSpec change `add-jarvis-voice-spike`) is built and uncommitted; it 
 | Read-only lookups through the MCP bridge, fixed list, result cache, answer table | `jarvis_tools.yml`, `JarvisToolRunner`, `JarvisAnswerTable` |
 | Turn records, spoken-figure check, nightly retention | `JarvisTurnsController`, `JarvisFigureCheck`, `JarvisRetentionJob` |
 | Dashboard panel and voice client | `jarvis/_panel`, `jarvis_controller.js`, `gemini_live_client.js`, `public/jarvis/pcm_worklet.js` |
+| **Any page, Alt+J** (follow-on): the same panel as a small floating launcher on every GP page (`layouts/modernize`, `floating: true`), opened and started with Alt+J, ended with Alt+J or Esc. The page's record reaches the model: the panel sends `page_type`, `page_id`, `page_path`, `page_label` as the Support Assistant window does; `JarvisPageContext` re-checks it as the user (`SupportAssistantPageRef`, `McpRecordLookup`) and tells the model the record and how to narrow lookups to it, derived from `jarvis_tools.yml` and the MCP ontology (e.g. `list_capital_remittances` with `capital_call_id_eq`). A record the user cannot see, an address with a host, or a type with no lookup gives no reference or says no lookup exists | `JarvisPageContext`, `JarvisInstruction`, `jarvis/_panel` (`floating`), `jarvis_controller.js` (`shortcut`), `features/ai/jarvis/jarvis_any_page.feature` |
 | Spike tooling: demo firm and 30-question score | `rake jarvis:seed_demo` (random one-time password for new demo users), `rake jarvis:score SESSION_IDS=...` |
 | Tests | `features/ai/jarvis/`, `features/security/jarvis_isolation.feature` |
 

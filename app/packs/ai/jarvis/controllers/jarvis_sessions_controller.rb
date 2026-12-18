@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # Opens, reconnects and ends a Jarvis (voice) session and hands the browser its one-use Gemini token. JSON only; the
-# panel calls it with fetch from the dashboard.
+# panel calls it with fetch from the dashboard or any page (Alt+J).
 #
-#   POST   /jarvis_sessions                  create     H2, E1, E2, E18, E22, X1–X6, X16
+#   POST   /jarvis_sessions                  create     H2, H10, E1, E2, E18, E22, E27, E28, X1–X6, X16, X22, X24
 #   POST   /jarvis_sessions/:id/reconnect    reconnect  H3, X7
 #   DELETE /jarvis_sessions/:id              destroy    E2, X7
 #
@@ -29,7 +29,7 @@ class JarvisSessionsController < ApplicationController
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
 
-    mint_and_render(session, status: :created, page_path: valid_page_path)
+    mint_and_render(session, status: :created, page_ref: page_ref)
   end
 
   def reconnect
@@ -41,7 +41,8 @@ class JarvisSessionsController < ApplicationController
     # E24 — a fresh token is a call to Google on the firm's key: capped per session
     return render(json: { error: JarvisLimits::RECONNECT_LIMIT_MESSAGE }, status: :too_many_requests) unless JarvisLimits.reconnect_allowed?(session)
 
-    mint_and_render(session, status: :ok, reconnect: true)
+    # The page is sent again so the locked token setup keeps the same page context as the session's first token
+    mint_and_render(session, status: :ok, reconnect: true, page_ref: page_ref)
   end
 
   def destroy
@@ -72,8 +73,8 @@ class JarvisSessionsController < ApplicationController
     end
   end
 
-  def mint_and_render(session, status:, page_path: nil, reconnect: false)
-    setup = JarvisTokenService.setup_for(session, page_path: page_path)
+  def mint_and_render(session, status:, page_ref: nil, reconnect: false)
+    setup = JarvisTokenService.setup_for(session, page_ref: page_ref)
     minted = JarvisTokenService.call(session, setup: setup)
     body = { token: minted[:token], expires_at: minted[:expires_at] }
     unless reconnect
@@ -89,10 +90,10 @@ class JarvisSessionsController < ApplicationController
     render json: { error: COULD_NOT_CONNECT }, status: :bad_gateway
   end
 
-  # X15 — an address inside the app only (no host, no query string), else no page reference
-  def valid_page_path
-    path = params[:page_path].to_s
-    path if path.match?(SupportAssistantPageRef::PATH)
+  # X15, X22 — the page the panel is on, re-checked as the user exactly as the Support Assistant does: an app path only, a
+  # record looked up again with Pundit scope + show?, label from the server. Anything else: no page reference.
+  def page_ref
+    JarvisPageContext.ref_for(current_user, params)
   end
 
   def refuse(exception = nil)

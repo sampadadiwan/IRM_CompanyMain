@@ -13,7 +13,10 @@ const SESSION_ENDED = "Jarvis session ended — click Start Jarvis to continue."
 const LOST = "Jarvis lost the connection — reconnecting…"
 const OFF = "Jarvis is off"
 const COULD_NOT_CONNECT = "Jarvis couldn't connect — try again"
+const NO_ANSWER = "Jarvis didn't answer — hold Space and ask again."
 const HISTORY_KEPT = 3
+// How long the panel waits, after the user lets go or a lookup returns, for Gemini to say anything before giving up
+const ANSWER_WAIT_MS = 30000
 
 // state -> [label, badge classes (existing theme badge classes)]
 const STATES = {
@@ -26,6 +29,11 @@ const STATES = {
   speaking: ["Speaking", "bg-info-subtle text-info"]
 }
 
+// H9/E25: Alt+J is a shortcut, not typing: it is ignored while focus is in a text field or editable area
+function isTextEntry(element) {
+  return !!element && !!element.closest("input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']), textarea, select, [contenteditable]:not([contenteditable='false'])")
+}
+
 // H7/E14: Space talks only when focus is not somewhere Space already means something
 function spaceIsForTyping(element) {
   if (!element || element === document.body || element === document.documentElement) return false
@@ -34,7 +42,8 @@ function spaceIsForTyping(element) {
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "spoken", "answer", "history"]
-  static values = { sessionsUrl: String, pagePath: String, client: { type: String, default: "gemini" } }
+  static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
+                    floating: Boolean, client: { type: String, default: "gemini" } }
 
   connect() {
     this.state = "off"
@@ -44,12 +53,53 @@ export default class extends Controller {
     this.turnSeq = 0
     this.keyDown = this.keyDown.bind(this)
     this.keyUp = this.keyUp.bind(this)
+    this.shortcut = this.shortcut.bind(this)
+    // Alt+J works from the moment the page is up, whether or not a session is running
+    document.addEventListener("keydown", this.shortcut)
     this.render()
   }
 
   disconnect() {
+    document.removeEventListener("keydown", this.shortcut)
     // Leaving the page (Turbo visit) ends the session: no microphone or socket is left behind
     if (this.session) this.teardown({ tellServer: true })
+  }
+
+  // ── Alt+J ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  // Alt+J (by physical key, so any keyboard layout) opens the panel and starts Jarvis; Alt+J again ends it. Esc also ends it.
+  // The keydown is a user gesture, so the microphone and audio are allowed to start from here.
+  shortcut(event) {
+    if (event.defaultPrevented) return
+    if (event.code === "KeyJ" && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (isTextEntry(document.activeElement)) return
+      event.preventDefault()
+      return this.toggle()
+    }
+    // E26 — Esc ends a running session and closes the floating panel
+    if (event.key === "Escape") {
+      if (this.state !== "off") this.end()
+      else this.close()
+    }
+  }
+
+  // Launcher click and Alt+J: off opens and starts, anything else ends
+  toggle() {
+    if (this.state === "off") {
+      this.open()
+      this.start()
+    } else {
+      this.end()
+    }
+  }
+
+  // The floating panel is hidden until opened; the dashboard card is always showing
+  open() {
+    if (this.floatingValue) this.element.classList.add("is-open")
+  }
+
+  close() {
+    if (this.floatingValue) this.element.classList.remove("is-open")
   }
 
   // ── Start / end ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -69,7 +119,7 @@ export default class extends Controller {
       return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
     }
 
-    const response = await this.post(this.sessionsUrlValue, { page_path: this.pagePathValue })
+    const response = await this.post(this.sessionsUrlValue, this.pageParams())
     if (!response.ok) {
       this.teardown({ tellServer: false })
       return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
@@ -90,6 +140,13 @@ export default class extends Controller {
     document.addEventListener("keyup", this.keyUp)
     this.clearCaptions()
     this.setState("listening")
+  }
+
+  // The page the panel is on, sent as the Support Assistant window sends it. The server re-checks all of it as the user
+  pageParams() {
+    const params = { page_path: this.pagePathValue, page_label: this.pageLabelValue }
+    if (this.pageTypeValue && this.pageIdValue) Object.assign(params, { page_type: this.pageTypeValue, page_id: this.pageIdValue })
+    return params
   }
 
   async end() {
@@ -132,8 +189,15 @@ export default class extends Controller {
   // ── Hold to talk ─────────────────────────────────────────────────────────────────────────────────────────────────
 
   keyDown(event) {
-    if (event.code !== "Space" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-    if (spaceIsForTyping(document.activeElement)) return
+    if (event.code !== "Space" || event.ctrlKey || event.metaKey || event.altKey) return
+    // Holding a key repeats keydown: each repeat must be swallowed too, or the page scrolls while the user talks
+    if (event.repeat) {
+      if (this.holding) event.preventDefault()
+      return
+    }
+    // Jarvis's own buttons keep focus after a click; Space there still means "talk", not "press the button"
+    const focused = document.activeElement
+    if (!this.element.contains(focused) && spaceIsForTyping(focused)) return
     event.preventDefault()
     this.press()
   }
@@ -148,6 +212,8 @@ export default class extends Controller {
     if (event && event.cancelable) event.preventDefault()
     if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup", "hearing"].includes(this.state)) return
     this.holding = true
+    clearTimeout(this.answerTimer)
+    this.showMessage("")
     // Pressing while Jarvis talks cuts it off
     if (this.audio) this.audio.flush()
     this.beginTurn()
@@ -166,6 +232,24 @@ export default class extends Controller {
     this.turn.releasedAt = performance.now()
     this.client.activityEnd()
     this.setState("thinking")
+    this.awaitAnswer()
+  }
+
+  // Never sit in Thinking forever: if Gemini says nothing at all, say so and go back to Listening
+  awaitAnswer() {
+    clearTimeout(this.answerTimer)
+    this.answerTimer = setTimeout(() => {
+      if (!["thinking", "lookup"].includes(this.state)) return
+      if (this.turn) this.turn.waitingForAnswer = false
+      this.reportTurn()
+      this.showMessage(NO_ANSWER)
+      this.setState("listening")
+    }, ANSWER_WAIT_MS)
+  }
+
+  answerStarted() {
+    clearTimeout(this.answerTimer)
+    if (this.turn) this.turn.waitingForAnswer = false
   }
 
   // ── What Gemini sends ────────────────────────────────────────────────────────────────────────────────────────────
@@ -179,6 +263,7 @@ export default class extends Controller {
 
   spoken(text) {
     this.ensureTurn()
+    this.answerStarted()
     this.turn.spoken += text
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
@@ -186,6 +271,7 @@ export default class extends Controller {
 
   audioIn(pcm) {
     this.ensureTurn()
+    this.answerStarted()
     this.turn.content = true
     if (this.turn.releasedAt && this.turn.firstWordMs === null) this.turn.firstWordMs = Math.round(performance.now() - this.turn.releasedAt)
     if (this.audio) this.audio.play(pcm)
@@ -200,6 +286,11 @@ export default class extends Controller {
   }
 
   turnComplete() {
+    // Gemini closes the model turn that made a tool call, then opens a new one for the answer once the lookup is back
+    // (seen on the first real run). That first "complete" is not the end of the question: keep the turn open so the answer
+    // is recorded with it, and keep showing Looking up / Thinking.
+    if (this.turn && this.turn.waitingForAnswer) return
+    clearTimeout(this.answerTimer)
     this.reportTurn()
     if (!this.holding) this.setState("listening")
   }
@@ -207,10 +298,15 @@ export default class extends Controller {
   async toolCalls(calls) {
     this.ensureTurn()
     this.turn.content = true
+    this.turn.waitingForAnswer = true
+    clearTimeout(this.answerTimer)
     this.setState("lookup")
     const seq = this.turn.seq
     const responses = await Promise.all(calls.map(call => this.relay(call, seq)))
-    if (this.client && responses.length) this.client.sendToolResponses(responses)
+    if (this.client && responses.length) {
+      this.client.sendToolResponses(responses)
+      this.awaitAnswer()
+    }
   }
 
   // One tool call to Rails; Rails runs it as the signed-in user. Returns what Gemini should hear.
@@ -294,7 +390,7 @@ export default class extends Controller {
     this.setState("connecting")
     this.showMessage(LOST)
     const resumeHandle = this.client && this.client.resumeHandle
-    const response = await this.post(`${this.sessionsUrlValue}/${this.session.id}/reconnect`, {})
+    const response = await this.post(`${this.sessionsUrlValue}/${this.session.id}/reconnect`, this.pageParams())
     if (response.status === 410) {
       this.reconnecting = false
       return this.sessionEnded()
@@ -322,6 +418,7 @@ export default class extends Controller {
   teardown({ tellServer }) {
     this.ending = true
     clearTimeout(this.expiryTimer)
+    clearTimeout(this.answerTimer)
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
     if (this.turn) this.reportTurn()
@@ -336,6 +433,8 @@ export default class extends Controller {
     this.reconnecting = false
     this.ending = false
     this.setState("off")
+    // A plain end closes a floating panel; a message set afterwards by the caller (microphone refused...) reopens it
+    this.close()
   }
 
   // ── Screen ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -368,6 +467,7 @@ export default class extends Controller {
   showMessage(text) {
     this.messageTarget.textContent = text
     this.messageTarget.classList.toggle("d-none", !text)
+    if (text) this.open() // a floating panel that is showing a message (microphone refused...) must be visible
   }
 
   // ── Requests ─────────────────────────────────────────────────────────────────────────────────────────────────────

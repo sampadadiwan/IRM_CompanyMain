@@ -54,8 +54,9 @@ module JarvisSteps
     @jarvis_status = jarvis_response.status
   end
 
-  def jarvis_start!(page_path: nil)
-    jarvis_request(:post, "/jarvis_sessions", page_path ? { page_path: } : {})
+  # page: the page parameters the panel sends (page_type, page_id, page_path, page_label)
+  def jarvis_start!(page_path: nil, page: nil)
+    jarvis_request(:post, "/jarvis_sessions", page || (page_path ? { page_path: } : {}))
   end
 
   def jarvis_session_of(user) = JarvisSession.where(user_id: user.id).order(:id).last
@@ -346,6 +347,8 @@ Then("the token request asked for one use and a one-minute start window with the
   expect(setup["model"]).to eq("models/#{JarvisTokenService.live_model}")
   expect(setup.dig("generationConfig", "responseModalities")).to eq(["AUDIO"])
   expect(setup).to have_key("sessionResumption")
+  # hold-to-talk: without this locked in the token, Gemini never answered a spoken question
+  expect(setup.dig("realtimeInputConfig", "automaticActivityDetection", "disabled")).to be(true)
 end
 
 Then("the Gemini key was sent only as a header") do
@@ -435,7 +438,8 @@ Then("the admin entity form is saved") do
 end
 
 Then("no Jarvis allowance field is shown") do
-  expect(page).to have_no_content("Jarvis")
+  # The page itself now carries Meera's own Jarvis launcher (any page, § 9): the allowance fields are what must be absent
+  expect(page).to have_no_css("form[action*='/entities/']", text: "Jarvis")
   expect(page).to have_no_css("[name*='jarvis']", visible: :all)
 end
 

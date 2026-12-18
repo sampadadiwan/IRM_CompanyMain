@@ -17,6 +17,7 @@
 - [6. Panel and speech — Phase 0](#6-panel-and-speech--phase-0)
 - [7. Spike score — Phase 0](#7-spike-score--phase-0)
 - [8. Allowances per firm — Phase 0](#8-allowances-per-firm--phase-0)
+- [9. Any page, Alt+J — follow-on](#9-any-page-altj--follow-on)
 - [Coverage](#coverage)
 
 ---
@@ -273,6 +274,37 @@ Uses a fake Live client injected in the test environment that emits transcripts,
 
 ---
 
+## 9. Any page, Alt+J — follow-on
+
+Alt+J opens Jarvis on any page a GP opens; the page's record is sent the way the Support Assistant window sends it and re-checked on the server as the user.
+
+#### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H9 | Alt+J on a record page | Meera on Call 4's page (capital calls show); Jarvis on for her firm | Presses Alt+J | The floating panel opens and Jarvis starts listening; before the key only a small launcher showed | JV: Alt+J opens Jarvis on a record page | jarvis_any_page.feature |
+| H10 | The model is told the record | Same page | Alt+J starts the session | The token request's system instruction names the capital call "Call 4", its id, and says to narrow lookups with `list_capital_remittances` and `capital_call_id_eq` | JV: The model is told the page's record | jarvis_any_page.feature |
+| H11 | Dashboard keeps one panel | Meera on the dashboard | Presses Alt+J | Exactly one Jarvis controller on the page (the dashboard card, not the floating one); it starts; one open session | JV: Dashboard has one panel | jarvis_any_page.feature |
+
+#### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E25 | Alt+J in a text field | Cursor in a text field | Presses Alt+J | Nothing happens: panel stays closed, no session | JV: Alt+J in a text field | jarvis_any_page.feature |
+| E26 | Ending from the keyboard | Jarvis listening on Call 4's page | Alt+J again, or Esc (outline, 2 examples) | Session ended, floating panel closed, 0 open sessions | JV: Ending from the keyboard | jarvis_any_page.feature |
+| E27 | A list page | Meera on the capital calls list | Alt+J | Instruction names the screen only: no record type, no id | JV: A list page | jarvis_any_page.feature |
+| E28 | Record without a lookup tool | Meera on a deal's page; no allowlisted tool narrows to a deal | Starts Jarvis from that page | Instruction names the deal and says "No lookup is available for deal records", so the model does not guess a filter | JV: Record without a lookup tool | jarvis_any_page.feature |
+
+#### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X22 | Record the user may not see | Another firm's call, or id 999999 | Meera's browser claims to be on it (outline, 2 examples) | 201; no reference: the instruction has neither its name nor "looking at"; no message about access | JV: Record the user may not see | jarvis_any_page.feature |
+| X23 | No panel for other roles | Meera is in the investor persona, or holds the RM role (outline) | Opens Call 4's page | No Jarvis panel and no launcher on the page (CapHive support using "Login as" is refused by the same policy, X4) | JV: No panel for other roles | jarvis_any_page.feature |
+| X24 | Hostile page text | An address with a host; a screen label holding a new line and a "- Rule" line (outline) | Starts Jarvis from it | No page reference for the address; the label stays inside one quoted line, never a new rule | JV: Hostile page text | jarvis_any_page.feature |
+
+---
+
 ## Coverage
 
 | Spec scenario | Rows |
@@ -318,5 +350,15 @@ Uses a fake Live client injected in the test environment that emits transcripts,
 | Seed refused in production | X18 |
 | Score report | H8 |
 | Unanswered question | E16 |
+| Alt+J opens Jarvis on a record page | H9 |
+| The model is told the page's record | H10 |
+| Dashboard has one panel | H11 |
+| Alt+J in a text field | E25 |
+| Ending from the keyboard | E26 |
+| A list page | E27 |
+| Record without a lookup tool | E28 |
+| Record the user may not see | X22 |
+| No panel for other roles | X23 |
+| Hostile page text | X24 |
 
-Totals: 8 happy, 24 edge, 21 error = **53 rows**, 41 of 41 spec scenarios covered, 9 feature files.
+Totals: 11 happy, 28 edge, 24 error = **63 rows**, 51 of 51 spec scenarios covered, 10 feature files.

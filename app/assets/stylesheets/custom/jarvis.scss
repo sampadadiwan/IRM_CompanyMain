@@ -45,3 +45,22 @@
 @media (prefers-reduced-motion: reduce) {
   .jv-panel .jv-speaking i { animation: none; }
 }
+
+// Floating Jarvis (any page except the dashboard, which has its own card): a small launcher at the bottom-right that opens
+// into the same panel. Only positioning lives here; the card, buttons and badges are the theme's. Sits above page cards and
+// below the theme's modals (z-index 1050).
+.jv-floating {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1040;
+  width: 26rem;
+  max-width: calc(100vw - 2rem);
+  display: flex;
+  justify-content: flex-end;
+
+  .jv-launch { width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; }
+  .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
+  &.is-open .jv-window { display: block; }
+  &.is-open .jv-launch { display: none; }
+}

@@ -10,9 +10,9 @@
 //   client.resumeHandle                      last session-resumption handle, passed to the next connect() after a reconnect
 //   client.close()
 //
-// UNCONFIRMED until the first real run (task 4.3, manual): the exact WebSocket path and the nesting of the setup message
-// were taken from second-hand summaries of Google's docs (design.md > Changed during the build > Phase 1). Everything that
-// may need correcting is in the constants and the two build functions below; nothing else in the app has to change.
+// Confirmed against the real Live API on 2026-12-18 (design.md > Changed during the build > First real run): the WebSocket
+// path, the token parameter, the setup nesting and every message below. Note the token's own locked setup wins over
+// buildSetup(): a setting the session depends on (e.g. realtimeInputConfig) must also be in JarvisTokenService.
 export const LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained"
 export const TOKEN_QUERY_PARAM = "access_token"
 export const INPUT_MIME = "audio/pcm;rate=16000"

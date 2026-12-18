@@ -196,3 +196,47 @@ The system SHALL provide a seeded demo firm for staging and development and a sc
 #### Scenario: Unanswered question
 - **WHEN** a question in the set has no matching turn in the given sessions
 - **THEN** the report marks it "not asked" and counts it as a miss
+
+### Requirement: Alt+J opens Jarvis on any page and it answers about that page
+The system SHALL let a GP user who passes the Jarvis gate press Alt+J on any page to open Jarvis and start listening, and SHALL tell the model which record or screen the page shows, re-checked on the server as that user, so "this", "here" and "it" mean that record. Pressing Alt+J again, or Esc, SHALL end the session and close the panel. The dashboard keeps its one card and Alt+J drives it.
+
+#### Scenario: Alt+J opens Jarvis on a record page
+- **WHEN** the user presses Alt+J on a capital call's page
+- **THEN** the floating panel opens and Jarvis starts listening
+
+#### Scenario: The model is told the page's record
+- **WHEN** Jarvis starts from that page
+- **THEN** the system instruction names the capital call and its id and says which lookup and filter narrow to it
+
+#### Scenario: Dashboard has one panel
+- **WHEN** the user presses Alt+J on the dashboard
+- **THEN** the dashboard's own card starts and no second panel exists
+
+#### Scenario: Alt+J in a text field
+- **WHEN** the cursor is in a text field and the user presses Alt+J
+- **THEN** nothing happens and no session starts
+
+#### Scenario: Ending from the keyboard
+- **WHEN** Jarvis is listening and the user presses Alt+J again or Esc
+- **THEN** the session ends and the floating panel closes
+
+#### Scenario: A list page
+- **WHEN** Jarvis starts from a page that shows no single record
+- **THEN** the model is told only the screen's name
+
+#### Scenario: Record without a lookup tool
+- **WHEN** Jarvis starts from a record whose type has no lookup on the Jarvis list
+- **THEN** the model is told no lookup is available for it, so it does not guess a filter
+
+#### Scenario: Record the user may not see
+- **WHEN** the page named by the browser is another firm's record or does not exist
+- **THEN** no page reference is given to the model and nothing about access is said
+
+#### Scenario: No panel for other roles
+- **WHEN** an investor persona or an RM opens a page
+- **THEN** no Jarvis panel or launcher is drawn
+
+#### Scenario: Hostile page text
+- **WHEN** the browser sends an address with a host, or a label holding a new line and a rule
+- **THEN** the address gives no reference and the label stays inside one quoted line, never a new rule
+

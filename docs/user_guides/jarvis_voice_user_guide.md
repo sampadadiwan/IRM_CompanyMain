@@ -1,15 +1,15 @@
 # Jarvis (Voice Questions) — Admin Guide
 
-Jarvis lets a fund manager ask the dashboard a question out loud ("Who is late on Call 4?") and hear the answer while the matching table appears on screen. Every lookup runs as the person asking, read-only, so Jarvis never shows more than that person could already open. This guide is for CapHive support and super admins who switch Jarvis on for a firm and set its allowances. Jarvis is a staging spike for now: it is off for every firm until CapHive switches it on.
+Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**) ("Who is late on Call 4?", or on a call's own page "who hasn't paid on this call?") and hear the answer while the matching table appears on screen. Every lookup runs as the person asking, read-only, so Jarvis never shows more than that person could already open. This guide is for CapHive support and super admins who switch Jarvis on for a firm and set its allowances. Jarvis is a staging spike for now: it is off for every firm until CapHive switches it on.
 
-> **Where to find it:** Switching on and allowances are in the CapHive Admin panel: [**Admin → Entities**](/admin/entities) → the firm → **Edit**. The switch is the **Enable jarvis** tick in Permissions; the four limits are under Entity settings. Only CapHive super admins and support users can open the Admin panel, and only a **super admin** can change the limits. The firm's people use Jarvis from the **Jarvis** card on the dashboard.
+> **Where to find it:** Switching on and allowances are in the CapHive Admin panel: [**Admin → Entities**](/admin/entities) → the firm → **Edit**. The switch is the **Enable jarvis** tick in Permissions; the four limits are under Entity settings. Only CapHive super admins and support users can open the Admin panel, and only a **super admin** can change the limits. The firm's people use Jarvis from the **Jarvis** card on the dashboard, or by pressing **Alt+J** on any page.
 
 ## Switching Jarvis on for a firm
 
 1. Open [**Admin → Entities**](/admin/entities), pick the firm and click **Edit**.
 2. Under Permissions, tick **Enable jarvis**, and make sure the firm's AI integration (MCP) is on too. Save.
 3. In the same form's Entity settings, add the firm's own **Gemini API key** and the roles allowed to use AI clients. CapHive's own key is never used.
-4. Ask the firm's GP user to open the dashboard: the **Jarvis** card appears for them. Investors and users who are not GP users never see it.
+4. Ask the firm's GP user to open the dashboard: the **Jarvis** card appears for them, and a small microphone button sits at the bottom right of every other page. Investors and users who are not GP users never see it.
 
 Switching Jarvis on records a security event and alerts the firm's admins by email and bell, so it cannot be done quietly. Switching it off records nothing and takes effect at the next lookup: a session already open is refused on its next call.
 
@@ -45,6 +45,18 @@ No. It uses a fixed list of read-only lookups; nothing is created, edited or sen
 
 **Why did I get "Only super admins can change Jarvis limits."?**
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.
+
+**How does a user open Jarvis on a page?**
+Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening (the microphone button there does the same). Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
+
+**What does "this" mean when I ask a question?**
+Jarvis is told which page you are on. On a capital call's page "who hasn't paid on this call?" means that call; on a fund's page "summarise this fund" means that fund. On a list (for example all capital calls) it only knows the screen's name, so name the record. Jarvis is told this when the session starts, so if you open another page the session ends and you press Alt+J again there.
+
+**Why did Jarvis not know which record I was on?**
+The record is looked up again for the person asking, so a record they may not open, or a page type Jarvis has no lookup for, is left out and Jarvis says it cannot look that up rather than guessing. Nothing is read from what is on the screen.
+
+**Why does Alt+J do nothing?**
+It is ignored while the cursor is in a text field, and it does not exist for investors, RMs, or CapHive support using "Login as". A key combination the browser or system keeps for itself may also swallow it; use the microphone button instead.
 
 ## Related Guides
 

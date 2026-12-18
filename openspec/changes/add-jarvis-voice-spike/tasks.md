@@ -47,7 +47,7 @@
 
 - [x] 4.1 `jarvis/_panel` rendered in `entities/_fm_dashboard` when `policy(JarvisSession).new?`; card copies the Support Assistant window card; ⓘ tooltip; empty state. Verify: dashboard shows the card for Meera on dev and not for an investor.
 - [x] 4.2 `jarvis_controller.js`: states, hold-to-talk (Space outside text fields, mic button), relay of tool calls to `tool_calls`, `screen_html` swap with last-three history, captions via `textContent`, turn reports with `first_word_ms`, one reconnect. Verify: with the fake client on dev, a scripted turn shows captions and a table.
-- [ ] 4.3 `gemini_live_client.js` (the only Gemini-aware JS) and `public/jarvis/pcm_worklet.js` (16 kHz in, 24 kHz out, flush on interruption); `fake_live_client.js` loaded only in test. Verify: on dev with the demo firm and a real key, one spoken question gets a spoken answer (manual). **Code written, manual check still open.** Needs: `rake jarvis:seed_demo` (phase 5) or any firm with Jarvis on, the firm's Gemini key in Entity Settings, a restarted web server and Sidekiq, Chrome with a microphone. Then correct `LIVE_WS_URL` / `buildSetup` in gemini_live_client.js if Google rejects them (see design.md, Phase 4).
+- [ ] 4.3 `gemini_live_client.js` (the only Gemini-aware JS) and `public/jarvis/pcm_worklet.js` (16 kHz in, 24 kHz out, flush on interruption); `fake_live_client.js` loaded only in test. Verify: on dev with the demo firm and a real key, one spoken question gets a spoken answer (manual). **Protocol confirmed against the real API on 2026-12-18 (design.md › First real run); still open: a spoken question in Chrome with a real microphone.** Needs: `rake jarvis:seed_demo` (phase 5) or any firm with Jarvis on, the firm's Gemini key in Entity Settings, a restarted web server and Sidekiq, Chrome with a microphone. Then correct `LIVE_WS_URL` / `buildSetup` in gemini_live_client.js if Google rejects them (see design.md, Phase 4).
 - [x] 4.4 Write `features/ai/jarvis/jarvis_panel.feature` (@javascript; H7, E14, E15, X17) using the fake client.
 - [x] 4.5 UI review: screenshot the panel (idle, listening, speaking with table) beside the Support Assistant window card on :3001; check 390 px width; fix differences.
 - [x] 4.6 N+1 check under Prosopite for `jarvis_panel.feature` (dashboard query budget +3); fix every N+1 in this change's code.
@@ -71,3 +71,15 @@
 - [x] 6.4 Post-deploy steps: write `post_deploy_steps/add-jarvis-voice-spike.md` from design.md's *Post-deploy steps*; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
 - [x] 6.5 Docs: update `docs/modules/ai/jarvis/jarvis_voice_design.md` with what Phase 0 built and the spike result, and add a user-guide note for admins on switching Jarvis on. Add to the MCP server docs' "adding an MCP tool" steps: decide whether the new tool goes in `app/packs/ai/jarvis/config/jarvis_tools.yml` (design D4: new tools never reach Jarvis by default).
 - [ ] 6.6 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.
+
+## 7. Any page (follow-on)
+
+- [x] 7.1 `JarvisPageContext`: builds the page reference with `SupportAssistantPageRef.from_params` (app path only; record re-read as the user through `McpRecordLookup`; server label) and the instruction lines, with the how-to-narrow hint derived from `jarvis_tools.yml` and the MCP ontology (own detail tool, `<record>_id(s)` parameter, or a reference field). A type with no tool says so. (H10, E27, E28, X22, X24)
+- [x] 7.2 `JarvisSessionsController#create` and `#reconnect` pass the reference to `JarvisInstruction` / `JarvisTokenService.setup_for` (replacing `page_path`).
+- [x] 7.3 `jarvis/_panel` gets a `floating` variant (launcher + card, same markup); `layouts/modernize` renders it in `<body>` when the policy passes and the dashboard card has not claimed the page (`content_for :jarvis_inline`). Positioning only in `jarvis.scss`. (H9, H11, X23)
+- [x] 7.4 `jarvis_controller.js`: Alt+J by `event.code === "KeyJ"` (no ctrl, meta or shift; ignored in text fields), Esc, launcher click, page parameters sent on start and reconnect. (H9, E25, E26)
+- [x] 7.5 Write `features/ai/jarvis/jarvis_any_page.feature` (H9–H11, E25–E28, X22–X24) with the fake client.
+- [x] 7.6 Docs: user guide (Alt+J, any page, "this"), `jarvis_voice_design.md` Phase 0 section.
+- [x] 7.7 N+1 check under Prosopite for the jarvis features (log empty); rubocop clean; `jarvis_gate`, `jarvis_sessions`, `jarvis_panel`, `jarvis_any_page` green.
+- [ ] 7.8 (Product + QA) Try Alt+J by voice on real pages on staging_in (capital call, fund, investor, a list) and note which "this" questions are answered well.
+
