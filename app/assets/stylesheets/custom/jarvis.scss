@@ -1,0 +1,47 @@
+// Jarvis voice panel (app/packs/ai/jarvis/views/jarvis/_panel.html.erb, controllers/jarvis_controller.js).
+// The panel is built from the theme's own card, badge, button and table classes; this file holds only what the app has no
+// equivalent of: the talk button's listening / speaking state, the live caption line and the small speaking indicator.
+// Theme variables only - no hand-picked colours.
+.jv-panel {
+  // The caption lines: what Jarvis heard and said. One line each, long speech wraps.
+  .jv-captions { min-height: 2.75rem; }
+  .jv-caption { font-size: 0.9375rem; overflow-wrap: anywhere; }
+
+  // Held down (Hearing): the button fills with the theme's primary. touch-action keeps a finger hold from scrolling the page.
+  .jv-talk {
+    touch-action: none;
+    user-select: none;
+    &.is-hearing {
+      background: var(--bs-primary);
+      border-color: var(--bs-primary);
+      color: var(--bs-white);
+    }
+  }
+
+  // Speaking indicator: three bars that pulse, shown beside the talk button label only while Jarvis speaks.
+  .jv-speaking {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.9rem;
+    i {
+      width: 3px;
+      height: 100%;
+      background: currentColor;
+      border-radius: 1px;
+      animation: jv-pulse 0.9s ease-in-out infinite;
+      &:nth-child(2) { animation-delay: 0.15s; }
+      &:nth-child(3) { animation-delay: 0.3s; }
+    }
+  }
+  .jv-talk.is-speaking .jv-speaking { display: inline-flex; }
+}
+
+@keyframes jv-pulse {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-speaking i { animation: none; }
+}

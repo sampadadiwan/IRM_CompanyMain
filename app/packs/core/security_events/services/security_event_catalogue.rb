@@ -88,6 +88,8 @@ module SecurityEventCatalogue
     "integration.capture_on" => { category: "credential", label: "Integration capture switched on", detail_keys: %w[system account], alert: true },
     "integration.capture_off" => { category: "credential", label: "Integration capture switched off", detail_keys: %w[system account] },
     "integration.investor_details_off" => { category: "credential", label: "Investor details no longer sent to an integration", detail_keys: %w[system account] },
+    # Jarvis voice spike: CapHive support switched Jarvis on for a firm (openspec/changes/add-jarvis-voice-spike, E17)
+    "jarvis_enabled" => { category: "credential", label: "Jarvis switched on", detail_keys: %w[entity], alert: true },
     # ── Data (D1–D4) ──
     "data.exported" => { category: "data", label: "Data exported", detail_keys: %w[what name] }
   }.freeze
@@ -186,6 +188,8 @@ module SecurityEventCatalogue
                                   act: "If nobody meant to, switch it off on the connection's Events tab." },
     "integration.capture_off" => { normal: "Expected when an admin stops saving from another system.", act: nil },
     "integration.investor_details_off" => { normal: "Expected when an admin stops investor names and amounts going to a channel.", act: nil },
+    "jarvis_enabled" => { normal: "Expected when CapHive support switches Jarvis (voice questions on the dashboard) on for your firm, usually because your firm asked for it.",
+                          act: "If nobody in your firm asked for it, #{SUPPORT_REPORT}." },
     "data.exported" => { normal: "Expected when the person downloads reports or data.",
                          act: "If they weren't expected to download this, ask them why and #{SUPPORT_REPORT}." }
   }.freeze

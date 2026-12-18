@@ -1,0 +1,8 @@
+<%# Jarvis allowance (design D9): blank means the default, shown as the placeholder and a hint %>
+<div class="field-unit__label">
+  <%= f.label field.attribute %>
+</div>
+<div class="field-unit__field">
+  <%= f.number_field field.attribute, min: 1, step: 1, placeholder: field.default_value %>
+  <small class="text-muted d-block"><%= field.hint %></small>
+</div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2497,6 +2497,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
     t.boolean "approval_maker_checker", default: false, null: false
     t.json "integration_enable_requests"
     t.string "kra_service_provider", limit: 10
+    t.integer "jarvis_sessions_per_day"
+    t.integer "jarvis_lookups_per_session"
+    t.integer "jarvis_lookups_per_minute"
+    t.integer "jarvis_retention_days"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
@@ -4268,6 +4272,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
     t.index ["primary_email_domain", "entity_id"], name: "idx_investors_on_email_domain_entity"
     t.index ["slug"], name: "index_investors_on_slug", unique: true
     t.index ["tag_list"], name: "index_investors_on_tag_list"
+  end
+
+  create_table "jarvis_lookups", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "jarvis_session_id", null: false
+    t.integer "turn_seq", null: false
+    t.string "call_ref", limit: 64, null: false
+    t.string "tool_name", limit: 80, null: false
+    t.string "args_summary", default: "", null: false
+    t.string "outcome", limit: 10, null: false
+    t.string "reason", limit: 60
+    t.integer "row_count"
+    t.json "figures"
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_jarvis_lookups_on_created_at"
+    t.index ["entity_id"], name: "index_jarvis_lookups_on_entity_id"
+    t.index ["jarvis_session_id", "call_ref"], name: "index_jarvis_lookups_on_jarvis_session_id_and_call_ref", unique: true
+    t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_lookups_on_jarvis_session_id_and_turn_seq"
+    t.index ["user_id"], name: "index_jarvis_lookups_on_user_id"
+  end
+
+  create_table "jarvis_sessions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.string "status", limit: 10, default: "open", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "ended_at"
+    t.string "live_model", limit: 80, null: false
+    t.integer "lookups_count", default: 0, null: false
+    t.integer "lookup_limit", null: false
+    t.integer "minute_limit", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "status"], name: "index_jarvis_sessions_on_entity_id_and_status"
+    t.index ["user_id", "created_at"], name: "index_jarvis_sessions_on_user_id_and_created_at"
+  end
+
+  create_table "jarvis_turns", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "jarvis_session_id", null: false
+    t.integer "turn_seq", null: false
+    t.text "heard_text"
+    t.text "spoken_text"
+    t.integer "first_word_ms"
+    t.integer "total_ms"
+    t.string "figure_check", limit: 10, default: "none", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_jarvis_turns_on_created_at"
+    t.index ["entity_id"], name: "index_jarvis_turns_on_entity_id"
+    t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_turns_on_jarvis_session_id_and_turn_seq", unique: true
+    t.index ["user_id"], name: "index_jarvis_turns_on_user_id"
   end
 
   create_table "kanban_boards", force: :cascade do |t|
@@ -6985,6 +7043,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   add_foreign_key "investors", "folders", column: "document_folder_id"
   add_foreign_key "investors", "form_types"
   add_foreign_key "investors", "users", column: "managed_by_user_id"
+  add_foreign_key "jarvis_lookups", "entities"
+  add_foreign_key "jarvis_lookups", "jarvis_sessions"
+  add_foreign_key "jarvis_lookups", "users"
+  add_foreign_key "jarvis_sessions", "entities"
+  add_foreign_key "jarvis_sessions", "users"
+  add_foreign_key "jarvis_turns", "entities"
+  add_foreign_key "jarvis_turns", "jarvis_sessions"
+  add_foreign_key "jarvis_turns", "users"
   add_foreign_key "kanban_boards", "entities"
   add_foreign_key "kanban_cards", "entities"
   add_foreign_key "kanban_cards", "kanban_boards"

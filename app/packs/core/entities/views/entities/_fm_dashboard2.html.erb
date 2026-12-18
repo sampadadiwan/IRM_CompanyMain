@@ -2,6 +2,9 @@
 
 <div data-controller="datatable">
 
+    <%# Jarvis voice panel (add-jarvis-voice-spike H1): drawn only when the policy passes %>
+    <%= render "jarvis/panel" %>
+
     <%= render "dashboard_widgets/dashboard", dashboard_name: DashboardWidget::FM_LANDING_PAGE, show_nav: false %>
 
 </div>

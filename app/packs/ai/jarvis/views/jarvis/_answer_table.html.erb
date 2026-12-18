@@ -1,0 +1,38 @@
+<%# Jarvis answer table (design card ⑥): built only from a lookup's cached rows. Existing table, text-muted and small
+    classes only; every value is escaped by ERB (the model's title included). %>
+<div class="table-responsive" data-jarvis-table>
+  <p class="text-muted small mb-1"><%= header %></p>
+  <% if title %>
+    <p class="text-muted small mb-1">Jarvis: <%= title %></p>
+  <% end %>
+  <table class="table table-sm table-striped mb-1">
+    <thead>
+      <tr>
+        <% columns.each do |column| %>
+          <th><%= labels[column] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.each do |cells| %>
+        <tr>
+          <% cells.each do |cell| %>
+            <td><%= cell %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if show_totals %>
+      <tfoot>
+        <tr class="fw-semibold">
+          <% columns.each_with_index do |_column, index| %>
+            <td><%= index.zero? ? ["Total (#{total_count})", totals[0]].compact.join(" ") : totals[index] %></td>
+          <% end %>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+  <% if more.positive? %>
+    <p class="text-muted small mb-0">and <%= more %> more</p>
+  <% end %>
+</div>

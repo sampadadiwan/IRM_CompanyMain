@@ -90,6 +90,8 @@ class Entity < ApplicationRecord
 
   # List of investors who are invested in this entity
   has_many :investors, dependent: :destroy
+  # Jarvis voice spike — records of the firm's voice sittings
+  has_many :jarvis_sessions, dependent: :destroy
   has_many :rm_mappings, dependent: :destroy
   has_many :investor_advisors, dependent: :destroy
   has_many :investor_entities, through: :investors

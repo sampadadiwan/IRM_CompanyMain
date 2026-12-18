@@ -20,7 +20,9 @@ class SecurityEventAlert
   POWER_ROLES = %w[company_admin approver].freeze
   # Roles whose holders have roles re-granted by a switch; their grants are not news
   SWITCHING_ROLES = %i[support investor_advisor].freeze
-  ALWAYS = %w[support_access.enabled support_access.disabled support.signed_in_as support.firm_switched].freeze
+  # jarvis_enabled — CapHive switched Jarvis (voice lookups) on for the firm; the firm's admins are told by email and
+  # bell (add-jarvis-voice-spike E17)
+  ALWAYS = %w[support_access.enabled support_access.disabled support.signed_in_as support.firm_switched jarvis_enabled].freeze
   # C19 / H33 / E42 — support sign-ins and firm switches are announced in the bell only, never by email — user
   # decision 2026-11-09 ("no emails on sign in by support, other events can generate email", then the same for
   # firm switches). SecurityEventNotifier skips its email for these kinds.

@@ -1,0 +1,39 @@
+<%# Jarvis panel (design card ① Panel; business-rules § 6). A dashboard card shown only when JarvisSessionPolicy#new? passes (H1).
+    Styled like the Support Assistant window and the dashboard's other cards: card, badge and button classes of the theme; only the talk
+    button's states, the caption line and the speaking indicator are new (custom/jarvis.scss). Everything the controller writes from
+    the model or the user's speech goes in with textContent; the one piece of HTML it inserts is screen_html from the server.
+    data-jarvis-client-value is "fake" only in the test environment: the scripted client of the Cucumber panel feature (never in dev or prod). %>
+<% if policy(JarvisSession).new? %>
+  <%# data-turbo-temporary: Turbo drops this from cached snapshots, so back-navigation cannot attach the controller twice (and open a second microphone) %>
+  <div class="card shadow-sm border-0 mt-3 jv-panel" id="jarvis-panel" data-turbo-temporary
+       data-controller="jarvis"
+       data-jarvis-sessions-url-value="<%= jarvis_sessions_path %>"
+       data-jarvis-page-path-value="<%= request.path %>"
+       data-jarvis-client-value="<%= Rails.env.test? ? 'fake' : 'gemini' %>">
+    <div class="card-body">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+      <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Ask about your funds out loud"></i>
+      <span class="ms-auto d-flex align-items-center gap-2">
+        <span class="badge d-none" data-jarvis-target="state" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-primary btn-sm" data-jarvis-target="start" data-action="click->jarvis#start">Start Jarvis</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-jarvis-target="end" data-action="click->jarvis#end">End</button>
+      </span>
+      </div>
+      <p class="text-muted mb-0" data-jarvis-target="empty">Ask about your funds out loud. Hold Space to talk.</p>
+      <p class="text-danger small mb-2 d-none" data-jarvis-target="message" role="alert"></p>
+      <div class="d-none" data-jarvis-target="live">
+        <div class="jv-captions mb-3" aria-live="polite">
+          <div class="jv-caption"><span class="text-muted">You said:</span> <span data-jarvis-target="heard"></span></div>
+          <div class="jv-caption"><span class="text-muted">Jarvis:</span> <span data-jarvis-target="spoken"></span></div>
+        </div>
+        <button type="button" class="btn btn-outline-primary jv-talk mb-3" data-jarvis-target="talk"
+                data-action="pointerdown->jarvis#press pointerup->jarvis#release pointerleave->jarvis#release pointercancel->jarvis#release">
+          <i class="ti ti-microphone me-1"></i><span>Hold to talk</span><span class="jv-speaking ms-2" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <div data-jarvis-target="answer"></div>
+        <div class="mt-2" data-jarvis-target="history"></div>
+      </div>
+    </div>
+  </div>
+<% end %>

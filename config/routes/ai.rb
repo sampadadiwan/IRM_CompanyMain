@@ -156,3 +156,11 @@ post 'support_console/machine/:machine_action', to: 'support_console#machine', a
 get 'support_console/:entity_id', to: 'support_console#show', as: :support_console_entity
 post 'support_console/:entity_id/turns', to: 'support_console#create_turn', as: :support_console_turns
 delete 'support_console/:entity_id/turns/current', to: 'support_console#stop_turn', as: :support_console_stop_turn
+
+# Jarvis voice spike (openspec/changes/add-jarvis-voice-spike): start, reconnect and end a voice session. Tool calls
+# (phase 2) and turn reports (phase 3) go under it.
+resources :jarvis_sessions, only: %i[create destroy] do
+  post :reconnect, on: :member
+  resources :tool_calls, only: :create, controller: "jarvis_tool_calls"
+  resources :turns, only: :create, controller: "jarvis_turns"
+end

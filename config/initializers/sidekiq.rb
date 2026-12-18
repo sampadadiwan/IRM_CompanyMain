@@ -261,6 +261,8 @@ Sidekiq.configure_server do |config|
     # ...and close Support Assistant turns a restart left running, so the chat's question box works again
     Sidekiq::Cron::Job.create(name: 'SupportAssistantStaleTurnsJob', cron: 'every 10 minutes', class: 'SupportAssistantReadRetentionJob',
                               args: ['stale_turns'])
+    # add-jarvis-voice-spike: delete Jarvis turn and lookup records past each firm's retention (default 90 days), once a day
+    Sidekiq::Cron::Job.create(name: 'JarvisRetentionJob', cron: '30 21 * * *', class: 'JarvisRetentionJob')
 
     # Used to cleanup various models in the DB
     Sidekiq::Cron::Job.create(name: 'DailyMorningJob', cron: daily_morning_cron, class: 'DailyMorningJob')

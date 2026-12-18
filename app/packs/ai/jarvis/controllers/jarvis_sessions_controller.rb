@@ -1,0 +1,102 @@
+# frozen_string_literal: true
+
+# Opens, reconnects and ends a Jarvis (voice) session and hands the browser its one-use Gemini token. JSON only; the
+# panel calls it with fetch from the dashboard.
+#
+#   POST   /jarvis_sessions                  create     H2, E1, E2, E18, E22, X1–X6, X16
+#   POST   /jarvis_sessions/:id/reconnect    reconnect  H3, X7
+#   DELETE /jarvis_sessions/:id              destroy    E2, X7
+#
+# @see openspec/changes/add-jarvis-voice-spike/design.md (card ② Gate and session)
+class JarvisSessionsController < ApplicationController
+  NO_KEY = "Add your firm's Gemini key in Entity Settings to use Jarvis."
+  COULD_NOT_CONNECT = "Jarvis couldn't connect — try again"
+  SESSION_ENDED = "Jarvis session ended — click Start Jarvis to continue."
+
+  # Refusals here are JSON messages, not the redirect the rest of the app answers a denial with
+  rescue_from Pundit::NotAuthorizedError, with: :refuse
+  rescue_from ActiveRecord::RecordNotFound do
+    render json: { error: "Not found" }, status: :not_found
+  end
+
+  def create
+    authorize JarvisSession
+    entity = current_user.entity
+    # X5 — no firm key, no session
+    return render(json: { error: NO_KEY }, status: :unprocessable_content) if entity.entity_setting&.gemini_api_key.blank?
+
+    session = start_session(entity)
+    # E1, E22 — over the firm's daily limit (session is nil)
+    return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
+
+    mint_and_render(session, status: :created, page_path: valid_page_path)
+  end
+
+  def reconnect
+    session = policy_scope(JarvisSession).find(params[:id])
+    authorize session
+    # E3, X8 — an ended or expired session is gone (410), not merely refused
+    return render(json: { error: SESSION_ENDED }, status: :gone) unless session.open?
+
+    # E24 — a fresh token is a call to Google on the firm's key: capped per session
+    return render(json: { error: JarvisLimits::RECONNECT_LIMIT_MESSAGE }, status: :too_many_requests) unless JarvisLimits.reconnect_allowed?(session)
+
+    mint_and_render(session, status: :ok, reconnect: true)
+  end
+
+  def destroy
+    session = policy_scope(JarvisSession).find(params[:id])
+    authorize session
+    session.end!
+    head :no_content
+  end
+
+  private
+
+  # E2 — one open session per user: starting again ends the old one. The daily count and the new row are made under the
+  # user's row lock so two tabs cannot both slip under the limit (lld Transactions). The Gemini call is made after this
+  # commits, never inside it.
+  #
+  # @return [JarvisSession, nil] nil when the day's limit is reached
+  def start_session(entity)
+    ActiveRecord::Base.transaction do
+      User.lock.find(current_user.id)
+      return nil unless JarvisLimits.session_allowed?(current_user)
+
+      JarvisSession.where(user_id: current_user.id, status: "open").find_each(&:end!)
+      allowance = JarvisLimits.for(entity)
+      # D9 — the firm's allowance as it is now; a later change applies from the next session
+      JarvisSession.create!(entity: entity, user: current_user, expires_at: JarvisSession::DURATION.from_now,
+                            live_model: JarvisTokenService.live_model,
+                            lookup_limit: allowance.lookups_per_session, minute_limit: allowance.lookups_per_minute)
+    end
+  end
+
+  def mint_and_render(session, status:, page_path: nil, reconnect: false)
+    setup = JarvisTokenService.setup_for(session, page_path: page_path)
+    minted = JarvisTokenService.call(session, setup: setup)
+    body = { token: minted[:token], expires_at: minted[:expires_at] }
+    unless reconnect
+      body.merge!(id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
+                  tools: setup[:tools], limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit })
+    end
+    render json: body, status: status
+  rescue JarvisTokenService::Error => e
+    # X16 — the session is not left open; the developers are told
+    session.end! unless reconnect
+    Rails.logger.error("[Jarvis] token failed entity=#{session.entity_id} session=#{session.id} reason=#{e.reason} status=#{e.status}")
+    ErrorReport.notify(e, source: "JarvisSessionsController")
+    render json: { error: COULD_NOT_CONNECT }, status: :bad_gateway
+  end
+
+  # X15 — an address inside the app only (no host, no query string), else no page reference
+  def valid_page_path
+    path = params[:page_path].to_s
+    path if path.match?(SupportAssistantPageRef::PATH)
+  end
+
+  def refuse(exception = nil)
+    message = exception&.policy.is_a?(JarvisSessionPolicy) ? exception.policy.refusal : nil
+    render json: { error: message || "Access Denied" }, status: :forbidden
+  end
+end

@@ -34,6 +34,9 @@ class EntitySetting < ApplicationRecord
   validates :db_dumps_interval, numericality: { only_integer: true, greater_than: 0 }, if: -> { db_dumps_frequency&.interval? }
   validates :db_dumps_custom_days, presence: true, if: -> { db_dumps_frequency&.custom_days? }
   serialize :kpi_doc_list, type: Array
+  # Jarvis allowances (design D9, X19): each value inside JarvisLimits::CEILINGS; blank = the default. Only CapHive
+  # super admins can set them (Admin::EntitiesController#update); every change is audited by Trackable.
+  validate :jarvis_allowances_within_ceilings
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -67,6 +70,25 @@ class EntitySetting < ApplicationRecord
   after_update_commit :announce_maker_checker_off, if: -> { saved_change_to_approval_maker_checker == [true, false] }
   # Add new flags to the end of this list
   flag :custom_flags, %i[no_password_login]
+
+  # X19 — the messages are exact: "Jarvis lookups per minute must be at most 120", "Jarvis retention must be between 30
+  # and 3650 days", "Jarvis sessions per day must be at least 1"
+  def jarvis_allowances_within_ceilings
+    JarvisLimits::CEILINGS.each do |key, range|
+      value = public_send(:"jarvis_#{key}")
+      next if value.nil? || range.cover?(value)
+
+      label = key == :retention_days ? "Jarvis retention" : "Jarvis #{key.to_s.tr('_', ' ')}"
+      errors.add(:base, "#{label} #{jarvis_range_words(range, key)}")
+    end
+  end
+
+  # Open range: "at least 1". Closed range: "between 1 and 120" (days for retention), so 0 and 500 both read true.
+  def jarvis_range_words(range, key)
+    return "must be at least #{range.begin}" if range.end.nil?
+
+    "must be between #{range.begin} and #{range.end}#{' days' if key == :retention_days}"
+  end
 
   # Keep only the words actually changed (a blank field means "use the default"); nil when none
   def compact_evergreen_labels

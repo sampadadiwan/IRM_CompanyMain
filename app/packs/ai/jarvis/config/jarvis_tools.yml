@@ -1,0 +1,37 @@
+# The MCP tools Jarvis (voice) may call: a fixed read list (design D4). A new MCP tool reaches the Support Assistant
+# and /mcp automatically but never Jarvis; adding it here is a deliberate step.
+#
+# list_ and get_ tools for fund questions only. Left out on purpose: the diagnose / compare / explain / why_no / preview /
+# check tools (heavy, slow path, Phase 2b), documents and notifications (not fund questions), and list_account_entries
+# (the ledger is the largest table and a voice answer never needs it).
+tools:
+  - list_funds
+  - get_fund_details
+  - list_fund_ratios
+  - list_fund_events
+  - list_fund_deadlines
+  - list_fund_navs
+  - list_fund_units
+  - list_capital_calls
+  - list_capital_commitments
+  - get_commitment_details
+  - list_capital_distributions
+  - list_capital_remittances
+  - list_capital_remittance_payments
+  - list_capital_distribution_payments
+  - list_call_fees
+  - list_fee_rates
+  - list_side_letters
+  - get_evergreen_terms
+  - list_investors
+  - list_investor_kycs
+  - list_portfolio_companies
+  - get_portfolio_company_details
+  - get_portfolio_company_snapshot
+  - list_portfolio_investments
+  - list_portfolio_kpis
+  - list_valuations
+  - get_cap_table
+  - get_investments_in_cap_table
+  - list_deals
+  - list_tasks
