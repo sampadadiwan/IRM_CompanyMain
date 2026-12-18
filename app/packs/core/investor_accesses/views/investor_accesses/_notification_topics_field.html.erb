@@ -1,0 +1,31 @@
+<%# Notification Topics picker: clicking into the box drops the list of topics under it (tag-combobox).
+    Pick from it, or type and edit the box by hand. It stays a plain text field, so what is saved is a
+    comma separated tag_list (InvestorAccess#tag_list, read by InvestorAccess.subscribed_to).
+    Shared by the Stakeholder User form and the Onboard Stakeholder wizard (user and advisor steps).
+    Locals: form, attribute (the field), label, wrapper_class. %>
+<% list_id = attribute.to_sym == :tag_list ? "notification_topic_list" : "#{attribute}_list" %>
+<div class="<%= wrapper_class %>" data-controller="tag-combobox">
+  <%= form.label attribute, label %>
+  <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+     title="With topics set, this user gets only the emails for those topics. Blank means every topic."></i>
+  <div class="dropdown">
+    <%# strategy "fixed": the list floats over the popup instead of being clipped by its scrolling body.
+        auto-close "outside": it stays open while several topics are picked. %>
+    <%= form.text_field attribute, class: "form-control", placeholder: "All topics", autocomplete: "off",
+                        aria: { expanded: false },
+                        data: { tag_combobox_target: "input", bs_toggle: "dropdown", bs_auto_close: "outside",
+                                bs_popper_config: { strategy: "fixed" },
+                                action: "click->tag-combobox#open input->tag-combobox#type keydown.down->tag-combobox#openAndEnter" } %>
+    <ul class="dropdown-menu overflow-auto" style="max-height: 280px" id="<%= list_id %>" data-tag-combobox-target="list">
+      <% InvestorAccessesHelper::NOTIFICATION_TOPICS.each do |topic, covers| %>
+        <li>
+          <button type="button" class="dropdown-item text-wrap" data-tag="<%= topic %>"
+                  data-tag-combobox-target="chip" data-action="tag-combobox#add">
+            <%= topic %><small class="text-muted d-block"><%= covers %></small>
+          </button>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+  <small class="text-muted">Pick from the list or type. Leave blank to receive all.</small>
+</div>

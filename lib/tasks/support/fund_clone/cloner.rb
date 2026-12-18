@@ -97,6 +97,10 @@ module FundClone
       ActiveRecord::Base.connected_to(role: :writing) { Chewy.strategy(execute ? :atomic : :bypass) { run_clone } }
     end
 
+    # The GP user the copy was made as (the new user, AS_USER_ID or the target's first user) — a
+    # multi-fund run passes it to the next fund so every copy has the same stand-in
+    def stand_in_user_id = @as_user_id
+
     def run_clone
       # Validate the inputs and the plan before touching anything
       check_arguments
@@ -136,6 +140,8 @@ module FundClone
 
       report(problems)
       reindex if execute && problems.empty?
+      # true when the copy passed its isolation check — a multi-fund run stops at the first false
+      problems.empty?
     end
 
     # ---------------------------------------------------------------- setup

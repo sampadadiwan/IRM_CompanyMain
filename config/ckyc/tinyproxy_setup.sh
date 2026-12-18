@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs and configures tinyproxy on a CKYC host, so CKYC calls to CERSAI leave from the host's whitelisted IP.
+# Installs and configures tinyproxy on a CKYC host, so CKYC calls to CERSAI and KRA calls to CVL leave from the
+# host's whitelisted IP.
 # Safe to run again: it rewrites the config and restarts tinyproxy.
 #
 #   ssh <ckyc-host> 'sudo bash -s' < config/ckyc/tinyproxy_setup.sh                          # allows the host's VPC
@@ -36,10 +37,12 @@ fi
 conf=/etc/tinyproxy/tinyproxy.conf
 [ -e "$conf.orig" ] || cp "$conf" "$conf.orig"
 
-# The only two places this proxy will connect to
+# The only places this proxy will connect to: CERSAI's two hosts and CVL KRA's two
 cat > /etc/tinyproxy/filter <<'FILTER'
 ^testbed\.ckycindia\.in$
 ^www\.ckycindia\.in$
+^api\.kracvl\.com$
+^krapancheck\.cvlindia\.com$
 FILTER
 
 {
@@ -92,6 +95,8 @@ check "running" "$(systemctl is-active -q tinyproxy && echo ok)"
 check "starts on boot" "$(systemctl is-enabled -q tinyproxy && echo ok)"
 check "reaches testbed.ckycindia.in" "$([ "$(connect_code testbed.ckycindia.in)" = 200 ] && echo ok)"
 check "reaches www.ckycindia.in" "$([ "$(connect_code www.ckycindia.in)" = 200 ] && echo ok)"
+check "reaches api.kracvl.com" "$([ "$(connect_code api.kracvl.com)" = 200 ] && echo ok)"
+check "reaches krapancheck.cvlindia.com" "$([ "$(connect_code krapancheck.cvlindia.com)" = 200 ] && echo ok)"
 check "refuses any other site (example.com)" "$([ "$(connect_code example.com)" = 403 ] && echo ok)"
-echo "This host goes out as $(curl -s --max-time 8 https://checkip.amazonaws.com || echo unknown): that is the IP CERSAI must have whitelisted."
+echo "This host goes out as $(curl -s --max-time 8 https://checkip.amazonaws.com || echo unknown): that is the IP CERSAI and CVL must have whitelisted."
 exit $failed

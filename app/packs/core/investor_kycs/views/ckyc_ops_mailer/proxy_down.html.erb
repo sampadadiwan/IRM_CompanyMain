@@ -1,9 +1,9 @@
-<p>CapHive can't reach CERSAI through the proxy on the CKYC host. The last two checks, 5 minutes apart, failed.
-<strong>CKYC lookups are likely failing for every fund.</strong></p>
+<p>CapHive can't reach CERSAI through the server at <code><%= @server_ip %></code>. The last two checks, 5 minutes apart, failed.
+<strong>CKYC and KRA lookups are likely failing for <%= @clients %>.</strong> Clients on other servers are not affected.</p>
 <p>Error: <%= @error %></p>
 <p>What to check, in order:</p>
 <ol>
-  <li>The CKYC host is running.</li>
+  <li>The server with private IP <code><%= @server_ip %></code> is running.</li>
   <li>tinyproxy is running on it: <code>systemctl status tinyproxy</code></li>
   <li>Port 8888 is open from the app servers, and tinyproxy's <code>Allow</code> lines name both of them.</li>
   <li>CERSAI itself is up.</li>

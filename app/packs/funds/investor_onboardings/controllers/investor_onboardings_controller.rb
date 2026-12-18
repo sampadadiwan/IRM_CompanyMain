@@ -112,7 +112,7 @@ class InvestorOnboardingsController < ApplicationController
     message = "#{created.to_sentence} created."
     message += " The KYC email is being sent." if @onboarding.send_notification
     # Generate document queued (the "Document generated" alert follows); why it was not is in flash[:warning]
-    message += " #{result.capital_commitment.commitment_template_name} is being generated." if @onboarding.generate_documents && result.capital_commitment && result.warnings.empty?
+    message += " #{result.capital_commitment.commitment_template_names.to_sentence} #{result.capital_commitment.commitment_template_names.size == 1 ? 'is' : 'are'} being generated." if @onboarding.generate_documents && result.capital_commitment && result.warnings.empty?
     message
   end
 

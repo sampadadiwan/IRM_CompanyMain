@@ -57,7 +57,9 @@ module FundsHelper
   # @param model [Object] An instance of Fund, CapitalCall, CapitalDistribution, or CapitalDistributionPayment.
   # @return [Hash] A hash containing various counts and collections related to folios,
   #   investors, and user access rights for email communication.
-  def email_list_for(model)
+  # topic: overrides the model's own topic - the per-commitment fund notice preview passes "Commitment"
+  #   (FundNotificationJob::COMMITMENT_TOPIC), so the counts match who that send reaches.
+  def email_list_for(model, topic: nil)
     # Initialize core data based on the model type
     data = initialize_email_list_data(model)
     capital_commitments = data[:capital_commitments]
@@ -66,7 +68,7 @@ module FundsHelper
     investor_accesses = data[:investor_accesses]
 
     # Derive the notification topic tag for this model so we can reflect subscription filtering.
-    tag = NOTIFICATION_TAG_FOR_MODEL[model.class.name]
+    tag = topic.presence || NOTIFICATION_TAG_FOR_MODEL[model.class.name]
 
     # Calculate statistics related to folios (capital commitments)
     folio_stats = calculate_folio_stats(capital_commitments, access_rights, investors)

@@ -170,8 +170,9 @@ class KycVerificationGate
     end
   end
 
-  # Required details still blank, as saved (names only, no format checks — R5): what blocks fund staff from
-  # marking the KYC submitted or verified (D-K). A fresh copy, so this page's record is not touched.
+  # Required details still blank, as saved (names only, no format checks — R5): listed for fund staff as still
+  # missing, never a block — staff may send and verify an incomplete KYC (funds verify old KYCs as they stand).
+  # A fresh copy, so this page's record is not touched.
   #
   # @return [Array<String>]
   def missing_details
@@ -188,7 +189,7 @@ class KycVerificationGate
   end
 
   # May this user press Send To Fund / Mark as Submitted? Investors only with a valid form and no check under way
-  # (R4); fund staff only with every required detail filled in, though old values may break later format rules (D-K).
+  # (R4); fund staff always (D-K): missing details are listed to them, never enforced.
   #
   # @param investor [Boolean] an investor-facing user (investor role or magic link)
   # @return [Boolean]

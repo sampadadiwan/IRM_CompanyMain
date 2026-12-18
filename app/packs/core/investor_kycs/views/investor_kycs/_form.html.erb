@@ -142,6 +142,21 @@
         <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
+            <%# Mandatory = the model's presence validations (InvestorKyc REQUIRED_DETAIL_COLUMNS), each custom field whose
+                Required is yes, and the PAN and Address Proof uploads. Everyone sees the same stars, but only the investor
+                is held to them (form validate: is_investor, file uploads required: is_investor). Fund staff save with
+                validate: false and may save, send and verify a KYC with starred fields blank: funds verify old KYCs
+                as they are, so the star tells staff what the investor owes, never what blocks them. Hence the
+                different legend for staff %>
+            <p class="small text-muted mb-3" data-testid="kyc-mandatory-legend">
+              Fields marked <span class="mandatory-marker" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span>
+              <% if staff_view %>
+                are mandatory for the investor. You can still save and verify this KYC with them blank.
+              <% else %>
+                are mandatory.
+              <% end %>
+            </p>
+
             <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
             <!-- Sometimes we want to create a kyc and associate it with a commitment or EOI, this is the owner, see InvestorKycCreate.associate_with_owner -->
             <%= form.text_field :owner_id, class: "form-control", hidden: true, value: params[:owner_id], name: :owner_id  %>
@@ -156,7 +171,7 @@
                 <%= form.text_field :investor_id, class: "form-control", hidden: true  %>
               <% else %>
                 <div class="form-group">
-                  <%= form.label :investor_id, "Stakeholder" %>
+                  <%= form.label :investor_id, "Stakeholder" %><%= mandatory_marker %>
                   <%= form.select :investor_id, investor_kyc.entity.investors.map { |i| [i.investor_name, i.id] }, { include_blank: true, selected: investor_kyc.investor_id }, class: "form-control select2",
                         data: {
                           investor_kycs_target: "select",
@@ -176,7 +191,7 @@
               <% type_locked = kyc_type_locked?(investor_kyc) %>
               <% form_locked = kyc_form_locked?(investor_kyc) %>
               <div class="form-group">
-                <%= form.label :kyc_type %>
+                <%= form.label :kyc_type %><%= mandatory_marker %>
                 <!-- Even though this is not a custom field, its class is set to custom_field to enable other custom_fields to be dependent on this -->
                 <% if type_locked %>
                   <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", disabled: true %>
@@ -234,7 +249,7 @@
             </div>
 
             <div class="form-group">
-              <%= form.label :full_name %>
+              <%= form.label :full_name %><%= mandatory_marker %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "full_name", extraction_results: extraction_results %><% end %>
               <%= form.text_field :full_name, class: "form-control", maxlength: 255  %>
               <small class="form-text text-muted">Please enter full name as per the Identity Proof being attached</small>
@@ -260,7 +275,7 @@
 
             <div class="form-group">
               <% label = investor_kyc.kyc_type == "individual" ? "Date Of Birth" : "Date Of Incorporation" %>
-              <%= form.label :date_of_birth, label %>
+              <%= form.label :date_of_birth, label %><%= mandatory_marker %>
               <%# Extraction indicator for birth_date field %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "birth_date", extraction_results: extraction_results %><% end %>
               <%# Required as the model has it; the date's value goes in a hidden input, which client-side validation
@@ -270,14 +285,14 @@
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>
             <div class="form-group">
-              <%= form.label :pan, pan_label %>
+              <%= form.label :pan, pan_label %><%= mandatory_marker %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
 
 
             <div class="form-group">
-              <%= file_fields("Upload #{pan_label}", investor_kyc, form, required: is_investor, meta_data: "PAN") %>
+              <%= file_fields("Upload #{pan_label}", investor_kyc, form, required: is_investor, meta_data: "PAN", mark_required: true) %>
               <small class="form-text text-muted">Please upload a clear image of your <%=pan_label%></small>
             </div>
 
@@ -288,7 +303,7 @@
               </div>
             <% end %>
 
-            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor, extraction_results: extraction_results) %>
+            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor, extraction_results: extraction_results, mark_required: true) %>
 
             <div class="d-flex gap-2 flex-wrap mt-2">
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
@@ -315,7 +330,7 @@
 
           <div data-controller="address-sync">
             <div class="form-group">
-              <%= form.label :permanent_address, "Permanent Address" %>
+              <%= form.label :permanent_address, "Permanent Address" %><%= mandatory_marker %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "address", extraction_results: extraction_results %><% end %>
               <%= form.text_area :address, class: "form-control",
                     data: { address_sync_target: "address", action: "input->address-sync#copyIfUnchanged" } %>
@@ -325,7 +340,7 @@
 
             <% kyc_type_key = investor_kyc.kyc_type || "Individual" %>
             <div class="form-group">
-                <%= file_fields("Upload Address Proof", investor_kyc, form, required: is_investor) %>
+                <%= file_fields("Upload Address Proof", investor_kyc, form, required: is_investor, mark_required: true) %>
                 <% address_proof_label = sys_t("investor_kyc.#{kyc_type_key.downcase}_address_proof_docs") %>
                 <small class="form-text text-muted"> <%=address_proof_label%></small>
             </div>
@@ -347,7 +362,7 @@
           </div>
 
           <div class="form-group">
-            <%= form.label :bank_name, "Bank Name" %>
+            <%= form.label :bank_name, "Bank Name" %><%= mandatory_marker %>
             <%# Extraction indicator for bank name %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_name", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_name, class: "form-control", maxlength: 100  %>
@@ -355,7 +370,7 @@
           </div>
 
           <div class="form-group">
-            <%= form.label :bank_branch, "Branch Name" %>
+            <%= form.label :bank_branch, "Branch Name" %><%= mandatory_marker %>
             <%# Extraction indicator for bank branch %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_branch", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_branch, class: "form-control", maxlength: 255  %>
@@ -368,7 +383,7 @@
           %>
 
           <div class="form-group">
-            <%= form.label :bank_account_type, "Account Type" %>
+            <%= form.label :bank_account_type, "Account Type" %><%= mandatory_marker %>
             <%# Extraction indicator for bank account type %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_type", extraction_results: extraction_results %><% end %>
             <%# D23: include_blank prevents false pre-selection when extraction doesn't find an account type %>
@@ -376,14 +391,14 @@
           </div>
 
           <div class="form-group">
-            <%= form.label :bank_account_number %>
+            <%= form.label :bank_account_number %><%= mandatory_marker %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_number", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_account_number, class: "form-control", maxlength: 40  %>
           </div>
 
           <% ifsc_label = sys_t('investor_kyc.bank_routing_number') %>
           <div class="form-group">
-            <%= form.label :ifsc_code, ifsc_label %>
+            <%= form.label :ifsc_code, ifsc_label %><%= mandatory_marker %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "ifsc_code", extraction_results: extraction_results %><% end %>
             <%= form.text_field :ifsc_code, class: "form-control", maxlength: 20 %>
           </div>
@@ -399,7 +414,7 @@
           <% end %>
 
 
-          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor, extraction_results: extraction_results) %>
+          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor, extraction_results: extraction_results, mark_required: true) %>
 
           <%# M14 E11, E44 (design card ⑦) — the box only for those allowed to tick it: a KYC approver of this firm who
               did not make an awaiting bank change. Anyone else's tick is dropped by the policy anyway. %>
@@ -454,7 +469,7 @@
 
           <%# Pin to step: :end — without a step, custom_form_fields renders fields from every step, so step 1/2 fields %>
           <%# would render again here and their blank copies would overwrite the user's step 1/2 edits on save %>
-          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor, extraction_results: extraction_results) %>
+          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor, extraction_results: extraction_results, mark_required: true) %>
 
           <% unless current_user&.curr_role == "investor" || params[:signed_id].present? %>
             <div class="form-group">
@@ -510,7 +525,7 @@
         <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
-          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor, extraction_results: extraction_results) %>
+          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor, extraction_results: extraction_results, mark_required: true) %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
             <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
@@ -541,7 +556,7 @@
             <% reg_envs = regulatory_custom_fields.pluck(:reg_env).uniq
             reg_envs.each do |reg_env| %>
 
-              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env), extraction_results: extraction_results) %>
+              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env), extraction_results: extraction_results, mark_required: true) %>
 
               <% end %>
           <% end %>

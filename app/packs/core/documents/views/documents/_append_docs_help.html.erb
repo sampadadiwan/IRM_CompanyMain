@@ -1,0 +1,56 @@
+<%# How the two append lists match names (AppendDocumentPicker), above all what happens when one * entry matches
+    several documents. A collapse, not a popover or modal: popovers are not initialised anywhere in the app,
+    and modals flicker inside the theme's .card stacking context. Same toggle look as the token reference in
+    _name_pattern_help (labels swap on Bootstrap's .collapsed - custom/generated_document.scss). A
+    <button type="button">, so it never submits the document form. Hidden by default: the hint lines
+    under each field are enough for a plain list. Shown only on templates that read an append list -
+    docform#appendListsApply decides, and hides the :Tag card when only the KYC list applies. %>
+<div class="col-12" id="append_docs_help" data-owner-tag="<%= document.owner_tag %>">
+  <button type="button" class="btn btn-link btn-sm p-0 collapsed document-name-pattern-toggle" id="append_docs_help_toggle"
+          data-bs-toggle="collapse" data-bs-target="#append_docs_help_body"
+          aria-expanded="false" aria-controls="append_docs_help_body">
+    <span class="when-hidden"><i class="ti ti-help-circle"></i> How names are matched, with wildcards</span>
+    <span class="when-shown"><i class="ti ti-chevron-up"></i> Hide</span>
+  </button>
+  <div class="collapse" id="append_docs_help_body">
+    <div class="alert alert-light border mb-0 mt-1 small">
+      <%# The rules as icon cards rather than a bullet list: the theme strips list markers, so a <ul> read as
+          one run-on paragraph. The several-documents rule - the one users trip on - is the highlighted card. %>
+      <% rules = [
+           # [icon, title, body, highlighted, id]
+           ["ti-list-details", "Comma separated", "Capitals do not matter.".html_safe, false],
+           ["ti-asterisk", "<code>*</code> matches any text".html_safe, "Without <code>*</code> a name must match exactly.".html_safe, false],
+           ["ti-files", "One entry, several documents", "<code>Side Letter*</code> adds every side letter, in alphabetical order.".html_safe, true],
+           ["ti-arrows-sort", "Your order is kept", "Entries go in the order you list them. A document matched twice is added once.".html_safe, false],
+           ["ti-tag", "<code>:Tag</code> picks a copy".html_safe, "Commitment list only: <code>:Signed</code> or <code>:Generated</code>. No tag adds both.".html_safe, false, "append_docs_help_tag_rule"],
+           ["ti-circle-dashed", "No match, no error", "A name nothing matches is skipped. A lone <code>*</code> is ignored.".html_safe, false]
+         ] %>
+      <div class="row g-2 mb-3" id="append_docs_help_rules">
+        <% rules.each do |icon, title, body, key, id| %>
+          <div class="col-md-6 col-xl-4" <%= "id=#{id}" if id %>>
+            <div class="d-flex gap-2 h-100 p-2 rounded-3 border <%= key ? 'border-primary' : 'bg-white' %>"<%= ' style="background: #eef3ff;"'.html_safe if key %>>
+              <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 <%= key ? 'bg-primary text-white' : 'bg-light text-primary' %>"
+                    style="width: 2rem; height: 2rem;"><i class="ti <%= icon %> fs-5"></i></span>
+              <div>
+                <div class="fw-semibold"><%= title %></div>
+                <div class="text-muted"><%= body %></div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <div class="mb-1"><span class="fw-semibold">Example:</span> the commitment has <em>NDA</em>, <em>Side Letter - Fund II</em> and <em>Side Letter - Fund I</em>,
+        each side letter as a Generated and a Signed copy.</div>
+      <table class="table table-sm table-borderless mb-1 small" id="append_docs_help_examples">
+        <thead><tr><th>You enter</th><th>Appended, in this order</th></tr></thead>
+        <tbody>
+          <tr><td><code>Side Letter*</code></td><td>Side Letter - Fund I (both copies), Side Letter - Fund II (both copies)</td></tr>
+          <tr><td><code>Side Letter*:Signed</code></td><td>Signed Side Letter - Fund I, Signed Side Letter - Fund II</td></tr>
+          <tr><td><code>NDA, *Fund II:Signed</code></td><td>NDA, Signed Side Letter - Fund II</td></tr>
+          <tr><td><code>Side Letter</code></td><td>Nothing: no document is named exactly "Side Letter"</td></tr>
+        </tbody>
+      </table>
+      <div class="text-muted">Keep patterns narrow: <code>*Letter*</code> would also add a "Cover Letter".</div>
+    </div>
+  </div>
+</div>

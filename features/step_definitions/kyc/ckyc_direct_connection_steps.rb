@@ -25,7 +25,7 @@ module CkycDirectConnectionSteps
   def direct_connection(name, environment, pair, status)
     entity = ckyc_fund(name)
     entity.entity_setting.update!(fi_code: "IN13819") if entity.entity_setting.fi_code.blank?
-    CkycConnection.create!(entity:, environment:, **ckyc_test_signing_pair(pair))
+    CkycConnection.create!(entity:, environment:, server_ip: test_server_ip(entity), **ckyc_test_signing_pair(pair))
                   .tap { |c| c.update_columns(status: status.parameterize(separator: "_")) }
   end
 end
@@ -75,6 +75,7 @@ When('I add a direct CKYC connection for {string} with key {string} and certific
   select CkycConnection::ENVIRONMENT_LABELS.fetch("uat"), from: "ckyc_connection[environment]"
   fill_in "ckyc_connection[signing_private_key]", with: direct_key_pem(key)
   fill_in "ckyc_connection[signing_cert_pem]", with: direct_cert_pem(cert)
+  fill_in "ckyc_connection[server_ip]", with: test_server_ip(fund)
   click_on "Create CKYC connection"
 end
 
@@ -107,6 +108,26 @@ end
 
 Then('it ran at most {int} database queries') do |limit|
   expect(@query_count).to be <= limit
+end
+
+Then('the CKYC connection pages for {string} show none of the Digio or unused fields') do |name|
+  connection = ckyc_connection_for(name)
+  labels = ["RE ID (CERSAI)", "Branch code", "Region code", "Service URL", "API client ID", "API client secret"]
+  fields = %w[re_id branch_code region_code service_url api_client_id api_client_secret]
+
+  [new_admin_ckyc_connection_path, edit_admin_ckyc_connection_path(connection)].each do |path|
+    visit path
+    expect(page).to have_field("ckyc_connection[signing_private_key]")
+    fields.each do |field|
+      expect(page).to have_no_field("ckyc_connection[#{field}]")
+    end
+  end
+
+  [admin_ckyc_connection_path(connection), admin_ckyc_connections_path].each do |path|
+    visit path
+    expect(page).to have_text("Acme Capital")
+    labels.each { |label| expect(page).to have_no_text(label, exact: false) }
+  end
 end
 
 Then('the CKYC connection for {string} is signed with {string}') do |name, pair|

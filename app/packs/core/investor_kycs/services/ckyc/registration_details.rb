@@ -247,7 +247,7 @@ module Ckyc
 
     def kra_values
       data = registry(:kra)
-      return {} unless data&.usable_response?
+      return {} unless data&.kra_success # E5: validated only
 
       contact = data.response["contact_information"] || {}
       values = {}

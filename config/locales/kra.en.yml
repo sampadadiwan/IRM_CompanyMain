@@ -1,0 +1,25 @@
+# Names on Admin › KRA connections (openspec/changes/kra-direct-cvl)
+en:
+  activerecord:
+    models:
+      kra_connection:
+        one: KRA connection
+        other: KRA connections
+    attributes:
+      kra_connection: &kra_connection_labels
+        entity: Fund entity
+        environment: Environment
+        server_ip: Server IP
+        username: CVL username
+        pos_code: POS code
+        password: CVL password
+        api_key: API key
+        aes_key: AES encryption key
+        status: Status
+        last_tested_at: Last tested
+        last_test_message: Last test message
+        created_at: Created
+        updated_at: Updated
+  helpers:
+    label:
+      kra_connection: *kra_connection_labels

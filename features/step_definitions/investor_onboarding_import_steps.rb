@@ -42,7 +42,8 @@ When('the imported data is deleted') do
 end
 
 Then('the onboarding import should have imported {int} row(s) and failed {int}') do |imported, failed|
-  expect([@import_upload.processed_row_count, @import_upload.failed_row_count]).to eq([imported, failed])
+  expect([@import_upload.processed_row_count, @import_upload.failed_row_count]).to eq([imported, failed]),
+                                                                                   "status: #{@import_upload.status}, row errors: #{@import_upload.row_errors.inspect}"
 end
 
 # Row numbers are spreadsheet rows: the header is row 1
@@ -167,4 +168,17 @@ end
 # H-FT3 — the KYC form the onboarded stakeholder's blank KYC uses
 Then('the stakeholder {string} KYC should be on the form tagged {string}') do |name, tag|
   expect(onboarded_investor(name).investor_kycs.first.form_type&.tag).to eq(tag)
+end
+
+Then('the commitment of {string} should be set to generate all of {string} and {string}') do |name, first, second|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  expect(CapitalCommitment.find_by!(investor_id: investor.id).commitment_template_names).to eq([first, second])
+end
+
+Then('generating commitment documents for the fund should use {string} and {string} for {string}') do |first, second, name|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  commitment = CapitalCommitment.find_by!(investor_id: investor.id)
+  job = CapitalCommitmentDocJob.new
+  job.instance_variable_set(:@fund, commitment.fund)
+  expect(Array(job.templates(commitment)).map(&:name)).to contain_exactly(first, second)
 end

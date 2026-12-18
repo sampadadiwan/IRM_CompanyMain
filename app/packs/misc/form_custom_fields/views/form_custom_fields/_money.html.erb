@@ -1,5 +1,5 @@
 <div class="form-group <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %> <%= field.data_attributes&.html_safe %>  data-controller="currencyformat">
-    <%= f.label field.name, field.human_label %> <span class="formatted_currency"></span>
+    <%= f.label field.name, field.human_label %><%= mandatory_marker if local_assigns[:mandatory] %> <span class="formatted_currency"></span>
     <%= custom_field_info_icon(field) %>
     <%= f.number_field field.name, class: "form-control custom_field", required: field.required, step: :any, data: {action: "input->currencyformat#format"} %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>

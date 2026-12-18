@@ -87,7 +87,9 @@ class InvestorOnboard
 
     @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
                                           first_name: onboarding.first_name, last_name: onboarding.last_name,
-                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id, **import_attrs)
+                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id,
+                                          # Canonical spelling ("kyc" -> "KYC"); known topics only (InvestorOnboarding validates)
+                                          tag_list: InvestorAccess.parse_notification_topics(onboarding.notification_topics), **import_attrs)
     @investor_access.call_code = onboarding.call_code if onboarding.call_code.present?
     # Same rule as the "Add user" screen (InvestorAccessesController#create): an advisor's login
     # is added through the advisor step, not as the stakeholder's own user
@@ -134,8 +136,8 @@ class InvestorOnboard
                                                 folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount,
                                                 esign_emails: onboarding.esign_emails, **import_attrs)
     # Generating commitment documents then makes only this template for it (CapitalCommitmentDocJob)
-    template = onboarding.commitment_template_document
-    @capital_commitment.commitment_template_name = template.name if template
+    templates = onboarding.commitment_template_documents
+    @capital_commitment.commitment_template_name = templates.map(&:name).join(",") if templates.any?
     return denied("add commitments") unless allowed?(@capital_commitment, :create?)
 
     run_operation(CapitalCommitmentCreate.call(capital_commitment: @capital_commitment), @capital_commitment, "Commitment")
@@ -158,7 +160,16 @@ class InvestorOnboard
                                    first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
     result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
     @investor_advisor = result[:investor_advisor] || @investor_advisor
-    run_operation(result, @investor_advisor, "Investor advisor")
+    run_operation(result, @investor_advisor, "Investor advisor") && apply_advisor_notification_topics(result[:investor_access])
+  end
+
+  # The advisor's Notification Topics go on the access AddFolioInvestorAdvisor gave them to this stakeholder:
+  # that access is what Investor#notification_users reads, the same as for the stakeholder's own user.
+  def apply_advisor_notification_topics(investor_access)
+    return true if onboarding.advisor_notification_topics.blank? || investor_access.nil?
+
+    investor_access.tag_list = InvestorAccess.parse_notification_topics(onboarding.advisor_notification_topics)
+    save_record(investor_access, "Advisor user")
   end
 
   # After commit only. The KYC was saved with send_kyc_form_to_user off so InvestorKycCreate did
@@ -181,10 +192,15 @@ class InvestorOnboard
     # Only when asked for and a commitment was made (generate_documents is ignored without one)
     return unless onboarding.generate_documents && @capital_commitment
 
-    # Validated before saving, so the fund has it; nil only if it was deleted in the meantime
-    template = onboarding.commitment_template_document
-    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" unless template
+    # Validated before saving, so the fund has them; none only if they were deleted in the meantime
+    templates = onboarding.commitment_template_documents
+    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" if templates.empty?
 
+    # One job per template, so each succeeds or is refused on its own (a PPM can be made while the consent is not)
+    templates.each { |template| queue_commitment_document(template) }
+  end
+
+  def queue_commitment_document(template)
     # The new KYC is blank and never verified yet, so a template that generates only for verified KYCs
     # (Document#require_kyc_verified, on by default) would only be refused by the job. Say why here
     # instead of queuing a job that is bound to fail.

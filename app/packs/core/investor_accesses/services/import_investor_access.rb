@@ -6,10 +6,16 @@ class ImportInvestorAccess < ImportUtil
   # deleted here with `step nil, delete: :create_custom_fields` before InvestorAccess
   # had custom-field support.)
 
-  STANDARD_HEADERS = ["Stakeholder", "First Name", "Last Name", "Email", "Email Enabled", "Cc", "Country Code", "Phone", "WhatsApp Enabled", "Approved"].freeze
+  STANDARD_HEADERS = ["Stakeholder", "First Name", "Last Name", "Email", "Email Enabled", "Cc", "Country Code", "Phone", "WhatsApp Enabled", "Approved", "Notification Topics"].freeze
 
   def standard_headers
     STANDARD_HEADERS
+  end
+
+  # Notification Topics came later than the other columns: optional, so a sheet made before it still imports
+  # (a missing standard column otherwise fails the whole upload - ImportUtil#validate_headers)
+  def optional_standard_headers
+    ["Notification Topics"]
   end
 
   # Incoming sheet headers are titleized by ImportUtil#get_headers, which turns
@@ -39,11 +45,15 @@ class ImportInvestorAccess < ImportUtil
     whatsapp_enabled = user_data["Whatsapp Enabled"] ? user_data["Whatsapp Enabled"] == "Yes" : false
     email_enabled = user_data["Email Enabled"] ? user_data["Email Enabled"] == "Yes" : true
 
+    # Which emails this user gets (InvestorAccess#tag_list), e.g. "Commitment". Blank = every topic; an
+    # unknown topic fails the row (InvestorAccess.parse_notification_topics says why).
+    tag_list = InvestorAccess.parse_notification_topics(user_data["Notification Topics"])
+
     call_code = user_data["Country Code"].present? ? extract_call_code(user_data["Country Code"].to_s) : "91"
 
     ia = InvestorAccess.new(first_name: user_data["First Name"], last_name: user_data["Last Name"], call_code:,
                             email: user_data["Email"], email_enabled:, phone: user_data["Phone"].to_s,
-                            approved:, whatsapp_enabled:, cc: user_data["Cc"],
+                            approved:, whatsapp_enabled:, cc: user_data["Cc"], tag_list:,
                             entity_id: import_upload.entity_id, investor_id: investor.id,
                             granted_by: import_upload.user_id, import_upload_id: import_upload.id)
 

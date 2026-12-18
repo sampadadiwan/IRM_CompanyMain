@@ -46,12 +46,48 @@ Given("a fund's CKYC host already exists with a whitelisted Elastic IP") do
   stub_ckyc_ec2(existing: true)
 end
 
+Given("a fund has a whitelisted Elastic IP but no CKYC host") do
+  stub_ckyc_ec2(existing: true)
+  launched = false
+  app = { instance_id: "i-app", vpc_id: "vpc-1", subnet_id: "subnet-1", key_name: "key",
+          security_groups: [{ group_id: CkycHostLaunchWorld::WEB_SG, group_name: "web-sg-test" }] }
+  shared = { instance_id: "i-shared", iam_instance_profile: { arn: "arn:aws:iam::1:instance-profile/ckyc" } }
+  host = { instance_id: "i-new", private_ip_address: "10.0.1.9", instance_type: "t3.small", image_id: "ami-ubuntu",
+           state: { name: "running" } }
+  @ec2.stub_responses(:run_instances, lambda { |_context|
+    launched = true
+    { instances: [{ instance_id: "i-new" }] }
+  })
+  @ec2.stub_responses(:describe_instances, lambda { |context|
+    named = context.params[:filters]&.find { |f| f[:name] == "tag:Name" }&.dig(:values)&.first
+    found = case named
+            when "AppServer" then [app]
+            when "CkycHost" then [shared]
+            else launched ? [host] : []
+            end
+    { reservations: [{ instances: found }] }
+  })
+end
+
 Given("no Elastic IP is tagged for the fund") do
   stub_ckyc_ec2(existing: false)
 end
 
 When("I create the fund's CKYC host") do
+  ssm_config = Aws.config[:ssm]
+  Aws.config[:ssm] = { stub_responses: { get_parameter: { parameter: { value: "ami-ubuntu" } } } }
   create_ckyc_host(execute: true)
+ensure
+  Aws.config[:ssm] = ssm_config
+end
+
+Then("a t3.small is launched with a single 10 GB encrypted disk") do
+  expect(@error).to be_nil
+  launch = @ec2.api_requests.find { |r| r[:operation_name] == :run_instances }[:params]
+  expect(launch[:instance_type]).to eq("t3.small")
+  expect(launch[:block_device_mappings]).to eq(
+    [{ device_name: "/dev/sda1", ebs: { volume_size: 10, volume_type: "gp3", encrypted: true } }]
+  )
 end
 
 When("I dry run creating the fund's CKYC host") do
@@ -103,10 +139,15 @@ When("I read the first-boot script for a new CKYC host") do
   @user_data = CkycHost.user_data
 end
 
-Then("it installs tinyproxy before Docker") do
-  tinyproxy = @user_data.index("bash /usr/local/sbin/ckyc-tinyproxy-setup ||")
-  expect(tinyproxy).to be < @user_data.index("apt-get install -y docker.io")
-  expect(@user_data).to include("FilterDefaultDeny Yes", "ConnectPort 443")
+Then("it installs tinyproxy and nothing for Digio") do
+  expect(@user_data).to include("bash /usr/local/sbin/ckyc-tinyproxy-setup ||", "FilterDefaultDeny Yes", "ConnectPort 443")
+  expect(@user_data).not_to match(/docker|digiotech|mkfs/)
+end
+
+Then("it adds a 1 GB swap file before installing tinyproxy") do
+  swap = @user_data.index("bash /usr/local/sbin/ckyc-swap-setup ||")
+  expect(swap).to be < @user_data.index("bash /usr/local/sbin/ckyc-tinyproxy-setup ||")
+  expect(@user_data).to include("fallocate -l 1G", "/swapfile none swap sw 0 0")
 end
 
 Then("it is a valid shell script") do

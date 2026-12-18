@@ -67,3 +67,25 @@ end
 def exported_custom_field_value(header)
   @export_sheet.row(2)[exported_custom_field_column(header)]
 end
+
+# One AmlReport (re-runs re-use it, as GenerateAmlReportJob does) with a PDF Document per run, each
+# stamped with the given created_at; the deleted one is newer, to prove soft-deleted PDFs are ignored.
+Given('the KYC has AML report PDFs generated at {string} and a deleted one at {string}') do |times, deleted_time|
+  aml_report = AmlReport.create!(entity: @entity, investor: @investor, investor_kyc: @investor_kyc, match_status: "No Match")
+  add_pdf = lambda do |at|
+    Document.create!(entity: @entity, user: @user, owner: aml_report, owner_tag: "AML", orignal: true, name: "AML Report - #{@investor_kyc.full_name} #{at}",
+                     file: File.new("public/img/whatsappQR.png", "r"), folder: aml_report.document_folder, created_at: Time.zone.parse(at))
+  end
+  times.split(",").each { |at| add_pdf.call(at.strip) }
+  add_pdf.call(deleted_time).destroy
+end
+
+Then('the exported xlsx column {string} should be the time {string}') do |header, expected|
+  value = exported_custom_field_value(header)
+  # Excel cells carry no zone: the export writes the app-zone wall-clock time
+  expect(value.strftime("%Y-%m-%d %H:%M")).to eq(Time.zone.parse(expected).strftime("%Y-%m-%d %H:%M"))
+end
+
+Then('the exported xlsx should not have a {string} column') do |header|
+  expect(@export_sheet.row(1)).not_to include(header)
+end

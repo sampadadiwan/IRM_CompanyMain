@@ -27,15 +27,18 @@ export default class extends Controller {
       this.element.dataset.tabsDefaultPane = this.initialPane() || ''
     }
 
+    // Defer the ?tab= switch by one frame so Bootstrap's Tab instances are fully initialized on
+    // the fresh DOM — without this, a Turbo advance visit (e.g. "View details" link) fires
+    // connect() before layout is complete and Tab.show() silently fails on the first click.
     var urlParams = new URLSearchParams(window.location.search);
     let tab = urlParams.get('tab');
 
     if(tab) {
-      this.clickTab(tab);
+      requestAnimationFrame(() => this.clickTab(tab));
     } else {
       tab = $("#click_tab").val();
       if(tab) {
-        this.clickTab(tab);
+        requestAnimationFrame(() => this.clickTab(tab));
       }
     }
   }

@@ -15,6 +15,15 @@ module FormTypeHelper
               data: { bs_toggle: "tooltip", bs_custom_class: "wide-tooltip field-info-tooltip", bs_title: field.info })
   end
 
+  # The red asterisk shown after a mandatory field's label (KYC form). Rendered as a sibling of the <label>, never
+  # inside it: a File field's label is the uploaded document's name (_file.html.erb sends it in a hidden input), and
+  # form_custom_fields_controller builds "<label> is required" from the label's text, so a "*" inside would end up
+  # in both. Screen readers get "(mandatory)" instead of the star.
+  def mandatory_marker
+    safe_join([tag.span("*", class: "mandatory-marker", title: "Mandatory", aria: { hidden: true }),
+               tag.span("(mandatory)", class: "visually-hidden")])
+  end
+
   # model: the model that has the form_type
   # form: the form object
   # step: the step of the form; only multi-step/wizard forms should pass this to render one
@@ -25,7 +34,11 @@ module FormTypeHelper
   # except: field names rendered elsewhere on the form (the document form puts document_name_pattern in its
   # Template section, beside the help that explains it)
   # @param extraction_results [Array<Hash>, nil] optional extraction results for inline indicator badges
-  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [], except: [], extraction_results: nil)
+  # mark_required: show a mandatory_marker after the label of each field whose form type says Required = yes — even
+  #   when `required: false` turns the browser check off (a fund user filling a KYC). For a fund user the star says
+  #   what the investor must provide, not what blocks them: fund staff can save, send and verify a KYC with these
+  #   blank (old KYCs are verified as they are). Opt-in: only the KYC form passes it.
+  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [], except: [], extraction_results: nil, mark_required: false)
     return if model.form_type.blank?
 
     struct = CustomFieldsProxy.new(model.properties) # model.properties aliases json_fields; proxy avoids OpenStruct method churn in form rendering
@@ -42,7 +55,7 @@ module FormTypeHelper
     fields = fields.where(step: step_name) if step_name.present?
     fields = fields.where.not(name: except) if except.present? && fields.respond_to?(:where)
 
-    inputs = render partial: "/form_types/custom_form_fields", locals: { model:, form:, required:, struct:, fields:, extraction_results: }
+    inputs = render partial: "/form_types/custom_form_fields", locals: { model:, form:, required:, struct:, fields:, extraction_results:, mark_required: }
     # D13 (user, 2026-11-07) — the custom fields icon at the form level too, where the fields are filled in; not for
     # a list of fields chosen elsewhere (regulatory lists pass custom_fields:). One icon per page (the controller).
     return inputs unless custom_fields.blank? && form_type_fields_allowed_for_form?(model)
@@ -61,8 +74,12 @@ module FormTypeHelper
   # allowed_types: Uppy allowedFileTypes (extensions like ".xlsx" or MIME types); defaults to any file.
   # D24: added info: keyword so doc-first pages can pass FormCustomField.info through to _file.html.erb's
   # custom_field_info_icon (line 29), rendering the ℹ️ tooltip next to the label like on the main form.
-  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil, info: nil)
-    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:, info:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types
+  # mark_required: show a mandatory_marker after the label, whatever `required` says. `required` is only the browser
+  #   check; the KYC form turns it off for fund users (they may save a KYC without the PAN / Address Proof uploads) but
+  #   still stars the uploads, so a fund user sees the same mandatory fields an investor does (see custom_form_fields)
+  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil, info: nil, mark_required: false)
+    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:, info:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types,
+                                       mandatory: mark_required
   end
 
   def display_custom_fields(model, collapsed: false, custom_fields: [], timestamps_and_snapshot: true)

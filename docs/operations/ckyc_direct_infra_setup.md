@@ -1,8 +1,10 @@
 # CKYC direct to CERSAI: setting up the infrastructure, step by step
 
 CKYC lookups call CERSAI (the CKYC registry) directly, signed with the fund's key. CERSAI answers only calls that come
-from the IP the fund whitelisted. That IP belongs to a **CKYC host**, and our app runs on other servers. So the CKYC
-host runs **tinyproxy**: the app sends its CERSAI calls to it, and it passes them on.
+from the IP the fund whitelisted. That IP belongs to the fund's **CKYC host** (each fund has its own), and our app runs
+on other servers. So the CKYC host runs **tinyproxy**: the app sends that fund's CERSAI calls to it, and it passes them
+on. Which host a fund's calls go through is the **Server IP** on the fund's CKYC connection. Its KRA calls use the same
+host.
 
 ```
  app server  --port 8888-->  CKYC host (tinyproxy)  --443-->  CERSAI
@@ -24,9 +26,9 @@ steps 1 to 3 of [CKYC 1.0 setup](ckyc_1_3_setup.md). Its steps 4 to 6 (Digio's s
 | 1 | Reach the CKYC host over SSH | Laptop | Once per laptop |
 | 2 | Install and configure tinyproxy | Laptop, one command | Once per host, and when app servers change |
 | 3 | Open port 8888 to the app servers | AWS | Once per host |
-| 4 | Point the app at the proxy | IRM repo + deploy | Once per stack |
+| 4 | Copy the fund's key and certificate onto its server and back them up, then add its connection | Laptop, CapHive Admin | Once per fund, no deploy |
 | 5 | Check from each app server | App server | After 2, 3, 4 |
-| 6 | Add the fund's key and test | CapHive Admin | Once per fund |
+| 6 | Test and run one lookup | CapHive Admin | Once per fund |
 
 **A host launched from now on already has steps 2 and 3 done** (see [Launching a new host](#launching-a-new-host)),
 so for it start at step 4. Steps 2 and 3 are for hosts that existed before.
@@ -41,7 +43,7 @@ Exponentia's two hosts existed before tinyproxy, so steps 2 to 6 have to be done
 |---|---|---|
 | 2. tinyproxy installed | Done | Done 16 December (allows `10.0.2.137` and `10.0.1.56`) |
 | 3. Port 8888 open | Done 16 December: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | Done 16 December: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` (rule `sgr-027fec00e1a94c012`) |
-| 4. `CKYC_EGRESS_PROXY` | In `.env.staging.in`; applies on the next deploy | In `.env.production.in`; applies on the next deploy |
+| 4. Server IP on the connection | `10.0.1.162`. Filled in by the deploy that added the field | `10.0.1.111`. Filled in by the deploy that added the field |
 | 5. Check from the app servers | Proxy reachable with `curl`; run `ckyc:proxy:check` after the deploy | Proxy reachable with `curl` from both; run `ckyc:proxy:check` after the deploy |
 | 6. Real lookup from the app | Not done. Tested only from a laptop, through an SSH tunnel to tinyproxy | Not done. Tested only from a laptop, through SSH alone |
 
@@ -131,14 +133,18 @@ homepage itself never answers, so don't wait for a page):
 curl -s -o /dev/null --max-time 10 -w '%{http_connect}\n' -x http://<host private_ip>:8888 https://testbed.ckycindia.in
 ```
 
-## Step 4. Point the app at the proxy
+## Step 4. Add the fund's connection
 
-The env files are in the IRM repo and are linked into each release. Add one line to `.env.staging.in` (staging) or
-`.env.production.in` (production), merge, and deploy:
+1. **First:** the fund's key and certificate must be on its server and backed up. See
+   [Put the key and certificate on the fund's server](#put-the-key-and-certificate-on-the-funds-server).
+   Then get them as PEM: [the key and certificate as PEM](#the-key-and-certificate-as-pem).
+2. In CapHive: Admin › CKYC connections › the fund. Environment **UAT** for testbed or **Live**.
+   - **Server IP**: the fund's CKYC host's `private_ip` from `hosts.yml`, like `10.0.1.111`. Not the Elastic IP.
+   - **Signing key** and **Signing certificate**: the two PEMs from 1.
+3. Save. A server that is already on another fund's connection is refused.
 
-```
-CKYC_EGRESS_PROXY=http://<host private_ip>:8888
-```
+The fund's KRA connection takes the same Server IP. Changing it on either connection moves both, and both need
+**Test connection** again.
 
 On staging, a UAT (testbed) connection also needs `CKYC_ALLOW_UAT=1` in `.env.staging.in`.
 
@@ -147,36 +153,128 @@ On staging, a UAT (testbed) connection also needs `CKYC_ALLOW_UAT=1` in `.env.st
 ```sh
 cd ~/IRM/current
 RAILS_ENV=<staging|production> bundle exec rails ckyc:proxy:check
+# Exponentia  10.0.1.111  OK
 ```
 
-Every app server must print `OK: CERSAI is reachable through the proxy`. Check all of them: tinyproxy allows each
-server by IP, so one can work while the other doesn't.
+One line per server, and every one must end in `OK`. Check from all app servers: tinyproxy allows each of them by IP, so
+one can work while the other doesn't.
 
-After this, Sidekiq runs the same check every 5 minutes and emails `SUPPORT_EMAIL_TO` after two failures in a row.
+Sidekiq runs the same check every 5 minutes and emails `SUPPORT_EMAIL_TO`, naming the fund and the server, after two
+failures in a row.
 
-## Step 6. Add the fund's key and test
+## Step 6. Test and run one lookup
 
-1. Get the fund's signing key and certificate as PEM. See [the key and certificate](#the-key-and-certificate-as-pem).
-2. In CapHive: Admin › CKYC connections › the fund. Environment **UAT** for testbed or **Live**. Paste the key into
-   **Signing key** and the certificate into **Signing certificate**. Save.
-3. Click **Test connection**. A failure says what to fix: IP, signature, FI code or clock.
-4. Run one lookup.
+1. On the connection, click **Test connection**. A failure says what to fix: IP, signature, FI code or clock.
+2. Run one lookup.
+
+## Put the key and certificate on the fund's server
+
+For **every** fund, before its certificate is sent to the fund for CERSAI, and before its connection is added. At the
+end there are two copies: one on the fund's server, one encrypted in this repo. Next to them goes CERSAI's own
+certificate, `cersai_public.cer` (the same one for every fund, testbed and live).
+
+On the server they live in `/opt/ckyc-keys/<code>/ckyc-keys/`, **on the root disk**. Exponentia's two hosts also have an
+older data disk mounted at `/opt/ckyc` with the first copy: that is not the place to rely on, since the disk goes when
+the hosts are right-sized.
+
+**The backup is not optional.** A new server has one disk, and AWS deletes it when the instance is terminated. Without
+the backup the key would go with it, and the fund would have to get a new certificate approved by CERSAI.
+
+From the IRM folder on your laptop, with Java (`keytool`) and the stack's credentials key. For production: `ckyc-prod`,
+`STACK=production`, and someone with production access.
+
+1. Set the fund, the stack and how to reach its server (`ckyc-dev` is the SSH entry from step 1):
+   ```sh
+   CODE=<code>; STACK=staging
+   on_server() { ssh -o HostName=<server private_ip> ckyc-dev "$@"; }
+   on_server hostname    # must print the new server's hostname
+   ```
+2. Make the keystore password, straight into SSM:
+   ```sh
+   aws ssm put-parameter --region ap-south-1 --type SecureString --name /ckyc/$STACK/$CODE/keystore_password \
+     --value "$(openssl rand -base64 36 | tr -d '/+=\n' | cut -c1-40)"
+   ```
+3. Make the key and certificate, in memory. The name in the certificate is the fund's legal name as registered with
+   CERSAI.
+   ```sh
+   mkdir -m 700 /dev/shm/ckyc-new /dev/shm/ckyc-new/ckyc-keys
+   export KS_PASS=$(aws ssm get-parameter --region ap-south-1 --with-decryption \
+     --name /ckyc/$STACK/$CODE/keystore_password --query Parameter.Value --output text)
+   ( cd /dev/shm/ckyc-new
+     keytool -genkeypair -alias $CODE-ckyc -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 365 \
+       -storetype JKS -keystore ckyc-keys/private_key.jks -storepass:env KS_PASS -keypass:env KS_PASS \
+       -dname "CN=<fund legal name>, O=<fund legal name>, C=IN"
+     keytool -exportcert -rfc -alias $CODE-ckyc -keystore ckyc-keys/private_key.jks -storepass:env KS_PASS \
+       -file ckyc-keys/${CODE}_public_key.cer
+     chmod 600 ckyc-keys/* )
+   unset KS_PASS
+   ```
+   If the fund **already has** a keystore and certificate, don't make new ones: put its `private_key.jks` and `.cer` in
+   `/dev/shm/ckyc-new/ckyc-keys/`, and put its existing password in SSM in step 2.
+4. Copy them onto the server, with CERSAI's certificate:
+   ```sh
+   cp config/ckyc/cersai_live.cer /dev/shm/ckyc-new/ckyc-keys/cersai_public.cer
+   on_server "sudo install -d -m 700 -o ubuntu -g ubuntu /opt/ckyc-keys /opt/ckyc-keys/$CODE"
+   tar -C /dev/shm/ckyc-new -cf - ckyc-keys | on_server "tar -C /opt/ckyc-keys/$CODE -xpf -"
+   ```
+5. Back them up, reading them back **from the server**:
+   ```sh
+   on_server "tar -C /opt/ckyc-keys/$CODE -cf - ckyc-keys" \
+     | SOURCE="/opt/ckyc-keys/$CODE" ENV_NAME=$STACK.in FUND=$CODE bin/rails ckyc:keys:backup
+   ```
+6. Check. The two lists must show the same hash for each file:
+   ```sh
+   on_server "cd /opt/ckyc-keys/$CODE && sha256sum ckyc-keys/* | cut -c1-16"
+   ENV_NAME=$STACK.in FUND=$CODE bin/rails ckyc:keys:show
+   ```
+7. Commit the backup and the certificate (the certificate is public):
+   ```sh
+   mkdir -p config/ckyc/$CODE && cp /dev/shm/ckyc-new/ckyc-keys/${CODE}_public_key.cer config/ckyc/$CODE/
+   git add config/ckyc_keys/$STACK.in/$CODE.yml.enc config/ckyc/$CODE/
+   git commit -m "CKYC key backup: $STACK $CODE"
+   ```
+8. Delete the laptop's copy: `rm -r /dev/shm/ckyc-new`
+
+Only now send the fund's certificate, `<code>_public_key.cer`, and the server's Elastic IP to the fund.
+
+**A server is being replaced:** don't make a new key. Put the backed-up one on the new server, then run step 6:
+
+```sh
+ENV_NAME=$STACK.in FUND=$CODE bin/rails ckyc:keys:restore | on_server "tar -C /opt/ckyc-keys/$CODE -xpf -"
+```
 
 ## The key and certificate as PEM
 
-The fund's key is in a keystore on its CKYC host, `/opt/ckyc/<code>/api-server/ckyc-keys/private_key.jks`
-(`<code>_uat` for a testbed service). Its password is in SSM. `/dev/shm` is memory, so nothing lands on the disk:
+The fund's key is in a keystore on its CKYC host, `/opt/ckyc-keys/<code>/ckyc-keys/private_key.jks`. The keystore's password is in SSM. The certificate is the
+public half and is also in this repo, at `config/ckyc/<code>/<code>_public_key.cer`.
 
-```sh
-mkdir /dev/shm/ckyc && cd /dev/shm/ckyc
-ssh ckyc-dev 'sudo cat /opt/ckyc/<code>_uat/api-server/ckyc-keys/private_key.jks' > private_key.jks
-keytool -importkeystore -srckeystore private_key.jks -destkeystore k.p12 -deststoretype PKCS12   # asks for the password
-openssl pkcs12 -in k.p12 -nocerts -nodes -out k.pem      # -> Signing key
-openssl pkcs12 -in k.p12 -nokeys -clcerts -out cert.pem  # -> Signing certificate
-```
+A fund uses one key for testbed and live, so treat it as the live key: never in chat, a ticket, email or this repo.
+That includes selecting its text in an editor with an AI assistant connected, which sends the selection to the assistant.
 
-Paste both into the Admin form, then `cd ~ && rm -r /dev/shm/ckyc`. A fund uses one key for testbed and live, so treat
-`k.pem` as the live key: never in chat, a ticket or email.
+The commands are for staging, from a laptop. `/dev/shm` is memory, so the key doesn't land on the disk.
+
+1. Download the keystore:
+   ```sh
+   mkdir -m 700 /dev/shm/ckyc && cd /dev/shm/ckyc
+   ssh ckyc-dev 'cat /opt/ckyc-keys/<code>/ckyc-keys/private_key.jks' > private_key.jks
+   ```
+2. Get its password. It is read through the CKYC host, which has access to the parameter:
+   ```sh
+   ssh ckyc-dev 'PATH=$PATH:/snap/bin; aws ssm get-parameter --region ap-south-1 --with-decryption \
+     --name /ckyc/staging/<code>/keystore_password --query Parameter.Value --output text'
+   ```
+3. Convert to PEM. Give the password from step 2 at every prompt:
+   ```sh
+   keytool -importkeystore -srckeystore private_key.jks -destkeystore k.p12 -deststoretype PKCS12
+   openssl pkcs12 -in k.p12 -nocerts -nodes -out k.pem      # -> Signing key
+   openssl pkcs12 -in k.p12 -nokeys -clcerts -out cert.pem  # -> Signing certificate
+   ```
+4. Paste `k.pem` into **Signing key** and `cert.pem` into **Signing certificate**, with the `-----BEGIN` and `-----END`
+   lines. Saving checks that the two belong together.
+5. Delete the files:
+   ```sh
+   cd ~ && rm -r /dev/shm/ckyc
+   ```
 
 ## Test from your laptop
 
@@ -186,18 +284,14 @@ Needs steps 1 and 2 only. No security group change, no deploy.
    ```sh
    ssh -N -L 8888:127.0.0.1:8888 ckyc-dev
    ```
-2. In another terminal, in the IRM folder:
+2. In another terminal, in the IRM folder, start the app with testbed connections allowed:
    ```sh
-   CKYC_EGRESS_PROXY=http://127.0.0.1:8888 bin/rails ckyc:proxy:check
-   # OK: CERSAI is reachable through the proxy
+   CKYC_ALLOW_UAT=1 bin/dev
    ```
-3. Start the app with the proxy, and with testbed connections allowed:
-   ```sh
-   CKYC_EGRESS_PROXY=http://127.0.0.1:8888 CKYC_ALLOW_UAT=1 bin/dev
-   ```
-4. On a local entity, set the FI code to the fund's **testbed** FI code. Add its CKYC connection as in step 6
-   (environment UAT), click **Test connection**, enable CKYC for the entity, and run a lookup with a testbed record.
-5. Watch the requests and CERSAI's answers:
+3. On a local entity, set the FI code to the fund's **testbed** FI code. Add its CKYC connection as in step 4
+   (environment UAT) with Server IP `127.0.0.1`, the laptop end of the tunnel. Click **Test connection**, enable CKYC
+   for the entity, and run a lookup with a testbed record.
+4. Watch the requests and CERSAI's answers:
    ```sh
    tail -f log/development.log | grep ckyc_direct
    ```
@@ -210,10 +304,10 @@ Needs steps 1 and 2 only. No security group change, no deploy.
 | Times out on 8888 from an app server | Security group | Step 3 |
 | `403` from the proxy, one app server only | That server's IP is not allowed (only if step 2 was given IPs) | Step 2 again, with all app server IPs |
 | `403` from the proxy, every server | The host asked for is not in the filter | `/etc/tinyproxy/filter` on the host; step 2 again |
-| CERSAI says the IP does not match | The call left from another IP | Compare step 2's last line with the IP on CERSAI's portal; check `CKYC_EGRESS_PROXY` is set |
+| CERSAI says the IP does not match | The call left from another IP | Check the Server IP on the fund's connection, then compare that host's Elastic IP with the IP on CERSAI's portal |
 | CERSAI says the signature cannot be verified | Wrong key or certificate on the connection | Step 6; the certificate must be the one approved on CERSAI's portal |
-| "CKYC isn't set up for this fund yet" | No key on the connection, or it isn't Connected | Step 6 |
-| Email "CKYC is unreachable" | Host down, tinyproxy down, or CERSAI down | Step 5 on an app server, then the host |
+| "CKYC isn't set up for this fund yet" | No key or no Server IP on the connection, or it isn't Connected | Steps 4 and 6 |
+| Email "CKYC and KRA are unreachable for <fund>" | That fund's host down, tinyproxy down, or CERSAI down | Step 5 on an app server, then the host named in the email |
 
 tinyproxy's own log, one line per connection: `/var/log/tinyproxy/tinyproxy.log` on the host.
 
@@ -222,16 +316,18 @@ tinyproxy's own log, one line per connection: `/var/log/tinyproxy/tinyproxy.log`
 - **An app server is added or replaced:** run step 2 again with the new list of private IPs. Nothing to do on a host
   that installed tinyproxy at launch: it allows the whole VPC, and the security group lets in only the app servers.
 - **The CKYC host is replaced:** keep the same Elastic IP (a new one means the fund re-whitelists with CERSAI), then
-  steps 2 and 3, and step 4 if the private IP changed.
-- **A second fund with its own whitelisted IP:** not supported yet. `CKYC_EGRESS_PROXY` is one proxy for the whole app,
-  so it has to become a per-fund setting first.
+  steps 2 and 3, and [restore the fund's key onto it](#put-the-key-and-certificate-on-the-funds-server). If the private IP changed, change the Server IP on the fund's connection and click Test connection.
+- **Another fund:** launch its own host ([below](#launching-a-new-host)), then steps 4 to 6. No env change and no
+  deploy. `CKYC_EGRESS_PROXY` is no longer read by the app.
 
 ## Launching a new host
 
 Both ways of making a CKYC host install tinyproxy on first boot (the same script, with no arguments, so it allows the
 host's VPC), open 8888 to the app servers only, and **reuse the whitelisted Elastic IP if it exists**.
 
-**A fund's own host**, from the IRM folder. Without `EXECUTE=1` it is a dry run and changes nothing:
+**A fund's own host** is a t3.small with one 10 GB disk and a 1 GB swap file (`config/ckyc/swap_setup.sh`), running
+only tinyproxy (about ₹1,925 a month with its Elastic
+IP, before GST). From the IRM folder. Without `EXECUTE=1` it is a dry run and changes nothing:
 
 ```sh
 bin/rails ckyc:host:create CLIENT=<code> ENV_NAME=staging.in              # dry run: read it
@@ -246,6 +342,8 @@ What the dry run says about the IP:
   mistyped. Only for a fund that has never had a host, add `NEW_IP=1`; the fund then whitelists the new IP with CERSAI.
 
 On a host that already exists, `EXECUTE=1` opens the port but does not install tinyproxy: run step 2 once.
+
+Next for a new host: [put the fund's key and certificate on it](#put-the-key-and-certificate-on-the-funds-server).
 
 **The stack's shared host** is Pulumi's, in the IRM-Infra repo: see its `ckyc/README.md`, "Applying changes to the CKYC
 host". Use the targeted commands there, never a bare `pulumi up`.

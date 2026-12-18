@@ -231,7 +231,7 @@ module Ckyc
         log.write("request", "#{url} #{pid.merge(pid.key?(:otp) ? { otp: '[masked]' } : {}).to_json}")
         xml = Request.build(operation:, fi_code: connection.fi_code, number:, pid:, signing_key: key, cersai_cert: registry.certificate)
         log.write("request_xml", xml)
-        body = Transport.post(url, xml) { |status, answer| log.write("response_xml", "HTTP #{status} #{answer}") }
+        body = Transport.post(url, xml, server_ip: connection.server_ip) { |status, answer| log.write("response_xml", "HTTP #{status} #{answer}") }
         Response.read(body, cersai_cert: registry.certificate, private_key: key).tap do |result|
           log.write("response", result.pid_doc ? result.pid_doc.to_xml : "ERROR #{result.error_text}")
         end

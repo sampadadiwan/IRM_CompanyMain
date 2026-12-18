@@ -28,7 +28,13 @@ Feature: Launching a fund's CKYC host
     When I dry run creating the fund's CKYC host with a new IP allowed
     Then the run would allocate a new Elastic IP
 
-  Scenario: A new host installs tinyproxy on first boot
+  Scenario: A new host is only as big as tinyproxy needs
+    Given a fund has a whitelisted Elastic IP but no CKYC host
+    When I create the fund's CKYC host
+    Then a t3.small is launched with a single 10 GB encrypted disk
+
+  Scenario: A new host installs only tinyproxy on first boot
     When I read the first-boot script for a new CKYC host
-    Then it installs tinyproxy before Docker
+    Then it installs tinyproxy and nothing for Digio
+    And it adds a 1 GB swap file before installing tinyproxy
     And it is a valid shell script

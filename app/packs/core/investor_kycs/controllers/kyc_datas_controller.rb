@@ -47,7 +47,8 @@ class KycDatasController < ApplicationController
     authorize(@kyc_data)
     respond_to do |format|
       format.html
-      format.json { render json: @kyc_data }
+      # The call log is for support only, as on the page's debug rows
+      format.json { render json: @kyc_data.as_json(except: (%i[request_data response_data] unless current_user&.support?)) }
     end
   end
 
@@ -92,6 +93,8 @@ class KycDatasController < ApplicationController
 
         if kra_success
           redirect_to kyc_data_path(@kyc_data), notice: "KRA Data fetched successfully."
+        elsif @kyc_data.kra_registered_result?
+          redirect_to kyc_data_path(@kyc_data), flash: { warning: msg }
         else
           redirect_to kyc_data_path(@kyc_data), alert: "Failed to fetch KRA Data. #{msg}"
         end
@@ -130,6 +133,8 @@ class KycDatasController < ApplicationController
 
         if kra_success
           redirect_to after_fetch_path, notice: "KRA Data was successfully fetched."
+        elsif @kyc_data.kra_registered_result?
+          redirect_to after_fetch_path, flash: { warning: msg }
         else
           # Refused: back on this form, to correct the details and try again
           redirect_to edit_kyc_data_path(@kyc_data, back_to: safe_back_to, **kyc_link_params), alert: "Failed to Fetch KRA Data. #{msg}"
@@ -360,10 +365,10 @@ class KycDatasController < ApplicationController
       UserAlert.new(
         message: msg,
         user_id: current_user.id,
-        level: kra_success ? :success : :danger
+        level: kra_refetch_alert_level(kra_success)
       ).broadcast
 
-      flash[kra_success ? :notice : :alert] = msg
+      flash[{ success: :notice, warning: :warning, danger: :alert }.fetch(kra_refetch_alert_level(kra_success))] = msg
       redirect_to back_to
     elsif @kyc_data.ckyc?
       # Re-trigger CKYC OTP flow
@@ -381,6 +386,12 @@ class KycDatasController < ApplicationController
   end
 
   private
+
+  def kra_refetch_alert_level(kra_success)
+    return :success if kra_success
+
+    @kyc_data.kra_registered_result? ? :warning : :danger
+  end
 
   # back_to comes back to us in links and redirects ("Skip for now", after a download): only a path on
   # this site is kept, so it can't carry a javascript: URL or send the user to another site

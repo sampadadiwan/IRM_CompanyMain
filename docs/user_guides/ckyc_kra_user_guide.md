@@ -2,7 +2,7 @@
 
 How to fetch an investor's verified KYC record from India's central registries — CKYC (with an OTP) and KRA (PAN and date of birth) — and copy it into the KYC instead of typing it.
 
-> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → **KYC Actions → Fetch CKYC Data / Fetch KRA Data** (or **View …** once fetched) and **Assign CKYC/KRA Data**. New KYCs start with a lookup form when CKYC or KRA is enabled. Needs CKYC and/or KRA switched on for your entity, with its FI code set.
+> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → **KYC Actions → Fetch CKYC Data / Fetch KRA Data** (or **View …** once fetched) and **Assign CKYC/KRA Data**. New KYCs start with a lookup form when CKYC or KRA is enabled. Needs CKYC and/or KRA switched on for your entity. CKYC also needs its FI code and CKYC connection; KRA needs your fund's KRA account connected by CapHive.
 
 ---
 
@@ -84,7 +84,9 @@ The message says what happened and what to do next; the registry's own wording i
 | What you see | What it means |
 |---|---|
 | "The KRA/CKYC registry isn't responding right now" | The registry did not answer. Nothing is wrong with the details; try again in a few minutes. The record's status shows **Unavailable**. |
-| "KRA has a record … but its status is On Hold" (or another status) | KRA knows the investor but their KYC there isn't validated. The investor has to resolve it with their KRA; meanwhile use CKYC or fill the KYC by hand. |
+| "KRA isn't set up for this fund yet" | Your fund's KRA account isn't connected to CapHive, so no lookup was made. Fill the KYC by hand, and ask CapHive support to connect it. KRA data fetched before stays available. |
+| "KRA has a record … but it is Registered …, not Validated" | KRA has the investor's details but hasn't validated them. You can still fill the KYC from the record, marked **Registered, not validated**. Check the details with the investor, who may have to complete their KYC again for this fund. |
+| "KRA has a record … but its status is On Hold" (or Rejected, Under Process, Deactivated) | KRA knows the investor but the record can't be used. The investor has to resolve it with their KRA; meanwhile use CKYC or fill the KYC by hand. |
 | "… the date of birth doesn't match" | Correct the date of birth and re-fetch. |
 | "No KRA record / No CKYC record was found" | The registry has nothing for this PAN (and, for KRA, this date of birth). |
 | "… isn't the mobile registered with CKYC" | Ask the investor which mobile they gave their bank or registry, change it and try again. |
@@ -164,7 +166,10 @@ No. A wrong OTP keeps you on the **CKYC — Enter OTP** screen with "That OTP is
 CKYC only sends the OTP to the mobile registered against the investor's CKYC record, usually the one given to their bank. Ask the investor which number that is, click **Change it** on the OTP screen (or **Edit** on the CKYC data record), save the new mobile and the OTP is sent to it.
 
 **Why does KRA say the investor's status is On Hold?**
-KRA has a record for the PAN, but the investor's KYC there is not validated (for example on hold, rejected or under process). CapHive can't use it until the investor resolves it with their KRA. Meanwhile, fetch from CKYC or fill the KYC by hand.
+KRA has a record for the PAN, but the investor's KYC there is on hold, rejected, under process or deactivated. CapHive can't use it until the investor resolves it with their KRA. Meanwhile, fetch from CKYC or fill the KYC by hand.
+
+**What does "Registered, not validated" mean?**
+KRA holds the investor's details but hasn't validated them yet. You can review the record and click **Use selected** to fill the KYC, as with a validated one. Check the details with the investor first. They may have to complete their KYC again for this fund.
 
 **What does "The KRA registry isn't responding right now" mean?**
 The registry did not answer in time or returned an error. Your details are fine; the record's status shows **Unavailable**. Try **Re-fetch** again in a few minutes, or continue without KRA/CKYC.

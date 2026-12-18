@@ -181,3 +181,15 @@ Scenario: The wizard says why a template that needs a verified KYC was not gener
   And I should see the onboarding warning "Class B Agreement was not generated for"
   And I should see the onboarding warning "the template generates only for verified KYCs"
   And the commitment of "Wait LP" should have no generated "Class B Agreement" document
+
+# Notification Topics picked in the wizard: the user's own access and the advisor's access to the stakeholder
+Scenario: Notification topics picked in the wizard go on the user's and the advisor's access
+  When I onboard "Topic LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=topic-adv@example.com;send_notification=false;notification_topics=kyc, commitment;advisor_notification_topics=Commitment"
+  Then the onboarding should succeed
+  And the stakeholder "Topic LP" user "topic-lp@example.com" should have the notification topics "KYC, Commitment"
+  And the stakeholder "Topic LP" user "topic-adv@example.com" should have the notification topics "Commitment"
+
+Scenario: An unknown notification topic typed in the wizard is refused
+  When I onboard "Typo LP" with "add_user=true;add_commitment=false;send_notification=false;notification_topics=Comitment"
+  Then the onboarding should fail with "Notification Topics has an unknown topic 'Comitment'"
+  And there should be no stakeholder "Typo LP"

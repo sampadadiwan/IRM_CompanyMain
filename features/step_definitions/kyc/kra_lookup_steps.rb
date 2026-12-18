@@ -1,26 +1,52 @@
 # Steps for features/kyc/kra_lookup_*.feature (openspec change kra-lookup-phase-1).
-# KRA is faked one level below KycVerify#get_kra_pan_response (its private api_ call), so the real request
-# body is built and recorded, and KycVerify's parsing and timeouts run for real.
+# KRA is faked at Kra::Cvl::Gateway#lookup, behind a usable KRA connection for the fund. The CVL calls themselves
+# (login, inquiry, fetch, encryption) are covered by kra_direct_lookup.feature.
 
 module KraLookupHelpers
   def kra_request_bodies
     @kra_request_bodies ||= []
   end
 
-  # Fakes Digio's KRA fetch with `answer` (a FakeHttpResponse, or a Proc that raises / returns one; a Proc that
-  # takes an argument gets the request body), counting calls in registry_calls[:api_get_kra_pan_response] like
-  # CkycKraErrorHelpers#fake_registry
+  # Gives the fund a usable KRA connection and fakes its lookups with `answer` (a FakeHttpResponse, or a Proc that
+  # raises / returns one; a Proc that takes an argument gets what was asked). Calls are counted in
+  # registry_calls[:kra_lookup].
   def fake_kra(answer)
+    fund_kra_ready
     allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_call_original
     bodies = kra_request_bodies
     calls = registry_calls
-    allow_any_instance_of(KycVerify).to receive(:api_get_kra_pan_response) do |_kyc_verify, body|
-      calls[:api_get_kra_pan_response] += 1
+    to_answer = method(:kra_lookup_answer)
+    allow_any_instance_of(Kra::Cvl::Gateway).to receive(:lookup) do |_gateway, pan:, date:|
+      calls[:kra_lookup] += 1
+      body = { pan_no: pan, dob: date&.strftime(Kra::Cvl::Gateway::DATE_FORMAT) }
       bodies << body
-      next answer unless answer.is_a?(Proc)
-
-      answer.arity.zero? ? answer.call : answer.call(body)
+      to_answer.call(answer, body)
     end
+  end
+
+  def fund_kra_ready
+    ENV["AWS_REGION"] = "ap-south-1"
+    FactoryBot.create(:kra_connection, entity: @entity) unless KraConnection.exists?(entity_id: @entity.id)
+  end
+
+  def kra_lookup_answer(answer, body)
+    response = if !answer.is_a?(Proc) then answer
+               elsif answer.arity.zero? then answer.call
+               else answer.call(body)
+               end
+    reply = json_object(response.body)
+    raise KycVerify::RegistryUnavailable, "KRA answered HTTP #{response.code}" if response.code.to_i >= 500 || reply.nil?
+
+    reply
+  rescue Net::ReadTimeout
+    raise KycVerify::RegistryUnavailable.new("CVL not reached: timeout", reason: :timeout)
+  end
+
+  def json_object(text)
+    parsed = JSON.parse(text.to_s)
+    parsed if parsed.is_a?(Hash)
+  rescue JSON::ParserError
+    nil
   end
 
   # Submits a PUT from the current page with its CSRF token - a direct request that bypasses the screen's
@@ -68,9 +94,9 @@ module KraLookupHelpers
 end
 World(KraLookupHelpers)
 
-# No FI code: KRA never sends one, so the entity doesn't need it. KRA does need its service provider.
+# No FI code: KRA never sends one, so the entity doesn't need it.
 Given('only KRA is enabled for the entity') do
-  @entity.entity_setting.update!(fi_code: nil, kra_service_provider: "CDSL")
+  @entity.entity_setting.update!(fi_code: nil)
   @entity.permissions.set(:enable_kra)
   @entity.permissions.unset(:enable_ckyc)
   @entity.save!
@@ -93,16 +119,14 @@ Given('KRA returns the record with status {string} code {string}') do |status, c
   fake_kra(json_answer(kra_spec_sample_answer(pan: @ckyc_kra_kyc.PAN, status:, status_code: code)))
 end
 
-Given('KRA answers with error code {string}') do |error_description|
-  fake_kra(json_answer({ error_details: { error_description: } }))
+Given('the KYC has a KRA answer stored through Digio with error {string}') do |error_description|
+  KycData.create!(entity: @entity, investor_kyc: @ckyc_kra_kyc, source: "kra", PAN: @ckyc_kra_kyc.PAN,
+                  birth_date: @ckyc_kra_kyc.birth_date, status: "Failed",
+                  response: { "error_details" => { "error_description" => error_description } })
 end
 
 Given('KRA answers that the record is not found') do
   fake_kra(json_answer({ error: "Record not found" }, code: 400))
-end
-
-Given('KRA rejects the request with code {string}') do |code|
-  fake_kra(json_answer({ details: "EX23297402937402", code:, message: "Request Validation Failed" }, code: 400))
 end
 
 Given('KRA times out') do
@@ -156,10 +180,6 @@ Then('the KRA request date of birth is {string}') do |dob|
   expect(kra_request_bodies.last[:dob]).to eq(dob)
 end
 
-Then('the KRA request asks for data only') do
-  expect(kra_request_bodies.last[:fetch_type]).to eq("E")
-end
-
 Then('the KRA permanent address is {string}') do |address|
   expect(kra_row.reload.perm_address).to eq(address)
 end
@@ -196,39 +216,6 @@ end
 
 Then('the KYC with PAN {string} was saved') do |pan|
   expect(InvestorKyc.where(PAN: pan)).to exist
-end
-
-# Where KycVerify sends a KRA fetch. HTTParty is faked, so nothing leaves the machine.
-# keys: "live" sets staging's live Digio account (DIGIO_CLIENT_ID_PROD / DIGIO_SECRET_PROD + DIGIO_BASE_URL_PROD);
-# "production" also makes Rails.env production. The test env's own Digio URL is the sandbox (.env.test).
-def kra_url_called(keys)
-  live = keys.in?(%w[live production])
-  allow(Rails.application.credentials).to receive(:[]).and_call_original
-  allow(Rails.application.credentials).to receive(:[]).with(:DIGIO_CLIENT_ID_PROD).and_return(live ? "live-id" : nil)
-  allow(Rails.application.credentials).to receive(:[]).with(:DIGIO_SECRET_PROD).and_return(live ? "live-secret" : nil)
-  allow(ENV).to receive(:fetch).and_call_original
-  allow(ENV).to receive(:fetch).with("DIGIO_BASE_URL_PROD", nil).and_return(live ? "https://api.digio.in" : nil)
-  allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("production")) if keys == "production"
-
-  urls = []
-  allow(HTTParty).to receive(:post) do |url, **|
-    urls << url
-    CkycKraErrorHelpers::FakeHttpResponse.new(200, "{}")
-  end
-  KycVerify.new.send(:api_get_kra_pan_response, {})
-  urls.last
-ensure
-  RSpec::Mocks.space.proxy_for(Rails).reset
-  RSpec::Mocks.space.proxy_for(Rails.application.credentials).reset
-  RSpec::Mocks.space.proxy_for(ENV).reset
-  RSpec::Mocks.space.proxy_for(HTTParty).reset
-end
-
-REGISTRY_KEYS = { "without live Digio keys" => "none", "with live Digio keys" => "live",
-                  "in production with live Digio keys" => "production" }.freeze
-
-Then(/^(without live Digio keys|with live Digio keys|in production with live Digio keys) KRA is called at "([^"]*)"$/) do |keys, url|
-  expect(kra_url_called(REGISTRY_KEYS.fetch(keys))).to eq(url)
 end
 
 # ---- Screens (features/kyc/kra_lookup_screens.feature) ------------------------------------------------
@@ -421,55 +408,6 @@ Then('turning on CKYC for the entity without an FI code is refused with {string}
   @entity.permissions.set(:enable_ckyc)
   expect(@entity).not_to be_valid
   expect(@entity.errors[:permissions]).to include(message)
-end
-
-Then('the KRA request service provider is {string}') do |provider|
-  expect(kra_request_bodies.last[:service_provider]).to eq(provider)
-end
-
-Then('turning on KRA without a KRA service provider is refused with {string}') do |message|
-  @entity.permissions.unset(:enable_kra)
-  @entity.save!
-  @entity.entity_setting.update!(kra_service_provider: nil)
-  @entity.permissions.set(:enable_kra)
-  expect(@entity).not_to be_valid
-  expect(@entity.errors[:permissions]).to include(message)
-end
-
-# Turned on before the provider setting existed: written straight to the column, past the validation
-Then('an entity that already has KRA on without a KRA service provider can still be saved') do
-  @entity.reload.entity_setting.update!(kra_service_provider: nil)
-  @entity.update_column(:permissions, @entity.permissions_before_type_cast.to_i | Entity.permissions.maps[:enable_kra])
-  @entity.reload.name = "#{@entity.name} renamed"
-  expect(@entity.permissions.enable_kra?).to be(true)
-  expect(@entity.save).to be(true), @entity.errors.full_messages.to_sentence
-end
-
-Then('the KRA service provider {string} is refused with {string}') do |provider, message|
-  setting = @entity.entity_setting
-  setting.kra_service_provider = provider
-  expect(setting).not_to be_valid
-  expect(setting.errors[:kra_service_provider]).to include(message)
-end
-
-Then('the KRA service provider {string} is stored as {string}') do |provider, stored|
-  @entity.entity_setting.update!(kra_service_provider: provider)
-  expect(@entity.entity_setting.reload.kra_service_provider).to eq(stored)
-end
-
-Given("the entity's KRA service provider is not set") do
-  @entity.entity_setting.update!(kra_service_provider: nil)
-end
-
-Given("CVL refuses the KRA login configured in Digio's KRA Hub") do
-  fake_kra(json_answer({ details: "EX261208195855475XBM", code: "WEBERR-001",
-                         message: "The CVL KRA SolicitPANDetailsFetchALLKRA XML API is returning (WEBERR-001: INVALID USER ID / " \
-                                  "POSCODE / PASSWORD / ACCESS PRIVILEGE NOT SET) error in the PROD environment." }, code: 500))
-end
-
-Given('KRA says our Digio account has no KRA credentials') do
-  fake_kra(json_answer({ code: "CREDENTIALS_NOT_CONFIGURED", message: "Credentials not configured for this Id",
-                         details: "EX261202150326435YMC" }, code: 403))
 end
 
 Given("the KYC's name is the investor's name and it has no addresses") do

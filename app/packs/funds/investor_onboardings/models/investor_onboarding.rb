@@ -31,6 +31,10 @@ class InvestorOnboarding
   attribute :last_name, :string
   attribute :call_code, :string
   attribute :phone, :string
+  # The user's Notification Topics (InvestorAccess#tag_list), e.g. "Commitment" so they are sent only the
+  # commitment emails. Blank = every topic. Canonical topic names: the import checks them
+  # (InvestorAccess.parse_notification_topics) before they get here.
+  attribute :notification_topics, :string
 
   # 3. KYC
   attribute :kyc_type, :string, default: "Individual"
@@ -74,6 +78,8 @@ class InvestorOnboarding
   # name typed in advisor_entity_name, which always creates a new firm
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  # The advisor's Notification Topics, saved on the access the advisor is given to this stakeholder
+  attribute :advisor_notification_topics, :string
   NEW_FIRM = "other".freeze
 
   # 6. Notification
@@ -98,6 +104,7 @@ class InvestorOnboarding
   validates :pan, length: { maximum: PAN_MAX_LENGTH }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
   validate :esign_emails_are_valid
+  validate :notification_topics_are_known
 
   with_options if: :add_user do
     validates :first_name, :last_name, presence: true
@@ -136,7 +143,8 @@ class InvestorOnboarding
     investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
-    add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
+    add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
+    notification_topics: "Notification Topics", advisor_notification_topics: "Advisor Notification Topics"
   }.freeze
 
   def self.human_attribute_name(attr, options = {})
@@ -174,9 +182,21 @@ class InvestorOnboarding
   # The fund's Commitment Template named commitment_template (case as the sheet gives it does not
   # matter), or nil. Its own name is what the commitment stores.
   def commitment_template_document
-    return nil if commitment_template.blank? || fund.nil?
+    commitment_template_documents.first
+  end
 
-    fund.documents.templates.where(owner_tag: "Commitment Template").detect { |t| t.name.casecmp?(commitment_template) }
+  # The names in commitment_template: one, or several separated by commas ("PPM, Consent") so one
+  # investor gets several agreements (e.g. a PPM and a consent) from the one row.
+  def commitment_template_names
+    commitment_template.to_s.split(",").map(&:strip).compact_blank.uniq(&:downcase)
+  end
+
+  # The fund's template for each name that matches one, in the order given
+  def commitment_template_documents
+    return [] if fund.nil?
+
+    templates = fund.documents.templates.where(owner_tag: "Commitment Template").to_a
+    commitment_template_names.filter_map { |name| templates.detect { |t| t.name.casecmp?(name) } }
   end
 
   def kyc_class_name
@@ -276,6 +296,19 @@ class InvestorOnboarding
   end
 
   # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations
+  # The wizard's topic boxes can be typed into, so the same check as the import's: a contact with topics
+  # set gets only those, and a typo would quietly cut them off from every email. Only for a section that
+  # is on - a hidden step's fields are still posted.
+  def notification_topics_are_known
+    { notification_topics: add_user, advisor_notification_topics: add_advisor }.each do |attribute, on|
+      next unless on
+
+      InvestorAccess.parse_notification_topics(public_send(attribute))
+    rescue InvestorAccess::UnknownNotificationTopic => e
+      errors.add(attribute, e.message.sub(/\AUnknown notification topic/, "has an unknown topic"))
+    end
+  end
+
   def esign_emails_are_valid
     return if esign_emails.blank?
 
@@ -288,9 +321,13 @@ class InvestorOnboarding
   # would block a user who picked a template and then dropped the commitment.
   def commitment_template_is_the_funds
     return if commitment_template.blank? || !add_commitment
-    return if fund.nil? || commitment_template_document
+    return if fund.nil?
 
-    errors.add(:commitment_template, "'#{commitment_template}' is not a commitment template of #{fund.name}")
+    found = commitment_template_documents.map { |t| t.name.downcase }
+    missing = commitment_template_names.reject { |name| found.include?(name.downcase) }
+    return if missing.empty?
+
+    errors.add(:commitment_template, "#{missing.map { |n| "'#{n}'" }.to_sentence} #{missing.size == 1 ? 'is' : 'are'} not #{missing.size == 1 ? 'a commitment template' : 'commitment templates'} of #{fund.name}")
   end
 
   def advisor_firm_is_known

@@ -1,6 +1,11 @@
 class FundNotificationJob < ApplicationJob
   queue_as :default
 
+  # The notification topic a per-commitment fund notice belongs to (InvestorAccess::NOTIFICATION_TOPICS).
+  # A contact whose Notification Topics leave it out is not sent the notice; one with no topics is.
+  # The per-KYC kind (adhoc_kyc_notification) is deliberately NOT filtered - it still reaches every contact.
+  COMMITMENT_TOPIC = "Commitment".freeze
+
   # investor_kyc_ids is only ever populated when custom_notification.email_method ==
   # "adhoc_kyc_notification" (the "Select Investor KYCs to Notify" picker); it's simply
   # ignored otherwise.
@@ -38,7 +43,8 @@ class FundNotificationJob < ApplicationJob
       context: "Cannot send \"#{custom_notification.subject}\" for #{fund.name}",
       # A commitment nobody would be emailed for must not block the fund's whole send. Not
       # expressible in SQL — notification_users runs a Pundit policy per contact.
-      skip_if: ->(commitment) { commitment.investor.notification_users(commitment).empty? }
+      # Same topic as the send below, so a commitment whose contacts are all unsubscribed is skipped here too.
+      skip_if: ->(commitment) { commitment.investor.notification_users(commitment, with_tag: COMMITMENT_TOPIC).empty? }
     )
     if blocked.present?
       NotificationAttachmentPreflight.report_blocked_send(blocked, entity_id: fund.entity_id, user_id: triggered_by_user_id,
@@ -48,8 +54,8 @@ class FundNotificationJob < ApplicationJob
 
     commitments.find_each do |commitment|
       investor = commitment.investor
-      # recipients will be the capital_commitment.investor.notification_users
-      recipients = investor.notification_users(commitment)
+      # recipients will be the capital_commitment.investor.notification_users subscribed to "Commitment"
+      recipients = investor.notification_users(commitment, with_tag: COMMITMENT_TOPIC)
 
       recipients.each do |recipient|
         FundCommitmentNotifier.with(

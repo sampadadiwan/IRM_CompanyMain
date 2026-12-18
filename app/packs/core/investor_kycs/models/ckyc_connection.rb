@@ -6,6 +6,8 @@
 #
 # openspec/changes/ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md
 class CkycConnection < ApplicationRecord
+  include WithServerIp
+
   ENVIRONMENTS = %w[uat live].freeze
   STATUSES = %w[not_tested connected failed].freeze
   ENVIRONMENT_LABELS = { "uat" => "UAT (testing)", "live" => "Live" }.freeze
@@ -61,6 +63,15 @@ class CkycConnection < ApplicationRecord
     super(value.presence&.gsub(/\r\n?/, "\n")) if value.present? || new_record?
   end
 
+  # The edit form sends the certificate back from a textarea, with CRLF line endings: the same certificate is not
+  # a new one, or every save would reset the connection to Not tested (E3)
+  def signing_cert_pem=(value)
+    pem = value&.gsub(/\r\n?/, "\n")
+    return if pem.present? && pem == signing_cert_pem&.gsub(/\r\n?/, "\n")
+
+    super(pem)
+  end
+
   # The fund's RSA key, which signs requests to CERSAI and opens its answers
   def signing_key
     OpenSSL::PKey::RSA.new(signing_private_key.to_s, "")
@@ -104,7 +115,12 @@ class CkycConnection < ApplicationRecord
   # a connection saved before lookups went direct to CERSAI has none until ops add it (E9).
   def usable?
     (live? || self.class.uat_allowed?) && connected? && self.class.india_region? &&
-      (Ckyc.v2? || signing_private_key.present?)
+      (Ckyc.v2? || (signing_private_key.present? && server_ip.present?)) # X7: no server, no call
+  end
+
+  # CKYC 2.0 calls the fund's hosted service by its URL
+  def server_ip_required?
+    !Ckyc.v2?
   end
 
   def self.uat_allowed?
@@ -212,7 +228,8 @@ class CkycConnection < ApplicationRecord
     return if new_record?
     # A test passed against UAT says nothing about Live, and one passed with another key or certificate says
     # nothing about this one (E2, H4)
-    return unless %w[service_url api_client_id api_client_secret environment signing_private_key signing_cert_pem]
+    # E1: nor does one passed through another server
+    return unless %w[service_url api_client_id api_client_secret environment signing_private_key signing_cert_pem server_ip]
                   .any? { |name| will_save_change_to_attribute?(name) }
 
     self.status = "not_tested"
@@ -233,6 +250,7 @@ class CkycConnection < ApplicationRecord
              elsif previous_changes.key?("api_client_secret") then "secret_replaced"
              elsif previous_changes.key?("signing_private_key") || previous_changes.key?("signing_cert_pem") then "signing_key"
              elsif previous_changes.key?("service_url") || previous_changes.key?("environment") then "service_changed"
+             elsif previous_changes.key?("server_ip") then "server"
              end
     return unless change
 

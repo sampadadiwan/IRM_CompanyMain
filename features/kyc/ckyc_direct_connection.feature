@@ -57,6 +57,12 @@ Feature: CKYC 1.0 direct to CERSAI: a fund's connection and its test
     And CERSAI verified the request with the certificate "acme-test"
 
   @rack_test
+  Scenario: H6 Only the fields direct CKYC uses are shown
+    Given "Acme Capital" has a direct "uat" CKYC connection with key "acme-test" that is "Connected"
+    And a CapHive super user "Priya" is signed in
+    Then the CKYC connection pages for "Acme Capital" show none of the Digio or unused fields
+
+  @rack_test
   Scenario: E1 The key is never shown back
     Given "Acme Capital" has a direct "uat" CKYC connection with key "acme-test" that is "Connected"
     And a CapHive super user "Priya" is signed in

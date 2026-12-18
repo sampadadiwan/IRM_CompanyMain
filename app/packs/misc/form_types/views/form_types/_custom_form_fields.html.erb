@@ -4,11 +4,14 @@
     <% er = local_assigns[:extraction_results] %>
     <%= form.fields_for :properties, struct  do |builder| %>
         <% fields.each do |field| %>
+            <%# The configured Required, read before the override below: the asterisk shows what the form type says is
+                mandatory, even where the browser check is off (see FormTypeHelper#custom_form_fields mark_required) %>
+            <% mandatory = local_assigns[:mark_required] && field.required %>
             <!-- Override the required attribute of the field if passed in -->
             <% field.required = required if required == false %>
             <% if field.show_to_user(current_user) %>
               <%= render "form_custom_fields/#{field.field_type.underscore}", model:,
-                          field: field, f: builder, struct: struct %>
+                          field: field, f: builder, struct: struct, mandatory: %>
               <%# Extraction indicator badge for fields populated by doc extractor.
                   When the field is conditional, the badge wrapper carries the same CSS classes
                   and data attributes so the form_custom_fields JS hides it with the field. %>

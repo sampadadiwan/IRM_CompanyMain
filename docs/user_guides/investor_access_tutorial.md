@@ -127,6 +127,7 @@ Set a comma-separated list of topic names in the **Notification Topics** field o
 | `CapitalCall` | Only capital call and remittance notices |
 | `KYC` | Only KYC-related emails |
 | `CapitalCall,Approval` | Capital calls and approval requests only |
+| `Commitment` | Only the commitment documents (e.g. the commitment agreement) and fund notices sent per commitment |
 
 > **Rule:** A contact with **no topics** gets all notifications. A contact with **any topics** gets only those topics and nothing else.
 
@@ -136,6 +137,7 @@ Set a comma-separated list of topic names in the **Notification Topics** field o
 |---|---|
 | `Approval` | Approval requests sent to investors |
 | `CapitalCall` | Capital call notices and remittance confirmations |
+| `Commitment` | Documents on a commitment — the commitment agreement or any other document sent with **Send**, or emailed when it is uploaded or generated — and fund notices sent once per commitment (**Send Notification** on a fund notification) |
 | `Distribution` | Capital distribution payment notices |
 | `InvestmentOpportunity` | New deal / investment opportunity alerts |
 | `KYC` | KYC submission requests and reminders |
@@ -189,6 +191,26 @@ sequenceDiagram
     System-->>Bob: Capital call email (CapitalCall matches)
     Note over Carol: No email — topics don't include CapitalCall
 ```
+
+### Example: only the investor gets the commitment agreement
+
+Meridian Family Office has two contacts. Ravi is the investor; Asha is their accountant, who looks after capital calls.
+
+| Contact | `Notification Topics` |
+|---|---|
+| ravi@meridian.com | `Commitment, KYC` |
+| asha@meridian.com | `CapitalCall` |
+
+1. The fund generates Meridian's commitment agreement and clicks **Send** on it.
+2. CapHive looks at Meridian's approved contacts and keeps those with no topics or with `Commitment` in their topics.
+3. Ravi gets the agreement. Asha does not, because `CapitalCall` does not include `Commitment`.
+4. When the first capital call goes out, Asha gets it and Ravi does not.
+
+**Why:** a fund often wants the agreement to go to the person who signs, not to everyone at the investor who handles some other part of the relationship.
+
+> **Before this change** commitment documents went to every contact whatever their topics. A contact who already has topics set but **not** `Commitment` (Asha above) now stops receiving them. Add `Commitment` to such contacts if they should keep getting commitment documents. Contacts with no topics are unaffected.
+
+What is **not** filtered by `Commitment`: eSign signing requests (they go to the commitment's Investor Signatory Emails), the fund's per-KYC ad-hoc notification, and documents on anything other than a commitment (for example the fund data room).
 
 ### Employee notifications are unaffected
 
@@ -268,7 +290,16 @@ Click **Actions → Edit** on the row. You can change **Email Enabled**, **Notif
 Click **Actions → Delete** on the row and confirm. Use **UnApprove** instead if you may want to restore access later, because the row keeps its topics, Cc and history.
 
 **How do I bulk-add Stakeholder Users?**
-Click **Upload** on the **Users** tab or on **All Stakeholder Access**; it opens the import form (import type **InvestorAccess**) with a sample sheet. Columns are **Stakeholder**, **First Name**, **Last Name**, **Email**, **Email Enabled**, **Cc**, **Country Code**, **Phone**, **WhatsApp Enabled** and **Approved** (`Yes` to approve).
+Click **Upload** on the **Users** tab or on **All Stakeholder Access**; it opens the import form (import type **InvestorAccess**) with a sample sheet. Columns are **Stakeholder**, **First Name**, **Last Name**, **Email**, **Email Enabled**, **Cc**, **Country Code**, **Phone**, **WhatsApp Enabled**, **Approved** (`Yes` to approve) and **Notification Topics**.
+
+**How do I set Notification Topics in a bulk upload?**
+Fill the **Notification Topics** column with the topics separated by commas, for example `Commitment, KYC`, or leave it blank for every topic. Upper or lower case does not matter; the topic is saved with its standard spelling (`commitment` becomes `Commitment`). The Investor Advisors import and the Onboard Stakeholder import have the same column for the advisor and the investor user.
+
+**What happens if a Notification Topics cell has a typo?**
+That row fails and nothing of it is saved. The results file says, for example, *Unknown notification topic 'Comitment'. Use one or more of: CapitalCall, Distribution, Commitment, …*, and the other rows still import. **Why:** a contact with any topic set gets only those topics, so a misspelt topic would silently stop every email to them. The form on screen does not check this, because there you pick from the list.
+
+**Why did a contact stop receiving commitment agreements?**
+Their **Notification Topics** are set but do not include `Commitment`. Since commitment documents and per-commitment fund notices started following the `Commitment` topic, such a contact is left out. Open the stakeholder → **Users** tab → **Actions → Edit**, add `Commitment` (or clear the field to get everything) and **Save**. The document's **who gets emailed** list shows the people who will get it.
 
 **How do I download all investor access (Stakeholder User) data?**
 In the sidebar go to [**Stakeholders → All Stakeholder Access**](/investor_accesses) and click **Download Stakeholder Users**. You get an Excel file of every Stakeholder User (investor access) in your company, approved and pending, employees and advisors, with name, email, phone, WhatsApp settings and approval status. The button is not on a single stakeholder's **Users** tab.

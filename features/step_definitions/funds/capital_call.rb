@@ -79,7 +79,13 @@ end
 # receive the report. "Nothing was sent at all" would also pass if the preflight silently did
 # nothing, which is the failure mode this whole feature exists to prevent.
 Then('no {word} notice reaches an investor, only the blocked-send report') do |_kind|
-  reports, notices = ActionMailer::Base.deliveries.partition { |m| m.subject.to_s.include?("not sent") }
+  reports, others = ActionMailer::Base.deliveries.partition { |m| m.subject.to_s.include?("not sent") }
+  # Only mail to the fund's investor contacts counts as a notice. Staff mail is not what this guards, and
+  # some of it arrives late: the journey's "Needs your review" email to the step owner is delivered by
+  # the browser's earlier request on the app server's thread, and can land after the deliveries were
+  # cleared - which used to fail this step at random.
+  investor_emails = InvestorAccess.where(entity_id: @fund.entity_id).pluck(:email).map(&:downcase)
+  notices = others.select { |m| (Array(m.to) + Array(m.cc)).map(&:downcase).intersect?(investor_emails) }
 
   expect(notices).to be_empty,
                      "Expected the oversized attachment to stop every notice, but these were sent: " \

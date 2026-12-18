@@ -30,14 +30,19 @@ class CkycOpsMailer < ApplicationMailer
          subject: "CERSAI certificate for CKYC lookups expires #{I18n.l(@expires_on, format: :email, locale: :en)}")
   end
 
-  # CERSAI can't be reached through the CKYC host's proxy (CkycProxyCheckJob). params: error
+  # CERSAI can't be reached through a fund's server (CkycProxyCheckJob; X10). params: server_ip, clients, error
   def proxy_down
+    @server_ip = params[:server_ip]
+    @clients = params[:clients].sort.to_sentence
     @error = params[:error].to_s
-    mail(to: ENV.fetch("SUPPORT_EMAIL_TO", nil), subject: "CKYC is unreachable: the proxy to CERSAI is failing")
+    mail(to: ENV.fetch("SUPPORT_EMAIL_TO", nil), subject: "CKYC and KRA are unreachable for #{@clients}")
   end
 
+  # params: server_ip, clients
   def proxy_recovered
-    mail(to: ENV.fetch("SUPPORT_EMAIL_TO", nil), subject: "CKYC is reachable again")
+    @server_ip = params[:server_ip]
+    @clients = params[:clients].sort.to_sentence
+    mail(to: ENV.fetch("SUPPORT_EMAIL_TO", nil), subject: "CKYC and KRA are reachable again for #{@clients}")
   end
 
   # X11: the fund's CKYC service refused CapHive's API login during a lookup or registration; the

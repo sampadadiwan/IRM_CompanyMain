@@ -20,8 +20,11 @@
             Current KYC
             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What the KYC holds now. Keep it to leave the field unchanged."></i>
           </th>
-          <% sources.each do |_, label, _| %>
-            <th><%= label %></th>
+          <% sources.each do |_, label, data| %>
+            <th>
+              <%= label %>
+              <%= render "/kyc_datas/registered_badge" if data.kra_registered_record? %>
+            </th>
           <% end %>
         </tr>
       </thead>

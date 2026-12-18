@@ -210,7 +210,10 @@
     # has_many :through capital_commitments — otherwise a KYC linked to 3 commitments
     # would appear 3 times in this list.
     kyc_options = kyc_mode ? fund.investor_kycs.distinct.map { |k| [k.full_name, k.id] }.sort_by(&:first) : []
-    email_list_link = link_to('View Who Gets Notified', show_email_list_fund_path(fund), class: 'badge bg-primary-subtle text-primary', target: "_blank")
+    # The per-commitment notice goes only to contacts subscribed to "Commitment" (FundNotificationJob), so its
+    # preview filters the same way; the per-KYC notice goes to every contact.
+    email_list_topic = kyc_mode ? nil : FundNotificationJob::COMMITMENT_TOPIC
+    email_list_link = link_to('View Who Gets Notified', show_email_list_fund_path(fund, topic: email_list_topic), class: 'badge bg-primary-subtle text-primary', target: "_blank")
   %>
   <div class="modal fade" id="sendNotificationModal" tabindex="-1" aria-labelledby="sendNotificationModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">

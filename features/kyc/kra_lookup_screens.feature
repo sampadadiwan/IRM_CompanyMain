@@ -2,7 +2,7 @@
 Feature: KRA lookup screens - field review, fix and retry, navigation
 
   Worked examples: openspec/changes/kra-lookup-phase-1/design.md#worked-examples
-  KRA is faked below KycVerify#get_kra_pan_response (see features/step_definitions/kyc/kra_lookup_steps.rb).
+  KRA is faked at Kra::Cvl::Gateway#lookup (see features/step_definitions/kyc/kra_lookup_steps.rb).
 
   Background:
     Given an entity with a fund and an investor exists

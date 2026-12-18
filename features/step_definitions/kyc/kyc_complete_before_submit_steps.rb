@@ -85,3 +85,42 @@ end
 Then("the KYC is still verified") do
   expect(@investor_kyc.reload.submission_status).to eq("verified")
 end
+
+# DK-7 — the fund admin's own KYC form (edit), as staff reach it from the KYC page
+When("I open the KYC edit form as the fund admin") do
+  visit(edit_investor_kyc_path(@investor_kyc))
+end
+
+# DK-7 / DK-8 — the note above step 1; its wording after the star differs for staff and the investor
+# (_form.html.erb staff_view). Matched at its end: the star also carries screen-reader text ("with an asterisk")
+Then("the KYC form legend ends {string}") do |text|
+  expect(page).to have_css("[data-testid='kyc-mandatory-legend']", text: /#{Regexp.escape(text)}\s*\z/)
+end
+
+# The upload's label (e.g. "Upload PAN / Tax ID", "Upload Address Proof"), found by the document name it contains. The steps
+# after step 1 are hidden panels of the wizard, so hidden elements count
+def kyc_upload_label(document)
+  labels = all("label", visible: :all).select { |label| label.text(:all).strip.match?(/\AUpload .*\b#{Regexp.escape(document)}\b/) }
+  labels = labels.reject { |label| document == "Address Proof" && label.text(:all).include?("Correspondence") }
+  expect(labels.size).to eq(1), "expected one upload label naming #{document}, got #{labels.map { |l| l.text(:all) }}"
+  labels.first
+end
+
+# DK-7 / DK-8 — the red star sits right after the label (FormTypeHelper#mandatory_marker), not inside it
+Then("the KYC form upload {string} is starred") do |document|
+  expect(kyc_upload_label(document)).to have_xpath("following-sibling::*[1][contains(@class,'mandatory-marker')]", visible: :all)
+end
+
+Then("the KYC form upload {string} is not starred") do |document|
+  expect(kyc_upload_label(document)).to have_no_xpath("following-sibling::*[1][contains(@class,'mandatory-marker')]", visible: :all)
+end
+
+# DK-7 / DK-8 — whether the browser makes the user upload it: only the investor (required: is_investor). Read off the
+# partial's document_required flag, as Uppy replaces the file input itself
+Then("the KYC form uploads {string} and {string} are {word}") do |first, second, state|
+  expected = { "required" => "true", "optional" => "false" }.fetch(state)
+  [first, second].each do |document|
+    field = kyc_upload_label(document).find(:xpath, "ancestor::div[contains(@class,'file-field')][1]", visible: :all)
+    expect(field.find("input[name='document_required']", visible: :all).value).to eq(expected)
+  end
+end

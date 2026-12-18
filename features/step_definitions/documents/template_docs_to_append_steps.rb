@@ -15,7 +15,8 @@ World(TemplateDocsToAppendHelpers)
 
 Given('the child folder has a template {string} with the Docs to append list {string}') do |name, list|
   @document = create_child_folder_document(name)
-  @document.update_columns(template: true, template_docs_to_append: list.presence)
+  # Tagged as a commitment template: the form shows the append lists only on templates that read them
+  @document.update_columns(template: true, owner_tag: "Commitment Template", template_docs_to_append: list.presence)
 end
 
 When('I enter a Docs to append list of {int} characters and save') do |length|

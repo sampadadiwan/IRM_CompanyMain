@@ -253,7 +253,10 @@ For advisor records in your own entity: Company menu → **Advisors** → **Show
 As the fund manager, open the stakeholder → **Users** tab and use **Actions → Delete** on the row marked **Advisor**. If the advisor record belongs to your own entity (for example you are the investor firm), you can also delete it from Company menu → **Advisors** → **Show** → **Delete**.
 
 **What columns does the advisor import need?**
-**Email**, **Add To** (`Fund` or `Secondary Sale`), **Name** (the fund or sale name), **Stakeholder** and **Allowed Roles**. For advisors who have no CapHive login yet, also fill **First Name**, **Last Name** and **Advisor Entity**. A blank **Allowed Roles** gives `employee,investor`, wider than the `investor` role the commitment flow gives, so fill in `investor` unless you mean more.
+**Email**, **Add To** (`Fund` or `Secondary Sale`), **Name** (the fund or sale name), **Stakeholder** and **Allowed Roles**. For advisors who have no CapHive login yet, also fill **First Name**, **Last Name** and **Advisor Entity**. A blank **Allowed Roles** gives `employee,investor`, wider than the `investor` role the commitment flow gives, so fill in `investor` unless you mean more. **Notification Topics** is optional; see the next question.
+
+**How do I choose which emails an imported advisor gets?**
+Fill **Notification Topics** with the topics separated by commas, for example `Commitment` so the advisor gets only the commitment agreement and commitment notices. It is saved on the advisor's user row on the stakeholder (the same **Notification Topics** you see on the **Users** tab), so it needs **Add To** and **Name**: that is when the import gives the advisor access to the stakeholder. A row with topics but no **Add To** fails with *Notification Topics need 'Add To' and 'Name'*, and an unknown topic fails the row too; the other rows still import. A blank cell leaves an existing advisor's topics unchanged.
 
 **Which permission do I need?**
 Adding an advisor from a commitment needs the company admin role of the fund's entity. The Company menu → **Advisors** page (list, add, edit, delete) also needs the *Investor Advisors* feature on your user. Users who are themselves switched in as an advisor cannot open the Advisors page.

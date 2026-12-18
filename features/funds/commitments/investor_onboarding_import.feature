@@ -76,6 +76,18 @@ Scenario: Investor signatory emails go on the KYC and the commitment, and the ch
   And the commitment of "Signed LP" should be set to generate only "Class B Agreement"
   And generating commitment documents for the fund should use only "Class B Agreement" for "Signed LP"
 
+Scenario: Several comma-separated commitment templates are all kept for the commitment, and an unknown one refuses the row
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email        | Category    | Fund         | Fund Close  | Folio Id | Commitment Template                       |
+    | Both LP          | both@example.com     | Prospective | Onboard Fund | First Close | F-BOTH-1 | class b agreement, Class A Agreement      |
+    | Typo LP          | typo@example.com     | Prospective | Onboard Fund | First Close | F-BOTH-2 | Class A Agreement, Class C Agreement      |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 1
+  And the commitment of "Both LP" should be set to generate all of "Class B Agreement" and "Class A Agreement"
+  And generating commitment documents for the fund should use "Class A Agreement" and "Class B Agreement" for "Both LP"
+  And onboarding import row 3 should be reported with "'Class C Agreement' is not a commitment template of Onboard Fund"
+
 Scenario: A template the fund does not have and a bad signatory email are refused
   Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
   And an onboarding import sheet with the rows
@@ -204,3 +216,22 @@ Scenario: Every field of the wizard is either importable or explicitly excluded
   Then every onboarding form attribute should be an import column or listed as excluded
   And the onboarding sample sheet should have the columns "Investor Signatory Emails" and "Commitment Template" filled in its full example
   And the onboarding sample sheet should have the columns "Pan/Tax Id" and "Kyc Type" filled in its full example
+
+# Notification Topics: the user's and the advisor's InvestorAccess#tag_list, e.g. "Commitment" so they are
+# sent only the commitment agreement and the commitment notices. An unknown topic fails only its row.
+Scenario: Notification Topics go on the user's and the advisor's access, and an unknown topic fails only its row
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email          | Category    | First Name | Last Name | Notification Topics | Fund         | Fund Close  | Folio Id | Advisor Email          | Advisor First Name | Advisor Last Name | Advisor Firm   | Advisor Notification Topics |
+    | Topic LP         | topic@example.com      | Prospective | Top        | Ic        | commitment, kyc     | Onboard Fund | First Close | F-TOP-1  | topadv@example.com     | Top                | Adv               | Topic Advisors | Commitment                  |
+    | All LP           | all@example.com        | Prospective | Al         | L         |                     |              |             |          |                        |                    |                   |                |                             |
+    | Typo LP          | typo@example.com       | Prospective | Ty         | Po        | Comitment           |              |             |          |                        |                    |                   |                |                             |
+    | Adv Typo LP      | advtypo@example.com    | Prospective | Ad         | Typo      |                     | Onboard Fund | First Close | F-TOP-2  | advtypo-a@example.com  | Ad                 | Typo              | Topic Advisors | Comitment                   |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 2 rows and failed 2
+  And the stakeholder "Topic LP" user "topic@example.com" should have the notification topics "Commitment, KYC"
+  And the stakeholder "Topic LP" user "topadv@example.com" should have the notification topics "Commitment"
+  And the stakeholder "All LP" user "all@example.com" should have no notification topics
+  And onboarding import row 4 should be reported with "Notification Topics: Unknown notification topic 'Comitment'"
+  And onboarding import row 5 should be reported with "Advisor Notification Topics: Unknown notification topic 'Comitment'"
+  And there should be no stakeholder "Typo LP"
+  And there should be no stakeholder "Adv Typo LP"

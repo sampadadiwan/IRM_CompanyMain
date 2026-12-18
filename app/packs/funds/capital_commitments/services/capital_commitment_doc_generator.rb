@@ -64,16 +64,23 @@ class CapitalCommitmentDocGenerator
     # E.x Kyc PAN, KYC address proof etc
     additional_footers = []
 
-    if fund_doc_template.template_docs_to_append.present?
-      doc_names = fund_doc_template.template_docs_to_append.downcase.split(",").map(&:strip)
-      # Ensure the additional_footers are in the order specified in the append_to_commitment_agreement
-      footer_docs = capital_commitment.investor_kyc.documents.where(name: doc_names).to_a.sort_by { |doc| doc_names.index(doc.name.downcase) || Float::INFINITY }
-      Rails.logger.debug { "Appending #{footer_docs.map(&:name)} to the commitment agreement" }
-      additional_footers += footer_docs
-    end
+    # Names may use * as a wildcard ("Address Proof*"); see AppendDocumentPicker
+    additional_footers += AppendDocumentPicker.pick(capital_commitment.investor_kyc.documents, fund_doc_template.template_docs_to_append)
+    Rails.logger.debug { "Appending KYC documents #{additional_footers.map(&:name)} to the commitment agreement" }
+
+    additional_footers += commitment_docs_to_append(capital_commitment, fund_doc_template)
 
     additional_footers += capital_commitment.documents.where(name: ["#{@fund_doc_template_name} Footer", "#{@fund_doc_template_name} Signature"])
     additional_headers = capital_commitment.documents.where(name: ["#{@fund_doc_template_name} Header", "#{@fund_doc_template_name} Stamp Paper"])
     add_header_footers(capital_commitment, file_name, additional_headers, additional_footers, nil, file_name: @fund_doc_template_name)
+  end
+
+  # Documents attached to the commitment itself, in the order the template lists them. An entry may be
+  # "Name:Tag" because a generated document and its e-signed copy share a name and differ only in owner_tag,
+  # and a name may use * ("Side Letter*:Signed"). Matching and ordering: AppendDocumentPicker.
+  def commitment_docs_to_append(capital_commitment, fund_doc_template)
+    picked = AppendDocumentPicker.pick(capital_commitment.documents, fund_doc_template.template_commitment_docs_to_append, tags: true)
+    Rails.logger.debug { "Appending commitment documents #{picked.map(&:name)} to the commitment agreement" }
+    picked
   end
 end

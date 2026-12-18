@@ -50,7 +50,7 @@ After the deploy and the step above, on **each** app server:
 ```
 bin/rails ckyc:proxy:check
 ```
-Done when both print `OK: CERSAI is reachable through the proxy`. From then on Sidekiq runs the same check every 5
+Done when on both, every server's line ends in `OK`. From then on Sidekiq runs the same check every 5
 minutes and emails `SUPPORT_EMAIL_TO` after two failures in a row.
 
 ### clock-tls — Check the clock and TLS 1.3 on each app server

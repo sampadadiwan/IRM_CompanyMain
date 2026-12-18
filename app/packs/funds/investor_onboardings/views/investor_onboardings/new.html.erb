@@ -177,6 +177,11 @@
                 <%= form.text_field :phone, class: "form-control", maxlength: 15 %>
               </div>
             </div>
+            <div class="row">
+              <%# Which emails this user gets: e.g. Commitment for only the commitment agreement %>
+              <%= render "investor_accesses/notification_topics_field", form:, attribute: :notification_topics,
+                         label: raw('<i class="ti ti-bell me-1"></i>Notification Topics'), wrapper_class: "form-group col-md-12" %>
+            </div>
           </div>
 
           <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
@@ -307,6 +312,9 @@
                   <%= form.label :advisor_entity_name, "New firm's name" %>
                   <%= form.text_field :advisor_entity_name, class: "form-control", data: { "investor-onboarding-target": "advisorEntityName" } %>
                 </div>
+                <%# The advisor's topics, saved on their access to this stakeholder (InvestorOnboard#apply_advisor_notification_topics) %>
+                <%= render "investor_accesses/notification_topics_field", form:, attribute: :advisor_notification_topics,
+                           label: raw('<i class="ti ti-bell me-1"></i>Advisor Notification Topics'), wrapper_class: "form-group" %>
               </div>
             </div>
           <% else %>

@@ -2,21 +2,22 @@
 
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab"><i class="ti ti-files me-1"></i>Documents</a>
+    <%# Bootstrap 5 nav-pills: use data-bs-toggle="pill" only (not "tab") %>
+    <a class="nav-link active" data-bs-toggle="pill" href="#docs-tab"><i class="ti ti-files me-1"></i>Documents</a>
     <% @entity = @investor_kyc.entity%>
     <% if @entity.ckyc_or_kra_enabled? %>
-    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#kyc-datas-tab"><i class="ti ti-database me-1"></i>Kyc Data</a>
+    <a class="nav-link" data-bs-toggle="pill" href="#kyc-datas-tab"><i class="ti ti-database me-1"></i>Kyc Data</a>
     <% end %>
 
     <%# AML Reports — fund users of entities with AML on. The id is the old "View AML Reports" menu item's: the
         journey's Clear AML match action (WorkflowChecks AML_VIEW_BTN) clicks it, which now opens this tab %>
     <% aml_tab_visible = @entity.entity_setting.aml_enabled? && !current_user.curr_role_investor? && policy(AmlReport).index? %>
     <% if aml_tab_visible %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#aml-reports-tab" id="investor_kyc_view_aml_reports_btn"><i class="ti ti-shield-search me-1"></i>AML Reports</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#aml-reports-tab" id="investor_kyc_view_aml_reports_btn"><i class="ti ti-shield-search me-1"></i>AML Reports</a>
     <% end %>
 
     <% if false && params[:audit_trail].present? %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#audit-trail-tab">Audit Trail</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#audit-trail-tab">Audit Trail</a>
     <% end %>
 
     <%# Extraction Report tab — visible when extraction results exist, or the KYC was sent through Send To Fund.
@@ -27,7 +28,7 @@
     <% is_kyc_investor = current_user.curr_role_investor? && current_user.entity_id == @investor_kyc.investor&.investor_entity_id %>
     <% show_extraction_report = (extraction_results.present? || kyc_sends.any?) && (is_fund_user || is_kyc_investor) %>
     <% if show_extraction_report %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#extraction-report-tab"><i class="ti ti-file-analytics me-1"></i>Extraction Report</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#extraction-report-tab"><i class="ti ti-file-analytics me-1"></i>Extraction Report</a>
     <% end %>
 
     <%# Document Checks (openspec/changes/document-checks, card ⑧) — fund users only; id kept for the journey %>
@@ -36,7 +37,7 @@
       <%# One assessment for the tab title and the tab itself (each one looks up every document) %>
       <% doc_check_assessment = DocChecks::Assessment.new(@investor_kyc) %>
       <% doc_check_attention = doc_check_assessment.attention_count %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-validation-tab" id="doc_checks_tab_link">
+      <a class="nav-link" data-bs-toggle="pill" href="#docs-validation-tab" id="doc_checks_tab_link">
         <i class="ti ti-file-search me-1"></i><%= t("doc_checks.panel.title") %><%= " (#{doc_check_attention})" if doc_check_attention.positive? %>
       </a>
     <% end %>
@@ -45,11 +46,11 @@
         KYC lands here (toggle_verified → ?tab=commitments-tab), as these are what it can now generate agreements for %>
     <% show_commitments = @entity.is_fund? %>
     <% if show_commitments %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab" id="kyc_commitments_tab_link"><i class="ti ti-file-certificate me-1"></i>Commitments</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#commitments-tab" id="kyc_commitments_tab_link"><i class="ti ti-file-certificate me-1"></i>Commitments</a>
     <% end %>
 
     <% if policy(@investor_kyc).assign_workflow? %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab"><i class="ti ti-git-merge me-1"></i>Workflow</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#workflow-tab"><i class="ti ti-git-merge me-1"></i>Workflow</a>
     <% end %>
 
   </nav>
@@ -57,7 +58,7 @@
 
   <div class="tab-content" data-controller="datatable">
 
-      <div id="docs-tab" class="tab-pane fade in show active">
+      <div id="docs-tab" class="tab-pane fade show active">
         <div id="docs" class="associated_entity">
           <% documents = current_user.entity_id == @investor_kyc.entity_id ? @investor_kyc.documents : @investor_kyc.docs_for_investor %>
           <% msg = nil %>
@@ -67,7 +68,7 @@
       </div>
 
       <% if show_extraction_report %>
-        <div id="extraction-report-tab" class="tab-pane fade in show">
+        <div id="extraction-report-tab" class="tab-pane fade">
           <div class="associated_entity p-3">
             <%
               er = extraction_results
@@ -161,9 +162,10 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% mismatches.each do |entry| %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -171,7 +173,7 @@
                                   <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
-                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= source_label %></td>
                                   <td class="text-muted"><%= xv["doc"] %></td>
                                 </tr>
                               <% end %>
@@ -180,7 +182,7 @@
                                 <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
-                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= source_label %></td>
                                 <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
                               </tr>
                             <% end %>
@@ -201,9 +203,10 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Cross-verify Value</th><th>Source</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% partial_matches.each do |entry| %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
                             <% if xvs&.any? %>
                               <% xvs.each do |xv| %>
@@ -211,7 +214,7 @@
                                   <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                   <td><%= entry["primary_value"] %></td>
                                   <td><%= xv["value"] %></td>
-                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= source_label %></td>
                                   <td class="text-muted"><%= xv["doc"] %></td>
                                 </tr>
                               <% end %>
@@ -220,7 +223,7 @@
                                 <td><strong><%= KycExtractionSummary.field_label(entry["target_field"]) %></strong></td>
                                 <td><%= entry["primary_value"] %></td>
                                 <td><%= entry["cross_verify_value"] %></td>
-                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= source_label %></td>
                                 <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
                               </tr>
                             <% end %>
@@ -257,14 +260,15 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Value</th><th>Source</th><th>Verified Against</th></tr></thead>
                         <tbody>
                           <% verified.each do |entry| %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
-                              <td class="text-muted"><%= entry["primary_doc"] %></td>
+                              <td class="text-muted"><%= source_label %></td>
                               <td class="text-muted"><%= xv_docs&.any? ? xv_docs.join(", ") : entry["cross_verify_doc"] %></td>
                             </tr>
                           <% end %>
@@ -287,10 +291,11 @@
                         <thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead>
                         <tbody>
                           <% extracted_only.each do |entry| %>
+                            <% source_label = entry["value_source"] == "document" ? "Extracted from #{entry['primary_doc']}" : "Entered manually" %>
                             <tr>
                               <td><%= KycExtractionSummary.field_label(entry["target_field"]) %></td>
                               <td><%= entry["primary_value"] %></td>
-                              <td><%= entry["primary_doc"] %></td>
+                              <td><%= source_label %></td>
                             </tr>
                           <% end %>
                         </tbody>
@@ -307,7 +312,7 @@
 
       <% if doc_checks_visible %>
 
-        <div id="docs-validation-tab" class="tab-pane fade in show">
+        <div id="docs-validation-tab" class="tab-pane fade">
           <div id="docs_validation" class="associated_entity">
             <%= turbo_stream_from @investor_kyc, :doc_checks %>
             <%= render "doc_check_runs/panel", record: @investor_kyc, assessment: doc_check_assessment %>
@@ -317,7 +322,7 @@
       <% end %>
 
       <% if @entity.ckyc_or_kra_enabled? %>
-      <div id="kyc-datas-tab" class="tab-pane fade in show">
+      <div id="kyc-datas-tab" class="tab-pane fade">
         <div id="kyc-datas" class="associated_entity">
           <%= turbo_frame_tag "kyc_datas_frame", target: "_top", loading: :lazy, src: kyc_datas_path(investor_kyc_id: @investor_kyc.id) do %>
             <%= render "/layouts/loading" %>
@@ -338,7 +343,7 @@
       <% end %>
 
       <% if false && params[:audit_trail].present? %>
-      <div id="audit-trail-tab" class="tab-pane fade in show">
+      <div id="audit-trail-tab" class="tab-pane fade">
         <div id="audit-trail" class="associated_entity">
           <%= render AuditTrail.new(@investor_kyc, css_class: "investor_kyc_audit_trail") %>
         </div>

@@ -1,4 +1,4 @@
-# One fund's own CKYC host on a stack: an EC2 instance with Docker and tinyproxy, a security group and an Elastic IP
+# One fund's own CKYC host on a stack: a small EC2 instance that only runs tinyproxy, a security group and an Elastic IP
 # that CERSAI whitelists (docs/operations/ckyc_1_3_setup.md, "The fund's own host"). Made here, not in Pulumi: every
 # piece is tagged Client=<client>, Stack=<stack>, Role=ckyc-host, and that is how later runs find it again. Running
 # create twice reuses what exists, and a new Elastic IP is allocated only with new_ip: true.
@@ -19,22 +19,24 @@ class CkycHost
   SERVICE_PORTS = (1431..1499)
   PROXY_PORT = 8888
   UI_PORT_OFFSET = 2800
-  ROOT_VOLUME_GB = 30
-  # One fund: its Postgres, keystore and logs (documents go to S3). Grows online; never shrinks
-  DATA_VOLUME_GB = 20
+  # tinyproxy only forwards to CERSAI and CVL and keeps no data, so there is no data disk
+  INSTANCE_TYPE = "t3.small".freeze
+  ROOT_VOLUME_GB = 10
   UBUNTU_AMI = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id".freeze
-  USER_DATA = File.expand_path("../../../config/ckyc/host_setup.sh", __dir__)
   TINYPROXY_SETUP = File.expand_path("../../../config/ckyc/tinyproxy_setup.sh", __dir__)
+  SWAP_SETUP = File.expand_path("../../../config/ckyc/swap_setup.sh", __dir__)
   TEMP_RULE = "TEMP admin access".freeze
 
   class Error < StandardError; end
 
   attr_reader :client, :stack, :region
 
-  # tinyproxy goes first, so a failed Docker pull can't leave the host without it
   def self.user_data
-    <<~SH + File.read(USER_DATA)
+    <<~SH
       #!/bin/bash
+      cat > /usr/local/sbin/ckyc-swap-setup <<'CKYC_SWAP_SETUP'
+      #{File.read(SWAP_SETUP)}CKYC_SWAP_SETUP
+      bash /usr/local/sbin/ckyc-swap-setup || echo 'swap setup failed: run config/ckyc/swap_setup.sh on this host'
       cat > /usr/local/sbin/ckyc-tinyproxy-setup <<'CKYC_TINYPROXY_SETUP'
       #{File.read(TINYPROXY_SETUP)}CKYC_TINYPROXY_SETUP
       bash /usr/local/sbin/ckyc-tinyproxy-setup || echo 'tinyproxy setup failed: run config/ckyc/tinyproxy_setup.sh on this host'
@@ -61,7 +63,7 @@ class CkycHost
   def hosts_file = File.expand_path("../../../config/ckyc/#{client}/hosts.yml", __dir__)
 
   # The instance, its security group and Elastic IP; each made only if missing
-  def create(instance_type: "t3.medium", data_gb: DATA_VOLUME_GB)
+  def create(instance_type: INSTANCE_TYPE)
     say "#{@execute ? 'Creating' : 'Dry run for'} #{name} in #{region}"
     check_whitelisted_ip
     net = network
@@ -70,7 +72,7 @@ class CkycHost
 
     sg = security_group
     sg ? allow_proxy(sg, net) : sg = create_security_group(net)
-    instance = instance_record || launch(net, sg, instance_type, Integer(data_gb))
+    instance = instance_record || launch(net, sg, instance_type)
     eip = elastic_ip || allocate_eip
     associate(eip, instance)
     return say("Dry run: nothing created. Run again with EXECUTE=1.") unless @execute
@@ -81,7 +83,8 @@ class CkycHost
     say ""
     say "#{name} is up: #{instance.instance_id}, private #{instance.private_ip_address}, public (Elastic IP) #{eip.public_ip}"
     say "Written to #{hosts_file.delete_prefix("#{Dir.pwd}/")}"
-    say "For the app servers: CKYC_EGRESS_PROXY=http://#{instance.private_ip_address}:#{PROXY_PORT}"
+    say "Server IP for the client's connections: #{instance.private_ip_address}"
+    say "Before anything else, put the client's key and certificate on it and back them up: docs/operations/ckyc_direct_infra_setup.md"
   end
 
   # The admin UI (PORT+2800) and the API it calls from the browser (PORT), from one IP, until admin_close
@@ -226,10 +229,9 @@ class CkycHost
     security_group
   end
 
-  def launch(net, sg, instance_type, data_gb)
+  def launch(net, sg, instance_type)
     ami = Aws::SSM::Client.new(region:).get_parameter(name: UBUNTU_AMI).parameter.value
-    say "  instance #{name}: #{instance_type}, Ubuntu 24.04 #{ami}, #{ROOT_VOLUME_GB} GB root + #{data_gb} GB data " \
-        "(encrypted, data kept if the instance is terminated), tinyproxy, Docker and Digio's images on first boot"
+    say "  instance #{name}: #{instance_type}, Ubuntu 24.04 #{ami}, #{ROOT_VOLUME_GB} GB encrypted disk, tinyproxy on first boot"
     return Struct.new(:instance_id).new("<new instance>") unless @execute
 
     id = @ec2.run_instances(
@@ -238,8 +240,7 @@ class CkycHost
       user_data: Base64.strict_encode64(self.class.user_data),
       metadata_options: { http_tokens: "required" },
       block_device_mappings: [
-        { device_name: "/dev/sda1", ebs: { volume_size: ROOT_VOLUME_GB, volume_type: "gp3", encrypted: true } },
-        { device_name: "/dev/sdf", ebs: { volume_size: data_gb, volume_type: "gp3", encrypted: true, delete_on_termination: false } }
+        { device_name: "/dev/sda1", ebs: { volume_size: ROOT_VOLUME_GB, volume_type: "gp3", encrypted: true } }
       ],
       tag_specifications: [{ resource_type: "instance", tags: tags }, { resource_type: "volume", tags: tags }]
     ).instances.first.instance_id

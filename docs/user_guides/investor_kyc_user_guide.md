@@ -241,7 +241,7 @@ Contact your CapHive administrator if the wizard does not appear after enabling 
 
 ## Core Fields
 
-These fields apply to all KYC records regardless of type:
+These fields apply to all KYC records regardless of type. On the KYC form a mandatory field has a red **\*** after its label, and the first step says *Fields marked \* are mandatory* (fund users read *Fields marked \* are mandatory for the investor. You can still save and verify this KYC with them blank.*). The mandatory core fields are **Stakeholder** (new KYCs only), **KYC Type**, **Full Name**, **Date of Birth / Incorporation**, **PAN**, **Permanent Address**, **Bank Name**, **Branch Name**, **Account Type**, **Bank Account Number** and **IFSC**; also the **PAN** and **Address Proof** uploads. Every custom field whose **Required** is **Yes** gets the star too.
 
 ### Identity
 
@@ -756,6 +756,11 @@ Yes. **Investor Kyc Read** shows every KYC in your organisation on the KYCs list
 
 **Does seeing a KYC let someone change it?**
 No. Seeing a KYC only lets them open it and get its emails. Editing it, **Request Updates** and **KYC Actions → Generate Docs** need **Investor Kyc Update**; deleting needs **Investor Kyc Delete**; **Verify** needs **Investor Kyc Approve**. Each works only on KYCs the person can see.
+
+**Why do some fields on the KYC form have a red star?**
+The star marks a mandatory field: the core fields listed under [Core Fields](#core-fields), and each custom field set to **Required: Yes** under **Customize Forms**. The **PAN** and **Address Proof** uploads are starred too. Fund users see the same stars as the investor, but for them a star only shows what the investor has to provide: a fund user can save, send and **Verify** a KYC with starred fields or documents blank, so an older KYC can be verified as it stands. Only the investor is held to the stars — the form won't let them submit until every starred field and upload is filled in.
+
+For example, a fund user opens a 2019 KYC that has no Address Proof uploaded and no bank branch. Both fields show a star on the form, and the fund user can still save it and click **Verify**. The star is not part of the field's name, so an uploaded document is saved as, for example, **Upload PAN**, not **Upload PAN \***.
 
 **How do I create a KYC record?**
 On the stakeholder's **KYC** tab (or on **Funds → KYCs**), click **New KYC** and choose **Individual** or **Non Individual**; if you have several KYC form types, each is listed with its tag, for example **Individual (SEBI)**. Fill in what you have and **Save**. See [Creating a KYC Record](#creating-a-kyc-record).

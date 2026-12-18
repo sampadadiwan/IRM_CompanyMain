@@ -1,5 +1,5 @@
 <div class="form-group  <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %>>
-    <%= f.label field.name, field.human_label %>
+    <%= f.label field.name, field.human_label %><%= mandatory_marker if local_assigns[:mandatory] %>
     <%= custom_field_info_icon(field) %>
     <%= f.check_box field.name, class: "form-check-input custom_field", required: field.required %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>

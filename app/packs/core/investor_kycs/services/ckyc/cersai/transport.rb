@@ -1,8 +1,8 @@
 module Ckyc
   module Cersai
     # Posts a sealed request to CERSAI. CERSAI answers only the IP a fund registered, so in production the call
-    # leaves through the CONNECT proxy on the CKYC host (CKYC_EGRESS_PROXY); TLS still runs from here to CERSAI,
-    # so the proxy sees only the host name (design D5). Never retried: a repeated download could send another OTP.
+    # leaves through the CONNECT proxy on the fund's own server (CkycConnection#server_ip); TLS still runs from
+    # here to CERSAI, so the proxy sees only the host name (design D5). Never retried: a repeated download could send another OTP.
     module Transport
       NETWORK_ERRORS = (KycVerify::NETWORK_ERRORS + [Net::ProtocolError, Net::HTTPBadResponse, Net::WriteTimeout,
                                                      Errno::ENETUNREACH, Errno::EPIPE, Errno::ETIMEDOUT, IOError]).freeze
@@ -10,8 +10,8 @@ module Ckyc
       module_function
 
       # The 2xx body; anything else is KycVerify::RegistryUnavailable (X26, X32-X34)
-      def post(url, body)
-        response = http_for(url).start { |http| http.post(url.path, body, "Content-Type" => "application/xml") }
+      def post(url, body, server_ip:)
+        response = http_for(url, server_ip).start { |http| http.post(url.path, body, "Content-Type" => "application/xml") }
         yield response.code, response.body if block_given?
         unavailable!(:http_status, "HTTP #{response.code}") unless response.is_a?(Net::HTTPSuccess)
 
@@ -22,11 +22,12 @@ module Ckyc
         unavailable!(:unreachable, e.class.name)
       end
 
-      # E38: through the proxy when one is set. E39: TLS 1.3 only, certificate verified.
-      def http_for(url)
-        proxy = ENV["CKYC_EGRESS_PROXY"].presence&.then { |value| URI.parse(value) }
-        # An explicit nil proxy address: never fall back to the machine's http_proxy variables
-        http = Net::HTTP.new(url.host, url.port, proxy&.host, proxy&.port)
+      # E38: through the fund's server, and no request at all without one (never another fund's server, never
+      # straight out). E39: TLS 1.3 only, certificate verified.
+      def http_for(url, server_ip)
+        unavailable!(:no_server, "the connection has no server IP") if server_ip.blank?
+
+        http = Net::HTTP.new(url.host, url.port, server_ip, WithServerIp::PROXY_PORT)
         http.use_ssl = true
         http.min_version = OpenSSL::SSL::TLS1_3_VERSION
         http.verify_mode = OpenSSL::SSL::VERIFY_PEER
