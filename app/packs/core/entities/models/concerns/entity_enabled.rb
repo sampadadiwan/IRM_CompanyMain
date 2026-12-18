@@ -28,7 +28,13 @@ module EntityEnabled
     # @note enable_support_assistant turns the dashboard Customer Support chat into the code-aware Support
     #   Assistant (it also needs enable_mcp and the firm's AI integration); off by default, switched on by
     #   CapHive support (openspec/changes/add-support-assistant, card ②). Appended last: the 43rd flag, value 2**42 (no firm has it set — checked on the prod dump, 2026-12-06).
-    flag :permissions, %i[enable_documents enable_deals enable_investments enable_unused enable_secondary_sale enable_funds enable_inv_opportunities enable_options enable_captable enable_investors enable_account_entries enable_units enable_fund_portfolios enable_kpis enable_kycs enable_support enable_approvals enable_reports enable_whatsapp enable_kanban enable_import_uploads enable_investor_advisors enable_form_types enable_user_llm_chat enable_doc_llm_validation enable_compliance enable_sebi_fields enable_ai_chat enable_snapshots enable_data_rooms enable_ckyc enable_kra enable_tracking_currency enable_mcp enable_workflow_templates enable_evergreen_funds enable_market_rates enable_market_prices enable_derivatives enable_embedded_esign enable_fund_ledger enable_integrations enable_support_assistant]
+    # @note enable_jarvis offers Jarvis (voice questions on the GP dashboard, spike phase 0); it also needs enable_mcp, the
+    #   firm's AI integration and a Gemini key. Off by default, switched on by CapHive support, which records a
+    #   security event (openspec/changes/add-jarvis-voice-spike, H1 / E17). Appended last: the 44th flag, no bit moves.
+    # @note enable_agent_outbox lets Jarvis and other AI agents DRAFT investor reminders into the Outbox, which a person
+    #   approves (openspec/changes/add-jarvis-outbox, D37). Off by default, switched on by CapHive support. Appended last:
+    #   the 45th flag, no bit moves.
+    flag :permissions, %i[enable_documents enable_deals enable_investments enable_unused enable_secondary_sale enable_funds enable_inv_opportunities enable_options enable_captable enable_investors enable_account_entries enable_units enable_fund_portfolios enable_kpis enable_kycs enable_support enable_approvals enable_reports enable_whatsapp enable_kanban enable_import_uploads enable_investor_advisors enable_form_types enable_user_llm_chat enable_doc_llm_validation enable_compliance enable_sebi_fields enable_ai_chat enable_snapshots enable_data_rooms enable_ckyc enable_kra enable_tracking_currency enable_mcp enable_workflow_templates enable_evergreen_funds enable_market_rates enable_market_prices enable_derivatives enable_embedded_esign enable_fund_ledger enable_integrations enable_support_assistant enable_jarvis enable_agent_outbox enable_passkey_sudo]
 
     # Which integrations the firm may connect, one bit per connector key, separate from :permissions
     # (openspec/changes/integration-entitlements). Switched by CapHive support at /admin/entities; Integrations
@@ -46,6 +52,7 @@ module EntityEnabled
     validate :validate_critical_flags
     validate :validate_ckyc_connection
     after_commit :record_ckyc_enabled, on: :update
+    after_commit :record_jarvis_enabled, on: :update
   end
 
   # Only CKYC needs the FI code (in its search, OTP and download calls). KRA needs nothing to be switched on: without
@@ -85,6 +92,19 @@ module EntityEnabled
 
     SecurityEvents.record("ckyc_connection.changed", entity_id: id,
                                                      details: { change: after ? "ckyc_enabled" : "ckyc_disabled", environment: ckyc_connection&.environment, entity: name })
+  end
+
+  # E17 — switching Jarvis ON is a security event: the firm's admins are alerted (voice lookups run as their users, and
+  # their questions leave CapHive for Google), so it can't be switched on quietly. Switching off, or saving unchanged,
+  # records nothing.
+  def record_jarvis_enabled
+    change = saved_change_to_permissions
+    return unless change
+
+    before, after = change.map { |v| v.respond_to?(:enable_jarvis?) ? v.enable_jarvis? : self.class.permissions.to_array(v.to_i).include?(:enable_jarvis) }
+    return unless after && !before
+
+    SecurityEvents.record("jarvis_enabled", entity_id: id, details: { entity: name })
   end
 
   # This is for legacy code only, use entity.permissions.enable_xyz? going forward

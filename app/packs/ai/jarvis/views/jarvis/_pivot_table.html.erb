@@ -1,0 +1,56 @@
+<%# Jarvis comparison table (design D10, card ⑥): the same table classes as the answer table, plus a Change and % column.
+    Built only from a lookup's cached rows; every value is escaped by ERB (the model's title included). %>
+<div class="table-responsive" data-jarvis-table>
+  <p class="text-muted small mb-1"><%= header %></p>
+  <% if title %>
+    <p class="text-muted small mb-1">Jarvis: <%= title %></p>
+  <% end %>
+  <table class="table table-sm table-striped mb-1">
+    <thead>
+      <tr>
+        <th><%= row_heading %></th>
+        <% across_labels.each do |label| %>
+          <th class="text-end"><%= label %></th>
+        <% end %>
+        <% if change %>
+          <th class="text-end">Change</th>
+          <th class="text-end">%</th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% body.each do |row| %>
+        <tr>
+          <td><%= row[:label] %></td>
+          <% row[:cells].each do |cell| %>
+            <td class="text-end"><%= cell %></td>
+          <% end %>
+          <% if change %>
+            <td class="text-end"><%= row[:change] %></td>
+            <td class="text-end"><%= row[:percent] %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if totals %>
+      <tfoot>
+        <tr class="fw-semibold">
+          <td><%= totals[:label] %></td>
+          <% totals[:cells].each do |cell| %>
+            <td class="text-end"><%= cell %></td>
+          <% end %>
+          <% if change %>
+            <td class="text-end"><%= totals[:change] %></td>
+            <td class="text-end"><%= totals[:percent] %></td>
+          <% end %>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+  <% if more.positive? %>
+    <p class="text-muted small mb-0">and <%= more %> more</p>
+  <% end %>
+  <% if built_from %>
+    <p class="text-muted small mb-0"><%= built_from %></p>
+  <% end %>
+</div>

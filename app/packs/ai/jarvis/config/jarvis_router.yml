@@ -1,0 +1,44 @@
+# Question routing (add-jarvis-slow-brain D31). C cues win over B cues, B over the length rule. Cues are case-insensitive and match
+# whole words or phrases; Devanagari cues match as plain substrings. A question with no cue and more than classifier_min_words words
+# goes to one fast-model call (JarvisRouteClassifier); a short one is A.
+cues:
+  C:
+    - why
+    - looks wrong
+    - look wrong
+    - looking wrong
+    - doesn't match
+    - does not match
+    - doesn't add up
+    - how come
+    - what went wrong
+    - bounced
+    - क्यों
+    - kyun
+  B:
+    - how do i
+    - how to
+    - how can i
+    - how should i
+    - where do i
+    - where can i
+    - steps to
+    - कैसे
+# "How is X worked out" asks for an explanation of a figure: type C
+explain_patterns:
+  - "how (is|are|was|were) .+ (worked out|calculated|computed|derived)"
+classifier_min_words: 12
+classifier_timeout_s: 2
+# Checklists (phase 4 adds their steps in jarvis_playbooks.yml). A question gets a checklist name when one of its cues matches AND
+# the record it is about is of one of its record types: the page's record, or one resolved earlier in the turn. The first match
+# wins, so the more specific checklist is listed first ("called" and "paid" before "notice").
+playbooks:
+  fee_looks_wrong:
+    cues: [fee, fees]
+    record_types: [CapitalCommitment, AccountEntry]
+  remittance_status_or_amount:
+    cues: [remittance, pending, called, paid, amount, statement]
+    record_types: [CapitalRemittance]
+  notice_not_received:
+    cues: [notice, notices, email, bounced, bounce]
+    record_types: [Investor, CapitalRemittance, CapitalCall]

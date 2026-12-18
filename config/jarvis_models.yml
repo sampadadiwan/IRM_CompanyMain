@@ -1,0 +1,25 @@
+# Which model Jarvis uses for what (add-jarvis-slow-brain, owner decision 2026-12-18: Gemini by default, on the firm's own Gemini
+# key, which is the key Jarvis voice already needs). No model id is written in Ruby: change a model here.
+#
+# Chosen from the list the firm key could use on 2026-12-18 (GET /v1beta/models, no generation call): Gemini 4 Carbon is the first
+# of the four Gemini 4 models (Argon, Carbon, Hydrogen, Neon) in LlmModels and the one the design names as the strongest
+# text model; Gemini 3.8 Flash is the fast one (the Support Assistant's default). Re-check the list when a model is retired.
+#
+# deep_ranking : the deep-answer model is the first of these whose provider key the FIRM has (never CapHive's own credentials).
+#                A firm pin (entity_settings.jarvis_slow_brain_model) wins if its key is present.
+# fast_ranking : the router's classifier and the typed quick profile, same rule.
+deep_ranking:
+  - gemini-4-carbon
+  - claude-opus-5-5
+  - gpt-5.5
+fast_ranking:
+  - gemini-3.8-flash
+  - claude-haiku-5-5
+  - gpt-5.4-mini
+# Applied only when the chosen model is a Claude model (a pin, or a firm with no Gemini key): adaptive thinking and an explicit
+# effort, never a temperature.
+anthropic:
+  thinking: adaptive
+  effort: high
+# The evidence check (phase 5) asks the run's model for a low effort answer
+evidence_effort: low

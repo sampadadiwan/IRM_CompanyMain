@@ -1,0 +1,49 @@
+<%# The Outbox (add-jarvis-outbox, design card ④): what AI agents drafted for investors, waiting for a person. Same shape as the
+    Security Events list (header, cards that equal the grids, filter, table, pager) with the fund page's pills as tabs: the
+    open tab is drawn here, the others are lazy frames that load when opened (E229). %>
+<div class="container-fluid mw-100 p-3" id="agent_outbox_page" data-controller="scoring-tooltips">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Outbox
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" id="agent_outbox_title_info"
+         title="Investor messages drafted by AI agents. Nothing is sent until you approve."></i>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <%# Approve selected opens the approval popup for the ticked rows (outbox approval, phase 4) %>
+      <%= render "agent_outbox_messages/header_actions" %>
+    </div>
+  </div>
+
+  <%# The approval popup is drawn here by a Turbo stream; its controller moves it to <body> so no card's stacking context clips it %>
+  <div id="outbox_approval_host"></div>
+
+  <%= render "agent_outbox_messages/cards", cards: @cards %>
+  <%= render "agent_outbox_messages/filter" %>
+
+  <%# The ticked rows of whichever pane is open belong to this one form (checkboxes carry form="outbox_selection") %>
+  <%= form_with url: bulk_agent_outbox_messages_path, method: :post, id: "outbox_selection", data: { turbo_stream: true } do %><% end %>
+
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="agent_outbox_tabs">
+    <% { "pending" => "ti-clock", "held" => "ti-player-pause", "sent" => "ti-send", "other" => "ti-archive" }.each do |tab, icon| %>
+      <a class="nav-link <%= 'active' if tab == @tab %>" data-bs-toggle="pill" href="#outbox-<%= tab %>-tab" id="outbox_tab_<%= tab %>">
+        <i class="ti <%= icon %> me-1"></i><%= outbox_tab_title(tab) %>
+      </a>
+    <% end %>
+  </nav>
+
+  <div class="tab-content">
+    <% AgentOutboxMessagesController::TABS.each do |tab| %>
+      <div id="outbox-<%= tab %>-tab" class="tab-pane fade <%= 'show active' if tab == @tab %>">
+        <% if tab == @tab %>
+          <%= turbo_frame_tag "outbox_pane_#{tab}", target: "_top" do %>
+            <%= render "agent_outbox_messages/tab", tab: tab %>
+          <% end %>
+        <% else %>
+          <%= turbo_frame_tag "outbox_pane_#{tab}", target: "_top", loading: :lazy,
+                              src: agent_outbox_messages_path(tab: tab, q: @filters) do %>
+            <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> Loading…</div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

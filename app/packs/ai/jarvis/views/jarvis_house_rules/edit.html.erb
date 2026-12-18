@@ -1,0 +1,63 @@
+<%# Settings › Jarvis house rules (design card ⑨): a FormCard in a NewCard, like the other settings forms. %>
+<%= render NewCard.new(col_md: "col-md-8") do %>
+  <%= render FormCard.new(title: "Jarvis house rules", note: "How Jarvis speaks about money for #{h(@rule.entity.name)}. A change applies from the next Jarvis session.") do %>
+    <%= form_with(model: @rule, url: jarvis_house_rules_path, method: :patch, scope: :jarvis_house_rule) do |form| %>
+      <% if @rule.errors.any? %>
+        <div class="alert alert-danger" role="alert">
+          <ul class="mb-0">
+            <% @rule.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="form-group mb-3">
+        <%= form.label :amount_style, "How to say amounts" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Jarvis reads every amount from a spoken field that CapHive writes in this style, so it does not have to convert crore or million itself"></i>
+        <% [["by_currency", "By currency", "crore and lakh for rupees, million and billion for other currencies"],
+            ["indian", "Always crore and lakh", "4.2 crore rupees, whatever the currency"],
+            ["international", "Always million and billion", "42.0 million rupees, whatever the currency"]].each do |value, label, hint| %>
+          <div class="form-check">
+            <%= form.radio_button :amount_style, value, class: "form-check-input" %>
+            <%= form.label "amount_style_#{value}", label, class: "form-check-label" %>
+            <small class="text-muted d-block"><%= hint %></small>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="form-group mb-3">
+        <%= form.label :spoken_decimals, "Decimals when speaking" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="1 decimal reads 4.2 crore; 0 reads 4 crore; 2 reads 4.20 crore"></i>
+        <%= form.select :spoken_decimals, [0, 1, 2], {}, class: "form-select" %>
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="ios-toggle" for="jarvis_house_rule_answer_in_english">
+          <%= form.check_box :answer_in_english, role: "switch" %>
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+          <span class="ios-toggle__label">Always answer in English</span>
+        </label>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Jarvis answers in English even when the question is asked in Hindi"></i>
+      </div>
+
+      <div class="form-group mb-3">
+        <%= form.label :preferences_text, "Preferences" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Plain sentences Jarvis follows when it speaks, for example: Say drawdown, not capital call. They can change how Jarvis talks, never what it may read or do"></i>
+        <%= form.text_area :preferences_text, rows: 6, class: "form-control", placeholder: "Say drawdown, not capital call" %>
+        <small class="form-text text-muted">One preference per line, up to <%= JarvisHouseRule::MAX_PREFERENCES %>, each up to <%= JarvisHouseRule::PREFERENCE_MAX %> characters.
+          Jarvis never reads PAN, bank account or address details, whatever is written here.</small>
+      </div>
+
+      <div class="mt-3">
+        <%= form.submit "Save", class: "btn btn-primary" %>
+        <%= link_to "Cancel", root_path, class: "btn btn-outline-secondary" %>
+        <% if @rule.persisted? && @rule.updated_by %>
+          <small class="text-muted ms-2">Last saved by <%= @rule.updated_by.full_name %> on <%= l(@rule.updated_at.to_date) %></small>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render "jarvis_house_rules/history", audits: @audits %>
+<% end %>

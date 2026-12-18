@@ -1,0 +1,8 @@
+<%# Heading for the three variants of the prompt: can confirm / no passkey yet / signed in as another user %>
+<% if login_as %>
+  Can't confirm while signed in as another user
+<% elsif !has_passkey %>
+  Add a passkey to <%= verb %>
+<% else %>
+  Confirm it's you to <%= verb %>
+<% end %>

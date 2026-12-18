@@ -1,0 +1,10 @@
+# Gold item G04 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G04
+status: ready
+source: synthetic
+question: List Fund II's capital calls.
+scenario: demo_base
+expect:
+  type: A
+  facts:
+  - Calls 3-7

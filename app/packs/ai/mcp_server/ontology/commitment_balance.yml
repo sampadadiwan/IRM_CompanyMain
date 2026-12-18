@@ -1,0 +1,29 @@
+# One commitment's balance rebuilt from its remittances, over MCP (add-jarvis-slow-brain D40, phase 4).
+---
+entity: commitment_balance
+label: Commitment Balance
+model: CapitalCommitment
+area: funds
+description: >-
+  One investor's commitment in one fund, with committed, called, collected and uncalled worked out from the remittances
+  behind each figure. Read-only arithmetic on the stored remittance amounts.
+
+tools:
+  explain_commitment_balance:
+    kind: detail
+    summary: >-
+      Use it for "why is this investor's uncalled / collected amount what it is": it adds up the commitment's remittances and
+      lists each one, so every figure can be traced to the calls behind it. Collected counts verified remittances only.
+    params:
+      capital_commitment_id:
+        type: integer
+        description: The commitment's ID (folio), from list_capital_commitments.
+        required: true
+    returns:
+      committed: What the investor committed to the fund.
+      called: Sum of the amounts called in every remittance.
+      collected: Sum of the collected amounts of verified remittances only.
+      uncalled: Committed less called.
+      remittances: Each remittance with its call, status, whether it is verified, amount called and amount collected.
+      remittance_count: How many remittances the commitment has (the list shows at most 50).
+      matches_commitment_record: Whether the commitment's own stored called and collected totals equal the sums above.

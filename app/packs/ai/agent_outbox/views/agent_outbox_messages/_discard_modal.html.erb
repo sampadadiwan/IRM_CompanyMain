@@ -1,0 +1,62 @@
+<%#
+  "Discard this draft" confirmation, in the action-summary style of users/_reset_two_factor_modal: an "Immediate Actions" callout and
+  tinted cards that spell out what happens, then Cancel / Discard. Rendered OUTSIDE the table (Bootstrap modal rule).
+
+  Locals:  message – the open AgentOutboxMessage being discarded
+           stream  – true in the list (the row leaves in place), false on the draft page (it reloads showing the new status)
+%>
+<% stream = true unless local_assigns.key?(:stream) %>
+<div class="modal fade" id="discardOutboxModal<%= message.id %>" tabindex="-1" aria-labelledby="discardOutboxModalLabel<%= message.id %>" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="discardOutboxModalLabel<%= message.id %>">
+          <i class="ti ti-trash me-1"></i>Discard the reminder to <%= message.investor.investor_name %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <%= form_with url: discard_agent_outbox_message_path(message), method: :patch, data: { turbo_stream: stream } do %>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Discard draft</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--red">
+              <span class="action-summary__icon"><i class="ti ti-trash"></i></span>
+              <div>
+                <div class="action-summary__title">The draft is closed</div>
+                <div class="action-summary__desc">
+                  It leaves the Pending and Held tabs and shows under Other as “Discarded by <%= current_user.full_name %>”. A closed draft is never reopened.
+                </div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--green">
+              <span class="action-summary__icon"><i class="ti ti-mail-off"></i></span>
+              <div>
+                <div class="action-summary__title">Nothing is sent to <%= message.investor.investor_name %></div>
+                <div class="action-summary__desc">The investor's contacts are not emailed. You can draft a new reminder at any time.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--purple">
+              <span class="action-summary__icon"><i class="ti ti-history"></i></span>
+              <div>
+                <div class="action-summary__title">Recorded in the draft's history</div>
+                <div class="action-summary__desc">Who discarded it and when stays on the draft page.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Discard draft", class: "btn btn-outline-success", id: "outbox_discard_confirm_#{message.id}", data: { bs_dismiss: ("modal" if stream), disable_with: "Discarding..." } %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

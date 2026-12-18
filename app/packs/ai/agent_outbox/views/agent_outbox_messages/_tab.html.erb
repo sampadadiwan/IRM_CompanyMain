@@ -1,0 +1,39 @@
+<%# One tab's table (a lazy frame's content): rows for the page, the pager, and the discard popups outside the table.
+    Open drafts get a checkbox only when the user may act on them (and it hasn't expired, E228). %>
+<% selectable = %w[pending held].include?(tab) %>
+<% if @messages.empty? %>
+  <div class="card shadow-sm border-0" id="outbox_<%= tab %>_empty">
+    <div class="card-body text-center text-muted py-5">
+      <i class="ti ti-mail-off fs-8 d-block mb-2"></i>
+      <%= tab == "pending" ? "No drafts waiting. Ask Jarvis to draft reminders." : "Nothing here." %>
+    </div>
+  </div>
+<% else %>
+  <div class="table-responsive">
+    <table id="outbox_<%= tab %>_table" class="table table-bordered dataTable action_table hover">
+      <thead>
+        <tr>
+          <% if selectable %><th style="width:1%"></th><% end %>
+          <th>Investor</th>
+          <th>Kind <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What the message is: a capital call reminder or a KYC reminder."></i></th>
+          <th>For <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The capital call or KYC the reminder is about."></i></th>
+          <th class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The outstanding amount the reminder quotes, as it was when drafted. Blank for KYC reminders."></i></th>
+          <th>Status</th>
+          <th>Expires <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Drafts not approved within 72 hours are dropped, so a reminder never goes out on old figures."></i></th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= render partial: "agent_outbox_messages/row", collection: @messages, as: :message, locals: { selectable: selectable } %>
+      </tbody>
+    </table>
+    <div class="d-flex justify-content-between align-items-center">
+      <%= raw pagy_info(@pagy) %>
+      <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="outbox_pane_#{tab}")) %>
+    </div>
+  </div>
+  <%# Popups sit outside the table (Bootstrap modal rule); one per draft the user may discard %>
+  <% @messages.each do |message| %>
+    <%= render "agent_outbox_messages/discard_modal", message: message if @actionable_ids.include?(message.id) && message.open? %>
+  <% end %>
+<% end %>

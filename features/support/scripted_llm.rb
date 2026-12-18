@@ -58,7 +58,7 @@ class ScriptedLlm
     def ask(question)
       raise @script.error if @script.error
       # Only the question's chat runs the lookups; another chat (the answer judge) has no tools
-      return Struct.new(:content).new(@script.answer) if @tools.empty?
+      return Struct.new(:content).new(@script.answer_text) if @tools.empty?
 
       @messages << Message.new(:user, question, {}, nil)
       @script.calls.each_with_index do |(name, args), index|
@@ -79,7 +79,7 @@ class ScriptedLlm
         @results << [name, tool.call(**args.transform_keys(&:to_sym), tool_call: call)]
         @messages << Message.new(:tool, nil, {}, call.id)
       end
-      Struct.new(:content).new(@script.answer)
+      Struct.new(:content).new(@script.answer_text)
     end
   end
 
@@ -91,6 +91,9 @@ class ScriptedLlm
     @answer = "## Summary\nAnswered."
     @chats = []
   end
+
+  # The answer may be a lambda, for an answer that must name something only known once the lookups ran (a call reference)
+  def answer_text = answer.respond_to?(:call) ? answer.call : answer
 
   # @return [Chat] a fresh chat that follows this script
   def new_chat

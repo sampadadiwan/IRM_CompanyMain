@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+# Draws an answer table from a lookup of the same session (design D5, card ⑥). The rows come only from the result cache,
+# never from what the model says; the header line is written by CapHive from the lookup actually made; a column the lookup
+# did not return is left out; at most 50 rows are shown ("and N more"); a money column gets a Total row computed here from
+# the rows shown. The model's title is shown small and escaped by the partial.
+#
+# A comparison (`pivot:`) is handed to JarvisPivot (design D10); the header, caps, money format and escaping are the same.
+#
+# Cells are plain strings built here (dates through l(...)) so the partial only prints them. Column names are matched
+# against the cached column list with Array#&, never sent to a record (Security item 13).
+#
+# @see openspec/changes/add-jarvis-voice-spike/design.md (card ⑥)
+module JarvisAnswerTable
+  PARTIAL = "jarvis/answer_table"
+  # A money string as Money#format writes it: a currency prefix, then digits with a delimiter
+  MONEY = /\A(?<prefix>[^\d\s-]+)\s?(?<number>-?[\d,]+(?:\.\d+)?)\z/
+  ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
+  ISO_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+  PLAIN_NUMBER = /\A-?\d+(?:\.\d+)?\z/
+  TITLE_MAX = 80
+  # How many rows are SHOWN (the cache keeps up to JarvisResultCache::MAX_CACHED_ROWS for comparisons, charts and tiles)
+  MAX_SHOWN_ROWS = 50
+
+  module_function
+
+  # @param session [JarvisSession]
+  # @param call_ref [String] the lookup to draw
+  # @param columns [Array<String>] the columns the model asked for
+  # @param title [String, nil]
+  # @param pivot [Hash, nil] { "rows" => [...], "across" => "...", "value" => "..." } to draw a comparison instead (design D10)
+  # @return [Hash, nil] { html:, dropped_columns:, empty_columns:, shown_columns:, notes: } or, for a refused comparison, { html: nil, refusal: };
+  #   nil when the reference is unknown or expired (X14, X102)
+  def render(session:, call_ref:, columns:, title: nil, pivot: nil)
+    entry = JarvisResultCache.read(session, call_ref)
+    return nil unless entry
+    return render_pivot(session, entry, pivot, title) if pivot
+
+    wanted = Array(columns).map(&:to_s)
+    shown = wanted & entry["columns"]
+    dropped = wanted - entry["columns"]
+    rows = entry["rows"].first(MAX_SHOWN_ROWS)
+    # A column with no value in any row shown (e.g. a date nobody has set yet) is not drawn; the model is told (E7 style)
+    empty = shown.select { |column| rows.all? { |row| row[column].to_s.strip.empty? } }
+    shown -= empty
+    return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
+
+    totals = shown.index_with { |column| money_total(rows.pluck(column)) }.compact
+    locals = {
+      header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
+      labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
+      more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
+      show_totals: totals.any?
+    }
+    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
+    # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
+    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [], snapshot: { kind: "table", locals: locals } }
+  end
+
+  # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table
+  def render_pivot(session, entry, pivot, title)
+    pivot = pivot.to_h.stringify_keys
+    built = JarvisPivot.build(entry, rows: pivot["rows"], across: pivot["across"], value: pivot["value"])
+    return { html: nil, refusal: built[:refusal], notes: [] } if built[:refusal]
+
+    locals = built[:locals].merge(header: header(session, entry) + built[:subline], title: title.to_s.squish.truncate(TITLE_MAX).presence)
+    html = ApplicationController.render(partial: JarvisPivot::PARTIAL, formats: [:html], locals: locals)
+    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], notes: built[:notes], snapshot: { kind: "pivot", locals: locals } }
+  end
+  private_class_method :render_pivot
+
+  # "Capital remittances · Fund II · Call 4 · status = Pending · 17 Dec 2026 09:11" — the lookup's own words and time
+  def header(session, entry)
+    label = JarvisFilterLabel.call(user: session.user, tool_name: entry["tool"], args: entry["args"])
+    time = I18n.l(Time.zone.parse(entry["fetched_at"]), format: :abbr_date_time)
+    # "· This page: Fund 1" when the server limited the lookup to the page's record (JarvisPageScope)
+    [label, ("This page: #{entry['page_scope']}" if entry["page_scope"]), time].compact_blank.join(" · ")
+  end
+
+  def cell(value)
+    case value
+    when nil then ""
+    when ISO_DATE then I18n.l(Date.iso8601(value))
+    when ISO_TIME then I18n.l(Time.zone.parse(value), format: :abbr_date_time)
+    when true then "Yes"
+    when false then "No"
+    else money(value) || value.to_s
+    end
+  end
+
+  # Currency symbols the tools write, to the currency they stand for ("$" is read as USD)
+  def currency_for(symbol)
+    @currency_for ||= {}
+    @currency_for[symbol] ||= if symbol == "$" then "USD"
+                              else Money::Currency.table.values.find { |c| c[:symbol] == symbol }&.fetch(:iso_code)
+                              end
+  end
+
+  # The app's own money format for the currency (CurrencyHelper#money_to_currency: Indian 1,10,00,000.00 for INR, 1,100,000.00
+  # elsewhere), so the table reads like every other screen. Text that is not money, or in a currency we do not know, is left as it is.
+  def money(value, number = nil, prefix = nil)
+    unless number
+      match = MONEY.match(value.to_s)
+      return nil unless match
+
+      number = BigDecimal(match[:number].delete(","))
+      prefix = match[:prefix]
+    end
+    currency = currency_for(prefix)
+    return nil unless currency
+
+    ApplicationController.helpers.money_to_currency(Money.from_amount(number, currency), {})
+  end
+
+  # A number the way a tool writes it: a money string ("₹1,10,00,000.00"), a plain number ("47.5", 47.5) or nothing
+  # @return [Hash, nil] { number: BigDecimal, prefix: "₹" or nil, scale: digits after the point }
+  def amount_of(value)
+    case value
+    when Numeric then { number: BigDecimal(value.to_s), prefix: nil, scale: value.to_s.split(".")[1].to_s.size }
+    when String
+      match = MONEY.match(value)
+      return { number: BigDecimal(match[:number].delete(",")), prefix: match[:prefix], scale: match[:number].split(".")[1].to_s.size } if match
+
+      text = value.strip
+      { number: BigDecimal(text), prefix: nil, scale: text.split(".")[1].to_s.size } if PLAIN_NUMBER.match?(text)
+    end
+  end
+
+  # @return [String, nil] the column's total in the app's money format, nil when it is not a column of money
+  def money_total(values)
+    present = values.compact.reject { |value| value.to_s.strip.empty? }
+    matches = present.map { |value| MONEY.match(value.to_s) }
+    return nil if present.empty? || matches.any?(&:nil?)
+
+    sum = matches.sum { |match| BigDecimal(match[:number].delete(",")) }
+    money(nil, sum, matches.first[:prefix])
+  end
+end

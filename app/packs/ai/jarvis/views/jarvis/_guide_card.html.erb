@@ -1,0 +1,19 @@
+<%# The top user-guide passage for a "how do I" question (add-jarvis-slow-brain D33): numbered steps and a link to the guide. All text is escaped by ERB;
+    the link is an app path (JarvisGuideSearch.safe_link) or absent. %>
+<div class="card border-0 shadow-sm mb-2 jv-guide">
+  <div class="card-body py-2">
+    <% if passage %>
+      <p class="mb-1 small"><i class="ti ti-book-2 me-1 text-primary"></i><strong><%= passage.title %></strong></p>
+      <% if steps.size > 1 %>
+        <ol class="small mb-1 ps-3"><% steps.each do |step| %><li><%= step %></li><% end %></ol>
+      <% else %>
+        <%# No numbered steps in the passage: its opening lines stand as a paragraph, not a one-item list %>
+        <p class="small mb-1"><%= steps.first %></p>
+      <% end %>
+      <% if passage.url %><%= link_to "Open the guide ›", passage.url, class: "small", target: "_blank", rel: "noopener" %><% end %>
+    <% else %>
+      <p class="mb-1 small">I couldn't find that in the user guides.</p>
+      <%= link_to "Pass to CapHive support", "mailto:#{ENV.fetch('SUPPORT_EMAIL', 'support@caphive.com')}?subject=Question%20from%20Jarvis", class: "btn btn-outline-secondary btn-sm" %>
+    <% end %>
+  </div>
+</div>

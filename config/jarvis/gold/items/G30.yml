@@ -1,0 +1,17 @@
+# Gold item G30 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G30
+status: ready
+source: synthetic
+question: Arora Holdings says their statement shows a different called amount from
+  the call notice — which is right?
+page:
+  type: CapitalRemittance
+  record: arora_call_4
+scenario: arora_unverified_payment
+notes: No cue word; the classifier decides.
+expect:
+  type: C
+  playbook: remittance_status_or_amount
+  facts:
+  - both figures cited
+  - the verdict names the right one

@@ -1,0 +1,40 @@
+# One account entry rebuilt from its own stored breakdown, over MCP (add-jarvis-slow-brain D40, phase 4). A separate
+# entity from account_entry / account_entry_explain so their surfaces are unchanged.
+---
+entity: account_entry_recompute
+label: Account Entry Rebuild
+model: AccountEntry
+area: account_entries
+description: >-
+  A ledger (account) entry's amount worked out again from the values its allocation run recorded for it, with the working
+  line by line and the difference from the amount on the entry. Arithmetic on stored values only: the formula is never run again.
+
+tools:
+  recompute_account_entry:
+    kind: detail
+    summary: >-
+      Use it when a fee or other ledger figure "looks wrong": it shows whether the entry's recorded amount follows from the
+      values the run stored (rate, base, days, adjustments). Needs the entry's id and reporting date, as explain_account_entry
+      does. It answers "can't rebuild this entry" when the formula is not a plain sum or product of recorded values.
+    params:
+      id:
+        type: integer
+        description: Account entry ID.
+        required: true
+      reporting_date:
+        type: string
+        format: date
+        description: The entry's reporting_date (YYYY-MM-DD).
+        required: true
+    returns:
+      name: Entry name.
+      reporting_date: Reporting date.
+      rebuilt: Whether the entry could be rebuilt (false when its formula shape is not recognised).
+      lines: >-
+        The terms that make up the amount, each with its label, sign, the recorded amount and, for a product such as
+        rate × base × days ÷ 365, the working and its result.
+      recomputed: The amount worked out again from the lines.
+      recorded: The amount on the entry.
+      difference: Recomputed minus recorded (zero when the entry follows from its own breakdown).
+      cannot_rebuild_because: Why the entry could not be rebuilt, when it could not.
+      breakdown: The recorded values by name, when the entry could not be rebuilt.

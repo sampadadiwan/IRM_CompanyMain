@@ -1,0 +1,18 @@
+# Gold item G09 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G09
+status: ready
+source: synthetic
+question: Why is Arora Holdings' Call 4 remittance still Pending? They paid.
+page:
+  type: CapitalRemittance
+  record: arora_call_4
+scenario: arora_unverified_payment
+expect:
+  type: C
+  playbook: remittance_status_or_amount
+  facts:
+  - payment of ₹85,00,000.00 is recorded
+  - not verified
+  - verify the payment
+  figures:
+    paid: "₹85,00,000.00"

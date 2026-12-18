@@ -74,7 +74,9 @@ module WithEmailPreview
                # Only meaningful for FundInvestorKycMailer today (InvestorKyc has no single
                # owning fund, so it can't be derived from the resource itself) — every other
                # mailer simply doesn't read this param, so passing it through is harmless.
-               fund_id: params[:fund_id]
+               fund_id: params[:fund_id],
+               # add-jarvis-outbox: the draft whose note the preview shows (the mailer reads it for its own firm only)
+               agent_outbox_message_id: params[:agent_outbox_message_id]
              )
              .public_send(email_method)
 

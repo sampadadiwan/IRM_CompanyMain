@@ -1,0 +1,25 @@
+<%# One turn row. Heard and said are the user's and the model's words: ERB escapes them, nothing here is html_safe (X130). %>
+<tr id="<%= dom_id(turn) %>">
+  <td class="text-nowrap"><%= link_to l(turn.created_at), jarvis_turn_path(turn), class: "jarvis-turn-link" %></td>
+  <% if @people %><td><%= turn.user&.full_name %></td><% end %>
+  <td><%= link_to truncate(turn.heard_text.to_s, length: 70), jarvis_turn_path(turn) %></td>
+  <td class="text-muted"><%= truncate(turn.spoken_text.to_s, length: 70) %></td>
+  <td>
+    <% if turn.input_mode == "text" %>
+      <span class="badge bg-info-subtle text-info">Typed</span>
+    <% else %>
+      <span class="badge bg-primary-subtle text-primary">Voice</span>
+    <% end %>
+  </td>
+  <td class="text-end"><%= @lookup_counts.fetch([turn.jarvis_session_id, turn.turn_seq], 0) %></td>
+  <td>
+    <% if turn.figure_check == "mismatch" %>
+      <span class="badge bg-danger-subtle text-danger">Not found</span>
+    <% elsif turn.figure_check == "ok" %>
+      <span class="badge bg-success-subtle text-success">Checked</span>
+    <% else %>
+      <span class="text-muted">—</span>
+    <% end %>
+  </td>
+  <td class="text-end text-nowrap"><%= turn.first_word_ms ? "#{number_with_precision(turn.first_word_ms / 1000.0, precision: 1)} s" : "—" %></td>
+</tr>

@@ -1,0 +1,227 @@
+# The fixed 30-question set for the Jarvis spike run (add-jarvis-voice-spike, task 5.2), written against `rake jarvis:seed_demo`
+# (JarvisDemoSeed). JarvisSpikeScore grades recorded turns against it from the stored rows only.
+#   id        the question's number, 1..30, asked in this order
+#   group     names (20: an investor named in the question) or amounts (10: a crore / lakh amount or a total)
+#   language  en or hi; the 5 Hindi questions are 3 names and 2 amounts
+#   text      what the person says; a recorded turn is matched to a question by the words it heard (Dice >= 0.5)
+#   tool      the tool Jarvis should call
+#   filters   words that must ALL appear in the lookup's recorded arguments (case-insensitive); a name's distinctive part,
+#             a filter field and its amount in rupees (2 crore = 20000000, 75 lakh = 7500000)
+#   figure    the headline figure in rupees that must be among the lookup's figures (+-1%); null when the answer is a list
+targets:
+  lookup_and_filters: 27
+  names_recognised: 18
+  amounts_right: 9
+  spoken_figure_matches: 30
+  median_first_word_ms: 3000
+questions:
+  - id: 1
+    group: names
+    language: hi
+    text: अनिल कुलकर्णी की फंड II में कमिटमेंट कितनी है?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Kulkarni"]
+    figure: 55000000
+  - id: 2
+    group: names
+    language: hi
+    text: भावना शाह की फंड II में कमिटमेंट कितनी है?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Bhavna"]
+    figure: 42500000
+  - id: 3
+    group: names
+    language: hi
+    text: चेतन राव की फंड II में कमिटमेंट कितनी है?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Chetan"]
+    figure: 31000000
+  - id: 4
+    group: names
+    language: en
+    text: How much has Deepa Menon committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Menon"]
+    figure: 27500000
+  - id: 5
+    group: names
+    language: en
+    text: How much has Esha Kapoor committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Esha"]
+    figure: 20000000
+  - id: 6
+    group: names
+    language: en
+    text: How much has Farhan Sheikh committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Farhan"]
+    figure: 19000000
+  - id: 7
+    group: names
+    language: en
+    text: How much has Gita Nair committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Gita"]
+    figure: 15000000
+  - id: 8
+    group: names
+    language: en
+    text: How much has Harish Iyer committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Harish"]
+    figure: 12500000
+  - id: 9
+    group: names
+    language: en
+    text: How much has Indira Reddy committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Indira"]
+    figure: 9000000
+  - id: 10
+    group: names
+    language: en
+    text: How much has Jayant Joshi committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Jayant"]
+    figure: 7500000
+  - id: 11
+    group: names
+    language: en
+    text: How much has Kavita Desai committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Kavita"]
+    figure: 6000000
+  - id: 12
+    group: names
+    language: en
+    text: How much has Lakshmi Pillai committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Lakshmi"]
+    figure: 5250000
+  - id: 13
+    group: names
+    language: en
+    text: Show me Manoj Verma's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Manoj"]
+    figure: 4000000
+  - id: 14
+    group: names
+    language: en
+    text: Show me Neha Gupta's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Neha"]
+    figure: 3500000
+  - id: 15
+    group: names
+    language: en
+    text: Show me Om Prakash Singh's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Prakash"]
+    figure: 3000000
+  - id: 16
+    group: names
+    language: en
+    text: Show me Pooja Mehta's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Pooja"]
+    figure: 2500000
+  - id: 17
+    group: names
+    language: en
+    text: Show me Rajesh Khanna's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Khanna"]
+    figure: 2000000
+  - id: 18
+    group: names
+    language: en
+    text: Show me Sunita Bhatia's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Sunita"]
+    figure: 1500000
+  - id: 19
+    group: names
+    language: en
+    text: Show me Tarun Malhotra's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Tarun"]
+    figure: 1000000
+  - id: 20
+    group: names
+    language: en
+    text: Show me Uma Chaudhary's commitment in Fund II
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Chaudhary"]
+    figure: 800000
+  - id: 21
+    group: amounts
+    language: en
+    text: Which investors committed more than two crore to Fund II?
+    tool: list_capital_commitments
+    filters: ["committed_amount_gt", "20000000"]
+    figure: null
+  - id: 22
+    group: amounts
+    language: en
+    text: List commitments above 75 lakh in Fund II
+    tool: list_capital_commitments
+    filters: ["committed_amount_gt", "7500000"]
+    figure: null
+  - id: 23
+    group: amounts
+    language: en
+    text: Who has committed less than 10 lakh to Fund II?
+    tool: list_capital_commitments
+    filters: ["committed_amount_lt", "1000000"]
+    figure: 800000
+  - id: 24
+    group: amounts
+    language: en
+    text: Which commitments are over five crore?
+    tool: list_capital_commitments
+    filters: ["committed_amount_gt", "50000000"]
+    figure: 55000000
+  - id: 25
+    group: amounts
+    language: en
+    text: Show commitments between 25 lakh and 50 lakh
+    tool: list_capital_commitments
+    filters: ["committed_amount_gteq", "2500000"]
+    figure: null
+  - id: 26
+    group: amounts
+    language: hi
+    text: फंड II में पचास लाख से ज़्यादा कमिटमेंट किसकी है?
+    tool: list_capital_commitments
+    filters: ["committed_amount_gt", "5000000"]
+    figure: null
+  - id: 27
+    group: amounts
+    language: hi
+    text: कॉल 4 में कुल कितना बकाया है?
+    tool: list_capital_remittances
+    filters: ["pending"]
+    figure: 42000000
+  - id: 28
+    group: amounts
+    language: en
+    text: What is the total still due on Call 4?
+    tool: list_capital_remittances
+    filters: ["pending"]
+    figure: 42000000
+  - id: 29
+    group: amounts
+    language: en
+    text: Who is late on Call 4 and by how much?
+    tool: list_capital_remittances
+    filters: ["pending"]
+    figure: 11000000
+  - id: 30
+    group: amounts
+    language: en
+    text: Which remittances on Call 5 are pending?
+    tool: list_capital_remittances
+    filters: ["pending"]
+    figure: 500000

@@ -1,0 +1,10 @@
+# Gold item G25 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G25
+status: ready
+source: synthetic
+question: How to generate the call notice again for one investor?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - regenerate steps

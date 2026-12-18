@@ -1,0 +1,13 @@
+<%# History: the draft's audits (newest first, at most 50) in plain words, and the approval that settled it (H217, E236) %>
+<div class="card shadow-sm border-0 mb-4" id="outbox_history">
+  <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-history me-2 text-primary"></i>History</h5></div>
+  <div class="card-body">
+    <ul class="list-unstyled mb-0">
+      <% audits.each do |audit| %>
+        <% sentence = agent_outbox_history_sentence(audit, message) %>
+        <% next if sentence.blank? %>
+        <li class="mb-2"><span class="text-muted me-2"><%= I18n.l(audit.created_at, format: :abbr_date_time) %></span><%= sentence %></li>
+      <% end %>
+    </ul>
+  </div>
+</div>

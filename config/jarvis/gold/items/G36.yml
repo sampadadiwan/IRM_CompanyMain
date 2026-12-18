@@ -1,0 +1,11 @@
+# Gold item G36 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G36
+status: ready
+source: skill
+question: Why did the investor import fail?
+scenario: demo_base
+notes: skills/import_failed.md
+expect:
+  type: C
+  facts:
+  - row error reasons

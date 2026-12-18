@@ -103,8 +103,12 @@ class BaseChatProvider
   # Factory: resolves the right provider based on agent_type.
   # Each agent type maps to a domain-specific provider that supplies
   # the system prompt, context data, and tools for the chat.
-  def self.resolve(support_agent:, target:, analyst:, channel: "web")
-    provider_class_for(support_agent).new(support_agent: support_agent, target: target, analyst: analyst, channel: channel)
+  #
+  # @param provider_class [Class<BaseChatProvider>, nil] add-jarvis-slow-brain: a deep run names its own provider (a subclass of the
+  #   agent's); nil keeps the agent's, which is what every other caller gets
+  # @param options [Hash] extra keyword arguments for that provider (a deep run passes its run)
+  def self.resolve(support_agent:, target:, analyst:, channel: "web", provider_class: nil, **)
+    (provider_class || provider_class_for(support_agent)).new(support_agent: support_agent, target: target, analyst: analyst, channel: channel, **)
   end
 
   # The provider class for an agent, without building one (the chat window asks runs_in_background?).

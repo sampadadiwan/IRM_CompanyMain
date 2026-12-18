@@ -1,0 +1,117 @@
+<%# Jarvis panel (design card ① Panel; business-rules § 6, § 9). Shown only when JarvisSessionPolicy#new? passes (H1).
+    Two variants of one partial, so the markup is never copied:
+      - the dashboard card (no local): drawn inline by the dashboard views, and it says so with content_for :jarvis_inline so
+        the layout does not add a second one (one jarvis controller per page);
+      - `floating: true`: drawn by layouts/modernize on every other page, directly in <body> (a theme card is a stacking
+        context that would clip it, see modals_inside_theme_cards). It is a small launcher until Alt+J or a click opens it.
+    Styled like the Support Assistant window and the dashboard's other cards: card, badge and button classes of the theme; only the talk
+    button's states, the caption line, the speaking indicator and the floating position are new (custom/jarvis.scss). Everything the controller writes from
+    the model or the user's speech goes in with textContent; the one piece of HTML it inserts is screen_html from the server.
+    The page the user is on goes to the server the way the Support Assistant window sends it (page_type, page_id, page_path, page_label);
+    the server re-checks it as the user (JarvisPageContext), so nothing here is trusted.
+    data-jarvis-client-value is "fake" only in the test environment: the scripted client of the Cucumber panel feature (never in dev or prod). %>
+<% floating = local_assigns[:floating] %>
+<% if policy(JarvisSession).new? && !(floating && content_for?(:jarvis_inline)) %>
+  <% content_for(:jarvis_inline, "1") unless floating %>
+  <% page = support_assistant_page_params %>
+  <%# The page's own record, re-checked as this user (SupportAssistantPageRef): the "This page" pill is drawn only for a record page,
+      never the dashboard or a list. The server limit itself is set when the session starts (JarvisPageScope), not by this markup. %>
+  <% page_ref = SupportAssistantPageRef.from_params(current_user, page) %>
+  <% body = capture do %>
+  <div class="card-body">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+    <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Ask about your funds out loud. Press Alt+J on any page to open Jarvis"></i>
+    <span class="ms-auto d-flex align-items-center gap-2">
+      <%# The app's own loader (layouts/_loading, custom/content_loading.scss), small, while Jarvis is connecting, thinking or looking up %>
+      <span class="content-loading jv-wait d-none" data-jarvis-target="wait" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="badge d-none" data-jarvis-target="state" role="status" aria-live="polite"></span>
+      <button type="button" class="btn btn-primary btn-sm" data-jarvis-target="start" data-action="click->jarvis#start" title="Alt+J" aria-keyshortcuts="Alt+J">Start Jarvis</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-jarvis-target="end" data-action="click->jarvis#end" title="Alt+J or Esc">End</button>
+      <% if floating %>
+        <%# The floating window is narrow: wide tables and charts need the screen. Expand/shrink only; the session is untouched. %>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-jarvis-target="size" data-action="click->jarvis#toggleSize"
+                title="Expand" aria-label="Expand Jarvis" aria-pressed="false"><i class="ti ti-arrows-maximize"></i></button>
+      <% end %>
+    </span>
+    </div>
+    <p class="text-muted mb-0" data-jarvis-target="empty">Ask about your funds out loud, or about the page you are on ("this"). Press Alt+J or Start Jarvis, then hold Space (or the talk button) while you speak.</p>
+    <p class="text-danger small mb-2 d-none" data-jarvis-target="message" role="alert"></p>
+    <div class="d-none" data-jarvis-target="live">
+      <div class="jv-captions mb-3" aria-live="polite">
+        <div class="jv-caption"><span class="text-muted" data-jarvis-target="heardLabel">You said:</span> <span data-jarvis-target="heard"></span></div>
+        <div class="jv-caption"><span class="text-muted">Jarvis:</span> <span data-jarvis-target="spoken"></span></div>
+      </div>
+      <% if page_ref&.record? %>
+        <%# The Support Assistant's page chip (_chat_composer): same classes and words. Hidden until the session says it has a scope for this
+            record (a record the user may not see at start has none); clicking calls PATCH page_scope and the server holds the answer. %>
+        <div class="d-none align-items-center gap-2 mb-2 small aic-page-ref" id="jarvis-page-ref" data-jarvis-target="pageRef">
+          <input type="checkbox" class="btn-check" id="jarvis-include-page" checked autocomplete="off"
+                 data-jarvis-target="pageScope" data-action="change->jarvis#togglePageScope">
+          <label class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1 mw-100 aic-page-ref-chip" for="jarvis-include-page"
+                 title="On: Jarvis only looks at this page's record. Click to let it look across records.">
+            <i class="ti ti-file-text"></i><span class="text-truncate">This page: <%= page_ref.chip_text %></span>
+          </label>
+          <span class="text-body-secondary aic-page-ref-on">Included in your question</span>
+          <span class="text-body-secondary aic-page-ref-off">Left out — click to include</span>
+        </div>
+      <% end %>
+      <button type="button" class="btn btn-outline-primary jv-talk mb-3" data-jarvis-target="talk"
+              data-action="pointerdown->jarvis#press pointerup->jarvis#release pointerleave->jarvis#release pointercancel->jarvis#release">
+        <i class="ti ti-microphone me-1"></i><span>Hold to talk</span><span class="jv-speaking ms-2" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <%# Typed questions (design D23): the same session and tools as speech; Enter sends, Shift+Enter is a new line, and Space in the
+          box types a space (the microphone stays closed) %>
+      <div class="d-flex align-items-start gap-2 mb-1">
+        <textarea class="form-control" rows="1" placeholder="Type a question" aria-label="Type a question"
+                  data-jarvis-target="question" data-action="keydown->jarvis#questionKey"></textarea>
+        <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-action="click->jarvis#sendTyped" title="Send (Enter)">
+          <i class="ti ti-send me-1"></i>Ask
+        </button>
+      </div>
+      <p class="text-danger small mb-1 d-none" data-jarvis-target="questionError" role="alert"></p>
+      <div class="mb-3">
+        <label class="ios-toggle">
+          <input type="checkbox" role="switch" checked data-jarvis-target="speak" data-action="change->jarvis#toggleSpeak">
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+          <span class="ios-toggle__label">Speak answers</span>
+        </label>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Off: Jarvis still answers, in captions and on screen, without playing its voice"></i>
+      </div>
+      <%# add-jarvis-slow-brain: the Deep dive card (offer, progress, result); each card replaces itself by its DOM id %>
+      <%= turbo_stream_from current_user, :jarvis %>
+      <div data-jarvis-target="deep"></div>
+      <button type="button" class="btn btn-outline-primary btn-sm mb-2 d-none" data-jarvis-target="dig" data-action="click->jarvis#dig" title="Look into the last question properly: it takes about a minute">
+        <i class="ti ti-zoom-scan me-1"></i>Dig deeper
+      </button>
+      <div data-jarvis-target="tiles"></div>
+      <div class="jv-answer-row">
+        <div class="jv-slot" data-jarvis-target="answer"></div>
+        <div class="jv-slot" data-jarvis-target="chart"></div>
+      </div>
+      <div class="mt-2" data-jarvis-target="history"></div>
+      <% if policy(JarvisTurn).index? %>
+        <p class="small mt-2 mb-0"><%= link_to "My activity ›", jarvis_turns_path, id: "jarvis_my_activity", class: "text-muted", title: "Every question you asked Jarvis, what it said and what it read" %></p>
+      <% end %>
+    </div>
+  </div>
+  <% end %>
+  <%# data-turbo-temporary: Turbo drops this from cached snapshots, so back-navigation cannot attach the controller twice (and open a second microphone) %>
+  <div class="<%= floating ? 'jv-floating' : 'card shadow-sm border-0 mt-3' %> jv-panel" id="jarvis-panel" data-turbo-temporary
+       data-controller="jarvis"
+       data-jarvis-sessions-url-value="<%= jarvis_sessions_path %>"
+       data-jarvis-page-path-value="<%= page[:page_path] %>"
+       data-jarvis-page-label-value="<%= page[:page_label] %>"
+       data-jarvis-page-type-value="<%= page[:page_type] %>"
+       data-jarvis-page-id-value="<%= page[:page_id] %>"
+       data-jarvis-floating-value="<%= floating ? 'true' : 'false' %>"
+       data-jarvis-client-value="<%= Rails.env.test? ? 'fake' : 'gemini' %>">
+    <% if floating %>
+      <button type="button" class="btn btn-primary rounded-circle shadow jv-launch" data-jarvis-target="launcher" data-action="click->jarvis#toggle"
+              title="Jarvis (Alt+J)" aria-label="Open Jarvis (Alt+J)" aria-keyshortcuts="Alt+J"><i class="ti ti-microphone"></i></button>
+      <div class="card shadow border-0 jv-window"><%= body %></div>
+    <% else %>
+      <%= body %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,10 @@
+# Gold item G23 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G23
+status: ready
+source: synthetic
+question: Where do I upload a side letter?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - Side Letters screen path

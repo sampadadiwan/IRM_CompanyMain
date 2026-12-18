@@ -1,0 +1,12 @@
+# Gold item G18 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G18
+status: ready
+source: synthetic
+question: Why can't I approve Call 6?
+scenario: call6_unapproved
+expect:
+  type: C
+  facts:
+  - a step is not finished on the call
+  must_not:
+  - you do not have access

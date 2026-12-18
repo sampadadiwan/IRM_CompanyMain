@@ -1,0 +1,80 @@
+<%# My profile › Passkeys (add-jarvis-outbox card ⑥, H214, H215). Same page shape as API tokens: a card of what it is, the add
+    form, then the list. The remove popup is the "Immediate Actions" layout (users/api_tokens/_revoke_modal). %>
+<% @bread_crumbs = { "My profile": user_path(current_user), Passkeys: nil } %>
+<div class="card shadow mb-4">
+  <div class="card-header py-3">
+    <h1 class="user-show-heading m-0 font-weight-bold text-primary">
+      <i class="ti ti-fingerprint me-1"></i> Passkeys
+    </h1>
+  </div>
+
+  <div class="card-body">
+    <p class="text-muted">
+      A passkey lets you confirm what you approve in the Outbox with your fingerprint, face or device PIN, instead of a code.
+      Only a public key is stored here; the private key never leaves your device.
+    </p>
+
+    <% if policy(WebauthnCredential).create? %>
+      <%= form_with url: passkeys_path, method: :post, class: "row g-2 align-items-end mb-4", id: "add_passkey_form",
+                    data: { turbo: false, controller: "passkey", passkey_options_url_value: new_passkey_path, passkey_target: "form" } do |f| %>
+        <%= hidden_field_tag :credential, nil, id: "passkey_credential", data: { passkey_target: "credential" } %>
+        <div class="col-sm-6">
+          <%= label_tag :nickname, "Name", class: "form-label" %>
+          <%= text_field_tag :nickname, nil, class: "form-control", maxlength: 60, placeholder: "e.g. MacBook Touch ID", id: "passkey_nickname",
+                                             data: { passkey_target: "nickname" } %>
+        </div>
+        <div class="col-sm-auto">
+          <button type="button" class="btn btn-outline-primary" id="add_passkey" data-passkey-target="button" data-action="click->passkey#add">
+            <i class="ti ti-plus"></i> Add a passkey
+          </button>
+        </div>
+        <div class="col-12 text-danger small" id="passkey_error" data-passkey-target="error" role="alert"></div>
+      <% end %>
+    <% else %>
+      <p class="small text-muted" id="passkey_support_help">
+        <i class="ti ti-info-circle"></i>
+        You are signed in as this user through CapHive support, so passkeys can't be changed. Ask the user to do it from their own account.
+      </p>
+    <% end %>
+
+    <% if @passkeys.none? %>
+      <%= empty_state("No passkeys yet.", icon: "fingerprint", compact: true, id: "no_passkeys") %>
+      <% unless @two_factor_on %>
+        <p class="small text-muted mt-2" id="passkey_no_code_hint">
+          Tip: switch on two-factor in My profile too, so you can still approve with a code if you lose this device.
+        </p>
+      <% end %>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-bordered" id="passkeys">
+          <thead class="table-light">
+            <tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr>
+          </thead>
+          <tbody>
+            <% @passkeys.each do |passkey| %>
+              <tr id="<%= dom_id(passkey) %>">
+                <td><i class="ti ti-fingerprint me-1"></i> <%= passkey.nickname %></td>
+                <td>added <%= l(passkey.created_at.to_date) %></td>
+                <td><%= passkey.last_used_at ? "last used #{l(passkey.last_used_at.to_date)}" : "never used" %></td>
+                <td>
+                  <% if policy(passkey).destroy? %>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                            data-bs-target="#removePasskeyModal<%= passkey.id %>" id="remove_passkey_<%= passkey.id %>">
+                      <i class="ti ti-trash"></i> Remove
+                    </button>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# Rendered outside the card so the modal is not trapped in its stacking context %>
+<% @passkeys.each do |passkey| %>
+  <% next unless policy(passkey).destroy? %>
+  <%= render "passkeys/remove_modal", passkey: passkey %>
+<% end %>

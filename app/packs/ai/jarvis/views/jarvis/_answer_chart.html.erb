@@ -1,0 +1,23 @@
+<%# Jarvis chart (design D13, card ⑥): the Report Builder chart card (report_builder/_report_chart), drawn by the existing
+    chart-renderer controller from a spec Rails built out of a lookup's cached rows. The spec is JSON in an ERB-escaped
+    attribute and the labels land in a canvas, so a name with HTML in it is only text. %>
+<div class="card shadow-sm border mb-2 jv-chart" data-jarvis-chart>
+  <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
+    <span class="fw-semibold"><i class="ti ti-chart-bar me-1"></i><%= heading %></span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"
+            data-bs-target="#jv_chart_body_<%= turn_seq %>" aria-expanded="true" aria-controls="jv_chart_body_<%= turn_seq %>">
+      <i class="ti ti-eye-off"></i> Hide chart
+    </button>
+  </div>
+  <div class="collapse show" id="jv_chart_body_<%= turn_seq %>">
+    <div class="card-body">
+      <p class="text-muted small mb-1"><%= header %></p>
+      <% if title %>
+        <p class="text-muted small mb-1">Jarvis: <%= title %></p>
+      <% end %>
+      <div data-controller="chart-renderer" data-chart-renderer-spec-value="<%= spec.to_json %>" data-chart-renderer-height-value="280">
+        <canvas data-chart-renderer-target="canvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>

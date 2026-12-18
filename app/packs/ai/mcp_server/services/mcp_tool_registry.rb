@@ -31,6 +31,7 @@ module McpToolRegistry
     ListDocumentsTool
     GetDocumentTool
     GetCommitmentDetailsTool
+    ExplainCommitmentBalanceTool
     ListFundUnitsTool
     ListAccountEntriesTool
     ListInvestorsTool
@@ -41,6 +42,7 @@ module McpToolRegistry
     ListFundFormulasTool
     ExplainFundFormulaTool
     ExplainAccountEntryTool
+    RecomputeAccountEntryTool
     DiagnoseAllocationRunTool
     TraceAllocationFigureTool
     CompareAllocationRunsTool

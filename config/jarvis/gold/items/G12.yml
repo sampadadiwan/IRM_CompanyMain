@@ -1,0 +1,14 @@
+# Gold item G12 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G12
+status: ready
+source: synthetic
+question: Why did Bhavna Shah not get a notice for Call 5?
+page:
+  type: CapitalRemittance
+  record: bhavna_call_5
+scenario: call5_unapproved
+expect:
+  type: C
+  playbook: notice_not_received
+  facts:
+  - Call 5 is not approved

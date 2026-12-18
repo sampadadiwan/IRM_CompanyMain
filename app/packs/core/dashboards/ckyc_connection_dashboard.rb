@@ -14,7 +14,7 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
     api_client_id: Field::String,
     api_client_secret: WriteOnlySecretField,
     signing_private_key: WriteOnlyPemField,
-    server_ip: ServerIpField.with_options(hint: "The private IP of this client's CKYC server, like 10.0.1.111. Not the Elastic IP the client whitelists."),
+    server_ip: ServerIpField.with_options(hint: "The private IP of this client's CKYC server, like 10.0.x.x. Not the Elastic IP the client whitelists."),
     status: LabelledSelectField.with_options(collection: CkycConnection::STATUS_LABELS.invert.to_a),
     last_tested_at: Field::DateTime,
     last_test_message: Field::String,

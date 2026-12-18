@@ -1,0 +1,10 @@
+# Gold item G03 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G03
+status: ready
+source: synthetic
+question: How much did we collect on Call 3?
+scenario: demo_base
+expect:
+  type: A
+  facts:
+  - collected total from verified remittances

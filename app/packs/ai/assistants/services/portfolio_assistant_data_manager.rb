@@ -319,7 +319,8 @@ class PortfolioAssistantDataManager
     ransack_query[:s] ||= sort if sort.present?
 
     # Default kpi_report_as_of to 12 months ago if not provided, but allow user to override
-    ransack_query[:kpi_report_as_of_gteq] ||= 12.months.ago.to_date unless ransack_has_attr?(ransack_query, :kpi_report_as_of) || ActiveRecord::Type::Boolean.new.cast(ransack_query[:all_time_eq])
+    default_window = !(ransack_has_attr?(ransack_query, :kpi_report_as_of) || ActiveRecord::Type::Boolean.new.cast(ransack_query[:all_time_eq]))
+    ransack_query[:kpi_report_as_of_gteq] ||= 12.months.ago.to_date if default_window
 
     # unless ransack_has_attr?(ransack_query, :period) ||
     #   # Add monthly to the scope
@@ -363,6 +364,18 @@ class PortfolioAssistantDataManager
     if results.empty? && scope.nil?
       Rails.logger.info "[PortfolioAssistant] No results found with default 'monthly,actuals' scope. Falling back to unfiltered search."
       results = execute_query.call(nil)
+    end
+
+    # 3. The 12-month window was ours, not the caller's: a company that stopped reporting over a year ago is not a company with
+    # no KPIs. Search its whole history, newest first; every row carries its as_of date, so the client sees how old the figures
+    # are. (Jarvis, 2026-12-18: "no KPI figures recorded for S Pvt Ltd" three times, whose last report was 31 Jul 2025.) A window
+    # the caller set itself — kpi_report_as_of_* or all_time_eq — is never widened.
+    if results.empty? && default_window
+      Rails.logger.info "[PortfolioAssistant] Nothing in the default 12-month window. Searching all KPI history, newest first."
+      ransack_query.delete(:kpi_report_as_of_gteq)
+      ransack_query[:s] ||= "kpi_report_as_of desc"
+      results = execute_query.call(scope_to_use)
+      results = execute_query.call(nil) if results.empty? && scope.nil?
     end
 
     return FundAssistantDataManager.new(user: @user).send(:perform_aggregation, results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?

@@ -1,0 +1,11 @@
+# Gold item G49 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G49
+status: ready
+source: faq
+question: How many capital calls are open on Fund II?
+scenario: demo_base
+notes: capital_calls_user_guide
+expect:
+  type: A
+  facts:
+  - count of open calls

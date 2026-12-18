@@ -194,17 +194,27 @@ class CapitalRemittance < ApplicationRecord
   # Empty means it's safe to send. Used to grey out the action in the UI (with an
   # explanatory tooltip) and to guard the controller so a direct request can't silently
   # no-op the way send_notification's own internal checks would otherwise allow.
+  # The words of each reason, shared with AgentOutboxKinds (add-jarvis-outbox, E211) so a draft the Outbox refuses today says
+  # exactly what the Send Reminder button's grey-out says
+  BLOCKED_REASON_WORDS = {
+    call_not_approved: "the call is not approved",
+    notices_off: "the call is set up to not send notifications",
+    skip_doc_gen: "the commitment has 'Skip Doc Gen' set to Yes",
+    notice_pending_approval: "the generated call notice for this remittance is pending approval",
+    no_subscribers: "no investor contacts are subscribed to Capital Call notifications"
+  }.freeze
+
   def notification_blocked_reasons
     reasons = []
-    reasons << "the call is not approved" unless capital_call.approved?
-    reasons << "the call is set up to not send notifications" unless capital_call.send_call_notice_flag
-    reasons << "the commitment has 'Skip Doc Gen' set to Yes" if capital_commitment.skip_doc_gen?
+    reasons << BLOCKED_REASON_WORDS[:call_not_approved] unless capital_call.approved?
+    reasons << BLOCKED_REASON_WORDS[:notices_off] unless capital_call.send_call_notice_flag
+    reasons << BLOCKED_REASON_WORDS[:skip_doc_gen] if capital_commitment.skip_doc_gen?
     # Mirrors CapitalRemittanceRuleContextProvider#notice_not_approved, promoted from a
     # client-side-only blocker rule to a real server-side gate.
-    reasons << "the generated call notice for this remittance is pending approval" if Document.exists?(
+    reasons << BLOCKED_REASON_WORDS[:notice_pending_approval] if Document.exists?(
       owner_type: "CapitalRemittance", owner_id: id, owner_tag: "Generated", approved: false
     )
-    reasons << "no investor contacts are subscribed to Capital Call notifications" unless investor.capital_call_subscribers?(fund)
+    reasons << BLOCKED_REASON_WORDS[:no_subscribers] unless investor.capital_call_subscribers?(fund)
     # Attachment size, checked HERE and not only at send time. This button is the one call path
     # with no batch preflight - it sends a single remittance directly - so without this the
     # controller reports "Sent notification.", the mailer then refuses the oversized attachment,
@@ -245,11 +255,13 @@ class CapitalRemittance < ApplicationRecord
     reasons
   end
 
-  def send_notification(reminder: false)
+  # @param outbox_message_id [Integer, nil] add-jarvis-outbox — the approved Outbox draft this reminder carries; its note is
+  #   shown above the template in the email. nil (every other caller) changes nothing.
+  def send_notification(reminder: false, outbox_message_id: nil)
     if capital_call.send_call_notice_flag && capital_call.approved && !capital_commitment.skip_doc_gen? # skip sending notification if skip_doc_gen is set to yes
       investor.notification_users(fund, with_tag: 'CapitalCall').each do |user|
         email_method = reminder ? :reminder_capital_remittance : :notify_capital_remittance
-        CapitalRemittanceNotifier.with(record: self, entity_id:, email_method:).deliver_later(user)
+        CapitalRemittanceNotifier.with(record: self, entity_id:, email_method:, agent_outbox_message_id: outbox_message_id).deliver_later(user)
       end
 
       update_column(:notification_sent, true)

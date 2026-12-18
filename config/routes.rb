@@ -56,6 +56,7 @@ Rails.application.routes.draw do
   draw :misc
   draw :core
   draw :ai
+  draw :agent_outbox
   draw :mobile
   draw :compliance
   draw :integrations

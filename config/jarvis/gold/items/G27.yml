@@ -1,0 +1,10 @@
+# Gold item G27 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G27
+status: ready
+source: synthetic
+question: How can I see which investors haven't signed?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - e-sign status screen

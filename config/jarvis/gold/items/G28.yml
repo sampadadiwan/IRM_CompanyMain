@@ -1,0 +1,14 @@
+# Gold item G28 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G28
+status: ready
+source: synthetic
+question: Fund II की Call 4 में Kotak का fee अलग क्यों है?
+page:
+  type: CapitalCommitment
+  record: kotak_fund_ii
+scenario: kotak_side_letter_fee
+expect:
+  type: C
+  playbook: fee_looks_wrong
+  facts:
+  - rate 2.25% from the side letter

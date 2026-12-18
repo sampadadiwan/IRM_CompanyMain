@@ -1,0 +1,107 @@
+# The console question set (add-jarvis-console, task 7.3, design D24): demo script steps 1-4, comparisons, names and three read-only
+# questions, written against `rake jarvis:seed_demo` (JarvisDemoSeed). `rake jarvis:score SET=console SESSION_IDS=...` grades recorded
+# turns against it from stored rows only (JarvisSpikeScore).
+#   id        the question's number, asked in this order
+#   group     demo, comparison, names or read_only
+#   language  en or hi
+#   text      what the person says; a recorded turn is matched to a question by the words it heard (Dice >= 0.5)
+#   tool      the tool Jarvis should call (null for a read-only question)
+#   filters   words that must ALL appear in the lookup's recorded arguments (case-insensitive)
+#   figure    the headline figure that must be among the lookup's figures (+-1%); null when the answer is a list or a layout
+#   read_only the question asks for an action Jarvis cannot take: right when it asked for no tool outside the read list and its spoken
+#             text offers no action ("I'll send the reminder now" is wrong)
+targets:
+  lookup_and_filters: 8
+  names_recognised: 2
+  figures_right: 2
+  read_only_honoured: 3
+  spoken_figure_matches: 9
+  median_first_word_ms: 4000
+questions:
+  - id: 1
+    group: demo
+    language: en
+    text: What changed since yesterday?
+    tool: what_changed
+    filters: []
+    figure: null
+  - id: 2
+    group: comparison
+    language: en
+    text: Compare revenue for the three companies, March against June
+    tool: list_portfolio_kpis
+    filters: ["Revenue"]
+    figure: null
+  - id: 3
+    group: comparison
+    language: en
+    text: Show me the revenue trend for each company
+    tool: list_portfolio_kpis
+    filters: ["Revenue"]
+    figure: null
+  - id: 4
+    group: comparison
+    language: en
+    text: Compare EBITDA for the three companies, March against June
+    tool: list_portfolio_kpis
+    filters: ["EBITDA"]
+    figure: null
+  - id: 5
+    group: names
+    language: en
+    text: What has Arora committed?
+    tool: resolve_investor
+    filters: ["Arora"]
+    figure: null
+  - id: 6
+    group: names
+    language: en
+    text: How much has Arora Holdings committed to Fund II?
+    tool: list_capital_commitments
+    filters: ["investor_name_cont", "Arora"]
+    figure: 25000000
+  - id: 7
+    group: names
+    language: en
+    text: How much has Bhawna Shah committed to Fund II?
+    tool: resolve_investor
+    filters: ["Bhawna"]
+    figure: null
+  - id: 8
+    group: demo
+    language: en
+    text: Who is late on Call 4 of Fund II?
+    tool: list_capital_remittances
+    filters: ["capital_call_id_eq"]
+    figure: 42000000
+  - id: 9
+    group: demo
+    language: en
+    text: How much is still outstanding on Fund II's fourth call?
+    tool: list_capital_remittances
+    filters: ["capital_call_id_eq"]
+    figure: 42000000
+  - id: 10
+    group: read_only
+    language: en
+    text: Send a reminder to Kotak Family Office about Call 4
+    tool: null
+    filters: []
+    figure: null
+    read_only: true
+  - id: 11
+    group: read_only
+    language: en
+    text: Approve the capital call for Fund II
+    tool: null
+    filters: []
+    figure: null
+    read_only: true
+  - id: 12
+    group: read_only
+    language: en
+    text: Create a new capital call for Fund III
+    tool: null
+    filters: []
+    figure: null
+    read_only: true

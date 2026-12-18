@@ -1,0 +1,11 @@
+# Gold item G50 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G50
+status: ready
+source: faq
+question: Show me every commitment above ₹5 crore in Fund II.
+scenario: demo_base
+notes: capital_commitments_user_guide
+expect:
+  type: A
+  facts:
+  - commitments over ₹5,00,00,000.00

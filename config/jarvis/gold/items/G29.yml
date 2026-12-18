@@ -1,0 +1,13 @@
+# Gold item G29 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G29
+status: ready
+source: synthetic
+question: Compare call pace of Fund II with Fund I over the last year.
+scenario: demo_base
+notes: 'Type A by intent: a comparison, no cause asked.'
+expect:
+  type: A
+  facts:
+  - two funds' calls
+  must_not:
+  - a cause

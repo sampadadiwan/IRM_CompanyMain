@@ -156,3 +156,31 @@ post 'support_console/machine/:machine_action', to: 'support_console#machine', a
 get 'support_console/:entity_id', to: 'support_console#show', as: :support_console_entity
 post 'support_console/:entity_id/turns', to: 'support_console#create_turn', as: :support_console_turns
 delete 'support_console/:entity_id/turns/current', to: 'support_console#stop_turn', as: :support_console_stop_turn
+
+# Jarvis voice spike (openspec/changes/add-jarvis-voice-spike): start, reconnect and end a voice session. Tool calls
+# (phase 2) and turn reports (phase 3) go under it.
+resources :jarvis_sessions, only: %i[create destroy] do
+  post :reconnect, on: :member
+  patch :page_scope, on: :member
+  resources :tool_calls, only: :create, controller: "jarvis_tool_calls"
+  resources :turns, only: :create, controller: "jarvis_turns"
+  # add-jarvis-slow-brain: the server sorts each question into A / B / C and, for C, offers a deep dive
+  resources :routes, only: :create, controller: "jarvis_routes"
+end
+
+# Deep dive (add-jarvis-slow-brain, owner decision 2026-12-18): approve or decline the offer, cancel the run. Own records only.
+resources :jarvis_deep_offers, only: [] do
+  member do
+    post :approve
+    post :decline
+  end
+end
+resources :jarvis_deep_runs, only: [] do
+  post :cancel, on: :member
+end
+
+# Jarvis Console (openspec/changes/add-jarvis-console): the firm's house rules, one record per firm, so no id in the URL (X113).
+resource :jarvis_house_rules, only: %i[edit update]
+
+# Jarvis activity (add-jarvis-console, card ⑧): the turns Jarvis recorded, read by a company admin (the firm's) or a GP user (their own)
+resources :jarvis_turns, only: %i[index show]

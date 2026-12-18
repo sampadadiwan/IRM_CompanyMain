@@ -117,7 +117,10 @@ class GenericChatAgent < SupportAgentService
       support_agent: @support_agent,
       target: ctx[:chattable],
       analyst: ctx[:analyst],
-      channel: ctx[:channel] || "web"
+      channel: ctx[:channel] || "web",
+      # add-jarvis-slow-brain — a deep run names its provider subclass and hands it the run; every other caller leaves both nil
+      provider_class: ctx[:provider_class],
+      **ctx[:provider_options].to_h
     )
     # add-support-assistant — the turn's code version, request and progress callback (no-op by default)
     ctx[:provider].turn_context(code_rev: ctx[:code_rev], request_id: ctx[:request_id], on_progress: ctx[:on_progress],
@@ -182,6 +185,9 @@ class GenericChatAgent < SupportAgentService
     auto_escalate(ctx)
     true
   rescue StandardError => e
+    # add-jarvis-slow-brain — a cancelled deep run ends the engine, it is not an LLM failure to be saved as an apology
+    raise if ctx[:provider].respond_to?(:cancelled?) && ctx[:provider].cancelled?
+
     Rails.logger.error "[GenericChatAgent] chat.ask failed: #{e.class} — #{e.message}"
     ctx[:ai_response] = ERROR_ANSWER
     # E7 — a background turn shows "Not answered" with the reason instead of the apology

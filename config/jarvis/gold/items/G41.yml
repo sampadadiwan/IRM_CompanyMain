@@ -1,0 +1,11 @@
+# Gold item G41 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G41
+status: ready
+source: faq
+question: How do I create a capital call?
+scenario: demo_base
+notes: capital_calls_user_guide FAQ
+expect:
+  type: B
+  facts:
+  - Capital Calls screen steps

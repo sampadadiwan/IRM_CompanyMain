@@ -1,0 +1,115 @@
+<%# The draft page (add-jarvis-outbox, design card ④): the facts, the note, the real email in a sandboxed frame, and the history.
+    Layout from capital_calls/show: container-fluid, cards with label/value grids, actions under them. %>
+<div class="container-fluid mw-100 p-3" id="agent_outbox_message_page">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800"><%= @message.investor.investor_name %> · <%= outbox_kind_label(@message) %>
+      <%= outbox_status_badge(@message) %>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" id="outbox_message_actions">
+      <% if @can_act && @message.open? %>
+        <%= button_to agent_outbox_approvals_path, method: :post, params: { send_ids: [@message.id] }, id: "outbox_approve_btn",
+                      class: "btn btn-outline-success", form: { data: { turbo_stream: true } } do %>
+          <i class="ti ti-circle-check"></i> Approve
+        <% end %>
+        <% if @message.status == "pending" %>
+          <%= button_to hold_agent_outbox_message_path(@message), method: :patch, id: "outbox_hold_btn", class: "btn btn-outline-secondary", form: { data: { turbo: false } } do %><i class="ti ti-player-pause"></i> Hold<% end %>
+        <% else %>
+          <%= button_to release_agent_outbox_message_path(@message), method: :patch, id: "outbox_release_btn", class: "btn btn-outline-secondary", form: { data: { turbo: false } } do %><i class="ti ti-player-play"></i> Release<% end %>
+        <% end %>
+        <%= link_to edit_agent_outbox_message_path(@message), id: "outbox_edit_note_btn", class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit note<% end %>
+        <div class="btn-group">
+          <div class="dropdown">
+            <button id="outbox_actions_btn" class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="ti ti-settings"></i> Actions
+            </button>
+            <div class="dropdown-menu">
+              <button type="button" class="dropdown-item ti ti-trash text-danger" data-bs-toggle="modal" data-bs-target="#discardOutboxModal<%= @message.id %>" id="outbox_discard_btn"> Discard</button>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @refusal && @message.open? %>
+    <div class="alert alert-info py-2" id="outbox_view_only"><i class="ti ti-eye"></i> You can look at this draft but not change it: <%= @refusal %></div>
+  <% end %>
+  <% if @changed %>
+    <div class="alert alert-warning py-2" id="outbox_changed_notice">
+      <i class="ti ti-alert-triangle"></i> Something changed since this was drafted
+      <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="The amount, the contacts, the template or the note is no longer what it was when drafted. If you approve it now, it comes back here to be reviewed again with today's figures."></i>
+    </div>
+  <% end %>
+  <% if @message.expired? && @message.open? == false && @message.status != "expired" %>
+    <div class="alert alert-secondary py-2"><i class="ti ti-clock-off"></i> This draft has expired. Draft it again for current figures.</div>
+  <% end %>
+
+  <div class="row">
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-mail me-2 text-primary"></i>Draft</h5></div>
+        <div class="card-body">
+          <div class="row g-4">
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Investor</label><div class="fs-4 fw-medium"><%= @message.investor.investor_name %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Fund</label><div class="fs-4"><%= @message.fund&.name || "—" %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">For</label><div class="fs-4"><%= outbox_record_link(@message) %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Amount outstanding</label><div class="fs-4 fw-medium"><%= outbox_amount(@message) %></div></div>
+            <% if @message.quoted_figures["due_date"].present? %>
+              <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Due date</label><div class="fs-4"><%= l(Date.parse(@message.quoted_figures["due_date"])) %></div></div>
+            <% end %>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Expires</label><div class="fs-4"><%= outbox_expiry(@message) %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Status</label><div class="fs-4"><%= outbox_status_text(@message) %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Requested by</label><div class="fs-4"><%= @message.requested_by.full_name %> <span class="text-muted fs-2">via <%= @message.source == "jarvis" ? "Jarvis" : "the Outbox" %></span></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Batch</label><div class="fs-4"><%= link_to @message.batch_ref, agent_outbox_messages_path(q: { batch_ref_eq: @message.batch_ref }), class: "text-decoration-none" %></div></div>
+            <div class="col-12">
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Goes to
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="The investor's contacts who get this email. The list is rechecked when you approve."></i>
+              </label>
+              <div class="fs-4" id="outbox_recipients"><%= @recipients.map(&:full_name).to_sentence.presence || "No contacts" %></div>
+            </div>
+            <div class="col-12">
+              <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Note
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="An optional sentence above the reminder text. Plain text only."></i>
+              </label>
+              <% if @message.note.present? %>
+                <%# A note is plain text: ERB escapes it, so tags a person typed show as characters (E233) %>
+                <div class="fs-4" id="outbox_note"><%= @message.note %></div>
+                <% if @message.note_author == "user" %>
+                  <% editor = @audits.find { |a| a.action == "update" && a.audited_changes.key?("note") }&.user %>
+                  <div class="text-muted fs-2" id="outbox_note_author">Edited by <%= editor&.full_name || "a user" %></div>
+                <% end %>
+              <% else %>
+                <div class="text-muted">No note.</div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-eye me-2 text-primary"></i>The email
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Exactly what the first contact will receive. It has not been sent."></i></h5></div>
+        <div class="card-body p-0">
+          <%# E230 — the firm's template HTML never runs: the preview page puts the email body in its own sandboxed frame
+              (layouts/_sandboxed_email: srcdoc, no allow-scripts). This outer frame used to be sandbox="" as well, which also blocked the
+              preview page's own sizing script, so the email sat in a 120px box with its own scrollbar (owner, 2026-12-18: "the viewer is
+              so cramped"). The outer frame now only holds the app-rendered preview page; it is tall, and the email grows to its height. %>
+          <iframe id="outbox_preview_frame" src="<%= preview_agent_outbox_message_path(@message) %>" class="w-100 border-0"
+                  style="height: max(640px, calc(100vh - 260px));" title="Email preview"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%= render "agent_outbox_messages/history", audits: @audits, message: @message %>
+</div>
+
+<% if @can_act && @message.open? %>
+  <%= render "agent_outbox_messages/discard_modal", message: @message, stream: false %>
+  <%# The Approve popup is streamed into this host (owner, 2026-12-18: "nothing happens when I click approve" — only the list page had
+      it). Hold and Release above post as plain forms: their stream answer updates the list's rows and cards, which this page has
+      not got, so the page reloads instead and shows the new status with its notice. %>
+  <div id="outbox_approval_host"></div>
+<% end %>

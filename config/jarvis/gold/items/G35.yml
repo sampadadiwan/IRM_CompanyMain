@@ -1,0 +1,11 @@
+# Gold item G35 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G35
+status: ready
+source: skill
+question: Why is the commitment agreement for an investor stuck waiting for signature?
+scenario: demo_base
+notes: skills/esign_stuck.md
+expect:
+  type: C
+  facts:
+  - pending signer

@@ -1,0 +1,18 @@
+<%# Header buttons act on the ticked rows (form="outbox_selection"). Approve selected opens the approval popup (a proposal, not a
+    send). Bulk Hold / Discard are in the Actions menu. %>
+<button type="submit" form="outbox_selection" formaction="<%= agent_outbox_approvals_path %>" formmethod="post" id="outbox_approve_selected"
+        class="btn btn-outline-success d-inline-flex align-items-center" data-bs-toggle="tooltip"
+        title="Review the ticked drafts and approve them with your passkey or a code. Nothing is sent until you confirm.">
+  <i class="ti ti-circle-check"></i>&nbsp;Approve selected
+</button>
+<div class="btn-group">
+  <div class="dropdown">
+    <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="outbox_actions_btn" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="ti ti-settings"></i> Actions
+    </button>
+    <div class="dropdown-menu">
+      <button type="submit" form="outbox_selection" name="op" value="hold" id="outbox_hold_selected" class="dropdown-item ti ti-player-pause"> Hold selected</button>
+      <button type="submit" form="outbox_selection" name="op" value="discard" id="outbox_discard_selected" class="dropdown-item ti ti-trash"> Discard selected</button>
+    </div>
+  </div>
+</div>

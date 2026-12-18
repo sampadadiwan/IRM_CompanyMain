@@ -505,6 +505,14 @@ class Investor < ApplicationRecord
   # exactly for the investors NOT returned here - but every investor's contacts load in one query,
   # and an investor stops at its first contact who passes instead of checking them all.
   def self.subscriber_ids(investors, fund, tag:)
+    subscriber_user_map(investors, fund, tag:).keys
+  end
+
+  # The contacts behind #subscriber_ids: { investor_id => [User, ...] }, only investors with at least one contact who
+  # will receive `tag` emails for `fund`. One query for every investor's contacts. The Agent Outbox reads it for the
+  # recipients of a reminder (add-jarvis-outbox, lld Algorithms > Eligibility), so it can never name a contact
+  # #notification_users would not send to.
+  def self.subscriber_user_map(investors, fund, tag:)
     # Look investors up by id so each group of contacts can reach its investor without a query
     investors_by_id = investors.index_by(&:id)
     InvestorAccess.approved.subscribed_to(tag)
@@ -516,8 +524,9 @@ class Investor < ApplicationRecord
                   .filter_map do |investor_id, accesses|
                     investor = investors_by_id[investor_id]
                     # A contact whose user row is gone is skipped, as notification_users does
-                    investor_id if accesses.any? { |access| access.user && investor.notifiable_user?(access.user, fund) }
-                  end
+                    users = accesses.filter_map { |access| access.user if access.user && investor.notifiable_user?(access.user, fund) }
+                    [investor_id, users] if users.any?
+                  end.to_h
   end
 
   # add_to_user_access_rights_cache / remove_from_user_access_rights_cache removed:

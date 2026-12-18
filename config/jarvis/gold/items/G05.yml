@@ -1,0 +1,10 @@
+# Gold item G05 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G05
+status: ready
+source: synthetic
+question: What is Fund II's undrawn commitment?
+scenario: demo_base
+expect:
+  type: A
+  facts:
+  - undrawn means Uncalled

@@ -1,0 +1,128 @@
+// Jarvis voice panel (app/packs/ai/jarvis/views/jarvis/_panel.html.erb, controllers/jarvis_controller.js).
+// The panel is built from the theme's own card, badge, button and table classes; this file holds only what the app has no
+// equivalent of: the talk button's listening / speaking state, the live caption line and the small speaking indicator.
+// Theme variables only - no hand-picked colours.
+.jv-panel {
+  // The caption lines: what Jarvis heard and said. One line each, long speech wraps.
+  .jv-captions { min-height: 2.75rem; }
+  .jv-caption { font-size: 0.9375rem; overflow-wrap: anywhere; }
+
+  // Held down (Hearing): the button fills with the theme's primary. touch-action keeps a finger hold from scrolling the page.
+  .jv-talk {
+    touch-action: none;
+    user-select: none;
+    &.is-hearing {
+      background: var(--bs-primary);
+      border-color: var(--bs-primary);
+      color: var(--bs-white);
+    }
+  }
+
+  // Speaking indicator: three bars that pulse, shown beside the talk button label only while Jarvis speaks.
+  .jv-speaking {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.9rem;
+    i {
+      width: 3px;
+      height: 100%;
+      background: currentColor;
+      border-radius: 1px;
+      animation: jv-pulse 0.9s ease-in-out infinite;
+      &:nth-child(2) { animation-delay: 0.15s; }
+      &:nth-child(3) { animation-delay: 0.3s; }
+    }
+  }
+  .jv-talk.is-speaking .jv-speaking { display: inline-flex; }
+
+  // The answer row (design card ①): the table (or comparison) and the chart side by side, stacked on a narrow screen. An empty
+  // slot takes no room, so a table alone is full width.
+  .jv-answer-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .jv-slot { flex: 1 1 0; min-width: 0; }
+  .jv-slot:empty { display: none; }
+  @media (max-width: 767.98px) {
+    .jv-answer-row { flex-direction: column; align-items: stretch; }
+  }
+
+  // A comparison keeps every column on one line (the Change and % columns are the point of it) and scrolls inside its card
+  // rather than clipping; tighter cell padding than the theme's roomy default lets two periods fit beside a chart.
+  [data-jarvis-table] table th,
+  [data-jarvis-table] table td { padding: 0.45rem 0.6rem; white-space: nowrap; }
+  [data-jarvis-table] { overflow-x: auto; }
+
+  // Headline tiles: two to a row on a phone leaves no room for the icon beside a rupee figure
+  @media (max-width: 575.98px) {
+    [data-jarvis-tiles] .number-stats-icon { display: none; }
+  }
+}
+
+@keyframes jv-pulse {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-speaking i { animation: none; }
+}
+
+// Floating Jarvis (any page except the dashboard, which has its own card): a small launcher at the bottom-right that opens
+// into the same panel. Only positioning lives here; the card, buttons and badges are the theme's. Sits above page cards and
+// below the theme's modals (z-index 1050).
+.jv-floating {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1040;
+  width: 26rem;
+  max-width: calc(100vw - 2rem);
+  display: flex;
+  justify-content: flex-end;
+
+  // The floating window is narrow whatever the screen: table and chart always stack there
+  .jv-answer-row { flex-direction: column; align-items: stretch; }
+
+  .jv-launch { width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; }
+  .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
+  &.is-open .jv-window { display: block; }
+  &.is-open .jv-launch { display: none; }
+
+  // Expanded (the window's expand button): most of the screen, so a wide comparison table and its chart sit side by side
+  &.is-expanded {
+    top: 1.5rem;
+    left: 1.5rem;
+    width: auto;
+    max-width: none;
+
+    .jv-window { max-height: calc(100vh - 3rem); }
+    .jv-answer-row { flex-direction: row; align-items: flex-start; }
+    @media (max-width: 767.98px) {
+      .jv-answer-row { flex-direction: column; align-items: stretch; }
+    }
+  }
+}
+
+// The app's loader (custom/content_loading.scss) at badge height, beside the state badge while Jarvis waits: the same bars,
+// timing and theme colours as a page load, only smaller
+.content-loading.jv-wait {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0;
+
+  i { width: 3px; height: 14px; border-radius: 2px; }
+  &.d-none { display: none; }
+}
+
+// "This page" pill: the Support Assistant's chip (ai_chat.scss, scoped to .aic-window), the same four rules for the Jarvis panel
+.jv-panel {
+  .aic-page-ref.d-flex { display: flex; }
+  .aic-page-ref-chip { max-width: 70%; }
+  .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
+  .btn-check:checked ~ .aic-page-ref-off,
+  .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
+}

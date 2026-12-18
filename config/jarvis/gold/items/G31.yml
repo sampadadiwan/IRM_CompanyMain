@@ -1,0 +1,16 @@
+# Gold item G31 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G31
+status: ready
+source: skill
+question: Why were no notices sent for Call 4?
+page:
+  type: CapitalCall
+  record: fund_ii_call_4
+scenario: demo_base
+notes: skills/notices_not_sent.md
+expect:
+  type: C
+  playbook: notice_not_received
+  facts:
+  - call approved
+  - notices queued

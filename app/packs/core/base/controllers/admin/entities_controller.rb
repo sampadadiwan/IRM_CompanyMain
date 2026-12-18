@@ -1,46 +1,38 @@
 module Admin
   class EntitiesController < Admin::ApplicationController
-    # Overwrite any of the RESTful controller actions to implement custom behavior
-    # For example, you may want to send an email after a foo is updated.
-    #
-    # def update
-    #   super
-    #   send_foo_updated_email(requested_resource)
-    # end
+    JARVIS_FIELDS = %w[jarvis_sessions_per_day jarvis_lookups_per_session jarvis_lookups_per_minute jarvis_retention_days].freeze
+    JARVIS_SUPER_ONLY = "Only super admins can change Jarvis limits.".freeze
+    # Agent outbox allowances (add-jarvis-outbox D37): the same commercial rule as Jarvis' - super admins only
+    OUTBOX_FIELDS = %w[outbox_drafts_per_day outbox_sends_per_day].freeze
+    OUTBOX_SUPER_ONLY = "Only super admins can change outbox limits.".freeze
 
-    # Override this method to specify custom lookup behavior.
-    # This will be used to set the resource for the `show`, `edit`, and `update`
-    # actions.
-    #
-    # def find_resource(param)
-    #   Foo.find_by!(slug: param)
-    # end
+    # X21 — a firm's Entity settings are edited here, nested in the entity form (Admin::EntitySettingsController has no
+    # route). The admin area admits `support` as well as `super`, but Jarvis allowances are commercial: only a super
+    # admin saves a change to them. Guarded here, not just hidden, so a hand-made request is refused too; a support user
+    # saving other fields (Jarvis values unchanged) still works.
+    def update
+      return redirect_to(edit_admin_entity_path(requested_resource), alert: JARVIS_SUPER_ONLY) if jarvis_change_attempted? && !current_user.has_role?(:super)
+      # X225 — a company admin (or support) posting an outbox allowance is refused, not silently ignored
+      return redirect_to(edit_admin_entity_path(requested_resource), alert: OUTBOX_SUPER_ONLY) if setting_change_attempted?(OUTBOX_FIELDS) && !current_user.has_role?(:super)
 
-    # The result of this lookup will be available as `requested_resource`
+      super
+    end
 
-    # Override this if you have certain roles that require a subset
-    # this will be used to set the records shown on the `index` action.
-    #
-    # def scoped_resource
-    #   if current_user.super_admin?
-    #     resource_class
-    #   else
-    #     resource_class.with_less_stuff
-    #   end
-    # end
+    private
 
-    # Override `resource_params` if you want to transform the submitted
-    # data before it's persisted. For example, the following would turn all
-    # empty values into nil values. It uses other APIs such as `resource_class`
-    # and `dashboard`:
-    #
-    # def resource_params
-    #   params.require(resource_class.model_name.param_key).
-    #     permit(dashboard.permitted_attributes).
-    #     transform_values { |value| value == "" ? nil : value }
-    # end
+    # @return [Boolean] true when a submitted Jarvis value differs from the stored one (blank = nil = the default)
+    def jarvis_change_attempted?
+      setting_change_attempted?(JARVIS_FIELDS)
+    end
 
-    # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
-    # for more information
+    def setting_change_attempted?(fields)
+      submitted = params.dig(:entity, :entity_setting_attributes)
+      return false unless submitted.respond_to?(:key?)
+
+      stored = requested_resource.entity_setting
+      fields.any? do |field|
+        submitted.key?(field) && submitted[field].presence&.to_i != stored&.public_send(field)
+      end
+    end
   end
 end

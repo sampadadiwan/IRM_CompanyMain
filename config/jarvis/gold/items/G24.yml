@@ -1,0 +1,10 @@
+# Gold item G24 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G24
+status: ready
+source: synthetic
+question: How do I verify a remittance payment?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - Verify button path

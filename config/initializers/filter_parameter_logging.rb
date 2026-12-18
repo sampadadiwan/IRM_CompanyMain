@@ -73,3 +73,10 @@ Rails.application.config.filter_parameters += [/signing_private_key/i]
 # kra-direct-cvl (Security item 21): a fund's CVL login keys, typed into Admin › KRA connections. "_key" above
 # happens to match them too; named here so they stay filtered if that entry ever narrows.
 Rails.application.config.filter_parameters += [/aes_key/i, /api_key/i]
+
+# Passkeys and Outbox approvals (add-jarvis-outbox, lld.md > External Integrations): the browser's credential / assertion JSON and
+# the agent's note never appear in logs. (Exact keys, anchored: a bare :note would also hide notes, notification and every other *note* key.)
+Rails.application.config.filter_parameters += [/\Aassertion\z/, /\Acredential\z/, /\Apublic_key\z/, /\Anote\z/]
+
+# Jarvis routing (add-jarvis-slow-brain, lld.md > Controllers): the question the user typed or said is posted as `text`; it never appears in logs.
+Rails.application.config.filter_parameters += [/\Atext\z/]

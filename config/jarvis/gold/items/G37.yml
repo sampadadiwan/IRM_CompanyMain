@@ -1,0 +1,11 @@
+# Gold item G37 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G37
+status: ready
+source: skill
+question: Why is this investor's KYC still not verified?
+scenario: demo_base
+notes: skills/kyc_not_verified.md
+expect:
+  type: C
+  facts:
+  - missing detail or pending check

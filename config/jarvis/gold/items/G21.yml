@@ -1,0 +1,11 @@
+# Gold item G21 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G21
+status: ready
+source: synthetic
+question: How do I reissue a call notice?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - Remittances
+  - Send Notification

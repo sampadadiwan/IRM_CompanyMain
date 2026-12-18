@@ -62,7 +62,15 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_frequency: Field::Select.with_options(collection: EntitySetting.db_dumps_frequency.options),
     db_dumps_interval: Field::Number,
     db_dumps_custom_days: Field::String,
-    document_colors: JsonField
+    document_colors: JsonField,
+    # Jarvis allowances (design D9): blank = default; super admins only (Admin::EntitiesController#update)
+    jarvis_sessions_per_day: JarvisAllowanceField,
+    jarvis_lookups_per_session: JarvisAllowanceField,
+    jarvis_lookups_per_minute: JarvisAllowanceField,
+    jarvis_retention_days: JarvisAllowanceField,
+    # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; super admins only
+    outbox_drafts_per_day: Field::Number,
+    outbox_sends_per_day: Field::Number
   }.freeze
 
   # COLLECTION_ATTRIBUTES
@@ -144,6 +152,12 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_interval
     db_dumps_custom_days
     document_colors
+    jarvis_sessions_per_day
+    jarvis_lookups_per_session
+    jarvis_lookups_per_minute
+    jarvis_retention_days
+    outbox_drafts_per_day
+    outbox_sends_per_day
     created_at
     updated_at
   ].freeze
@@ -201,6 +215,12 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_interval
     db_dumps_custom_days
     document_colors
+    jarvis_sessions_per_day
+    jarvis_lookups_per_session
+    jarvis_lookups_per_minute
+    jarvis_retention_days
+    outbox_drafts_per_day
+    outbox_sends_per_day
     custom_flags
   ].freeze
 

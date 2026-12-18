@@ -9,7 +9,7 @@ class ApplicationMailer < ActionMailer::Base
   # Templates render through an ActionView context, not the mailer instance itself,
   # so a plain instance method (adhoc_notification_link, defined below) isn't visible
   # to the view unless explicitly exposed like this.
-  helper_method :adhoc_notification_link
+  helper_method :adhoc_notification_link, :agent_note
 
   # Safe, non-ERB placeholders clients can type into a CustomNotification body, e.g. {{user_full_name}}.
   # Resolved against the mailer instance's own ivars in CustomNotification#render_safe_body - never eval'd.
@@ -403,6 +403,15 @@ class ApplicationMailer < ActionMailer::Base
     attachments["#{document.name}.#{document.uploaded_file_extension}"] = file.read
     file.close
     File.delete(file) if file.instance_of?(::File)
+  end
+
+  # add-jarvis-outbox D26 / X231 — the optional note an approved Outbox draft puts above the template text. Looked up by the
+  # mail's own firm (params[:entity_id]), so an outbox id from another firm renders nothing. nil for every other email.
+  # Plain text only: the layout's partial escapes it.
+  def agent_note
+    return nil if params[:agent_outbox_message_id].blank? || params[:entity_id].blank?
+
+    @agent_note ||= AgentOutboxMessage.where(entity_id: params[:entity_id]).find_by(id: params[:agent_outbox_message_id])&.note
   end
 
   # This is a generic method to send an email with a custom notification

@@ -1,0 +1,12 @@
+# Gold item G15 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G15
+status: ready
+source: synthetic
+question: Why is Anil Kulkarni's uncalled different from what he expects?
+scenario: arora_balance
+expect:
+  type: C
+  facts:
+  - committed minus called
+  tools:
+  - explain_commitment_balance

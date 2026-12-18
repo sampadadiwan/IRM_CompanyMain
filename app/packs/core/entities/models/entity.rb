@@ -56,6 +56,8 @@ class Entity < ApplicationRecord
   has_many :favorites, dependent: :destroy
   has_many :support_client_mappings, dependent: :destroy
   has_one :entity_setting, dependent: :destroy
+  # Jarvis (voice) house rules: how amounts are spoken, a few preferences (openspec/changes/add-jarvis-console, D22)
+  has_one :jarvis_house_rule, dependent: :destroy
   # CKYC 2.0: the fund's CapHive-hosted Digio CKYC service (openspec/changes/ckyc-2-0-digio, ①)
   has_one :ckyc_connection, dependent: :destroy
   has_one :kra_connection, dependent: :destroy
@@ -90,6 +92,10 @@ class Entity < ApplicationRecord
 
   # List of investors who are invested in this entity
   has_many :investors, dependent: :destroy
+  # Jarvis voice spike — records of the firm's voice sittings
+  has_many :jarvis_sessions, dependent: :destroy
+  # Jarvis wow: what the 15-minute sweep noted for the briefing (references only, kept 7 days)
+  has_many :jarvis_briefing_events, dependent: :delete_all
   has_many :rm_mappings, dependent: :destroy
   has_many :investor_advisors, dependent: :destroy
   has_many :investor_entities, through: :investors

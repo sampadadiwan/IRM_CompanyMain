@@ -17,6 +17,13 @@ module Admin
       "#{resource_class.name}Dashboard".constantize
     end
 
+    # E23 — Audited asks the controller for the acting user (config/initializers/audited.rb); only WithAuthentication
+    # answered, so every change made in the admin area was audited with no user. A firm's Jarvis allowance change must
+    # show who made it.
+    def current_user_or_support_user
+      current_user
+    end
+
     def authenticate_admin
       redirect_to '/', alert: 'Not authorized.' unless current_user&.has_role?(:super) || current_user&.has_role?(:support)
     end

@@ -1,0 +1,9 @@
+<%# "Use a code instead": the person's two-factor code (authenticator app, WhatsApp or SMS). Three tries. add-jarvis-outbox E244 E245 X221 %>
+<%= form_with url: confirm_agent_outbox_approval_path(approval), method: :post, id: "outbox_code_form", class: "mt-3", data: { turbo_stream: true } do |f| %>
+  <p class="mb-2" id="outbox_code_hint"><%= hint %></p>
+  <div class="d-flex gap-2">
+    <%= text_field_tag :code, nil, class: "form-control", id: "outbox_code", autocomplete: "one-time-code", inputmode: "numeric", maxlength: 12, placeholder: "Code", required: true,
+                                   style: "max-width: 12rem" %>
+    <button type="submit" class="btn btn-outline-success" id="outbox_confirm_code"><i class="ti ti-circle-check"></i> Approve</button>
+  </div>
+<% end %>

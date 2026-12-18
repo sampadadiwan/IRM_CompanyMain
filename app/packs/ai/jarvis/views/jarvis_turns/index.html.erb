@@ -1,0 +1,56 @@
+<%# Settings › Jarvis activity (add-jarvis-console, card ⑧): a copy of the Security Events screen — header with ⓘ, filter, four cards that
+    count exactly the filtered turns, table, pager. Read-only: no row actions. A GET form reloads the page. %>
+<div class="container-fluid" id="jarvis_turns_page" data-controller="scoring-tooltips">
+  <div class="d-sm-flex align-items-center justify-content-between mb-2">
+    <h1 class="h3 mb-0 text-gray-800">Jarvis activity
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" id="jarvis_turns_title_info"
+         title="Every question Jarvis was asked, what it said and what it looked up. Company admins see the whole firm; everyone else sees their own. Records are kept for <%= @filter.retention_days %> days."></i>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button class="btn btn-outline-primary d-inline-flex align-items-center" type="button" id="jarvis_turns_filter_button"
+              data-bs-toggle="collapse" data-bs-target="#jarvis_turns_filters" aria-expanded="<%= @filter.narrowed? %>" aria-controls="jarvis_turns_filters">
+        <i class="ti ti-filter"></i>&nbsp;Filter
+      </button>
+    </div>
+  </div>
+
+  <% if @filter.clamped? %>
+    <div class="alert alert-info py-2" id="jarvis_turns_clamped"><i class="ti ti-info-circle"></i> <%= @filter.clamped_notice %></div>
+  <% end %>
+
+  <%= render "jarvis_turns/filter" %>
+  <%= render "jarvis_turns/grid_stats", cards: @cards %>
+
+  <% if @turns.empty? %>
+    <div class="card shadow-sm border-0" id="jarvis_turns_empty">
+      <div class="card-body text-center text-muted py-5">
+        <i class="ti ti-microphone fs-8 d-block mb-2"></i>
+        No Jarvis activity in this period.
+      </div>
+    </div>
+  <% else %>
+    <div class="table-responsive">
+      <table id="jarvis_turns" class="table table-bordered dataTable action_table hover">
+        <thead>
+          <tr>
+            <th>When</th>
+            <% if @people %><th>Person</th><% end %>
+            <th>Asked <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What Jarvis heard, or what was typed. Click it to open the whole turn."></i></th>
+            <th>Said</th>
+            <th>Input <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Voice, or typed into the box on the Jarvis panel."></i></th>
+            <th class="text-end">Lookups <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="How many things Jarvis read from your data to answer."></i></th>
+            <th>Figures <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Checked: every amount Jarvis spoke was found in what it looked up. Not found: an amount it spoke matches nothing it looked up, so read the turn. No figures: it spoke no amount."></i></th>
+            <th class="text-end text-nowrap">First word <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Seconds from the end of the question to the first word of the answer."></i></th>
+          </tr>
+        </thead>
+        <tbody>
+          <%= render partial: "jarvis_turns/jarvis_turn", collection: @turns, as: :turn %>
+        </tbody>
+      </table>
+      <div class="d-flex justify-content-between align-items-center">
+        <%= raw pagy_info(@pagy) %>
+        <%= raw pagy_bootstrap_nav(@pagy) %>
+      </div>
+    </div>
+  <% end %>
+</div>

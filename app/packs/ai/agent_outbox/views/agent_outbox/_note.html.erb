@@ -1,0 +1,5 @@
+<%# add-jarvis-outbox D26: the note of an approved Outbox draft, above the reminder's own text. Escaped plain text:
+    simple_format with sanitize: false would keep tags, so the text is escaped first and only line breaks are kept. %>
+<div class="agent-note" style="margin: 0 0 16px 0; padding: 0 0 12px 0; border-bottom: 1px solid #e5e5e5;">
+  <%= simple_format(h(note), {}, sanitize: false) %>
+</div>

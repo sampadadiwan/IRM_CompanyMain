@@ -1,0 +1,17 @@
+# Gold item G08 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G08
+status: ready
+source: synthetic
+question: Why didn't Nair Trust get the Call 4 notice?
+page:
+  type: Investor
+  record: nair_trust
+scenario: nair_no_contact
+expect:
+  type: C
+  playbook: notice_not_received
+  facts:
+  - no subscribed contact
+  - add a contact
+  must_not:
+  - the email was sent

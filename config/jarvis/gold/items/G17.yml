@@ -1,0 +1,11 @@
+# Gold item G17 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G17
+status: ready
+source: synthetic
+question: Why doesn't Fund II's NAV per unit match last quarter?
+scenario: demo_base
+expect:
+  type: C
+  facts:
+  - units and NAV looked up
+  - both cited

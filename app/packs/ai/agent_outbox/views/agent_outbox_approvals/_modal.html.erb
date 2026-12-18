@@ -1,0 +1,146 @@
+<%#
+  "Approve these reminders" popup — the action-summary layout of users/_reset_two_factor_modal (add-jarvis-outbox card ⑤ ⑥).
+  A proposal, not a send: the cards say what WILL happen the moment the person confirms with a passkey or a code.
+
+  Locals: approval  – the proposed AgentOutboxApproval
+          messages  – the drafts it names (investor loaded)
+          withdrawn – drafts re-checked and dropped from this selection
+          ways      – { passkey: bool, code: bool } how this user can confirm
+%>
+<%
+  by_id = messages.index_by(&:id)
+  send_messages = approval.send_ids.filter_map { |id| by_id[id] }
+  hold_messages = approval.hold_ids.filter_map { |id| by_id[id] }
+  recipient_ids = send_messages.flat_map { |m| m.recipient_user_ids.to_a }
+  whatsapp = recipient_ids.empty? ? 0 : User.where(id: recipient_ids.uniq, whatsapp_enabled: true).where.not(phone: [nil, ""]).count
+  totals = send_messages.each_with_object(Hash.new(0)) do |m, sum|
+    figures = m.quoted_figures.to_h
+    sum[figures["currency"]] += BigDecimal(figures["outstanding"]) if figures["outstanding"].present? && figures["currency"].present?
+  end
+  money = totals.map { |currency, amount| money_to_currency(Money.from_amount(amount, currency), {}) }.to_sentence
+  seconds_left = [(approval.challenge_expires_at - Time.current).to_i, 0].max
+%>
+<div class="modal fade" id="outbox_approval_modal" tabindex="-1" aria-labelledby="outbox_approval_label" aria-hidden="true"
+     data-controller="outbox-approval" data-outbox-approval-options-url-value="<%= options_agent_outbox_approval_path(approval) %>"
+     data-outbox-approval-confirm-url-value="<%= confirm_agent_outbox_approval_path(approval) %>"
+     data-outbox-approval-code-url-value="<%= send_code_agent_outbox_approval_path(approval) %>">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="outbox_approval_label">
+          <i class="ti ti-circle-check me-1"></i>Approve <%= pluralize(send_messages.size, "reminder") %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body" id="outbox_approval_body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you confirm. Nothing happens until you do.</div>
+        </div>
+
+        <div class="action-summary__list" id="outbox_approval_effects">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+            <div>
+              <div class="action-summary__title"><%= pluralize(send_messages.size, "reminder email") %> go to <%= pluralize(recipient_ids.size, "investor contact") %></div>
+              <div class="action-summary__desc"><%= send_messages.map { |m| m.investor.investor_name }.to_sentence %>. Each email carries the investor's reminder text, plus your note where you wrote one.</div>
+            </div>
+          </div>
+
+          <% if whatsapp.positive? %>
+            <div class="action-summary__item action-summary__item--purple">
+              <span class="action-summary__icon"><i class="ti ti-brand-whatsapp"></i></span>
+              <div>
+                <div class="action-summary__title"><%= pluralize(whatsapp, "contact") %> also <%= whatsapp == 1 ? "gets" : "get" %> the firm's WhatsApp reminder</div>
+                <div class="action-summary__desc">Sent as your firm has set up WhatsApp. The note is not included.</div>
+              </div>
+            </div>
+          <% end %>
+
+          <% if money.present? %>
+            <div class="action-summary__item action-summary__item--green">
+              <span class="action-summary__icon"><i class="ti ti-coin"></i></span>
+              <div>
+                <div class="action-summary__title">Outstanding: <%= money %></div>
+                <div class="action-summary__desc">As you reviewed it. If a figure, a note or a contact changes before you confirm, that reminder is not sent and comes back to Pending.</div>
+              </div>
+            </div>
+          <% end %>
+
+          <% if hold_messages.any? %>
+            <div class="action-summary__item action-summary__item--grey">
+              <span class="action-summary__icon"><i class="ti ti-player-pause"></i></span>
+              <div>
+                <div class="action-summary__title"><%= hold_messages.size %> held, not sent</div>
+                <div class="action-summary__desc"><%= hold_messages.map { |m| m.investor.investor_name }.to_sentence %> stays in the Held tab until you release or approve it.</div>
+              </div>
+            </div>
+          <% end %>
+
+          <% if withdrawn.any? %>
+            <div class="action-summary__item action-summary__item--red">
+              <span class="action-summary__icon"><i class="ti ti-ban"></i></span>
+              <div>
+                <div class="action-summary__title">Left out: <%= withdrawn.map { |m| m.investor.investor_name }.to_sentence %></div>
+                <div class="action-summary__desc"><%= withdrawn.map { |m| m.status_detail.to_s.downcase }.uniq.to_sentence %>. These were withdrawn and will not be sent.</div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+
+        <%# One decision per draft: changing one asks for a fresh proposal (a new confirmation), never edits this one %>
+        <%= form_with url: agent_outbox_approvals_path, method: :post, id: "outbox_approval_form", data: { turbo_stream: true } do %>
+          <table class="table table-sm table-bordered mt-3 mb-2" id="outbox_approval_rows">
+            <thead class="table-light"><tr><th>Investor</th><th class="text-end">Outstanding</th><th style="width:1%">Decision</th></tr></thead>
+            <tbody>
+              <% (send_messages + hold_messages).sort_by(&:id).each do |m| %>
+                <tr>
+                  <td><%= m.investor.investor_name %></td>
+                  <td class="text-end"><%= outbox_amount(m) %></td>
+                  <td>
+                    <select name="decision[<%= m.id %>]" class="form-select form-select-sm" style="min-width:6.5rem" id="outbox_decision_<%= m.id %>"
+                            data-action="change->outbox-approval#reconsider" aria-label="Decision for <%= m.investor.investor_name %>">
+                      <option value="send" <%= "selected" if approval.send_ids.include?(m.id) %>>Send</option>
+                      <option value="hold" <%= "selected" if approval.hold_ids.include?(m.id) %>>Hold</option>
+                    </select>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+
+        <div id="outbox_approval_message" aria-live="polite"></div>
+        <div id="outbox_approval_code"></div>
+        <div class="small text-muted" id="outbox_approval_expiry">This approval is valid for <%= (seconds_left / 60.0).ceil %> minutes.</div>
+      </div>
+
+      <div class="modal-footer" id="outbox_approval_footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <% if ways[:code] %>
+          <button type="button" class="btn btn-outline-primary" id="outbox_use_code" data-action="click->outbox-approval#sendCode">
+            <i class="ti ti-key"></i> Use a code instead
+          </button>
+        <% end %>
+        <% if ways[:passkey] %>
+          <button type="button" class="btn btn-outline-success" id="outbox_approve_passkey" data-outbox-approval-target="passkeyButton"
+                  data-action="click->outbox-approval#approveWithPasskey" <%= "disabled" if send_messages.empty? %>>
+            <i class="ti ti-fingerprint"></i> Approve with passkey
+          </button>
+        <% end %>
+        <% if !ways[:passkey] && !ways[:code] %>
+          <%# Say how, not just what (owner, 2026-12-18: "No link to setup passkey or instructions"). The passkey page opens in a new tab so
+              this popup and its selection stay put; after adding one, Approve again here. Two-factor stays a quieter second way. %>
+          <span class="small me-auto" id="outbox_no_method">
+            <span class="text-danger"><%= ApprovalConfirmation::NOT_FOUND_METHOD %></span><br>
+            <%= link_to new_passkey_path, target: "_blank", rel: "noopener", id: "outbox_add_passkey_link", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+            <span class="text-muted">(about 30 seconds, with your fingerprint, face or device PIN), then click Approve again.</span>
+            <%= link_to "Or use two-factor", user_path(current_user), target: "_blank", rel: "noopener", class: "text-muted ms-1", id: "outbox_two_factor_link" %>
+          </span>
+          <button type="button" class="btn btn-outline-success" disabled id="outbox_approve_disabled"><i class="ti ti-circle-check"></i> Approve</button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

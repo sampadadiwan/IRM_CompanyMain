@@ -1,0 +1,20 @@
+<%#
+  Amber "Confirmed · M:SS left" pill with an "End now" dropdown (docs/security/passkey_sudo_window.md). Rendered only when the
+  firm's enable_passkey_sudo is on AND a window is open, so firms without the switch see nothing. It sits outside the topbar's
+  5-day fragment cache (the window changes every few minutes), as a fixed element beside the topbar.
+%>
+<% if current_user&.entity&.permissions&.enable_passkey_sudo? && PasskeySudo.open?(session, current_user) %>
+  <div class="dropdown passkey-sudo-pill" data-controller="passkey-sudo-countdown"
+       data-passkey-sudo-countdown-until-value="<%= session[PasskeySudo::UNTIL_KEY].to_i %>">
+    <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="ti ti-fingerprint"></i> Confirmed &middot; <span data-passkey-sudo-countdown-target="label"></span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 18rem">
+      <p class="small mb-2">
+        You confirmed with your passkey at <%= l(PasskeySudo.started_time(session), format: :time_only) %>.
+        Approvals and deletes won't ask again until <%= l(PasskeySudo.until_time(session), format: :time_only) %>.
+      </p>
+      <%= button_to "End now", passkey_sudo_path, method: :delete, class: "btn btn-sm btn-outline-secondary" %>
+    </div>
+  </div>
+<% end %>

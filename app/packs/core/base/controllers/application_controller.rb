@@ -12,6 +12,8 @@ class ApplicationController < ActionController::Base
   include Pundit::Authorization
 
   include WithAuthentication
+  # After WithAuthentication (needs current_user): holds approves and deletes until a passkey window is open (opt-in per firm)
+  include WithPasskeySudo
   include WithFilterParams
   include WithBulkActions
   include WithEmailPreview

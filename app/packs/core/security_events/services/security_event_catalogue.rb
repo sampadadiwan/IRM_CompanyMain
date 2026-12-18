@@ -72,6 +72,13 @@ module SecurityEventCatalogue
     "api_token.created" => { category: "credential", label: "API key created", detail_keys: %w[name] },
     "api_token.revoked" => { category: "credential", label: "API key revoked", detail_keys: %w[name] },
     "mobile_device.revoked" => { category: "credential", label: "Phone signed out", detail_keys: %w[name reason] },
+    # add-jarvis-outbox H214/H215: a passkey (fingerprint or face confirmation) added to or removed from an account
+    "passkey.added" => { category: "credential", label: "Passkey added", detail_keys: %w[nickname] },
+    "passkey.removed" => { category: "credential", label: "Passkey removed", detail_keys: %w[nickname] },
+    # Passkey sudo window (docs/security/passkey_sudo_window.md): an approve/delete held for a passkey, a window opened, or ended early
+    "passkey.sudo_required" => { category: "credential", label: "Passkey asked for an approve or delete", detail_keys: %w[what] },
+    "passkey.sudo_started" => { category: "credential", label: "Passkey confirmation started", detail_keys: %w[nickname] },
+    "passkey.sudo_ended" => { category: "credential", label: "Passkey confirmation ended", detail_keys: %w[nickname] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
     # CKYC 2.0: a fund's hosted CKYC connection created, its service or API secret replaced, or CKYC switched on
     # (openspec/changes/ckyc-2-0-digio, Security item 20)
@@ -88,6 +95,8 @@ module SecurityEventCatalogue
     "integration.capture_on" => { category: "credential", label: "Integration capture switched on", detail_keys: %w[system account], alert: true },
     "integration.capture_off" => { category: "credential", label: "Integration capture switched off", detail_keys: %w[system account] },
     "integration.investor_details_off" => { category: "credential", label: "Investor details no longer sent to an integration", detail_keys: %w[system account] },
+    # Jarvis voice spike: CapHive support switched Jarvis on for a firm (openspec/changes/add-jarvis-voice-spike, E17)
+    "jarvis_enabled" => { category: "credential", label: "Jarvis switched on", detail_keys: %w[entity], alert: true },
     # ── Data (D1–D4) ──
     "data.exported" => { category: "data", label: "Data exported", detail_keys: %w[what name] }
   }.freeze
@@ -166,6 +175,13 @@ module SecurityEventCatalogue
                              act: "If they don't need it, revoke the key on their API tokens page." },
     "api_token.revoked" => { normal: "The key no longer works.", act: nil },
     "mobile_device.revoked" => { normal: "The phone is signed out of the CapHive app.", act: nil },
+    "passkey.added" => { normal: "Expected when the person sets up fingerprint or face confirmation for approving messages.",
+                         act: "If they didn't, remove the passkey in My profile and #{SUPPORT_REPORT}." },
+    "passkey.removed" => { normal: "The passkey no longer confirms approvals. The person can still confirm with a code.", act: nil },
+    "passkey.sudo_required" => { normal: "Expected: the person clicked approve or delete and was asked to confirm with their passkey first. Nothing was changed.", act: nil },
+    "passkey.sudo_started" => { normal: "Expected: the person confirmed with their passkey and can approve and delete for the next 10 minutes.",
+                                act: "If they didn't, remove the passkey in My profile and #{SUPPORT_REPORT}." },
+    "passkey.sudo_ended" => { normal: "Expected: the person ended the 10-minute confirmation early.", act: nil },
     "connected_app.authorised" => { normal: "Expected when the person connects an app, such as an AI assistant.",
                                     act: "If they didn't mean to, ask them to sign out of it and " \
                                          "#{SUPPORT_REPORT}." },
@@ -186,6 +202,8 @@ module SecurityEventCatalogue
                                   act: "If nobody meant to, switch it off on the connection's Events tab." },
     "integration.capture_off" => { normal: "Expected when an admin stops saving from another system.", act: nil },
     "integration.investor_details_off" => { normal: "Expected when an admin stops investor names and amounts going to a channel.", act: nil },
+    "jarvis_enabled" => { normal: "Expected when CapHive support switches Jarvis (voice questions on the dashboard) on for your firm, usually because your firm asked for it.",
+                          act: "If nobody in your firm asked for it, #{SUPPORT_REPORT}." },
     "data.exported" => { normal: "Expected when the person downloads reports or data.",
                          act: "If they weren't expected to download this, ask them why and #{SUPPORT_REPORT}." }
   }.freeze
