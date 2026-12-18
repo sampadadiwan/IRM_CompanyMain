@@ -30,19 +30,33 @@
     # kpi_reports is already a loaded, as_of-sorted array at this point - free in-memory lookup.
     last_kpi_report_id = kpi_reports.last&.id
 
+    # Rejection notification must target the portco-uploaded report specifically, not just the
+    # latest-by-id report (which may be an FM-created Month/Year report with enable_portco_upload: false).
+    portco_report_id = kpi_reports.find(&:enable_portco_upload)&.id
+
     # Send Reminder is only offered when someone can receive it: the same recipients the reminder email
     # goes to (approved, tagged Kpi or untagged, with a login — SendPortcoNotification). No report exists
     # yet, so the per-report policy check the job also does can't run here.
     can_send_reminder = investor.present? && investor.notification_users(nil, with_tag: "Kpi").any?
 %>
 <!-- FLEXIBLE CHART VERSION 2.0 -->
-<div data-controller="kpi-chart <%= 'kpi-currency-toggle' if show_currency_toggle %>"
+<%# Rejection tracker controller lives on the outermost div so individual reject buttons in the
+    grid table (a child partial) can bubble submit events up to it. Design.md boxes ①②③ %>
+<% has_portco_flow = kpi_reports.any?(&:enable_portco_upload) %>
+<div data-controller="kpi-chart <%= 'kpi-currency-toggle' if show_currency_toggle %> <%= 'kpi-rejection-tracker' if has_portco_flow && investor %>"
      data-kpi-chart-portfolio-company-id-value="<%= portfolio_company_id %>"
      data-kpi-chart-entity-id-value="<%= current_user.entity_id %>"
      data-kpi-chart-refresh-url-value="<%= chart_refresh_kpi_reports_path %>"
      <% if show_currency_toggle %>
        data-kpi-currency-toggle-kpi-currency-value="<%= kpi_currency %>"
        data-kpi-currency-toggle-fund-currency-value="<%= fund_currency %>"
+     <% end %>
+     <% if has_portco_flow && investor %>
+       data-kpi-rejection-tracker-portfolio-company-id-value="<%= investor.id %>"
+       <%# Use portco_report_id (not last_kpi_report_id) so rejection hits the portco-uploaded report %>
+       <% if portco_report_id %>
+         data-kpi-rejection-tracker-notify-url-value="<%= notify_rejection_kpi_report_path(portco_report_id) %>"
+       <% end %>
      <% end %>>
   <% if params[:no_actions].blank? %>
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
@@ -117,9 +131,18 @@
                             data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no", msg: approve_all_msg } do %>
                   Approve All Staged
                 <% end %>
-                <%= button_to approve_all_kpis_path(portfolio_company_id: investor.id, reject: true), method: :patch, class: "dropdown-item text-danger ti ti-x", form_class: "rejectButton",
-                            data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no", msg: reject_all_msg } do %>
-                  Reject All Staged
+                <% if has_portco_flow %>
+                  <%# Portco flow: Reject All with mandatory reason + auto-reopen (design.md box ⑥) %>
+                  <a href="#" class="dropdown-item text-danger ti ti-x"
+                     data-bs-toggle="modal" data-bs-target="#rejectAllModal-<%= investor.id %>">
+                    Reject All Staged
+                  </a>
+                <% else %>
+                  <%# FM flow: simple reject without reason %>
+                  <%= button_to approve_all_kpis_path(portfolio_company_id: investor.id, reject: true), method: :patch, class: "dropdown-item text-danger ti ti-x", form_class: "rejectButton",
+                              data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no", msg: reject_all_msg } do %>
+                    Reject All Staged
+                  <% end %>
                 <% end %>
               <% end %>
               <%= link_to "New", new_kpi_report_path('kpi_report[portfolio_company_id]': investor.id), class: "dropdown-item ti ti-plus", data: {bs_toggle: "tooltip", bs_title: "Add a new KPI report"} if investor %>
@@ -243,7 +266,75 @@
           </div>
         </div>
       <% end %>
+
+      <%# ── Reject All modal (portco flow only) — design.md box ⑥ ── %>
+      <% if has_portco_flow && investor && params[:view_unapproved] == 'true' %>
+        <div class="modal fade" id="rejectAllModal-<%= investor.id %>" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog">
+            <%= form_with url: approve_all_kpis_path(portfolio_company_id: investor.id, reject: true, reopen: true),
+                          method: :patch, data: { turbo: false } do |f| %>
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">Reject all pending KPIs for <%= investor.investor_name %>?</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p class="text-muted">This will reject all pending KPIs, reopen the report, and notify the portco to re-upload.</p>
+                  <label for="reject_reason_<%= investor.id %>" class="form-label fw-semibold">Reason for rejection (required)</label>
+                  <textarea id="reject_reason_<%= investor.id %>" name="reason" class="form-control" rows="3"
+                            required placeholder="Why are these KPIs being rejected?"></textarea>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <%= f.submit "Reject & notify portco", class: "btn btn-danger" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <%# ── Rejection summary panel (partial reject notification) — design.md box ③ ── %>
+      <% if has_portco_flow && investor %>
+        <div class="modal fade" data-kpi-rejection-tracker-target="panel" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">Rejected KPIs (<span data-kpi-rejection-tracker-target="panelCount">0</span>)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <ul data-kpi-rejection-tracker-target="list" class="list-group mb-3"></ul>
+                <label class="form-label fw-semibold">Reason for rejection</label>
+                <textarea class="form-control" rows="3"
+                          data-kpi-rejection-tracker-target="reasonInput"
+                          placeholder="Why were these KPIs rejected?"></textarea>
+                <small class="text-muted d-block mt-2">
+                  The portco will receive an email with this list and a link to re-upload.
+                  They can upload the entire excel — unchanged values will be preserved.
+                </small>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning"
+                        data-kpi-rejection-tracker-target="notifyBtn"
+                        data-action="click->kpi-rejection-tracker#notify">
+                  Notify portco
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
     </div>
+  <% end %>
+  <% if has_portco_flow && investor %>
+    <button class="btn btn-warning btn-sm d-none mb-3"
+            data-kpi-rejection-tracker-target="badge"
+            data-action="click->kpi-rejection-tracker#openPanel">
+      <i class="ti ti-alert-triangle me-1"></i>
+      <span data-kpi-rejection-tracker-target="badgeCount">0</span> KPIs rejected — review &amp; notify portco
+    </button>
   <% end %>
   <%= render "kpi_reports/journey_return_banner" if params[:journey_report_id].present? %>
   <%= render "kpi_reports/unapproved_stats" if params[:view_unapproved] == 'true' %>
