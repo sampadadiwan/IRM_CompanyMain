@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { Chart } from "chart.js"
 
 // Jarvis voice panel on the dashboard (add-jarvis-voice-spike, design card ① Panel; business-rules § 6).
 //
@@ -9,12 +10,18 @@ import { Controller } from "@hotwired/stimulus"
 // Untrusted text (what the user said, what Jarvis said) goes into the page with textContent only. The one piece of HTML ever
 // inserted is `screen_html` from POST tool_calls, which the server rendered with every value escaped.
 
+// D66: a label that starts with one of these is also revealed when the month is said alone
+const MONTHS = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*$/i
 const SESSION_ENDED = "Jarvis session ended — click Start Jarvis to continue."
 const LOST = "Jarvis lost the connection — reconnecting…"
 const OFF = "Jarvis is off"
 const COULD_NOT_CONNECT = "Jarvis couldn't connect — try again"
 const NO_ANSWER = "Jarvis didn't answer — hold Space and ask again."
 const HISTORY_KEPT = 3
+// phase 5 (D73, R33) — a full page load ends the sitting in this tab but not on the server; for this long the next page offers Resume Jarvis
+const RESUME_KEY = "jarvis:resume"
+const RESUME_MS = 120000
+const RING_MS = 4000
 // D23, E177 — a typed question is at most this long. The text box has no maxlength: a box that silently stops accepting letters hides why; the panel says so instead
 // add-jarvis-slow-brain D49 — 2,000 everywhere, the Support Assistant's limit and words (SupportAssistantLimits::TOO_LONG)
 const QUESTION_MAX = 2000
@@ -49,11 +56,23 @@ function spaceIsForTyping(element) {
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton"]
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
-                    floating: Boolean, client: { type: String, default: "gemini" } }
+                    floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
   connect() {
+    // phase 5 (D73, R32): Turbo moved this same element into the next page, so disconnect() just ran. The session is still ours: cancel the
+    // deferred teardown and carry on (socket, microphone and audio were never touched).
+    if (this.teardownTimer) {
+      clearTimeout(this.teardownTimer)
+      this.teardownTimer = null
+      this.bindPageEvents()
+      document.addEventListener("keydown", this.shortcut)
+      window.addEventListener("outbox:outcome", this.outboxOutcome)
+      if (this.hasDeepTarget) this.deepObserver.observe(this.deepTarget, { childList: true, subtree: true })
+      this.render()
+      return
+    }
     this.state = "off"
     this.session = null
     this.holding = false
@@ -73,18 +92,28 @@ export default class extends Controller {
     this.deepSeen = new Set()
     this.deepObserver = new MutationObserver(() => this.deepChanged())
     if (this.hasDeepTarget) this.deepObserver.observe(this.deepTarget, { childList: true, subtree: true })
+    this.bindPageEvents()
     this.render()
+    this.offerResume()
     // add-jarvis-wow card ③: the dashboard panel is always showing, so its briefing card is fetched now; the floating one when it opens
     if (!this.floatingValue) this.loadBriefing()
   }
 
   disconnect() {
     document.removeEventListener("keydown", this.shortcut)
+    this.unbindPageEvents()
     window.removeEventListener("outbox:outcome", this.outboxOutcome)
     if (this.deepObserver) this.deepObserver.disconnect()
-    this.stopPlay()
-    // Leaving the page (Turbo visit) ends the session: no microphone or socket is left behind
-    if (this.session) this.teardown({ tellServer: true })
+    if (!this.session) return this.stopPlay()
+    // Leaving the page ends the session: no microphone or socket is left behind. A floating panel is data-turbo-permanent, so a Turbo
+    // visit disconnects and reconnects the SAME element in one task: the teardown waits one macrotask and connect() cancels it (D73).
+    this.teardownTimer = setTimeout(() => {
+      this.teardownTimer = null
+      if (this.session) {
+        this.stopPlay()
+        this.teardown({ tellServer: true })
+      }
+    }, 0)
   }
 
   // ── Alt+J ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -184,6 +213,8 @@ export default class extends Controller {
 
   async start() {
     if (this.state !== "off") return
+    // add-jarvis-slow-brain D48 — voice switched off: no microphone, no Gemini; a session that only routes and shows cards
+    if (this.typedOnlyValue) return this.startTyped()
     this.showMessage("")
     this.setState("connecting")
     // Must happen inside the click: browsers allow audio and ask for the microphone only after a gesture
@@ -201,7 +232,7 @@ export default class extends Controller {
       return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
     }
 
-    const response = await this.post(this.sessionsUrlValue, this.pageParams())
+    const response = await this.post(this.sessionsUrlValue, { ...this.pageParams(), surface: this.surfaceValue })
     if (!response.ok) {
       this.teardown({ tellServer: false })
       return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
@@ -225,11 +256,39 @@ export default class extends Controller {
     document.addEventListener("keyup", this.keyUp)
     this.clearCaptions()
     this.setState("listening")
+    this.focusQuestion()
+    // add-jarvis-wow card ⑧: on stage, Start is the gesture that lets the briefing be read at once
+    if (this.surfaceValue === "stage") this.briefOnStart()
+  }
+
+  // D48 — a typed-only session: the server opens it without a token; every question goes to the router (quick-profile run for A / B)
+  async startTyped() {
+    this.showMessage("")
+    this.setState("connecting")
+    const response = await this.post(this.sessionsUrlValue, this.pageParams())
+    if (!response.ok) {
+      this.teardown({ tellServer: false })
+      return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
+    }
+    this.session = response.json
+    this.turnSeq = 0
+    this.turn = null
+    this.showPageScope(this.session.page_scope)
+    const left = new Date(this.session.expires_at).getTime() - Date.now()
+    if (left > 0) this.expiryTimer = setTimeout(() => this.sessionEnded(), left)
+    this.clearCaptions()
+    this.setState("listening")
+    this.focusQuestion()
+  }
+
+  // H320 — typed mode: the cursor is in the text box as soon as the panel is up (Space then types, it does not talk)
+  focusQuestion() {
+    if (this.typedValue && this.hasQuestionTarget) this.questionTarget.focus()
   }
 
   // The page the panel is on, sent as the Support Assistant window sends it. The server re-checks all of it as the user
   pageParams() {
-    const params = { page_path: this.pagePathValue, page_label: this.pageLabelValue }
+    const params = { page_path: this.pagePathValue, page_label: this.pageLabelValue, surface: this.surfaceValue }
     if (this.pageTypeValue && this.pageIdValue) Object.assign(params, { page_type: this.pageTypeValue, page_id: this.pageIdValue })
     return params
   }
@@ -335,7 +394,7 @@ export default class extends Controller {
 
   // Sends the text box as a question over the same Live socket: the same session, tools, limits and record, marked as typed
   sendTyped() {
-    if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    if ((!this.client && !this.typedOnlyValue) || !this.session || this.holding || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
     const text = this.questionTarget.value.trim()
     if (!text) return
     // E177 — too long: said, nothing sent, the text stays so it can be shortened
@@ -356,10 +415,19 @@ export default class extends Controller {
     this.questionTarget.value = ""
     // Hand the cursor back to the page: the next Space talks instead of typing into the emptied box (owner, 2026-12-18)
     this.questionTarget.blur()
+    if (this.typedOnlyValue) return this.askWithoutVoice(text)
     this.client.sendText(text)
     this.routeQuestion(text)
     this.setState("thinking")
     this.awaitAnswer()
+  }
+
+  // D48 — no Gemini: the route is the whole question. The server answers A / B with a quick-profile run and C with the offer; the card
+  // (progress, then the answer) comes back in the response and over the Turbo stream.
+  async askWithoutVoice(text) {
+    this.setState("thinking")
+    await this.routeQuestion(text)
+    if (this.state === "thinking") this.setState("listening")
   }
 
   // D39, E262 — after a confirmation Jarvis is told, as text, what the server did. Only while a session is open: with none, the result stays on
@@ -416,6 +484,7 @@ export default class extends Controller {
     this.speakAnswers = this.speakTarget.checked
     // Switching off while Jarvis is talking stops what is queued
     if (!this.speakAnswers && this.audio) this.audio.flush()
+    if (!this.speakAnswers) this.endReveal()
   }
 
   // Never sit in Thinking forever: if Gemini says nothing at all, say so and go back to Listening
@@ -458,6 +527,7 @@ export default class extends Controller {
     this.turn.spoken += text
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
+    this.revealSpoken(text)
     // Words that follow an already reported turn with no new question (no press, no typing) are the tail of that answer, not a new
     // turn: report the turn again with the full text once it goes quiet (the server keeps the longer text)
     if (this.turn.reported) {
@@ -540,6 +610,9 @@ export default class extends Controller {
     }
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
     if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
+    // phase 5: the server's own answer to navigate_to (a path it built from a record it checked) and highlight (a key from its list)
+    if (response.json.navigate) this.visit(response.json.navigate)
+    if (response.json.highlight) this.ring(response.json.highlight)
     return { id: call.id, name: call.name, output: response.json.for_model }
   }
 
@@ -549,11 +622,13 @@ export default class extends Controller {
   // JarvisAnswerChart, JarvisKpiTiles). `slot` says where it goes: tiles above, table and chart side by side below.
   showScreen(slot, html) {
     if (slot === "deep") return this.showDeep(html)
+    if (this.surfaceValue === "stage" && slot !== "outbox") this.stageLatestOnly()
+    // a new chart replaces the last: the chart-renderer controller connects as it is inserted
+    if (slot === "chart") { this.endReveal(); this.fill(this.chartTarget, html); return this.startReveal() }
     if (slot === "tiles") return this.fill(this.tilesTarget, html)
     // The Outbox cards (drafted batch, Approve card) stay until the next Outbox card replaces them: a new question must not remove an approval the
     // person is about to use
     if (slot === "outbox") return this.hasOutboxTarget ? this.fill(this.outboxTarget, html) : null
-    if (slot === "chart") return this.fill(this.chartTarget, html) // a new chart replaces the last: the chart-renderer controller connects as it is inserted
     this.showTable(html)
   }
 
@@ -611,7 +686,7 @@ export default class extends Controller {
     turn.lastQuestion = text
     this.showDig(true)
     const response = await this.post(`${this.sessionsUrlValue}/${this.session.id}/routes`, { ...this.pageParams(), text, turn_seq: turn.seq, dig })
-    if (!response.ok || !response.json) return
+    if (!response.ok || !response.json) return this.typedOnlyValue ? this.showMessage((response.json && response.json.error) || "") : undefined
     // The card is HTML the server built from the offer or the run, with every value escaped
     if (response.json.card_html) this.showDeep(response.json.card_html)
     // Gemini is told the offer's id as a note, so a spoken yes can name it; no reply is asked for
@@ -858,6 +933,7 @@ export default class extends Controller {
     clearTimeout(this.answerTimer)
     clearTimeout(this.finishTimer)
     this.endReading()
+    this.endReveal()
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
     if (this.turn) this.reportTurn()
@@ -871,9 +947,116 @@ export default class extends Controller {
     this.holding = false
     this.reconnecting = false
     this.ending = false
+    // Ending on purpose forgets a pending resume; a full page load (pageHide) keeps the one it just stored
+    if (!this.keepResume) this.clearResume()
     this.setState("off")
     // A plain end closes a floating panel; a message set afterwards by the caller (microphone refused...) reopens it
     this.close()
+  }
+
+  // ── Stage (add-jarvis-wow card ⑧) ────────────────────────────────────────────────────────────────────────────────────
+
+  // Stage shows the latest screen only, no history: the room reads one thing at a time
+  stageLatestOnly() {
+    this.tilesTarget.replaceChildren()
+    this.answerTarget.replaceChildren()
+    this.chartTarget.replaceChildren()
+    this.historyTarget.replaceChildren()
+  }
+
+  // Start's click is the gesture for the first spoken words: "Brief me" goes in as the same typed turn as the card's button
+  briefOnStart() {
+    if (!this.hasQuestionTarget || this.state !== "listening") return
+    this.questionTarget.value = "Brief me"
+    this.sendTyped()
+  }
+
+  fullscreen() {
+    const stage = this.element.closest(".jarvis-stage")
+    if (document.fullscreenElement) document.exitFullscreen()
+    else if (stage && stage.requestFullscreen) stage.requestFullscreen()
+  }
+
+  // The typed-question box is hidden on stage until asked for
+  toggleTyping() {
+    const stage = this.element.closest(".jarvis-stage")
+    if (!stage) return
+    const typing = stage.classList.toggle("is-typing")
+    if (this.hasTypingTarget) this.typingTarget.setAttribute("aria-pressed", String(typing))
+    if (typing && this.hasQuestionTarget) this.questionTarget.focus()
+  }
+
+  // ── Chart reveal (add-jarvis-wow D66) ──────────────────────────────────────────────────────────────────────────────
+
+  // A chart that lands is masked after its first point, then grows as Jarvis names its labels (output transcript chunks); a timer
+  // reveals one more point every 6 s / n, so it is complete by 6 s even if nothing matches. Reduced motion or Speak answers off: drawn whole.
+  async startReveal() {
+    const card = this.chartTarget.querySelector("[data-jarvis-reveal]")
+    if (!card) return
+    let labels = []
+    try { labels = JSON.parse(card.dataset.jarvisReveal) } catch (error) { return }
+    if (!this.speakAnswers || window.matchMedia("(prefers-reduced-motion: reduce)").matches || labels.length < 2) {
+      card.dataset.jarvisRevealed = String(labels.length) // drawn whole
+      return
+    }
+    // Set at once so words spoken while the canvas is still being built are not lost
+    const reveal = { card, labels, chart: null, original: [], shown: 0, said: "" }
+    this.reveal = reveal
+    // the chart-renderer controller connects as the markup is inserted: wait for its canvas
+    let chart = null
+    for (let i = 0; i < 20 && !chart; i++) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      if (this.reveal !== reveal || !card.isConnected) return
+      const canvas = card.querySelector("canvas")
+      chart = canvas && Chart.getChart(canvas)
+    }
+    if (!chart) return this.endReveal()
+    reveal.chart = chart
+    reveal.original = chart.data.datasets.map(set => set.data.slice())
+    this.showPoints(reveal, 1)
+    this.matchSaid(reveal)
+    reveal.timer = setInterval(() => this.showPoints(reveal, reveal.shown + 1), 6000 / labels.length)
+  }
+
+  // Show the first `count` points (never fewer than before): the rest are null, which Chart.js does not draw
+  showPoints(reveal, count) {
+    if (this.reveal !== reveal || !reveal.chart || count <= reveal.shown) return
+    reveal.shown = Math.min(count, reveal.labels.length)
+    reveal.chart.data.datasets.forEach((set, i) => { set.data = reveal.original[i].map((value, j) => (j < reveal.shown ? value : null)) })
+    reveal.chart.update(reveal.shown === 1 ? "none" : undefined)
+    reveal.card.dataset.jarvisRevealed = String(reveal.shown)
+    if (reveal.shown >= reveal.labels.length) this.endReveal()
+  }
+
+  revealSpoken(text) {
+    if (!this.reveal) return
+    this.reveal.said += ` ${text}`
+    this.matchSaid(this.reveal)
+  }
+
+  // Whole words, any case: "Call 3" in "call 3 is the largest" reveals up to point 3. A label that starts with a month name ("Mar 2026")
+  // also matches the month said alone.
+  matchSaid(reveal) {
+    if (!reveal.chart) return
+    let highest = -1
+    reveal.labels.forEach((label, i) => {
+      const month = (label.match(/^[A-Za-z]{3,9}(?=\b)/) || [])[0]
+      const names = [label, ...(month && MONTHS.test(month) && label.length > month.length ? [month] : [])]
+      if (names.some(name => new RegExp(`(^|\\W)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\W|$)`, "i").test(reveal.said))) highest = i
+    })
+    if (highest >= 0) this.showPoints(reveal, highest + 1)
+  }
+
+  // Done, replaced, or the session ended: stop the timer and put every point back
+  endReveal() {
+    const reveal = this.reveal
+    if (!reveal) return
+    this.reveal = null
+    clearInterval(reveal.timer)
+    if (!reveal.chart || !reveal.card.isConnected) return
+    reveal.chart.data.datasets.forEach((set, i) => { set.data = reveal.original[i] })
+    reveal.chart.update()
+    reveal.card.dataset.jarvisRevealed = String(reveal.labels.length)
   }
 
   // ── Screen ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -910,6 +1093,137 @@ export default class extends Controller {
     this.messageTarget.textContent = text
     this.messageTarget.classList.toggle("d-none", !text)
     if (text) this.open() // a floating panel that is showing a message (microphone refused...) must be visible
+  }
+
+  // ── Phase 5: ghost navigation and carry-over (design D71–D73) ─────────────────────────────────────────────────────
+
+  bindPageEvents() {
+    if (!this.floatingValue) return
+    this.onTurboLoad ||= () => this.pageChanged()
+    this.onPageHide ||= () => this.pageHide()
+    document.addEventListener("turbo:load", this.onTurboLoad)
+    window.addEventListener("pagehide", this.onPageHide)
+  }
+
+  unbindPageEvents() {
+    if (this.onTurboLoad) document.removeEventListener("turbo:load", this.onTurboLoad)
+    if (this.onPageHide) window.removeEventListener("pagehide", this.onPageHide)
+  }
+
+  // A Turbo visit landed: the window did not redraw, so the new page's reference is in the sibling element. The server re-checks it as the user.
+  pageChanged() {
+    const ref = document.querySelector("[data-jarvis-page-ref]")
+    if (!ref || !this.session) return
+    this.pagePathValue = ref.dataset.pagePath || ""
+    this.pageLabelValue = ref.dataset.pageLabel || ""
+    this.pageTypeValue = ref.dataset.pageType || ""
+    this.pageIdValue = ref.dataset.pageId || ""
+    this.reportPage()
+  }
+
+  // The server re-points the "This page" limit at the new page's record (or drops it); the pill and the model follow
+  async reportPage() {
+    const response = await this.request("PATCH", `${this.sessionsUrlValue}/${this.session.id}/page`, this.pageParams())
+    if (!response.ok || !this.session) return
+    const scope = response.json.page_scope
+    if (this.hasPageRefTextTarget && response.json.chip) this.pageRefTextTarget.textContent = response.json.chip
+    this.showPageScope(scope)
+    if (this.client) this.client.sendNote(scope ? `[Scope] The user moved to ${scope.label}. Lookups are ${scope.on ? "now limited to it" : "not limited to a record"}.` : "[Scope] The user moved to a page with no record; lookups are not limited to a record.")
+  }
+
+  // navigate_to: only a path that starts with a single "/" is visited, whatever the server said (design D71, card 5)
+  visit(path) {
+    if (typeof path === "string" && /^\/(?!\/)/.test(path) && window.Turbo) window.Turbo.visit(path)
+  }
+
+  // highlight: the server sent a key from its list; the selector is built here from that key only, never from model text. The page may still
+  // be arriving after a navigate, so it looks for the element for a few seconds.
+  ring(key) {
+    const find = () => document.querySelector(`[data-jarvis-key="${CSS.escape(String(key))}"]`)
+    let tries = 0
+    const attempt = () => {
+      const target = find()
+      if (!target) return ++tries < 15 ? setTimeout(attempt, 200) : null
+      target.classList.add("jv-ring")
+      if (target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" })
+      setTimeout(() => target.classList.remove("jv-ring"), RING_MS)
+    }
+    attempt()
+  }
+
+  // A full page load: keep the session on the server, let go of the microphone and socket, and remember the handle for the next page
+  pageHide() {
+    if (!this.session || this.reconnecting) return
+    try {
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ id: this.session.id, model: this.session.model, expires_at: this.session.expires_at,
+                                                          handle: this.client && this.client.resumeHandle, at: Date.now() }))
+    } catch (error) { /* storage refused: no resume offered */ }
+    this.keepResume = true
+    this.teardown({ tellServer: false })
+    this.keepResume = false
+  }
+
+  offerResume() {
+    if (!this.floatingValue || !this.hasResumeTarget) return
+    let saved = null
+    try { saved = JSON.parse(sessionStorage.getItem(RESUME_KEY)) } catch (error) { saved = null }
+    const left = saved ? RESUME_MS - (Date.now() - saved.at) : 0
+    if (!saved || left <= 0) return this.clearResume()
+    this.saved = saved
+    this.resumeTarget.classList.remove("d-none")
+    this.resumeTimer = setTimeout(() => this.clearResume(), left)
+    this.open()
+  }
+
+  clearResume() {
+    clearTimeout(this.resumeTimer)
+    this.saved = null
+    try { sessionStorage.removeItem(RESUME_KEY) } catch (error) { /* nothing stored */ }
+    if (this.hasResumeTarget) this.resumeTarget.classList.add("d-none")
+  }
+
+  // Resume Jarvis: the click is the gesture the microphone needs. Same server session, a fresh token (counted against the reconnect cap)
+  async resume() {
+    const saved = this.saved
+    if (!saved || this.state !== "off") return
+    this.resumeTarget.classList.add("d-none")
+    this.showMessage("")
+    this.setState("connecting")
+    try {
+      if (this.clientValue === "fake") {
+        const { FakeAudio } = await import("jarvis_test/fake_live_client")
+        this.audio = new FakeAudio()
+      } else {
+        const { JarvisAudio } = await import("custom/jarvis_audio")
+        this.audio = await JarvisAudio.open()
+      }
+    } catch (error) {
+      this.teardown({ tellServer: false })
+      return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
+    }
+    const response = await this.post(`${this.sessionsUrlValue}/${saved.id}/reconnect`, { ...this.pageParams(), resume: 1 })
+    if (response.status === 410) return this.sessionEnded()
+    if (!response.ok) {
+      this.teardown({ tellServer: false })
+      return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
+    }
+    const json = response.json
+    this.session = { id: saved.id, model: json.model, system_instruction: json.system_instruction, tools: json.tools, expires_at: json.expires_at }
+    this.turnSeq = 0
+    this.turn = null
+    try {
+      await this.openClient(json.token, saved.handle)
+    } catch (error) {
+      this.teardown({ tellServer: true })
+      return this.showMessage(COULD_NOT_CONNECT)
+    }
+    this.clearResume()
+    const left = new Date(saved.expires_at).getTime() - Date.now()
+    if (left > 0) this.expiryTimer = setTimeout(() => this.sessionEnded(), left)
+    document.addEventListener("keydown", this.keyDown)
+    document.addEventListener("keyup", this.keyUp)
+    this.clearCaptions()
+    this.setState("listening")
   }
 
   // ── Requests ─────────────────────────────────────────────────────────────────────────────────────────────────────

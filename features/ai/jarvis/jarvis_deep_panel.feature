@@ -54,7 +54,7 @@ Feature: Jarvis deep answer in the panel
     And the fake Gemini was asked to read nothing
     And no key point was lit
 
-  # E365 — (checks) a point the evidence check could not support is not in the list; it sits under Could not check and is never lit
+  # (same rule as the scenario above) — (checks) a point the evidence check could not support is not in the list; it sits under Could not check and is never lit
   Scenario: Unsupported point under Could not check
     Given the evidence check says point 3 is not supported
     And Meera opens the dashboard
@@ -84,7 +84,7 @@ Feature: Jarvis deep answer in the panel
     And the deep run is marked delivered
     And the launcher badge is gone
 
-  # H319 — (live) a run still going when the 30 second mark passes finishes later: the panel shows a short line and the badge moves, no card is read out
+  # (same rule as the scenario above) — (live) a run still going when the 30 second mark passes finishes later: the panel shows a short line and the badge moves, no card is read out
   Scenario: Finished after the mark while the panel is open
     Given Meera opens the dashboard
     And Meera starts Jarvis in the panel
@@ -119,7 +119,7 @@ Feature: Jarvis deep answer in the panel
     And the Ready answers list shows 18 answers
     And the Ready answers list has no "Old question"
 
-  # E369 — Edge case: more than 20 recent — the list stops at the newest 20
+  # (same rule as the scenario above) — Edge case: more than 20 recent — the list stops at the newest 20
   Scenario: Ready list capped at 20
     Given Meera has 25 ready deep runs, 0 of them finished 8 days ago
     And Meera opens the dashboard

@@ -32,7 +32,55 @@ Ask "Compare revenue for the three companies, March against June". Jarvis reads 
 
 ## Typing and silence
 
-Under the talk button is a **Type a question** box: **Enter** sends, **Shift+Enter** adds a line, at most 500 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+Under the talk button is a **Type a question** box: **Enter** sends, **Shift+Enter** adds a line, at most 2,000 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+
+## Typed mode and the front door
+
+Each firm chooses what the assistant icon (and the **S** key) opens, under [**Admin → Entities**](/admin/entities) → the firm → Edit → Entity settings → **Jarvis front door** (super admins only):
+
+| Front door | The icon opens | Use it when |
+|---|---|---|
+| Support Assistant (default) | The existing Support Assistant chat window | Nothing changes for the firm |
+| Both | The Support Assistant window, and Jarvis stays on the dashboard card and Alt+J | Trying Jarvis next to the old window |
+| Jarvis | The Jarvis panel in **typed mode**, with the text box ready. An **Earlier conversations** link opens the old window for past transcripts and PDFs | The firm has moved over |
+
+Jarvis must be switched on for the firm first ("Jarvis must be switched on for this firm first."). A user Jarvis refuses (an investor, or CapHive support using "Login as") keeps the Support Assistant window whatever the door says. A firm can also turn its **voice** switch off; typed questions then work with no Gemini key, and a simple lookup or how-to question is answered by the quick profile on a small model (no code tools, up to 10 lookups, 60 seconds), shown as the same answer card.
+
+## Deep answers (why questions)
+
+Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is late on Call 4?"), a **how-to** ("how do I reissue a call notice?") or a **why / looks wrong** ("why is Kotak's fee different?"). A lookup is answered at once. A how-to shows a **guide card** with the matching steps and an **Open the guide ›** link. A why question shows an **offer card**: Jarvis says it is worth checking properly and waits.
+
+1. Click **Dig deeper** (or say yes). Nothing starts before that, and the offer lapses after 2 minutes. **Not now** dismisses it.
+2. A progress card follows the work, one label at a time, with elapsed time and **Cancel**. Jarvis reads only: records as you, the guides, and CapHive's own logic. It uses the strongest model the firm has a key for (the firm can pin one).
+3. If it finishes within 30 seconds, the **answer card** appears and a short Spoken summary (at most 3 sentences, at most 2 figures) is read out. Otherwise Jarvis says "This needs longer" and the answer waits under **Ready answers**.
+
+The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the three built-in checklists (notice not received, remittance status or amount, fee looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
+
+## Ready answers
+
+Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
+
+## Brief me (the briefing card)
+
+Every 15 minutes CapHive notes four kinds of news for each firm that switched them on: a **call gone overdue**, a **KYC that expired**, a **large payment** and **new documents**. A firm admin chooses the kinds, and the large-payment amount (one amount for the firm in major units, default 10000000, must be more than 0), under [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) → **Briefings**. All four are off until switched on.
+
+When a GP user opens the dashboard panel (or the floating panel) with news they have not heard, a **briefing card** lists up to 20 lines, each a link to the record, for example "Call 4: ₹3,00,00,000.00 owed by 6". Each person sees only what they may open. **Brief me** starts Jarvis if needed and has it read the five most important lines aloud ("21 more on screen"); **Dismiss** hides the card without a word. Either way the news counts as heard for that person and does not come back.
+
+## IC deck
+
+After Jarvis has shown a table, comparison, chart or tiles, say "three slides for IC". Jarvis copies up to three of the answers already on screen into a **draft deck** and gives you a link; it never types a figure of its own. A table slide keeps its first 12 rows. The deck page lets you edit each slide's title (1 to 80 characters). **Mark reviewed** (a confirmation pop-up) unlocks **Download PowerPoint** and **Print / PDF** (one slide a page). Editing a title afterwards puts the deck back to draft. A deck is private to the person who built it and is deleted after the firm's retention period.
+
+## Stage mode
+
+For demos CapHive can allow a firm on stage (Admin → Entities → Entity settings → **Jarvis stage allowed**, super admins only; switching it records a security event). Such a firm's users open [**Jarvis stage**](/jarvis/stage): the panel full screen with large captions, a **Fullscreen** button and a text box toggle; **Start** sends "brief me". Everything is still the signed-in user's own data, and names are not masked. A firm that is not allowed sees "Stage mode is for firms CapHive has allowed on stage."
+
+## Charts that draw with speech
+
+When Jarvis speaks about a chart, the bars or points appear as it says each label, and the whole chart is complete within 6 seconds even if no label is recognised. With reduced-motion set in the browser, or **Speak answers** off, the chart is drawn whole.
+
+## Open it and show me
+
+From the floating panel (Alt+J on any page) you can say "open Call 4" or "show me the outstanding". Jarvis opens only records it returned earlier in this sitting that you may open (a fund, capital call, commitment, distribution, investor or KYC) and rings a named card on a capital call, fund or investor page for 4 seconds. It never clicks or types for you. The page opening ends the sitting, as Jarvis tells you, so press Alt+J again there.
 
 ## Jarvis house rules
 
@@ -100,6 +148,51 @@ It can only look things up and show them. Ask it for an action and it says so an
 
 **Why did a house rule change not apply to my open session?**
 A session keeps the rules it started with so its answers stay consistent. Start a new Jarvis session to use the new rules.
+
+**Why did Jarvis offer to dig deeper instead of answering a "why" question straight away?**
+Looking into why a figure is what it is can mean reading code, records and guides for a minute or more and costs the firm money on its own AI key, so Jarvis asks first. Click **Dig deeper** within 2 minutes to start; **Not now** or letting it lapse starts nothing. A simple lookup or how-to is answered without an offer.
+
+**What happens when I click Cancel on a deep answer?**
+The card changes to "Cancelled — nothing was saved". The run stops between steps (or while the model is thinking). If no model call had started yet, the run is not counted against the day's allowance; if one had, it stays counted.
+
+**How many deep answers can a user ask for, and what is the message at the limit?**
+The default is 20 deep answers a day per user, shared with the Support Assistant's 50 questions, with up to 50 lookups each; a super admin can change both in Entity settings (ceilings 200 and 100). Only one run goes at a time. At the limit Jarvis refuses with the firm's own number.
+
+**Why is a point or figure on the card under "Could not check"?**
+Every Key point and Key figure is compared with what Jarvis actually read. A point no read supports, or one citing nothing, is moved under **Could not check**; a figure is marked verified only when it matches a looked-up value. Those points are never read aloud or lit, so treat them as unconfirmed.
+
+**What is read aloud from a deep answer, and why not the whole thing?**
+Only the short Spoken text (at most 3 sentences and 2 figures, each a verified key figure) is read, word for word. The full answer stays on the card because long answers are hard to follow by ear. **Play** reads it with your browser's voice if Jarvis was silent.
+
+**Where is an answer that finished after I looked away?**
+Under **Ready answers**, with a count on the launcher. See the Ready answers section for how long it stays.
+
+**Why does the assistant icon still open the old Support Assistant for a firm?**
+The firm's **Jarvis front door** is Support Assistant or Both (the default is Support Assistant), or the user is one Jarvis refuses (an investor, or support using "Login as"). Only the Jarvis door opens the typed panel.
+
+**Can a company admin change the front door or the deep-answer limits?**
+No. They are super-admin settings; a company admin who tries is told "Only super admins can change Jarvis settings." A change applies from the next question.
+
+**Why does Jarvis say a "Brief me" has nothing for me?**
+The sweep notes only what happened in the last 7 days and only for the kinds the firm switched on, and each person hears only records they may open. News you already heard or dismissed does not come back; a call collected in full or a KYC renewed since is dropped as no longer news.
+
+**What does Dismiss on the briefing card do?**
+It marks everything up to the newest item as heard for you, silently. Other people at the firm keep their own card. If you had never used Jarvis, a placeholder sitting is created to carry that marker and counts once towards your daily sessions.
+
+**Why can't I download the deck yet?**
+The downloads unlock only after someone confirms **Mark reviewed**, so nothing leaves the building unchecked. Changing a slide title after that sets the deck back to draft and locks the downloads again. Only the person who built the deck can review or edit it.
+
+**Why did Jarvis build only three slides?**
+A deck holds at most three slides, copied from answers already shown in this sitting, and Jarvis says so when asked for more. With no answer on screen it refuses rather than make one up.
+
+**Why does stage mode refuse my firm?**
+CapHive has to allow each firm on stage, because the screen is built for audiences. Ask CapHive support to switch it on; it is recorded as a security event.
+
+**Why did Jarvis say "I can't open that for you."?**
+The record was not one it returned in this sitting, or your own access to it has changed. "I can't open that kind of record." means it is not one of the six openable types. Jarvis never opens a page from a name alone.
+
+**Why did the chart appear all at once?**
+Reduced motion is set in your browser, **Speak answers** is off, or no spoken label matched; the timer finishes the reveal by 6 seconds anyway.
 
 ## Related Guides
 

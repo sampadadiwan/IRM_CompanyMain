@@ -45,6 +45,8 @@ class JarvisRoutesController < ApplicationController
     dig = ActiveModel::Type::Boolean.new.cast(params[:dig])
     route = JarvisRouter.call(text: params[:text], entity: current_user.entity, page_ref: ref, resolved_types: resolved_types(session, turn_seq), dig: dig)
     body = { type: route.type, source: route.source, playbook: route.playbook }
+    # D48, H321 — voice off: there is no Gemini to answer a lookup or a how-to, so the quick profile answers it as a run (C below is offered as ever)
+    return body.merge(quick_run(session, turn_seq, route, ref)) if !route.deep? && policy(JarvisSession).typed_only?
     return body unless route.deep?
 
     # A firm whose front door is still the Support Assistant gets the type recorded and nothing else (E324)
@@ -52,6 +54,16 @@ class JarvisRoutesController < ApplicationController
     return body if refusal&.key == :not_available
 
     body.merge(deep_dive(session, turn_seq, route, ref, dig, refusal))
+  end
+
+  # A typed A or B question of a session with no voice: a quick-profile run (fast model, no code tools, 10 lookups, 60 s); no checklist
+  def quick_run(session, turn_seq, route, ref)
+    started = JarvisDeepRun.start!(user: current_user, session: session, turn_seq: turn_seq, text: params[:text], source: route.source,
+                                   type: route.type, page_ref: ref&.to_h, profile: :quick)
+    return { message: started.message, card_html: render_to_string(partial: "jarvis/deep_dive_notice", formats: [:html], locals: { message: started.message }) } if started.is_a?(JarvisDeepRun::Refusal)
+
+    # Reloaded: the queue may already have finished it (inline in tests)
+    { run_id: started.id, card_html: JarvisDeepBroadcast.html_for(started.reload) }
   end
 
   # Offer (or, for the Dig deeper button, start) the deep dive; or say why not, as a card

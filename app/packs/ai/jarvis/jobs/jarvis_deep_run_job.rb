@@ -18,6 +18,8 @@ class JarvisDeepRunJob < ApplicationJob
   discard_on ActiveRecord::RecordNotFound
 
   TIMEOUT = 300.seconds
+  # The quick profile (typed A / B without voice, D48) is held to a minute
+  QUICK_TIMEOUT = 60.seconds
   # How often the watcher looks at the Cancel flag while a model call is in flight (not in tests: the flag is read between steps there)
   CANCEL_POLL = 1.second
 
@@ -34,7 +36,7 @@ class JarvisDeepRunJob < ApplicationJob
   rescue JarvisDeepRun::Cancelled
     cancelled!
   rescue Timeout::Error
-    Rails.logger.error("[JarvisDeepRunJob] run #{@run&.id} timed out after #{TIMEOUT.inspect}")
+    Rails.logger.error("[JarvisDeepRunJob] run #{@run&.id} timed out after #{timeout.inspect}")
     fail!("timed_out")
   rescue StandardError => e
     # X316 — closed now, not by the sweep; reported, and raised again
@@ -79,11 +81,13 @@ class JarvisDeepRunJob < ApplicationJob
     @question = chat_session.agent_chat_messages.create!(role: "user", content: @run.question, channel: "web", metadata: metadata.merge("page_ref" => @run.page_ref).compact)
     @placeholder = chat_session.agent_chat_messages.create!(role: "assistant", content: AiChatItem::PLACEHOLDERS.first, channel: "web",
                                                             metadata: metadata.merge("turn_status" => "running"))
-    result = watch_for_cancel { Timeout.timeout(TIMEOUT) { call_engine(agent, model) } }
+    result = watch_for_cancel { Timeout.timeout(timeout) { call_engine(agent, model) } }
     raise JarvisDeepRun::Cancelled if @run.cancel_requested?
 
     result
   end
+
+  def timeout = @run.profile == "quick" ? QUICK_TIMEOUT : TIMEOUT
 
   def call_engine(agent, model)
     GenericChatAgent.call(

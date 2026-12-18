@@ -24,7 +24,7 @@ Feature: Jarvis IC deck
     And slide 3 of the deck has the columns "Portfolio company, Change"
     And the deck's downloads are locked
 
-  # H409 — the same, as Jarvis's spoken build_deck call through the tool-call endpoint: the model hears counts, the panel gets the link
+  # (same rule as the scenario above) — the same, as Jarvis's spoken build_deck call through the tool-call endpoint: the model hears counts, the panel gets the link
   Scenario: Three slides from the spoken tool call
     When Jarvis calls build_deck for "fc_1", "fc_2" and "fc_3"
     Then the answer for the model says "deck ready: 3 slides, a draft for review"

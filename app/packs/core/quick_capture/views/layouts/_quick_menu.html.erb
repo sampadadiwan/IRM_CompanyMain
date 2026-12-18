@@ -46,7 +46,7 @@
 
     <%# H36 — the Support Assistant, about this page (S); only for users who have it, as the layout draws
         its window only for them %>
-    <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent %>
+    <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent && !jarvis_front_door? %>
       <li><hr class="dropdown-divider"></li>
       <li>
         <button type="button" class="dropdown-item d-flex align-items-center gap-2" id="support-assistant-menu-item"

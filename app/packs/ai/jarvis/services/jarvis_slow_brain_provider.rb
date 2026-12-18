@@ -22,6 +22,8 @@ class JarvisSlowBrainProvider < FmCsChatProvider
     Write each key figure in the Key figures section as "- **Label:** value [cN]", with the value copied from that result.
   PROMPT
 
+  QUICK_EXCLUDED_TOOLS = %w[search_code read_code find_definition list_code_dir].freeze
+
   attr_reader :run, :call_refs
 
   # @param run [JarvisDeepRun, nil]
@@ -46,7 +48,9 @@ class JarvisSlowBrainProvider < FmCsChatProvider
 
   # @return [Array<RubyLLM::Tool>] the Support Assistant's tools, each read citable
   def tools
-    call_refs ? super.map { |tool| call_refs.wrap(tool) } : super
+    tools = call_refs ? super.map { |tool| call_refs.wrap(tool) } : super
+    # D48, E374 — the quick profile (typed A / B with no voice) reads data and guides only: no code tools
+    run&.profile == "quick" ? tools.reject { |tool| QUICK_EXCLUDED_TOOLS.include?(tool.name) } : tools
   end
 
   # @return [Integer] the firm's lookups per deep answer; the quick profile is held to ten

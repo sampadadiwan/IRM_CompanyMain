@@ -28,7 +28,8 @@ class JarvisToolCallsController < ApplicationController
 
     result = JarvisToolRunner.call(session: session, call_ref: call_params[:call_ref], name: call_params[:name],
                                    args: call_params[:args] || {}, turn_seq: call_params[:turn_seq])
-    render json: { for_model: result.for_model, screen_html: result.screen_html, slot: result.slot, replace_chart: result.replace_chart }.compact, status: :ok
+    render json: { for_model: result.for_model, screen_html: result.screen_html, slot: result.slot, replace_chart: result.replace_chart,
+                   navigate: result.navigate, highlight: result.highlight }.compact, status: :ok
   end
 
   private

@@ -165,6 +165,7 @@ get 'jarvis/stage', to: 'jarvis_stage#show', as: :jarvis_stage
 resources :jarvis_sessions, only: %i[create destroy] do
   post :reconnect, on: :member
   patch :page_scope, on: :member
+  patch :page, on: :member
   resources :tool_calls, only: :create, controller: "jarvis_tool_calls"
   resources :turns, only: :create, controller: "jarvis_turns"
   # add-jarvis-slow-brain: the server sorts each question into A / B / C and, for C, offers a deep dive

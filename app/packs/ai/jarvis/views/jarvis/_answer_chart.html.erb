@@ -1,7 +1,9 @@
 <%# Jarvis chart (design D13, card ⑥): the Report Builder chart card (report_builder/_report_chart), drawn by the existing
     chart-renderer controller from a spec Rails built out of a lookup's cached rows. The spec is JSON in an ERB-escaped
     attribute and the labels land in a canvas, so a name with HTML in it is only text. %>
-<div class="card shadow-sm border mb-2 jv-chart" data-jarvis-chart>
+<%# add-jarvis-wow D66: data-jarvis-reveal = the x labels in order; the panel grows the chart point by point as Jarvis says them (jarvis_controller.js#revealChart) %>
+<% reveal_labels = Array(spec.dig(:data, :labels) || spec.dig("data", "labels")).map(&:to_s) %>
+<div class="card shadow-sm border mb-2 jv-chart" data-jarvis-chart data-jarvis-reveal="<%= reveal_labels.to_json %>">
   <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
     <span class="fw-semibold"><i class="ti ti-chart-bar me-1"></i><%= heading %></span>
     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"

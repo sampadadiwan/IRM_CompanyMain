@@ -25,11 +25,15 @@ class JarvisToolRunner
   REASONS = { "not_allowed" => NOT_ALLOWED }.freeze
 
   # slot: which part of the panel the screen_html belongs in (table, chart, tiles); replace_chart: this chart replaces one already drawn this turn
-  Result = Struct.new(:for_model, :screen_html, :slot, :replace_chart, keyword_init: true)
+  # navigate / highlight (add-jarvis-wow phase 5): a path the server built, or a key from its own list; the panel acts on them
+  Result = Struct.new(:for_model, :screen_html, :slot, :replace_chart, :navigate, :highlight, keyword_init: true)
   SCREEN_TOOLS = { "show_table" => :show_table, "show_chart" => :show_chart, "show_kpis" => :show_kpis, "build_deck" => :build_deck,
                    "explain_last_answer" => :explain_last_answer }.freeze
   # add-jarvis-slow-brain: asking for, agreeing to and stopping a deep dive. Not lookups: nothing is counted and no lookup row is written.
   DEEP_TOOLS = { "deep_answer" => :deep_answer, "approve_deep_dive" => :approve_deep_dive, "cancel_deep_dive" => :cancel_deep_dive }.freeze
+
+  # add-jarvis-wow phase 5: where the user is, opening a record, ringing a named thing. None is a lookup: nothing is counted or recorded as one.
+  GHOST_TOOLS = { "current_page" => :current_page, "navigate_to" => :navigate_to, "highlight" => :highlight }.freeze
 
   # @return [Result]
   def self.call(session:, call_ref:, name:, args:, turn_seq:)
@@ -49,6 +53,7 @@ class JarvisToolRunner
   def call
     return screen(SCREEN_TOOLS[@name]) if SCREEN_TOOLS.key?(@name)
     return deep_tool(DEEP_TOOLS[@name]) if DEEP_TOOLS.key?(@name)
+    return ghost_tool(GHOST_TOOLS[@name]) if GHOST_TOOLS.key?(@name)
 
     existing = JarvisLookup.find_by(jarvis_session_id: @session.id, call_ref: @call_ref)
     return replay(existing) if existing
@@ -379,5 +384,41 @@ class JarvisToolRunner
     outcome = JarvisDeepDive.cancel(user: @session.user)
     html = outcome.record && JarvisDeepBroadcast.html_for(outcome.record)
     Result.new(for_model: outcome.message, screen_html: html, slot: ("deep" if html))
+  end
+
+  # ---- add-jarvis-wow phase 5: ghost navigation (D71–D73) ------------------------------------------------------------------------
+
+  def ghost_tool(handler)
+    send(handler)
+  rescue StandardError => e
+    Rails.logger.error("[JarvisToolRunner] #{@name} failed session=#{@session.id} entity=#{@session.entity_id}: #{e.class}")
+    ErrorReport.notify(e, source: "JarvisToolRunner##{@name}")
+    Result.new(for_model: "that did not work")
+  end
+
+  # H415 — where the user is now, as the panel last reported it (re-checked as the user)
+  def current_page
+    Result.new(for_model: JarvisPageContext.current_words(@session))
+  end
+
+  # H413, E428, X411, X413, X414 — opens a record the conversation already read, only if the user may see it (JarvisNavigation)
+  def navigate_to
+    outcome = JarvisNavigation.call(session: @session, type: @args["type"], id: @args["id"])
+    return Result.new(for_model: outcome.refusal) if outcome.refusal
+
+    # The destination is the page now: a highlight that follows at once is checked against it, not the page being left
+    ref = JarvisPageContext.ref_for(@session.user, page_type: outcome.type, page_id: outcome.id, page_path: outcome.path)
+    JarvisPageContext.remember(@session, ref)
+    Result.new(for_model: "Opening #{outcome.label.to_json} on the user's screen.", navigate: outcome.path)
+  end
+
+  # H414, E429, X415 — a key from config/jarvis_highlights.yml for the page the user is on
+  def highlight
+    return Result.new(for_model: JarvisNavigation.surface_refusal(@session)) unless @session.surface == "floating"
+
+    key, words = JarvisHighlights.check(@session, @args["key"])
+    return Result.new(for_model: words) unless key
+
+    Result.new(for_model: "Pointing at it on the screen.", highlight: key)
   end
 end

@@ -124,3 +124,38 @@ Feature: Deleted documents lookup
   Scenario: The tool is on Jarvis's read list and there is no restore tool
     Then Jarvis may call "list_deleted_documents"
     And no MCP tool or Jarvis tool restores a deleted document
+
+  # add-jarvis-slow-brain wave 2 — "This page" no longer refuses this tool: on a record's page the lookup is narrowed to that record (the fund's,
+  # the call's or the investor's own filter, else owner_type + owner_id), and the model's own narrower choices still work
+  @rack_test
+  Scenario: On a fund's page only that fund's deletions
+    Given Demo Capital has a deleted document "Fund Two Memo.pdf" filed on the fund "Fund 2"
+    When Meera starts Jarvis from the page of the fund "Fund 1"
+    And Meera asks the deleted documents tool for everything
+    Then Jarvis answers 200
+    And the deleted answer for the model names "Call Notice Anil.pdf, NDA Template.pdf, Board Pack.pdf"
+    And the deleted answer for the model does not name "Fund Two Memo.pdf"
+
+  @rack_test
+  Scenario: On a remittance's page only what was filed on it
+    When Meera starts Jarvis from the remittance page of "Anil Kulkarni"
+    And Meera asks the deleted documents tool for everything
+    Then Jarvis answers 200
+    And the deleted answer for the model names "Call Notice Anil.pdf"
+    And the deleted answer for the model does not name "NDA Template.pdf"
+
+  @rack_test
+  Scenario: On a capital call's page only its remittances' documents
+    When Meera starts Jarvis from the page of the capital call "Call 4"
+    And Meera asks the deleted documents tool for everything
+    Then Jarvis answers 200
+    And the deleted answer for the model names "Call Notice Anil.pdf"
+    And the deleted answer for the model does not name "Board Pack.pdf"
+
+  @rack_test
+  Scenario: Asking about another fund on a fund's page is refused, not swapped
+    Given Demo Capital has a deleted document "Fund Two Memo.pdf" filed on the fund "Fund 2"
+    When Meera starts Jarvis from the page of the fund "Fund 1"
+    And Meera asks the deleted documents tool about the fund "Fund 2"
+    Then the model hears "a record other than Fund 1"
+

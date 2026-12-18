@@ -175,3 +175,8 @@ Then("the answer should be an error mentioning {string}") do |fragment|
   expect(@fund_assistant_answer).to be_a(Hash)
   expect(@fund_assistant_answer[:error]).to include(fragment)
 end
+
+# E356: the two rebuild tools' YAML files are really part of what the drift guards walk.
+Then("the ontology includes {string} and {string}") do |a, b|
+  expect(McpOntology.entity_names).to include(a, b)
+end

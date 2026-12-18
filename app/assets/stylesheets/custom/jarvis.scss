@@ -136,13 +136,23 @@
   }
 }
 
-// Stage mode (add-jarvis-wow card ⑧): the panel fills the screen; the sidebar is hidden so the room sees only Jarvis.
-.jarvis-stage {
-  min-height: calc(100vh - 6rem);
-  font-size: 1.5rem;
-
-  .jv-panel { font-size: inherit; }
+// Stage mode (add-jarvis-wow card ⑧): the panel fills the screen; the sidebar and top bar are hidden so the room sees only Jarvis.
+// Captions are three times the normal size, the typed-question box is off until the keyboard button asks for it.
+body:has(.jarvis-stage) {
+  .left-sidebar, .topbar, .app-header, .breadcrumbs, .sidebartoggler { display: none !important; }
+  .page-wrapper { margin-left: 0 !important; padding-top: 0 !important; width: 100% !important; }
+  .body-wrapper { padding-top: 1rem !important; }
 }
+.jarvis-stage {
+  min-height: calc(100vh - 3rem);
+
+  .jv-panel { font-size: 1.25rem; }
+  .jv-captions { min-height: 8rem; }
+  .jv-caption { font-size: clamp(1.75rem, 3vw, 2.8125rem); line-height: 1.25; }
+  .jv-typed { display: none !important; }
+  &.is-typing .jv-typed { display: flex !important; }
+}
+:fullscreen .jarvis-stage { background: var(--bs-body-bg); padding: 1.5rem; overflow: auto; }
 
 // Deep answer card (add-jarvis-slow-brain ⑧): the key point whose sentence Jarvis is reading is tinted with the theme's primary; the
 // others show a dim marker. The Ready answers count rides the launcher's corner. Theme variables only.
@@ -160,4 +170,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .jv-panel .jv-point { transition: none; }
+}
+
+// add-jarvis-wow D72: the ring Jarvis draws round a named thing on the page (4 s, then the controller removes the class). Theme primary colour.
+.jv-ring {
+  outline: 3px solid var(--bs-primary);
+  outline-offset: 3px;
+  border-radius: var(--bs-border-radius);
+  transition: outline-color .2s;
 }

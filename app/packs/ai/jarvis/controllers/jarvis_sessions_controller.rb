@@ -30,14 +30,18 @@ class JarvisSessionsController < ApplicationController
     return render(json: { error: JarvisSessionPolicy::NOT_ON_STAGE }, status: :forbidden) if surface == "stage" && !policy(JarvisSession).stage?
 
     entity = current_user.entity
+    # D48 — voice switched off by CapHive: typed mode only, so no Gemini key is needed and none is used
+    typed_only = policy(JarvisSession).typed_only?
     # X5 — no firm key, no session
-    return render(json: { error: NO_KEY }, status: :unprocessable_content) if entity.entity_setting&.gemini_api_key.blank?
+    return render(json: { error: NO_KEY }, status: :unprocessable_content) if !typed_only && entity.entity_setting&.gemini_api_key.blank?
 
     rule = JarvisHouseRule.find_by(entity_id: entity.id)
     ref = page_ref
     session = start_session(entity, rule, ref, surface)
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
+
+    return render_typed_only(session) if typed_only
 
     mint_and_render(session, status: :created, page_ref: ref, house_rule: rule)
   end
@@ -70,6 +74,18 @@ class JarvisSessionsController < ApplicationController
     render json: { on: session.page_scope["on"], label: scope["label"] }
   end
 
+  # add-jarvis-wow D73 — the floating panel survived a Turbo visit and reports the page it is on now. Re-checked as the user exactly like the
+  # page at start (an app path; a record looked up again with Pundit scope + show?); `current_page` reads it. An unusable page is forgotten.
+  def page
+    session = policy_scope(JarvisSession).find(params[:id])
+    authorize session
+    return render(json: { error: SESSION_ENDED }, status: :gone) unless session.open?
+
+    ref = page_ref
+    JarvisPageContext.remember(session, ref)
+    render json: { page_scope: session.page_scope&.slice("on", "label"), chip: ref&.record? ? ref.chip_text : nil }
+  end
+
   def destroy
     session = policy_scope(JarvisSession).find(params[:id])
     authorize session
@@ -100,11 +116,18 @@ class JarvisSessionsController < ApplicationController
     end
   end
 
+  # D48 — a session with no Gemini: no token, no instruction, no tools; the panel only posts routes and reads the cards
+  def render_typed_only(session)
+    render json: { typed_only: true, id: session.id, expires_at: session.expires_at, page_scope: session.page_scope&.slice("on", "label"),
+                   limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit } }, status: :created
+  end
+
   def mint_and_render(session, status:, page_ref: nil, reconnect: false, house_rule: nil)
     setup = JarvisTokenService.setup_for(session, page_ref: page_ref, house_rule: house_rule)
     minted = JarvisTokenService.call(session, setup: setup)
     body = { token: minted[:token], expires_at: minted[:expires_at] }
-    unless reconnect
+    # phase 5: a resume after a full page load has no first answer to read the setup from, so it asks for it (`resume`)
+    unless reconnect && !params[:resume]
       body.merge!(page_scope: session.page_scope&.slice("on", "label"), id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
                   tools: setup[:tools], limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit })
     end

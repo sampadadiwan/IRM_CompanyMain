@@ -65,3 +65,39 @@ Feature: Jarvis wow isolation
     When Kabir opens the Jarvis panel
     Then the briefing card lists "Call 2"
     And the briefing card does not list "Call 4"
+
+  # X413 — Error case: an id the conversation never looked up is not opened, even if it is the user's own record
+  Scenario: Id not from this session
+    Given Demo Capital has the fund "Fund II" with the capital call "Call 4"
+    And Demo Capital also has the capital call "Call 9", never looked up
+    And Meera has started Jarvis from the floating window on the page of her call "Call 4"
+    And Meera's session looks up the capital calls as "fc_1"
+    When Gemini calls navigate_to for the capital call "Call 9"
+    Then the model hears "I can only open records from this conversation's answers."
+    And nothing is opened
+
+  # X414 — Error case: access removed after the lookup, or a kind of record that cannot be opened: nothing opens
+  Scenario: No access or wrong kind
+    Given Demo Capital has the fund "Fund II" with the capital call "Call 4"
+    And Meera has started Jarvis from the floating window on the page of the fund "Fund II"
+    And Meera's session looks up the funds as "fc_1"
+    And Meera's access to the fund "Fund II" is removed
+    When Gemini calls navigate_to for the fund "Fund II"
+    Then the model hears "I can't open that for you."
+    And nothing is opened
+    When Gemini calls navigate_to for a document
+    Then the model hears "I can't open that kind of record."
+    And nothing is opened
+
+  # X415 — Error case: a made-up selector is never accepted: the answer carries no key, so the browser has nothing to query
+  Scenario Outline: Made-up selector
+    Given Demo Capital has the fund "Fund II" with the capital call "Call 4"
+    And Meera has started Jarvis from the floating window on the page of her call "Call 4"
+    When Gemini calls highlight with "<selector>"
+    Then the model hears "There's nothing called that I can point to on this page."
+    And nothing is ringed
+
+    Examples:
+      | selector          |
+      | #delete-button    |
+      | button.btn-danger |

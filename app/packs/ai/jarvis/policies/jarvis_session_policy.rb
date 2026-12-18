@@ -55,6 +55,18 @@ class JarvisSessionPolicy < ApplicationPolicy
     new? && user.entity&.entity_setting&.jarvis_stage_allowed? == true
   end
 
+  # add-jarvis-wow D73: the floating panel reports the page it moved to; same gate as a reconnect
+  def page?
+    reconnect?
+  end
+
+  # add-jarvis-slow-brain D48, H321 — typed mode without voice: the firm switched voice off and its front door has Jarvis (both / jarvis).
+  # The session then needs no Gemini key and no token (the quick profile answers typed A/B; a why question offers the deep dive as ever).
+  def typed_only?
+    setting = user.entity&.entity_setting
+    setting.present? && setting.jarvis_voice_enabled == false && %w[both jarvis].include?(setting.jarvis_front_door)
+  end
+
   # A user can always end their own session, even after the gate has gone off
   def destroy?
     own?

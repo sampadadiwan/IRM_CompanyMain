@@ -1,14 +1,14 @@
 # add-jarvis-wow phase 4 (card ⑧ Stage gate) — server side. Business rules: openspec/changes/add-jarvis-wow/business-rules.md § 4
-# (H411, E424; X409, X410 and X412 are in features/security/jarvis_wow_isolation.feature). The browser parts of H411 and E423 (the
-# panel full screen, newest screen only) are @javascript and live with the panel work. X411 (no navigation on stage) needs the
-# navigate_to tool, which is built in phase 5.
-@jarvis @ai @rack_test
+# (H411, E423, E424, X411; X409, X410 and X412 are in features/security/jarvis_wow_isolation.feature). The browser scenarios are
+# @javascript (full screen page, "brief me" at Start, newest screen only), the rest @rack_test. Gemini is never called (scripted stand-in).
+@jarvis @ai
 Feature: Jarvis stage mode
 
   Background:
     Given "Priya Nair" is a GP user at "Demo Capital" with Jarvis on
 
-  # H411 (server side) — Happy path: an allowed firm opens the stage page, labelled as a demo firm, and a stage session is stored as such
+  # D70 — Happy path (the server side of H411): an allowed firm opens the stage page, labelled as a demo firm, and a stage session is stored as such
+  @rack_test
   Scenario: Allowed firm on stage
     Given CapHive has allowed Demo Capital on stage
     When Priya opens the stage page
@@ -19,6 +19,7 @@ Feature: Jarvis stage mode
     And Priya's latest Jarvis session has the surface "stage"
 
   # D74 — Edge case: the surface defaults to the dashboard card, and a made-up surface is not stored
+  @rack_test
   Scenario Outline: Other surfaces
     When Priya starts a Jarvis session on the surface "<posted>"
     Then the Jarvis session is created
@@ -31,6 +32,7 @@ Feature: Jarvis stage mode
       | wall     | inline   |
 
   # E424 — Edge case: allowing a firm on stage, and stopping it, are security events
+  @rack_test
   Scenario: Allowed-on-stage is recorded
     Given Ravi is a CapHive super admin
     When Ravi saves "Allowed on stage" as on for "Demo Capital" in the admin entity form
@@ -39,8 +41,49 @@ Feature: Jarvis stage mode
     When Ravi saves "Allowed on stage" as off for "Demo Capital" in the admin entity form
     Then a "jarvis_stage_allowed" security event is recorded for "Demo Capital" with allowed "false"
 
-  # E424 — the admin form draws the switch as the app's toggle
+  # (same rule as the scenario above) — the admin form draws the switch as the app's toggle
+  @rack_test
   Scenario: The switch is a toggle
     Given Ravi is a CapHive super admin
     When Ravi opens the admin form for "Demo Capital"
     Then the admin form shows the stage switch as a toggle
+
+  # H411 — Happy path: the stage opens full screen on the demo firm and, at Start, sends "brief me" and stores a stage session
+  @javascript
+  Scenario: Stage briefs at Start
+    Given CapHive has allowed Demo Capital on stage
+    When Priya opens the stage page
+    Then the stage page shows "Demo firm · Demo Capital"
+    And the stage has no sidebar and offers a full screen button
+    When Priya presses Start on the stage
+    Then the stage captions are at least 28 pixels tall
+    And the fake Gemini received the text "Brief me"
+    And Priya's latest Jarvis session has the surface "stage"
+
+  # E423 — Edge case: only the latest screen is shown on stage: two tables, then a chart, leave the chart alone
+  @javascript
+  Scenario: Only the latest screen on stage
+    Given CapHive has allowed Demo Capital on stage
+    When Priya opens the stage page
+    And Priya presses Start on the stage
+    And Priya's sitting holds the lookup "fc_2" of four capital calls
+    And the fake Gemini will reply:
+      """
+      [{"toolCall": {"id": "s1", "name": "show_table", "args": {"call_ref": "fc_2", "columns": ["capital_call", "called"], "title": "First table"}}},
+       {"turnComplete": true},
+       {"toolCall": {"id": "s2", "name": "show_table", "args": {"call_ref": "fc_2", "columns": ["capital_call", "called"], "title": "Second table"}}},
+       {"turnComplete": true},
+       {"toolCall": {"id": "s3", "name": "show_chart", "args": {"call_ref": "fc_2", "kind": "bar", "x": "capital_call", "y": "called"}}},
+       {"turnComplete": true},
+       {"spoken": "Here is the chart."}, {"turnComplete": true}]
+      """
+    And Priya types "show the calls" in the stage question box
+    Then the stage shows a chart and no table and no history
+
+  # X411 — Error case: navigate_to is not offered on stage, and a forged call is refused by the runner
+  @rack_test
+  Scenario: No navigation on stage
+    Given CapHive has allowed Demo Capital on stage
+    When Priya starts a Jarvis session on the surface "stage"
+    Then the stage session is not offered navigate_to or highlight
+    And a navigate_to call on the stage session is refused with "Opening records is off on stage."

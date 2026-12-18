@@ -85,3 +85,37 @@ Feature: Jarvis slow brain isolation
     When Sam saves the front door "Jarvis only" for "Demo Capital" in the admin entity form
     Then the change is refused with "Only super admins can change Jarvis settings."
     And "Demo Capital" has the front door "support_assistant"
+
+  # X326 — Error case: another firm's deep run is not found, whether it is read or marked delivered; nothing changes
+  Scenario: Other firm's run refused
+    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
+    And Meera has started Jarvis
+    And Meera has a finished deep run
+    And "Omar Khan" is a GP user at "Other Capital" with Jarvis switched on
+    When Omar GETs Meera's deep run
+    Then the answer is refused with 404
+    When Omar PATCHes Meera's deep run as delivered
+    Then the answer is refused with 404
+    And Meera's deep run is still unopened
+
+  # X327 — Error case: a colleague's run (same firm, not the asker) is not found either
+  Scenario: Colleague's run refused
+    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
+    And Meera has started Jarvis
+    And Meera has a finished deep run
+    And "Omar Khan" also works at "Demo Capital"
+    When Omar GETs Meera's deep run
+    Then the answer is refused with 404
+    When Omar PATCHes Meera's deep run as delivered
+    Then the answer is refused with 404
+    And Meera's deep run is still unopened
+
+  # X328 — Error case: CapHive support using "Login as" cannot route a why question; refused (403), no offer and no run
+  Scenario: Login as refused
+    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
+    And Meera has started Jarvis
+    And Meera is signed in through Login as by CapHive support
+    When Meera routes "Why is the fee different?"
+    Then the answer is refused with 403
+    And no deep dive offer exists
+    And no deep run exists

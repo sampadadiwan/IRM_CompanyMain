@@ -81,9 +81,13 @@
   <%# One row: equal "col" cards that never wrap on large screens (they wrap below lg, where six won't fit) %>
   <div id="investor_show_stats" class="row flex-lg-nowrap">
     <% cards.each do |card| %>
+      <%# data-jarvis-key: the cards Jarvis may ring (config/jarvis_highlights.yml) %>
+      <% key = { "Committed" => "investor-commitments", "KYC Verified" => "investor-kycs-tab" }[card[:subtitle]] %>
+      <% if key %><div class="col d-flex" data-jarvis-key="<%= key %>"><% end %>
       <%= render(NumberStatsComponent.new(path: card[:path], amount: card[:stat], subtitle: card[:subtitle],
                                           progress_bar_color: card[:progress_bar_color], text_info: card[:text_info], tooltip: card[:tooltip],
-                                          css_class: "col")) %>
+                                          css_class: (key ? "d-flex flex-fill" : "col"))) %>
+      <% if key %></div><% end %>
     <% end %>
   </div>
 <% end %>

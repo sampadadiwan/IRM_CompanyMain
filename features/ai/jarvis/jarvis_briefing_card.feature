@@ -46,7 +46,7 @@ Feature: Jarvis briefing card
     Then there is no briefing card
     And Meera's briefing marker is "18/12/2026 08:12"
 
-  # H407 — the first card of a user who never used Jarvis: Dismiss still remembers, on a placeholder sitting that is never open
+  # (same rule as the scenario above) — the first card of a user who never used Jarvis: Dismiss still remembers, on a placeholder sitting that is never open
   Scenario: Dismiss before ever using Jarvis
     Given Meera has never used Jarvis
     When Meera opens the Jarvis panel at "18/12/2026 08:30"
@@ -84,7 +84,7 @@ Feature: Jarvis briefing card
     And Jarvis calls read_briefing as "b1"
     Then the answer for the model lists 5 lines and says "21 more on screen"
 
-  # E412 — the budget for the card: a bounded number of queries however many events there are
+  # (same rule as the scenario above) — the budget for the card: a bounded number of queries however many events there are
   Scenario: Card queries are bounded
     Given Meera last heard a briefing at "17/12/2026 18:05"
     And Demo Capital has 24 more overdue calls on "Fund II" noted by the sweep
@@ -145,7 +145,7 @@ Feature: Jarvis briefing card
     Then the page says "Large payment must be more than 0"
     And the briefing switches of Demo Capital are "call_overdue, payment_large" and the line is 10000000
 
-  # E417 — a forged "through" in the future would hide events past the window: refused, marker unchanged
+  # (same rule as the scenario above) — a forged "through" in the future would hide events past the window: refused, marker unchanged
   Scenario: Dismiss reaching into the future
     Given Meera last heard a briefing at "17/12/2026 18:05"
     When Meera posts a dismiss reaching "20/12/2026 08:30"

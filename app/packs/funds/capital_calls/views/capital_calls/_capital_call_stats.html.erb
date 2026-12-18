@@ -8,16 +8,20 @@ cards_data = [
 ]
 %>
 
-<div class="row">
+<%# data-jarvis-key: the named things Jarvis may ring (config/jarvis_highlights.yml). The Due card is "the outstanding". %>
+<div class="row" data-jarvis-key="call-stats">
     <% cards_data.each do |card_data| %>
-    
+        <% outstanding = card_data[:subtitle] == "Due" %>
+        <% if outstanding %><div class="col-sm col-md d-flex" data-jarvis-key="call-outstanding"><% end %>
         <%= render(NumberStatsComponent.new(
             path: card_data[:path],
             amount: card_data[:stat],
             subtitle: card_data[:subtitle],
             progress_bar_color: card_data[:progress_bar_color],
-            fs_size: 4
+            fs_size: 4,
+            css_class: (outstanding ? "d-flex flex-fill" : "")
         )) %>
+        <% if outstanding %></div><% end %>
 
     <% end %>
 </div>

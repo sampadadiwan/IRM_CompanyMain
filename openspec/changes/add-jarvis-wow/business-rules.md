@@ -210,6 +210,7 @@ Phase 0's and Phase 1's shared setup apply ([spike](../add-jarvis-voice-spike/bu
 | E427 | Full reload offers resume | floating session | the page reloads fully; Meera clicks Resume Jarvis within 2 min | mic released on reload; resume reconnects the same session (one reconnect counted); after 2 min no button | JV: Full reload | jarvis_ghost_navigation (@javascript) |
 | E428 | Inline dashboard card | session started from the dashboard card | `navigate_to` Call 4 | nothing opens; "Opening records works from the Alt+J panel." | JV: Open Call 4 | jarvis_ghost_navigation |
 | E429 | Key from another page | on Fund II's page | `highlight("call-outstanding")` | nothing ringed; "There's nothing called that I can point to on this page." | JV: Unknown key | jarvis_ghost_navigation |
+| E430 | Pill follows the page | floating session started on a list | Meera clicks through to Fund II | the "This page" pill reads Fund II and the session's page limit is Fund II (the on/off choice is kept) | JV: Link clicked mid-session | jarvis_ghost_navigation (@javascript) |
 
 ### Error cases
 

@@ -13,6 +13,7 @@
 #   2. a parameter named for the record: `fund_ids: [id]`, `fund_id: id`, `portfolio_company_id(s)`; a commitment's `commitment_id`
 #   3. `record_type` + `record_id` parameters (list_tasks)
 #   4. a filterable field `<record>_id` (a reference field, or a plain one) on a queryable tool: `query { "fund_id_eq": id }`
+#   5. `owner_type` + `owner_id` parameters (list_deleted_documents: what a document was filed on), for any record the page shows
 # A tool matching none of them cannot be limited, so it is NOT run: the model is told to ask the user to switch "This page" off.
 module JarvisPageScope
   Applied = Struct.new(:args, :refusal, keyword_init: true)
@@ -72,7 +73,7 @@ module JarvisPageScope
   # that only narrow (fund_id_not_eq, a date range) are not a conflict; merge drops or keeps them as before.
   def names_other_record?(args, forced, id)
     forced[:args].each_key do |key|
-      next if key.to_s == "record_type"
+      next if %w[record_type owner_type].include?(key.to_s)
 
       given = args[key.to_s]
       next if given.nil? || given == ""
@@ -98,7 +99,8 @@ module JarvisPageScope
     bases = McpOntology.entities.values.select { |entity| entity.model_name == model }.map(&:name)
     return nil if bases.empty?
 
-    own_entity(tool, bases, id) || named_param(tool, bases, id) || record_params(tool, scope) || reference_filter(tool, bases, id)
+    own_entity(tool, bases, id) || named_param(tool, bases, id) || record_params(tool, scope) || owner_params(tool, scope) ||
+      reference_filter(tool, bases, id)
   end
 
   def own_entity(tool, bases, id)
@@ -124,6 +126,14 @@ module JarvisPageScope
     return nil unless tool.param_names.include?("record_type") && tool.param_names.include?("record_id")
 
     { args: { "record_type" => scope["type"], "record_id" => scope["id"].to_i }, query: {} }
+  end
+
+  # list_deleted_documents on a remittance, commitment, payment... page: only what was filed on that record. (A fund, capital call or
+  # investor page is limited earlier by its own fund_id / capital_call_id / investor_id; a folder is not a page record, so no limit is on.)
+  def owner_params(tool, scope)
+    return nil unless tool.param_names.include?("owner_type") && tool.param_names.include?("owner_id")
+
+    { args: { "owner_type" => scope["type"], "owner_id" => scope["id"].to_i }, query: {} }
   end
 
   def reference_filter(tool, bases, id)

@@ -217,12 +217,44 @@ class JarvisToolDeclarations
 
   DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE].freeze
 
+  # add-jarvis-wow phase 5 (D71–D73): what the page shows now, and the two "ghost" tools. The last two are offered on the floating window only
+  # (D74); the runner refuses them on any other surface as well, because the browser could forge a call.
+  CURRENT_PAGE = {
+    name: "current_page",
+    description: "Ask which screen the user is on right now and which record it shows. Call it when they say this, here or it after they have clicked " \
+                 "to another page. It takes no arguments."
+  }.freeze
+
+  NAVIGATE_TO = {
+    name: "navigate_to",
+    description: "Open a record on the user's screen. Only a record a lookup in this conversation returned: pass its type and the id from that lookup. " \
+                 "Say what you are opening; never say you clicked or typed anything.",
+    parameters: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: JarvisNavigation::TYPES.keys, description: "The kind of record" },
+        id: { type: "integer", description: "The record's id, from an earlier lookup" }
+      },
+      required: %w[type id]
+    }
+  }.freeze
+
+  # Built when read (it lists config/jarvis_highlights.yml)
+  def self.highlight_declaration
+    { name: "highlight",
+      description: "Draw a ring for a few seconds around one named thing on the page the user is on. Use only a key listed here for that kind of page " \
+                   "(#{JarvisHighlights.description_lines.join(' | ')}). Say what you are pointing at; never say you clicked or typed anything.",
+      parameters: { type: "object", properties: { key: { type: "string", description: "One key from the list for the page type" } }, required: %w[key] } }
+  end
+
   # @param user [User]
   # @param entity [Entity]
+  # @param surface [String] inline, floating or stage (D74)
   # @return [Array<Hash>]
-  def self.for(user:, entity:)
+  def self.for(user:, entity:, surface: nil)
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
-    tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
+    ghost = surface == "floating" ? [NAVIGATE_TO, highlight_declaration] : []
+    tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]
   end
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive
