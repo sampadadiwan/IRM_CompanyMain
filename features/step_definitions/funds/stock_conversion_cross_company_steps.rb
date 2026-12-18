@@ -153,7 +153,29 @@ When('I fill the conversion with {string} to {string} and save') do |from_qty, t
   click_on("Save")
 end
 
-When('I confirm the cross-company transfer and save with {string} to {string}') do |from_qty, to_qty|
-  check("stock_conversion_confirm_cross_company")
-  steps %(When I fill the conversion with "#{from_qty}" to "#{to_qty}" and save)
+Then('the transfer popup must explain the impact of moving {string} Apple into {string} {string} of {string}') do |from_qty, to_qty, instrument, company|
+  within("#crossCompanyModal") do
+    expect(page).to have_content("Immediate Actions")
+    expect(page).to have_content("#{from_qty} Stock of Apple become #{to_qty} #{instrument} of #{company}")
+    expect(page).to have_content("transfer, not a sale and a purchase")
+    expect(page).to have_content("keeps the original date (#{I18n.l(@from_pi.investment_date)}) and cost")
+    expect(page).to have_content("Valued from #{company}'s own valuations")
+    expect(page).to have_content("Apple is left as it is")
+    expect(page).to have_content("stops sending it KPI, document and valuation reminders")
+    expect(page).to have_content("Can be reversed until the new holding is sold or converted")
+    expect(page).to have_content("Conversion date: #{I18n.l(Time.zone.today)}")
+  end
+end
+
+When('I cancel the transfer popup') do
+  within("#crossCompanyModal") { click_on("Cancel") }
+  expect(page).to have_no_css("#crossCompanyModal", visible: true)
+end
+
+Then('no stock conversion must have been created') do
+  expect(StockConversion.count).to eq(0)
+end
+
+When('I click {string} in the transfer popup') do |label|
+  within("#crossCompanyModal") { click_on(label) }
 end

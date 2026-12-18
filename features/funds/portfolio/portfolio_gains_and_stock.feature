@@ -184,9 +184,11 @@ Scenario: Converting to a different company in the browser warns and asks to con
   When I choose "Orchard" as the to portfolio company
   Then the cross-company warning must be shown for "Orchard"
   And the to instrument list must offer only "Orchard Equity"
-  When I fill the conversion with "100" to "100" and save
-  Then I should see the "Please confirm the transfer from Apple to Orchard"
-  When I choose "Orchard" as the to portfolio company
-  And I confirm the cross-company transfer and save with "100" to "100"
+  When I fill the conversion with "100" to "200" and save
+  Then the transfer popup must explain the impact of moving "100" Apple into "200" "Orchard Equity" of "Orchard"
+  When I cancel the transfer popup
+  Then no stock conversion must have been created
+  When I fill the conversion with "100" to "200" and save
+  And I click "Transfer holding" in the transfer popup
   Then I should see the "Stock conversion was successfully created."
   And I should see the "Transfer to a different company"

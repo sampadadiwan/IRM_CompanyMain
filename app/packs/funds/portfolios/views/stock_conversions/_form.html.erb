@@ -1,5 +1,26 @@
+<%
+  # A conversion can move the holding to a different portfolio company (a merger: ABC → XYZ).
+  # Every instrument of the entity's portfolio companies is sent once; the stock-conversion
+  # Stimulus controller shows only the chosen company's, shows the inline warning when it is not
+  # ABC, and on Save opens the "Immediate Actions" popup (_cross_company_modal) that spells out what
+  # the transfer does. Only that popup's button sets confirm_cross_company, which the server requires.
+  from_pi = stock_conversion.from_portfolio_investment
+  from_company = from_pi.portfolio_company
+  # The holding's own company is always listed, whatever its category, so an ordinary conversion never loses its default
+  companies = Investor.where(entity_id: from_company.entity_id).where("LOWER(investors.category) = ?", "portfolio company")
+                      .or(Investor.where(id: from_company.id)).order(:investor_name)
+  instruments = InvestmentInstrument.where(entity_id: from_company.entity_id, portfolio_company_id: companies.select(:id)).order(:name)
+  selected_company_id = (stock_conversion.to_portfolio_company_id.presence || stock_conversion.to_instrument&.portfolio_company_id || from_company.id).to_i
+  selected_company_name = companies.find { |c| c.id == selected_company_id }&.investor_name
+%>
+<div data-controller="stock-conversion"
+     data-stock-conversion-from-company-id-value="<%= from_company.id %>"
+     data-stock-conversion-from-company-name-value="<%= from_company.investor_name %>"
+     data-stock-conversion-instruments-value="<%= instruments.map { |i| { id: i.id, name: i.name, company_id: i.portfolio_company_id } }.to_json %>"
+     data-stock-conversion-selected-instrument-id-value="<%= stock_conversion.to_instrument_id %>">
 <%= render FormCard.new(title: "Stock Conversions : #{stock_conversion.presence || 'New'}") do %>
-  <%= form_with(model: stock_conversion, validate: true) do |form| %>
+  <%= form_with(model: stock_conversion, validate: true, id: "stock_conversion_form",
+                data: { stock_conversion_target: "form", action: "submit->stock-conversion#review" }) do |form| %>
     <% if stock_conversion.errors.any? %>
       <div class="alert alert-danger">
         <h2><%= pluralize(stock_conversion.errors.count, "error") %> prohibited this stock_conversion from being saved:</h2>
@@ -15,63 +36,39 @@
       <%= form.text_field :from_portfolio_investment_id, class: "form-control", hidden: true  %>
       <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
       <%= form.text_field :from_instrument_id, class: "form-control", hidden: true  %>
-    
+      <%# Set to 1 only by the popup's "Transfer" button; never carried over from an earlier attempt %>
+      <%= form.hidden_field :confirm_cross_company, value: "0", data: { stock_conversion_target: "confirm" } %>
 
     <div class="form-group">
       <%= form.label :from_instrument_id %>
-      <%= form.text_field :from_instrument_id, value: stock_conversion.from_portfolio_investment.investment_instrument, class: "form-control", disabled: true, name: "from_instrument_name" %>
+      <%= form.text_field :from_instrument_id, value: from_pi.investment_instrument, class: "form-control", disabled: true, name: "from_instrument_name" %>
     </div>
     <div class="form-group">
       <%= form.label :from_quantity %>
-      <%= form.text_field :from_quantity, class: "form-control"  %>
-      <span class="text-muted">Quantity you want to convert. Cannot exceed <%= stock_conversion.from_portfolio_investment.net_quantity %> </span>
+      <%= form.text_field :from_quantity, class: "form-control", data: { stock_conversion_target: "fromQuantity" } %>
+      <span class="text-muted">Quantity you want to convert. Cannot exceed <%= from_pi.net_quantity %> </span>
     </div>
-    <%
-      # A conversion can move the holding to a different portfolio company (a merger: ABC → XYZ).
-      # Every instrument of the entity's portfolio companies is sent once; the stock-conversion
-      # Stimulus controller shows only the chosen company's, and the warning when it is not ABC.
-      from_company = stock_conversion.from_portfolio_investment.portfolio_company
-      # The holding's own company is always listed, whatever its category, so an ordinary conversion never loses its default
-      companies = Investor.where(entity_id: from_company.entity_id).where("LOWER(category) = ?", "portfolio company")
-                          .or(Investor.where(id: from_company.id)).order(:investor_name)
-      instruments = InvestmentInstrument.where(entity_id: from_company.entity_id, portfolio_company_id: companies.select(:id)).order(:name)
-      selected_company_id = (stock_conversion.to_portfolio_company_id.presence || stock_conversion.to_instrument&.portfolio_company_id || from_company.id).to_i
-    %>
-    <div data-controller="stock-conversion"
-         data-stock-conversion-from-company-id-value="<%= from_company.id %>"
-         data-stock-conversion-from-company-name-value="<%= from_company.investor_name %>"
-         data-stock-conversion-instruments-value="<%= instruments.map { |i| { id: i.id, name: i.name, company_id: i.portfolio_company_id } }.to_json %>"
-         data-stock-conversion-selected-instrument-id-value="<%= stock_conversion.to_instrument_id %>">
-      <div class="form-group">
-        <%= form.label :to_portfolio_company_id, "To Portfolio Company" %>
-        <%= form.select :to_portfolio_company_id, companies.map { |c| [c.investor_name, c.id] }, { selected: selected_company_id },
-                        class: "form-control", data: { stock_conversion_target: "company", action: "change->stock-conversion#companyChanged" } %>
-        <span class="text-muted">Leave as <%= from_company.investor_name %> for an ordinary conversion. Choose another company only when <%= from_company.investor_name %> has merged into it.</span>
-      </div>
-      <div class="form-group">
-        <%= form.label :to_instrument_id %>
-        <%= form.select :to_instrument_id, instruments.select { |i| i.portfolio_company_id == selected_company_id }.map { |i| [i.name, i.id] }, {},
-                        class: "form-control", data: { stock_conversion_target: "instrument" } %>
-        <span class="text-muted">The instrument to which you want to convert</span>
-      </div>
-      <div class="alert alert-warning <%= 'd-none' if selected_company_id == from_company.id %>" data-stock-conversion-target="warning" id="cross_company_warning">
-        <p class="mb-2">
-          <strong>You are selecting a different portfolio company.</strong>
-          This transfers the holding from <strong><%= from_company.investor_name %></strong> to
-          <strong data-stock-conversion-target="toName"><%= companies.find { |c| c.id == selected_company_id }&.investor_name %></strong>.
-          It is recorded as a transfer, not a sale or purchase. <%= from_company.investor_name %>'s KPIs, valuations and documents stay with it.
-        </p>
-        <div class="form-check">
-          <%= form.check_box :confirm_cross_company, class: "form-check-input", data: { stock_conversion_target: "confirm" } %>
-          <%= form.label :confirm_cross_company, class: "form-check-label" do %>
-            I confirm the transfer from <%= from_company.investor_name %> to <span data-stock-conversion-target="toNameConfirm"><%= companies.find { |c| c.id == selected_company_id }&.investor_name %></span>
-          <% end %>
-        </div>
-      </div>
+    <div class="form-group">
+      <%= form.label :to_portfolio_company_id, "To Portfolio Company" %>
+      <%= form.select :to_portfolio_company_id, companies.map { |c| [c.investor_name, c.id] }, { selected: selected_company_id },
+                      class: "form-control", data: { stock_conversion_target: "company", action: "change->stock-conversion#companyChanged" } %>
+      <span class="text-muted">Leave as <%= from_company.investor_name %> for an ordinary conversion. Choose another company only when <%= from_company.investor_name %> has merged into it.</span>
+    </div>
+    <div class="form-group">
+      <%= form.label :to_instrument_id %>
+      <%= form.select :to_instrument_id, instruments.select { |i| i.portfolio_company_id == selected_company_id }.map { |i| [i.name, i.id] }, {},
+                      class: "form-control", data: { stock_conversion_target: "instrument" } %>
+      <span class="text-muted">The instrument to which you want to convert</span>
+    </div>
+    <div class="alert alert-warning <%= 'd-none' if selected_company_id == from_company.id %>" data-stock-conversion-target="warning" id="cross_company_warning">
+      <strong>You are selecting a different portfolio company.</strong>
+      This transfers the holding from <strong><%= from_company.investor_name %></strong> to
+      <strong data-stock-conversion-target="toName"><%= selected_company_name %></strong>.
+      You will be asked to confirm what this does when you save.
     </div>
     <div class="form-group">
       <%= form.label :to_quantity %>
-      <%= form.number_field :to_quantity, class: "form-control", step: :any  %>
+      <%= form.number_field :to_quantity, class: "form-control", step: :any, data: { stock_conversion_target: "toQuantity" } %>
       <span class="text-muted">The quantity of the new instrument</span>
     </div>
     <div class="form-group">
@@ -87,3 +84,6 @@
     </div>
   <% end %>
 <% end %>
+<%# Outside the card: a modal inside a theme card is clipped by its stacking context %>
+<%= render "stock_conversions/cross_company_modal", from_pi: from_pi, from_company: from_company %>
+</div>
