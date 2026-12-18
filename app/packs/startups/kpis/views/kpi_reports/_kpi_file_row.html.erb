@@ -1,0 +1,43 @@
+<%#
+  Single file row in the KPI multi-file upload list.
+  Rendered for each attached KPI workbook document. Used by:
+    - _kpi_file_list.html.erb (initial page load)
+    - add_kpi_file Turbo Stream (appended after upload)
+
+  locals: document (Document), kpi_report (KpiReport)
+  @see openspec/changes/kpi-multi-file-upload/lld.md#file-map
+%>
+<div id="kpi_file_row_<%= document.id %>"
+     class="list-group-item d-flex align-items-center justify-content-between gap-2"
+     data-kpi-multi-upload-target="fileRow"
+     data-document-id="<%= document.id %>">
+
+  <%# File info: position badge + filename (textContent only — no innerHTML, see security review item 23) %>
+  <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+    <span class="badge bg-light text-dark border flex-shrink-0"><%= document.position %></span>
+    <i class="ti ti-file-spreadsheet text-success flex-shrink-0"></i>
+    <span class="text-truncate" title="<%= document.file&.original_filename %>">
+      <%= document.file&.original_filename || document.name %>
+    </span>
+  </div>
+
+  <%# Actions: move up / move down / remove %>
+  <div class="d-flex align-items-center gap-1 flex-shrink-0">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            title="Move up — files lower in the list take precedence for duplicate KPIs"
+            data-action="kpi-multi-upload#moveUp" data-document-id="<%= document.id %>">
+      <i class="ti ti-arrow-up"></i>
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            title="Move down — files lower in the list take precedence for duplicate KPIs"
+            data-action="kpi-multi-upload#moveDown" data-document-id="<%= document.id %>">
+      <i class="ti ti-arrow-down"></i>
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" title="Remove file"
+            data-action="kpi-multi-upload#remove" data-document-id="<%= document.id %>">
+      <i class="ti ti-trash"></i>
+    </button>
+  </div>
+</div>

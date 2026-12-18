@@ -57,6 +57,19 @@ class KpiReportPolicy < KpiPolicyBase
     create?
   end
 
+  # @return [Boolean] whether the user can add/remove/reorder KPI workbook files on the Edit page
+  def add_kpi_file?
+    update?
+  end
+
+  def remove_kpi_file?
+    update?
+  end
+
+  def reorder_kpi_files?
+    update?
+  end
+
   def refresh_import?
     update? && user.entity_id == record.entity_id
   end

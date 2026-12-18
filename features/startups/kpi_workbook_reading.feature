@@ -47,7 +47,7 @@ Feature: KPI Workbook Reading
 
     Examples:
       | workbook_file                               | message                 | found_kpis | missing_kpis |
-      | kpi_extraction/validation/all_found.xlsx    | 5 of 5 expected KPIs found | 5          | 0            |
+      | kpi_extraction/validation/all_found.xlsx    | 5/5 KPIs | 5          | 0            |
       | kpi_extraction/validation/missing_kpis.xlsx | Returns%          | 4          | 1            |
 
   # invalid_header.xlsx has a blank row above the header: the old browser check (row 1 only) rejected
@@ -65,7 +65,7 @@ Feature: KPI Workbook Reading
 
     Examples:
       | workbook_file                                  | error_message                                                                                                     |
-      | kpi_extraction/validation/invalid_header.xlsx  | 1 of 1 expected KPIs found |
+      | kpi_extraction/validation/invalid_header.xlsx  | 1/1 KPIs |
       | kpi_extraction/validation/empty_sheet.xlsx     | Sheet 'Sheet1' is empty  |
 
   Scenario: Future 'Actual' KPIs should not be imported

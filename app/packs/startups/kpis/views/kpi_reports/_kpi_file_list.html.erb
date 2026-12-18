@@ -1,0 +1,126 @@
+<%#
+  KPI multi-file upload list — the file list container with styled dropzone,
+  upload widget, file rows, and reorder/remove controls.
+
+  Replaces the single-file `file_fields("KPIs", ...)` in Step 3.
+  The underlying Uppy/Shrine upload widget is hidden; a styled dropzone (before
+  any files) or "Add More Files" button (after files exist) triggers it.
+
+  Two modes (design.md D7):
+    - Edit page (persisted report): server-side add/remove/reorder via Turbo Streams
+    - New page (unpersisted report): client-side file collection in hidden fields
+      (kpi_file_data[]); Documents created on form save (create action reads the array)
+
+  Renders each attached KPI workbook as a row with position badge, filename,
+  and action buttons (move up/down, remove).
+
+  @param kpi_report [KpiReport] the report being edited or created
+  @param form [ActionView::Helpers::FormBuilder] the parent form builder
+  @see openspec/changes/kpi-multi-file-upload/lld.md#file-map
+  @see openspec/changes/kpi-multi-file-upload-enhancements/proposal.md
+%>
+<%
+  kpi_files = kpi_report.persisted? ? kpi_report.kpi_files.to_a : []
+  signed_id_param = params[:signed_id].presence
+  has_files = kpi_files.any?
+%>
+
+<div data-controller="kpi-multi-upload"
+     data-kpi-multi-upload-add-url-value="<%= kpi_report.persisted? ? add_kpi_file_kpi_report_path(kpi_report, signed_id: signed_id_param) : '' %>"
+     data-kpi-multi-upload-remove-url-value="<%= kpi_report.persisted? ? remove_kpi_file_kpi_report_path(kpi_report, signed_id: signed_id_param) : '' %>"
+     data-kpi-multi-upload-reorder-url-value="<%= kpi_report.persisted? ? reorder_kpi_files_kpi_report_path(kpi_report, signed_id: signed_id_param) : '' %>"
+     data-kpi-multi-upload-validate-url-value="<%= kpi_report.persisted? ? validate_upload_kpi_report_path(kpi_report, signed_id: signed_id_param) : validate_upload_kpi_reports_path %>"
+     data-kpi-multi-upload-max-files-value="<%= KpiReport::MAX_KPI_FILES %>"
+     data-kpi-multi-upload-upload-id-value="custom_file_kp_is"
+     data-kpi-multi-upload-has-existing-kpis-value="<%= kpi_report.persisted? ? kpi_report.kpis.count : 0 %>">
+
+  <%# File count indicator %>
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <span class="fw-bold">KPI Workbook Files</span>
+    <span class="text-muted" data-kpi-multi-upload-target="fileCount">
+      <%= has_files ? "#{kpi_files.size} file#{'s' unless kpi_files.size == 1} attached" : "" %>
+    </span>
+  </div>
+
+  <%# File list — Turbo Stream target for append (add) and replace (reorder) %>
+  <div id="kpi_file_list" class="list-group mb-3">
+    <% kpi_files.each do |document| %>
+      <%= render "kpi_reports/kpi_file_row", document: document, kpi_report: kpi_report %>
+    <% end %>
+  </div>
+
+  <%# Dropzone — shown when no files are attached. Clicking triggers the hidden Uppy input. %>
+  <div data-kpi-multi-upload-target="emptyState" class="<%= has_files ? 'd-none' : '' %>">
+    <div class="border border-2 border-dashed rounded-3 p-4 text-center mb-3"
+         tabindex="-1"
+         style="cursor: pointer; border-color: var(--bs-primary) !important; background: var(--bs-primary-bg-subtle); outline: none; caret-color: transparent;"
+         data-action="click->kpi-multi-upload#triggerUpload">
+      <i class="ti ti-cloud-upload fs-1 text-primary d-block mb-2"></i>
+      <div class="fw-semibold text-dark mb-1">Upload your KPI workbooks</div>
+      <div class="text-muted mb-2">
+        Click here to <span class="text-primary fw-semibold">browse your files</span>
+      </div>
+      <div class="text-muted small">
+        .xlsx, .xls, or .csv — up to <%= KpiReport::MAX_KPI_FILES %> files
+        (e.g. separate Income Statement, Balance Sheet, and Cash Flow)
+      </div>
+    </div>
+  </div>
+
+  <%# "Add More Files" button — shown after at least one file is uploaded.
+      Also accepts drag-and-drop so users can drop files here when the initial dropzone is hidden. %>
+  <div data-kpi-multi-upload-target="addMoreButton" class="<%= has_files ? '' : 'd-none' %> mb-3">
+    <button type="button" class="btn btn-outline-primary btn-sm"
+            style="caret-color: transparent;"
+            data-action="kpi-multi-upload#triggerUpload">
+      <i class="ti ti-plus me-1"></i>Add More Files
+    </button>
+
+    <%# Dedup precedence hint — last-file-wins (find_or_initialize_by overwrites) %>
+    <span class="text-muted small ms-2">
+      <i class="ti ti-info-circle me-1"></i>In case of duplicate KPIs across files, the last file's value takes precedence. Use arrows to reorder.
+    </span>
+  </div>
+
+  <%# Hidden Uppy upload widget — triggered by dropzone click or "Add More Files" button.
+      The widget is visually hidden but functional; upload:complete events are caught by
+      the kpi-multi-upload Stimulus controller to add files to the list. %>
+  <%# Reverted aggressive hiding (position:absolute, opacity:0, pointer-events:none) back to
+      simple height:0 — the aggressive style broke Capybara make_visible in tests, and the
+      actual Uppy stall fix is in the JS (single_upload_controller), not here. %>
+  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
+    <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
+  </div>
+
+  <%# Template download link — always visible below the upload area %>
+  <% if kpi_report.portfolio_company.present? %>
+    <div class="mb-2">
+      <%
+        template_download_path = kpi_report.persisted? ?
+          template_kpi_report_path(kpi_report, signed_id: signed_id_param) :
+          template_kpi_reports_path
+      %>
+      <%= link_to template_download_path, class: "d-inline-block", data: { turbo: false } do %>
+        <i class="ti ti-download me-1"></i>Download KPI template
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Hidden fields container for New page client-side file collection (D7).
+      The Stimulus controller appends hidden inputs here (name="kpi_file_data[]")
+      so the create action receives the Shrine cache JSON array on form submit. %>
+  <% unless kpi_report.persisted? %>
+    <div data-kpi-multi-upload-target="hiddenFields"></div>
+  <% end %>
+
+  <%# T11: flag set by JS when files are added/removed/reordered on the Edit page.
+      The update action reads this to auto-trigger re-extraction on save. %>
+  <% if kpi_report.persisted? %>
+    <input type="hidden" name="kpi_report[files_changed]" value="false">
+  <% end %>
+
+  <small class="form-text text-danger d-block mt-2">
+    Please ensure the first row indicates the period (eg: January 2025, Q12025, FY2025 etc)
+    and the first column contains the name of the relevant metric.
+  </small>
+</div>

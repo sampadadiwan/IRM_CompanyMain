@@ -15,6 +15,10 @@ class KpiReport < ApplicationRecord
   # File types the KPI workbook upload accepts (Uppy restriction; the server re-checks via Roo).
   WORKBOOK_FILE_TYPES = %w[.xlsx .xls .csv].freeze
 
+  # Maximum number of KPI workbook files per report (multi-file upload).
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#schema-detail
+  MAX_KPI_FILES = 10
+
   # Outcome of the import that follows a portco submission (import_status column):
   #   pending  → submitted, ImportKpiWorkbookJob not finished yet
   #   imported → data staged (unapproved); the fund has been notified
@@ -77,6 +81,12 @@ class KpiReport < ApplicationRecord
   scope :not_submitted, -> { where.not(status: %w[submitted reviewed]) }
   scope :portco_pending, -> { where(enable_portco_upload: true).not_submitted }
 
+  # @!method kpi_files
+  #   @return [ActiveRecord::Relation<Document>] KPI workbook documents attached to this report,
+  #     ordered by position for multi-file upload. Single-file legacy reports return one document.
+  #   @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
+  delegate :kpi_files, to: :documents
+
   def self.custom_fields
     JSON.parse(ENV.fetch("KPIS", nil)).keys.map(&:titleize).sort
   end
@@ -94,8 +104,8 @@ class KpiReport < ApplicationRecord
 
     if %w[1 true].include?(upload_new_kpis)
       self.upload_new_kpis = false
-      kpi_file = documents.where(name: "KPIs").first
-      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_file.present?
+      # Changed: use kpi_files scope (multi-file upload) instead of single-file .first lookup
+      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_files.any?
 
       # Delete any prev csv files
       documents.where(name: "KPIs.csv").delete_all
@@ -152,11 +162,27 @@ class KpiReport < ApplicationRecord
   # cannot see failures that only happen while saving (it never looks up period reports). The stored
   # verdict is read under a row lock, so a check and the import finishing together cannot both win.
   # openspec/changes/fix-kpi-import-wide-row-sort/report.md (Fix B1)
+  # Changed: multi-file verdicts have no top-level 'document_id' — they store per-file
+  # results under 'files'. The guard must also protect multi-file import verdicts from
+  # being overwritten by a re-check (source: 'document').
   def store_verdict!(verdict)
     self.class.transaction do
       stored = self.class.lock.where(id:).pick(:validation_result) || {}
-      next if stored["source"] == "import" && verdict["source"] != "import" && stored["document_id"].present? &&
-              (verdict["document_id"].blank? || stored["document_id"].to_s == verdict["document_id"].to_s)
+      has_import = stored["source"] == "import"
+      # Multi-file imports have 'files' hash; single-file imports have 'document_id'.
+      # Either shape means the import covered the attached workbook(s).
+      stored_multi = stored["files"].is_a?(Hash)
+      has_doc_ref = stored["document_id"].present? || stored_multi
+      # When stored is a multi-file import verdict, block re-checks for files the import
+      # already covered (listed in the 'files' hash). A check of a NEW workbook (different
+      # document_id not in 'files') should replace the old import — the user swapped the file.
+      same_or_subset = if stored_multi
+                         verdict["document_id"].blank? || stored["files"].key?(verdict["document_id"].to_s)
+                       else
+                         verdict["document_id"].blank? ||
+                           stored["document_id"].to_s == verdict["document_id"].to_s
+                       end
+      next if has_import && verdict["source"] != "import" && has_doc_ref && same_or_subset
 
       update_columns(validation_result: verdict, validated_at: Time.current)
     end
@@ -184,10 +210,12 @@ class KpiReport < ApplicationRecord
     portfolio_company.present? && portfolio_company.investor_kpi_mappings.not_compute.none?
   end
 
+  # Changed: loop over all KPI files for multi-file CSV conversion (was single-file .first)
   def convert_kpis_to_csv
-    kpi_file = documents.where(name: "KPIs").first
-    if kpi_file.present?
-      ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+    if kpi_files.any?
+      kpi_files.each do |kpi_file|
+        ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+      end
     else
       Rails.logger.warn "No KPIs document found for KpiReport #{id}"
     end
@@ -363,6 +391,15 @@ class KpiReport < ApplicationRecord
     else
       "#{period}-#{as_of.strftime('%m-%y')}"
     end
+  end
+
+  # @return [Boolean] true when the report has zero KPIs remaining (approved or staged)
+  #   and is not a portco-flow report waiting for re-upload (link_sent status means
+  #   the portco has been asked to upload — deleting it would break their magic link).
+  def empty_after_reject?
+    return false if enable_portco_upload && status_link_sent?
+
+    kpis.reload.none?
   end
 
   # The approved KPIs a portfolio report shows, keyed by lower-cased name; the first one wins. An unapproved KPI is

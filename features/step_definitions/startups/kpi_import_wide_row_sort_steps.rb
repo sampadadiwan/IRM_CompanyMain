@@ -63,20 +63,40 @@ Then('no SQL during the import sorted whole KPI report rows') do
   expect(sorted).to be_empty, "Queries sorting whole kpi_reports rows:\n#{sorted.uniq.join("\n")}"
 end
 
+# Changed: multi-file verdicts store per-file results under 'files' keyed by document id,
+# with no top-level 'document_id'. Check both shapes for backward compatibility.
 Then('the stored check result came from the import of the attached workbook') do
   verdict = @kpi_report.reload.validation_result
+  doc_id = @kpi_report.documents.find_by!(name: "KPIs").id
   expect(verdict["source"]).to eq("import")
-  expect(verdict["document_id"]).to eq(@kpi_report.documents.find_by!(name: "KPIs").id)
+  if verdict["files"].is_a?(Hash)
+    expect(verdict["files"]).to have_key(doc_id.to_s)
+  else
+    expect(verdict["document_id"]).to eq(doc_id)
+  end
 end
 
+# Changed: same multi-file shape handling for check/document source
 Then('the stored check result came from a check of the attached workbook') do
   verdict = @kpi_report.reload.validation_result
+  doc_id = @kpi_report.documents.find_by!(name: "KPIs").id
   expect(verdict["source"]).to eq("document")
-  expect(verdict["document_id"]).to eq(@kpi_report.documents.find_by!(name: "KPIs").id)
+  if verdict["files"].is_a?(Hash)
+    expect(verdict["files"]).to have_key(doc_id.to_s)
+  else
+    expect(verdict["document_id"]).to eq(doc_id)
+  end
 end
 
+# Changed: multi-file verdicts store errors inside each file's verdict under 'files',
+# not at the top level. Collect errors from all files for the assertion.
 Then('the stored check result has an error mentioning {string}') do |text|
-  messages = Array(@kpi_report.reload.validation_result["errors"]).pluck("message")
+  verdict = @kpi_report.reload.validation_result
+  if verdict["files"].is_a?(Hash)
+    messages = verdict["files"].values.flat_map { |fv| Array(fv["errors"]) }.pluck("message")
+  else
+    messages = Array(verdict["errors"]).pluck("message")
+  end
   expect(messages).to include(a_string_including(text))
 end
 
