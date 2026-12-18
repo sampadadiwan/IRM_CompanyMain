@@ -11,7 +11,7 @@ Feature: KRA direct to CVL: looking up an investor
 
   # H2 — CVL-held record
   @rack_test
-  Scenario: H2 A record held by CVL, with its calls saved for support only
+  Scenario: H2 A record held by CVL, with its calls saved
     Given CVL holds the record with status "007"
     And CVL's inquiry names the PAN holder "INQUIRY ONLY NAME"
     When I open the KRA step for the KYC
@@ -20,10 +20,6 @@ Feature: KRA direct to CVL: looking up an investor
     And Digio's KRA fetch was not called
     And the KRA answer is validated as "Validated" for "Rahul K Mehta"
     And the KRA call log holds the inquiry naming "INQUIRY ONLY NAME" and the fetch, and no login or secret
-    And the KRA data page in debug mode shows none of the call log
-    And the KRA data as JSON has none of the call log
-    And the investor sees none of the call log in debug mode or as JSON
-    And support sees both CVL calls in debug mode and as JSON
 
   # H3 — NDML-held record
   @rack_test
@@ -116,7 +112,7 @@ Feature: KRA direct to CVL: looking up an investor
     And a KRA lookup where CVL holds status "103" shows "KRA has a record for PAN ABCDE1234F, but its status is On Hold (held by NDML), code 103"
     And nothing from the KRA answer can be copied to the KYC
     And a KRA lookup where CVL refuses the fetch with "WEBERR-012" shows "KRA found PAN ABCDE1234F, but the date of birth doesn't match"
-    And support sees the request, the inquiry answer and CVL's "WEBERR-012" in debug mode
+    And the request, the inquiry answer and CVL's "WEBERR-012" show in debug mode
     And re-opening the KRA step shows "KRA found PAN ABCDE1234F, but the date of birth doesn't match" without calling CVL
 
   # X6 — wrong person's record

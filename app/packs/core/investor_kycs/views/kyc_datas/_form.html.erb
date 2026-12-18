@@ -17,6 +17,26 @@
                     end
                 %>
                 
+                <%
+                    date_field = kyc_data.kra? || kyc_data.ckyc_business?
+                    # CKYC 1.0 (the live one) sends the OTP to a typed mobile; 2.0 asks none, and a company has no OTP
+                    ask_mobile = kyc_data.ckyc? && !Ckyc.v2? && !kyc_data.ckyc_business?
+                    # A verified KYC keeps its PAN and date: shown as they are saved, not changeable here (the server refuses too)
+                    locked = kyc_data.persisted? && kyc_data.investor_kyc&.verified?
+                    pan_options = locked ? { readonly: true, value: kyc_data.attribute_in_database(:PAN) } : {}
+                    date_options = locked ? { disabled: true, value: kyc_data.attribute_in_database(:birth_date) } : { required: true }
+                    dob_label = kyc_data.investor_kyc&.non_individual? ? "Date of incorporation" : "Date of birth"
+                    # What saving does: shown in the icon beside the button, for data that already exists
+                    explanation = if kyc_data.kra?
+                                    "Saving fetches the KRA record again. Changing the PAN or #{dob_label.downcase} clears the data fetched earlier."
+                                  elsif kyc_data.ckyc_business?
+                                    "Saving fetches the CKYC record again, checked against the date of incorporation (no OTP is sent). Changing the PAN or date of incorporation clears the data fetched earlier."
+                                  elsif ask_mobile
+                                    "Saving fetches the CKYC record again (a new OTP is sent to the mobile). Changing the PAN or mobile clears the data fetched earlier."
+                                  else
+                                    "Saving fetches the CKYC record again. Changing the PAN clears the data fetched earlier."
+                                  end
+                %>
                 <%= form_with(
                     model: kyc_data,
                     url:path,
@@ -63,13 +83,10 @@
                               class: "form-control", disabled: true, id: "kyc_data_investor_kyc_name" %>
                     </div>
 
-                    <% if kyc_data.persisted? %>
-                    <div class="alert alert-info d-flex align-items-start gap-2 small" role="status">
-                        <i class="ti ti-info-circle fs-5"></i>
-                        <div>
-                            Saving fetches the <%= datatype %> record again<%= " (a new OTP is sent to the mobile)" if kyc_data.ckyc? %>.
-                            Changing the PAN<%= kyc_data.kra? ? " or date of birth" : " or mobile" %> clears the data fetched earlier.
-                        </div>
+                    <% if locked && kyc_data.errors.none? %>
+                    <div class="alert alert-warning d-flex align-items-start gap-2 small" role="status" id="kyc_data_verified_reason">
+                        <i class="ti ti-lock fs-5"></i>
+                        <div><%= KycDataCorrection.new(kyc_data).verified_message %></div>
                     </div>
                     <% end %>
 
@@ -78,25 +95,29 @@
                             PAN
                             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="10 characters, e.g. ABCDE1234F. Lower case is converted to capitals."></i>
                         <% end %>
-                        <%= form.text_field :PAN, class: "form-control text-uppercase#{' is-invalid' if field_error.(:PAN)}", placeholder: "ABCDE1234F", autocomplete: "off"  %>
+                        <%= form.text_field :PAN, class: "form-control text-uppercase#{' is-invalid' if field_error.(:PAN)}", placeholder: "ABCDE1234F", autocomplete: "off", **pan_options %>
                         <% if field_error.(:PAN) %><div class="invalid-feedback d-block">PAN <%= field_error.(:PAN) %></div><% end %>
                     </div>
 
-                    <% if kyc_data.kra? %>
+                    <%# The date the lookup is asked with: KRA asks everyone's; CKYC checks a company's date of incorporation instead of sending an OTP %>
+                    <% if date_field %>
                     <div class="form-group">
-                        <% dob_label = kyc_data.investor_kyc&.non_individual? ? "Date of incorporation" : "Date of birth" %>
                         <%= form.label :birth_date do %>
                             <%= dob_label %> <span class="text-danger">*</span>
+                            <% if kyc_data.kra? %>
                             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label.downcase %> both match what the investor gave their KRA."></i>
+                            <% else %>
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="CKYC checks the company's date of incorporation instead of sending an OTP. It must match the date CKYC holds for this PAN."></i>
+                            <% end %>
                         <% end %>
-                        <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}", required: true  %>
+                        <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}", **date_options %>
                         <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label %> <%= field_error.(:birth_date) %></div><% end %>
-                        <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>
+                        <small class="form-text text-muted"><i class="ti ti-building-bank"></i> <%= kyc_data.kra? ? "Required for KRA." : "Required for CKYC. No OTP is needed." %></small>
                     </div>
                     <% end %>
 
-                    <%# CKYC 1.0 (the live one) sends the OTP to this mobile; CKYC 2.0 asks none (restore-ckyc-1-0, J2.1) %>
-                    <% if kyc_data.ckyc? && !Ckyc.v2? %>
+                    <%# CKYC 1.0 sends the OTP to this mobile (restore-ckyc-1-0, J2.1); a company is asked its date of incorporation above instead %>
+                    <% if ask_mobile %>
                     <div class="form-group">
                         <%= form.label :phone do %>
                             Mobile number
@@ -110,19 +131,22 @@
                     </div>
                     <% end %>
 
-                    <% if kyc_data.kra? %>
-                    <%# E16: saving this form asks KRA (a paid call), so the button says so %>
+                    <%# E16: saving this form asks the registry (a paid call), so the button says so %>
                     <div class="form-group d-flex flex-wrap gap-2 align-items-center">
+                    <% if kyc_data.kra? %>
                     <%= form.button type: "submit", class: "btn btn-primary" do %>
                         <i class="ti ti-building-bank"></i> Fetch <%= datatype %> data
                     <% end %>
-                    <%= link_to "Cancel", (kyc_data.investor_kyc ? investor_kyc_path(kyc_data.investor_kyc, **kyc_link_params) : kyc_datas_path), class: "btn btn-link", data: { turbo: false } %>
-                    </div>
                     <% else %>
-                    <div class="form-group">
-                    <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
-                    </div>
+                    <%= form.submit(ask_mobile ? "Save & send OTP" : "Save & fetch CKYC", { class: "btn btn-outline-primary" }) %>
                     <% end %>
+                    <% if kyc_data.persisted? %>
+                    <i class="ti ti-info-circle text-muted" tabindex="0" role="img" aria-label="What saving does" data-bs-toggle="tooltip" title="<%= explanation %>"></i>
+                    <% end %>
+                    <% if kyc_data.kra? %>
+                    <%= link_to "Cancel", (kyc_data.investor_kyc ? investor_kyc_path(kyc_data.investor_kyc, **kyc_link_params) : kyc_datas_path), class: "btn btn-link", data: { turbo: false } %>
+                    <% end %>
+                    </div>
                 <% end %>
 
             </div>

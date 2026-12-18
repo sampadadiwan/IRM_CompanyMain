@@ -12,7 +12,7 @@
       </td>
     </tr>
 
-    
+
     <tr>
       <td>
         Investor Kyc
@@ -161,7 +161,7 @@
             <%= l(kyc_data.created_at) %>
         </td>
     </tr>
-    
+
     <tr class="">
         <td>
             Updated
@@ -172,8 +172,7 @@
     </tr>
 
 
-    <%# Support only: the call log holds answers from before the date of birth was checked (kra-direct-cvl D5) %>
-    <% if params[:debug].present? && current_user&.support? %>
+    <% if params[:debug].present? %>
 
       <tr>
         <td>

@@ -322,7 +322,7 @@ class CkycKraService
         end
       when :business_download
         if text.match?(/does not match|auth.?factor|mismatch/i)
-          "The date of incorporation doesn't match CKYC's record for PAN #{ckyc_data.PAN}. Check it against the company's documents, correct it on the KYC and try again."
+          "The date of incorporation doesn't match CKYC's record for PAN #{ckyc_data.PAN}. Check it against the company's documents, correct it and try again."
         else
           "The CKYC record for PAN #{ckyc_data.PAN} could not be downloaded. Please try again, or continue with KRA data or fill the KYC by hand."
         end

@@ -72,14 +72,14 @@ end
 When('I fetch that CKYC data again with mobile {string}') do |phone|
   visit edit_kyc_data_path(ckyc_row)
   fill_in "kyc_data_phone", with: phone
-  click_on "Save"
+  click_on "Save & send OTP"
 end
 
 When('I add new CKYC data for the KYC with PAN {string} and mobile {string}') do |pan, phone|
   visit new_kyc_data_path('kyc_data[investor_kyc_id]': @ckyc_kra_kyc.id, 'kyc_data[source]': "ckyc")
   fill_in "kyc_data_PAN", with: pan
   fill_in "kyc_data_phone", with: phone
-  click_on "Save"
+  click_on "Save & send OTP"
 end
 
 Then('the CKYC data is on CKYC 1.0') do

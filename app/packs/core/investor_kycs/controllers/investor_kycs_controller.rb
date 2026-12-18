@@ -380,6 +380,11 @@ class InvestorKycsController < ApplicationController
     # Ensure current user is authorized to perform this action
     authorize(@investor_kyc)
 
+    # A verified KYC keeps its PAN and date of birth / incorporation: the screens hide this form for it, a direct
+    # or API request does not (X6, X7 — openspec/changes/ckyc-data-form-fixes). Before anything is saved or asked.
+    locked = KycDataCorrection.locked_message(@investor_kyc, kyc_params, user: current_user)
+    return render_lookup_locked(locked) if locked
+
     # X9, X10: a new KYC needs an investor. "Continue without CKYC/KRA" skips the browser's required check
     # (formnovalidate) and API callers have none, so refuse here: saving went on to fail in set_investor_name.
     return render_investor_required if @investor_kyc.new_record? && @investor_kyc.investor_id.blank?
@@ -1213,6 +1218,13 @@ class InvestorKycsController < ApplicationController
         render :new, status: :unprocessable_entity, locals: { form: "initial_form" }
       end
       format.json { render json: { investor_id: ["must be chosen"] }, status: :unprocessable_entity }
+    end
+  end
+
+  def render_lookup_locked(message)
+    respond_to do |format|
+      format.html { redirect_to investor_kyc_path(@investor_kyc, **kyc_link_params), alert: message }
+      format.json { render json: { error: message }, status: :unprocessable_entity }
     end
   end
 
