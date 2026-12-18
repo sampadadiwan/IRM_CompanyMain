@@ -182,5 +182,10 @@ end
 # Jarvis Console (openspec/changes/add-jarvis-console): the firm's house rules, one record per firm, so no id in the URL (X113).
 resource :jarvis_house_rules, only: %i[edit update]
 
+# Jarvis IC decks (add-jarvis-wow, card ⑦): the owner's slides, title edits, review. Only the builder may open one (JarvisDeckPolicy).
+resources :jarvis_decks, only: %i[show update destroy] do
+  post :review, on: :member
+end
+
 # Jarvis activity (add-jarvis-console, card ⑧): the turns Jarvis recorded, read by a company admin (the firm's) or a GP user (their own)
 resources :jarvis_turns, only: %i[index show]

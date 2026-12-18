@@ -92,7 +92,24 @@ class AgentOutboxApprovalsController < ApplicationController
     streams << turbo_stream.replace("outbox_cards", partial: "agent_outbox_messages/cards", locals: { cards: @cards })
     streams << turbo_stream.update("outbox_approval_body", partial: "agent_outbox_approvals/result", locals: { result: })
     streams << turbo_stream.update("outbox_approval_footer", partial: "agent_outbox_approvals/done_footer")
+    # Jarvis' own Approve card (a no-op anywhere else: Turbo ignores a missing target) turns into the outcome
+    streams << turbo_stream.replace("jarvis_outbox_approval_#{@approval.id}", partial: "jarvis/outbox_approval_done", locals: { approval: @approval, sentence: result.sentence })
+    # Phase 6 (D39): the browser hands this to an open Jarvis session so it is TOLD what happened. A header, not markup: it must reach the
+    # panel's script whichever page the popup was on. URL-encoded (names may not be ASCII); only Jarvis's speech depends on it, never a record.
+    response.set_header("X-Outbox-Outcome", ERB::Util.url_encode(outcome_text(result, gone)))
     render turbo_stream: streams
+  end
+
+  # What a Jarvis session is told after a confirmation: plain facts and names, no ids, no email content (D39)
+  def outcome_text(result, ids)
+    names = AgentOutboxMessage.where(entity_id: current_user.entity_id, id: ids).includes(:investor).to_h { |m| [m.id, m.investor.investor_name] }
+    list = ->(group) { group.filter_map { |id| names[id] }.to_sentence }
+    parts = ["#{result.sent_ids.size} approved and now being sent#{" (#{list.call(result.sent_ids)})" if result.sent_ids.any?}",
+             "#{result.held_ids.size} held#{" (#{list.call(result.held_ids)})" if result.held_ids.any?}",
+             "#{result.discarded_ids.size} discarded", "#{result.skipped.to_a.size} not sent"]
+    text = "Outbox: #{parts.join(', ')}."
+    text += " Not sent: #{result.skipped.map { |s| "#{s[:name]} (#{s[:reason]})" }.to_sentence}." if result.skipped.to_a.any?
+    "#{text} Say it was approved and queued; it is only sent once the Outbox shows sent.".truncate(1500)
   end
 
   # The same counts the list's cards show (AgentOutboxMessagesController#card_counts), recounted after the change

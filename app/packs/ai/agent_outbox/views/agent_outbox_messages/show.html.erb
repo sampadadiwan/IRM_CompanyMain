@@ -111,5 +111,6 @@
   <%# The Approve popup is streamed into this host (owner, 2026-12-18: "nothing happens when I click approve" — only the list page had
       it). Hold and Release above post as plain forms: their stream answer updates the list's rows and cards, which this page has
       not got, so the page reloads instead and shows the new status with its notice. %>
+  <% content_for :outbox_approval_host, "1" %>
   <div id="outbox_approval_host"></div>
 <% end %>

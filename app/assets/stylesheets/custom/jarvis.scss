@@ -126,3 +126,12 @@
   .btn-check:checked ~ .aic-page-ref-off,
   .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
 }
+
+// IC deck page (add-jarvis-wow D68): print = PDF, one slide a page, none of the page chrome. The title inputs and buttons carry
+// d-print-none; the slide title is printed as a heading (d-print-block) instead.
+@media print {
+  .jarvis-deck {
+    .jarvis-deck__slide { break-inside: avoid; page-break-after: always; box-shadow: none !important; border: 0 !important; }
+    .jarvis-deck__slide:last-child { page-break-after: auto; }
+  }
+}

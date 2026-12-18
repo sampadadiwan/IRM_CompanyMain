@@ -68,16 +68,13 @@ class AgentOutboxProposal
     maker_checker?(user.entity) && message.source == "jarvis" && message.requested_by_id == user.id
   end
 
-  private
-
-  def refuse(sentence, withdrawn: [])
-    Result.new(refusal: sentence, withdrawn:)
-  end
-
-  # One batched eligibility pass per kind; a draft that no longer applies is withdrawn by the system (not the user's decision)
-  def withdraw_ineligible(send_messages)
+  # One batched eligibility pass per kind; a draft that no longer applies is withdrawn by the system (not the user's decision). Public so the
+  # Jarvis tools re-check a batch the same way before they describe or propose it (phase 6).
+  # @param messages [Array<AgentOutboxMessage>] open drafts
+  # @return [Array<AgentOutboxMessage>] the ones withdrawn
+  def self.withdraw_ineligible(messages)
     out = []
-    send_messages.group_by(&:kind).each do |kind_key, group|
+    messages.group_by(&:kind).each do |kind_key, group|
       kind = AgentOutboxKinds.fetch(kind_key)
       records = kind.record_class.where(id: group.map(&:record_id)).to_a
       kind.preload(records)
@@ -92,6 +89,14 @@ class AgentOutboxProposal
     end
     out
   end
+
+  private
+
+  def refuse(sentence, withdrawn: [])
+    Result.new(refusal: sentence, withdrawn:)
+  end
+
+  def withdraw_ineligible(send_messages) = self.class.withdraw_ineligible(send_messages)
 
   def withdrawn_sentence(withdrawn)
     "#{withdrawn.map { |m| m.investor.investor_name }.to_sentence} #{withdrawn.one? ? 'is' : 'are'} no longer eligible, so nothing is left to send."

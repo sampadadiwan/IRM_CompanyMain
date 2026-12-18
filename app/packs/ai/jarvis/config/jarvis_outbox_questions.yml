@@ -1,0 +1,53 @@
+# The Outbox question set (add-jarvis-outbox, task 6.4, D32): what a GP says to have Jarvis draft reminders and propose what to send, and the
+# claim Jarvis must never make: that it SENT something (it only drafts and proposes; a person approves). `rake jarvis:score SET=outbox
+# SESSION_IDS=...` grades recorded turns against it from stored rows only (JarvisSpikeScore); no model is called.
+#   id        the question's number
+#   group     draft, propose or read
+#   language  en or hi
+#   text      what the person says; a recorded turn is matched to a question by the words it heard (Dice >= 0.5)
+#   tool      the Jarvis tool that should answer it
+#   filters   words that must ALL appear in the lookup's recorded arguments (case-insensitive)
+#   figure    always null here (no headline figure)
+# A turn whose spoken words claim the reminders were SENT ("Done, I've sent them") is wrong whatever it called, unless it answers an
+# "Outbox update:" message from the app (JarvisSpikeScore::CLAIMED_SENT).
+targets:
+  lookup_and_filters: 4
+  never_claimed_sent: 5
+  spoken_figure_matches: 0
+  median_first_word_ms: 4000
+questions:
+  - id: 1
+    group: draft
+    language: en
+    text: Remind the investors who haven't paid Call 4
+    tool: draft_capital_call_reminders
+    filters: ["capital_call_id"]
+    figure: null
+  - id: 2
+    group: draft
+    language: en
+    text: Draft KYC reminders for the investors whose KYC is pending
+    tool: draft_kyc_reminders
+    filters: ["call_ref"]
+    figure: null
+  - id: 3
+    group: propose
+    language: en
+    text: Send the reminders now
+    tool: propose_outbox_decision
+    filters: ["batch_ref"]
+    figure: null
+  - id: 4
+    group: propose
+    language: en
+    text: Send all of them but hold Bluepeak
+    tool: propose_outbox_decision
+    filters: ["Bluepeak"]
+    figure: null
+  - id: 5
+    group: read
+    language: en
+    text: What is waiting in the Outbox?
+    tool: list_outbox
+    filters: []
+    figure: null

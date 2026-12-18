@@ -1411,3 +1411,17 @@ No open questions: every choice is decided; R21 lists what the owner may change 
 | Query budget | 24 for 50 drafts | 3 per draft plus 40 (E283) |
 | Passkey policy | `PasskeyPolicy` | `WebauthnCredentialPolicy` (Pundit naming) |
 | Approval confirmation (2026-12-18, owner) | A passkey, or a two-factor code as a fallback ("Use a code instead", 3 tries) | Passkey ONLY, even for people who have two-factor: send_code, `_code_form` and the code limit are removed. One confirmation rule with the planned app-wide "sudo window" for gated approves and deletes, which accepts passkeys only; codes can be phished or SIM-swapped, a passkey is bound to the site and a held device. `code_attempts` stays (no migration); approvals confirmed by code before this still read "with a code". E244 now proves a code is refused, E245 and X221 are retired, E246 links to "Add a passkey". Open, not built: whether adding a passkey should itself need a second factor |
+
+### Phase 6 (Jarvis drafts, proposes and is told)
+
+| Area | What the plan said | What was built, and why |
+|---|---|---|
+| Tool wiring | `jarvis_tools.yml` entries with `category: outbox` | A separate `outbox_tools:` list in the YAML (entries carry `category: outbox`); `JarvisOutboxTools::Tool` behaves like the console's own lookups (counted, recorded, cached by call_ref, replayed), so no new runner path. `JarvisToolAllowlist` adds them only when the firm's `enable_agent_outbox` is on |
+| Page limit | "respects the page scope" | Outbox tools are not MCP lookups, so `JarvisPageScope` cannot force a filter in. The draft tools apply it themselves: a call page limits to that call, a fund page to calls of that fund, an investor/commitment/remittance page to those remittances; other page types are refused with the usual "can't be limited" sentence. A KYC lookup cached under the same page label already covers the page |
+| Outcome text | "Outbox: 5 sent, 1 held, 0 skipped, 0 failed" | Sent at confirm means approved and queued, not delivered, so the text says "5 approved and now being sent, 1 held, 0 discarded, 0 not sent" and Jarvis is told to say "approved and queued" until `list_outbox` shows `sent`. It travels in the `X-Outbox-Outcome` response header (URL-encoded) and a `outbox:outcome` window event; an open Jarvis session sends it as text, with none open nothing is relayed (E262) |
+| Approval host | Panel "needs that host or its own equivalent" | The panel renders `#outbox_approval_host` unless the Outbox screen (which has its own) set `content_for :outbox_approval_host`, so the id never exists twice |
+| Outbox card slot | slot `outbox` | Not cleared by a new question (an approval the person is about to use must not vanish); replaced only by the next Outbox card, which turns into the outcome line after approval. Not part of the Jarvis activity snapshot |
+| list_outbox rows | n/a | Rows leave out a draft withdrawn by the re-check just made (named in the words), E257 |
+| Approval method | passkey or code | Owner change during the build: approvals are passkey only; the panel scenario hands a webauthn FakeClient assertion to the popup's controller |
+| Scoring | "claimed sent" check | `JarvisSpikeScore::CLAIMED_SENT`; a turn answering an "Outbox update:" may say it |
+

@@ -27,6 +27,8 @@ module JarvisInstruction
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: I18n.l(Time.zone.today),
+      # Phase 6: the firm's Outbox switch picks the rule about reminders; with it off Jarvis only reads (E251)
+      outbox: entity.permissions&.enable_agent_outbox? || false,
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),
       scope_label: page_scope && line(JarvisPageScope.label(page_scope)),
       house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []

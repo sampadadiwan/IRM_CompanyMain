@@ -235,6 +235,19 @@ When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y "([^"]
   jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args, turn: (turn || 1).to_i)
 end
 
+# Part A: several y columns, e.g. Jarvis draws a "bar" chart of "fc_g1" with x "company" and y columns "realized, unrealized" by "fund"
+When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y columns "([^"]*)"(?: by "([^"]*)")?$/) do |kind, call_ref, x, ys, series|
+  args = { "call_ref" => call_ref, "x" => x, "y" => ys.split(", "), "kind" => kind, "series" => series }.compact
+  jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args)
+end
+
+Then("the turn's snapshot holds a chart with {int} datasets") do |count|
+  session = jarvis_session_of(@user)
+  item = JarvisScreenSnapshot.pending(session, 1).detect { |i| i["kind"] == "chart" }
+  expect(item).to be_present
+  expect(item.dig("locals", "spec", "data", "datasets").size).to eq(count)
+end
+
 When("Jarvis shows tiles:") do |table|
   items = table.hashes.map do |row|
     item = { "label" => row["label"], "call_ref" => row["call_ref"], "pick" => row["pick"] }

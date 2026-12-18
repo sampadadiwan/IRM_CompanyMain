@@ -76,3 +76,12 @@ Feature: Jarvis slow brain isolation
     And Meera clicks Dig deeper on the offer
     Then the planted text sits between the pack's markers as data
 
+
+  # X330 — Error case: a CapHive support user (not a super admin) cannot move the front door
+  Scenario: Non-super admin sets the front door
+    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
+    And Sam is a CapHive support user
+    And "Demo Capital" has the front door "support_assistant" set directly
+    When Sam saves the front door "Jarvis only" for "Demo Capital" in the admin entity form
+    Then the change is refused with "Only super admins can change Jarvis settings."
+    And "Demo Capital" has the front door "support_assistant"

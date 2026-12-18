@@ -1,0 +1,18 @@
+<%# Jarvis Outbox batch card (add-jarvis-outbox phase 6, card ①): "I drafted these". Nothing here sends. Same table look as the answer table
+    card; values come from the drafts the SERVER just wrote (names, amounts as the Outbox shows them), every one escaped by ERB.
+    Locals: batch_ref, label, rows [{ "investor", "outstanding" }], more, skipped (sentence or nil), total %>
+<div class="table-responsive jv-outbox-card" data-jarvis-outbox="batch" id="jarvis_outbox_batch_<%= batch_ref %>">
+  <p class="text-muted small mb-1"><i class="ti ti-mail-opened me-1"></i><%= label %> · batch <%= batch_ref %> · <%= pluralize(total, "draft") %> waiting in the Outbox</p>
+  <table class="table table-sm table-striped mb-1">
+    <thead><tr><th>Investor</th><th class="text-end">Outstanding</th></tr></thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr><td><%= row["investor"] %></td><td class="text-end"><%= row["outstanding"] %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if more.positive? %><p class="text-muted small mb-1">and <%= more %> more</p><% end %>
+  <% if skipped %><p class="text-muted small mb-1">Not drafted: <%= skipped %></p><% end %>
+  <p class="small mb-0 text-muted">Nothing has been sent. Tell me who to send and who to hold, then approve here.
+    <%= link_to "Open the Outbox", agent_outbox_messages_path, class: "ms-1" %></p>
+</div>

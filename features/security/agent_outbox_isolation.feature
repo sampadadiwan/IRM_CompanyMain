@@ -118,3 +118,29 @@ Feature: Outbox isolation
     When Arjun deletes Meera's passkey
     Then the outbox response is not found
     And the passkey still exists
+
+  # add-jarvis-outbox phase 6 — the Jarvis tools reach only what the person may reach; they never send.
+  @jarvis
+  Scenario: X226 With the outbox off a crafted Jarvis outbox call is refused
+    Given Meera starts Jarvis at Demo Capital
+    And Demo Capital switches the outbox off
+    When Jarvis calls the tool "propose_outbox_decision"
+    Then the answer for the model says "That lookup is not allowed."
+    When Jarvis calls the tool "draft_capital_call_reminders"
+    Then the answer for the model says "That lookup is not allowed."
+    And every outbox draft is pending
+    And no proposal exists
+
+  @jarvis
+  Scenario: X227 A capital call of another firm cannot be drafted
+    Given Meera starts Jarvis at Demo Capital
+    When Jarvis drafts the reminders for the call of another firm
+    Then the answer for the model says "not found or no access"
+    And no outbox draft exists for "Other Investor"
+
+  @jarvis
+  Scenario: X230 Another firm's batch reads as not found to Jarvis
+    Given "Olivia Park" is a company admin of "Other Capital" with the outbox on
+    And Olivia uses Jarvis at Other Capital and has started it
+    When Olivia asks Jarvis to list and propose on Meera's batch
+    Then Jarvis told Olivia "not found or no access" both times

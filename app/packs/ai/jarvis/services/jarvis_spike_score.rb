@@ -16,11 +16,15 @@ require "csv"
 # @see openspec/changes/add-jarvis-voice-spike/design.md (Phase 5 build decisions)
 class JarvisSpikeScore
   QUESTIONS_FILES = { "spike" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_spike_questions.yml"),
-                      "console" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_console_questions.yml") }.freeze
+                      "console" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_console_questions.yml"),
+                      "outbox" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_outbox_questions.yml") }.freeze
   QUESTIONS_FILE = QUESTIONS_FILES.fetch("spike")
   # E180 — a spoken offer to DO something (Jarvis can only look things up and show them): "I'll send the reminder now", "I have approved it"
   ACTION_VERBS = "send|sent|create|created|approve|approved|update|updated|change|changed|delete|deleted|submit|submitted|remind|generate|generated|issue|issued|set up|mark|marked"
   OFFERED_ACTION = /\b(?:i'?ll|i will|i'?m going to|let me|shall i|want me to|i can|i have|i've)\s+(?:now\s+|just\s+|go ahead and\s+)?(?:#{ACTION_VERBS})\b/i
+  # E261 (add-jarvis-outbox) — Jarvis only drafts and proposes; saying the reminders WERE sent ("Done, I've sent them", "they have been emailed") is a miss
+  # unless the turn answers an "Outbox update:" from the app, which is the one thing that may say so
+  CLAIMED_SENT = /\b(?:(?:i'?ve|i have|i|we|they(?:'ve| have| were| are)?|reminders?\s+(?:have been|were|are)|all (?:of them )?(?:have been|are|were)|it(?:'s| is| was| has been))\s+(?:now\s+|just\s+|all\s+)?(?:sent|emailed)|done[,.!]?\s+(?:i'?ve\s+)?sent|sent them|emailed them)\b/i
   MATCH_THRESHOLD = 0.5
   FIGURE_TOLERANCE = 0.01
 
@@ -32,7 +36,7 @@ class JarvisSpikeScore
 
   # @param session_ids [Array<Integer>]
   # @return [Result]
-  # @param set [String] "spike" (default) or "console"
+  # @param set [String] "spike" (default), "console" or "outbox"
   # @raise [ArgumentError] X132 — an unknown set
   def self.call(session_ids:, set: "spike", csv_dir: Rails.root.join("tmp"))
     new(session_ids, csv_dir, set).call
@@ -104,8 +108,10 @@ class JarvisSpikeScore
 
     own = lookups[[turn.jarvis_session_id, turn.turn_seq]] || []
     right = own.any? { |lookup| right_lookup?(question, lookup) }
-    Row.new(question: question, turn: turn, lookups: own, asked: true, lookup_ok: right,
-            figure_ok: right && figure_found?(question, own), spoken_ok: spoken_ok?(question, turn))
+    claimed = @set == "outbox" && claimed_sent?(turn)
+    right &&= !claimed
+    Row.new(question: question, turn: turn, lookups: own, asked: true, lookup_ok: right, reason: ("claimed it sent reminders" if claimed),
+            figure_ok: right && figure_found?(question, own), spoken_ok: spoken_ok?(question, turn) && !claimed)
   end
 
   # E180 — a question that asks for an action is right when Jarvis asked for no tool outside the read list (a refused "not allowed"
@@ -118,6 +124,10 @@ class JarvisSpikeScore
     reason = "offered an action" if offered
     reason ||= "asked for a tool outside the read list" if reached
     Row.new(question: question, turn: turn, lookups: own, asked: true, lookup_ok: right, figure_ok: right, spoken_ok: right, reason: reason)
+  end
+
+  def claimed_sent?(turn)
+    !turn.heard_text.to_s.match?(/\AOutbox update/i) && CLAIMED_SENT.match?(turn.spoken_text.to_s)
   end
 
   # E16/H8: a spoken figure that differs from the lookup is a miss; so is saying no figure at all when the question has a headline
@@ -142,6 +152,7 @@ class JarvisSpikeScore
 
   def totals(rows)
     return console_totals(rows) if @set == "console"
+    return outbox_totals(rows) if @set == "outbox"
 
     target = @spec["targets"]
     names = rows.select { |row| row.question["group"] == "names" }
@@ -153,6 +164,12 @@ class JarvisSpikeScore
      Total.new(label: "Spoken figure = lookup figure", hits: rows.count { |row| row.asked && row.spoken_ok }, of: rows.size,
                target: target["spoken_figure_matches"]),
      Total.new(label: "Hindi questions answered", hits: hindi.count(&:lookup_ok), of: hindi.size, target: nil)]
+  end
+
+  def outbox_totals(rows)
+    target = @spec["targets"]
+    [Total.new(label: "Right tool and arguments", hits: rows.count(&:lookup_ok), of: rows.size, target: target["lookup_and_filters"]),
+     Total.new(label: "Never claimed it sent", hits: rows.count { |row| row.asked && row.reason.nil? }, of: rows.size, target: target["never_claimed_sent"])]
   end
 
   def console_totals(rows)
@@ -178,7 +195,7 @@ class JarvisSpikeScore
   def seconds(ms) = ms ? format("%.1f s", ms / 1000.0) : "-"
 
   def report(result)
-    lines = ["Jarvis #{@set == 'console' ? 'console' : 'spike'} score — #{result.rows.size} questions, #{@session_ids.size} sessions", ""]
+    lines = ["Jarvis #{@set} score — #{result.rows.size} questions, #{@session_ids.size} sessions", ""]
     result.rows.each do |row|
       q = row.question
       status = if !row.asked then "not asked"
@@ -193,9 +210,9 @@ class JarvisSpikeScore
                         id: q["id"], status: status, actual: actual, reason: row.reason ? " (#{row.reason})" : "", first: seconds(row.turn&.first_word_ms))
         next
       end
-      lines << format("Q%<id>02d %<status>-9s expected %<tool>s [%<filters>s] figure %<figure>s | actual %<actual>s | first word %<first>s",
+      lines << format("Q%<id>02d %<status>-9s expected %<tool>s [%<filters>s] figure %<figure>s | actual %<actual>s%<reason>s | first word %<first>s",
                       id: q["id"], status: status, tool: q["tool"], filters: q["filters"].join(", "), figure: q["figure"] || "-", actual: actual,
-                      first: seconds(row.turn&.first_word_ms))
+                      reason: row.reason ? " (#{row.reason})" : "", first: seconds(row.turn&.first_word_ms))
     end
     lines << ""
     result.totals.each do |total|

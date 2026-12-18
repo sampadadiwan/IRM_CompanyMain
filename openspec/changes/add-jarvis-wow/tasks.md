@@ -55,15 +55,15 @@
 
 ## 3. IC deck
 
-- [ ] 3.1 `JarvisDeck` (status draft/reviewed, `review!`, `retitle!` with `with_lock`, title 1–80 with the exact messages, `slides` ≤ 64 KB, audited) and `JarvisDeckPolicy` (+ Scope: own `user_id` in own entity; `AiSelfGpUser`) (design D67, D69; lld.md › Method Contracts). Verify: rails runner — `retitle!` on a reviewed deck sets status draft; another user's `policy_scope` excludes it.
-- [ ] 3.2 `JarvisDeckBuilder` + `build_deck` declaration and runner dispatch: re-run Phase 1 builders on cache entries with the same args, 12 rows per table slide, header from `JarvisFilterLabel`, trim to 3, notes for missing call_refs, refusal when no answers (design D67, card ⑦). Verify: rails runner with three cached entries returns a deck with 3 slides; with none returns the refusal text.
-- [ ] 3.3 `JarvisDecksController#show/#update/#review/#destroy`, routes, `jarvis_decks/show` + `_slide` (copy `capital_calls/show` structure; slide frames; header status), Immediate Actions review modal mounted in `<body>`, print stylesheet (one slide per page). Verify: on :3001 a seeded deck renders, a title edit updates without reload, review shows "Reviewed by …".
-- [ ] 3.4 Wire `ppt_export_controller.js` on the deck page (smallest option needed, e.g. a root selector or per-slide title; no fork), downloads enabled only when reviewed; file name `<title> <yyyy-mm-dd>.pptx` with `[\w .-]` only (design D68). Verify: on :3001 Download PowerPoint saves a 3-slide file that opens.
-- [ ] 3.5 `JarvisRetentionJob` deletes decks past the firm's retention; `DevPiiScrubber` blanks `slides` and `title`. Verify: rails runner — a deck aged 91 days is removed by `JarvisRetentionJob.perform_now`.
-- [ ] 3.6 Write `features/ai/jarvis/jarvis_deck.feature` (H409, H410 @javascript, E418–E422, X405, X406); add X407, X408 to `features/security/jarvis_wow_isolation.feature`.
-- [ ] 3.7 UI review: deck page beside `capital_calls/show`; review modal beside `users/api_tokens/_revoke_modal`; print preview; 390 px.
-- [ ] 3.8 N+1 check under Prosopite for the phase's features; fix every N+1 in this change's code.
-- [ ] 3.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deck.feature features/security/jarvis_wow_isolation.feature` green before starting phase 4.
+- [x] 3.1 `JarvisDeck` (status draft/reviewed, `review!`, `retitle!` with `with_lock`, title 1–80 with the exact messages, `slides` ≤ 64 KB, audited) and `JarvisDeckPolicy` (+ Scope: own `user_id` in own entity; `AiSelfGpUser`) (design D67, D69; lld.md › Method Contracts). Verify: rails runner — `retitle!` on a reviewed deck sets status draft; another user's `policy_scope` excludes it.
+- [x] 3.2 (builder built and tested; `build_deck` declaration/dispatch/instruction pending, see design.md › Pending wiring after Outbox phase 6) `JarvisDeckBuilder` + `build_deck` declaration and runner dispatch: re-run Phase 1 builders on cache entries with the same args, 12 rows per table slide, header from `JarvisFilterLabel`, trim to 3, notes for missing call_refs, refusal when no answers (design D67, card ⑦). Verify: rails runner with three cached entries returns a deck with 3 slides; with none returns the refusal text.
+- [x] 3.3 `JarvisDecksController#show/#update/#review/#destroy`, routes, `jarvis_decks/show` + `_slide` (copy `capital_calls/show` structure; slide frames; header status), Immediate Actions review modal mounted in `<body>`, print stylesheet (one slide per page). Verify: on :3001 a seeded deck renders, a title edit updates without reload, review shows "Reviewed by …".
+- [x] 3.4 Wire `ppt_export_controller.js` on the deck page (smallest option needed, e.g. a root selector or per-slide title; no fork), downloads enabled only when reviewed; file name `<title> <yyyy-mm-dd>.pptx` with `[\w .-]` only (design D68). Verify: on :3001 Download PowerPoint saves a 3-slide file that opens.
+- [x] 3.5 `JarvisRetentionJob` deletes decks past the firm's retention; `DevPiiScrubber` blanks `slides` and `title`. Verify: rails runner — a deck aged 91 days is removed by `JarvisRetentionJob.perform_now`.
+- [x] 3.6 Write `features/ai/jarvis/jarvis_deck.feature` (H409, H410 @javascript, E418–E422, X405, X406); add X407, X408 to `features/security/jarvis_wow_isolation.feature`.
+- [x] 3.7 UI review: deck page beside `capital_calls/show`; review modal beside `users/api_tokens/_revoke_modal`; print preview; 390 px.
+- [x] 3.8 N+1 check under Prosopite for the phase's features; fix every N+1 in this change's code.
+- [x] 3.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deck.feature features/security/jarvis_wow_isolation.feature` green before starting phase 4.
 
 ## 4. Stage mode and speech-timed charts
 

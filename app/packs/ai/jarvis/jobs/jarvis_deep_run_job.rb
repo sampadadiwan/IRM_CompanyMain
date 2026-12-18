@@ -111,6 +111,8 @@ class JarvisDeepRunJob < ApplicationJob
     return fail!("model_error") if @placeholder.metadata.to_h["turn_status"] == "failed"
 
     SupportAssistantRead.attach_to_message!(@run.request_id, @placeholder.id)
+    # Design ⑦ — figures, evidence and the spoken script are checked while the lookups' results are still in Redis (the ensure block clears them)
+    JarvisDeepChecks.call(@run, @placeholder.content)
     check_verdict(result[:provider])
     @run.transition!("done", finished_at: Time.current, agent_chat_message_id: @placeholder.id, quick: @run.elapsed_seconds <= JarvisDeepRunTimerJob::QUICK_MARK.to_i)
     JarvisDeepBroadcast.replace(@run)

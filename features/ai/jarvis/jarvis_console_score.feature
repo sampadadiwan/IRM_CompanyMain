@@ -40,4 +40,4 @@ Feature: Jarvis console score
   # X132 — Error case: an unknown set stops the run before anything is read
   Scenario: Unknown set
     When the score is run with the set "nope"
-    Then the score stops with "unknown question set nope (known: spike, console)"
+    Then the score stops with "unknown question set nope (known: spike, console, outbox)"

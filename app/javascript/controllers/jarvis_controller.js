@@ -48,7 +48,7 @@ function spaceIsForTyping(element) {
 }
 
 export default class extends Controller {
-  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "pageRef", "pageScope",
+  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
                     "question", "questionError", "speak", "deep", "dig", "size", "wait"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, client: { type: String, default: "gemini" } }
@@ -66,11 +66,15 @@ export default class extends Controller {
     this.shortcut = this.shortcut.bind(this)
     // Alt+J works from the moment the page is up, whether or not a session is running
     document.addEventListener("keydown", this.shortcut)
+    // Phase 6 (D39): an approval confirmed in the popup tells an open session what happened
+    this.outboxOutcome = this.outboxOutcome.bind(this)
+    window.addEventListener("outbox:outcome", this.outboxOutcome)
     this.render()
   }
 
   disconnect() {
     document.removeEventListener("keydown", this.shortcut)
+    window.removeEventListener("outbox:outcome", this.outboxOutcome)
     // Leaving the page (Turbo visit) ends the session: no microphone or socket is left behind
     if (this.session) this.teardown({ tellServer: true })
   }
@@ -311,6 +315,26 @@ export default class extends Controller {
     this.awaitAnswer()
   }
 
+  // D39, E262 — after a confirmation Jarvis is told, as text, what the server did. Only while a session is open: with none, the result stays on
+  // screen only. It is the server's own sentence (X-Outbox-Outcome); the model is told never to say "sent" without it.
+  outboxOutcome(event) {
+    const text = event.detail && event.detail.text
+    if (!text || !this.client || !this.session || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    clearTimeout(this.answerTimer)
+    if (this.audio) this.audio.flush()
+    this.beginTurn()
+    this.clearCaptions()
+    this.turn.inputMode = "text"
+    this.turn.heard = `Outbox update: ${text}`
+    this.turn.content = true
+    this.turn.releasedAt = performance.now()
+    this.heardLabelTarget.textContent = "App update:"
+    this.heardTarget.textContent = text
+    this.client.sendText(`Outbox update: ${text}`)
+    this.setState("thinking")
+    this.awaitAnswer()
+  }
+
   showQuestionError(text) {
     this.questionErrorTarget.textContent = text
     this.questionErrorTarget.classList.toggle("d-none", !text)
@@ -474,6 +498,9 @@ export default class extends Controller {
   showScreen(slot, html) {
     if (slot === "deep") return this.showDeep(html)
     if (slot === "tiles") return this.fill(this.tilesTarget, html)
+    // The Outbox cards (drafted batch, Approve card) stay until the next Outbox card replaces them: a new question must not remove an approval the
+    // person is about to use
+    if (slot === "outbox") return this.hasOutboxTarget ? this.fill(this.outboxTarget, html) : null
     if (slot === "chart") return this.fill(this.chartTarget, html) // a new chart replaces the last: the chart-renderer controller connects as it is inserted
     this.showTable(html)
   }

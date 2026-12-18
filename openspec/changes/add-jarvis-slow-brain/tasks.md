@@ -68,9 +68,9 @@
 
 ## 5. Deep answer checks and delivery
 
-- [ ] 5.1 `JarvisDeepAnswer.parse` (Spoken, Key points, Key figures with refs, verdict, body) after `SupportAssistantAnswerFilter` (design ⑦). Verify: runner on canned draft K1 prints 4 figures, 4 points, the verdict.
-- [ ] 5.2 `JarvisFigureVerifier` (lld.md › Algorithms "Figure normalise"); writes cited values to `support_assistant_reads.figures` once. Verify: runner — "₹31.50 lakh" vs `amount_cents: 315000000` verified; 3150500.01 not verified.
-- [ ] 5.3 `JarvisEvidenceCheck` (one no-tools call, effort low, 20 s, strict JSON) and `JarvisSpokenCheck` (≤ 3 sentences, ≤ 2 figures, each a verified key figure); checklist verdict check (design D43, D44). Verify: runner with stubs — unsupported point moves to "Could not check"; a 4-sentence Spoken becomes "Here's what I found."
+- [x] 5.1 `JarvisDeepAnswer.parse` (Spoken, Key points, Key figures with refs, verdict, body) after `SupportAssistantAnswerFilter` (design ⑦). Verify: runner on canned draft K1 prints 4 figures, 4 points, the verdict.
+- [x] 5.2 `JarvisFigureVerifier` (lld.md › Algorithms "Figure normalise"); writes cited values to `support_assistant_reads.figures` once. Verify: runner — "₹31.50 lakh" vs `amount_cents: 315000000` verified; 3150500.01 not verified.
+- [x] 5.3 `JarvisEvidenceCheck` (one no-tools call, effort low, 20 s, strict JSON) and `JarvisSpokenCheck` (≤ 3 sentences, ≤ 2 figures, each a verified key figure); checklist verdict check (design D43, D44). Verify: runner with stubs — unsupported point moves to "Could not check"; a 4-sentence Spoken becomes "Here's what I found."
 - [ ] 5.4 `JarvisDeepDelivery`, `_deep_card` (tiles copied from `_grid_stats`, layout from `ai_chat/_answer`), `_ready_answers`, launcher badge, `JarvisDeepRunsController#index/#show/#delivered`; `jarvis_controller.js` lit points, `gemini_live_client.js#readVerbatim`, ▶ Play via `speechSynthesis`; fake Live client records read-only turns (design D45, D46). Verify: on :3001 with the fake client, a stubbed run shows the card and the client logs one read-only turn holding the Spoken text.
 - [ ] 5.5 Write `features/ai/jarvis/jarvis_deep_answer.feature` (H316, H317, E357–E366, X322, X324) and `features/ai/jarvis/jarvis_deep_panel.feature` (@javascript; H318, H319, E367–E369, X325); add X323, X331 to the security feature.
 - [ ] 5.6 UI review: deep card beside the Support Assistant answer card and Security Events tiles; Ready answers in the panel; 1280 px and 390 px.
@@ -79,10 +79,10 @@
 
 ## 6. Typed mode and the front door
 
-- [ ] 6.1 Admin › Entities › Jarvis tab: six settings, tooltips with defaults and ceilings, super admin only, validations ("Jarvis must be switched on for this firm first.", "The firm has no key for that model.") (design D36, D47). Verify: on :3001 as a super admin the tab saves; as a company admin the action is refused.
+- [x] 6.1 Admin › Entities › Jarvis tab: six settings, tooltips with defaults and ceilings, super admin only, validations ("Jarvis must be switched on for this firm first.", "The firm has no key for that model.") (design D36, D47). Verify: on :3001 as a super admin the tab saves; as a company admin the action is refused.
 - [ ] 6.2 `SupportAssistantWindowHelper` follows the front door; panel `mode: :typed`; "Earlier conversations" link to the existing transcripts (design ① card). Verify: on :3001 with a firm set to Jarvis the icon opens the panel.
 - [ ] 6.3 Voice off: `JarvisSessionPolicy` skips the Gemini key requirement when `jarvis_voice_enabled` is false and the front door is Both/Jarvis; typed A/B start quick-profile runs (no code tools, ≤ 10 lookups, 60 s) (design D48). Verify: runner — Quiet Capital typed lookup runs on `claude-haiku-5-5` with no code tools.
-- [ ] 6.4 Retention job and `DevPiiScrubber` cover `jarvis_deep_runs` and `support_assistant_reads.figures`. Verify: runner on a 91-day-old run deletes it.
+- [x] 6.4 Retention job and `DevPiiScrubber` cover `jarvis_deep_runs` and `support_assistant_reads.figures`. Verify: runner on a 91-day-old run deletes it.
 - [ ] 6.5 Write `features/ai/jarvis/jarvis_front_door.feature` (H320, H323, E370–E372, E378, E380, E381, X329) and `features/ai/jarvis/jarvis_typed_mode.feature` (H321, H322, E373–E377); add E379 to `jarvis_deep_run.feature`; add X326–X328, X330 to the security feature.
 - [ ] 6.6 UI review: admin tab beside Phase 0's allowances form; typed-mode panel at 1280 px and 390 px.
 - [ ] 6.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.

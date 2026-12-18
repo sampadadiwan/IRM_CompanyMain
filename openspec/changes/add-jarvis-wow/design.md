@@ -1092,3 +1092,68 @@ No open questions; decisions the owner may revisit are listed in tasks.md's head
 - **`insert_all` without `unique_by`**: MySQL refuses the option (found on the dev run, which sqlite hid) and already skips duplicate keys.
 - **One migration creates `jarvis_decks` too** (phase 3 uses it) so the schema changes once; `jarvis_decks.reviewed_by_id` and the FKs follow the lld.
 - **Documents' fund id** is stored only for a Fund owner; calls, distributions and KYCs give `fund_id` nil (the inbox resolves it through the record), to keep the sweep to one document query.
+
+### Phase 3 — IC deck
+- **Decks store the Phase 1 builders' `snapshot` (kind + locals), not HTML.** `JarvisDeckBuilder` re-runs `JarvisAnswerTable` / `JarvisPivot` / `JarvisAnswerChart` / `JarvisKpiTiles` on the cache entry and keeps the `snapshot` each already returns for Jarvis activity; the deck page draws it with `JarvisScreenSnapshot.partial_for`, the same partials the panel used. `slides` = `[{kind, locals, title, call_ref, source_tool, built_at}]`. The model's own small title becomes the slide's editable `title` (default: the chart heading, "Headline figures", or the first part of the lookup header) and the partial's `title` local is emptied so it is not shown twice.
+- **A table slide keeps its first 12 rows;** its Total row (computed from the up-to-50 rows the panel showed) is kept as drawn ("Total (50)") and the header gains "· first 12 of N". `more` grows by the dropped rows.
+- **`JarvisDeck` uses `audited`, not `Trackable`:** `Trackable` adds `acts_as_paranoid` and `jarvis_decks` has no `deleted_at`. Decks are really deleted (owner, retention, `Entity has_many … dependent: :delete_all`).
+- **Refusal wording:** the app's standard refusal for another user's deck is the redirect to the dashboard with the alert "Access Denied" (`WithAuthentication#deny_access`), not the sentence in business-rules X407 ("You are not authorized to perform this action."). The scenarios assert the standard one.
+- **Deck title vs slide titles.** Only slide titles are editable (`slide_titles[index]`, X408); the deck title is the default "<fund or firm> IC notes · <date>" (or the model's caption ≤ 80). The fund comes from the first lookup's `fund_ids` / `fund_id_eq` read as the user (`McpRecordLookup`); else the firm name. File name: `<deck title with "/" → "-" and only [\w .-]> <yyyy-mm-dd>.pptx`.
+- **`ppt_export_controller.js` got two small options, no fork:** `filename` value, a per-slide `data-ppt-export-title`, and a `compact` value (a chart shares its slide with the text above it when ≥ 2.5 in is left) so one deck slide is one PowerPoint slide. Without `compact` the Assistants export is unchanged.
+- **Review modal's form is a plain (non-Turbo) POST that redirects,** so the modal needs no close handling; title edits answer `turbo_stream` (header + every slide frame) and `html` (redirect, used by rack_test).
+- **Title field has `maxlength=80`;** X406's 81-character case is therefore posted directly in the scenario (the browser would cut it).
+- **H410 lives in `features/ai/jarvis/jarvis_deck_browser.feature`** (`@javascript`), not in `jarvis_deck.feature`: the feature-level `@rack_test` tag and a scenario-level `@javascript` conflict. X403/X404 (phase 2) are not in `jarvis_wow_isolation.feature` yet; X407/X408 are.
+- **`JarvisRetentionJob`** purges decks per firm before sessions, and a session that still has a deck is never purged as "empty". **`DevPiiScrubber`** gains a `:blank_text` kind (empty string for a NOT NULL text column) for `jarvis_decks.title`; `slides` uses `:empty_json` (`{}`).
+- **UI review (3.7):** screenshots of the draft page (1280 px), the review modal, the reviewed page, a print-media render and 390 px were taken and read; nothing fixed after review. The "Hide chart" button of the panel's chart card also shows on the deck (harmless; it only collapses the chart).
+- **N+1 (3.8):** Prosopite run of the deck and isolation features wrote nothing to `log/prosopite.log`.
+
+### Wiring of the spoken `build_deck` (done 2026-12-18, after Outbox phase 6 freed the files)
+Done as written below: declaration, dispatch and the instruction line; `jarvis_deck.feature` "Three slides from the spoken tool call" drives it through `/jarvis_sessions/:id/tool_calls`. The browser scenario (H410) no longer moves the clock: a real browser keeps the session cookie by the real clock, so a server clock set back to 10:00 sent the first save to the sign-in page; the file name is checked against the deck's own title instead.
+
+#### As planned
+`JarvisDeckBuilder` and the deck page are built and tested directly. The spoken `build_deck` tool needs these four additions once the files are free. `jarvis_tools.yml` needs NO entry: it lists MCP read tools; `build_deck` is a screen tool like `show_table`, declared in `JarvisToolDeclarations` and dispatched through `JarvisToolRunner::SCREEN_TOOLS`. Scenarios that need the spoken call (deck from a real `build_deck` tool call through `/jarvis_sessions/:id/tool_calls`) are therefore still to be added to `jarvis_deck.feature` after the wiring; everything else is covered.
+
+1. **Declaration** (`JarvisToolDeclarations`, add to the screen-tool array next to `SHOW_KPIS`):
+```ruby
+BUILD_DECK = {
+  name: "build_deck",
+  description: "Turn up to three of the answers already shown in this sitting into an IC deck the person can review and download. " \
+               "Each slide copies a table, comparison, chart or tiles you already drew, from the same lookup with the same arguments; " \
+               "you never type a figure or slide text. Say 'three slides at most' if asked for more.",
+  parameters: {
+    type: "object",
+    properties: {
+      slides: {
+        type: "array", description: "At most three slides",
+        items: {
+          type: "object",
+          properties: {
+            call_ref: { type: "string", description: "The call_ref of the lookup the slide is drawn from" },
+            show: { type: "string", enum: %w[table chart tiles], description: "What to draw from it" },
+            args: { type: "object", description: "The same arguments you gave show_table (columns, pivot, title), show_chart (x, y, series, kind, title) or show_kpis (items)" }
+          },
+          required: %w[call_ref show]
+        }
+      },
+      caption: { type: "string", description: "A short title for the deck, at most 80 characters (optional)" }
+    },
+    required: %w[slides]
+  }
+}.freeze
+```
+and `... + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]` in `.for`.
+2. **Dispatch** (`JarvisToolRunner`): `SCREEN_TOOLS` gains `"build_deck" => :build_deck`, plus
+```ruby
+# add-jarvis-wow H409, E418, E419, X405 — copies up to three shown answers into a deck (JarvisDeckBuilder); the panel gets a link
+def build_deck
+  built = JarvisDeckBuilder.call(session: @session, slides: @args["slides"], caption: @args["caption"])
+  return Result.new(for_model: built[:refusal]) if built[:refusal]
+
+  deck = built[:deck]
+  html = ApplicationController.render(partial: "jarvis_decks/ready_link", formats: [:html], locals: { deck: })
+  Result.new(for_model: ["deck ready: #{deck.slides.size} slides, a draft for review", *built[:notes]].join("; "), screen_html: html, slot: "table")
+end
+```
+(The `jarvis_decks/_ready_link` partial exists; the `screen` wrapper already reports a builder error to the developers. `slot: "table"` puts the link where an answer table goes.)
+3. **Allowlist:** `JarvisToolAllowlist` needs no change for a screen tool (it only filters MCP tools); confirm that `JarvisToolDeclarations.for` is what decides what the model sees. D74's `surface:` rule: `build_deck` is offered on every surface.
+4. **Instruction** (`jarvis_instruction.md.erb`, after the `show_kpis` sentence): "When the user asks for slides, a deck or notes for the investment committee, call build_deck with up to three of the answers you have already shown (call_ref, whether it is a table, chart or tiles, and the same arguments you used); then say the deck is ready for them to review on the page I link. Never read figures from a deck: say they are on the slides."

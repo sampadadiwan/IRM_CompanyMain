@@ -96,6 +96,7 @@ class Entity < ApplicationRecord
   has_many :jarvis_sessions, dependent: :destroy
   # Jarvis wow: what the 15-minute sweep noted for the briefing (references only, kept 7 days)
   has_many :jarvis_briefing_events, dependent: :delete_all
+  has_many :jarvis_decks, dependent: :delete_all
   has_many :rm_mappings, dependent: :destroy
   has_many :investor_advisors, dependent: :destroy
   has_many :investor_entities, through: :investors

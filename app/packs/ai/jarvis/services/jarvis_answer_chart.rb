@@ -7,7 +7,9 @@
 #   kinds     line, bar, stacked_bar (a bar chart with stacked scales)
 #   x         ordered by JarvisPeriodOrder, the newest 24 kept ("and 6 earlier points")
 #   series    A to Z, the first 8 kept ("and 3 more series")
-#   y         money in major units on a single currency (named in the axis title), or plain numbers
+#   y         money in major units on a single currency (named in the axis title), or plain numbers. One column, or an array of up
+#             to MAX_Y columns drawn together, each its own dataset named after the column. Several columns cannot be combined with
+#             series (one dataset per column OR per series value, never a grid of both), and their money must share one currency
 #   duplicate (x, series) points are left empty and named to the model, never summed or picked
 #
 # Labels go into a canvas, and the spec is a JSON attribute escaped by ERB, so a name with HTML in it is only ever text.
@@ -18,6 +20,7 @@ module JarvisAnswerChart
   PARTIAL = "jarvis/answer_chart"
   KINDS = %w[line bar stacked_bar].freeze
   MAX_SERIES = 8
+  MAX_Y = 4
   MAX_X = 24
   TITLE_MAX = 80
   # The Modernize theme's own colours: a canvas cannot read CSS variables, and Chart.js gives every dataset one colour otherwise
@@ -36,17 +39,21 @@ module JarvisAnswerChart
     return { refusal: "chart kind must be line, bar or stacked_bar" } unless KINDS.include?(kind)
 
     x = x.to_s
-    y = y.to_s
+    ys = Array(y).map(&:to_s).compact_blank.uniq
     series = series.to_s.presence
-    missing = ([x, y, series].compact - entry["columns"]).uniq
+    return { refusal: "no chart shown: pass at least one y column" } if ys.empty?
+    return { refusal: "Chart at most #{MAX_Y} columns at once" } if ys.size > MAX_Y
+    return { refusal: "Chart several columns, or one column split by series, not both" } if ys.size > 1 && series
+
+    missing = ([x, *ys, series].compact - entry["columns"]).uniq
     return { refusal: "no chart shown: #{missing.map { |column| "#{column} not available" }.join('; ')}" } if missing.any?
 
-    built = build(entry, x:, y:, series:, kind:)
+    built = build(entry, x:, ys:, series:, kind:)
     return { refusal: built[:refusal] } if built[:refusal]
 
     locals = {
       header: JarvisAnswerTable.header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence,
-      heading: chart_heading(y, x, series), spec: built[:spec], turn_seq: turn_seq.to_i
+      heading: chart_heading(ys, x, series), spec: built[:spec], turn_seq: turn_seq.to_i
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     { html: html, notes: built[:notes], replace: replace?(session, turn_seq), snapshot: { kind: "chart", locals: locals } }
@@ -61,25 +68,36 @@ module JarvisAnswerChart
     false
   end
 
-  def chart_heading(y, x, series)
-    ["#{y.humanize} by #{x.humanize.downcase}", (series ? "per #{series.humanize.downcase}" : nil)].compact.join(" ")
+  def chart_heading(ys, x, series)
+    ["#{ys.map(&:humanize).to_sentence} by #{x.humanize.downcase}", (series ? "per #{series.humanize.downcase}" : nil)].compact.join(" ")
   end
 
   # @return [Hash] { spec:, notes: } or { refusal: }
-  def build(entry, x:, y:, series:, kind:)
-    amounts = entry["rows"].map { |row| JarvisAnswerTable.amount_of(row[y]) }
-    return { refusal: "#{y} has no numbers to plot" } if amounts.none?
+  def build(entry, x:, ys:, series:, kind:)
+    amounts = ys.index_with { |y| entry["rows"].map { |row| JarvisAnswerTable.amount_of(row[y]) } }
+    empty = ys.find { |y| amounts[y].none? }
+    return { refusal: "#{empty} has no numbers to plot" } if empty
 
-    prefixes = amounts.compact.pluck(:prefix).compact.uniq
-    return { refusal: "the amounts are in different currencies" } if prefixes.size > 1
+    # Prefix per column: one column mixing currencies, or several columns in unlike currencies (or money beside plain numbers)
+    per_column = amounts.transform_values { |list| list.compact.pluck(:prefix).uniq }
+    return { refusal: "the amounts are in different currencies" } if per_column.values.any? { |list| list.size > 1 }
+
+    prefixes = per_column.values.flatten.uniq
+    # A plain number column has no prefix: compare as a distinct "currency" so money is never drawn on a plain-number axis
+    kinds = per_column.values.map(&:first).uniq
+    return { refusal: "#{ys.map(&:humanize).to_sentence} are in different currencies; chart them separately" } if ys.size > 1 && kinds.size > 1
 
     notes = []
     labels = x_labels(entry, x, notes)
     names = series_names(entry, series, notes)
-    points = points(entry, x, y, series, notes)
-    datasets = names.each_with_index.map { |name, index| dataset(name, index, labels, points, kind, series ? name : nil, y) }
+    datasets = []
+    ys.each do |y|
+      points = points(entry, x, y, series, notes, tag: ys.size > 1 ? y.humanize : nil)
+      names.each { |name| datasets << dataset(name, datasets.size, labels, points, kind, series ? name : nil, y) }
+    end
     currency = prefixes.first && JarvisAnswerTable.currency_for(prefixes.first)
-    { spec: spec(kind, labels.map { |value| JarvisAnswerTable.cell(value) }, datasets, currency || y.humanize), notes: notes }
+    axis = currency || (ys.size > 1 ? ys.map(&:humanize).join(" / ") : ys.first.humanize)
+    { spec: spec(kind, labels.map { |value| JarvisAnswerTable.cell(value) }, datasets, axis), notes: notes }
   end
 
   def x_labels(entry, x, notes)
@@ -100,14 +118,14 @@ module JarvisAnswerChart
   end
 
   # { [series name, x value] => amount or :duplicate }; a duplicate point is named once
-  def points(entry, x, y, series, notes)
+  def points(entry, x, y, series, notes, tag: nil)
     grouped = Hash.new { |hash, key| hash[key] = [] }
     entry["rows"].each do |row|
       amount = JarvisAnswerTable.amount_of(row[y])
       grouped[[series ? row[series].to_s : nil, row[x].to_s]] << amount&.fetch(:number) if amount
     end
     duplicates = grouped.select { |_key, list| list.size > 1 }.keys
-    notes << "#{duplicates.map { |name, at| [name, JarvisAnswerTable.cell(at)].compact.join(' × ') }.first(3).join(', ')} had more than one value and is left empty" if duplicates.any?
+    notes << "#{duplicates.map { |name, at| [tag, name, JarvisAnswerTable.cell(at)].compact.join(' × ') }.first(3).join(', ')} had more than one value and is left empty" if duplicates.any?
     grouped.transform_values { |list| list.one? ? list.first : nil }
   end
 

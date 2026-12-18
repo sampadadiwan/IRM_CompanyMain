@@ -6,6 +6,7 @@
 #   show_chart          → a chart from an earlier lookup (JarvisAnswerChart)
 #   show_kpis           → up to four headline figures from earlier lookups (JarvisKpiTiles)
 #                         none of the three is a lookup: not counted, nothing recorded
+#   Outbox tools        → draft and propose reminders (JarvisOutboxTools): same limits and records as a lookup, nothing is ever sent
 #   anything else       → must be on the read list (JarvisToolAllowlist), within the session's limits, then run through
 #                         McpToolBridge as the user: the same tools and access rules /mcp uses
 #
@@ -25,7 +26,8 @@ class JarvisToolRunner
 
   # slot: which part of the panel the screen_html belongs in (table, chart, tiles); replace_chart: this chart replaces one already drawn this turn
   Result = Struct.new(:for_model, :screen_html, :slot, :replace_chart, keyword_init: true)
-  SCREEN_TOOLS = { "show_table" => :show_table, "show_chart" => :show_chart, "show_kpis" => :show_kpis, "explain_last_answer" => :explain_last_answer }.freeze
+  SCREEN_TOOLS = { "show_table" => :show_table, "show_chart" => :show_chart, "show_kpis" => :show_kpis, "build_deck" => :build_deck,
+                   "explain_last_answer" => :explain_last_answer }.freeze
   # add-jarvis-slow-brain: asking for, agreeing to and stopping a deep dive. Not lookups: nothing is counted and no lookup row is written.
   DEEP_TOOLS = { "deep_answer" => :deep_answer, "approve_deep_dive" => :approve_deep_dive, "cancel_deep_dive" => :cancel_deep_dive }.freeze
 
@@ -66,6 +68,14 @@ class JarvisToolRunner
       @scope_label = JarvisPageScope.label(scope)
     end
 
+    # The Outbox tools (phase 6) are told which call they answer and the session's page limit; they apply the limit to their own records
+    # (JarvisOutboxTools), since they are not MCP lookups JarvisPageScope can force a filter into
+    if tool.is_a?(JarvisOutboxTools::Tool)
+      page_scope = JarvisPageScope.active(@session)
+      tool.bind(call_ref: @call_ref, turn_seq: @turn_seq, page_scope: page_scope)
+      @scope_label = JarvisPageScope.label(page_scope) if page_scope && tool.name.start_with?("draft_")
+    end
+
     # An argument the lookup cannot use is answered at once and costs the session nothing
     problem = tool.respond_to?(:check) && tool.check(@args)
     return refuse_arguments(problem) if problem
@@ -94,7 +104,7 @@ class JarvisToolRunner
   def run(tool)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     raw = tool.execute(**@args)
-    return run_own(raw, started) if tool.is_a?(JarvisLookupTools::Tool)
+    return run_own(raw, started) if tool.is_a?(JarvisLookupTools::Tool) || tool.is_a?(JarvisOutboxTools::Tool)
 
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
     data = parse(raw)
@@ -244,7 +254,9 @@ class JarvisToolRunner
     entry = JarvisResultCache.read(@session, @call_ref)
     return Result.new(for_model: "lookup failed") if lookup.outcome == "error"
 
-    Result.new(for_model: { "call_ref" => @call_ref, "data" => entry ? entry["rows"] : [], "repeated" => true })
+    # An Outbox call repeated by the browser did nothing the second time (E258): say so, so the model does not draft or propose it again
+    note = "this call was already done; nothing was drafted or proposed again" if JarvisOutboxTools::NAMES.include?(lookup.tool_name)
+    Result.new(for_model: { "call_ref" => @call_ref, "data" => entry ? entry["rows"] : [], "repeated" => true, "note" => note }.compact)
   end
 
   def refusal_words(reason)
@@ -302,6 +314,17 @@ class JarvisToolRunner
 
     JarvisScreenSnapshot.add(@session, @turn_seq, tiles[:snapshot])
     Result.new(for_model: ["tiles shown", *tiles[:notes]].join("; "), screen_html: tiles[:html], slot: "tiles")
+  end
+
+  # add-jarvis-wow H409, E418, E419, X405 — copies up to three shown answers into a deck (JarvisDeckBuilder); the panel gets a link to
+  # the deck page, where the person reviews it before any download. The model is told counts, never slide figures.
+  def build_deck
+    built = JarvisDeckBuilder.call(session: @session, slides: @args["slides"], caption: @args["caption"])
+    return Result.new(for_model: built[:refusal]) if built[:refusal]
+
+    deck = built[:deck]
+    html = ApplicationController.render(partial: "jarvis_decks/ready_link", formats: [:html], locals: { deck: })
+    Result.new(for_model: ["deck ready: #{deck.slides.size} slides, a draft for review", *built[:notes]].join("; "), screen_html: html, slot: "table")
   end
 
   # H117, E175 — "how do you know": the lookups the server recorded for the previous turn, as a card. Not a lookup itself: it takes no

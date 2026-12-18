@@ -325,3 +325,12 @@ Feature: Jarvis deep run
     And the deep run performs and crashes
     Then the deep run failed with "crashed"
     And the developers were told about the crash
+
+  # E379 — Edge: retention deletes an old run, and the scrubbed copy has no question, spoken text, points or figures
+  Scenario: Retention and scrubbing
+    Given Meera has an old deep run of 91 days ago holding a question, a spoken script, points and figures
+    And Meera has a deep run from today holding a question, a spoken script, points and figures
+    When the Jarvis retention job runs
+    Then Meera has 1 deep run
+    When the development scrubber runs on the deep run tables
+    Then Meera's remaining deep run holds no question, spoken script, points or figures

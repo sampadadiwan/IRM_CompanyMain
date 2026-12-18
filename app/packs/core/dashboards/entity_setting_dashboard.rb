@@ -70,7 +70,21 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_retention_days: JarvisAllowanceField,
     # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; super admins only
     outbox_drafts_per_day: Field::Number,
-    outbox_sends_per_day: Field::Number
+    outbox_sends_per_day: Field::Number,
+    # Jarvis slow brain (add-jarvis-slow-brain D36, D47): the front door, the voice switch, the pinned deep model and the three deep-answer
+    # allowances. Super admins only (Admin::EntitiesController#update); the model's own validations give the messages.
+    jarvis_front_door: LabelledSelectField.with_options(
+      collection: [["Support Assistant window only", "support_assistant"], ["Both (window and Jarvis panel)", "both"], ["Jarvis only", "jarvis"]],
+      include_blank: false
+    ),
+    jarvis_voice_enabled: JarvisToggleField.with_options(hint: "Off: Jarvis answers by typing only and needs no Gemini key. On is the default."),
+    jarvis_slow_brain_model: LabelledSelectField.with_options(
+      collection: ->(field) { [["Automatic (strongest available)", ""]] + field.resource.available_llm_models.flat_map { |_label, models| models } },
+      include_blank: false
+    ),
+    jarvis_deep_runs_per_day: JarvisAllowanceField,
+    jarvis_deep_lookups_per_run: JarvisAllowanceField,
+    support_questions_per_day: JarvisAllowanceField
   }.freeze
 
   # COLLECTION_ATTRIBUTES
@@ -156,6 +170,12 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_lookups_per_session
     jarvis_lookups_per_minute
     jarvis_retention_days
+    jarvis_front_door
+    jarvis_voice_enabled
+    jarvis_slow_brain_model
+    jarvis_deep_runs_per_day
+    jarvis_deep_lookups_per_run
+    support_questions_per_day
     outbox_drafts_per_day
     outbox_sends_per_day
     created_at
@@ -219,6 +239,12 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_lookups_per_session
     jarvis_lookups_per_minute
     jarvis_retention_days
+    jarvis_front_door
+    jarvis_voice_enabled
+    jarvis_slow_brain_model
+    jarvis_deep_runs_per_day
+    jarvis_deep_lookups_per_run
+    support_questions_per_day
     outbox_drafts_per_day
     outbox_sends_per_day
     custom_flags

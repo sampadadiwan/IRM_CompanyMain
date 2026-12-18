@@ -45,6 +45,8 @@ class EntitySetting < ApplicationRecord
   validates :jarvis_front_door, inclusion: { in: JARVIS_FRONT_DOORS }
   validate :jarvis_deep_allowances_within_ceilings
   validate :jarvis_slow_brain_settings_consistent
+  # The admin select's "Automatic" posts a blank: stored as nil (no pin)
+  before_validation { self.jarvis_slow_brain_model = nil if jarvis_slow_brain_model.blank? }
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -103,9 +105,7 @@ class EntitySetting < ApplicationRecord
 
   # A pinned model must be one the firm has a key for; the Jarvis front door needs Jarvis switched on for the firm first
   def jarvis_slow_brain_settings_consistent
-    if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
-      errors.add(:base, "The firm has no key for that model.")
-    end
+    errors.add(:base, "The firm has no key for that model.") if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
     return unless jarvis_front_door != "support_assistant" && !entity&.permissions&.enable_jarvis?
 
     errors.add(:base, "Jarvis must be switched on for this firm first.")

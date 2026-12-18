@@ -40,19 +40,47 @@ class JarvisToolDeclarations
   SHOW_CHART = {
     name: "show_chart",
     description: "Draw a chart of an earlier lookup on screen: a line or bar chart. Pass the call_ref of that lookup, the column for the " \
-                 "x axis, the numeric column for the y axis and, to draw several lines or bars, the column that names them (series). " \
+                 "x axis, the numeric column for the y axis (or up to four numeric columns to plot together, e.g. realized and unrealized gains) " \
+                 "and, to split one column into several lines or bars, the column that names them (series); several y columns and series cannot be combined. " \
                  "A second chart in the same answer replaces the first.",
     parameters: {
       type: "object",
       properties: {
         call_ref: { type: "string", description: "The call_ref of the lookup to draw" },
         x: { type: "string", description: "The column on the x axis, e.g. as_of or investor" },
-        y: { type: "string", description: "The numeric or money column on the y axis, e.g. value" },
+        y: { type: "array", items: { type: "string" }, description: "The numeric or money column on the y axis, e.g. [\"value\"]; up to four columns in the same currency to plot together" },
         series: { type: "string", description: "Optional column whose values become separate lines or bars, e.g. portfolio_company" },
         kind: { type: "string", enum: %w[line bar stacked_bar], description: "line for a trend, bar to compare, stacked_bar to stack series" },
         title: { type: "string", description: "A short title, a few words" }
       },
       required: %w[call_ref x y kind]
+    }
+  }.freeze
+
+  # add-jarvis-wow H409 — the IC deck: copies answers already shown (their lookups, same arguments), never figures the model types
+  BUILD_DECK = {
+    name: "build_deck",
+    description: "Turn up to three of the answers already shown in this sitting into an IC deck the person can review and download. " \
+                 "Each slide copies a table, comparison, chart or tiles you already drew, from the same lookup with the same arguments; " \
+                 "you never type a figure or slide text. Say 'three slides at most' if asked for more.",
+    parameters: {
+      type: "object",
+      properties: {
+        slides: {
+          type: "array", description: "At most three slides",
+          items: {
+            type: "object",
+            properties: {
+              call_ref: { type: "string", description: "The call_ref of the lookup the slide is drawn from" },
+              show: { type: "string", enum: %w[table chart tiles], description: "What to draw from it" },
+              args: { type: "object", description: "The same arguments you gave show_table (columns, pivot, title), show_chart (x, y, series, kind, title) or show_kpis (items)" }
+            },
+            required: %w[call_ref show]
+          }
+        },
+        caption: { type: "string", description: "A short title for the deck, at most 80 characters (optional)" }
+      },
+      required: %w[slides]
     }
   }.freeze
 
@@ -118,6 +146,47 @@ class JarvisToolDeclarations
                         parameters: { type: "object", properties: { since: { type: "string", description: "A past day, YYYY-MM-DD" } } } }
   }.freeze
 
+  # add-jarvis-outbox D40 (phase 6): the four Outbox tools. They only DRAFT and PROPOSE; there is no tool that confirms or sends (D32). Ids come
+  # from the server: a capital call the user may see, or the call_ref of a lookup Jarvis already made. Declared only for firms with the outbox
+  # on (JarvisToolAllowlist drops them otherwise).
+  OUTBOX = {
+    "draft_capital_call_reminders" => {
+      description: "Draft payment reminders for the investors who have not paid a capital call in full, into the Outbox. NOTHING is sent: the drafts wait " \
+                   "for the user to approve them on screen. Pass the capital call's id (from list_capital_calls). Optionally investor_ids to remind only some, " \
+                   "and a short note (no figures, links or contact details).",
+      parameters: { type: "object",
+                    properties: { capital_call_id: { type: "integer", description: "The id of the capital call, from a list_capital_calls lookup" },
+                                  investor_ids: { type: "array", items: { type: "integer" }, description: "Only these investors (ids from a lookup); omit for everyone who owes" },
+                                  note: { type: "string", description: "An optional short note added to the email, plain words only" } },
+                    required: %w[capital_call_id] }
+    },
+    "draft_kyc_reminders" => {
+      description: "Draft KYC reminders into the Outbox for the investors in an earlier list_investor_kycs lookup whose KYC is not complete. NOTHING is sent: " \
+                   "the drafts wait for the user to approve them on screen. Pass the call_ref of that lookup.",
+      parameters: { type: "object",
+                    properties: { call_ref: { type: "string", description: "The call_ref of the list_investor_kycs lookup" },
+                                  note: { type: "string", description: "An optional short note added to the email, plain words only" } },
+                    required: %w[call_ref] }
+    },
+    "list_outbox" => {
+      description: "Read the Outbox: the drafts of a batch (or the newest drafts) with each one's status, re-checked now. Use it to know what is waiting, " \
+                   "approved or sent. Pass batch_ref (like OB-7K2Q) to look at one batch.",
+      parameters: { type: "object", properties: { batch_ref: { type: "string", description: "A batch reference such as OB-7K2Q; omit for the newest drafts" } } }
+    },
+    "propose_outbox_decision" => {
+      description: "Propose what to do with the drafts of a batch, using the names as the user said them. It shows an Approve card on screen; YOU CANNOT approve or " \
+                   "send: the user taps Approve and confirms with their passkey. send is the names to send, or [\"all\"] for every draft not named in hold or " \
+                   "discard. said_count is how many the user said would be sent.",
+      parameters: { type: "object",
+                    properties: { batch_ref: { type: "string", description: "The batch reference you were told, such as OB-7K2Q" },
+                                  send: { type: "array", items: { type: "string" }, description: "Investor names to send, or [\"all\"]" },
+                                  hold: { type: "array", items: { type: "string" }, description: "Investor names to hold back for now" },
+                                  discard: { type: "array", items: { type: "string" }, description: "Investor names to drop" },
+                                  said_count: { type: "integer", description: "How many reminders the user said would be sent" } },
+                    required: %w[batch_ref] }
+    }
+  }.freeze
+
   # add-jarvis-slow-brain: asking for a deep dive, and answering the offer of one. Not lookups: nothing is counted or recorded as one.
   DEEP_ANSWER = {
     name: "deep_answer",
@@ -145,7 +214,7 @@ class JarvisToolDeclarations
   # @return [Array<Hash>]
   def self.for(user:, entity:)
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
-    tools.map { |tool| { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
+    tools.map { |tool| { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
   end
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive

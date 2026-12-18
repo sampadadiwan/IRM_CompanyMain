@@ -57,6 +57,14 @@ class DevPiiScrubber
     "integration_connect_links" => { "email" => :empty },
     # What a user said to Jarvis and what it answered: names and amounts (add-jarvis-voice-spike, E12)
     "jarvis_turns" => { "heard_text" => :empty, "spoken_text" => :empty, "figure_notes" => :empty_json, "screen_snapshot" => :empty_json },
+    # IC decks: slide tables name investors and amounts; the title names the fund (add-jarvis-wow item 21)
+    "jarvis_decks" => { "slides" => :empty_json, "title" => :blank_text },
+    # Deep answers: the question, the spoken script, key points and figures name investors and amounts; a figure cited on a read
+    # (support_assistant_reads.figures) carries the same amounts; an offer holds the question too (add-jarvis-slow-brain E379)
+    "jarvis_deep_runs" => { "question" => :blank_text, "spoken_text" => :empty, "key_points" => :empty_json, "key_figures" => :empty_json, "steps" => :empty_json,
+                            "page_ref" => :empty_json },
+    "jarvis_deep_offers" => { "question" => :blank_text, "page_ref" => :empty_json },
+    "support_assistant_reads" => { "figures" => :empty_json },
     # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
     "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty },
     # What an AI agent wrote to an investor: the note can name people and situations (add-jarvis-outbox, E249)
@@ -152,6 +160,11 @@ class DevPiiScrubber
       if kind == :empty
         # One statement per batch: empty the whole column for these rows
         changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = NULL WHERE id IN (#{ids.join(',')})")
+        next
+      end
+      if kind == :blank_text
+        # A NOT NULL string column: an empty string instead of NULL
+        changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = '' WHERE id IN (#{ids.join(',')})")
         next
       end
       if kind == :empty_json

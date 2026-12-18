@@ -54,7 +54,11 @@ export default class extends Controller {
   async post(params) {
     const response = await fetch(this.confirmUrlValue, { method: "POST", headers: { ...this.headers(), "Content-Type": "application/x-www-form-urlencoded" },
                                                          body: new URLSearchParams(params), credentials: "same-origin" })
+    // Phase 6 (D39): the server's plain-words outcome rides in a header. An open Jarvis panel listens for this and tells the model; the
+    // Outbox screens ignore it. Only sent for a confirmation that went through.
+    const outcome = response.ok ? response.headers.get("X-Outbox-Outcome") : null
     window.Turbo.renderStreamMessage(await response.text())
+    if (outcome) window.dispatchEvent(new CustomEvent("outbox:outcome", { detail: { text: decodeURIComponent(outcome) } }))
   }
 
   headers() {

@@ -1,0 +1,31 @@
+<%# One slide: its editable title and the data Jarvis copied (drawn by the same partial the panel used). The aic-message wrapper
+    is the markup ppt_export_controller reads; data-ppt-export-title is that slide's title in the PowerPoint file. %>
+<%= turbo_frame_tag "jarvis_deck_slide_#{index}" do %>
+  <div class="card shadow-sm border-0 mb-3 jarvis-deck__slide" id="jarvis_deck_slide_card_<%= index %>">
+    <div class="card-header bg-white py-2 d-flex flex-wrap align-items-center gap-2">
+      <span class="badge bg-primary-subtle text-primary">Slide <%= index + 1 %></span>
+      <%= form_with url: jarvis_deck_path(deck), method: :patch, class: "d-flex flex-grow-1 gap-2 d-print-none", data: { turbo_frame: "jarvis_deck_slide_#{index}" } do %>
+        <%= hidden_field_tag :slide_index, index, id: "jarvis_deck_slide_index_#{index}" %>
+        <%= text_field_tag "slide_titles[#{index}]", slide["title"], class: "form-control form-control-sm", id: "jarvis_deck_slide_title_#{index}",
+                           maxlength: JarvisDeck::TITLE_MAX, aria: { label: "Slide #{index + 1} title" } %>
+        <%= submit_tag "Save title", class: "btn btn-sm btn-outline-primary", id: "jarvis_deck_slide_save_#{index}", data: { disable_with: false } %>
+      <% end %>
+      <h5 class="mb-0 d-none d-print-block"><%= slide["title"] %></h5>
+    </div>
+    <% if error %>
+      <div class="alert alert-danger mx-3 mt-3 mb-0" role="alert" id="jarvis_deck_slide_error_<%= index %>"><%= error %></div>
+    <% end %>
+    <div class="card-body aic-message" data-ai-chat-answer data-ppt-export-title="<%= slide['title'] %>">
+      <div data-ai-chat-answer-body>
+        <% partial, locals = JarvisScreenSnapshot.partial_for(slide, "deck#{deck.id}_#{index}") %>
+        <%= render partial: partial, locals: locals %>
+      </div>
+      <p class="text-muted small mt-2 mb-0">
+        Copied from <%= slide["source_tool"].to_s.humanize.downcase %>
+        <% if slide["built_at"].present? %>
+          · as of <%= l(Time.zone.parse(slide["built_at"]), format: :abbr_date_time) %>
+        <% end %>
+      </p>
+    </div>
+  </div>
+<% end %>
