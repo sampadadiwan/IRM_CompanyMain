@@ -75,6 +75,10 @@ module SecurityEventCatalogue
     # add-jarvis-outbox H214/H215: a passkey (fingerprint or face confirmation) added to or removed from an account
     "passkey.added" => { category: "credential", label: "Passkey added", detail_keys: %w[nickname] },
     "passkey.removed" => { category: "credential", label: "Passkey removed", detail_keys: %w[nickname] },
+    # Passkey sudo window (docs/security/passkey_sudo_window.md): an approve/delete held for a passkey, a window opened, or ended early
+    "passkey.sudo_required" => { category: "credential", label: "Passkey asked for an approve or delete", detail_keys: %w[what] },
+    "passkey.sudo_started" => { category: "credential", label: "Passkey confirmation started", detail_keys: %w[nickname] },
+    "passkey.sudo_ended" => { category: "credential", label: "Passkey confirmation ended", detail_keys: %w[nickname] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
     # CKYC 2.0: a fund's hosted CKYC connection created, its service or API secret replaced, or CKYC switched on
     # (openspec/changes/ckyc-2-0-digio, Security item 20)
@@ -174,6 +178,10 @@ module SecurityEventCatalogue
     "passkey.added" => { normal: "Expected when the person sets up fingerprint or face confirmation for approving messages.",
                          act: "If they didn't, remove the passkey in My profile and #{SUPPORT_REPORT}." },
     "passkey.removed" => { normal: "The passkey no longer confirms approvals. The person can still confirm with a code.", act: nil },
+    "passkey.sudo_required" => { normal: "Expected: the person clicked approve or delete and was asked to confirm with their passkey first. Nothing was changed.", act: nil },
+    "passkey.sudo_started" => { normal: "Expected: the person confirmed with their passkey and can approve and delete for the next 10 minutes.",
+                                act: "If they didn't, remove the passkey in My profile and #{SUPPORT_REPORT}." },
+    "passkey.sudo_ended" => { normal: "Expected: the person ended the 10-minute confirmation early.", act: nil },
     "connected_app.authorised" => { normal: "Expected when the person connects an app, such as an AI assistant.",
                                     act: "If they didn't mean to, ask them to sign out of it and " \
                                          "#{SUPPORT_REPORT}." },

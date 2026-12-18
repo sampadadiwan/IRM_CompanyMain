@@ -21,3 +21,9 @@ resources :agent_outbox_approvals, only: %i[create show] do
 end
 
 resources :passkeys, only: %i[index new create destroy]
+
+# Passkey sudo window (docs/security/passkey_sudo_window.md): options = fresh challenge, create = verify and open the window,
+# destroy = "End now" in the header pill
+resource :passkey_sudo, only: %i[create destroy], controller: "passkey_sudo" do
+  get :options
+end
