@@ -27,9 +27,12 @@ class JarvisHouseRule < ApplicationRecord
 
   # MySQL cannot give a JSON column a literal default, so the empty list is the model's
   attribute :preferences, :json, default: -> { [] }
+  # Which kinds of briefing event the firm wants noted (add-jarvis-wow D64); same MySQL JSON-default reason. All off by default.
+  attribute :briefing_kinds, :json, default: -> { [] }
 
   validates :amount_style, inclusion: { in: STYLES }
   validate :limits_are_respected
+  validate :briefing_switches_are_valid
 
   # @param entity [Entity]
   # @return [JarvisHouseRule] the firm's record, or an unsaved one holding the defaults (E132)
@@ -85,7 +88,19 @@ class JarvisHouseRule < ApplicationRecord
     old.freeze
   end
 
+  # A form posts a hidden blank next to its checkboxes; it is not a kind
+  def briefing_kinds=(list)
+    super(Array(list).compact_blank)
+  end
+
   private
+
+  # D64 — only the four known kinds; the line for a "large payment" is a positive amount (major units)
+  def briefing_switches_are_valid
+    unknown = Array(briefing_kinds).map(&:to_s) - JarvisBriefingKinds::ALL
+    errors.add(:base, "Unknown briefing kind: #{unknown.join(', ')}") if unknown.any?
+    errors.add(:base, "Large payment must be more than 0") unless briefing_large_amount.to_d.positive?
+  end
 
   def limits_are_respected
     list = Array(preferences)

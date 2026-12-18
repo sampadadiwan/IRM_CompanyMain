@@ -92,8 +92,9 @@ Feature: Approving drafts with a passkey or a code
   Scenario: E246 No confirmation method means no approving
     Given Meera has neither a passkey nor two-factor
     When Meera selects the drafts of "Arora Holdings" to approve
-    Then the popup says "Add a passkey or switch on two-factor in My profile to approve outbox messages."
+    Then the popup says "You need a passkey (or two-factor) to approve outbox messages."
     And the popup offers no way to approve
+    And the popup links to adding a passkey
 
   Scenario: X215 A confirmation cannot be used twice
     When Meera selects the drafts of "Arora Holdings" to approve

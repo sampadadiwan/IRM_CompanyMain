@@ -63,6 +63,47 @@ Feature: Jarvis panel
     Then the panel state is "Listening"
     And Jarvis recorded turn 2 with the spoken text "Fund III then."
 
+  # E208 — Edge case: Gemini says "complete" part-way through an answer and carries on (owner's real sitting: "…414.9 crore rupees, with a"
+  # became a turn of its own with no question). Words with no new question belong to the turn: one turn, the whole answer.
+  Scenario: Answer split by an early turnComplete
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "portfolio investments for fund one"}, {"spoken": "I've pulled up the portfolio investments for Fund 1. The total is 414.9 "}, {"audio": true},
+       {"turnComplete": true}, {"spoken": "crore rupees, with a"}, {"turnComplete": true}, {"spoken": " small gain."}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button and lets go
+    Then Jarvis recorded turn 1 with the spoken text "I've pulled up the portfolio investments for Fund 1. The total is 414.9 crore rupees, with a small gain."
+    And Meera's Jarvis session has 1 recorded turn
+
+  # E209 — Edge case: the tail arrives after the turn was already reported: the same turn is reported again with the longer text,
+  # never a new turn
+  Scenario: Tail after the report
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "undrawn commitments"}, {"spoken": "It is about 4.2 crore"}, {"audio": true}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button and lets go
+    Then Jarvis recorded turn 1 with the spoken text "It is about 4.2 crore"
+    When Gemini goes on talking after a quiet moment: " rupees in all."
+    Then Jarvis recorded turn 1 with the spoken text "It is about 4.2 crore rupees in all."
+    And Meera's Jarvis session has 1 recorded turn
+
+  # E210 — Edge case: the user asks again before Jarvis said anything: the first turn is kept, marked Interrupted, and the second is its own
+  Scenario: Interrupted before an answer
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "who is late on call four"}]
+      """
+    When Meera holds the mic button and lets go
+    Then the panel state is "Thinking…"
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "no, Fund III"}, {"spoken": "Fund III then."}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button and lets go
+    Then Jarvis recorded turn 1 as interrupted with the question "who is late on call four"
+    And Jarvis recorded turn 2 with the spoken text "Fund III then."
+
   # X17 — Error case: markup in what was heard or said is shown as text; no element is created
   Scenario: Caption with markup
     Given the fake Gemini will reply:

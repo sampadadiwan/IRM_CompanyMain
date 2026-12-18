@@ -12,7 +12,7 @@ class KraConnectionDashboard < Administrate::BaseDashboard
     password: WriteOnlySecretField.with_options(hint: "The password of the fund's API user at CVL. Stored encrypted and never shown again."),
     api_key: WriteOnlySecretField.with_options(hint: "The API key CVL issued for this user. Stored encrypted and never shown again."),
     aes_key: WriteOnlySecretField.with_options(hint: "Paste the AES key exactly as CVL sent it. Stored encrypted and never shown again."),
-    server_ip: ServerIpField.with_options(hint: "The private IP of this client's server, like 10.0.1.111. The same one as on their CKYC connection."),
+    server_ip: ServerIpField.with_options(hint: "The private IP of this client's server, like 10.0.x.x. The same one as on their CKYC connection."),
     status: LabelledSelectField.with_options(collection: KraConnection::STATUS_LABELS.invert.to_a),
     last_tested_at: Field::DateTime,
     last_test_message: Field::String,

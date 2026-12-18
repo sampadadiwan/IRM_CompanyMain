@@ -58,13 +58,13 @@
 ## 4. Context pack, checklists and rebuilt figures
 
 - [ ] 4.1 Owner input check: compare `rake jarvis:support_topics` counts (from production, by the owner) with the three checklists; swap a checklist if the counts say so and record it in design.md › *Changed during the build* (design D51). Verify: decision recorded.
-- [ ] 4.2 `JarvisContextPack` (≤ 5 lookups via `McpToolBridge` as the user, ≤ 16 KB fenced message, fast lookups from `JarvisResultCache`) (design D38). Verify: runner on Kotak's page ref returns c1–c4 and a message under 16 KB.
-- [ ] 4.3 `jarvis_playbooks.yml` (three checklists), `JarvisPlaybook` (boot validation of tool names and arg templates), `JarvisPlaybookRunner` (skip unavailable steps), router picks the playbook; provider adds the verdict list (design D39). Verify: runner — Nair Trust notice checklist runs four steps in order.
-- [ ] 4.4 Ontology `account_entry_recompute.yml` + `RecomputeAccountEntryTool`; `commitment_balance.yml` + `ExplainCommitmentBalanceTool` (design D40; CLAUDE.md MCP rule; `BREAKDOWN_COLUMNS`). Verify: runner — Kotak entry gives recomputed ₹31,50,000.00, difference ₹0.00; Arora balance uncalled ₹85,00,000.00.
-- [ ] 4.5 Write `features/ai/jarvis/jarvis_context_pack.feature` (H312, E346–E348), `features/ai/jarvis/jarvis_playbooks.feature` (H313, E349–E351, E353, X317, X321) and `features/ai/mcp_server/mcp_rebuild_tools.feature` (H314, H315, E352, E354–E356, X319); add X318, X320 to the security feature; re-run `features/ai/mcp_server/mcp_ontology.feature`.
-- [ ] 4.6 UI review: checklist labels in the progress card; no new screens otherwise.
-- [ ] 4.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
-- [ ] 4.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_context_pack.feature features/ai/jarvis/jarvis_playbooks.feature features/ai/mcp_server/mcp_rebuild_tools.feature features/ai/mcp_server/mcp_ontology.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 5.
+- [x] 4.2 `JarvisContextPack` (≤ 5 lookups via `McpToolBridge` as the user, ≤ 16 KB fenced message, fast lookups from `JarvisResultCache`) (design D38). Verify: runner on Kotak's page ref returns c1–c4 and a message under 16 KB.
+- [x] 4.3 `jarvis_playbooks.yml` (three checklists), `JarvisPlaybook` (boot validation of tool names and arg templates), `JarvisPlaybookRunner` (skip unavailable steps), router picks the playbook; provider adds the verdict list (design D39). Verify: runner — Nair Trust notice checklist runs four steps in order.
+- [x] 4.4 Ontology `account_entry_recompute.yml` + `RecomputeAccountEntryTool`; `commitment_balance.yml` + `ExplainCommitmentBalanceTool` (design D40; CLAUDE.md MCP rule; `BREAKDOWN_COLUMNS`). Verify: runner — Kotak entry gives recomputed ₹31,50,000.00, difference ₹0.00; Arora balance uncalled ₹85,00,000.00.
+- [x] 4.5 Write `features/ai/jarvis/jarvis_context_pack.feature` (H312, E346–E348), `features/ai/jarvis/jarvis_playbooks.feature` (H313, E349–E351, E353, X317, X321) and `features/ai/mcp_server/mcp_rebuild_tools.feature` (H314, H315, E352, E354–E356, X319); add X318, X320 to the security feature; re-run `features/ai/mcp_server/mcp_ontology.feature`.
+- [x] 4.6 UI review: checklist labels in the progress card; no new screens otherwise.
+- [x] 4.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
+- [x] 4.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_context_pack.feature features/ai/jarvis/jarvis_playbooks.feature features/ai/mcp_server/mcp_rebuild_tools.feature features/ai/mcp_server/mcp_ontology.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 5.
 
 ## 5. Deep answer checks and delivery
 

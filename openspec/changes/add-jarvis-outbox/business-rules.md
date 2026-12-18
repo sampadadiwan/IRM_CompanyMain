@@ -155,7 +155,7 @@ Run through `AgentOutboxDraft` directly (Jarvis wiring is section 5).
 | E227 | Concurrent note edits | Meera and Arjun open edit | both save | second sees "This draft was changed by someone else. Reload and try again." | AO: Edit note | ao/screens |
 | E228 | Expired shows as expired before the job | `expires_at` passed 5 min ago, job not run | open list | row under Other "Expired"; no checkbox | AO: Expiry | ao/screens |
 | E229 | Tabs lazy | — | open Held tab | only the Held frame loads | AO: List | ao/screens |
-| E230 | Preview cannot run scripts | template contains `<script>` | preview | iframe sandboxed, script not executed | AO: Preview | ao/screens |
+| E230 | Preview cannot run scripts | template contains `<script>` | preview | the email body is in its own srcdoc frame without allow-scripts or allow-forms, so no script runs; the outer preview frame is no longer sandboxed, so the page can size the email (owner, 2026-12-18: "the viewer is so cramped") | AO: Preview | ao/screens |
 | E231 | Filter by batch | two batches | Batch = OB-7K2Q | 6 rows | AO: List | ao/screens |
 | E232 | Search investor | — | search "aro" | Arora Holdings only | AO: List | ao/screens |
 | E233 | Note with markup shown as text | note "<b>urgent</b>" (typed by GP) | list, page, preview | tags visible as text everywhere | AO: Markup is text | ao/screens |
@@ -259,6 +259,9 @@ Run through `AgentOutboxDraft` directly (Jarvis wiring is section 5).
 | E280 | Stuck approved re-enqueued | row `approved` 15 min, no job | job | send job enqueued once | AO: Job retried after sending | ao/upkeep |
 | E281 | Upkeep query budget | 600 open drafts, 2 kinds | job | ≤ 6 queries per 200-row batch | AO: Withdrawn by the hourly check | ao/upkeep |
 | E283 | Confirm query budget | 50 drafts approved | confirm | 3 queries a draft (update, audit row, its version) plus a constant of 40; the existing per-investor subscriber lookups are not counted (noted in design.md) | AO: Withdrawn by the hourly check | ao/send |
+| E284 | Preview that cannot be built | A draft whose email attaches a file missing from storage | Open its preview | The frame shows "Unable to preview this email: a document it attaches is missing from storage…" as plain text, not inside the app page (whose loading cover a sandboxed frame never lifts) (owner, 2026-12-18) | OB: Preview | agent_outbox_screens.feature |
+| E285 | Approve from the draft page | A pending draft, its own page open | Click Approve | The "Approve these reminders" popup opens for that draft; after Close the page reloads with the new status (owner, 2026-12-18: nothing happened, the popup had no host on this page) | OB: Approve | agent_outbox_draft_page_browser.feature |
+| E286 | Hold and Release from the draft page | A pending draft, its own page open | Click Hold, then Release | The page reloads showing Held, then Pending (owner, 2026-12-18: the stream answer only updated the list) | OB: Hold | agent_outbox_draft_page_browser.feature |
 
 ### Error cases
 

@@ -267,6 +267,8 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'JarvisRetentionJob', cron: '30 21 * * *', class: 'JarvisRetentionJob')
     # add-jarvis-slow-brain: fail deep runs a dead worker left running for over 6 minutes (the user sees the failure card)
     Sidekiq::Cron::Job.create(name: 'JarvisDeepRunSweepJob', cron: 'every 10 minutes', class: 'JarvisDeepRunSweepJob')
+    # add-jarvis-wow: every 15 minutes note overdue calls, expired KYCs, large payments and new documents for the Jarvis briefing
+    Sidekiq::Cron::Job.create(name: 'JarvisBriefingSweepJob', cron: '*/15 * * * *', class: 'JarvisBriefingSweepJob')
 
     # Used to cleanup various models in the DB
     Sidekiq::Cron::Job.create(name: 'DailyMorningJob', cron: daily_morning_cron, class: 'DailyMorningJob')

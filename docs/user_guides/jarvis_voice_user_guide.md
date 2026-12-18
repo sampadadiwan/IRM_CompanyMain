@@ -86,6 +86,12 @@ Jarvis spoke an amount that matches nothing it looked up, within 1% (or within h
 **Who can read other people's questions in Jarvis activity?**
 Company admins read their firm's turns (the same rule as Security Events); every other Jarvis user reads only their own. A turn of another user or another firm opens as "not found". CapHive staff have no view of it.
 
+**Can I see the table or chart Jarvis showed in an earlier conversation?**
+Yes. Open a turn in Jarvis activity: the Conversation card lists every turn of that sitting and, under each turn that put something on screen, a "Show table" / "Show chart" button. What you see is a copy saved when Jarvis drew it, not the lookup run again, so it shows what Jarvis actually showed even if the data has changed since. It holds up to 50 rows (the "and N more" line says how many were left out), is kept as long as the turn (the firm's retention period, 90 days by default) and is deleted with it. Only people who can see the turn can see it.
+
+**Why does a turn say "Interrupted"?**
+You asked again (pressed Space or sent a typed question) before Jarvis had said anything, so the first question was cut off and has no answer. Jarvis now keeps an answer that Gemini delivers in pieces as one turn, rather than a second turn without a question.
+
 **What does "How do you know?" do?**
 Jarvis shows a card with the lookups it made for its previous answer (the ones the server recorded: tool, filters, rows, outcome) and a link to that turn in Jarvis activity. It does not count as a lookup.
 

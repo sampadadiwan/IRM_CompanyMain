@@ -32,6 +32,15 @@ Feature: Jarvis activity
     And the turn page lists the lookup "list_capital_remittances" with 7 rows, outcome "Read", took "120 ms" and size "2 KB"
     And the turn page shows the figure note "4.2 crore"
 
+  # H121 — Happy path: a turn's page shows the whole sitting it belongs to, in order, this turn marked (owner, 2026-12-18)
+  Scenario: The conversation around a turn
+    Given Meera's turn 3 with split timings and figure notes
+    And Meera's turns 1 and 2 earlier in the same sitting
+    When Arjun opens that turn
+    Then the conversation lists turns 1, 2 and 3 in order, with turn 3 marked as this turn
+    And the conversation shows "You said: which funds do we have" and "Jarvis: Two funds, Fund I and Fund II"
+    And the conversation shows the lookup "list_capital_remittances" under turn 3
+
   # H117 — Happy path: "how do you know" shows the lookups the server recorded for the previous turn
   Scenario: Show the evidence
     Given Meera has started Jarvis

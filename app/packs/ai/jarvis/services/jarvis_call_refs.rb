@@ -51,6 +51,30 @@ class JarvisCallRefs
     @current = "c#{@count}"
   end
 
+  # One read Rails made itself (the context pack, a checklist step): a reference first, the tool run while it is the current one so the
+  # read log carries it, the result kept like any other. A result that is an error still took its reference: the read was logged.
+  Entry = Struct.new(:ref, :tool, :label, :text, keyword_init: true) do
+    def failed? = text.to_s.start_with?('{"error"')
+  end
+
+  # @param tool_name [String]
+  # @param label [String, nil] the plain-words name of the step (the progress card)
+  # @yield runs the read and returns its result (a tool's text, or a hash)
+  # @return [Entry]
+  def record(tool_name, label: nil)
+    ref = next_ref!
+    result = yield
+    text = result.is_a?(String) ? result : result.to_json
+    store(ref, text) if ref
+    Entry.new(ref: ref, tool: tool_name.to_s, label: label, text: text)
+  ensure
+    @current = nil
+  end
+
+  # @param tool [McpToolBridge::Tool]
+  # @return [Entry]
+  def read(tool, label: nil, **args) = record(tool.name, label: label) { tool.execute(**args) }
+
   # @return [String] what the model is given
   def cite(ref, tool_name, result)
     text = result.is_a?(String) ? result : result.to_json

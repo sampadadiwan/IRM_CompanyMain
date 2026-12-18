@@ -432,3 +432,11 @@ Then("the confirmation ran at most {int} queries per draft plus {int}") do |per_
   drafts = @approval.send_ids.size
   expect(@confirm_queries).to be <= (per_draft * drafts) + constant, "ran #{@confirm_queries} queries for #{drafts} drafts"
 end
+
+# E246 — the popup says how: a link straight to adding a passkey (owner, 2026-12-18: "No link to setup passkey or instructions")
+Then("the popup links to adding a passkey") do
+  html = Nokogiri::HTML5.fragment(@outbox_body.to_s)
+  link = html.at_css("#outbox_add_passkey_link")
+  expect(link).to be_present
+  expect(link["href"]).to eq(new_passkey_path)
+end

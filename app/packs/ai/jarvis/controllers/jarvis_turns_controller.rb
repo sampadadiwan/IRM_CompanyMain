@@ -50,7 +50,14 @@ class JarvisTurnsController < ApplicationController
     @turn = policy_scope(JarvisTurn).includes(:user, :jarvis_session).find(params[:id])
     authorize @turn
     @bread_crumbs = { Settings: nil, 'Jarvis activity': jarvis_turns_path, "Turn #{@turn.turn_seq}": nil }
-    @lookups = @turn.lookups.order(:id).to_a
+    # The whole sitting this turn belongs to, in order (owner, 2026-12-18: "doesn't allow me to view the actual conversation").
+    # Same policy scope as the turn itself, so an admin sees a colleague's sitting and anyone else only their own.
+    @conversation = policy_scope(JarvisTurn).where(jarvis_session_id: @turn.jarvis_session_id).order(:turn_seq, :id).to_a
+    # The sitting's lookups in one query (a session is capped at its lookup limit): this turn's for its table, and the names per
+    # turn for the conversation, so the page costs the same however many turns or lookups there are
+    session_lookups = JarvisLookup.where(jarvis_session_id: @turn.jarvis_session_id).order(:id).to_a.group_by(&:turn_seq)
+    @lookups = session_lookups.fetch(@turn.turn_seq, [])
+    @conversation_lookups = session_lookups.transform_values { |rows| rows.map(&:tool_name) }
   end
 
   def create
@@ -58,8 +65,10 @@ class JarvisTurnsController < ApplicationController
     authorize session, :create?
     return render(json: { error: JarvisSessionsController::SESSION_ENDED }, status: :gone) unless reportable?(session)
 
-    # E13 — a retried report: still one row
-    return head(:ok) if JarvisTurn.exists?(jarvis_session_id: session.id, turn_seq: turn_params[:turn_seq])
+    # E13 — a retried report: still one row. A later report of the same turn with MORE spoken text is the tail of its answer (Gemini
+    # kept talking after the panel reported it): the longer text is kept, the figure check run again (E201).
+    existing = JarvisTurn.find_by(jarvis_session_id: session.id, turn_seq: turn_params[:turn_seq])
+    return extend_with_tail(existing) if existing
 
     turn = JarvisTurn.new(turn_params.merge(jarvis_session: session, entity_id: session.entity_id, user_id: session.user_id))
     copy_route(turn, session)
@@ -67,6 +76,8 @@ class JarvisTurnsController < ApplicationController
 
     # X124 — the verdict and its notes are the server's own, whatever the browser sent
     verdict = JarvisFigureCheck.call(turn)
+    # The tables and charts the server drew in this turn (JarvisScreenSnapshot): the server's own copy, never the report's
+    turn.screen_snapshot = JarvisScreenSnapshot.for_turn(session, turn.turn_seq)
     turn.figure_check = verdict.check
     turn.figure_notes = verdict.notes
     turn.save!
@@ -77,6 +88,18 @@ class JarvisTurnsController < ApplicationController
   end
 
   private
+
+  def extend_with_tail(turn)
+    longer = turn_params[:spoken_text].to_s
+    if longer.length > turn.spoken_text.to_s.length && longer.start_with?(turn.spoken_text.to_s)
+      turn.assign_attributes(spoken_text: longer, total_ms: turn_params[:total_ms].presence || turn.total_ms, outcome: nil)
+      if turn.valid?
+        verdict = JarvisFigureCheck.call(turn)
+        turn.update!(figure_check: verdict.check, figure_notes: verdict.notes)
+      end
+    end
+    head :ok
+  end
 
   # add-jarvis-slow-brain E325 — the type of the turn is the server's: the route the router stored for this turn, and the deep run it started.
   # Nothing about it is read from the report, so a forged question_type is ignored.
@@ -113,6 +136,6 @@ class JarvisTurnsController < ApplicationController
   # The three marks the browser takes between the question and the answer (D20): first lookup asked, lookups done, answer began.
   def turn_params
     @turn_params ||= params.permit(:turn_seq, :heard_text, :spoken_text, :first_word_ms, :total_ms, :input_mode,
-                                   :first_tool_ms, :tools_ms, :after_tools_ms)
+                                   :first_tool_ms, :tools_ms, :after_tools_ms, :outcome)
   end
 end

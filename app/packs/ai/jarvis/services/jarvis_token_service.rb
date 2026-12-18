@@ -53,7 +53,8 @@ class JarvisTokenService
       house_rule ||= rules_for(session)
       { model: session.live_model,
         system_instruction: JarvisInstruction.render(user: user, entity: entity, page_ref: page_ref, house_rule: house_rule,
-                                                     house_rules_version: session.house_rules_version),
+                                                     house_rules_version: session.house_rules_version,
+                                                     page_scope: session.page_scope.presence), # on or off: the locked setup must not change when the pill does
         tools: JarvisToolDeclarations.for(user: user, entity: entity) }
     end
 

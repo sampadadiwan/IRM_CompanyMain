@@ -205,7 +205,8 @@ Then("a turn page costs the same number of queries with {int} lookups as with {i
   (more - few).times { |i| jarvis_history_lookup(turn, "c#{i}") }
   second = jarvis_count_queries { visit(jarvis_turn_path(turn)) }
   expect(second).to eq(first)
-  expect(first).to be <= 14
+  # 15: the 14 of the turn page plus one for the Conversation card's turns (H121); the sitting's lookups share one query
+  expect(first).to be <= 15
 end
 
 # H117 — turn 4 had two lookups; in turn 5 the model asks how it knows
@@ -296,4 +297,29 @@ Given("Jarvis is switched off for Demo Capital but its records remain") do
   firm = jarvis_firm("Demo Capital")
   firm.permissions.unset(:enable_jarvis)
   firm.save!(validate: false)
+end
+
+Given("Meera's turns 1 and 2 earlier in the same sitting") do
+  meera = jarvis_user_named("Meera")
+  jarvis_history_turn(meera, 1, "which funds do we have", "Two funds, Fund I and Fund II", created: 3.minutes.ago)
+  jarvis_history_turn(meera, 2, "and the calls", "Four calls this year", created: 2.minutes.ago)
+end
+
+Then("the conversation lists turns 1, 2 and 3 in order, with turn 3 marked as this turn") do
+  items = page.all("#jarvis_turn_conversation .list-group-item")
+  expect(items.map { |item| item.text[/Turn (\d+)/, 1] }).to eq(%w[1 2 3])
+  expect(items.last).to have_content("this turn")
+  expect(items.last["aria-current"]).to eq("true")
+end
+
+Then("the conversation shows {string} and {string}") do |asked, said|
+  within("#jarvis_turn_conversation") do
+    expect(page).to have_content(asked)
+    expect(page).to have_content(said)
+  end
+end
+
+Then("the conversation shows the lookup {string} under turn {int}") do |tool, seq|
+  item = page.all("#jarvis_turn_conversation .list-group-item").find { |row| row.text.include?("Turn #{seq}") }
+  expect(item).to have_content(tool)
 end

@@ -18,7 +18,7 @@ class ApprovalConfirmation
 
   USED = "This approval has already been used."
   EXPIRED = "This approval expired. Review the drafts again."
-  NOT_FOUND_METHOD = "Add a passkey or switch on two-factor in My profile to approve outbox messages."
+  NOT_FOUND_METHOD = "You need a passkey (or two-factor) to approve outbox messages."
   TOO_MANY = "Too many wrong codes. Nothing was sent. Start the approval again."
 
   def self.call(**) = new(**).call

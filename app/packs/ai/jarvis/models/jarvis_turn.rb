@@ -7,6 +7,9 @@ class JarvisTurn < ApplicationRecord
   INPUT_MODES = %w[voice text].freeze
   # X123 — the words the browser sees for an input mode that is neither
   INPUT_MODE_MESSAGE = "Input must be voice or text"
+  # nil = answered. "interrupted" = the user spoke or typed again before Jarvis answered (owner's real sitting: a blank turn that
+  # looked like a bug). The browser reports it; it only changes the label shown in Jarvis activity.
+  OUTCOMES = %w[interrupted].freeze
 
   belongs_to :jarvis_session
   belongs_to :entity
@@ -20,6 +23,7 @@ class JarvisTurn < ApplicationRecord
   validates :first_word_ms, :total_ms, :first_tool_ms, :tools_ms, :after_tools_ms,
             numericality: { only_integer: true, in: 0..120_000 }, allow_nil: true
   validate :input_mode_is_known
+  validates :outcome, inclusion: { in: OUTCOMES }, allow_nil: true
   validates :figure_check, inclusion: { in: FIGURE_CHECKS }
 
   # D6 — the turn's lookups are the ones the SERVER ran for this session and turn number, never a list the browser sent

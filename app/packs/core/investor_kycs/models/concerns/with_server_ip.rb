@@ -13,8 +13,10 @@ module WithServerIp
 
   MESSAGES = {
     blank: "Enter the client's server IP",
-    not_an_ip: "Enter an IP address, like 10.0.1.111",
-    public_ip: "That looks like a public IP. Enter the server's private IP, like 10.0.1.111",
+    # The examples read "10.0.x.x", not a full address: a real private example must stay private (the check below rejects
+    # anything else), and a full private address would be flagged by the support code copy's server-address scan
+    not_an_ip: "Enter an IP address, like 10.0.x.x",
+    public_ip: "That looks like a public IP. Enter the server's private IP, like 10.0.x.x",
     taken: "This server belongs to another client"
   }.freeze
 
@@ -30,7 +32,7 @@ module WithServerIp
     :not_an_ip
   end
 
-  # { "10.0.1.150" => ["Acme Capital"] }: every server on a connection, with the funds that use it
+  # { "192.0.2.150" => ["Acme Capital"] }: every server on a connection, with the funds that use it
   def self.clients_by_server
     CONNECTION_CLASSES.each_with_object({}) do |name, servers|
       name.constantize.where.not(server_ip: [nil, ""]).includes(:entity).find_each do |connection|

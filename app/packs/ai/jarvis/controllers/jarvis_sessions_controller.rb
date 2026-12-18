@@ -6,6 +6,7 @@
 #   POST   /jarvis_sessions                  create     H2, H10, E1, E2, E18, E22, E27, E28, X1–X6, X16, X22, X24
 #   POST   /jarvis_sessions/:id/reconnect    reconnect  H3, X7
 #   DELETE /jarvis_sessions/:id              destroy    E2, X7
+#   PATCH  /jarvis_sessions/:id/page_scope   page_scope  the "This page" pill: limit lookups to the page's record, or not
 #
 # @see openspec/changes/add-jarvis-voice-spike/design.md (card ② Gate and session)
 class JarvisSessionsController < ApplicationController
@@ -26,11 +27,12 @@ class JarvisSessionsController < ApplicationController
     return render(json: { error: NO_KEY }, status: :unprocessable_content) if entity.entity_setting&.gemini_api_key.blank?
 
     rule = JarvisHouseRule.find_by(entity_id: entity.id)
-    session = start_session(entity, rule)
+    ref = page_ref
+    session = start_session(entity, rule, ref)
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
 
-    mint_and_render(session, status: :created, page_ref: page_ref, house_rule: rule)
+    mint_and_render(session, status: :created, page_ref: ref, house_rule: rule)
   end
 
   def reconnect
@@ -44,6 +46,21 @@ class JarvisSessionsController < ApplicationController
 
     # The page is sent again so the locked token setup keeps the same page context as the session's first token
     mint_and_render(session, status: :ok, reconnect: true, page_ref: page_ref)
+  end
+
+  # The pill. The limit is the server's: on turns it on only for the record the session was started on, and only if the user may still
+  # see that record. A closed session is gone (410), another user's is not found (404).
+  def page_scope
+    session = policy_scope(JarvisSession).find(params[:id])
+    authorize session
+    return render(json: { error: SESSION_ENDED }, status: :gone) unless session.open?
+
+    scope = session.page_scope
+    return render(json: { error: "This page has no record to limit to" }, status: :unprocessable_content) unless scope.is_a?(Hash) && scope["id"]
+
+    on = ActiveModel::Type::Boolean.new.cast(params[:on]) && still_visible?(scope)
+    session.update!(page_scope: scope.merge("on" => on ? true : false))
+    render json: { on: session.page_scope["on"], label: scope["label"] }
   end
 
   def destroy
@@ -61,7 +78,7 @@ class JarvisSessionsController < ApplicationController
   #
   # @return [JarvisSession, nil] nil when the day's limit is reached
   # D22 — the firm's house rules as they are now: their version is snapshotted on the session, so a reconnect repeats the same instruction
-  def start_session(entity, rule = nil)
+  def start_session(entity, rule = nil, ref = nil)
     ActiveRecord::Base.transaction do
       User.lock.find(current_user.id)
       return nil unless JarvisLimits.session_allowed?(current_user)
@@ -72,7 +89,7 @@ class JarvisSessionsController < ApplicationController
       JarvisSession.create!(entity: entity, user: current_user, expires_at: JarvisSession::DURATION.from_now,
                             live_model: JarvisTokenService.live_model,
                             lookup_limit: allowance.lookups_per_session, minute_limit: allowance.lookups_per_minute,
-                            house_rules_version: rule&.version)
+                            house_rules_version: rule&.version, page_scope: JarvisPageScope.for_ref(ref))
     end
   end
 
@@ -81,7 +98,7 @@ class JarvisSessionsController < ApplicationController
     minted = JarvisTokenService.call(session, setup: setup)
     body = { token: minted[:token], expires_at: minted[:expires_at] }
     unless reconnect
-      body.merge!(id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
+      body.merge!(page_scope: session.page_scope&.slice("on", "label"), id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
                   tools: setup[:tools], limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit })
     end
     render json: body, status: status
@@ -97,6 +114,11 @@ class JarvisSessionsController < ApplicationController
   # record looked up again with Pundit scope + show?, label from the server. Anything else: no page reference.
   def page_ref
     JarvisPageContext.ref_for(current_user, params)
+  end
+
+  def still_visible?(scope)
+    record, _error = McpRecordLookup.find(current_user, scope["type"], scope["id"])
+    record.present?
   end
 
   def refuse(exception = nil)

@@ -19,7 +19,13 @@ export default class extends Controller {
     }
     this.modal = window.bootstrap.Modal.getOrCreateInstance(this.element)
     this.modal.show()
-    this.element.addEventListener("hidden.bs.modal", () => this.element.remove(), { once: true })
+    this.element.addEventListener("hidden.bs.modal", () => {
+      // Closed after a decision on a draft's own page (no list cards there to update by stream): reload it, so its status and
+      // buttons show what just happened instead of the stale "Pending" (owner, 2026-12-18)
+      const decided = this.element.querySelector("#outbox_approval_close")
+      this.element.remove()
+      if (decided && !document.getElementById("outbox_cards")) window.Turbo.visit(window.location.href, { action: "replace" })
+    }, { once: true })
   }
 
   async approveWithPasskey(event) {

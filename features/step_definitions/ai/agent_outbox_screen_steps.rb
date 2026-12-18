@@ -247,10 +247,15 @@ Then("the draft of {string} is still {word}") do |name, status|
   expect(outbox_message_of(name).reload.status).to eq(status)
 end
 
+# E230 — the email body is the sandboxed part: its own srcdoc frame with no allow-scripts and no allow-forms (layouts/_sandboxed_email).
+# The outer frame holds only the app-rendered preview page, so the page's sizing script can grow the email to its height.
 Then("the preview frame is sandboxed") do
   frame = find("#outbox_preview_frame")
-  expect(frame[:sandbox]).to eq("")
   expect(frame[:src]).to include("/preview")
+  visit(frame[:src])
+  email = find("iframe[title='Email content']", visible: :all)
+  expect(email[:srcdoc]).to be_present
+  expect(email[:sandbox].split).not_to include("allow-scripts", "allow-forms")
 end
 
 Then("the note {string} is shown as text") do |text|
@@ -299,4 +304,33 @@ Given("{int} drafts exist across 3 funds and 2 kinds") do |count|
                         records: outbox_scope(@outbox_meera, CapitalRemittance, CapitalRemittance.where(id: remittances.map(&:id))))
   kycs = Array.new(5) { |i| outbox_kyc("Kyc Person #{i}") }
   AgentOutboxDraft.call(kind: "kyc_reminder", user: @outbox_meera, source: "user", records: outbox_scope(@outbox_meera, InvestorKyc, InvestorKyc.where(id: kycs.map(&:id))))
+end
+
+# E284 — the mailer fails the way Shrine does when a stored file is gone
+Given("the email of {string} cannot be built because an attached file is missing from storage") do |_name|
+  allow_any_instance_of(CapitalRemittanceMailer).to receive(:reminder_capital_remittance)
+    .and_raise(Shrine::FileNotFound, "file \"Demo/notice.pdf\" not found on storage")
+end
+
+Then("the email preview frame says {string}") do |text|
+  expect(@preview_text).to include(text)
+end
+
+Then("the preview is not drawn inside the app page") do
+  expect(@preview_html).not_to include("preloader")
+  expect(@preview_html).not_to include("main-wrapper")
+end
+
+# E285/E286 — the draft page's own buttons, clicked in a real browser
+When("Meera clicks {string} on the draft page") do |label|
+  within("#outbox_message_actions") { click_button(label) }
+end
+
+Then("the approval popup is open and names {string}") do |name|
+  expect(page).to have_css("#outbox_approval_modal.show", visible: :visible, wait: 10)
+  expect(find("#outbox_approval_modal")).to have_content(name)
+end
+
+Then("the draft page shows the status {string}") do |status|
+  expect(page).to have_css("h1 .badge", text: status, wait: 10)
 end

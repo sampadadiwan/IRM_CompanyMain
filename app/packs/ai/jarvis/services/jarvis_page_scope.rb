@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+# "This page" for a Jarvis session: when the owner opens Jarvis on Fund 1's page, lookups are limited to Fund 1.
+#
+# Why the server holds it (owner, 2026-12-19): on /funds/11 the owner asked for the portfolio investments by value and got rows of
+# every fund. The page record used to be only a hint in Gemini's instruction, so nothing stopped the model answering across funds.
+# Now the scope lives on the JarvisSession (page_scope: { type, id, label, on }), is set from the page the panel opened on only
+# after the record was re-checked as the user (SupportAssistantPageRef), is flipped only by the pill's PATCH, and JarvisToolRunner
+# injects it into every MCP lookup BEFORE it runs. The model cannot widen it: the injected key replaces whatever it sent.
+#
+# The mapping is read from the MCP ontology (nothing is listed per tool). For the page record's type, a tool is limited by, in order:
+#   1. its entity IS the record's entity: a list takes `id_eq`; a detail tool replaces its one `<x>_id` argument (get_fund_details)
+#   2. a parameter named for the record: `fund_ids: [id]`, `fund_id: id`, `portfolio_company_id(s)`; a commitment's `commitment_id`
+#   3. `record_type` + `record_id` parameters (list_tasks)
+#   4. a filterable field `<record>_id` (a reference field, or a plain one) on a queryable tool: `query { "fund_id_eq": id }`
+# A tool matching none of them cannot be limited, so it is NOT run: the model is told to ask the user to switch "This page" off.
+module JarvisPageScope
+  Applied = Struct.new(:args, :refusal, keyword_init: true)
+
+  # Record-type quirks the ontology does not carry: the id parameter a tool of another entity names the record by
+  PARAM_ALIASES = { "capital_commitment" => %w[commitment_id] }.freeze
+  # Ransack combinators that could OR the injected condition away
+  QUERY_COMBINATORS = %w[m g c].freeze
+
+  module_function
+
+  # @param ref [SupportAssistantPageRef, nil] already re-checked as the user
+  # @return [Hash, nil] the scope to store: only a page that is one record has one
+  def for_ref(ref)
+    return nil unless ref&.record?
+
+    { "type" => ref.type, "id" => ref.id.to_i, "label" => ref.label, "on" => true }
+  end
+
+  # @return [Hash, nil] the session's scope when it is on
+  def active(session)
+    scope = session.page_scope
+    scope if scope.is_a?(Hash) && scope["on"] && scope["id"].present?
+  end
+
+  # "Fund 1" — what the table header and the model are told
+  def label(scope) = scope["label"].to_s
+
+  # @param scope [Hash] the session's page_scope
+  # @param tool [#name] an MCP tool (McpToolBridge::Tool)
+  # @param args [Hash] the model's arguments (string keys)
+  # @return [Applied] args with the record's filter forced in, or a refusal sentence
+  def apply(scope, tool, args)
+    definition = McpOntology.tools[tool.name]
+    return Applied.new(refusal: refusal_for(scope)) unless definition
+
+    forced = forced_filters(definition, scope)
+    return Applied.new(refusal: refusal_for(scope)) unless forced
+    # The model named a DIFFERENT record (Fund II while on Fund 1's page). Swapping in the page's record would run, and Jarvis would
+    # read Fund 1's figures out as Fund II's: a wrong answer that looks right. Refuse instead and say why (review, 2026-12-18).
+    return Applied.new(refusal: other_record_refusal(scope)) if names_other_record?(args, forced, scope["id"].to_i)
+
+    Applied.new(args: merge(args, forced))
+  end
+
+  def refusal_for(scope)
+    "That lookup can't be limited to #{label(scope)}. Ask the user to switch off 'This page' to look across records."
+  end
+
+  def other_record_refusal(scope)
+    "That asks about a record other than #{label(scope)}, and 'This page' limits lookups to #{label(scope)}. " \
+      "Ask the user to switch off 'This page' to look at other records."
+  end
+
+  # True when the model's own arguments point at a record other than the page's: a different id in the forced argument
+  # (fund_ids: [12], fund_id: 12), or an equality / list condition on the forced query field that names another id. Conditions
+  # that only narrow (fund_id_not_eq, a date range) are not a conflict; merge drops or keeps them as before.
+  def names_other_record?(args, forced, id)
+    forced[:args].each_key do |key|
+      next if key.to_s == "record_type"
+
+      given = args[key.to_s]
+      next if given.nil? || given == ""
+      return true if Array(given).flatten.map(&:to_s).compact_blank.any? { |value| value != id.to_s }
+    end
+    query = args["query"].is_a?(Hash) ? args["query"].stringify_keys : {}
+    forced[:query].each_key do |key|
+      field = key.delete_suffix("_eq")
+      %W[#{field}_eq #{field}_in].each do |condition|
+        next unless query.key?(condition)
+        return true if Array(query[condition]).flatten.map(&:to_s).compact_blank.any? { |value| value != id.to_s }
+      end
+    end
+    false
+  end
+
+  # @return [Hash, nil] { args: {name => value}, query: {condition => value} } or nil when the tool cannot be limited
+  def forced_filters(tool, scope)
+    id = scope["id"].to_i
+    model = McpRecordLookup::TYPES.dig(scope["type"].to_s, :model)
+    return nil unless model
+
+    bases = McpOntology.entities.values.select { |entity| entity.model_name == model }.map(&:name)
+    return nil if bases.empty?
+
+    own_entity(tool, bases, id) || named_param(tool, bases, id) || record_params(tool, scope) || reference_filter(tool, bases, id)
+  end
+
+  def own_entity(tool, bases, id)
+    return nil unless bases.include?(tool.entity.name)
+    return { args: {}, query: { "id_eq" => id } } if tool.list? && tool.entity.fields.key?("id")
+
+    ids = tool.required_params.select { |name| name.end_with?("_id") }
+    { args: { ids.first => id }, query: {} } if ids.one?
+  end
+
+  def named_param(tool, bases, id)
+    bases.each do |base|
+      names = ["#{base}_id", *PARAM_ALIASES[base]]
+      return { args: { "#{base}_ids" => [id] }, query: {} } if tool.param_names.include?("#{base}_ids")
+
+      found = names.find { |name| tool.param_names.include?(name) }
+      return { args: { found => id }, query: {} } if found
+    end
+    nil
+  end
+
+  def record_params(tool, scope)
+    return nil unless tool.param_names.include?("record_type") && tool.param_names.include?("record_id")
+
+    { args: { "record_type" => scope["type"], "record_id" => scope["id"].to_i }, query: {} }
+  end
+
+  def reference_filter(tool, bases, id)
+    return nil unless tool.queryable?
+
+    bases.each do |base|
+      field = tool.entity.fields.find { |name, spec| name == "#{base}_id" || (spec["type"] == "reference" && spec["target"] == base) }&.first
+      return { args: {}, query: { "#{field}_eq" => id } } if field
+    end
+    nil
+  end
+
+  # The forced values replace the model's: any condition of the model on the same field (fund_id_in, fund_id_not_eq...) is dropped
+  # and the combinators go too, so an `or` cannot undo the filter.
+  def merge(args, forced)
+    merged = args.merge(forced[:args].transform_keys(&:to_s))
+    return merged if forced[:query].empty?
+
+    fields = forced[:query].keys.map { |key| key.delete_suffix("_eq") }
+    query = (merged["query"].is_a?(Hash) ? merged["query"].stringify_keys : {}).reject do |key, _|
+      QUERY_COMBINATORS.include?(key) || fields.any? { |field| key == field || key.start_with?("#{field}_") }
+    end
+    merged.merge("query" => query.merge(forced[:query]))
+  end
+end

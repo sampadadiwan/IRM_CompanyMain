@@ -1,0 +1,154 @@
+# Agent Outbox User Guide
+
+The Outbox holds investor reminders that an AI agent drafted for you. Nothing in it is sent until a person approves it, and approving needs a passkey (fingerprint, face or device PIN) or a two-factor code, so a reminder never goes out on a mistake or a misheard instruction.
+
+> **Where to find it:** Company menu (house icon, top right) → **Outbox** ("Reminders drafted by AI, waiting for you"). Passkeys are under **My profile** → **Passkeys**. The Outbox is shown only to GP staff (company admins and employees) of firms where CapHive support has switched on the Agent outbox. Approving needs the same permission as the **Send Reminder** button on the record.
+
+## Contents
+
+- [What it is](#what-it-is)
+- [Example: Call 4 reminders](#example-call-4-reminders)
+- [The Outbox screen](#the-outbox-screen)
+- [Approving](#approving)
+- [Bulk Actions](#bulk-actions)
+- [Frequently Asked Questions](#frequently-asked-questions)
+- [Related Guides](#related-guides)
+
+## What it is
+
+A **draft** is one reminder for one record: a capital call reminder for one investor's remittance, or a KYC reminder for one investor's KYC. The AI chooses *which* records need chasing and may add a short note (up to 600 characters). It never writes the email and never picks the addresses: the email is the same reminder the **Send Reminder** button sends, to the same contacts, so templates, WhatsApp and push behave exactly as they do today.
+
+Drafts expire after 72 hours. Drafting by voice with Jarvis is not available yet; today drafts are made by the system or an AI agent on your behalf and appear on the Outbox screen for you to review.
+
+## Example: Call 4 reminders
+
+Meera Iyer is a GP at Demo Capital. Call 4 of Demo Fund II was due on Dec 06, 2026 and seven investors still owe ₹4,20,00,000.00 in total. An AI agent drafts seven reminders in one batch (for example `OB-7K2Q`). They appear on the **Pending** tab; no email has gone out.
+
+Overnight Nair Family Office pays in full. The next time the Outbox is read, or at the hourly upkeep, its draft moves to **Other** as withdrawn ("paid in full"), so only six remain.
+
+Meera opens Bluepeak Capital's draft, reads the real email in the preview, and chooses **Hold** because they promised to pay today. She ticks the other five and clicks **Approve selected**. A pop-up lists what happens immediately: five reminder emails go to nine contacts, Bluepeak stays held, and figures are re-checked just before sending. She clicks **Approve with passkey**, touches the fingerprint reader, and sees "5 reminders sent · 1 held."
+
+Two hours later Bluepeak pays part. Meera ticks it and approves. Because the outstanding amount is now different from what she reviewed, nothing is sent: the draft goes back to **Pending** with today's figures and the pop-up says it was not sent because it changed after she reviewed it. She reads it again, approves again, and it is sent.
+
+## The Outbox screen
+
+Four cards at the top count **Pending**, **Held**, **Sent today** and **Failed**; they always equal the lists below. Tabs: **Pending**, **Held**, **Sent** (approved, sending, sent, failed) and **Other** (discarded, withdrawn, expired). A **Filter** button narrows by fund, kind, batch, who requested it and investor name.
+
+Each row has **Preview** (opens the draft page with the exact email, not sent) and a menu (the three dots) with **Edit note**, **Hold** or **Release**, and **Discard**. The draft page shows the figures, who it goes to, the note, who requested it, and a history.
+
+## Approving
+
+Tick drafts and click **Approve selected**, or click **Approve** on a draft's page. The pop-up changes nothing by itself. It is valid for 5 minutes. Confirm with **Approve with passkey**, or **Use a code instead** (authenticator app code, or the WhatsApp/SMS code two-factor sends you). Just before sending, CapHive re-checks every draft; anything that changed is not sent.
+
+## Bulk Actions
+
+On the Outbox screen the buttons act on the rows you ticked (up to 50).
+
+| Action (exact label) | What it does | Shown when |
+|---|---|---|
+| **Approve selected** | Opens the approval pop-up for the ticked drafts; nothing is sent until you confirm | Always in the header; you can only tick drafts you may send |
+| **Actions → Hold selected** | Moves the ticked drafts to **Held** | Always in the header |
+| **Actions → Discard selected** | Closes the ticked drafts (they cannot be reopened) | Always in the header |
+
+## Frequently Asked Questions
+
+### Navigation and getting there
+
+**Where do I find the Outbox?**
+Open the Company menu (house icon, top right) and choose **Outbox**. It opens on the **Pending** tab.
+
+**Why don't I see Outbox in the Company menu?**
+It is shown only to company admins and employees of firms where CapHive support has switched on the Agent outbox. Investors and relationship managers never see it. Ask your administrator to request it from CapHive support.
+
+**Where do I add a passkey?**
+Open **My profile** and click **Passkeys**, type a name such as "MacBook Touch ID", and click **Add a passkey**. Your device then asks for your fingerprint, face or PIN.
+
+**Where are the bulk actions for the Outbox?**
+The header of the Outbox screen has **Approve selected** and an **Actions** menu with **Hold selected** and **Discard selected**. Tick the rows first; the buttons act on the ticked rows.
+
+**Why can't I tick some Outbox rows for bulk actions?**
+Rows only have a checkbox when the draft is still open (Pending or Held) and you have permission to send that reminder. Closed drafts and drafts for funds or investors you cannot send for have none.
+
+### Creating, updating and managing drafts
+
+**How do drafts get into the Outbox?**
+An AI agent drafts them on behalf of a user, for example "reminders for everyone late on Call 4". Each draft is one existing reminder for one record. Drafting by voice with Jarvis is not available yet, so you cannot create drafts yourself from the Outbox screen.
+
+**How do I check what the investor will receive?**
+Click **Preview** on the row, or open the draft. The page shows the real email rendered exactly as it will be sent and the contacts it goes to. Previewing sends nothing.
+
+**How do I edit a draft's note?**
+Open the three-dots menu on the row, choose **Edit note**, change the text and save. The note is plain text of up to 600 characters and appears above the reminder text. Saving a note makes the draft's fingerprint again, so what you approve is what you saw.
+
+**How do I hold a draft, and how do I release it?**
+Choose **Hold** from the row menu to move it to the **Held** tab, where it stays until you **Release** it (back to **Pending**) or approve it. Holding does not stop the 72-hour expiry.
+
+**How do I discard a draft?**
+Choose **Discard** from the row menu or the **Actions** menu on the draft page and confirm. A discarded draft moves to **Other** and cannot be reopened; drafting it again needs a new draft.
+
+**How do I approve several reminders at once?**
+Tick the rows on the **Pending** or **Held** tab and click **Approve selected** (up to 50). Check the pop-up, then confirm with your passkey or a code. Each draft is then re-checked on its own.
+
+### Why use the Outbox
+
+**Why does the Outbox exist, and why not just let the AI send reminders?**
+An AI can pick the wrong investor or mishear a name, and a reminder email cannot be recalled. The AI only chooses who needs chasing; a person approves, and CapHive sends with the reminder code it already uses. No email text and no address comes from the AI.
+
+**Why do I have to use a passkey or a code to approve?**
+It proves that you, and not a script or a misheard voice command, decided to send these exact drafts. The confirmation is tied to the list and the figures you reviewed, so it cannot be reused for anything else.
+
+**Why do drafts show fingerprints and "changed after you reviewed it"?**
+Each draft remembers the amounts, contacts, template and note you saw. If any of them differs when you approve, the reminder is not sent, because you did not review those facts. It returns to **Pending** with today's figures.
+
+### What happens when I …
+
+**What happens when I click Approve selected?**
+A pop-up opens listing what will happen: how many emails go to how many contacts, any held drafts, and any drafts left out because they no longer apply. Nothing is sent or changed until you confirm. The pop-up is valid for 5 minutes.
+
+**What happens when I confirm with a passkey or a code?**
+CapHive re-checks each draft. Unchanged ones are approved and queued; the email goes to the investor's contacts like the **Send Reminder** button, with WhatsApp where your firm has it set up. Changed ones go back to **Pending**, paid ones are withdrawn, and held or discarded ones are moved as you asked. You see a summary such as "5 reminders sent · 1 held."
+
+**What happens to drafts I did not approve?**
+They stay in **Pending** or **Held** until they expire 72 hours after being drafted. Expired drafts move to **Other** and are never sent; they must be drafted again for current figures.
+
+**What happens when an investor pays before I approve?**
+The draft is withdrawn and moved to **Other** with the reason, for example "paid in full". This happens when you open the proposal, when you approve it and at the hourly upkeep. A part payment instead makes the draft "changed", so you review the new amount first.
+
+**What happens if the email cannot be queued?**
+The draft shows **Failed** and you get a bell notification naming the investor. If a send was interrupted and CapHive cannot tell whether the email left, it shows Failed with "may have been sent": check the record's notifications before drafting again. CapHive never sends a second time on its own.
+
+**What happens when my firm needs a second person to approve?**
+If your firm has "Require a second person to approve capital calls and distributions" ticked, a draft an AI agent made at your request must be approved by a different person with the same send permission. You see "Waiting for a second approver" and the draft is not sent. If the setting is off, you can approve your own request.
+
+**What happens when I add or remove a passkey?**
+The change takes effect immediately and CapHive emails you ("A passkey called … was added/removed"), so a passkey you did not add stands out. Removing one does not affect your two-factor code. You can keep up to 10 passkeys.
+
+### Troubleshooting and edge cases
+
+**Why is Approve with passkey missing or disabled?**
+The pop-up offers a passkey only if you have added one. Without one it offers a code if you have two-factor switched on; with neither it tells you to add a passkey or switch on two-factor in **My profile**. Add both so you can still approve if you lose your device.
+
+**Why was my code refused?**
+You have 3 tries per approval. After 3 wrong codes the approval is closed and nothing is sent; start again from **Approve selected**. Wrong codes also count toward your account's hourly two-factor lock.
+
+**Why does it say "This approval expired" or "already been used"?**
+An approval is valid for 5 minutes and once. Close the pop-up, tick the drafts again and approve again. Nothing was sent by the expired one.
+
+**Why do I get "Your firm has reached today's limit"?**
+Each firm has a daily limit on drafts made and on sends approved (200 each by default, counted from midnight). Approving fewer drafts, or waiting until tomorrow, works. Only CapHive support can raise the limit.
+
+**Why can I see a draft but not approve it?**
+You can see a draft whenever you can see its record, but changing or approving needs permission to send that reminder, and approving is blocked while you are signed in as another user through CapHive support. The draft page says which applies.
+
+**Why is a reminder missing for an investor who owes money?**
+A draft is made only when the reminder is currently allowed: for capital calls, the notice has been sent, nothing blocks it and an amount is outstanding; for KYC, the investor has approved users and the KYC is not verified or submitted. Records you cannot send for are skipped, and an investor with an open draft is not drafted twice.
+
+**What do investors see?**
+Investors never see the Outbox or drafts. They receive the normal reminder email, with your note above the template text if you added one.
+
+## Related Guides
+
+- [Two-Factor Authentication](two_factor_authentication_user_guide) — the code you can use instead of a passkey to approve.
+- [Jarvis Voice](jarvis_voice_user_guide) — the voice assistant that will draft reminders into the Outbox.
+- [Capital Calls](capital_calls_user_guide) — the Send Reminder button the Outbox reuses.
+- [Security Events](security_events_user_guide) — where code failures and sign-in security are recorded.

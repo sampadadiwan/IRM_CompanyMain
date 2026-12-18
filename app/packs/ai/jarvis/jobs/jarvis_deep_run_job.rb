@@ -111,9 +111,19 @@ class JarvisDeepRunJob < ApplicationJob
     return fail!("model_error") if @placeholder.metadata.to_h["turn_status"] == "failed"
 
     SupportAssistantRead.attach_to_message!(@run.request_id, @placeholder.id)
+    check_verdict(result[:provider])
     @run.transition!("done", finished_at: Time.current, agent_chat_message_id: @placeholder.id, quick: @run.elapsed_seconds <= JarvisDeepRunTimerJob::QUICK_MARK.to_i)
     JarvisDeepBroadcast.replace(@run)
     result
+  end
+
+  # A checklist that ran: its verdict must be on the list and cite one of its checks, else "Can't tell" and the run is for review (X321)
+  def check_verdict(provider)
+    checklist = provider.respond_to?(:playbook_result) && provider.playbook_result
+    return unless checklist
+
+    outcome = JarvisPlaybookVerdict.check(@placeholder.content, checklist)
+    @run.update_columns(verdict: outcome.verdict, needs_review: outcome.needs_review)
   end
 
   def fail!(key)

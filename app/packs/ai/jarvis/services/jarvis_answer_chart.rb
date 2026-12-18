@@ -44,11 +44,12 @@ module JarvisAnswerChart
     built = build(entry, x:, y:, series:, kind:)
     return { refusal: built[:refusal] } if built[:refusal]
 
-    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: {
-                                          header: JarvisAnswerTable.header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence,
-                                          heading: chart_heading(y, x, series), spec: built[:spec], turn_seq: turn_seq.to_i
-                                        })
-    { html: html, notes: built[:notes], replace: replace?(session, turn_seq) }
+    locals = {
+      header: JarvisAnswerTable.header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence,
+      heading: chart_heading(y, x, series), spec: built[:spec], turn_seq: turn_seq.to_i
+    }
+    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
+    { html: html, notes: built[:notes], replace: replace?(session, turn_seq), snapshot: { kind: "chart", locals: locals } }
   end
 
   # E118 — the first chart of a turn is drawn; a second one in the same turn replaces it. SET NX says whether one existed.

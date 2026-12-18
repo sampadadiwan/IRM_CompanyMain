@@ -32,8 +32,17 @@ class JarvisSlowBrainProvider < FmCsChatProvider
   end
 
   def system_prompt
-    "#{super}\n\n#{ANSWER_SHAPE}"
+    [super, ANSWER_SHAPE, verdict_prompt].compact.join("\n\n")
   end
+
+  # The page record, its history and the fast lookups of this turn, then the checklist, are read before the model is asked and sit in
+  # its context as cited, fenced data (D38, D39). A failure here never stops the run: it goes on without them.
+  def build_context
+    [super, pre_reads[:text]].compact_blank.join("\n\n")
+  end
+
+  # @return [JarvisPlaybookRunner::Result, nil] the checklist that ran, for the verdict check
+  def playbook_result = pre_reads[:playbook]
 
   # @return [Array<RubyLLM::Tool>] the Support Assistant's tools, each read citable
   def tools
@@ -44,7 +53,8 @@ class JarvisSlowBrainProvider < FmCsChatProvider
   def max_tool_iterations
     return JarvisDeepLimits::QUICK_LOOKUPS if run&.profile == "quick"
 
-    JarvisDeepLimits.for(support_agent.entity).lookups_per_run
+    # The pack and the checklist already used lookups of this answer's allowance (E353)
+    [JarvisDeepLimits.for(support_agent.entity).lookups_per_run - pre_reads[:count], 0].max
   end
 
   # The step is recorded only when it is allowed to run: a cancelled run takes no further step (E: cancel between steps)
@@ -89,6 +99,40 @@ class JarvisSlowBrainProvider < FmCsChatProvider
   end
 
   private
+
+  def pre_reads
+    @pre_reads ||= gather_pre_reads
+  end
+
+  def gather_pre_reads
+    empty = { text: nil, playbook: nil, count: 0 }
+    return empty unless run
+
+    tools = McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder).index_by(&:name)
+    on_step = lambda do |label|
+      raise JarvisDeepRun::Cancelled if cancelled?
+
+      progress << label unless progress.last == label
+      @on_progress&.call(progress.dup)
+    end
+    pack = JarvisContextPack.build(run, tools: tools, call_refs: call_refs, recorder: read_recorder, on_step: on_step)
+    checklist = JarvisPlaybookRunner.run(run, run.playbook, tools: tools, call_refs: call_refs, on_step: on_step)
+    { text: [pack.text, checklist.text].compact.join("\n\n").presence, playbook: (checklist if checklist.ran?),
+      count: pack.reads.size + checklist.reads.size }
+  rescue JarvisDeepRun::Cancelled
+    raise
+  rescue StandardError => e
+    Rails.logger.error("[JarvisSlowBrainProvider] pre-reads failed run=#{run&.id}: #{e.class}")
+    empty
+  end
+
+  def verdict_prompt
+    result = playbook_result
+    return nil unless result
+
+    "## Checklist verdict\nEnd your answer with one line: **Verdict:** <one of: #{result.verdicts.join(' | ')}> [cN], citing the checklist " \
+      "lookup that shows it. If none fits, write Can't tell."
+  end
 
   # A deep run only reads (X320)
   def template_fix_tool = []

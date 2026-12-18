@@ -42,6 +42,11 @@ class JarvisSessionPolicy < ApplicationPolicy
     new? && own?
   end
 
+  # The "This page" pill: own session, gate open
+  def page_scope?
+    reconnect?
+  end
+
   # A user can always end their own session, even after the gate has gone off
   def destroy?
     own?

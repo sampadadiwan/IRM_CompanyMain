@@ -20,6 +20,9 @@ const HISTORY_KEPT = 3
 const QUESTION_MAX = 2000
 const QUESTION_TOO_LONG = "Question is too long (2,000 characters at most)"
 // How long the panel waits, after the user lets go or a lookup returns, for Gemini to say anything before giving up
+// A turn is reported this long after Gemini says the model turn is complete, so an answer that carries on after an early
+// turnComplete (owner's real sitting: "…414.9 crore rupees, with a" became a turn of its own) is still one turn.
+const QUIET_MS = 1500
 const ANSWER_WAIT_MS = 30000
 
 // state -> [label, badge classes (existing theme badge classes)]
@@ -45,7 +48,7 @@ function spaceIsForTyping(element) {
 }
 
 export default class extends Controller {
-  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart",
+  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "pageRef", "pageScope",
                     "question", "questionError", "speak", "deep", "dig", "size", "wait"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, client: { type: String, default: "gemini" } }
@@ -157,6 +160,7 @@ export default class extends Controller {
     this.turn = null
     this.speakAnswers = true
     if (this.hasSpeakTarget) this.speakTarget.checked = true
+    this.showPageScope(this.session.page_scope)
     try {
       await this.openClient(this.session.token)
     } catch (error) {
@@ -312,6 +316,31 @@ export default class extends Controller {
     this.questionErrorTarget.classList.toggle("d-none", !text)
   }
 
+  // The "This page" pill: shown only when the server started the session with a limit for this page's record (a record the user may
+  // not see has none). A new session always starts with it on.
+  showPageScope(scope) {
+    if (!this.hasPageRefTarget) return
+    this.pageRefTarget.classList.toggle("d-none", !scope)
+    this.pageScopeTarget.checked = !scope || scope.on !== false
+  }
+
+  // The click only asks; the server decides (and holds the answer for every lookup). Gemini is told in-session so it words its answers
+  // right, but nothing depends on it hearing that.
+  async togglePageScope() {
+    if (!this.session) return
+    const wanted = this.pageScopeTarget.checked
+    const response = await this.request("PATCH", `${this.sessionsUrlValue}/${this.session.id}/page_scope`, { on: wanted })
+    if (!response.ok) {
+      this.pageScopeTarget.checked = !wanted
+      return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
+    }
+    this.pageScopeTarget.checked = response.json.on
+    if (this.client) {
+      const label = response.json.label
+      this.client.sendNote(response.json.on ? `[Scope] Lookups are now limited to ${label}.` : `[Scope] Lookups are no longer limited to ${label}; they may look across records.`)
+    }
+  }
+
   toggleSpeak() {
     this.speakAnswers = this.speakTarget.checked
     // Switching off while Jarvis is talking stops what is queued
@@ -332,6 +361,9 @@ export default class extends Controller {
 
   answerStarted() {
     clearTimeout(this.answerTimer)
+    // The answer is (still) coming: whatever "complete" Gemini sent earlier was not the end of it
+    clearTimeout(this.finishTimer)
+    if (this.turn) this.turn.answered = true
     this.routeSpoken()
     // t3: the first word of the answer (after the lookups, when there were any)
     if (this.turn && this.turn.toolsDoneAt != null && this.turn.answerAt == null) this.turn.answerAt = performance.now()
@@ -353,6 +385,12 @@ export default class extends Controller {
     this.turn.spoken += text
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
+    // Words that follow an already reported turn with no new question (no press, no typing) are the tail of that answer, not a new
+    // turn: report the turn again with the full text once it goes quiet (the server keeps the longer text)
+    if (this.turn.reported) {
+      this.turn.reported = false
+      this.finishSoon()
+    }
   }
 
   audioIn(pcm) {
@@ -366,10 +404,11 @@ export default class extends Controller {
     if (!this.holding) this.setState("speaking")
   }
 
-  // E15 — Gemini stopped talking because the user spoke over it: drop what is queued, hear the new question as a new turn
+  // E15 — Gemini stopped talking because the user spoke over it: drop what is queued and listen. This is not a new turn by itself:
+  // a turn starts when the user presses Space or sends a typed question (beginTurn), so any words still arriving belong to this turn.
   interrupted() {
     if (this.audio) this.audio.flush()
-    this.beginTurn()
+    this.reportTurn()
     this.setState("hearing")
   }
 
@@ -379,8 +418,15 @@ export default class extends Controller {
     // is recorded with it, and keep showing Looking up / Thinking.
     if (this.turn && this.turn.waitingForAnswer) return
     clearTimeout(this.answerTimer)
-    this.reportTurn()
+    // Not reported yet: Gemini sometimes says "complete" part-way through one answer and goes on talking
+    this.finishSoon()
     if (!this.holding) this.setState("listening")
+  }
+
+  // Report the turn once nothing has arrived for QUIET_MS (or earlier, when the next question or the end of the sitting comes)
+  finishSoon() {
+    clearTimeout(this.finishTimer)
+    this.finishTimer = setTimeout(() => this.reportTurn(), QUIET_MS)
   }
 
   async toolCalls(calls) {
@@ -532,16 +578,19 @@ export default class extends Controller {
   // reported and replaced; one that is still untouched is reused, so a press followed by Gemini's own "interrupted" is one turn.
   beginTurn() {
     if (this.turn && !this.turn.content) return
+    // The user is asking again before Jarvis said anything: the earlier question was cut off, not "answered with nothing"
+    if (this.turn && !this.turn.spoken && !this.turn.answered) this.turn.outcome = "interrupted"
     this.reportTurn()
     this.clearScreen()
     this.turnSeq += 1
-    this.turn = { seq: this.turnSeq, heard: "", spoken: "", content: false, reported: false, releasedAt: null, firstWordMs: null, inputMode: "voice", firstToolAt: null, toolsDoneAt: null, answerAt: null }
+    this.turn = { seq: this.turnSeq, heard: "", spoken: "", content: false, reported: false, releasedAt: null, firstWordMs: null, inputMode: "voice", firstToolAt: null, toolsDoneAt: null, answerAt: null, answered: false, outcome: null }
   }
 
   reportTurn() {
     const turn = this.turn
     if (!turn || turn.reported || !turn.content || !this.session) return
     turn.reported = true
+    clearTimeout(this.finishTimer)
     const now = performance.now()
     this.post(`${this.sessionsUrlValue}/${this.session.id}/turns`, {
       turn_seq: turn.seq,
@@ -550,6 +599,7 @@ export default class extends Controller {
       first_word_ms: turn.firstWordMs,
       total_ms: turn.releasedAt ? Math.round(now - turn.releasedAt) : null,
       input_mode: turn.inputMode,
+      outcome: turn.outcome,
       ...this.toolTimings(turn)
     })
   }
@@ -604,6 +654,7 @@ export default class extends Controller {
     this.ending = true
     clearTimeout(this.expiryTimer)
     clearTimeout(this.answerTimer)
+    clearTimeout(this.finishTimer)
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
     if (this.turn) this.reportTurn()

@@ -117,3 +117,12 @@
   i { width: 3px; height: 14px; border-radius: 2px; }
   &.d-none { display: none; }
 }
+
+// "This page" pill: the Support Assistant's chip (ai_chat.scss, scoped to .aic-window), the same four rules for the Jarvis panel
+.jv-panel {
+  .aic-page-ref.d-flex { display: flex; }
+  .aic-page-ref-chip { max-width: 70%; }
+  .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
+  .btn-check:checked ~ .aic-page-ref-off,
+  .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
+}

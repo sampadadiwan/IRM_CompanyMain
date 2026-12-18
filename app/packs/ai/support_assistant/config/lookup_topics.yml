@@ -12,7 +12,7 @@
 # decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
 allocations:
   about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund
-  lookups: [list_account_entries, explain_account_entry, diagnose_allocation_run, trace_allocation_figure,
+  lookups: [list_account_entries, explain_account_entry, recompute_account_entry, diagnose_allocation_run, trace_allocation_figure,
             compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
             explain_fund_formula, list_fee_rates]
   record_types: [AllocationRun, FundFormula]
@@ -25,7 +25,7 @@ calls:
     call is and what is next, why an investor's amount, missing remittance or missing units, previewing a call
   lookups: [diagnose_capital_call, explain_remittance_amount, why_no_remittance, why_no_units, preview_capital_call,
             list_capital_calls, list_capital_remittances, list_capital_remittance_payments, list_capital_commitments,
-            get_commitment_details, list_call_fees, explain_remittance_fees, explain_notice_status]
+            get_commitment_details, explain_commitment_balance, list_call_fees, explain_remittance_fees, explain_notice_status]
   record_types: [CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalCommitment]
   paths: [capital_calls, capital_remittances, capital_remittance_payments, capital_commitments]
   guides: [payments_and_collected, capital_calls]

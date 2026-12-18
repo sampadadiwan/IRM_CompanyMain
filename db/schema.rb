@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2584,6 +2584,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.string "jarvis_slow_brain_model", limit: 80
     t.integer "outbox_drafts_per_day"
     t.integer "outbox_sends_per_day"
+    t.boolean "jarvis_stage_allowed", default: false, null: false
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
@@ -4357,6 +4358,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.index ["tag_list"], name: "index_investors_on_tag_list"
   end
 
+  create_table "jarvis_briefing_events", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "subject_type", limit: 40, null: false
+    t.bigint "subject_id", null: false
+    t.bigint "fund_id"
+    t.datetime "occurred_at", null: false
+    t.string "dedupe_key", limit: 80, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "dedupe_key"], name: "index_jarvis_briefing_events_on_entity_id_and_dedupe_key", unique: true
+    t.index ["entity_id", "occurred_at"], name: "index_jarvis_briefing_events_on_entity_id_and_occurred_at"
+  end
+
+  create_table "jarvis_decks", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "jarvis_session_id", null: false
+    t.string "title", limit: 120, null: false
+    t.string "status", limit: 10, default: "draft", null: false
+    t.json "slides", null: false
+    t.datetime "reviewed_at"
+    t.bigint "reviewed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_jarvis_decks_on_created_at"
+    t.index ["entity_id"], name: "fk_rails_6ac05cb47a"
+    t.index ["jarvis_session_id"], name: "fk_rails_c394fda897"
+    t.index ["reviewed_by_id"], name: "fk_rails_a211a90f5d"
+    t.index ["user_id", "created_at"], name: "index_jarvis_decks_on_user_id_and_created_at"
+  end
+
   create_table "jarvis_deep_offers", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "user_id", null: false
@@ -4426,6 +4459,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "briefing_kinds"
+    t.decimal "briefing_large_amount", precision: 20, scale: 2, default: "10000000.0", null: false
+    t.datetime "briefing_swept_at"
     t.index ["deleted_at"], name: "index_jarvis_house_rules_on_deleted_at"
     t.index ["entity_id"], name: "index_jarvis_house_rules_on_entity_id", unique: true
     t.index ["updated_by_id"], name: "index_jarvis_house_rules_on_updated_by_id"
@@ -4467,6 +4503,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "house_rules_version"
+    t.json "page_scope"
+    t.datetime "briefed_through"
+    t.string "surface", limit: 10, default: "inline", null: false
     t.index ["entity_id", "status"], name: "index_jarvis_sessions_on_entity_id_and_status"
     t.index ["user_id", "created_at"], name: "index_jarvis_sessions_on_user_id_and_created_at"
   end
@@ -4490,6 +4529,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.string "question_type", limit: 1
     t.string "route_source", limit: 12
     t.bigint "jarvis_deep_run_id"
+    t.json "screen_snapshot"
+    t.string "outcome", limit: 12
     t.index ["created_at"], name: "index_jarvis_turns_on_created_at"
     t.index ["entity_id", "created_at"], name: "index_jarvis_turns_on_entity_id_and_created_at"
     t.index ["entity_id"], name: "index_jarvis_turns_on_entity_id"
@@ -7238,6 +7279,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
   add_foreign_key "investors", "folders", column: "document_folder_id"
   add_foreign_key "investors", "form_types"
   add_foreign_key "investors", "users", column: "managed_by_user_id"
+  add_foreign_key "jarvis_briefing_events", "entities"
+  add_foreign_key "jarvis_decks", "entities"
+  add_foreign_key "jarvis_decks", "jarvis_sessions"
+  add_foreign_key "jarvis_decks", "users"
+  add_foreign_key "jarvis_decks", "users", column: "reviewed_by_id"
   add_foreign_key "jarvis_house_rules", "entities"
   add_foreign_key "jarvis_house_rules", "users", column: "updated_by_id"
   add_foreign_key "jarvis_lookups", "entities"

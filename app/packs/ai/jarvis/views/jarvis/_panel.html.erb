@@ -14,6 +14,9 @@
 <% if policy(JarvisSession).new? && !(floating && content_for?(:jarvis_inline)) %>
   <% content_for(:jarvis_inline, "1") unless floating %>
   <% page = support_assistant_page_params %>
+  <%# The page's own record, re-checked as this user (SupportAssistantPageRef): the "This page" pill is drawn only for a record page,
+      never the dashboard or a list. The server limit itself is set when the session starts (JarvisPageScope), not by this markup. %>
+  <% page_ref = SupportAssistantPageRef.from_params(current_user, page) %>
   <% body = capture do %>
   <div class="card-body">
     <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
@@ -39,6 +42,20 @@
         <div class="jv-caption"><span class="text-muted" data-jarvis-target="heardLabel">You said:</span> <span data-jarvis-target="heard"></span></div>
         <div class="jv-caption"><span class="text-muted">Jarvis:</span> <span data-jarvis-target="spoken"></span></div>
       </div>
+      <% if page_ref&.record? %>
+        <%# The Support Assistant's page chip (_chat_composer): same classes and words. Hidden until the session says it has a scope for this
+            record (a record the user may not see at start has none); clicking calls PATCH page_scope and the server holds the answer. %>
+        <div class="d-none align-items-center gap-2 mb-2 small aic-page-ref" id="jarvis-page-ref" data-jarvis-target="pageRef">
+          <input type="checkbox" class="btn-check" id="jarvis-include-page" checked autocomplete="off"
+                 data-jarvis-target="pageScope" data-action="change->jarvis#togglePageScope">
+          <label class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1 mw-100 aic-page-ref-chip" for="jarvis-include-page"
+                 title="On: Jarvis only looks at this page's record. Click to let it look across records.">
+            <i class="ti ti-file-text"></i><span class="text-truncate">This page: <%= page_ref.chip_text %></span>
+          </label>
+          <span class="text-body-secondary aic-page-ref-on">Included in your question</span>
+          <span class="text-body-secondary aic-page-ref-off">Left out — click to include</span>
+        </div>
+      <% end %>
       <button type="button" class="btn btn-outline-primary jv-talk mb-3" data-jarvis-target="talk"
               data-action="pointerdown->jarvis#press pointerup->jarvis#release pointerleave->jarvis#release pointercancel->jarvis#release">
         <i class="ti ti-microphone me-1"></i><span>Hold to talk</span><span class="jv-speaking ms-2" aria-hidden="true"><i></i><i></i><i></i></span>

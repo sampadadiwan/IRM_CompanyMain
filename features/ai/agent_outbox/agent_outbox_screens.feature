@@ -18,6 +18,14 @@ Feature: The Outbox screens
     When Meera previews the draft of "Arora Holdings"
     Then the email preview shows the note "Reminder" above the template text
 
+  # E284 — on dev the owner previewed a call reminder whose call-notice PDF was not in storage: the frame showed an endless loader,
+  # because the error rendered inside the app layout and the sandboxed frame runs no script to lift its loading cover
+  Scenario: E284 A preview that cannot be built says why, without the app page
+    Given the email of "Arora Holdings" cannot be built because an attached file is missing from storage
+    When Meera previews the draft of "Arora Holdings"
+    Then the email preview frame says "a document it attaches is missing from storage"
+    And the preview is not drawn inside the app page
+
   Scenario: H209 Editing the note is saved and audited
     When Meera edits the note of "Arora Holdings" to "Please pay this week"
     Then the outbox page shows "Note saved."
@@ -40,7 +48,7 @@ Feature: The Outbox screens
     When Meera sends a bulk hold of 51 ids
     Then the outbox request is refused with "Select 50 or fewer."
 
-  Scenario: E230 The preview frame is sandboxed
+  Scenario: E230 The email in the preview is sandboxed
     When Meera opens the draft of "Arora Holdings"
     Then the preview frame is sandboxed
 

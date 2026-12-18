@@ -56,6 +56,16 @@ class JarvisToolRunner
     # X11 — not on the list, or not offered to this user: nothing is run
     return refuse("not_allowed", NOT_ALLOWED) unless tool
 
+    # The page limit ("This page: Fund 1"): forced into the arguments here, on the server, before anything runs. A lookup that cannot
+    # be limited is refused (not counted: no slot is taken), because running it would answer across records the owner asked to leave out.
+    if tool.is_a?(McpToolBridge::Tool) && (scope = JarvisPageScope.active(@session))
+      scoped = JarvisPageScope.apply(scope, tool, @args)
+      return refuse("page_scope", scoped.refusal) if scoped.refusal
+
+      @args = scoped.args
+      @scope_label = JarvisPageScope.label(scope)
+    end
+
     # An argument the lookup cannot use is answered at once and costs the session nothing
     problem = tool.respond_to?(:check) && tool.check(@args)
     return refuse_arguments(problem) if problem
@@ -178,10 +188,11 @@ class JarvisToolRunner
   end
 
   def store_rows(rows, fetched_at)
+    # page_scope: the label of the record the server limited this lookup to (the table header says "This page: Fund 1")
     JarvisResultCache.write(@session, @call_ref, {
-                              tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: rows.size,
-                              fetched_at: fetched_at.iso8601
-                            })
+      tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: rows.size,
+      fetched_at: fetched_at.iso8601, page_scope: @scope_label
+    }.compact)
   end
 
   # The numbers the answer carried (for the spoken-figure check, phase 3): the row count, each money column's total, then the
@@ -240,6 +251,7 @@ class JarvisToolRunner
     case reason
     when "session_limit" then JarvisLimits.lookup_refusal_message(:session_limit, @session.lookup_limit)
     when "minute_limit" then JarvisLimits.lookup_refusal_message(:minute_limit, @session.minute_limit)
+    when "page_scope" then JarvisPageScope.refusal_for(@session.page_scope.to_h)
     else REASONS.fetch(reason, NOT_ALLOWED)
     end
   end
@@ -267,6 +279,7 @@ class JarvisToolRunner
     note = table[:dropped_columns].map { |column| "#{column} not available" } + table[:empty_columns].map { |column| "#{column} had no values" } + table[:notes]
     return Result.new(for_model: "no table shown: #{note.join('; ')}") if table[:html].nil?
 
+    JarvisScreenSnapshot.add(@session, @turn_seq, table[:snapshot])
     Result.new(for_model: note.empty? ? "table shown" : "table shown; #{note.join('; ')}", screen_html: table[:html], slot: "table")
   end
 
@@ -277,6 +290,7 @@ class JarvisToolRunner
     return Result.new(for_model: UNKNOWN_REFERENCE) unless chart
     return Result.new(for_model: chart[:refusal]) if chart[:refusal]
 
+    JarvisScreenSnapshot.add(@session, @turn_seq, chart[:snapshot], replace_chart: chart[:replace])
     word = chart[:replace] ? "chart replaced" : "chart shown"
     Result.new(for_model: [word, *chart[:notes]].join("; "), screen_html: chart[:html], slot: "chart", replace_chart: chart[:replace])
   end
@@ -286,6 +300,7 @@ class JarvisToolRunner
     tiles = JarvisKpiTiles.render(session: @session, items: @args["items"])
     return Result.new(for_model: "no tiles shown: #{tiles[:notes].join('; ')}") if tiles[:html].nil?
 
+    JarvisScreenSnapshot.add(@session, @turn_seq, tiles[:snapshot])
     Result.new(for_model: ["tiles shown", *tiles[:notes]].join("; "), screen_html: tiles[:html], slot: "tiles")
   end
 

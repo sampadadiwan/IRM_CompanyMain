@@ -12,9 +12,9 @@
           <i class="ti ti-circle-check"></i> Approve
         <% end %>
         <% if @message.status == "pending" %>
-          <%= button_to hold_agent_outbox_message_path(@message), method: :patch, id: "outbox_hold_btn", class: "btn btn-outline-secondary" do %><i class="ti ti-player-pause"></i> Hold<% end %>
+          <%= button_to hold_agent_outbox_message_path(@message), method: :patch, id: "outbox_hold_btn", class: "btn btn-outline-secondary", form: { data: { turbo: false } } do %><i class="ti ti-player-pause"></i> Hold<% end %>
         <% else %>
-          <%= button_to release_agent_outbox_message_path(@message), method: :patch, id: "outbox_release_btn", class: "btn btn-outline-secondary" do %><i class="ti ti-player-play"></i> Release<% end %>
+          <%= button_to release_agent_outbox_message_path(@message), method: :patch, id: "outbox_release_btn", class: "btn btn-outline-secondary", form: { data: { turbo: false } } do %><i class="ti ti-player-play"></i> Release<% end %>
         <% end %>
         <%= link_to edit_agent_outbox_message_path(@message), id: "outbox_edit_note_btn", class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit note<% end %>
         <div class="btn-group">
@@ -92,8 +92,12 @@
         <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-eye me-2 text-primary"></i>The email
           <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Exactly what the first contact will receive. It has not been sent."></i></h5></div>
         <div class="card-body p-0">
-          <%# Firm template HTML must not run in the app's origin: the preview is a sandboxed frame with no scripts, forms or same-origin rights (E230) %>
-          <iframe id="outbox_preview_frame" src="<%= preview_agent_outbox_message_path(@message) %>" sandbox="" class="w-100 border-0" style="height: 520px;" title="Email preview"></iframe>
+          <%# E230 — the firm's template HTML never runs: the preview page puts the email body in its own sandboxed frame
+              (layouts/_sandboxed_email: srcdoc, no allow-scripts). This outer frame used to be sandbox="" as well, which also blocked the
+              preview page's own sizing script, so the email sat in a 120px box with its own scrollbar (owner, 2026-12-18: "the viewer is
+              so cramped"). The outer frame now only holds the app-rendered preview page; it is tall, and the email grows to its height. %>
+          <iframe id="outbox_preview_frame" src="<%= preview_agent_outbox_message_path(@message) %>" class="w-100 border-0"
+                  style="height: max(640px, calc(100vh - 260px));" title="Email preview"></iframe>
         </div>
       </div>
     </div>
@@ -104,4 +108,8 @@
 
 <% if @can_act && @message.open? %>
   <%= render "agent_outbox_messages/discard_modal", message: @message, stream: false %>
+  <%# The Approve popup is streamed into this host (owner, 2026-12-18: "nothing happens when I click approve" — only the list page had
+      it). Hold and Release above post as plain forms: their stream answer updates the list's rows and cards, which this page has
+      not got, so the page reloads instead and shows the new status with its notice. %>
+  <div id="outbox_approval_host"></div>
 <% end %>

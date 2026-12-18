@@ -50,12 +50,13 @@ Feature: Jarvis spike seed and score
     When the demo firm seed is run
     Then the seed stops with "refusing to seed the production-data copy"
 
-  # The seed makes the demo firm once: running it twice adds nothing (task 5.1)
+  # The seed makes the demo firm once: running it twice adds nothing (task 5.1). Fund IX, its overdue Call 1 and that call's
+  # remittance come from the briefing top-up (add-jarvis-wow phase 1), hence 3 funds, 3 calls and 29 remittances
   Scenario: Seed twice
     When the demo firm seed is run
     And the demo firm seed is run
     Then the seed printed "Demo Capital ready" twice
     And the first run showed a one-time password and the second did not
-    And the demo firm has 2 funds, 29 investors, 2 capital calls and 28 remittances
+    And the demo firm has 3 funds, 29 investors, 3 capital calls and 29 remittances
     And Call 4 has 7 pending remittances adding up to 42000000 rupees
     And the demo firm has the users Meera and Arjun

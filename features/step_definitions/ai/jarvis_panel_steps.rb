@@ -118,9 +118,8 @@ Then("Meera's Jarvis session has {int} recorded turn(s)") do |count|
 end
 
 Then("Jarvis recorded turn {int} with the spoken text {string}") do |seq, text|
-  turn = nil
-  eventually { turn = JarvisTurn.find_by!(turn_seq: seq) }
-  expect(turn.spoken_text).to eq(text)
+  # Inside eventually: the text can grow after the first report (the tail of an answer is reported again)
+  eventually { expect(JarvisTurn.find_by!(turn_seq: seq).spoken_text).to eq(text) }
 end
 
 Then("the panel says {string}") do |text|
@@ -275,4 +274,16 @@ end
 
 Then("the app's loader shows beside the badge") do
   expect(page).to have_css("#{JARVIS_PANEL} .content-loading.jv-wait:not(.d-none)", visible: :visible, wait: 5)
+end
+
+# The server-side tail of an answer: Gemini keeps talking after the panel's quiet period (QUIET_MS) has reported the turn
+When("Gemini goes on talking after a quiet moment: {string}") do |text|
+  sleep 2
+  page.execute_script("window.__jarvisFake.emit({spoken: #{text.to_json}}); window.__jarvisFake.emit({turnComplete: true})")
+end
+
+Then("Jarvis recorded turn {int} as interrupted with the question {string}") do |seq, heard|
+  turn = nil
+  eventually { turn = JarvisTurn.find_by!(turn_seq: seq) }
+  expect([turn.outcome, turn.heard_text, turn.spoken_text.to_s]).to eq(["interrupted", heard, ""])
 end

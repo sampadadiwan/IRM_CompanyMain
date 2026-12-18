@@ -1,0 +1,83 @@
+# Checklists for the slow brain (add-jarvis-slow-brain D39, D51). When a deep question is about a record the checklist needs, Rails
+# runs these lookups, in order, as the signed-in user BEFORE the model writes; each is a citable read. The model then states a
+# verdict from the list below and cites the lookup that shows it.
+#
+# WHEN a checklist is chosen lives in jarvis_router.yml (cue words + record types); this file says WHAT it reads and what it may
+# conclude. JarvisPlaybook checks every name, argument and template here when the app boots, so a typo fails loudly.
+#
+#   record.type   the record the steps are about; from: where it can be found, in order
+#                   page      the record the user is looking at
+#                   resolved  one record the fast brain found this turn (a lookup that returned exactly one row)
+#                   derived   one remittance found from a resolved investor and the call on the page
+#   steps         tool + args. An argument is a literal, a list, or one of the fixed templates:
+#                   record.<attribute>   an attribute JarvisPlaybookRecord::ATTRIBUTES lists for the record's type, nothing else
+#                   today / days_ago.N   dates, as YYYY-MM-DD
+#   verdicts      the only conclusions the answer may state
+#
+# The first three checklists are the design's defaults (D51), taken from the Support Assistant's own skills; they are to be confirmed
+# against `rake jarvis:support_topics` on production (task 4.1).
+notice_not_received:
+  label: Notice not received
+  record: { type: CapitalRemittance, from: [page, resolved, derived] }
+  steps:
+    - tool: get_workflow_status
+      label: Checking whether the call was approved
+      args: { record_type: CapitalCall, record_id: record.capital_call_id }
+    - tool: explain_notice_status
+      label: Checking why the notice did not go out
+      args: { record_type: CapitalRemittance, record_id: record.id }
+    - tool: list_notifications
+      label: Checking who was notified
+      args: { record_type: CapitalRemittance, record_id: record.id }
+    - tool: list_email_bounces
+      label: Checking for bounced emails
+      args: { from_date: days_ago.60, to_date: today }
+  verdicts:
+    - Call not approved
+    - Notice awaiting approval
+    - No subscribed contact
+    - Email bounced
+    - Sent — check spam
+    - Can't tell
+
+remittance_status_or_amount:
+  label: Remittance status or amount
+  record: { type: CapitalRemittance, from: [page, resolved] }
+  steps:
+    - tool: explain_remittance_amount
+      label: Checking how the amount was worked out
+      args: { capital_remittance_id: record.id }
+    - tool: list_capital_remittance_payments
+      label: Checking the payments received
+      args: { folio_ids: [record.folio_id] }
+    - tool: explain_remittance_fees
+      label: Checking the fee lines
+      args: { capital_remittance_id: record.id }
+  verdicts:
+    - Not verified yet
+    - Partly paid
+    - Fees added
+    - Amount follows the call
+    - Can't tell
+
+fee_looks_wrong:
+  label: Fee looks wrong
+  record: { type: CapitalCommitment, from: [page, resolved] }
+  steps:
+    - tool: explain_account_entry
+      label: Reading how the fee entry was produced
+      args: { id: record.fee_entry_id, reporting_date: record.fee_entry_date }
+    - tool: recompute_account_entry
+      label: Rebuilding the fee from its stored values
+      args: { id: record.fee_entry_id, reporting_date: record.fee_entry_date }
+    - tool: list_side_letters
+      label: Checking the side letters
+      args: { limit: 100 }
+    - tool: list_fee_rates
+      label: Checking the fund's fee rates
+      args: { fund_id: record.fund_id }
+  verdicts:
+    - Matches — side letter rate
+    - Matches — fund rate
+    - Mismatch — rebuilt differs
+    - Can't tell

@@ -487,7 +487,9 @@ module JarvisLookupSteps
 
   # {fund2}, {call4}, {call5}, {fund3} in a scenario's JSON are the ids this scenario created
   def jarvis_fill(json)
-    ids = { "fund2" => @fund2&.id, "call4" => @call4&.id, "call5" => @call5&.id, "fund3" => @fund3&.id }
+    ids = { "fund2" => @fund2&.id, "call4" => @call4&.id, "call5" => @call5&.id, "fund3" => @fund3&.id,
+            # the page-limit feature: Fund 1 and the other fund of its seed
+            "fund_1" => @fund_one&.id, "fund_one" => @fund_other&.id }
     ids.reduce(json) { |text, (key, id)| text.gsub("{#{key}}", id.to_s) }
   end
 

@@ -46,13 +46,15 @@ module JarvisAnswerTable
     return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
 
     totals = shown.index_with { |column| money_total(rows.pluck(column)) }.compact
-    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: {
-                                          header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
-                                          labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
-                                          more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
-                                          show_totals: totals.any?
-                                        })
-    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [] }
+    locals = {
+      header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
+      labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
+      more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
+      show_totals: totals.any?
+    }
+    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
+    # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
+    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [], snapshot: { kind: "table", locals: locals } }
   end
 
   # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table
@@ -61,9 +63,9 @@ module JarvisAnswerTable
     built = JarvisPivot.build(entry, rows: pivot["rows"], across: pivot["across"], value: pivot["value"])
     return { html: nil, refusal: built[:refusal], notes: [] } if built[:refusal]
 
-    html = ApplicationController.render(partial: JarvisPivot::PARTIAL, formats: [:html],
-                                        locals: built[:locals].merge(header: header(session, entry) + built[:subline], title: title.to_s.squish.truncate(TITLE_MAX).presence))
-    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], notes: built[:notes] }
+    locals = built[:locals].merge(header: header(session, entry) + built[:subline], title: title.to_s.squish.truncate(TITLE_MAX).presence)
+    html = ApplicationController.render(partial: JarvisPivot::PARTIAL, formats: [:html], locals: locals)
+    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], notes: built[:notes], snapshot: { kind: "pivot", locals: locals } }
   end
   private_class_method :render_pivot
 
@@ -71,7 +73,8 @@ module JarvisAnswerTable
   def header(session, entry)
     label = JarvisFilterLabel.call(user: session.user, tool_name: entry["tool"], args: entry["args"])
     time = I18n.l(Time.zone.parse(entry["fetched_at"]), format: :abbr_date_time)
-    [label, time].compact_blank.join(" · ")
+    # "· This page: Fund 1" when the server limited the lookup to the page's record (JarvisPageScope)
+    [label, ("This page: #{entry['page_scope']}" if entry["page_scope"]), time].compact_blank.join(" · ")
   end
 
   def cell(value)

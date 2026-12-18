@@ -8,6 +8,8 @@
 #
 # @see openspec/changes/add-jarvis-outbox/design.md (card ④), lld.md (Controllers, Params and Responses), business-rules.md H207-H211, E223-E236, X208-X214
 class AgentOutboxMessagesController < ApplicationController
+  MISSING_FILE = "Unable to preview this email: a document it attaches is missing from storage, so it could not be sent either. " \
+                 "Check the call notice or KYC document, then preview again."
   include WithEmailPreview
 
   ROWS_PER_PAGE = 25
@@ -56,6 +58,17 @@ class AgentOutboxMessagesController < ApplicationController
   def preview
     authorize @message, :preview?
     params[:agent_outbox_message_id] = @message.id
+    super
+  end
+
+  # The preview is shown in a sandboxed frame (no scripts, E230). WithEmailPreview's error branches render inside the app layout,
+  # whose loading cover is only lifted by script, so in the frame an error showed as an endless loader (owner, 2026-12-18: on dev a
+  # call reminder whose call-notice PDF is not in storage). Here the preview never uses the app layout, and a missing file says so.
+  def render(*args, **options, &)
+    if action_name == "preview" && options.key?(:layout)
+      options[:layout] = false
+      @error_message = MISSING_FILE if @exception_message.to_s.include?("not found on storage")
+    end
     super
   end
 

@@ -38,8 +38,9 @@ module JarvisKpiTiles
     end
     return { html: nil, notes: notes } if tiles.empty?
 
-    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: { tiles: tiles, headers: headers.compact_blank.uniq })
-    { html: html, notes: notes }
+    locals = { tiles: tiles, headers: headers.compact_blank.uniq }
+    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
+    { html: html, notes: notes, snapshot: { kind: "tiles", locals: locals } }
   end
 
   # @return [Hash, nil] { label:, amount:, header: } or nil with the reason added to notes

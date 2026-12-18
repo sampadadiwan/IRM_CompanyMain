@@ -37,9 +37,54 @@
         </div>
         <div class="col-md-6">
           <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Jarvis said</label>
-          <div class="fs-5"><%= @turn.spoken_text.presence || "—" %></div>
+          <div class="fs-5"><%= @turn.spoken_text.presence || (@turn.outcome == "interrupted" ? "Interrupted" : "—") %></div>
         </div>
+        <% if @turn.screen_snapshot.present? %>
+          <div class="col-12" id="jarvis_turn_screen">
+            <label class="text-muted text-uppercase fw-bold fs-1 mb-1">On screen
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What Jarvis put on screen in this turn, exactly as it was then (not run again). Kept as long as the turn."></i></label>
+            <%= render "jarvis_turns/snapshot", turn: @turn, open: true %>
+          </div>
+        <% end %>
       </div>
+    </div>
+  </div>
+
+  <%# The sitting this turn belongs to, turn by turn: what was asked and what Jarvis said, this turn highlighted %>
+  <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_conversation">
+    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+      <h5 class="mb-0 fw-bold"><i class="ti ti-messages me-2 text-primary"></i>Conversation
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Every turn of this Jarvis sitting, in the order they happened. Click a turn for its timings, lookups and figure check."></i></h5>
+      <span class="text-muted small"><%= pluralize(@conversation.size, "turn") %> · started <%= l(@turn.jarvis_session&.created_at || @conversation.first.created_at) %></span>
+    </div>
+    <div class="list-group list-group-flush">
+      <% @conversation.each do |turn| %>
+        <% current = turn.id == @turn.id %>
+        <%= link_to jarvis_turn_path(turn), id: "jarvis_conversation_turn_#{turn.id}",
+                    class: "list-group-item list-group-item-action py-3 #{'bg-primary-subtle' if current}", aria: { current: (current ? "true" : nil) } do %>
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Turn <%= turn.turn_seq %> · <%= l(turn.created_at, format: :abbr_date_time) %><%= " · this turn" if current %></span>
+            <span><%= turn.input_mode == "text" ? "Typed" : "Voice" %></span>
+          </div>
+          <% if turn.heard_text.present? %>
+            <div class="mb-1"><span class="text-muted"><%= turn.input_mode == "text" ? "You typed:" : "You said:" %></span> <%= turn.heard_text %></div>
+          <% end %>
+          <div><span class="text-muted">Jarvis:</span>
+            <% if turn.spoken_text.present? %><%= turn.spoken_text %>
+            <% elsif turn.outcome == "interrupted" %><span class="badge bg-warning-subtle text-warning">Interrupted</span> <span class="text-muted small">cut off before Jarvis answered</span>
+            <% else %>— (no answer recorded)<% end %></div>
+          <% names = @conversation_lookups[turn.turn_seq] %>
+          <% if names.present? %>
+            <div class="small text-muted mt-1"><i class="ti ti-database-search me-1"></i><%= names.uniq.join(", ") %></div>
+          <% end %>
+        <% end %>
+        <%# Outside the link (a button inside an anchor is invalid): what that turn put on screen, kept with the turn %>
+        <% if turn.screen_snapshot.present? %>
+          <div class="list-group-item border-top-0 pt-0 pb-3" id="jarvis_conversation_snapshot_<%= turn.id %>">
+            <%= render "jarvis_turns/snapshot", turn: turn, open: false %>
+          </div>
+        <% end %>
+      <% end %>
     </div>
   </div>
 

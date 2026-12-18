@@ -383,6 +383,7 @@ Phase 0's shared setup ([spike business rules](../add-jarvis-voice-spike/busines
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | H120 | Console score | Fixture sessions answering the console set (demo steps 1–4, comparisons, names, 3 read-only questions) | `rake jarvis:score SET=console SESSION_IDS=…` | Per-question table and totals vs the set's targets; read-only questions right when no tool outside the read list was asked for and the spoken text offers no action | JV: Scored refusal | jarvis_console_score.feature |
+| H121 | The conversation around a turn | A sitting with three turns | Open turn 3 from Jarvis activity | A Conversation card lists turns 1–3 in order (asked, said, lookups), turn 3 marked "this turn"; each links to its own page (owner, 2026-12-18) | JV: Jarvis activity | jarvis_activity.feature |
 
 #### Edge cases
 
@@ -396,6 +397,78 @@ Phase 0's shared setup ([spike business rules](../add-jarvis-voice-spike/busines
 | # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | X132 | Unknown set | — | `SET=nope` | Aborts "unknown question set nope (known: spike, console)" | JV: Scored refusal | jarvis_console_score.feature |
+
+---
+
+## 10. "This page" pill — Jarvis limited to the page's record
+
+Owner, 2026-12-19: on Fund 1's page Jarvis answered across every fund. The pill (the Support Assistant's page chip) limits lookups to the page's record; the SERVER holds the limit (`JarvisSession.page_scope`) and forces it into each lookup.
+
+#### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H150 | Lookup limited to the page's record | Fund 1 and fund "One", one portfolio investment each; Jarvis started on Fund 1's page | `list_portfolio_investments` with no fund filter, then `show_table` | One row (Fund 1's); the table header ends "· This page: Fund 1" | JV: This page limit | jarvis_page_scope.feature |
+| H151 | Pill off and on | The same session | Pill off, a lookup; pill on, a lookup | Off: both funds' rows; on: Fund 1's only; the server stored each state | JV: This page limit | jarvis_page_scope.feature |
+| H152 | The model is told | Session started on Fund 1's page | Setup is built | The instruction says the pill starts on, names "Fund 1", and tells the model to say so and to suggest switching it off for cross-fund questions | JV: This page limit | jarvis_page_scope.feature |
+| H153 | Limit kept on the session | Session started on Fund 1's page | — | `page_scope` holds type Fund, the id, the server's label and `on: true` | JV: This page limit | jarvis_page_scope.feature |
+
+#### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E190 | The model asks about another fund | Pill on, Jarvis opened on Fund 1 | The model names another fund (alone, with Fund 1, or behind an "or") | Not run, not counted; the model hears "That asks about a record other than Fund 1 … switch off 'This page'". Swapping in Fund 1 would read Fund 1's figures as the other fund's (review, 2026-12-18) | JV: This page | jarvis_page_scope.feature |
+| E196 | The model cannot widen the limit | Pill on, Fund 1 | The model names Fund 1 itself, or ORs other fields | Runs, limited to Fund 1; the combinators are dropped | JV: This page | jarvis_page_scope.feature |
+| E191 | A lookup that cannot be limited | On Fund 1's page | `list_investors` (no fund parameter or reference) | Not run, no slot taken (the session counts 0), recorded `refused`; the model hears "That lookup can't be limited to Fund 1. Ask the user to switch off 'This page' to look across records." | JV: This page limit | jarvis_page_scope.feature |
+| E192 | Name resolvers are not limited | On Fund 1's page | `resolve_fund` "One" | Runs as normal | JV: This page limit | jarvis_page_scope.feature |
+| E193 | Capital call page | Call 4 (2 late) and Call 5 (3 late); started on Call 4 | `list_capital_remittances` with no filter | 2 rows | JV: This page limit | jarvis_page_scope.feature |
+| E194 | A screen has no limit | Started on the capital calls list | A lookup across funds | `page_scope` is empty, both funds' rows come back, no pill | JV: This page limit | jarvis_page_scope.feature |
+| E195 | The pill in the browser | Fund 1's page | Alt+J, click the pill twice | Hint reads "Included in your question" then "Left out — click to include"; the server's limit follows each click; Gemini is sent a `[Scope]` note; the dashboard shows no pill | JV: This page limit | jarvis_page_scope.feature |
+
+#### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X140 | Another user's session | Arjun's session limited to Fund 1 | Meera PATCHes its `page_scope` | 404; Arjun's limit untouched | JV: Page limit isolation | features/security/jarvis_page_scope.feature |
+| X141 | Closed session | Meera's session ended | PATCH `page_scope` | 410 (gone) | JV: Page limit isolation | features/security/jarvis_page_scope.feature |
+| X142 | A record she may not see | Fund "Hidden Fund" of another firm | Session started claiming to be on it; PATCH `on` | 201, no `page_scope`, no pill; the PATCH answers 422 | JV: Page limit isolation | features/security/jarvis_page_scope.feature |
+
+---
+
+## 11. Screen snapshots, split answers and interrupted turns
+
+Owner, 2026-12-18: Jarvis activity must show what Jarvis actually put on screen in each turn (not a re-run), and the owner's real sitting showed a turn with no question holding the tail of the previous answer. Snapshots live on `jarvis_turns.screen_snapshot` (json, built by the server from the screen tools' own data, never from the browser's report); `jarvis_turns.outcome` is `interrupted` for a turn the user cut off before any answer.
+
+#### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H160 | Table and chart kept with the turn | Lookup `fc_1` (2 rows); turn 2 shows a table and a bar chart | Turn 2 is reported; the lookup's data then changes; an admin opens the turn | Snapshot holds `table, chart`; the page shows the table with the old rows and the chart as it was, not the new data | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| H161 | Under the turn that drew it | Turn 1 drew nothing, turn 2 a table | Admin opens the sitting | Turn 2 has a "Show table" toggle in the Conversation card; turn 1 has none | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| H162 | Comparison and tiles | A comparison and a tile in one turn | Reported, opened | Snapshot `pivot, tiles`; each drawn by its own partial | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+
+#### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E200 | Fifty rows and a count | A lookup of 312 rows shown as a table | Turn reported | Snapshot keeps the 50 shown rows and "and 262 more" | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E201 | Size cap | 60 rows of about 3 KB each | Turn reported | Snapshot is at most 64 KB: rows trimmed from the end, the "and N more" count grows | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E202 | Second chart replaces the first | A table, a bar chart, then a line chart in one turn | Reported | Snapshot `table, chart` (as the panel does, E118) | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E203 | Nothing drawn | A turn with no screen call | Reported | No snapshot, no toggle | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E204 | Tail of an answer reported later | Turn 1 reported with "…, with a" | Turn 1 reported again with a longer text starting with the first | One turn, the longer text kept, figure check run again, snapshot kept | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E205 | Interrupted turn | A turn reported with `outcome: interrupted` and no answer | Admin opens the sitting | The Conversation card says "Interrupted", not "no answer recorded" | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E206 | Retention removes the snapshot | Turns with a snapshot 91 and 89 days old | The nightly retention job runs | The 91 day turn and its snapshot are gone; the 89 day one is kept | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E207 | Query budget | A turn page with 1 and with 6 snapshots in the sitting | Opened | Same number of queries (the json is on rows already loaded) | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| E208 | Answer split by an early turnComplete | Browser: spoken text, turnComplete, more spoken text, turnComplete | The panel reports | One turn with the whole text (a turn is reported after 1.5 s of quiet, not at the first turnComplete) | JV: Split answers | jarvis_panel.feature |
+| E209 | Tail after the report | The turn was reported, 2 s later Gemini says more with no new question | The panel reports again | The same turn holds the longer text; still one turn | JV: Split answers | jarvis_panel.feature |
+| E210 | Interrupted before an answer | Question asked, nothing said, the user holds Space again | Second question answered | Turn 1 stored with `outcome` interrupted and its question; turn 2 is its own | JV: Split answers | jarvis_panel.feature |
+
+#### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X150 | Forged snapshot | A report that carries a `screen_snapshot` | Posted | Ignored (not permitted): the turn has no snapshot | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| X151 | Only those who can see the turn | Arjun's turn with a snapshot naming `<img ...>`; Meera is an employee | Meera opens it; Arjun opens it | Meera: not found. Arjun: the markup is text, no img element | JV: Screen snapshots | jarvis_screen_snapshots.feature |
 
 ---
 
@@ -478,6 +551,10 @@ flowchart LR
 | Preference text cannot add instructions | E129 |
 | Instruction carries the rule | E131 |
 | Scored refusal | H120, E180, E181, X132 |
+| This page limit | H150, H151, H152, H153, E190, E191, E192, E193, E194, E195 |
+| Page limit isolation | X140, X141, X142 |
+| Screen snapshots | H160, H161, H162, E200, E201, E202, E203, E204, E205, E206, E207, X150, X151 |
+| Split answers and interrupted turns | E208, E209, E210 |
 | (modified) Unknown lookup reference | X102, X107 |
 | (modified) More than 50 rows | E113 |
 | (modified) Comparison source rows | E110, E112 |
@@ -491,5 +568,5 @@ flowchart LR
 | (modified) Typed turn and house rules version | E164 |
 
 - The MODIFIED requirements' unchanged scenarios (Table from a lookup, Column not returned, Totals, Browser reports a lookup that did not happen, Retention, Retention uses each firm's own period) stay covered by `add-jarvis-voice-spike` rows H5, E7, E9, E10, E12, E20, which must stay green.
-- `features/security/jarvis_console_isolation.feature` gathers every refusal row: X108, X112–X114, X116, X117, X119, X121, X124–X130.
+- `features/security/jarvis_console_isolation.feature` gathers every refusal row: X108, X112–X114, X116, X117, X119, X121, X124–X130. `features/security/jarvis_page_scope.feature` holds X140–X142.
 - An edge case found during apply gets a new row here **and** a scenario, never a scenario alone.

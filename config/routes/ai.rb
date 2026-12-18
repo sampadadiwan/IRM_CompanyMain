@@ -161,6 +161,7 @@ delete 'support_console/:entity_id/turns/current', to: 'support_console#stop_tur
 # (phase 2) and turn reports (phase 3) go under it.
 resources :jarvis_sessions, only: %i[create destroy] do
   post :reconnect, on: :member
+  patch :page_scope, on: :member
   resources :tool_calls, only: :create, controller: "jarvis_tool_calls"
   resources :turns, only: :create, controller: "jarvis_turns"
   # add-jarvis-slow-brain: the server sorts each question into A / B / C and, for C, offers a deep dive

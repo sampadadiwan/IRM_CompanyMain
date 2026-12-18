@@ -23,11 +23,12 @@ module JarvisInstruction
   # @param house_rule [JarvisHouseRule, nil] the firm's rules to put after the fixed rules, nil for none (a firm that never saved any)
   # @param house_rules_version [Integer, nil] the version those rules are
   # @return [String]
-  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil)
+  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil)
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: I18n.l(Time.zone.today),
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),
+      scope_label: page_scope && line(JarvisPageScope.label(page_scope)),
       house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []
     )
   end

@@ -14,6 +14,7 @@ class JarvisRetentionJob < ApplicationJob
   BATCH = 1_000
 
   def perform
+    purge_briefing_events
     days = retention_days_by_firm
     days.each do |entity_id, retention|
       cutoff = retention.days.ago.beginning_of_day
@@ -24,6 +25,12 @@ class JarvisRetentionJob < ApplicationJob
   end
 
   private
+
+  # add-jarvis-wow E410 — briefing events live 7 days whatever the firm's retention (they are pointers, not review records), so
+  # one delete across firms, in batches, on the (entity_id, occurred_at) index
+  def purge_briefing_events
+    purge(JarvisBriefingEvent.where(occurred_at: ...JarvisBriefingEvent::RETENTION.ago))
+  end
 
   # @return [Hash{Integer => Integer}] entity id => retention days, the default where the firm has no setting
   def retention_days_by_firm

@@ -130,7 +130,14 @@
           </button>
         <% end %>
         <% if !ways[:passkey] && !ways[:code] %>
-          <span class="text-danger small me-auto" id="outbox_no_method"><%= ApprovalConfirmation::NOT_FOUND_METHOD %></span>
+          <%# Say how, not just what (owner, 2026-12-18: "No link to setup passkey or instructions"). The passkey page opens in a new tab so
+              this popup and its selection stay put; after adding one, Approve again here. Two-factor stays a quieter second way. %>
+          <span class="small me-auto" id="outbox_no_method">
+            <span class="text-danger"><%= ApprovalConfirmation::NOT_FOUND_METHOD %></span><br>
+            <%= link_to new_passkey_path, target: "_blank", rel: "noopener", id: "outbox_add_passkey_link", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+            <span class="text-muted">(about 30 seconds, with your fingerprint, face or device PIN), then click Approve again.</span>
+            <%= link_to "Or use two-factor", user_path(current_user), target: "_blank", rel: "noopener", class: "text-muted ms-1", id: "outbox_two_factor_link" %>
+          </span>
           <button type="button" class="btn btn-outline-success" disabled id="outbox_approve_disabled"><i class="ti ti-circle-check"></i> Approve</button>
         <% end %>
       </div>
