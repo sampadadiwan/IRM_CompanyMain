@@ -425,7 +425,7 @@ module PortfolioComputations
   def sell_quantity_allowed
     return unless sell? && new_record?
 
-    buys = fund.portfolio_investments.allocatable_buys(portfolio_company_id, investment_instrument_id)
+    buys = fund.portfolio_investments.allocatable_buys(portfolio_company_id, investment_instrument_id).held_on(investment_date)
     total_net_quantity = buys.sum(:net_quantity)
 
     errors.add(:quantity, "Sell quantity is greater than net position #{total_net_quantity}") if quantity.abs > total_net_quantity

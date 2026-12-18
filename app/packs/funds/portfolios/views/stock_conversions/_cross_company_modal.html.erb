@@ -1,0 +1,99 @@
+<%#
+  "Transfer to a different portfolio company" confirmation, in the shared "Immediate Actions" layout
+  (custom/action_summary_modal.scss). Each card is one of the decisions agreed for mergers, so the
+  user sees the impact before the holding moves. Names, quantities and dates are filled in by
+  stock_conversion_controller.js#review from the form; the Transfer button sets confirm_cross_company
+  and submits #stock_conversion_form.
+%>
+<div class="modal fade" id="crossCompanyModal" tabindex="-1" aria-labelledby="crossCompanyModalLabel" aria-hidden="true"
+     data-stock-conversion-target="modal">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="crossCompanyModalLabel">
+          <i class="ti ti-arrows-exchange me-1"></i> Transfer <%= from_company.investor_name %> to <span data-stock-conversion-target="toName"></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Transfer holding</strong>:</div>
+        </div>
+
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-arrows-right-left"></i></span>
+            <div>
+              <div class="action-summary__title">
+                <span data-stock-conversion-target="fromQuantityText"></span> <%= from_pi.investment_instrument %> of <%= from_company.investor_name %>
+                become <span data-stock-conversion-target="toQuantityText"></span> <span data-stock-conversion-target="toInstrumentText"></span>
+                of <span data-stock-conversion-target="toName"></span>
+              </div>
+              <div class="action-summary__desc">
+                Recorded as a <strong>transfer</strong>, not a sale and a purchase. The portfolio schedule and fund ledger show no sale in
+                <%= from_company.investor_name %> and no purchase in <span data-stock-conversion-target="toName"></span>, and fund IRR does not change.
+                Conversion date: <strong data-stock-conversion-target="conversionDateText"></strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--purple">
+            <span class="action-summary__icon"><i class="ti ti-calendar-time"></i></span>
+            <div>
+              <div class="action-summary__title">The new holding keeps the original date (<%= l(from_pi.investment_date) %>) and cost</div>
+              <div class="action-summary__desc">
+                <span data-stock-conversion-target="toName"></span>'s company IRR and MOIC will include the time and cost of the
+                <%= from_company.investor_name %> investment. The custom fields and form type of this holding are copied across.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--green">
+            <span class="action-summary__icon"><i class="ti ti-chart-line"></i></span>
+            <div>
+              <div class="action-summary__title">Valued from <span data-stock-conversion-target="toName"></span>'s own valuations</div>
+              <div class="action-summary__desc">
+                <span data-stock-conversion-target="toName"></span> must already have a valuation for the chosen instrument on or before
+                the conversion date that this fund accepts; otherwise the transfer is refused. No cost price is added to
+                <span data-stock-conversion-target="toName"></span>'s valuation history.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--amber">
+            <span class="action-summary__icon"><i class="ti ti-building"></i></span>
+            <div>
+              <div class="action-summary__title"><%= from_company.investor_name %> is left as it is</div>
+              <div class="action-summary__desc">
+                Its KPIs, valuations and documents stay with <%= from_company.investor_name %>. Once no fund holds
+                <%= from_company.investor_name %> any more, the Portfolio Company Agent stops sending it KPI, document and valuation
+                reminders. If part of the holding is still held (a partial transfer), it stays monitored.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-arrow-back-up"></i></span>
+            <div>
+              <div class="action-summary__title">Can be reversed until the new holding is sold or converted</div>
+              <div class="action-summary__desc">
+                Use <strong>Reverse</strong> on the conversion page. Once part of the
+                <span data-stock-conversion-target="toName"></span> holding has been sold or converted again, undo that first.
+                No one is notified.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <button type="button" class="btn btn-outline-primary" id="cross_company_confirm" data-action="stock-conversion#confirmTransfer">
+          <i class="ti ti-arrows-exchange"></i> Transfer holding
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

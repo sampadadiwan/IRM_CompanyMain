@@ -122,6 +122,11 @@ class PortfolioInvestment < ApplicationRecord
       .order(investment_date: :asc)
   }
 
+  # A lot created by a stock conversion carries the *original* investment date (so IRR keeps its
+  # history) but only exists from its conversion_date. A sell dated before the conversion must not
+  # be matched against it - most visibly after a merger, where ABC's lot becomes XYZ's oldest lot.
+  scope :held_on, ->(date) { where("portfolio_investments.conversion_date IS NULL OR portfolio_investments.conversion_date <= ?", date) }
+
   # Scope: contains **all** of the given folio IDs simultaneously (AND behavior)
   scope :with_all_excused_folio_ids, lambda { |ids|
     ids = Array(ids).map(&:to_i).uniq

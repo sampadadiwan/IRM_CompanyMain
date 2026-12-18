@@ -240,6 +240,24 @@ Key points:
 - A conversion is **cost-preserving** — it doesn't create a gain or reduce the portfolio's cost; it just moves cost to the new instrument.
 - In Gross Portfolio IRR, conversions are netted out so the converted cost isn't double-counted as a fresh investment.
 
+### Converting into a different portfolio company (mergers)
+
+When one portfolio company merges into another, there is no sale or purchase: the fund's shares in the old company simply become shares in the new one. Recording it as a sale in the old company and a purchase in the new one would misstate the portfolio schedule. Renaming the old company would lose the new company's own KPIs, valuations and audit trail. So a stock conversion can move the holding to **another portfolio company**.
+
+**Example.** The fund holds 10,000 shares of *Apple* (cost ₹10 lakh, bought 1 Jan 2020). On 1 Dec 2026 Apple merges into *Orchard*, 1 Apple share for 2 Orchard Equity shares.
+1. Open the Apple buy → **Conversion**.
+2. In **To Portfolio Company**, choose *Orchard*. The **To Instrument** list now shows Orchard's instruments; choose *Orchard Equity*.
+3. A warning says you are transferring the holding from Apple to Orchard.
+4. Enter 10,000 → 20,000 and the date 1 Dec 2026, then click **Save**. An **Immediate Actions** popup lists what the transfer will do (the points below). Click **Transfer holding** to go ahead, or **Cancel** to change nothing.
+
+What happens:
+- Apple's holding shows 10,000 shares transferred; no sale is recorded.
+- A new Orchard holding of 20,000 shares is created **dated 1 Jan 2020 at ₹10 lakh cost**. The original date keeps the investment's IRR history: Orchard's company IRR and MOIC include Apple's holding period.
+- The fund ledger and portfolio schedule show no sale in Apple and no purchase in Orchard. Fund IRR is unchanged.
+- Orchard is valued from **Orchard's own valuations**. The conversion is refused if Orchard has no valuation for the chosen instrument on or before the conversion date that the fund accepts. No "cost" price is added to Orchard's valuation history.
+- Apple's KPIs, valuations and documents stay with Apple. Once no fund holds Apple any more, the Portfolio Company Agent stops chasing Apple for KPIs, documents and valuations. A partial merger, where some Apple shares are still held, keeps Apple monitored.
+- The conversion list marks the row **Transferred to Orchard**, and the conversion page shows *Apple → Orchard*.
+
 ---
 
 ## Stock Splits and Adjustments
@@ -378,6 +396,18 @@ Open the transaction (from the **Investments** tab of an aggregate row, or from 
 **How do I record a stock conversion?**
 Open the buy transaction you want to convert and click **Conversion** in the **Actions** card (only shown on buys with quantity remaining). Choose the destination instrument, the quantities surrendered and received, and the date. All conversions for a fund are listed under **Conversions** on the Portfolio tab. See [Stock Conversions](#stock-conversions).
 
+**How do I record a merger of one portfolio company into another?**
+Use a stock conversion and choose the surviving company in **To Portfolio Company**. Then pick its instrument and click **Save**; a popup lists the impact, and **Transfer holding** confirms it. It is recorded as a transfer, not a sale and purchase, so the portfolio schedule stays accurate. The new holding keeps the original investment date and cost. See [Converting into a different portfolio company](#converting-into-a-different-portfolio-company-mergers).
+
+**Why was my conversion to another company refused?**
+The new company has no valuation for the chosen instrument on or before the conversion date that the fund accepts. Without a price the new holding could not be valued. Add a valuation for that instrument on the new company's page, then convert again.
+
+**Why can't I reverse a conversion?**
+The converted holding has since been sold or converted again. Reversing would delete it, along with the cost matched to that later sale. Reverse the later sale or conversion first.
+
+**Does the old company keep getting KPI reminders after a merger?**
+No, once no fund holds it any more. The Portfolio Company Agent's runs skip companies whose holdings were all converted into another company. Their KPIs, valuations and documents remain for history. If some shares are still held (a partial merger), the company stays monitored.
+
 **How do I apply a stock split or adjustment?**
 Go to the portfolio company page → **Stock Adjustments** tab → **New Stock Adjustment**. Enter the adjustment factor (e.g. 10 if one share becomes ten) and the instrument; the share count, per-share cost and FMV are recalculated. See [Stock Splits and Adjustments](#stock-splits-and-adjustments).
 
@@ -431,7 +461,7 @@ A sell's attributions are removed and each buy lot it drew from is recomputed, r
 If it is the latest-dated valuation for that company-instrument, every open buy of that instrument in every fund of your firm is recomputed synchronously: FMV, unrealised gain and the aggregate rows change straight away and the LP-facing portfolio view and portfolio reports pick it up. A valuation dated earlier than the latest one does not change current FMV but is used for as-of-date views. Deleting a valuation queues a background recompute of the affected investments. See [Valuations and Fair Market Value](#valuations-and-fair-market-value).
 
 **What happens when I record a stock conversion?**
-The system checks an exchange rate exists if the two instruments differ in currency, marks the converted quantity as transferred on the original buy, creates a new buy in the destination instrument dated the original investment date at the original cost (converted at that date's rate), and refreshes both aggregate rows. Conversions cannot be edited or deleted, but the conversion page has a **Reverse** button that deletes the new holding and restores the original. No one is notified.
+The system checks an exchange rate exists if the two instruments differ in currency, marks the converted quantity as transferred on the original buy, creates a new buy in the destination instrument dated the original investment date at the original cost (converted at that date's rate), and refreshes both aggregate rows. Conversions cannot be edited or deleted, but the conversion page has a **Reverse** button that deletes the new holding and restores the original; it is refused while the new holding has been sold or converted since. When the destination is a different portfolio company (a merger) you must also confirm the transfer in the Immediate Actions popup, the new company needs a valuation the fund accepts, and the new holding belongs to that company. No one is notified.
 
 **What happens when I save a stock adjustment?**
 A background job divides every valuation of that company-instrument by the factor and multiplies the quantity of every buy (and its attributions) by the factor, in every fund of your firm, then recomputes cost per share, FMV and the aggregate rows; a note is appended to each affected transaction. There is no reverse or delete for an adjustment, so check the factor before saving. No one is notified.

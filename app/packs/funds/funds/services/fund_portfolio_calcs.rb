@@ -271,7 +271,10 @@ class FundPortfolioCalcs < FundRatioCalcs
       pi = sc.from_portfolio_investment
       amount = convert_amount(@fund, quantity * pi.cost_cents, pi.investment_date, use_tracking_currency)
       cf << XirrTransaction.new(amount, date: pi.investment_date, notes: "StockConversion #{pi.portfolio_company_name} #{quantity}")
-      quantity.positive? ? total_bought += amount : total_sold += amount
+      # The converted cost left this holding: it now sits in the to-holding, which is counted as a
+      # buy (same company) or in the other company's MOIC (merger). from_quantity is always
+      # positive, so the old `total_bought += amount` counted that cost twice and halved the MOIC.
+      total_bought -= amount
     end
 
     portfolio_investments.select { |pi| pi.quantity.negative? }.each do |sell|

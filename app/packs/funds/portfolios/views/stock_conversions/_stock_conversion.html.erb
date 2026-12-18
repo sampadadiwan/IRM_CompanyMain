@@ -11,6 +11,10 @@
   </td>
   <td>
     <%= link_to stock_conversion.to_instrument %>
+    <% if stock_conversion.cross_company? %>
+      <%# A merger: the holding moved to another company - shown so the transfer is visible in the list %>
+      <div><span class="badge bg-warning text-dark">Transferred to <%= stock_conversion.to_portfolio_company.investor_name %></span></div>
+    <% end %>
   </td>
   <td>
     <%= stock_conversion.to_quantity %>
