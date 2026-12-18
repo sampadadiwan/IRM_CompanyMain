@@ -45,6 +45,19 @@
     </tr>
     <tr>
       <td>
+        From / To Portfolio Company
+      </td>
+      <td>
+        <%= link_to @stock_conversion.from_portfolio_company.investor_name, @stock_conversion.from_portfolio_company %>
+        &rarr;
+        <%= link_to @stock_conversion.to_portfolio_company.investor_name, @stock_conversion.to_portfolio_company %>
+        <% if @stock_conversion.cross_company? %>
+          <span class="badge bg-warning text-dark ms-1">Transfer to a different company</span>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td>
         To Instrument
       </td>
       <td>

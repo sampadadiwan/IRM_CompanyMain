@@ -107,3 +107,86 @@ Scenario Outline: Stock Conversion
     |conversion                                     | from_instrument | to_instrument |
     |from_quantity=1000;to_quantity=2000;notes=Test  | name=Stock;investment_domicile=Domestic      | name=CCPS;investment_domicile=Domestic     |
     |from_quantity=2000;to_quantity=50000;notes=Test  | name=Stock;investment_domicile=Domestic;currency=INR| name=Debt;investment_domicile=Domestic ;currency=USD    |
+
+
+# Merger: Apple merges into Orchard. Apple's holding becomes Orchard's instrument as a transfer,
+# not a sell in Apple + buy in Orchard (which would misstate the portfolio schedule).
+@import
+Scenario: Stock Conversion to a different portfolio company (merger)
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=SAAS Fund;currency=INR" for the entity
+  Given there is an existing portfolio company "name=Apple;primary_email=tc@apple.com;category=Portfolio Company"
+  Given there is an investment instrument for the portfolio company "name=Stock;investment_domicile=Domestic"
+  Given there is a valuation "per_share_value_cents=10000" for the portfolio company
+  And Given I upload "portfolio_investments2.xlsx" file for "Portfolio" of the fund
+  Then I should see the "Import in progress"
+  Then There should be "2" portfolio investments created
+  Given Apple has merged into "Orchard" with an instrument "Orchard Equity" valued at "25000"
+  When I convert every Apple holding into "Orchard Equity" with confirmation
+  Then each converted holding must belong to "Orchard" and keep its original investment date
+  And no cost valuation must be written for "Orchard Equity"
+  And the APIs must have the right quantity post transfer
+  And the Apple aggregate must hold nothing and the Orchard aggregate the converted quantity
+  And the merger must not be recorded as a sale in Apple or a purchase in Orchard
+  And the portfolio company agent must not target "Apple"
+  When I reverse every stock conversion
+  Then the Orchard aggregate must hold nothing
+  And the portfolio company agent must target "Apple"
+
+@import
+Scenario: Partial merger keeps the old company monitored
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=SAAS Fund;currency=INR" for the entity
+  Given there is an existing portfolio company "name=Apple;primary_email=tc@apple.com;category=Portfolio Company"
+  Given there is an investment instrument for the portfolio company "name=Stock;investment_domicile=Domestic"
+  Given there is a valuation "per_share_value_cents=10000" for the portfolio company
+  And Given I upload "portfolio_investments2.xlsx" file for "Portfolio" of the fund
+  Then There should be "2" portfolio investments created
+  Given Apple has merged into "Orchard" with an instrument "Orchard Equity" valued at "25000"
+  When I convert "100" of one Apple holding into "Orchard Equity" with confirmation
+  Then the cross-company conversion must succeed
+  And the portfolio company agent must target "Apple"
+
+@import
+Scenario Outline: Cross-company conversion is blocked without <missing>
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=SAAS Fund;currency=INR" for the entity
+  Given there is an existing portfolio company "name=Apple;primary_email=tc@apple.com;category=Portfolio Company"
+  Given there is an investment instrument for the portfolio company "name=Stock;investment_domicile=Domestic"
+  Given there is a valuation "per_share_value_cents=10000" for the portfolio company
+  And Given I upload "portfolio_investments2.xlsx" file for "Portfolio" of the fund
+  Then There should be "2" portfolio investments created
+  Given Apple has merged into "Orchard" with an instrument "Orchard Equity" valued at "<valuation>"
+  When I convert "100" of one Apple holding into "Orchard Equity" <confirmation>
+  Then the cross-company conversion must fail with "<message>"
+  And no holding must exist for "Orchard"
+  Examples:
+    | missing       | valuation | confirmation      | message                                 |
+    | confirmation  | 25000     | without confirmation | Please confirm the transfer from Apple to Orchard |
+    | a valuation   | none      | with confirmation | Orchard has no valuation for Orchard Equity |
+
+@import @javascript
+Scenario: Converting to a different company in the browser warns and asks to confirm
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=SAAS Fund;currency=INR" for the entity
+  Given there is an existing portfolio company "name=Apple;primary_email=tc@apple.com;category=Portfolio Company"
+  Given there is an investment instrument for the portfolio company "name=Stock;investment_domicile=Domestic"
+  Given there is a valuation "per_share_value_cents=10000" for the portfolio company
+  And Given I upload "portfolio_investments2.xlsx" file for "Portfolio" of the fund
+  Then There should be "2" portfolio investments created
+  Given Apple has merged into "Orchard" with an instrument "Orchard Equity" valued at "25000"
+  When I open the stock conversion form for one Apple holding
+  Then the cross-company warning must be hidden
+  When I choose "Orchard" as the to portfolio company
+  Then the cross-company warning must be shown for "Orchard"
+  And the to instrument list must offer only "Orchard Equity"
+  When I fill the conversion with "100" to "100" and save
+  Then I should see the "Please confirm the transfer from Apple to Orchard"
+  When I choose "Orchard" as the to portfolio company
+  And I confirm the cross-company transfer and save with "100" to "100"
+  Then I should see the "Stock conversion was successfully created."
+  And I should see the "Transfer to a different company"
