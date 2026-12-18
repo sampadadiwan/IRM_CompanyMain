@@ -2312,6 +2312,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
     t.boolean "esign_email_reminders", default: true, null: false
     t.boolean "require_kyc_verified", default: true, null: false
     t.string "template_commitment_docs_to_append", limit: 2000
+    t.integer "position"
     t.index ["approved_by_id"], name: "index_documents_on_approved_by_id"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["entity_id"], name: "index_documents_on_entity_id"
