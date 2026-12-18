@@ -665,6 +665,37 @@ Then('the fund unit rows should be ordered by quantity ascending') do
   expect(quantities.first).to eq(FundUnit.minimum(:quantity).to_f)
 end
 
+When('I open the fund units list accepting {string}') do |accept|
+  page.driver.header("Accept", accept)
+  visit(fund_units_url)
+end
+
+When('I request the fund units JSON list') do
+  visit(fund_units_url(format: :json))
+end
+
+Then('the fund units JSON should hold {int} units') do |count|
+  expect(JSON.parse(page.body).size).to eq(count)
+end
+
+When('I bulk delete the filtered fund units accepting {string}') do |accept|
+  bulk_delete_filtered_fund_units(accept)
+end
+
+When('I bulk delete the filtered fund units accepting {string} with all=true') do |accept|
+  bulk_delete_filtered_fund_units(accept, all: true)
+end
+
+Then('the fund should have {int} fund units') do |count|
+  expect(FundUnit.where(fund_id: @fund.id).count).to eq(count)
+end
+
+def bulk_delete_filtered_fund_units(accept, extra = {})
+  params = { bulk_action: "Delete", fund_id: @fund.id, q: { unit_type_eq: "A" } }.merge(extra)
+  page.driver.browser.post(bulk_actions_fund_units_path, params, { "HTTP_ACCEPT" => accept })
+  expect(page.driver.browser.last_response.status).to be_between(200, 399)
+end
+
 def create_fund_units_for_pagination(count, unit_type, reason: nil, issue_date: nil)
   commitment = @fund.capital_commitments.first
   @fund_unit_issue_date_offset ||= 0

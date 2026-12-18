@@ -96,9 +96,19 @@ class FundUnitsController < ApplicationController
     [FundUnit.where(id: list.select(:id)), fund]
   end
 
-  # The xlsx download and json keep returning every matching unit
+  # Whether #fetch_rows cuts one page. The two callers need different rules.
+  # - index: the HTML list always has a pager (the view reads @pagy), so every request is paged except json and
+  #   xlsx, which keep returning every matching unit. That includes a wildcard Accept (`*/*`, as a plain fetch() or
+  #   curl sends): Rails renders the HTML template for it although request.format.html? is false. `all` is not
+  #   read here, since only the json, xlsx and bulk-action callers use it.
+  # - bulk_actions: `all` (the Delete button sends it) or a non-HTML request selects every matching unit, as before.
+  #   Paging it by the same rule would cut a script's bulk Delete to one page without an error.
   def paginate?
-    params[:all].blank? && request.format.html?
+    if action_name == "index"
+      !(request.format.json? || request.format.xlsx?)
+    else
+      params[:all].blank? && request.format.html?
+    end
   end
 
   # Pagy raises for a page outside 1..total_pages, so clamp it ourselves: a stale
