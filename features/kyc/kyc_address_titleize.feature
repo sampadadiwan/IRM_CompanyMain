@@ -24,6 +24,12 @@ Feature: KYC addresses in title case, and the verification badges stay inside th
     Then the KYC address is "C/O Rao, Flat 4B, Lucknow, UP 226001"
     And the KYC correspondence address is "C/O Rao, Nagpur"
 
+  # A2c — Edge case: any state code and the country code keep their capitals; English words do not
+  Scenario: A2c State and country codes keep their capitals
+    When the KYC is saved with address "BERA NAVODA, JAITARAN - 306302, PALI, RJ, IN" and correspondence address "NEAR TEMPLE IN VILLAGE OR TOWN, KOCHI, KL 682001"
+    Then the KYC address is "Bera Navoda, Jaitaran - 306302, Pali, RJ, IN"
+    And the KYC correspondence address is "Near Temple In Village Or Town, Kochi, KL 682001"
+
   # A3 — Edge case: lower case, a dash, an apostrophe and a blank second address
   Scenario: A3 Dashes and apostrophes survive and a blank address stays blank
     When the KYC is saved with address "b-12/a, o'neil nagar, ram's colony" and correspondence address ""

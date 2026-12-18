@@ -497,10 +497,14 @@ class InvestorKyc < ApplicationRecord
 
   # Addresses come in as CKYC / KRA text in capitals, often mixed with normal words ("SUBASH ROAD FALNA Falna, Opp
   # Sankeshwar Darshan Building"). Before save each word written in capitals becomes "Subash Road Falna"; words that
-  # already have lower case are left alone; C/O, ADDRESS_ACRONYMS (UP, NH, ...) and digit-led words (4B, 306116) keep their capitals.
+  # already have lower case are left alone; C/O, ADDRESS_ACRONYMS (NH, PIN, ...), the state / UT codes (RJ, UP, ...) and
+  # digit-led words (4B, 306116) keep their capitals. IN (the country) and the codes AN, AS and OR are also English words,
+  # so they stay capitals only as a whole comma-separated part of the address ("Pali, RJ, IN", "Lucknow, UP 226001").
   # Text that is all lower case is title-cased throughout. The backfill in
   # docs/operations/kyc_address_titleize_backfill.md uses the same method.
-  ADDRESS_ACRONYMS = %w[NH SH PO PIN UP MP HP AP MH II III IV].freeze
+  STATE_CODES = %w[AP AR BR CG CH DD DL GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD PB PY RJ SK TN TR TS UK UP WB].freeze
+  ADDRESS_ACRONYMS = (%w[NH SH PO PIN II III IV] + STATE_CODES).freeze
+  AMBIGUOUS_ADDRESS_CODES = %w[AN AS IN OR].freeze
   before_save :titleize_addresses, if: -> { will_save_change_to_address? || will_save_change_to_corr_address? }
 
   def self.titleize_address(text)
@@ -509,13 +513,20 @@ class InvestorKyc < ApplicationRecord
     all_lower = text == text.downcase
     text.gsub(%r{(?:C/O|[[:alnum:]'’]+)}i) do |word|
       next "C/O" if word.casecmp?("C/O")
-      next word if ADDRESS_ACRONYMS.include?(word.upcase) && word == word.upcase
+      next word if keep_address_capitals?(word, Regexp.last_match)
       next word.downcase if word.match?(/\A\d+(ST|ND|RD|TH)\z/i) && word == word.upcase
       next word if word.match?(/\A\d/)
       next word unless all_lower || word == word.upcase
 
       word.downcase.sub(/[[:alpha:]]/, &:upcase)
     end
+  end
+
+  def self.keep_address_capitals?(word, match)
+    return false unless word == word.upcase
+    return true if ADDRESS_ACRONYMS.include?(word)
+
+    AMBIGUOUS_ADDRESS_CODES.include?(word) && match.pre_match.match?(/,\s*\z/) && match.post_match.match?(/\A\s*(?:,|\z|\d)/)
   end
 
   def titleize_addresses

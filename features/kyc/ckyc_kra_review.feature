@@ -23,7 +23,7 @@ Feature: CKYC and KRA - per-field review and step indicator
     And I click the "Use selected" button
     Then I should see the message "Investor kyc was successfully updated"
     And the KYC's name is "Kra Name"
-    And the KYC's permanent address is "20 CKYC Road"
+    And the KYC's permanent address is "20 Ckyc Road"
     And the KYC's correspondence address is "2 Old Lane"
 
   @ckyc @kra
@@ -34,8 +34,8 @@ Feature: CKYC and KRA - per-field review and step indicator
     When I open the CKYC and KRA comparison for the KYC
     And I click the "Use selected" button
     Then the KYC's name is "Ckyc Name"
-    And the KYC's permanent address is "20 CKYC Road"
-    And the KYC's correspondence address is "21 CKYC Lane"
+    And the KYC's permanent address is "20 Ckyc Road"
+    And the KYC's correspondence address is "21 Ckyc Lane"
 
   @ckyc @kra
   Scenario: The whole-source buttons still copy everything from one source
@@ -46,8 +46,8 @@ Feature: CKYC and KRA - per-field review and step indicator
     And I click the "Select KRA Data" button
     Then I should see the message "Investor kyc was successfully updated"
     And the KYC's name is "Kra Name"
-    And the KYC's permanent address is "10 KRA ROAD"
-    And the KYC's correspondence address is "11 KRA LANE"
+    And the KYC's permanent address is "10 Kra Road"
+    And the KYC's correspondence address is "11 Kra Lane"
 
   @ckyc @kra
   Scenario: The lookup screens show where the user is
