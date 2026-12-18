@@ -39,6 +39,11 @@ class KycData < ApplicationRecord
   # describes this investor, so it is dropped (the full history stays in request_data/response_data).
   before_save :reset_fetched_data, if: :fetch_inputs_changed?
 
+  # kyc-registry-status-filters: the KYC's CKYC / KRA status and number follow every lookup that is saved or
+  # removed (H1-H4, E3, E4, E12). A failed copy is logged and never fails the lookup (X2).
+  after_save :sync_investor_kyc_registry_fields
+  after_destroy :sync_investor_kyc_registry_fields
+
   validates :source, :PAN, presence: true
   validates :birth_date, presence: true, if: :kra?
   # CKYC 1.0 sent the OTP to a mobile the user typed; 2.0 sends it to the record's own contacts (E9).
@@ -302,6 +307,29 @@ class KycData < ApplicationRecord
     response.dig("kyc_information", "status")
   end
 
+  # What the KYC's "CKYC Status" / "KRA Status" field shows (kyc-registry-status-filters). Unlike #kra_status this
+  # judges nothing: the registry's own words are passed on, so a status never seen before is shown and filterable.
+  # KRA: the registry's status text when it answered with one - H1 "Validated (held by NDML)", H2 "Registered (held
+  # by NDML)" on a row whose own status is "Failed" - otherwise the lookup's status (E2: Failed, Not Configured,
+  # Unavailable). CKYC: the lookup's status (H3 "Success", H4 "Not Found", E3 "OTP Sent"): CKYC 1.0 has no status
+  # of its own. E1: any other text passes through. nil when nothing was looked up.
+  def registry_status
+    info = response["kyc_information"] if kra? && response.is_a?(Hash)
+    (info["status"].to_s.strip.presence if info.is_a?(Hash)) || status.presence
+  end
+
+  # The KRA application number (APP_NO, E10: blank when the record has none, E11: records from the earlier KRA
+  # provider never had one), or the CKYC number of a downloaded record (H3). A CKYC search only finds masked numbers,
+  # so nothing is read until a record is downloaded (H4).
+  def registry_number
+    if kra?
+      details = response["other_details"] if response.is_a?(Hash)
+      details["APP_NO"].to_s.strip.presence if details.is_a?(Hash)
+    elsif ckyc_record.usable?
+      ckyc_record.ckyc_number.to_s.strip.presence
+    end
+  end
+
   # eg - 007 - for validated
   def kra_status_code
     return nil if ckyc? || response.blank? || !kra_success
@@ -474,6 +502,11 @@ class KycData < ApplicationRecord
     return [] unless ckyc? && response.present?
 
     ckyc_record.images
+  end
+
+  # Also called by lookup paths that write the status with update_columns, which skips the callbacks (X1)
+  def sync_investor_kyc_registry_fields
+    investor_kyc&.sync_registry_fields_safely
   end
 
   private

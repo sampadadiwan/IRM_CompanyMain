@@ -52,8 +52,6 @@ Feature: CKYC 2.0 stays dark unless CKYC_VERSION is 2
   Scenario: KYC list
     When I open the KYC list
     Then the page does not show "CKYC: Not registered"
-    When I open the KYC list filtered to "not_registered"
-    Then the page shows "Ravi Iyer"
 
   @rack_test
   Scenario: Users

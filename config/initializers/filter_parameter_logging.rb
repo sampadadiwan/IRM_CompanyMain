@@ -42,7 +42,7 @@ Rails.application.config.filter_parameters += [
 # proof of address number), the face check photo, the consent form file and Digio's registration snapshot.
 # \Aphoto\z is anchored so photo_document_id and other *photo* keys stay readable.
 Rails.application.config.filter_parameters += [
-  :ckyc_details, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
+  :ckyc_details, :ckyc_number, :kra_app_no, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
 ]
 
 # M2 (OWASP 2026-11): request credentials in exception emails. The email's Environment section prints

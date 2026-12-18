@@ -124,10 +124,6 @@ When('I open the KYC list') do
   sr_request(:get, investor_kycs_path)
 end
 
-When('I open the KYC list filtered to {string}') do |status|
-  sr_request(:get, investor_kycs_path(filter: true, q: { ckyc_status_eq: status }))
-end
-
 Given('my firm has another user {string}') do |first_name|
   @other_user = FactoryBot.create(:user, entity: @entity, first_name:)
 end

@@ -62,7 +62,8 @@ class DevPiiScrubber
   # Tables whose json_fields (custom fields) may hold identity numbers
   JSON_FIELD_TABLES = %w[investor_kycs offers interests investors].freeze
   # A custom field holds an identity number when its key mentions one of these
-  JSON_FIELD_KEY = /pan|aadhaar|aadhar|passport/i
+  # (ckyc_number, kra_app_no: kyc-registry-status-filters copies the registry's numbers onto the KYC)
+  JSON_FIELD_KEY = /pan|aadhaar|aadhar|passport|ckyc_number|kra_app_no/i
   # …but not these look-alikes (company_name, span, pan_verified-style flags)
   JSON_FIELD_KEY_EXCEPT = /company|span|_verified\z|_status\z|_attach/i
 

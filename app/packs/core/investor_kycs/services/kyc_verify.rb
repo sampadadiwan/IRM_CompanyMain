@@ -105,6 +105,19 @@ class KycVerify
 
   # KRA record for the row's PAN and date of birth (of incorporation for a company), from CVL with the fund's own
   # login. There is no other route: without a usable connection nothing is called (X1, E1, E2, E3).
+  #
+  # The answer is Kra::Cvl::Translator's hash, built from CVL's GetPanStatus (holder + state) and the holder's
+  # SolicitPANDetailsFetchALLKRA (KYC_DATA). Example, with made-up values:
+  #   { "personal_information" => { "pan_number" => "ABCDE1234F", "name" => "ASHA RAO", "dob" => "04-10-1990" },
+  #     "contact_information"  => { "email_address" => "...", "mobile_number" => "...",
+  #                                 "permanent_address" => { "city" => "MUMBAI", ... }, "correspondence_address" => { ... } },
+  #     "kyc_information"      => { "status" => "Validated (held by NDML)", "status_code" => "007", "cvl_status_code" => "107" },
+  #     "other_details"        => { "APP_NO" => "1234567890", "APP_REGNO" => "1234567890", "APP_KRA_INFO" => "NDML", ... } }
+  # kyc_information.status is the state ("Under Process", "Registered", "On Hold", "Rejected", "Not Available",
+  # "Deactivated", "Validated"), with " (held by <KRA>)" when CVL does not hold the record. other_details is every
+  # KYC_DATA field that is not mapped above; APP_NO is the KRA application number. No record gives {} and a failure
+  # gives { "error_details" => { "error_description" => ... } }. KycData#registry_status and #registry_number read
+  # kyc_information.status and other_details.APP_NO (kyc-registry-status-filters H1, H2, E10).
   def get_kra_pan_response(kra_data)
     connection = kra_data.entity&.kra_connection
     raise KraNotSetUp, "No usable KRA connection for entity #{kra_data.entity_id}" unless connection&.usable?

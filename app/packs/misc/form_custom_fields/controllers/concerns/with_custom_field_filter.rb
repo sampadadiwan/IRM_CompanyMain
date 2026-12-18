@@ -25,7 +25,7 @@ module WithCustomFieldFilter
     end
 
     # One query for every class's filterable fields, instead of one per association (N+1)
-    fields_by_model = filterable_custom_fields_by_model([model_class, *assoc_classes].map(&:name).uniq)
+    fields_by_model = filterable_custom_fields_by_model([model_class, *assoc_classes].flat_map { |klass| filter_form_type_names(klass) }.uniq)
 
     @filterable_custom_fields = register_filterable_ransackers_for(model_class, fields_by_model)
     assoc_classes.each { |assoc_class| register_filterable_ransackers_for(assoc_class, fields_by_model) }
@@ -34,7 +34,14 @@ module WithCustomFieldFilter
     nil
   end
 
-  # { model name => [filterable FCFs] } across all of this company's FormTypes for those models,
+  # The form type names whose fields filter a model's list: its own name, plus the names of its kinds when the model
+  # keeps a form per kind (a KYC's forms are named IndividualKyc / NonIndividualKyc, never InvestorKyc, so
+  # without this a KYC field ticked "Show in filter" never reached the KYC filter)
+  def filter_form_type_names(model_class)
+    model_class.respond_to?(:custom_field_form_type_names) ? model_class.custom_field_form_type_names : [model_class.name]
+  end
+
+  # { form type name => [filterable FCFs] } across all of this company's FormTypes for those models,
   # in form_type_id, position order. form_type_name comes back on each row so they can be grouped.
   def filterable_custom_fields_by_model(model_names)
     FormCustomField.joins(:form_type)
@@ -49,7 +56,7 @@ module WithCustomFieldFilter
   # name) on that class as THIS company's filter fields (replacing its previous set), and returns
   # the deduplicated list.
   def register_filterable_ransackers_for(model_class, fields_by_model)
-    deduped = Array(fields_by_model[model_class.name]).index_by(&:name).values
+    deduped = filter_form_type_names(model_class).flat_map { |name| Array(fields_by_model[name]) }.index_by(&:name).values
     model_class.register_cf_ransackers(current_user.entity_id, deduped)
     deduped
   end

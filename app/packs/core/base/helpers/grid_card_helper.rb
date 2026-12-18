@@ -26,8 +26,14 @@ module GridCardHelper
       next if value.nil? || (value.is_a?(String) && strip_tags(value).strip.empty?)
 
       # Labels may carry the header's css ("Completed; text-col"): print only the words
-      [label.split(";").first.strip, icons.fetch(attribute, "ti-point"),
-       grid_card_field_value(value, css_class, boolean_parser)]
+      # kyc-registry-status-filters: a KYC's CKYC / KRA status is a badge on the card, as in the grid
+      status_registry = RegistryStatusBadgeComponent::STATUS_KEYS[attribute.delete_prefix("custom_fields.")] if attribute.start_with?("custom_fields.")
+      printed = if status_registry
+                  render(RegistryStatusBadgeComponent.new(registry: status_registry, status: value))
+                else
+                  grid_card_field_value(value, css_class, boolean_parser)
+                end
+      [label.split(";").first.strip, icons.fetch(attribute, "ti-point"), printed]
     end
   end
 

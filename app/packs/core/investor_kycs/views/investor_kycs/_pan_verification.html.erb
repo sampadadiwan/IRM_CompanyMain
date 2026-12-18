@@ -5,7 +5,7 @@
                 Verified
               </span>
             <% else %>
-            <span class="badge bg-danger" type="button"
+            <span class="badge bg-danger text-wrap text-start text-break mw-100" type="button"
                   data-bs-toggle="collapse" data-bs-target=".pan_verification_response">
               <%= model.pan_verification_response.present? ? "Invalid" : "Pending Verification" %>
               <%= model.pan_verification_status %>

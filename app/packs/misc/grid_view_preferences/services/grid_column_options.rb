@@ -89,16 +89,29 @@ class GridColumnOptions
   #   - names and field types compare case-insensitively, as the MySQL columns' _ci collation did.
   # @return [Hash{String => Array<String>}] keyed by the class name downcased, e.g. { "investor" => ["pan"] }
   def custom_field_names(classes)
-    form_types = FormType.where(entity_id: @entity_id, name: classes.map(&:to_s))
+    # A model that keeps a form per kind (a KYC's forms are IndividualKyc / NonIndividualKyc) lists those names too,
+    # and its fields are offered under the model's own key (kyc-registry-status-filters: the CKYC / KRA fields)
+    form_type_names = classes.to_h { |klass| [klass.to_s, kind_names(klass)] }
+    form_types = FormType.where(entity_id: @entity_id, name: form_type_names.values.flatten.uniq)
                          .order(:id).includes(:form_custom_fields)
-    form_types.each_with_object({}) do |form_type, names|
-      key = form_type.name.downcase
+    seen = {}
+    names = {}
+    form_types.each do |form_type|
       # Keep the first (lowest id) form type per name
-      next if names.key?(key)
+      next if seen.key?(form_type.name.downcase)
 
-      names[key] = form_type.form_custom_fields
-                            .reject { |f| f.field_type.nil? || f.field_type.casecmp?("GridColumns") }
-                            .map { |f| f.name.to_s }
+      seen[form_type.name.downcase] = true
+      fields = form_type.form_custom_fields
+                        .reject { |f| f.field_type.nil? || f.field_type.casecmp?("GridColumns") }
+                        .map { |f| f.name.to_s }
+      form_type_names.each do |class_name, kinds|
+        names[class_name.downcase] = [*names[class_name.downcase], *fields].uniq if kinds.any? { |kind| kind.casecmp?(form_type.name) }
+      end
     end
+    names
+  end
+
+  def kind_names(klass)
+    klass.respond_to?(:custom_field_form_type_names) ? klass.custom_field_form_type_names : [klass.to_s]
   end
 end

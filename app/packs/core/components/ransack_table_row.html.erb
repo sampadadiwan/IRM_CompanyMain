@@ -13,6 +13,9 @@
       <%# Boolean columns (marked Boolean, or real true/false values) show a Yes/No badge, not true/false %>
       <% if !bool.nil? || value == true || value == false %>
         <%= render DisplayBooleanComponent.new(bool: bool.nil? ? value : bool) %>
+      <% elsif attribute.start_with?("custom_fields.") && value.present? && RegistryStatusBadgeComponent::STATUS_KEYS.key?(attribute.delete_prefix("custom_fields.")) %>
+        <%# kyc-registry-status-filters: the CKYC / KRA status of a KYC as a badge %>
+        <%= render RegistryStatusBadgeComponent.new(registry: RegistryStatusBadgeComponent::STATUS_KEYS[attribute.delete_prefix("custom_fields.")], status: value) %>
       <% elsif attribute.start_with?("custom_fields.") %>
         <%= value %>
       <% elsif value.is_a?(Date) %>

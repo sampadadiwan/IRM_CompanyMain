@@ -143,11 +143,25 @@
               <%= link_to "Send Status: Verified",
                               investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
                               class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
-              <% if Ckyc.v2? && current_user.entity&.permissions&.enable_ckyc? %>
+              <%# kyc-registry-status-filters H10-H13, E18, E19: one submenu per registry the fund uses; the groups are
+                  InvestorKyc's ckyc_state / kra_state filter attributes. This block is the fund team's, never the investor's. %>
+              <% registry_menus = [["CKYC", :ckyc_state, "ti-id-badge-2", current_user.entity&.permissions&.enable_ckyc?],
+                                   ["KRA", :kra_state, "ti-building-bank", current_user.entity&.permissions&.enable_kra?]].select(&:last) %>
+              <% if registry_menus.any? %>
                 <div class="dropdown-divider"></div>
-                <%# CKYC 2.0 (H23): verified KYCs whose person isn't in the registry yet %>
-                <%= link_to "CKYC: Not registered", investor_kycs_path(filter: true, q: { ckyc_status_eq: "not_registered" }),
-                              class: "dropdown-item d-flex align-items-center ti ti-id-badge-2" %>
+                <% registry_menus.each do |label, state, icon, _enabled| %>
+                  <li class="dropdown-submenu dropend">
+                    <a href="#" data-bs-toggle="dropdown" class="dropdown-item dropdown-toggle d-flex align-items-center ti <%= icon %>"><%= label %></a>
+                    <ul class="dropdown-menu">
+                      <% [["Success", "done", "ti-circle-check"], ["Not done", "not_done", "ti-clock"], ["Failed", "failed", "ti-alert-triangle"]].each do |text, group, group_icon| %>
+                        <li>
+                          <%= link_to text, investor_kycs_path(filter: true, q: ransack_query_params(state.to_s, (group == "not_done" ? :not_eq : :eq), (group == "not_done" ? "done" : group))),
+                                        class: "dropdown-item d-flex align-items-center ti #{group_icon}" %>
+                        </li>
+                      <% end %>
+                    </ul>
+                  </li>
+                <% end %>
               <% end %>
               <div class="dropdown-divider"></div>
               <%= link_to "Onboarding Agent: Completed",
@@ -256,10 +270,6 @@
             else
               InvestorKyc::STANDARD_COLUMNS
             end
-          end
-          # CKYC 2.0 column (H27) for funds with CKYC
-          if Ckyc.v2? && current_user.curr_role != "investor" && current_user.entity&.permissions&.enable_ckyc?
-            default_columns_map = default_columns_map.merge("CKYC; text-col" => "ckyc_status_label; text-col")
           end
         %>
   <%=render SearchComponent.new(data_source: investor_kycs_path( params: params.except(:q).to_unsafe_h, import_upload_id:, q: params[:q].to_json), turbo_frame: investor_kycs_frame) %>

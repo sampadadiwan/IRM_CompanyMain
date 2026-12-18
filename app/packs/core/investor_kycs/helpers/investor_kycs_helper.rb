@@ -21,7 +21,7 @@ module InvestorKycsHelper
   # An icon per known column, so each card line is labelled like the rest of the app; custom fields get a dot
   INVESTOR_KYC_FIELD_ICONS = {
     "aml_status" => "ti-shield-search", "expired" => "ti-calendar-x",
-    "ckyc_status_label" => "ti-id-badge-2", "onboarding_status" => "ti-robot",
+    "onboarding_status" => "ti-robot",
     "entity_name" => "ti-building"
   }.freeze
 

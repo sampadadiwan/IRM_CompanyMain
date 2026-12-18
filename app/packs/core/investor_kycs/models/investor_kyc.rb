@@ -495,6 +495,34 @@ class InvestorKyc < ApplicationRecord
     # rubocop:enable Rails/SkipsModelValidations
   end
 
+  # Addresses come in as CKYC / KRA text in capitals, often mixed with normal words ("SUBASH ROAD FALNA Falna, Opp
+  # Sankeshwar Darshan Building"). Before save each word written in capitals becomes "Subash Road Falna"; words that
+  # already have lower case are left alone; C/O, ADDRESS_ACRONYMS (UP, NH, ...) and digit-led words (4B, 306116) keep their capitals.
+  # Text that is all lower case is title-cased throughout. The backfill in
+  # docs/operations/kyc_address_titleize_backfill.md uses the same method.
+  ADDRESS_ACRONYMS = %w[NH SH PO PIN UP MP HP AP MH II III IV].freeze
+  before_save :titleize_addresses, if: -> { will_save_change_to_address? || will_save_change_to_corr_address? }
+
+  def self.titleize_address(text)
+    return text if text.blank?
+
+    all_lower = text == text.downcase
+    text.gsub(%r{(?:C/O|[[:alnum:]'’]+)}i) do |word|
+      next "C/O" if word.casecmp?("C/O")
+      next word if ADDRESS_ACRONYMS.include?(word.upcase) && word == word.upcase
+      next word.downcase if word.match?(/\A\d+(ST|ND|RD|TH)\z/i) && word == word.upcase
+      next word if word.match?(/\A\d/)
+      next word unless all_lower || word == word.upcase
+
+      word.downcase.sub(/[[:alpha:]]/, &:upcase)
+    end
+  end
+
+  def titleize_addresses
+    self.address = self.class.titleize_address(address)
+    self.corr_address = self.class.titleize_address(corr_address)
+  end
+
   before_save :set_investor_name
   before_save :assign_ckyc_identity, if: -> { new_record? || will_save_change_to_PAN? || will_save_change_to_kyc_type? || ckyc_identity_id.nil? }
   def set_investor_name
@@ -556,14 +584,18 @@ class InvestorKyc < ApplicationRecord
 
     # The KYC's own type, from kyc_type - not the Ruby class, which is still InvestorKyc on a new record
     kyc_class = type_from_kyc_type || self.class.name
-    lookup = lambda do
-      own_forms = entity.form_types.where(name: kyc_class).order(:id).to_a
-      FormType.for_blank_tag(own_forms) || own_forms.last || entity.form_types.where(name: "InvestorKyc").last
-    end
+    lookup = -> { kyc_form_type_lookup(kyc_class) }
     # Bulk saves (imports) ask this once per row: read once per request / job, as the concern does. Same
     # :form_type namespace, so saving a FormType clears it too (FormType after_save); the extra "kyc_default"
     # key part keeps it apart from the concern's plain by-class-name answer for the same class name.
     self.form_type = entity.persisted? ? UnitOfWorkCache.memo(:form_type, entity_id, "kyc_default", kyc_class, &lookup) : lookup.call
+  end
+
+  # The firm's form for a KYC type: its Default (the only one, or the one tagged Default), else its last, else the
+  # generic InvestorKyc one of a firm without per-type forms. Shared by setup_form_type and the registry fields.
+  def kyc_form_type_lookup(kyc_class)
+    own_forms = entity.form_types.where(name: kyc_class).order(:id).to_a
+    FormType.for_blank_tag(own_forms) || own_forms.last || entity.form_types.where(name: "InvestorKyc").last
   end
 
   def custom_committed_amount
@@ -708,7 +740,7 @@ class InvestorKyc < ApplicationRecord
   # @param value [Array<Hash>] per-field extraction results
   def extraction_results=(value)
     self.json_fields ||= {}
-    self.json_fields["extraction_results"] = value
+    json_fields["extraction_results"] = value
     json_fields_will_change!
   end
 
@@ -716,10 +748,72 @@ class InvestorKyc < ApplicationRecord
     target = form_type || entity.form_types.where(name: self.class.name).last
     return if target.nil? || target.form_custom_fields.exists?(name:)
 
-    target.form_custom_fields.create(name:, label:, field_type: "TextField",
-                                     position: target.form_custom_fields.maximum(:position).to_i + 1,
-                                     help_text: "Copied from #{registry} when its data was selected for this KYC")
+    create_registry_custom_field(target, name, label,
+                                 help_text: "Copied from #{registry} when its data was selected for this KYC")
   end
+
+  def create_registry_custom_field(target, name, label, help_text:, filter: false, read_only: false)
+    target.form_custom_fields.create(name:, label:, field_type: "TextField", help_text:,
+                                     position: target.form_custom_fields.maximum(:position).to_i + 1,
+                                     filter_in_search: filter, read_only:)
+  end
+
+  # kyc-registry-status-filters: the latest CKYC and KRA answers for this KYC's PAN, kept as four read-only custom
+  # fields so the KYC list can filter and save reports by them (the fields have Show in filter ticked).
+  REGISTRY_STATUS_FIELDS = {
+    "ckyc_status" => ["CKYC Status", "CKYC"], "ckyc_number" => ["CKYC Number", "CKYC"],
+    "kra_status" => ["KRA Status", "KRA"], "kra_app_no" => ["KRA Number", "KRA"]
+  }.freeze
+
+  # Recomputes the four fields from the KYC's current-PAN lookups (ckyc_data / kra_data), not from whichever row
+  # was just saved: after a PAN change or a deleted lookup the old answer must go (H1-H4, E3-E6, E12).
+  # Written with update_columns, not save: a verified KYC stays as it is and none of the KYC callbacks run (E6).
+  # The values are only written when they changed, and the fields (and a default form type, H8, E13) are only
+  # created once there is a value to show, so a KYC that was never looked up gets neither.
+  def sync_registry_fields
+    return unless persisted?
+
+    values = { "ckyc_status" => ckyc_data&.registry_status, "ckyc_number" => ckyc_data&.registry_number,
+               "kra_status" => kra_data&.registry_status, "kra_app_no" => kra_data&.registry_number }
+    return if values.all? { |key, value| json_fields[key].presence == value }
+
+    ensure_registry_status_fields if values.values.any?
+    update_columns(json_fields: json_fields.merge(values).compact) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The callbacks' version: a failed copy never fails the lookup or the KYC save it rode on (X2)
+  def sync_registry_fields_safely
+    sync_registry_fields
+  rescue StandardError => e
+    Rails.logger.error("Registry fields not copied for InvestorKyc #{id}: #{e.class}: #{e.message.truncate(200)} #{Rails.backtrace_cleaner.clean(e.backtrace.to_a).first(4).join(' <- ')}")
+  end
+
+  # The four fields on the KYC's form type, found or created. A fund with no form type for this kind of KYC
+  # (IndividualKyc, NonIndividualKyc) gets a default one (H8, E13, E7, E14). Fields already there are left as they are.
+  def ensure_registry_status_fields
+    kyc_class = type_from_kyc_type || self.class.name
+    target = form_type || kyc_form_type_lookup(kyc_class) || entity.form_types.create!(name: kyc_class)
+    existing = target.form_custom_fields.where(name: REGISTRY_STATUS_FIELDS.keys).pluck(:name)
+    REGISTRY_STATUS_FIELDS.except(*existing).each do |name, (label, registry)|
+      create_registry_custom_field(target, name, label, filter: true, read_only: true,
+                                                        help_text: "Copied from #{registry} after each lookup")
+    end
+    update_columns(form_type_id: target.id) if form_type_id.blank? # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # X3: only a lookup writes these four. The KYC form permits any custom field key (properties: {}), so a posted or
+  # imported value is put back to what is stored; the lookup's own write (sync_registry_fields) skips callbacks.
+  before_save :keep_registry_status_fields, if: :will_save_change_to_json_fields?
+  def keep_registry_status_fields
+    stored = new_record? ? {} : InvestorKyc.where(id:).pick(:json_fields)
+    stored = {} unless stored.is_a?(Hash)
+    REGISTRY_STATUS_FIELDS.each_key do |key|
+      stored[key].nil? ? json_fields.delete(key) : json_fields[key] = stored[key]
+    end
+  end
+
+  # E5: a corrected PAN on the KYC has no lookup yet, so the old answer is cleared. Not on create: nothing is looked up yet.
+  after_save :sync_registry_fields_safely, if: -> { saved_change_to_PAN? && !previously_new_record? }
 
   # "Select CKYC Data" / "Select KRA Data": every field from one source, plus its PAN card image
   def assign_kyc_data(kyc_data, user)
@@ -762,37 +856,47 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status].sort
+    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)
     %w[capital_commitments investor funds support_agent_report]
   end
 
+  # The form types whose "Show in filter" fields filter the KYC list: a KYC's form is named after its kind
+  # (WithCustomFieldFilter), so the registry fields on an Individual or Non Individual form are found (H5-H7, E8, E14)
+  def self.custom_field_form_type_names
+    %w[InvestorKyc IndividualKyc NonIndividualKyc]
+  end
+
   def self.ransackable_scopes(_auth_object = nil)
-    # ckyc_status_eq is CKYC 2.0's list filter: dark unless CKYC_VERSION=2 (E15)
-    Ckyc.v2? ? %i[verified expired not_expired due ckyc_status_eq] : %i[verified expired not_expired due]
+    %i[verified expired not_expired due]
   end
 
-  # CKYC 2.0 list filter (H23, E47): q[ckyc_status_eq]=<CkycIdentity status>. "not_registered" means a
-  # verified KYC whose person has no CKYC number and nothing in progress (or no identity yet).
-  scope :ckyc_status_eq, lambda { |status|
-    status = status.to_s
-    if status == "not_registered"
-      rel = where(verified: true).left_joins(:ckyc_identity)
-      rel.where(ckyc_identities: { id: nil })
-         .or(rel.where(ckyc_identities: { ckyc_number: nil, ckyc_status: %w[not_registered rejected failed] }))
-    elsif CkycIdentity::STATUSES.include?(status)
-      joins(:ckyc_identity).where(ckyc_identities: { ckyc_status: status })
-    else
-      none
-    end
-  }
+  # kyc-registry-status-filters: the New KYC menu's CKYC / KRA shortcuts (ckyc_state / kra_state: done, failed, other). One list per group, here, so the filter and the tests agree;
+  # a status in no list is "not done", never "done" or "failed" (E17).
+  CKYC_DONE = %w[Success].freeze
+  CKYC_FAILED = ["Failed", "Send OTP Failed", "OTP Failed", "Face Check Failed", "Unavailable"].freeze
+  # Starts with, so "Validated" and "Validated (held by NDML)" count and "Registered ..." does not (E16)
+  KRA_DONE_PREFIX = "Validated".freeze
+  KRA_FAILED = ["Failed", "Not Configured", "Unavailable"].freeze
 
-  # The CKYC column of the KYC list (H27); the list preloads ckyc_identity (E45)
-  def ckyc_status_label
-    CkycIdentity::LABELS[ckyc_identity.ckyc_status] if ckyc_identity
+  # H10-H13 the groups, E16 Registered is not done, E17 a new status is not done, E20 an unknown group lists nothing.
+  # A ransacker (not a scope) so the filter panel draws the shortcut as a row and counts it, and a saved report reopens
+  # with the row. The value is done | failed | other; the menu's links are "equals done", "equals failed" and
+  # "does not equal done" (Not done = everything but done, Failed included). The CASE gives a blank status (NULL) the
+  # value "other" inside the database, so "does not equal" lists the never-looked-up KYCs, which a text "does not
+  # contain" would drop.
+  def self.registry_state_node(table, key, failed)
+    value = WithCustomField.json_value_node(table, key)
+    Arel::Nodes::Case.new
+                     .when(yield(value)).then(Arel::Nodes.build_quoted("done"))
+                     .when(value.in(failed)).then(Arel::Nodes.build_quoted("failed"))
+                     .else(Arel::Nodes.build_quoted("other"))
   end
+
+  ransacker(:ckyc_state) { |parent| registry_state_node(parent.table, "ckyc_status", CKYC_FAILED) { |value| value.in(CKYC_DONE) } }
+  ransacker(:kra_state) { |parent| registry_state_node(parent.table, "kra_status", KRA_FAILED) { |value| value.matches("#{KRA_DONE_PREFIX}%") } }
 
   def face_value_for_redemption(start_date: nil, end_date: nil)
     cdp = capital_distribution_payments

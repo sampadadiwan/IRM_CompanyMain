@@ -375,6 +375,9 @@ class FormCustomField < ApplicationRecord
   end
 
   def renderer
+    # kyc-registry-status-filters: a KYC's CKYC / KRA status shows as a badge
+    return "/form_custom_fields/display/registry_status" if RegistryStatusBadgeComponent::STATUS_KEYS.key?(name) && form_type&.name.to_s.end_with?("Kyc")
+
     RENDERERS[field_type.to_sym]
   end
 
