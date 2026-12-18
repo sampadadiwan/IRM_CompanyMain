@@ -1,0 +1,11 @@
+# Gold item G44 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G44
+status: ready
+source: faq
+question: How do I add a new investor to a fund?
+scenario: demo_base
+notes: capital_commitments_user_guide FAQ
+expect:
+  type: B
+  facts:
+  - Commitment steps

@@ -2,28 +2,45 @@
 
 require "erb"
 
-# Renders the system instruction (config/jarvis_instruction.md.erb) for one user: first name, firm name, today's date
-# and the fixed rules. It carries no data. The names are user-editable text, so they are flattened to one short line
-# before they go into the instruction (no newline can start a new "rule").
+# Renders the system instruction (config/jarvis_instruction.md.erb) for one user: first name, firm name, today's date,
+# the fixed rules and, after them, the firm's house rules (JarvisHouseRule). It carries no data. The names and the firm's
+# preferences are user-editable text, so each is flattened to one short line before it goes into the instruction (no newline
+# can start a new "rule"); the block says the fixed rules win.
 module JarvisInstruction
   TEMPLATE = Rails.root.join("app/packs/ai/jarvis/config/jarvis_instruction.md.erb")
   NAME_MAX = 60
+  STYLE_LINES = {
+    "by_currency" => "Speak amounts in crore and lakh for rupees and in million and billion for other currencies.",
+    "indian" => "Speak every amount in crore and lakh, whatever the currency.",
+    "international" => "Speak every amount in million and billion, whatever the currency."
+  }.freeze
 
   module_function
 
   # @param user [User]
   # @param entity [Entity]
   # @param page_ref [SupportAssistantPageRef, nil] the page the user is on, already re-checked as the user (JarvisPageContext)
+  # @param house_rule [JarvisHouseRule, nil] the firm's rules to put after the fixed rules, nil for none (a firm that never saved any)
+  # @param house_rules_version [Integer, nil] the version those rules are
   # @return [String]
-  def render(user:, entity:, page_ref: nil)
+  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil)
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: I18n.l(Time.zone.today),
-      page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name))
+      page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),
+      house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []
     )
   end
 
-  def line(text)
-    text.to_s.gsub(/[[:cntrl:]]+/, " ").squish.truncate(NAME_MAX)
+  # The block's lines: the amount style, the decimals, the English switch, then each preference flattened to one line (E129)
+  def house_rule_lines(rule)
+    lines = [STYLE_LINES.fetch(rule.amount_style, STYLE_LINES["by_currency"]),
+             "Use #{rule.spoken_decimals} #{'decimal'.pluralize(rule.spoken_decimals)} when speaking amounts."]
+    lines << "Always answer in English." if rule.answer_in_english
+    lines + Array(rule.preferences).map { |text| line(text, max: JarvisHouseRule::PREFERENCE_MAX) }.compact_blank
+  end
+
+  def line(text, max: NAME_MAX)
+    text.to_s.gsub(/[[:cntrl:]]+/, " ").squish.truncate(max)
   end
 end

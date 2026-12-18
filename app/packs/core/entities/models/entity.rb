@@ -56,6 +56,8 @@ class Entity < ApplicationRecord
   has_many :favorites, dependent: :destroy
   has_many :support_client_mappings, dependent: :destroy
   has_one :entity_setting, dependent: :destroy
+  # Jarvis (voice) house rules: how amounts are spoken, a few preferences (openspec/changes/add-jarvis-console, D22)
+  has_one :jarvis_house_rule, dependent: :destroy
   # CKYC 2.0: the fund's CapHive-hosted Digio CKYC service (openspec/changes/ckyc-2-0-digio, ①)
   has_one :ckyc_connection, dependent: :destroy
   has_one :kra_connection, dependent: :destroy

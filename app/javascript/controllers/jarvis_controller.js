@@ -15,6 +15,10 @@ const OFF = "Jarvis is off"
 const COULD_NOT_CONNECT = "Jarvis couldn't connect — try again"
 const NO_ANSWER = "Jarvis didn't answer — hold Space and ask again."
 const HISTORY_KEPT = 3
+// D23, E177 — a typed question is at most this long. The text box has no maxlength: a box that silently stops accepting letters hides why; the panel says so instead
+// add-jarvis-slow-brain D49 — 2,000 everywhere, the Support Assistant's limit and words (SupportAssistantLimits::TOO_LONG)
+const QUESTION_MAX = 2000
+const QUESTION_TOO_LONG = "Question is too long (2,000 characters at most)"
 // How long the panel waits, after the user lets go or a lookup returns, for Gemini to say anything before giving up
 const ANSWER_WAIT_MS = 30000
 
@@ -41,7 +45,8 @@ function spaceIsForTyping(element) {
 }
 
 export default class extends Controller {
-  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "spoken", "answer", "history"]
+  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart",
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, client: { type: String, default: "gemini" } }
 
@@ -51,6 +56,8 @@ export default class extends Controller {
     this.holding = false
     this.turn = null
     this.turnSeq = 0
+    // D23 — "Speak answers": off skips playback only (Gemini still produces audio; the modality is locked in the token); per sitting
+    this.speakAnswers = true
     this.keyDown = this.keyDown.bind(this)
     this.keyUp = this.keyUp.bind(this)
     this.shortcut = this.shortcut.bind(this)
@@ -99,7 +106,24 @@ export default class extends Controller {
   }
 
   close() {
-    if (this.floatingValue) this.element.classList.remove("is-open")
+    if (!this.floatingValue) return
+    this.element.classList.remove("is-open")
+    this.setExpanded(false)
+  }
+
+  // The floating window's expand button: most of the screen for wide tables and charts, or back to the corner. The session
+  // and the mic are untouched.
+  toggleSize() {
+    this.setExpanded(!this.element.classList.contains("is-expanded"))
+  }
+
+  setExpanded(expanded) {
+    this.element.classList.toggle("is-expanded", expanded)
+    if (!this.hasSizeTarget) return
+    this.sizeTarget.setAttribute("aria-pressed", String(expanded))
+    this.sizeTarget.title = expanded ? "Shrink" : "Expand"
+    this.sizeTarget.setAttribute("aria-label", expanded ? "Shrink Jarvis" : "Expand Jarvis")
+    this.sizeTarget.querySelector("i").className = expanded ? "ti ti-arrows-minimize" : "ti ti-arrows-maximize"
   }
 
   // ── Start / end ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -110,7 +134,11 @@ export default class extends Controller {
     this.setState("connecting")
     // Must happen inside the click: browsers allow audio and ask for the microphone only after a gesture
     try {
-      if (this.clientValue !== "fake") {
+      if (this.clientValue === "fake") {
+        // The test environment has no microphone or speaker: a stand-in that only counts the chunks it was asked to play (E176)
+        const { FakeAudio } = await import("jarvis_test/fake_live_client")
+        this.audio = new FakeAudio()
+      } else {
         const { JarvisAudio } = await import("custom/jarvis_audio")
         this.audio = await JarvisAudio.open()
       }
@@ -127,6 +155,8 @@ export default class extends Controller {
     this.session = response.json
     this.turnSeq = 0
     this.turn = null
+    this.speakAnswers = true
+    if (this.hasSpeakTarget) this.speakTarget.checked = true
     try {
       await this.openClient(this.session.token)
     } catch (error) {
@@ -197,6 +227,10 @@ export default class extends Controller {
     }
     // Jarvis's own buttons keep focus after a click; Space there still means "talk", not "press the button"
     const focused = document.activeElement
+    // E179 — a text field keeps Space for typing. The panel's own question box only while it holds text: in the empty box,
+    // holding Space talks (owner, 2026-12-18: "the cursor starts moving in the text area — hold Space to speak is broken")
+    const emptyQuestionBox = this.hasQuestionTarget && focused === this.questionTarget && this.questionTarget.value === ""
+    if (isTextEntry(focused) && !emptyQuestionBox) return
     if (!this.element.contains(focused) && spaceIsForTyping(focused)) return
     event.preventDefault()
     this.press()
@@ -235,6 +269,55 @@ export default class extends Controller {
     this.awaitAnswer()
   }
 
+  // ── Typed questions (D23) ────────────────────────────────────────────────────────────────────────────────────────
+
+  // Enter sends, Shift+Enter is a new line; a key press while an input method is composing is not Enter
+  questionKey(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return
+    event.preventDefault()
+    this.sendTyped()
+  }
+
+  // Sends the text box as a question over the same Live socket: the same session, tools, limits and record, marked as typed
+  sendTyped() {
+    if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    const text = this.questionTarget.value.trim()
+    if (!text) return
+    // E177 — too long: said, nothing sent, the text stays so it can be shortened
+    if (text.length > QUESTION_MAX) return this.showQuestionError(QUESTION_TOO_LONG)
+    this.showQuestionError("")
+    clearTimeout(this.answerTimer)
+    this.showMessage("")
+    if (this.audio) this.audio.flush()
+    this.beginTurn()
+    this.clearCaptions()
+    this.turn.inputMode = "text"
+    this.turn.heard = text
+    this.turn.content = true
+    this.turn.releasedAt = performance.now()
+    // X131 — what was typed goes in as text, never as markup
+    this.heardLabelTarget.textContent = "You typed:"
+    this.heardTarget.textContent = text
+    this.questionTarget.value = ""
+    // Hand the cursor back to the page: the next Space talks instead of typing into the emptied box (owner, 2026-12-18)
+    this.questionTarget.blur()
+    this.client.sendText(text)
+    this.routeQuestion(text)
+    this.setState("thinking")
+    this.awaitAnswer()
+  }
+
+  showQuestionError(text) {
+    this.questionErrorTarget.textContent = text
+    this.questionErrorTarget.classList.toggle("d-none", !text)
+  }
+
+  toggleSpeak() {
+    this.speakAnswers = this.speakTarget.checked
+    // Switching off while Jarvis is talking stops what is queued
+    if (!this.speakAnswers && this.audio) this.audio.flush()
+  }
+
   // Never sit in Thinking forever: if Gemini says nothing at all, say so and go back to Listening
   awaitAnswer() {
     clearTimeout(this.answerTimer)
@@ -249,6 +332,9 @@ export default class extends Controller {
 
   answerStarted() {
     clearTimeout(this.answerTimer)
+    this.routeSpoken()
+    // t3: the first word of the answer (after the lookups, when there were any)
+    if (this.turn && this.turn.toolsDoneAt != null && this.turn.answerAt == null) this.turn.answerAt = performance.now()
     if (this.turn) this.turn.waitingForAnswer = false
   }
 
@@ -274,6 +360,8 @@ export default class extends Controller {
     this.answerStarted()
     this.turn.content = true
     if (this.turn.releasedAt && this.turn.firstWordMs === null) this.turn.firstWordMs = Math.round(performance.now() - this.turn.releasedAt)
+    // E176 — Speak answers off: the chunk is dropped before playback; the captions and the screen still show the answer
+    if (!this.speakAnswers) return
     if (this.audio) this.audio.play(pcm)
     if (!this.holding) this.setState("speaking")
   }
@@ -298,12 +386,17 @@ export default class extends Controller {
   async toolCalls(calls) {
     this.ensureTurn()
     this.turn.content = true
+    this.routeSpoken()
+    // D20 — t1: the model asked for its first lookup
+    if (this.turn.firstToolAt == null) this.turn.firstToolAt = performance.now()
     this.turn.waitingForAnswer = true
     clearTimeout(this.answerTimer)
     this.setState("lookup")
     const seq = this.turn.seq
     const responses = await Promise.all(calls.map(call => this.relay(call, seq)))
     if (this.client && responses.length) {
+      // t2: the lookups are back and sent on to the model
+      if (this.turn) this.turn.toolsDoneAt = performance.now()
       this.client.sendToolResponses(responses)
       this.awaitAnswer()
     }
@@ -324,19 +417,43 @@ export default class extends Controller {
       return { id: call.id, name: call.name, output: "Jarvis is not available." }
     }
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
-    if (response.json.screen_html) this.showTable(response.json.screen_html)
+    if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
     return { id: call.id, name: call.name, output: response.json.for_model }
   }
 
-  // ── The answer table ─────────────────────────────────────────────────────────────────────────────────────────────
+  // ── The answer: tiles, table (or comparison) and chart ───────────────────────────────────────────────────────────
+
+  // screen_html is built by Rails from the server's own lookup rows with every value escaped (JarvisAnswerTable, JarvisPivot,
+  // JarvisAnswerChart, JarvisKpiTiles). `slot` says where it goes: tiles above, table and chart side by side below.
+  showScreen(slot, html) {
+    if (slot === "deep") return this.showDeep(html)
+    if (slot === "tiles") return this.fill(this.tilesTarget, html)
+    if (slot === "chart") return this.fill(this.chartTarget, html) // a new chart replaces the last: the chart-renderer controller connects as it is inserted
+    this.showTable(html)
+  }
+
+  fill(target, html) {
+    const holder = document.createElement("div")
+    holder.innerHTML = html
+    target.replaceChildren(...holder.childNodes)
+  }
 
   // A new table replaces the last one; the last three earlier ones stay below as collapsed history
   showTable(html) {
     const previous = this.answerTarget.firstElementChild
     if (previous) this.addHistory(previous)
-    const holder = document.createElement("div")
-    holder.innerHTML = html // server-rendered, escaped (JarvisAnswerTable / _answer_table.html.erb)
-    this.answerTarget.replaceChildren(...holder.childNodes)
+    this.fill(this.answerTarget, html)
+  }
+
+  // E178 — a new question clears the tiles and the chart; the table it answered moves to the history
+  clearScreen() {
+    this.tilesTarget.replaceChildren()
+    this.chartTarget.replaceChildren()
+    const previous = this.answerTarget.firstElementChild
+    if (previous) {
+      this.addHistory(previous)
+      this.answerTarget.replaceChildren()
+    }
   }
 
   addHistory(node) {
@@ -351,6 +468,60 @@ export default class extends Controller {
     while (this.historyTarget.children.length > HISTORY_KEPT) this.historyTarget.lastElementChild.remove()
   }
 
+  // ── Routing and the deep dive (add-jarvis-slow-brain) ──────────────────────────────────────────────────────────────
+
+  // The final transcript of a spoken question goes to the server once, as soon as the model starts to answer or look something up. The
+  // server decides A / B / C; nothing about the type comes from here.
+  routeSpoken() {
+    const turn = this.turn
+    if (!turn || turn.routed || !turn.heard || turn.inputMode === "text") return
+    this.routeQuestion(turn.heard)
+  }
+
+  // dig: true is the Dig deeper button, which is itself the user's yes
+  async routeQuestion(text, dig = false) {
+    const turn = this.turn
+    if (!this.session || !turn || (turn.routed && !dig)) return
+    turn.routed = true
+    turn.lastQuestion = text
+    this.showDig(true)
+    const response = await this.post(`${this.sessionsUrlValue}/${this.session.id}/routes`, { ...this.pageParams(), text, turn_seq: turn.seq, dig })
+    if (!response.ok || !response.json) return
+    // The card is HTML the server built from the offer or the run, with every value escaped
+    if (response.json.card_html) this.showDeep(response.json.card_html)
+    // Gemini is told the offer's id as a note, so a spoken yes can name it; no reply is asked for
+    if (response.json.offer_id && !dig && this.client && this.client.sendNote) {
+      this.client.sendNote(`App note, not from the user, do not answer it: deep dive offer ${response.json.offer_id} is open. If the user agrees, call approve_deep_dive with offer_id ${response.json.offer_id}.`)
+    }
+  }
+
+  // The Dig deeper button on an answer: the same question, now with the user's yes
+  dig() {
+    const text = this.turn && this.turn.lastQuestion
+    if (text) this.routeQuestion(text, true)
+  }
+
+  showDig(visible) {
+    if (this.hasDigTarget) this.digTarget.classList.toggle("d-none", !visible)
+  }
+
+  // A Deep dive card: the newest replaces the one in the panel; later changes arrive as Turbo streams replacing it by id
+  showDeep(html) {
+    if (!this.hasDeepTarget) return
+    this.fill(this.deepTarget, html)
+    // The card has its own Dig deeper / Cancel buttons: the general one would say the same twice
+    this.showDig(false)
+  }
+
+  // Dig deeper, Not now and Cancel on the card: the server answers with the card's next state
+  async deepAction(event) {
+    const url = event.currentTarget.dataset.jarvisUrl
+    if (!url) return
+    event.currentTarget.disabled = true
+    const response = await this.post(url, null)
+    if (response.json && response.json.card_html) this.showDeep(response.json.card_html)
+  }
+
   // ── Turns ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   ensureTurn() {
@@ -362,8 +533,9 @@ export default class extends Controller {
   beginTurn() {
     if (this.turn && !this.turn.content) return
     this.reportTurn()
+    this.clearScreen()
     this.turnSeq += 1
-    this.turn = { seq: this.turnSeq, heard: "", spoken: "", content: false, reported: false, releasedAt: null, firstWordMs: null }
+    this.turn = { seq: this.turnSeq, heard: "", spoken: "", content: false, reported: false, releasedAt: null, firstWordMs: null, inputMode: "voice", firstToolAt: null, toolsDoneAt: null, answerAt: null }
   }
 
   reportTurn() {
@@ -376,8 +548,21 @@ export default class extends Controller {
       heard_text: turn.heard,
       spoken_text: turn.spoken,
       first_word_ms: turn.firstWordMs,
-      total_ms: turn.releasedAt ? Math.round(now - turn.releasedAt) : null
+      total_ms: turn.releasedAt ? Math.round(now - turn.releasedAt) : null,
+      input_mode: turn.inputMode,
+      ...this.toolTimings(turn)
     })
+  }
+
+  // D20 — the time before the first lookup (the model thinking), the lookups themselves, and the time to the first word after them.
+  // Null for a turn that ran no lookup, or for a mark that never came.
+  toolTimings(turn) {
+    const span = (from, to) => (from != null && to != null && to >= from) ? Math.round(to - from) : null
+    return {
+      first_tool_ms: span(turn.releasedAt, turn.firstToolAt),
+      tools_ms: span(turn.firstToolAt, turn.toolsDoneAt),
+      after_tools_ms: span(turn.toolsDoneAt, turn.answerAt)
+    }
   }
 
   // ── Connection loss: one retry, then off ─────────────────────────────────────────────────────────────────────────
@@ -454,12 +639,15 @@ export default class extends Controller {
     this.stateTarget.classList.toggle("d-none", off)
     this.stateTarget.className = off ? "badge d-none" : `badge ${classes}`
     this.stateTarget.textContent = label || ""
+    // The app's loader beside the badge while Jarvis is waiting on something (owner, 2026-12-18)
+    if (this.hasWaitTarget) this.waitTarget.classList.toggle("d-none", !["connecting", "thinking", "lookup"].includes(this.state))
     this.talkTarget.classList.toggle("is-hearing", this.state === "hearing")
     this.talkTarget.classList.toggle("is-speaking", this.state === "speaking")
     this.element.dataset.jarvisState = this.state
   }
 
   clearCaptions() {
+    this.heardLabelTarget.textContent = "You said:"
     this.heardTarget.textContent = ""
     this.spokenTarget.textContent = ""
   }

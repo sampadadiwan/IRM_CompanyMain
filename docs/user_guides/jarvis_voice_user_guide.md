@@ -1,8 +1,8 @@
 # Jarvis (Voice Questions) — Admin Guide
 
-Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**) ("Who is late on Call 4?", or on a call's own page "who hasn't paid on this call?") and hear the answer while the matching table appears on screen. Every lookup runs as the person asking, read-only, so Jarvis never shows more than that person could already open. This guide is for CapHive support and super admins who switch Jarvis on for a firm and set its allowances. Jarvis is a staging spike for now: it is off for every firm until CapHive switches it on.
+Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**) ("Who is late on Call 4?", or on a call's own page "who hasn't paid on this call?"), or type it, and hear the answer while the matching table, comparison, chart or headline figures appear on screen. Every lookup runs as the person asking, read-only, so Jarvis never shows more than that person could already open. This guide is for CapHive support and super admins who switch Jarvis on for a firm and set its allowances. Jarvis is a staging spike for now: it is off for every firm until CapHive switches it on.
 
-> **Where to find it:** Switching on and allowances are in the CapHive Admin panel: [**Admin → Entities**](/admin/entities) → the firm → **Edit**. The switch is the **Enable jarvis** tick in Permissions; the four limits are under Entity settings. Only CapHive super admins and support users can open the Admin panel, and only a **super admin** can change the limits. The firm's people use Jarvis from the **Jarvis** card on the dashboard, or by pressing **Alt+J** on any page.
+> **Where to find it:** Switching on and allowances are in the CapHive Admin panel: [**Admin → Entities**](/admin/entities) → the firm → **Edit**. The switch is the **Enable jarvis** tick in Permissions; the four limits are under Entity settings. Only CapHive super admins and support users can open the Admin panel, and only a **super admin** can change the limits. The firm's people use Jarvis from the **Jarvis** card on the dashboard, or by pressing **Alt+J** on any page. Company admins of a firm with Jarvis on also find **Jarvis house rules** and **Jarvis activity** in the Settings menu.
 
 ## Switching Jarvis on for a firm
 
@@ -25,6 +25,22 @@ Four limits sit in Entity settings. Leave a box blank to use the default shown i
 | Jarvis retention days | 90 | 30 to 3650 |
 
 A change applies from the next session; a session already open keeps the limits it started with. A support user who is not a super admin can save the rest of the form but is told "Only super admins can change Jarvis limits." if a Jarvis value differs. Every change is recorded in the audit trail with who made it.
+
+## Comparisons, charts and headline figures
+
+Ask "Compare revenue for the three companies, March against June". Jarvis reads the figures, then draws a table with one column per period and a **Change** and **%** column (for example Saffron Foods 42.0 to 47.5, +5.5, +13.1%). Ask for "the revenue trend" and a line chart appears beside it; ask "how much is outstanding and how many are late" and up to four tiles appear above. Every figure on screen comes from what Jarvis looked up, never from what it said. A new question clears the tiles and chart; the earlier table moves into a short history below.
+
+## Typing and silence
+
+Under the talk button is a **Type a question** box: **Enter** sends, **Shift+Enter** adds a line, at most 500 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+
+## Jarvis house rules
+
+A company admin opens [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) to choose how Jarvis says amounts (always crore and lakh, always million and billion, or by currency), the decimals (0 to 2), whether it always answers in English, and up to ten short preferences ("Say drawdown, not capital call", 200 characters each). Jarvis never reads PAN, bank account or address details whatever is written here. A change applies from the next Jarvis session; a session already open keeps the rules it started with. The page lists who changed what and when.
+
+## Jarvis activity
+
+[**Settings → Jarvis activity**](/jarvis_turns) lists every question Jarvis was asked in the last 7 days (widen the dates up to the retention period): what it heard, what it said, voice or typed, how many lookups, whether every amount it spoke was found in what it looked up, and the time to the first word. Four cards count exactly the filtered rows. Company admins see the whole firm and can filter by person; every other Jarvis user sees only their own turns. Click a turn for the timing bar (thinking, looking up, answering), each lookup with its time and size, and the figure notes. Investors, RMs and CapHive support using "Login as" cannot open it.
 
 ## FAQ
 
@@ -58,9 +74,30 @@ The record is looked up again for the person asking, so a record they may not op
 **Why does Alt+J do nothing?**
 It is ignored while the cursor is in a text field, and it does not exist for investors, RMs, or CapHive support using "Login as". A key combination the browser or system keeps for itself may also swallow it; use the microphone button instead.
 
+**Why does the Jarvis table show "2 values" in a cell?**
+Two records matched that cell, for example two KPI values for one company and date. Jarvis does not pick one silently: ask it to narrow the lookup (a fund, a date) and the cell shows one figure.
+
+**Why did a comparison have no Total row or no chart?**
+A Total row appears only when every value is money in one currency, and a chart needs one currency too. Jarvis says what it could not draw and why.
+
+**What does the "Not found" badge in Jarvis activity mean?**
+Jarvis spoke an amount that matches nothing it looked up, within 1% (or within half the precision when it said "about"). Open the turn: the figure note lists each spoken amount and which looked-up figure it matched. Read the turn before trusting that answer.
+
+**Who can read other people's questions in Jarvis activity?**
+Company admins read their firm's turns (the same rule as Security Events); every other Jarvis user reads only their own. A turn of another user or another firm opens as "not found". CapHive staff have no view of it.
+
+**What does "How do you know?" do?**
+Jarvis shows a card with the lookups it made for its previous answer (the ones the server recorded: tool, filters, rows, outcome) and a link to that turn in Jarvis activity. It does not count as a lookup.
+
+**Why does Jarvis say it cannot approve or send something?**
+It can only look things up and show them. Ask it for an action and it says so and names the screen where the action is done.
+
+**Why did a house rule change not apply to my open session?**
+A session keeps the rules it started with so its answers stay consistent. Start a new Jarvis session to use the new rules.
+
 ## Related Guides
 
 - [Entities](entities_user_guide) — the Admin panel entity form and Entity settings.
 - [AI Features](ai_features_user_guide) — the other AI tools in CapHive.
-- [Security Events](security_events_user_guide) — where "Jarvis switched on" is recorded.
+- [Security Events](security_events_user_guide) — where "Jarvis switched on" is recorded, and the screen Jarvis activity is modelled on.
 - [Audit Trail](audit_trail_user_guide) — where allowance changes are recorded.

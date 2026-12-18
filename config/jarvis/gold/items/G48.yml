@@ -1,0 +1,11 @@
+# Gold item G48 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G48
+status: ready
+source: faq
+question: Which investors have outstanding KYC?
+scenario: demo_base
+notes: investor_kyc_user_guide
+expect:
+  type: A
+  facts:
+  - list of investors with KYC not verified

@@ -1,0 +1,11 @@
+# Gold item G20 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G20
+status: ready
+source: synthetic
+question: Why is the distribution to Nair Trust net of ₹1,20,000?
+scenario: nair_no_contact
+expect:
+  type: C
+  facts:
+  - gross versus net
+  - withholding line

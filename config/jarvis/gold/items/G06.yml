@@ -1,0 +1,13 @@
+# Gold item G06 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G06
+status: ready
+source: synthetic
+question: Show Saffron Foods' revenue for the last four quarters.
+scenario: demo_base
+expect:
+  type: A
+  facts:
+  - '39.0'
+  - '42.0'
+  - '47.5'
+  - '51.0'

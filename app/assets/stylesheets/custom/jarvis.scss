@@ -35,6 +35,30 @@
     }
   }
   .jv-talk.is-speaking .jv-speaking { display: inline-flex; }
+
+  // The answer row (design card ①): the table (or comparison) and the chart side by side, stacked on a narrow screen. An empty
+  // slot takes no room, so a table alone is full width.
+  .jv-answer-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .jv-slot { flex: 1 1 0; min-width: 0; }
+  .jv-slot:empty { display: none; }
+  @media (max-width: 767.98px) {
+    .jv-answer-row { flex-direction: column; align-items: stretch; }
+  }
+
+  // A comparison keeps every column on one line (the Change and % columns are the point of it) and scrolls inside its card
+  // rather than clipping; tighter cell padding than the theme's roomy default lets two periods fit beside a chart.
+  [data-jarvis-table] table th,
+  [data-jarvis-table] table td { padding: 0.45rem 0.6rem; white-space: nowrap; }
+  [data-jarvis-table] { overflow-x: auto; }
+
+  // Headline tiles: two to a row on a phone leaves no room for the icon beside a rupee figure
+  @media (max-width: 575.98px) {
+    [data-jarvis-tiles] .number-stats-icon { display: none; }
+  }
 }
 
 @keyframes jv-pulse {
@@ -59,8 +83,37 @@
   display: flex;
   justify-content: flex-end;
 
+  // The floating window is narrow whatever the screen: table and chart always stack there
+  .jv-answer-row { flex-direction: column; align-items: stretch; }
+
   .jv-launch { width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; }
   .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
   &.is-open .jv-window { display: block; }
   &.is-open .jv-launch { display: none; }
+
+  // Expanded (the window's expand button): most of the screen, so a wide comparison table and its chart sit side by side
+  &.is-expanded {
+    top: 1.5rem;
+    left: 1.5rem;
+    width: auto;
+    max-width: none;
+
+    .jv-window { max-height: calc(100vh - 3rem); }
+    .jv-answer-row { flex-direction: row; align-items: flex-start; }
+    @media (max-width: 767.98px) {
+      .jv-answer-row { flex-direction: column; align-items: stretch; }
+    }
+  }
+}
+
+// The app's loader (custom/content_loading.scss) at badge height, beside the state badge while Jarvis waits: the same bars,
+// timing and theme colours as a page load, only smaller
+.content-loading.jv-wait {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0;
+
+  i { width: 3px; height: 14px; border-radius: 2px; }
+  &.d-none { display: none; }
 }

@@ -1,0 +1,19 @@
+<%# Cards equal the grids (one grouped count): Pending and Held are the live drafts, Sent today and Failed as stored. %>
+<%
+  items = [
+    { id: "pending", stat: cards[:pending], subtitle: "Pending", color: "info", icon: "clock",
+      tooltip: "Drafts waiting for someone to approve them. The same as the Pending tab." },
+    { id: "held", stat: cards[:held], subtitle: "Held", color: "secondary", icon: "player-pause",
+      tooltip: "Drafts someone put on hold. The same as the Held tab." },
+    { id: "sent_today", stat: cards[:sent_today], subtitle: "Sent today", color: "success", icon: "send",
+      tooltip: "Reminders sent since midnight." },
+    { id: "failed", stat: cards[:failed], subtitle: "Failed", color: "danger", icon: "alert-triangle",
+      tooltip: "Reminders that could not be sent. The reason is on each one in the Sent tab." }
+  ]
+%>
+<div class="row mb-3" id="outbox_cards">
+  <% items.each do |card| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: card[:stat].to_s, subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], fs_size: 4, css_class: "col-sm-6 col-lg-3")) %>
+  <% end %>
+</div>

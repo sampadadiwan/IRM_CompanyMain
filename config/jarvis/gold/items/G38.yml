@@ -1,0 +1,11 @@
+# Gold item G38 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G38
+status: ready
+source: skill
+question: Why is Fund II's TVPI lower than DPI plus RVPI?
+scenario: demo_base
+notes: skills/fund_performance.md
+expect:
+  type: C
+  facts:
+  - ratio inputs cited

@@ -31,6 +31,17 @@ export class FakeLiveClient {
     this.run(script)
   }
 
+  // A typed question: remembered for the test, then answered by the script like a spoken one (nothing is sent anywhere)
+  sendText(text) {
+    window.__jarvisFakeTexts = (window.__jarvisFakeTexts || []).concat([text])
+    this.activityEnd()
+  }
+
+  // A note for the model that asks for no reply: remembered for the test
+  sendNote(text) {
+    window.__jarvisFakeNotes = (window.__jarvisFakeNotes || []).concat([text])
+  }
+
   async run(steps) {
     for (const step of steps) await this.emit(step)
   }
@@ -56,5 +67,15 @@ export class FakeLiveClient {
     this.pending = null
   }
 
+  close() {}
+}
+
+// Stand-in for the speaker and microphone (custom/jarvis_audio.js): counts the chunks the panel asked to play, so a test can see that
+// "Speak answers" off drops them (window.__jarvisPlayedChunks).
+export class FakeAudio {
+  play() { window.__jarvisPlayedChunks = (window.__jarvisPlayedChunks || 0) + 1 }
+  flush() {}
+  startCapture() {}
+  stopCapture() {}
   close() {}
 }

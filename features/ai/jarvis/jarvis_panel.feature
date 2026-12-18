@@ -41,6 +41,7 @@ Feature: Jarvis panel
     And the panel state is "Listening"
     When Meera holds Space with focus on the page and lets go
     Then the panel state is "Thinking…"
+    And the app's loader shows beside the badge
 
   # E15 — Edge case: Jarvis is speaking and Gemini reports an interruption: the speaker is flushed, the panel hears again, and the
   # next question is a new turn

@@ -25,11 +25,12 @@ class JarvisSessionsController < ApplicationController
     # X5 — no firm key, no session
     return render(json: { error: NO_KEY }, status: :unprocessable_content) if entity.entity_setting&.gemini_api_key.blank?
 
-    session = start_session(entity)
+    rule = JarvisHouseRule.find_by(entity_id: entity.id)
+    session = start_session(entity, rule)
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
 
-    mint_and_render(session, status: :created, page_ref: page_ref)
+    mint_and_render(session, status: :created, page_ref: page_ref, house_rule: rule)
   end
 
   def reconnect
@@ -59,7 +60,8 @@ class JarvisSessionsController < ApplicationController
   # commits, never inside it.
   #
   # @return [JarvisSession, nil] nil when the day's limit is reached
-  def start_session(entity)
+  # D22 — the firm's house rules as they are now: their version is snapshotted on the session, so a reconnect repeats the same instruction
+  def start_session(entity, rule = nil)
     ActiveRecord::Base.transaction do
       User.lock.find(current_user.id)
       return nil unless JarvisLimits.session_allowed?(current_user)
@@ -69,12 +71,13 @@ class JarvisSessionsController < ApplicationController
       # D9 — the firm's allowance as it is now; a later change applies from the next session
       JarvisSession.create!(entity: entity, user: current_user, expires_at: JarvisSession::DURATION.from_now,
                             live_model: JarvisTokenService.live_model,
-                            lookup_limit: allowance.lookups_per_session, minute_limit: allowance.lookups_per_minute)
+                            lookup_limit: allowance.lookups_per_session, minute_limit: allowance.lookups_per_minute,
+                            house_rules_version: rule&.version)
     end
   end
 
-  def mint_and_render(session, status:, page_ref: nil, reconnect: false)
-    setup = JarvisTokenService.setup_for(session, page_ref: page_ref)
+  def mint_and_render(session, status:, page_ref: nil, reconnect: false, house_rule: nil)
+    setup = JarvisTokenService.setup_for(session, page_ref: page_ref, house_rule: house_rule)
     minted = JarvisTokenService.call(session, setup: setup)
     body = { token: minted[:token], expires_at: minted[:expires_at] }
     unless reconnect

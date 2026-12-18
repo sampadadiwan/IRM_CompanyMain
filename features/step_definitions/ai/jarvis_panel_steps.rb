@@ -50,7 +50,8 @@ When("Meera holds the mic button and lets go") do
 end
 
 When("Meera holds Space with focus on the page and lets go") do
-  find("body").click(x: 5, y: 5)
+  # Focus on the page itself: let go of whatever holds it (a click at a fixed corner can land on a link, which keeps Space for itself)
+  page.execute_script("if (document.activeElement) document.activeElement.blur()")
   jarvis_playwright do |pw|
     pw.keyboard.down("Space")
     expect(page).to have_css("#{JARVIS_PANEL}[data-jarvis-state='hearing']", wait: 5)
@@ -256,4 +257,22 @@ end
 
 Then("the instruction answer has no line starting with {string}") do |prefix|
   expect(@jarvis_json["system_instruction"].lines.map(&:strip).grep(/\A#{Regexp.escape(prefix)}/)).to be_empty
+end
+
+When("Meera clicks the Jarvis {string} button") do |title|
+  find("#{JARVIS_PANEL} button[title='#{title}']").click
+end
+
+Then("the Jarvis window is expanded") do
+  expect(page).to have_css("#{JARVIS_PANEL}.is-expanded", wait: 5)
+  width = page.evaluate_script("document.querySelector('#{JARVIS_PANEL} .jv-window').getBoundingClientRect().width")
+  expect(width).to be > page.evaluate_script("window.innerWidth") * 0.8
+end
+
+Then("the Jarvis window is not expanded") do
+  expect(page).to have_no_css("#{JARVIS_PANEL}.is-expanded", wait: 5)
+end
+
+Then("the app's loader shows beside the badge") do
+  expect(page).to have_css("#{JARVIS_PANEL} .content-loading.jv-wait:not(.d-none)", visible: :visible, wait: 5)
 end

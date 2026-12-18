@@ -1,0 +1,11 @@
+# Gold item G45 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G45
+status: ready
+source: faq
+question: How do I approve a capital distribution?
+scenario: demo_base
+notes: capital_distributions_user_guide FAQ
+expect:
+  type: B
+  facts:
+  - approval steps

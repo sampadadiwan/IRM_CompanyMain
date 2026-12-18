@@ -1,0 +1,11 @@
+# Gold item G13 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G13
+status: ready
+source: synthetic
+question: How is the management fee worked out for Fund II?
+scenario: kotak_side_letter_fee
+expect:
+  type: C
+  facts:
+  - rate times committed amount times days divided by 365
+  - side letters override

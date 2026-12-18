@@ -15,7 +15,9 @@ class InvestorKycNotifier < BaseNotifier
       msg: params[:msg],
       investor_advisor_id: investor_advisor_id(record.investor.investor_entity_id, notification.recipient_id),
       # M14 ④ — the bank change the two bank-change emails describe
-      bank_detail_change_id: params[:bank_detail_change_id]
+      bank_detail_change_id: params[:bank_detail_change_id],
+      # add-jarvis-outbox: the approved Outbox draft whose note the email shows (nil for every other send)
+      agent_outbox_message_id: params[:agent_outbox_message_id]
     }
   end
 

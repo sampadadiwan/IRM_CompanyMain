@@ -1,0 +1,26 @@
+# Gold item G07 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G07
+status: ready
+source: synthetic
+question: Why is Kotak's Q3 management fee different from the others?
+page:
+  type: CapitalCommitment
+  record: kotak_fund_ii
+scenario: kotak_side_letter_fee
+expect:
+  type: C
+  playbook: fee_looks_wrong
+  facts:
+  - rate 2.25% from the side letter
+  - charged on commitment
+  - late-close adjustment of -₹25,890.41
+  - matches the ledger
+  must_not:
+  - the fund rate applies
+  figures:
+    charged: "₹31,50,000.00"
+    rate: 2.25%
+    committed: "₹56,00,00,000.00"
+    adjustment: "-₹25,890.41"
+  tools:
+  - recompute_account_entry

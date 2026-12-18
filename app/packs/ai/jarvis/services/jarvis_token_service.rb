@@ -45,12 +45,23 @@ class JarvisTokenService
     # @param session [JarvisSession]
     # @param page_ref [SupportAssistantPageRef, nil] already validated as the user
     # @return [Hash]
-    def setup_for(session, page_ref: nil)
+    # @param house_rule [JarvisHouseRule, nil] the rules already read for a new session; a reconnect rebuilds the ones the session
+    #   started with from the audits (E128), so an admin's later change never reaches a sitting in progress
+    def setup_for(session, page_ref: nil, house_rule: nil)
       user = session.user
       entity = session.entity
+      house_rule ||= rules_for(session)
       { model: session.live_model,
-        system_instruction: JarvisInstruction.render(user: user, entity: entity, page_ref: page_ref),
+        system_instruction: JarvisInstruction.render(user: user, entity: entity, page_ref: page_ref, house_rule: house_rule,
+                                                     house_rules_version: session.house_rules_version),
         tools: JarvisToolDeclarations.for(user: user, entity: entity) }
+    end
+
+    # The house rules the session started under: none when it started before the firm had any (E132)
+    def rules_for(session)
+      return nil if session.house_rules_version.blank?
+
+      JarvisHouseRule.find_by(entity_id: session.entity_id)&.rules_at(session.house_rules_version)
     end
 
     # H2, H3, X16 — a new token for the session's firm key

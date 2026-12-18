@@ -1,0 +1,11 @@
+# Gold item G34 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G34
+status: ready
+source: skill
+question: Why was my capital call document not generated?
+scenario: demo_base
+notes: skills/document_not_generated.md
+expect:
+  type: C
+  facts:
+  - template check result

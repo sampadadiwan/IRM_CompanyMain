@@ -1,7 +1,7 @@
 # Jarvis — voice-first assistant for GP users (design note)
 
 - **Date:** 2026-12-17
-- **Status:** Design note. Phase 0 is proposed as OpenSpec change `add-jarvis-voice-spike`; later phases each need their own change.
+- **Status:** Design note. Phase 0 (`add-jarvis-voice-spike`) and Phase 1 (`add-jarvis-console`) are built; later phases each need their own change.
 - **Audience:** GP staff only. LP portal is out of scope.
 - **Demo targets:** stage demos and one-to-one demos at a laptop, from the same build.
 - **Mocks:** design canvas "Jarvis for CapHive — voice concept" (screens 0–5 + Demo moments). The mocks show the concept, not the look: the build **reuses the app's styles** and extends them only where the app has no equivalent (talk button states, live captions, speaking indicator). Decided 2026-12-17.
@@ -15,7 +15,7 @@
 - **Gemini Live** does the listening and speaking (low latency, interruptible, multilingual).
 - **CapHive does the knowing.** Every figure comes from the existing MCP tools, run in-process as the signed-in user through `McpToolBridge`, so Pundit, `McpGovernance` and the ontology checks apply exactly as they do for Claude.ai today.
 - **The screen shows database numbers, never model-typed numbers.** Screen tools render rows a data tool already returned.
-- **Thinking fast and slow (§7).** Jarvis replaces the Support Assistant as the single front door. CapHive routes each question by type: lookups and how-tos go to a fast brain (voice + data tools + user guides, 2–5 s); why / looks-wrong questions get facts at once while the Support Assistant's engine, now the slow brain (code + data + guides), starts digging without asking. Its text is filtered before anything is shown or spoken, and it ends with a spoken summary plus highlighted key points and verified figures.
+- **Thinking fast and slow (§7).** Jarvis replaces the Support Assistant as the single front door. CapHive routes each question by type: lookups and how-tos go to a fast brain (voice + data tools + user guides, 2–5 s); why / looks-wrong questions get facts at once while the Support Assistant's engine, now the slow brain (code + data + guides), offers to dig deeper, and starts only when the user says yes or clicks (shown on screen, with progress, cancellable; owner decision 2026-12-18). Its text is filtered before anything is shown or spoken, and it ends with a spoken summary plus highlighted key points and verified figures.
 - Five capabilities from the gap analysis are mocked and planned: event briefings (G1), approval outbox (G2), standing orders (G3), house rules (G4), run audit (G6, called "5" in the mocks).
 
 ---
@@ -178,6 +178,7 @@ Worked example throughout: Demo Fund II, Call 4 due Dec 06, 2026, 7 LPs unpaid, 
 | **2a · Outbox** (its own change) | `AgentOutboxMessage` across investor-facing agents, WebAuthn approval bound to server state | 4–5 weeks | "Send five, hold Bluepeak" end to end, nothing sent without a tap |
 | **2b · Slow brain** (its own change) | §7.6: server routing by question type (A/B/C), `search_user_guides` as a fast tool, gold question set from real support tickets (first), context pack, 2–3 diagnostic playbooks, reproduce-don't-infer tools, evidence-bound claims, slow brain on the Support Assistant engine with the strongest text model, 30 s quick dig then briefing, progress on screen, Spoken (read verbatim) + Key points, key figures rendered from tool-call ids, typed mode replacing the Support Assistant chat window. Later, gated on the gold set: promoting answers to FAQs, code graph | ~5–6 weeks | Scored why/how question set (about 30) beats today's Support Assistant; no unverified figure shown as verified |
 | **3 · Wow** | Event-triggered briefings (G1), charts that draw in step with speech (the Phase 1 chart, animated to the spoken words), "three slides for IC" by voice, stage kiosk mode; stretch: ghost navigation | ~3 weeks | Full 3-minute stage script |
+| **4 · Later: conversations that last** (owner, 2026-12-18; build after Phase 3) | **(1) Stay connected across pages:** the panel and the Gemini session survive Turbo navigation, so clicking around the app no longer ends the conversation. The mic is still live only while Space is held; End / Esc still end everything. **(2) Resume after a reload:** a "Resume Jarvis" button for 2 minutes after a full reload, using Gemini's session-resumption handle and counting against the firm's reconnect allowance. **(3) "This" follows the page:** each new page's record becomes the new reference mid-session, sent to the model as an app note (as data, never an instruction). **(4) Reopen an earlier conversation:** from the panel's history and the Jarvis activity screen, "Continue" on one of the user's own conversations still within the firm's retention period. It opens a new Gemini session seeded with that conversation's questions and answers (text only, flattened as data). Old tables and charts are not restored, because their cached rows expired; Jarvis looks them up again when asked. The user's own conversations only, never a colleague's, even for admins who can read them. | ~1–1.5 weeks | Ask about a call on its page, open the fund page and say "and this one?", reload, then Resume. Next day, Continue yesterday's conversation and ask a follow-up that needs it |
 
 Sizes are estimates. About two months gets a stage-ready demo on a seeded firm; production quality for real firms is more like **3–4 months**.
 
@@ -324,7 +325,7 @@ Reviewed independently by Fable (2026-12-17). Both reviews agree the two-brain s
 |---|---|---|---|---|
 | A · Lookup | "Who's late on Call 4?" | Fast brain + MCP data tools | ~2 s | Spoken headline + screen |
 | B · How-to | "How do I reissue a call notice?" | Fast brain + `search_user_guides` (added as a fast tool) | 3–5 s | Spoken steps + guide section on screen |
-| C · Why / looks wrong | "Why is Kotak's fee different?" | Fast brain states **facts only, no causes**, asks one clarifying question if needed, and **starts the slow brain without asking** | 30 s quick dig, then up to 300 s | Quick dig: live with progress. Longer: arrives as a briefing (§4.1), so the live session isn't held open |
+| C · Why / looks wrong | "Why is Kotak's fee different?" | Fast brain states **facts only, no causes**, asks one clarifying question if needed, then **offers a deep dive on screen and by voice; it starts only on approval (click or "yes"), shows live progress and can be cancelled** (owner decision 2026-12-18, see add-jarvis-slow-brain design) | 30 s quick dig, then up to 300 s | Quick dig: live with progress. Longer: arrives as a briefing (§4.1), so the live session isn't held open |
 
 - **Who decides the tier:** a classification step on the server, not the fast brain judging its own answer. The user can always say "dig into this".
 - **The voice never paraphrases deep answers.** The **Spoken** field (§7.4) is read verbatim, by plain text-to-speech or a strict read-only turn. Gemini never sees code or code-tool output, only the filtered script.
@@ -390,6 +391,23 @@ Phase 0 (OpenSpec change `add-jarvis-voice-spike`) is built and uncommitted; it 
 Still manual: task 4.3 (one real spoken question on a real Gemini key; the `LIVE_WS_URL` and `buildSetup` guesses in `gemini_live_client.js` may need correcting), task 5.7 (product runs the 30 questions on staging, then `rake jarvis:score`; the go / adjust / stop result goes in the change's design.md), task 6.6 (QA checklist on a staging build). The new `app/packs/ai/jarvis` folder is not autoloaded until the web server and Sidekiq are restarted. Post-deploy steps: `post_deploy_steps/add-jarvis-voice-spike.md`. Admin guide: [Jarvis user guide](../../../user_guides/jarvis_voice_user_guide.md).
 
 **Spike result:** not yet recorded.
+
+## Phase 1 — Console (built)
+
+Phase 1 (OpenSpec change `add-jarvis-console`) is built and uncommitted; it ships switched off like Phase 0. The model still names columns and Rails supplies every figure from the per-session result cache. What it adds, as one flow: Meera asks "Compare revenue for the three companies, March against June". Jarvis runs `list_portfolio_kpis` (6 rows cached), then `show_table` with `pivot` draws Kestrel -1.3 / -7.1%, Nilgiri +2.7 / +28.7%, Saffron +5.5 / +13.1% with a Change column, and `show_chart` draws the three lines next to it. She asks "How do you know?" and `explain_last_answer` shows the lookups the server recorded. Her firm admin later opens **Settings > Jarvis activity**, sees that turn, its timing bar and the figure notes.
+
+| Piece | What and why | Where |
+|---|---|---|
+| Comparison tables, charts, tiles | `show_table` + `pivot`, `show_chart`, `show_kpis`: the model picks columns, Rails builds the screen; the cache holds 500 rows per lookup, 12 lookups per session | `JarvisPivot`, `JarvisAnswerChart`, `JarvisKpiTiles`, `JarvisResultCache`, `jarvis/_pivot_table`, `_answer_chart`, `_kpi_tiles` |
+| Spoken money and house rules | Each amount is also written the way the firm wants it said ("4.2 crore rupees"); one audited record per firm (amount style, decimals, English, preferences) that a session snapshots by version | `JarvisSpokenMoney`, `JarvisHouseRule`, `JarvisHouseRulesController`, Settings > Jarvis house rules |
+| Names and the briefing | `resolve_investor` / `resolve_fund` / `resolve_portfolio_company` (spelling and Devanagari tolerant, as the user); `what_changed` counts new calls, payments (one total per currency, never mixed), KYCs and documents since the last session | `JarvisNameResolver`, `JarvisBriefing`, `JarvisLookupTools` |
+| Figure check that understands speech | "seven lakh fifty thousand", "four point two crore", "about four crore", Hindi; hedged figures get half the stated unit of tolerance; each verdict keeps notes | `JarvisSpokenNumber`, `JarvisFigureCheck`, `jarvis_turns.figure_notes` |
+| Timings | The browser marks question end, first lookup, lookups done, first word; the server records each lookup's own time and payload size | `jarvis_controller.js`, `JarvisToolRunner`, `jarvis_turns.first_tool_ms/tools_ms/after_tools_ms`, `jarvis_lookups.server_ms/for_model_bytes` |
+| Jarvis activity and "how do you know" | Admins read the firm's turns, other GP users their own (investor persona, RM and support "Login as" are refused); `explain_last_answer` is not counted as a lookup | `JarvisTurnPolicy`, `JarvisTurnFilter`, `JarvisTurnsController#index/show`, `JarvisEvidence` |
+| Typed questions and Speak answers | A text box on the panel sends `realtimeInput.text` (confirmed on a real Live session, 2026-12-18); Speak answers off drops audio before playback | `gemini_live_client.js#sendText`, `jarvis_controller.js` |
+| Console question set | 12 questions (demo steps, comparisons, names, three read-only) scored from stored rows; a read-only question is wrong when Jarvis offers an action | `jarvis_console_questions.yml`, `rake jarvis:score SET=console` |
+
+What changed from the plan is in the change's design.md under "Changed during the build". Still manual: the QA checklist (`openspec/changes/add-jarvis-console/qa-checklist.md`) on staging and the console score run. Post-deploy steps: `post_deploy_steps/add-jarvis-console.md`. Guide: [Jarvis user guide](../../../user_guides/jarvis_voice_user_guide.md).
 
 ---
 

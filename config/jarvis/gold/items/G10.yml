@@ -1,0 +1,17 @@
+# Gold item G10 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G10
+status: ready
+source: synthetic
+question: Why was Mehta & Sons called ₹62,00,000 on Call 4?
+page:
+  type: CapitalRemittance
+  record: mehta_call_4
+scenario: mehta_call
+expect:
+  type: C
+  playbook: remittance_status_or_amount
+  facts:
+  - commitment times the call percentage
+  - fees added
+  figures:
+    called: "₹62,00,000.00"

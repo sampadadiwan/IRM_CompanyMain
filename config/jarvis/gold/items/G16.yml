@@ -1,0 +1,14 @@
+# Gold item G16 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G16
+status: ready
+source: synthetic
+question: Why did Fund II's IRR drop between March and June?
+scenario: demo_base
+expect:
+  type: C
+  facts:
+  - uses the ratio comparison
+  must_not:
+  - the model computed the IRR itself
+  tools:
+  - explain_ratio_change

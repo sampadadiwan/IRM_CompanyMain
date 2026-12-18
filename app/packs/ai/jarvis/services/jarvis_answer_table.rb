@@ -5,6 +5,8 @@
 # did not return is left out; at most 50 rows are shown ("and N more"); a money column gets a Total row computed here from
 # the rows shown. The model's title is shown small and escaped by the partial.
 #
+# A comparison (`pivot:`) is handed to JarvisPivot (design D10); the header, caps, money format and escaping are the same.
+#
 # Cells are plain strings built here (dates through l(...)) so the partial only prints them. Column names are matched
 # against the cached column list with Array#&, never sent to a record (Security item 13).
 #
@@ -15,7 +17,10 @@ module JarvisAnswerTable
   MONEY = /\A(?<prefix>[^\d\s-]+)\s?(?<number>-?[\d,]+(?:\.\d+)?)\z/
   ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
   ISO_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+  PLAIN_NUMBER = /\A-?\d+(?:\.\d+)?\z/
   TITLE_MAX = 80
+  # How many rows are SHOWN (the cache keeps up to JarvisResultCache::MAX_CACHED_ROWS for comparisons, charts and tiles)
+  MAX_SHOWN_ROWS = 50
 
   module_function
 
@@ -23,19 +28,22 @@ module JarvisAnswerTable
   # @param call_ref [String] the lookup to draw
   # @param columns [Array<String>] the columns the model asked for
   # @param title [String, nil]
-  # @return [Hash, nil] { html:, dropped_columns:, empty_columns:, shown_columns: } or nil when the reference is unknown or expired (X14)
-  def render(session:, call_ref:, columns:, title: nil)
+  # @param pivot [Hash, nil] { "rows" => [...], "across" => "...", "value" => "..." } to draw a comparison instead (design D10)
+  # @return [Hash, nil] { html:, dropped_columns:, empty_columns:, shown_columns:, notes: } or, for a refused comparison, { html: nil, refusal: };
+  #   nil when the reference is unknown or expired (X14, X102)
+  def render(session:, call_ref:, columns:, title: nil, pivot: nil)
     entry = JarvisResultCache.read(session, call_ref)
     return nil unless entry
+    return render_pivot(session, entry, pivot, title) if pivot
 
     wanted = Array(columns).map(&:to_s)
     shown = wanted & entry["columns"]
     dropped = wanted - entry["columns"]
-    rows = entry["rows"].first(JarvisResultCache::MAX_ROWS)
+    rows = entry["rows"].first(MAX_SHOWN_ROWS)
     # A column with no value in any row shown (e.g. a date nobody has set yet) is not drawn; the model is told (E7 style)
     empty = shown.select { |column| rows.all? { |row| row[column].to_s.strip.empty? } }
     shown -= empty
-    return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [] } if shown.empty?
+    return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
 
     totals = shown.index_with { |column| money_total(rows.pluck(column)) }.compact
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: {
@@ -44,8 +52,20 @@ module JarvisAnswerTable
                                           more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
                                           show_totals: totals.any?
                                         })
-    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown }
+    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [] }
   end
+
+  # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table
+  def render_pivot(session, entry, pivot, title)
+    pivot = pivot.to_h.stringify_keys
+    built = JarvisPivot.build(entry, rows: pivot["rows"], across: pivot["across"], value: pivot["value"])
+    return { html: nil, refusal: built[:refusal], notes: [] } if built[:refusal]
+
+    html = ApplicationController.render(partial: JarvisPivot::PARTIAL, formats: [:html],
+                                        locals: built[:locals].merge(header: header(session, entry) + built[:subline], title: title.to_s.squish.truncate(TITLE_MAX).presence))
+    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], notes: built[:notes] }
+  end
+  private_class_method :render_pivot
 
   # "Capital remittances · Fund II · Call 4 · status = Pending · 17 Dec 2026 09:11" — the lookup's own words and time
   def header(session, entry)
@@ -87,6 +107,20 @@ module JarvisAnswerTable
     return nil unless currency
 
     ApplicationController.helpers.money_to_currency(Money.from_amount(number, currency), {})
+  end
+
+  # A number the way a tool writes it: a money string ("₹1,10,00,000.00"), a plain number ("47.5", 47.5) or nothing
+  # @return [Hash, nil] { number: BigDecimal, prefix: "₹" or nil, scale: digits after the point }
+  def amount_of(value)
+    case value
+    when Numeric then { number: BigDecimal(value.to_s), prefix: nil, scale: value.to_s.split(".")[1].to_s.size }
+    when String
+      match = MONEY.match(value)
+      return { number: BigDecimal(match[:number].delete(",")), prefix: match[:prefix], scale: match[:number].split(".")[1].to_s.size } if match
+
+      text = value.strip
+      { number: BigDecimal(text), prefix: nil, scale: text.split(".")[1].to_s.size } if PLAIN_NUMBER.match?(text)
+    end
   end
 
   # @return [String, nil] the column's total in the app's money format, nil when it is not a column of money

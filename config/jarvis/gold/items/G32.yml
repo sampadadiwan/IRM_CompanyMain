@@ -1,0 +1,16 @@
+# Gold item G32 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G32
+status: ready
+source: skill
+question: Why is the collected amount on Call 4 less than what investors say they
+  paid?
+page:
+  type: CapitalRemittance
+  record: arora_call_4
+scenario: arora_unverified_payment
+notes: skills/payments_and_collected.md
+expect:
+  type: C
+  playbook: remittance_status_or_amount
+  facts:
+  - payments not verified are not collected

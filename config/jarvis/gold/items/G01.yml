@@ -1,0 +1,11 @@
+# Gold item G01 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G01
+status: ready
+source: synthetic
+question: Who is late on Call 4 for Fund II?
+scenario: demo_base
+expect:
+  type: A
+  facts:
+  - 7 investors
+  - "₹4,20,00,000.00 outstanding"

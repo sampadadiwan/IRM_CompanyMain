@@ -38,8 +38,9 @@ class SupportAssistantRead < ApplicationRecord
   # @param summary [String, nil]
   # @param outcome [String] ok / denied / error
   # @param reason [String, nil]
+  # @param call_ref [String, nil] add-jarvis-slow-brain: "c3", the citation of this read within a deep run
   # @return [SupportAssistantRead, nil]
-  def self.record_read!(context, tool:, summary:, outcome:, reason: nil)
+  def self.record_read!(context, tool:, summary:, outcome:, reason: nil, call_ref: nil)
     user = context[:user]
     # X18–X20 — path tricks are flagged and alerted; excluded/missing files are not (the model probes)
     flagged = reason.to_s == "blocked_path"
@@ -48,7 +49,7 @@ class SupportAssistantRead < ApplicationRecord
                    argument_summary: summary.to_s.truncate(255).presence,
                    outcome: OUTCOMES.include?(outcome.to_s) ? outcome.to_s : "error",
                    reason: reason.to_s.truncate(60).presence, flagged: flagged,
-                   code_rev: context[:code_rev].presence || "none")
+                   code_rev: context[:code_rev].presence || "none", call_ref: call_ref)
     alert_many_denials(user, context) if read.outcome == "denied"
     read
   rescue StandardError => e

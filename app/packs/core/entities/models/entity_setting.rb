@@ -37,6 +37,14 @@ class EntitySetting < ApplicationRecord
   # Jarvis allowances (design D9, X19): each value inside JarvisLimits::CEILINGS; blank = the default. Only CapHive
   # super admins can set them (Admin::EntitiesController#update); every change is audited by Trackable.
   validate :jarvis_allowances_within_ceilings
+  # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; 1..1000 otherwise. Super admins only (Admin::EntitiesController).
+  validates :outbox_drafts_per_day, :outbox_sends_per_day, numericality: { only_integer: true, in: 1..1000 }, allow_nil: true
+  # Jarvis slow brain (add-jarvis-slow-brain D35, D36, D47): deep-answer allowances inside their ceilings (blank = default), the front door,
+  # and a pinned deep model the firm has a key for. Super admins only (Admin::EntitiesController, phase 6).
+  JARVIS_FRONT_DOORS = %w[support_assistant both jarvis].freeze
+  validates :jarvis_front_door, inclusion: { in: JARVIS_FRONT_DOORS }
+  validate :jarvis_deep_allowances_within_ceilings
+  validate :jarvis_slow_brain_settings_consistent
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -81,6 +89,26 @@ class EntitySetting < ApplicationRecord
       label = key == :retention_days ? "Jarvis retention" : "Jarvis #{key.to_s.tr('_', ' ')}"
       errors.add(:base, "#{label} #{jarvis_range_words(range, key)}")
     end
+  end
+
+  # "Jarvis deep answers a day must be between 1 and 200"
+  def jarvis_deep_allowances_within_ceilings
+    JarvisDeepLimits::CEILINGS.each do |column, range|
+      value = public_send(column)
+      next if value.nil? || range.cover?(value)
+
+      errors.add(:base, "#{JarvisDeepLimits::LABELS.fetch(column)} must be between #{range.begin} and #{range.end}")
+    end
+  end
+
+  # A pinned model must be one the firm has a key for; the Jarvis front door needs Jarvis switched on for the firm first
+  def jarvis_slow_brain_settings_consistent
+    if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
+      errors.add(:base, "The firm has no key for that model.")
+    end
+    return unless jarvis_front_door != "support_assistant" && !entity&.permissions&.enable_jarvis?
+
+    errors.add(:base, "Jarvis must be switched on for this firm first.")
   end
 
   # Open range: "at least 1". Closed range: "between 1 and 120" (days for retention), so 0 and 500 both read true.

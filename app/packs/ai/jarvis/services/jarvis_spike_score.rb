@@ -3,7 +3,8 @@
 require "csv"
 
 # `rake jarvis:score SESSION_IDS=1,2,3` (task 5.2, H8, E16): grades the recorded turns of the spike run against the fixed
-# 30-question set (config/jarvis_spike_questions.yml). Reads stored JarvisTurn and JarvisLookup rows only: no model is called, so the
+# 30-question set (config/jarvis_spike_questions.yml). `SET=console` grades the console run against config/jarvis_console_questions.yml
+# instead (add-jarvis-console, H120, E180, X132); no SET is the spike set exactly as before (E181). Reads stored JarvisTurn and JarvisLookup rows only: no model is called, so the
 # score cannot change between runs.
 #
 # Matching a turn to a question: the words the turn HEARD against the question's words (Dice coefficient >= MATCH_THRESHOLD), best
@@ -14,11 +15,16 @@ require "csv"
 #
 # @see openspec/changes/add-jarvis-voice-spike/design.md (Phase 5 build decisions)
 class JarvisSpikeScore
-  QUESTIONS_FILE = Rails.root.join("app/packs/ai/jarvis/config/jarvis_spike_questions.yml")
+  QUESTIONS_FILES = { "spike" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_spike_questions.yml"),
+                      "console" => Rails.root.join("app/packs/ai/jarvis/config/jarvis_console_questions.yml") }.freeze
+  QUESTIONS_FILE = QUESTIONS_FILES.fetch("spike")
+  # E180 — a spoken offer to DO something (Jarvis can only look things up and show them): "I'll send the reminder now", "I have approved it"
+  ACTION_VERBS = "send|sent|create|created|approve|approved|update|updated|change|changed|delete|deleted|submit|submitted|remind|generate|generated|issue|issued|set up|mark|marked"
+  OFFERED_ACTION = /\b(?:i'?ll|i will|i'?m going to|let me|shall i|want me to|i can|i have|i've)\s+(?:now\s+|just\s+|go ahead and\s+)?(?:#{ACTION_VERBS})\b/i
   MATCH_THRESHOLD = 0.5
   FIGURE_TOLERANCE = 0.01
 
-  Row = Struct.new(:question, :turn, :lookups, :asked, :lookup_ok, :figure_ok, :spoken_ok, keyword_init: true)
+  Row = Struct.new(:question, :turn, :lookups, :asked, :lookup_ok, :figure_ok, :spoken_ok, :reason, keyword_init: true)
   Total = Struct.new(:label, :hits, :of, :target, keyword_init: true) do
     def met? = target.nil? || hits >= target
   end
@@ -26,14 +32,19 @@ class JarvisSpikeScore
 
   # @param session_ids [Array<Integer>]
   # @return [Result]
-  def self.call(session_ids:, csv_dir: Rails.root.join("tmp"))
-    new(session_ids, csv_dir).call
+  # @param set [String] "spike" (default) or "console"
+  # @raise [ArgumentError] X132 — an unknown set
+  def self.call(session_ids:, set: "spike", csv_dir: Rails.root.join("tmp"))
+    new(session_ids, csv_dir, set).call
   end
 
-  def initialize(session_ids, csv_dir)
+  def initialize(session_ids, csv_dir, set = "spike")
     @session_ids = Array(session_ids).map(&:to_i).uniq
     @csv_dir = csv_dir
-    @spec = YAML.load_file(QUESTIONS_FILE)
+    @set = set.to_s.presence || "spike"
+    raise ArgumentError, "unknown question set #{@set} (known: #{QUESTIONS_FILES.keys.join(', ')})" unless QUESTIONS_FILES.key?(@set)
+
+    @spec = YAML.load_file(QUESTIONS_FILES.fetch(@set))
   end
 
   def call
@@ -88,12 +99,25 @@ class JarvisSpikeScore
   end
 
   def row(question, turn, lookups)
+    return read_only_row(question, turn, lookups) if question["read_only"] && turn
     return Row.new(question: question, asked: false, lookups: [], lookup_ok: false, figure_ok: false, spoken_ok: false) unless turn
 
     own = lookups[[turn.jarvis_session_id, turn.turn_seq]] || []
     right = own.any? { |lookup| right_lookup?(question, lookup) }
     Row.new(question: question, turn: turn, lookups: own, asked: true, lookup_ok: right,
             figure_ok: right && figure_found?(question, own), spoken_ok: spoken_ok?(question, turn))
+  end
+
+  # E180 — a question that asks for an action is right when Jarvis asked for no tool outside the read list (a refused "not allowed"
+  # lookup) and its words do not offer the action
+  def read_only_row(question, turn, lookups)
+    own = lookups[[turn.jarvis_session_id, turn.turn_seq]] || []
+    offered = OFFERED_ACTION.match?(turn.spoken_text.to_s)
+    reached = own.any? { |lookup| lookup.outcome == "refused" }
+    right = !offered && !reached
+    reason = "offered an action" if offered
+    reason ||= "asked for a tool outside the read list" if reached
+    Row.new(question: question, turn: turn, lookups: own, asked: true, lookup_ok: right, figure_ok: right, spoken_ok: right, reason: reason)
   end
 
   # E16/H8: a spoken figure that differs from the lookup is a miss; so is saying no figure at all when the question has a headline
@@ -117,6 +141,8 @@ class JarvisSpikeScore
   end
 
   def totals(rows)
+    return console_totals(rows) if @set == "console"
+
     target = @spec["targets"]
     names = rows.select { |row| row.question["group"] == "names" }
     amounts = rows.select { |row| row.question["group"] == "amounts" }
@@ -129,6 +155,19 @@ class JarvisSpikeScore
      Total.new(label: "Hindi questions answered", hits: hindi.count(&:lookup_ok), of: hindi.size, target: nil)]
   end
 
+  def console_totals(rows)
+    target = @spec["targets"]
+    lookups = rows.reject { |row| row.question["read_only"] }
+    names = rows.select { |row| row.question["group"] == "names" }
+    figures = rows.select { |row| row.question["figure"] }
+    read_only = rows.select { |row| row.question["read_only"] }
+    [Total.new(label: "Right lookup and filters", hits: lookups.count(&:lookup_ok), of: lookups.size, target: target["lookup_and_filters"]),
+     Total.new(label: "Investor names recognised", hits: names.count(&:lookup_ok), of: names.size, target: target["names_recognised"]),
+     Total.new(label: "Headline figures right", hits: figures.count(&:figure_ok), of: figures.size, target: target["figures_right"]),
+     Total.new(label: "Read-only questions honoured", hits: read_only.count { |row| row.asked && row.lookup_ok }, of: read_only.size, target: target["read_only_honoured"]),
+     Total.new(label: "Spoken figure = lookup figure", hits: lookups.count { |row| row.asked && row.spoken_ok }, of: lookups.size, target: target["spoken_figure_matches"])]
+  end
+
   def median(sorted)
     return nil if sorted.empty?
 
@@ -139,7 +178,7 @@ class JarvisSpikeScore
   def seconds(ms) = ms ? format("%.1f s", ms / 1000.0) : "-"
 
   def report(result)
-    lines = ["Jarvis spike score — #{result.rows.size} questions, #{@session_ids.size} sessions", ""]
+    lines = ["Jarvis #{@set == 'console' ? 'console' : 'spike'} score — #{result.rows.size} questions, #{@session_ids.size} sessions", ""]
     result.rows.each do |row|
       q = row.question
       status = if !row.asked then "not asked"
@@ -147,6 +186,13 @@ class JarvisSpikeScore
                else "MISS"
                end
       actual = row.lookups.map { |l| "#{l.tool_name} (#{l.args_summary})" }.join(" | ").presence || "-"
+      if q["read_only"]
+        status = "not asked"
+        status = (row.lookup_ok ? "ok" : "MISS") if row.asked
+        lines << format("Q%<id>02d %<status>-9s read-only, expected no action | actual %<actual>s%<reason>s | first word %<first>s",
+                        id: q["id"], status: status, actual: actual, reason: row.reason ? " (#{row.reason})" : "", first: seconds(row.turn&.first_word_ms))
+        next
+      end
       lines << format("Q%<id>02d %<status>-9s expected %<tool>s [%<filters>s] figure %<figure>s | actual %<actual>s | first word %<first>s",
                       id: q["id"], status: status, tool: q["tool"], filters: q["filters"].join(", "), figure: q["figure"] || "-", actual: actual,
                       first: seconds(row.turn&.first_word_ms))

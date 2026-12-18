@@ -35,3 +35,13 @@ tools:
   - get_investments_in_cap_table
   - list_deals
   - list_tasks
+
+# Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
+# and they are counted against the session's limits like any lookup.
+jarvis_tools:
+  - resolve_investor
+  - resolve_fund
+  - resolve_portfolio_company
+  - what_changed
+  # add-jarvis-slow-brain D33: "how do I..." over the user guides, the Support Assistant's own search
+  - search_user_guides

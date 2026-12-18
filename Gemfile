@@ -333,3 +333,4 @@ gem 'ruby_llm', '~> 2.2.3'
 gem 'wicked_pdf'
 gem 'wkhtmltopdf-binary'
 gem 'email_reply_parser'
+gem "webauthn", "~> 3.4"

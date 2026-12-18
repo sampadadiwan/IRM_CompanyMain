@@ -67,7 +67,10 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_sessions_per_day: JarvisAllowanceField,
     jarvis_lookups_per_session: JarvisAllowanceField,
     jarvis_lookups_per_minute: JarvisAllowanceField,
-    jarvis_retention_days: JarvisAllowanceField
+    jarvis_retention_days: JarvisAllowanceField,
+    # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; super admins only
+    outbox_drafts_per_day: Field::Number,
+    outbox_sends_per_day: Field::Number
   }.freeze
 
   # COLLECTION_ATTRIBUTES
@@ -153,6 +156,8 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_lookups_per_session
     jarvis_lookups_per_minute
     jarvis_retention_days
+    outbox_drafts_per_day
+    outbox_sends_per_day
     created_at
     updated_at
   ].freeze
@@ -214,6 +219,8 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_lookups_per_session
     jarvis_lookups_per_minute
     jarvis_retention_days
+    outbox_drafts_per_day
+    outbox_sends_per_day
     custom_flags
   ].freeze
 

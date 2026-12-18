@@ -32,6 +32,11 @@ class JarvisSessionPolicy < ApplicationPolicy
     new? && (record.is_a?(Class) || own?)
   end
 
+  # add-jarvis-slow-brain: the browser posts what the user asked, to be sorted A / B / C. The same gate as a lookup: own session, switches on.
+  def route?
+    create?
+  end
+
   # H3 — the gate is asked again on reconnect: a firm may switch Jarvis off mid-sitting
   def reconnect?
     new? && own?

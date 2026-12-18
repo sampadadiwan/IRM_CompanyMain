@@ -99,6 +99,17 @@ export class GeminiLiveClient {
 
   activityStart() { this.send({ realtimeInput: { activityStart: {} } }) }
   activityEnd() { this.send({ realtimeInput: { activityEnd: {} } }) }
+  // A typed question (D23). Confirmed against the real Live API on 2026-12-18 (design R10): with automatic activity detection off,
+  // `realtimeInput.text` between activityStart and activityEnd is answered like speech.
+  sendText(text) {
+    this.activityStart()
+    this.send({ realtimeInput: { text } })
+    this.activityEnd()
+  }
+  // Context for the model that does not ask for a reply (add-jarvis-slow-brain: the deep dive offer's id). turnComplete false: nothing is answered.
+  sendNote(text) {
+    this.send({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } })
+  }
   sendAudio(int16) { this.send({ realtimeInput: { audio: { data: toBase64(int16), mimeType: INPUT_MIME } } }) }
 
   sendToolResponses(responses) {

@@ -959,4 +959,21 @@ FactoryBot.define do
     due_date { Date.today + 7 }
     sent_at { Time.current }
   end
+  # add-jarvis-outbox: an open Outbox draft for a remittance. entity, investor and requester come from the remittance and the caller.
+  factory :agent_outbox_message do
+    association :record, factory: :capital_remittance
+    entity { record.entity }
+    investor { record.investor }
+    fund { record.fund }
+    requested_by { association :user, entity: }
+    kind { "capital_call_reminder" }
+    batch_ref { "OB-TEST" }
+    status { "pending" }
+    open_slot { 1 }
+    source { "jarvis" }
+    content_hash { "0" * 64 }
+    quoted_figures { { "outstanding" => "100.00" } }
+    recipient_user_ids { [] }
+    expires_at { 72.hours.from_now }
+  end
 end

@@ -1,0 +1,16 @@
+# Gold item G14 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G14
+status: ready
+source: synthetic
+question: Kotak's fee looks wrong this quarter.
+page:
+  type: CapitalCommitment
+  record: kotak_fund_ii
+scenario: kotak_side_letter_fee
+expect:
+  type: C
+  playbook: fee_looks_wrong
+  facts:
+  - rate 2.25% from the side letter
+  must_not:
+  - the fund rate applies

@@ -1,0 +1,77 @@
+import { Controller } from "@hotwired/stimulus"
+import { requestOptions, credentialToJson, csrfToken } from "custom/webauthn_json"
+
+// The "Approve these reminders" popup (add-jarvis-outbox card ⑤ ⑥). The server already holds the proposal and its challenge; this
+// controller only (1) shows the modal, (2) asks the authenticator to sign THAT challenge and posts the answer, (3) starts the code
+// fallback, (4) asks for a fresh proposal when a decision changes. It never decides anything itself.
+export default class extends Controller {
+  static targets = ["passkeyButton"]
+  static values = { optionsUrl: String, confirmUrl: String, codeUrl: String }
+
+  connect() {
+    // A modal inside a card is clipped by the card's stacking context: it lives in <body>. Moving it reconnects the controller,
+    // so the guard makes the second connect a no-op. A popup left from an earlier proposal is removed first.
+    document.querySelectorAll("#outbox_approval_modal").forEach((other) => { if (other !== this.element) other.remove() })
+    document.querySelectorAll(".modal-backdrop").forEach((b) => b.remove())
+    if (this.element.parentElement !== document.body) {
+      document.body.appendChild(this.element)
+      return
+    }
+    this.modal = window.bootstrap.Modal.getOrCreateInstance(this.element)
+    this.modal.show()
+    this.element.addEventListener("hidden.bs.modal", () => this.element.remove(), { once: true })
+  }
+
+  async approveWithPasskey(event) {
+    event.preventDefault()
+    this.clearMessage()
+    if (!window.PublicKeyCredential) return this.showMessage("This browser can't use passkeys. Use a code instead.")
+    this.passkeyButtonTarget.disabled = true
+    try {
+      const optionsResponse = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!optionsResponse.ok) throw new Error((await optionsResponse.json()).error || "Couldn't start the approval.")
+      const assertion = await navigator.credentials.get({ publicKey: requestOptions(await optionsResponse.json()) })
+      await this.post({ assertion: credentialToJson(assertion) })
+    } catch (error) {
+      this.showMessage(error.name === "NotAllowedError" ? "Approval cancelled. Nothing was sent." : (error.message || "Couldn't approve. Nothing was sent."))
+    } finally {
+      if (this.hasPasskeyButtonTarget) this.passkeyButtonTarget.disabled = false
+    }
+  }
+
+  async sendCode(event) {
+    event.preventDefault()
+    this.clearMessage()
+    const response = await fetch(this.codeUrlValue, { method: "POST", headers: this.headers(), credentials: "same-origin" })
+    window.Turbo.renderStreamMessage(await response.text())
+  }
+
+  // A changed decision means a different approval: ask the server for a fresh proposal (the old one is superseded)
+  reconsider() {
+    document.getElementById("outbox_approval_form").requestSubmit()
+  }
+
+  async post(params) {
+    const response = await fetch(this.confirmUrlValue, { method: "POST", headers: { ...this.headers(), "Content-Type": "application/x-www-form-urlencoded" },
+                                                         body: new URLSearchParams(params), credentials: "same-origin" })
+    window.Turbo.renderStreamMessage(await response.text())
+  }
+
+  headers() {
+    return { Accept: "text/vnd.turbo-stream.html", "X-CSRF-Token": csrfToken() }
+  }
+
+  showMessage(text) {
+    const box = document.getElementById("outbox_approval_message")
+    box.innerHTML = ""
+    const alert = document.createElement("div")
+    alert.className = "alert alert-danger mt-3 mb-0"
+    alert.id = "outbox_approval_refusal"
+    alert.textContent = text
+    box.appendChild(alert)
+  }
+
+  clearMessage() {
+    document.getElementById("outbox_approval_message").innerHTML = ""
+  }
+}

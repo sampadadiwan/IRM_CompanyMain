@@ -237,6 +237,10 @@ tools:
         Scoped to one company by default. To answer across the whole portfolio — "FMV by
         sector", "invested by fund" — pass `aggregate` instead of a company, which returns
         totals rather than rows.
+      - >-
+        To limit to one fund — "investments in Fund 1", or the fund on the page — pass query
+        { "fund_id_eq": <fund id> } (fund_id_in for several). Without it, rows and totals span every fund
+        the user can see.
     params:
       portfolio_company_id:
       scope:

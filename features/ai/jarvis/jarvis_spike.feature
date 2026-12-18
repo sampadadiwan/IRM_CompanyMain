@@ -56,6 +56,6 @@ Feature: Jarvis spike seed and score
     And the demo firm seed is run
     Then the seed printed "Demo Capital ready" twice
     And the first run showed a one-time password and the second did not
-    And the demo firm has 2 funds, 20 investors, 2 capital calls and 28 remittances
+    And the demo firm has 2 funds, 29 investors, 2 capital calls and 28 remittances
     And Call 4 has 7 pending remittances adding up to 42000000 rupees
     And the demo firm has the users Meera and Arjun

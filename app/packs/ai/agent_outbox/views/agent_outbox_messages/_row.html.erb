@@ -1,0 +1,46 @@
+<% can_act = @actionable_ids.include?(message.id) %>
+<tr id="<%= dom_id(message, :row) %>">
+  <% if selectable %>
+    <td>
+      <% if can_act && message.open? %>
+        <input type="checkbox" name="ids[]" value="<%= message.id %>" form="outbox_selection" class="form-check-input" id="outbox_select_<%= message.id %>"
+               aria-label="Select <%= message.investor.investor_name %>">
+      <% end %>
+    </td>
+  <% end %>
+  <td>
+    <%= link_to message.investor.investor_name, agent_outbox_message_path(message), class: "text-decoration-none fw-semibold" %>
+    <% if message.note.present? %>
+      <i class="ti ti-note text-muted" data-bs-toggle="tooltip" title="Has a note above the reminder text"></i>
+    <% end %>
+  </td>
+  <td><%= outbox_kind_label(message) %></td>
+  <td><%= outbox_record_link(message) %></td>
+  <td class="text-end"><%= outbox_amount(message) %></td>
+  <td>
+    <%= outbox_status_badge(message) %>
+    <% if message.status_detail.present? || message.expired? %>
+      <div class="text-muted fs-2"><%= outbox_status_text(message) %></div>
+    <% end %>
+  </td>
+  <td><%= outbox_expiry(message) %></td>
+  <td class="text-end text-nowrap">
+    <%= link_to agent_outbox_message_path(message), class: "btn btn-sm btn-outline-primary", id: "outbox_preview_#{message.id}", title: "See the email as the investor will" do %>
+      <i class="ti ti-eye"></i> Preview
+    <% end %>
+    <% if can_act && message.open? %>
+      <div class="dropdown d-inline-block">
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="outbox_more_<%= message.id %>"><i class="ti ti-dots"></i></button>
+        <div class="dropdown-menu">
+          <%= link_to edit_agent_outbox_message_path(message), class: "dropdown-item ti ti-edit", id: "outbox_edit_#{message.id}" do %> Edit note<% end %>
+          <% if message.status == "pending" %>
+            <%= button_to hold_agent_outbox_message_path(message), method: :patch, class: "dropdown-item ti ti-player-pause", id: "outbox_hold_#{message.id}", form: { data: { turbo_stream: true } } do %> Hold<% end %>
+          <% else %>
+            <%= button_to release_agent_outbox_message_path(message), method: :patch, class: "dropdown-item ti ti-player-play", id: "outbox_release_#{message.id}", form: { data: { turbo_stream: true } } do %> Release<% end %>
+          <% end %>
+          <button type="button" class="dropdown-item ti ti-trash text-danger" data-bs-toggle="modal" data-bs-target="#discardOutboxModal<%= message.id %>" id="outbox_discard_<%= message.id %>"> Discard</button>
+        </div>
+      </div>
+    <% end %>
+  </td>
+</tr>

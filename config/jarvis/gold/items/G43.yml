@@ -1,0 +1,11 @@
+# Gold item G43 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G43
+status: ready
+source: faq
+question: Where do I record a payment an investor made?
+scenario: demo_base
+notes: capital_calls_user_guide FAQ
+expect:
+  type: B
+  facts:
+  - Remittance payment steps

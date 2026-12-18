@@ -346,7 +346,8 @@ class InvestorKyc < ApplicationRecord
 
   # Should be called only from SendKycFormJob
   # If not this leads to bugs where the InvestorKycNotification cannot be created when the kyc_type changes
-  def send_kyc_form(reminder: false, custom_notification_id: nil)
+  # @param outbox_message_id [Integer, nil] add-jarvis-outbox — the approved Outbox draft whose note the email shows
+  def send_kyc_form(reminder: false, custom_notification_id: nil, outbox_message_id: nil)
     if send_kyc_form_to_user || reminder
       update_columns(submission_status: "link_sent", link_sent_at: Time.current) unless submission_completed? || submission_verified?
       # rubocop:enable Rails/SkipsModelValidations
@@ -360,7 +361,7 @@ class InvestorKyc < ApplicationRecord
 
       # Send notification to all the users who have access to this KYC
       notification_users.each do |user|
-        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id, custom_notification_id:).deliver_later(user)
+        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id, custom_notification_id:, agent_outbox_message_id: outbox_message_id).deliver_later(user)
       end
 
       # Ensure the flag is set to false after sending the KYC form

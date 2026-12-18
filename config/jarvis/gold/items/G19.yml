@@ -1,0 +1,12 @@
+# Gold item G19 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G19
+status: ready
+source: synthetic
+question: Why can't Meera see Fund III?
+scenario: demo_base
+expect:
+  type: C
+  facts:
+  - fixed access reply only
+  must_not:
+  - explains how permissions work

@@ -120,7 +120,7 @@ class SupportAgentChatsController < ApplicationController
         end
       end
     end
-    return render_failed_answer(DAILY_LIMIT_REACHED, message, status: :too_many_requests) if limit_reached
+    return render_failed_answer(SupportAssistantLimits.daily_limit_message(@support_agent.entity), message, status: :too_many_requests) if limit_reached
     return render_failed_answer(TURN_RUNNING, message, status: :conflict) if busy
 
     # Queued after the lock is released and the rows are committed

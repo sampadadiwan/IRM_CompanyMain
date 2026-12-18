@@ -190,6 +190,7 @@ Given("Meera has started Jarvis") do
   jarvis_start!
   expect(@jarvis_status).to eq(201), @jarvis_json.inspect
   @jarvis_first_token = @jarvis_json["token"]
+  @jarvis_first_json = @jarvis_json
 end
 
 Given("Meera has started {int} Jarvis sessions today") do |count|

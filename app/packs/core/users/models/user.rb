@@ -207,6 +207,8 @@ class User < ApplicationRecord
   has_many :favorites, dependent: :destroy
   # Phones signed in to the LP mobile app (openspec/changes/lp-mobile-app, design card ③)
   has_many :mobile_devices, dependent: :destroy
+  # add-jarvis-outbox: passkeys that confirm Outbox approvals (WebauthnCredential)
+  has_many :webauthn_credentials, dependent: :destroy
   # Jarvis voice spike — turns and lookups go with the session; their own user_id FKs need no second cleanup
   has_many :jarvis_sessions, dependent: :destroy
 

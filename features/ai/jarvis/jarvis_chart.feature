@@ -1,0 +1,119 @@
+# add-jarvis-console (Phase 2) — charts drawn from a lookup's cached rows (show_chart).
+# Business rules: openspec/changes/add-jarvis-console/business-rules.md § 2 (H103, H104, E114–E118, X104–X107). X108 is in
+# features/security/jarvis_console_isolation.feature. Gemini is never called.
+@jarvis @ai @rack_test
+Feature: Jarvis charts
+
+  Background:
+    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis on
+    And Meera has started Jarvis
+
+  # H103 — Happy path: three lines of four points, oldest first, drawn by the existing chart-renderer
+  Scenario: KPI trend chart
+    Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
+    When Jarvis draws a "line" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company"
+    Then Jarvis answers 200
+    And the answer is for the "chart" slot
+    And the chart is a "line" chart with 3 datasets
+    And the chart dataset names are "Kestrel Labs, Nilgiri Health, Saffron Foods"
+    And the chart labels are "31/12/2025, 31/03/2026, 30/06/2026, 30/09/2026"
+    And the chart dataset "Saffron Foods" has the data "39.0, 42.0, 47.5, 51.0"
+    And the chart is drawn by the chart-renderer controller
+    And the screen shows the header "Portfolio KPI"
+    And the answer for the model says "chart shown"
+
+  # H104 — Happy path: a bar chart without series; money is in major units and the axis names the currency
+  Scenario: Bar chart without series
+    Given Meera's lookup "fc_r1" of "list_capital_remittances" holds:
+      | investor            | capital_call | call_amount     |
+      | Kotak Family Office | Call 4       | ₹1,10,00,000.00 |
+      | Arora Holdings      | Call 4       | ₹85,00,000.00   |
+      | Nair Trust          | Call 4       | ₹62,00,000.00   |
+    When Jarvis draws a "bar" chart of "fc_r1" with x "investor" and y "call_amount"
+    Then the chart is a "bar" chart with 1 datasets
+    And the chart labels are "Arora Holdings, Kotak Family Office, Nair Trust"
+    And the chart dataset "Call amount" has the data "8500000, 11000000, 6200000"
+    And the chart y axis is titled "INR"
+
+  # E114 — Edge case: a stacked bar stacks both scales and has one dataset per series
+  Scenario: Stacked bar
+    Given Meera's lookup "fc_r2" of "list_capital_remittances" holds:
+      | investor            | capital_call | call_amount     |
+      | Kotak Family Office | Call 3       | ₹1,00,00,000.00 |
+      | Kotak Family Office | Call 4       | ₹1,10,00,000.00 |
+      | Nair Trust          | Call 3       | ₹60,00,000.00   |
+      | Nair Trust          | Call 4       | ₹62,00,000.00   |
+    When Jarvis draws a "stacked_bar" chart of "fc_r2" with x "investor" and y "call_amount" by "capital_call"
+    Then the chart is a "bar" chart with 2 datasets
+    And the chart stacks both scales
+    And the chart dataset "Call 3" has the data "10000000, 6000000"
+
+  # E115 — Edge case: more than 8 series keep the first 8 by name and say so
+  Scenario: Too many series
+    Given Meera's lookup "fc_k3" holds the Revenue of 11 companies for 1 months
+    When Jarvis draws a "bar" chart of "fc_k3" with x "as_of" and y "value" by "portfolio_company"
+    Then the chart is a "bar" chart with 8 datasets
+    And the answer for the model says "chart shown"
+    And the answer for the model says "and 3 more series"
+
+  # E116 — Edge case: more than 24 x values keep the newest 24 and say how many earlier ones were left out
+  Scenario: Too many x values
+    Given Meera's lookup "fc_k4" holds the Revenue of "Saffron Foods" for each month from "31/01/2024" to "30/06/2026"
+    When Jarvis draws a "line" chart of "fc_k4" with x "as_of" and y "value"
+    Then the chart has 24 labels
+    And the answer for the model says "and 6 earlier points"
+
+  # E117 — Edge case: a duplicate point is left empty and named, never summed or picked
+  Scenario: Duplicate point
+    Given Meera's lookup "fc_k5" holds a duplicate Revenue of "Saffron Foods" for 31/03/2026
+    When Jarvis draws a "line" chart of "fc_k5" with x "as_of" and y "value" by "portfolio_company"
+    Then the chart dataset "Saffron Foods" has the data "10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, null, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0"
+    And the answer for the model says "Saffron Foods × 31/03/2026"
+
+  # E118 — Edge case: a second chart in the same turn replaces the first
+  Scenario: Second chart in one turn
+    Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
+    When Jarvis draws a "line" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company" in turn 3
+    Then the answer says the chart is the first of its turn
+    When Jarvis draws a "bar" chart of "fc_k2" with x "portfolio_company" and y "value" in turn 3
+    Then the answer says the chart replaces the last one
+    And the answer for the model says "chart replaced"
+    When Jarvis draws a "bar" chart of "fc_k2" with x "portfolio_company" and y "value" in turn 4
+    Then the answer says the chart is the first of its turn
+
+  # X104 — Error case: only line, bar and stacked_bar are drawn
+  Scenario: Unknown chart kind
+    Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
+    When Jarvis draws a "pie" chart of "fc_k2" with x "as_of" and y "value"
+    Then the answer has no screen
+    And the answer for the model says "chart kind must be line, bar or stacked_bar"
+
+  # X105 — Error case: a column with no numbers cannot be the y axis
+  Scenario: Nothing to plot
+    Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
+    When Jarvis draws a "bar" chart of "fc_k2" with x "as_of" and y "portfolio_company"
+    Then the answer has no screen
+    And the answer for the model says "portfolio_company has no numbers to plot"
+
+  # X106 — Error case: amounts in two currencies are not drawn on one axis
+  Scenario: Mixed currencies
+    Given Meera's lookup "fc_m1" of "list_capital_commitments" holds:
+      | investor       | committed_amount |
+      | Kotak Family   | ₹1,00,00,000.00  |
+      | Nair Trust     | $1,100,000.00    |
+    When Jarvis draws a "bar" chart of "fc_m1" with x "investor" and y "committed_amount"
+    Then the answer has no screen
+    And the answer for the model says "the amounts are in different currencies"
+
+  # X107 — Error case: a lookup that never ran draws nothing
+  Scenario: Chart on an unknown reference
+    When Jarvis draws a "line" chart of "fc_99" with x "as_of" and y "value"
+    Then the answer has no screen
+    And the answer for the model says "unknown lookup reference"
+
+  # Column the lookup did not return (names the column, draws nothing)
+  Scenario: Unknown chart column
+    Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
+    When Jarvis draws a "line" chart of "fc_k2" with x "as_of" and y "irr"
+    Then the answer has no screen
+    And the answer for the model says "no chart shown: irr not available"

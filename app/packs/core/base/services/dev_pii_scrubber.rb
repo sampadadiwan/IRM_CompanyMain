@@ -56,9 +56,11 @@ class DevPiiScrubber
     # Founders' email addresses on connect links (xero-connector)
     "integration_connect_links" => { "email" => :empty },
     # What a user said to Jarvis and what it answered: names and amounts (add-jarvis-voice-spike, E12)
-    "jarvis_turns" => { "heard_text" => :empty, "spoken_text" => :empty },
+    "jarvis_turns" => { "heard_text" => :empty, "spoken_text" => :empty, "figure_notes" => :empty_json },
     # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
-    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty }
+    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty },
+    # What an AI agent wrote to an investor: the note can name people and situations (add-jarvis-outbox, E249)
+    "agent_outbox_messages" => { "note" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers
@@ -101,6 +103,7 @@ class DevPiiScrubber
     end
     JSON_FIELD_TABLES.each { |table| counts["#{table}.json_fields"] = scrub_json_fields(table) }
     counts["audits"] = scrub_audits
+    counts["webauthn_credentials"] = delete_passkeys
     counts.each { |name, n| @logger.info("[pii_scrub] #{name}: #{n}") }
     counts
   end
@@ -115,6 +118,14 @@ class DevPiiScrubber
   end
 
   private
+
+  # add-jarvis-outbox E249: passkeys restored from production are public keys bound to the production site's address, so they
+  # cannot work here - and a person's account-security setup is not something a laptop copy should hold. Emptied.
+  def delete_passkeys
+    return 0 unless @connection.table_exists?("webauthn_credentials")
+
+    @connection.exec_delete("DELETE FROM #{@connection.quote_table_name('webauthn_credentials')}")
+  end
 
   # Refuse anything that isn't a development / test database on this machine
   def guard!

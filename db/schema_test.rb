@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -322,6 +322,79 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.index ["message_id"], name: "index_agent_ingested_emails_on_message_id", unique: true
     t.index ["sender_user_id"], name: "index_agent_ingested_emails_on_sender_user_id"
     t.index ["status"], name: "index_agent_ingested_emails_on_status"
+  end
+
+  create_table "agent_outbox_approvals", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.string "status", limit: 12, default: "proposed", null: false
+    t.string "source", limit: 8, null: false
+    t.bigint "jarvis_session_id"
+    t.integer "turn_seq"
+    t.json "send_items"
+    t.json "hold_items"
+    t.json "discard_items"
+    t.string "digest", limit: 64, null: false
+    t.binary "nonce", limit: 32, null: false
+    t.string "challenge", limit: 64, null: false
+    t.datetime "challenge_expires_at", null: false
+    t.string "confirmation_method", limit: 12
+    t.bigint "webauthn_credential_id"
+    t.integer "code_attempts", default: 0, null: false
+    t.json "result"
+    t.string "ip", limit: 45
+    t.string "user_agent"
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "confirmed_at"], name: "index_agent_outbox_approvals_on_entity_id_and_confirmed_at"
+    t.index ["entity_id"], name: "index_agent_outbox_approvals_on_entity_id"
+    t.index ["user_id", "status"], name: "index_agent_outbox_approvals_on_user_id_and_status"
+    t.index ["user_id"], name: "index_agent_outbox_approvals_on_user_id"
+    t.index ["webauthn_credential_id"], name: "index_agent_outbox_approvals_on_webauthn_credential_id"
+  end
+
+  create_table "agent_outbox_messages", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "kind", limit: 40, null: false
+    t.string "record_type", limit: 40, null: false
+    t.bigint "record_id", null: false
+    t.bigint "investor_id", null: false
+    t.bigint "fund_id"
+    t.string "batch_ref", limit: 12, null: false
+    t.string "status", limit: 12, default: "pending", null: false
+    t.integer "open_slot", limit: 1, default: 1
+    t.string "status_reason", limit: 30
+    t.string "status_detail"
+    t.text "note"
+    t.string "note_author", limit: 5
+    t.json "quoted_figures"
+    t.json "recipient_user_ids"
+    t.string "content_hash", limit: 64, null: false
+    t.string "source", limit: 20, null: false
+    t.bigint "requested_by_id", null: false
+    t.bigint "jarvis_session_id"
+    t.integer "turn_seq"
+    t.bigint "approval_id"
+    t.datetime "expires_at", null: false
+    t.datetime "approved_at"
+    t.datetime "sent_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approval_id"], name: "index_agent_outbox_messages_on_approval_id"
+    t.index ["deleted_at"], name: "index_agent_outbox_messages_on_deleted_at"
+    t.index ["entity_id", "approved_at"], name: "index_agent_outbox_messages_on_entity_id_and_approved_at"
+    t.index ["entity_id", "batch_ref"], name: "index_agent_outbox_messages_on_entity_id_and_batch_ref"
+    t.index ["entity_id", "kind", "record_type", "record_id", "open_slot"], name: "index_agent_outbox_messages_open_slot", unique: true
+    t.index ["entity_id", "status", "created_at"], name: "idx_on_entity_id_status_created_at_0d71af0840"
+    t.index ["entity_id"], name: "index_agent_outbox_messages_on_entity_id"
+    t.index ["fund_id"], name: "index_agent_outbox_messages_on_fund_id"
+    t.index ["investor_id"], name: "index_agent_outbox_messages_on_investor_id"
+    t.index ["record_type", "record_id"], name: "index_agent_outbox_messages_on_record_type_and_record_id"
+    t.index ["requested_by_id"], name: "index_agent_outbox_messages_on_requested_by_id"
+    t.index ["status", "expires_at"], name: "index_agent_outbox_messages_on_status_and_expires_at"
   end
 
   create_table "agent_schedules", force: :cascade do |t|
@@ -2313,6 +2386,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.string "template_commitment_docs_to_append", limit: 2000
     t.index ["approved_by_id"], name: "index_documents_on_approved_by_id"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
+    t.index ["entity_id", "created_at"], name: "index_documents_on_entity_id_and_created_at"
     t.index ["entity_id"], name: "index_documents_on_entity_id"
     t.index ["folder_id"], name: "index_documents_on_folder_id"
     t.index ["form_type_id"], name: "index_documents_on_form_type_id"
@@ -2501,6 +2575,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.integer "jarvis_lookups_per_session"
     t.integer "jarvis_lookups_per_minute"
     t.integer "jarvis_retention_days"
+    t.string "jarvis_front_door", limit: 20, default: "support_assistant", null: false
+    t.boolean "jarvis_voice_enabled", default: true, null: false
+    t.integer "jarvis_deep_runs_per_day"
+    t.integer "jarvis_deep_lookups_per_run"
+    t.integer "support_questions_per_day"
+    t.string "jarvis_slow_brain_model", limit: 80
+    t.integer "outbox_drafts_per_day"
+    t.integer "outbox_sends_per_day"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
@@ -4274,6 +4356,80 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.index ["tag_list"], name: "index_investors_on_tag_list"
   end
 
+  create_table "jarvis_deep_offers", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "jarvis_session_id", null: false
+    t.integer "turn_seq", null: false
+    t.text "question", null: false
+    t.string "question_type", limit: 1, default: "C", null: false
+    t.string "route_source", limit: 12, null: false
+    t.string "playbook", limit: 40
+    t.json "page_ref"
+    t.string "status", limit: 10, default: "offered", null: false
+    t.datetime "expires_at", null: false
+    t.bigint "jarvis_deep_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "created_at"], name: "index_jarvis_deep_offers_on_entity_id_and_created_at"
+    t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_deep_offers_on_jarvis_session_id_and_turn_seq"
+    t.index ["user_id", "status"], name: "index_jarvis_deep_offers_on_user_id_and_status"
+  end
+
+  create_table "jarvis_deep_runs", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "jarvis_session_id", null: false
+    t.integer "turn_seq", null: false
+    t.text "question", null: false
+    t.string "question_type", limit: 1, default: "C", null: false
+    t.string "route_source", limit: 12, null: false
+    t.string "playbook", limit: 40
+    t.string "profile", limit: 8, default: "full", null: false
+    t.string "status", limit: 10, default: "queued", null: false
+    t.boolean "quick", default: false, null: false
+    t.boolean "needs_review", default: false, null: false
+    t.boolean "long_announced", default: false, null: false
+    t.boolean "cancel_requested", default: false, null: false
+    t.string "failure", limit: 40
+    t.string "model", limit: 80, null: false
+    t.string "request_id", limit: 36, null: false
+    t.bigint "agent_chat_message_id"
+    t.bigint "jarvis_deep_offer_id"
+    t.json "page_ref"
+    t.json "steps"
+    t.text "spoken_text"
+    t.json "key_points"
+    t.json "key_figures"
+    t.string "verdict", limit: 80
+    t.datetime "started_at"
+    t.datetime "model_started_at"
+    t.datetime "finished_at"
+    t.datetime "delivered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "created_at"], name: "index_jarvis_deep_runs_on_entity_id_and_created_at"
+    t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_deep_runs_on_jarvis_session_id_and_turn_seq"
+    t.index ["request_id"], name: "index_jarvis_deep_runs_on_request_id", unique: true
+    t.index ["user_id", "created_at"], name: "index_jarvis_deep_runs_on_user_id_and_created_at"
+    t.index ["user_id", "status"], name: "index_jarvis_deep_runs_on_user_id_and_status"
+  end
+
+  create_table "jarvis_house_rules", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "amount_style", limit: 15, default: "by_currency", null: false
+    t.integer "spoken_decimals", default: 1, null: false
+    t.boolean "answer_in_english", default: false, null: false
+    t.json "preferences"
+    t.bigint "updated_by_id"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deleted_at"], name: "index_jarvis_house_rules_on_deleted_at"
+    t.index ["entity_id"], name: "index_jarvis_house_rules_on_entity_id", unique: true
+    t.index ["updated_by_id"], name: "index_jarvis_house_rules_on_updated_by_id"
+  end
+
   create_table "jarvis_lookups", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "user_id", null: false
@@ -4288,6 +4444,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.json "figures"
     t.integer "duration_ms"
     t.datetime "created_at", null: false
+    t.integer "server_ms"
+    t.integer "for_model_bytes"
     t.index ["created_at"], name: "index_jarvis_lookups_on_created_at"
     t.index ["entity_id"], name: "index_jarvis_lookups_on_entity_id"
     t.index ["jarvis_session_id", "call_ref"], name: "index_jarvis_lookups_on_jarvis_session_id_and_call_ref", unique: true
@@ -4307,6 +4465,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.integer "minute_limit", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "house_rules_version"
     t.index ["entity_id", "status"], name: "index_jarvis_sessions_on_entity_id_and_status"
     t.index ["user_id", "created_at"], name: "index_jarvis_sessions_on_user_id_and_created_at"
   end
@@ -4322,7 +4481,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.integer "total_ms"
     t.string "figure_check", limit: 10, default: "none", null: false
     t.datetime "created_at", null: false
+    t.string "input_mode", limit: 5, default: "voice", null: false
+    t.integer "first_tool_ms"
+    t.integer "tools_ms"
+    t.integer "after_tools_ms"
+    t.json "figure_notes"
+    t.string "question_type", limit: 1
+    t.string "route_source", limit: 12
+    t.bigint "jarvis_deep_run_id"
     t.index ["created_at"], name: "index_jarvis_turns_on_created_at"
+    t.index ["entity_id", "created_at"], name: "index_jarvis_turns_on_entity_id_and_created_at"
     t.index ["entity_id"], name: "index_jarvis_turns_on_entity_id"
     t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_turns_on_jarvis_session_id_and_turn_seq", unique: true
     t.index ["user_id"], name: "index_jarvis_turns_on_user_id"
@@ -5955,9 +6123,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.boolean "flagged", default: false, null: false
     t.string "code_rev", limit: 64, null: false
     t.datetime "created_at", null: false
+    t.string "call_ref", limit: 8
+    t.json "figures"
     t.index ["agent_chat_session_id"], name: "index_support_assistant_reads_on_agent_chat_session_id"
     t.index ["entity_id", "created_at"], name: "index_support_assistant_reads_on_entity_id_and_created_at"
     t.index ["flagged", "created_at"], name: "index_support_assistant_reads_on_flagged_and_created_at"
+    t.index ["request_id", "call_ref"], name: "index_support_assistant_reads_on_request_id_and_call_ref"
     t.index ["request_id"], name: "index_support_assistant_reads_on_request_id"
     t.index ["user_id", "created_at"], name: "index_support_assistant_reads_on_user_id_and_created_at"
   end
@@ -6244,6 +6415,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.datetime "two_factor_reset_at"
     t.integer "two_factor_reset_by_id"
     t.string "calendar_feed_token", limit: 40
+    t.string "webauthn_id", limit: 64
     t.index ["calendar_feed_token"], name: "index_users_on_calendar_feed_token", unique: true
     t.index ["call_code", "phone"], name: "index_users_on_call_code_and_phone"
     t.index ["deleted_at"], name: "index_users_on_deleted_at"
@@ -6253,6 +6425,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.index ["last_synced_ccf_hex"], name: "index_users_on_last_synced_ccf_hex"
     t.index ["regions"], name: "index_users_on_regions"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["webauthn_id"], name: "index_users_on_webauthn_id", unique: true
   end
 
   create_table "users_roles", id: false, force: :cascade do |t|
@@ -6383,6 +6556,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
     t.index ["deal_id", "resolved_at"], name: "index_warehouse_items_on_deal_id_and_resolved_at"
     t.index ["deal_id"], name: "index_warehouse_items_on_deal_id"
     t.index ["resolved_by_id"], name: "index_warehouse_items_on_resolved_by_id"
+  end
+
+  create_table "webauthn_credentials", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "external_id", null: false
+    t.text "public_key", null: false
+    t.bigint "sign_count", default: 0, null: false
+    t.string "nickname", limit: 60, null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_webauthn_credentials_on_external_id", unique: true
+    t.index ["user_id"], name: "index_webauthn_credentials_on_user_id"
   end
 
   create_table "website_leads", force: :cascade do |t|
@@ -6587,6 +6773,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
   add_foreign_key "agent_execution_logs", "users", column: "triggered_by_id"
   add_foreign_key "agent_ingested_emails", "deals"
   add_foreign_key "agent_ingested_emails", "users", column: "sender_user_id"
+  add_foreign_key "agent_outbox_approvals", "entities"
+  add_foreign_key "agent_outbox_approvals", "users"
+  add_foreign_key "agent_outbox_approvals", "webauthn_credentials", on_delete: :nullify
+  add_foreign_key "agent_outbox_messages", "agent_outbox_approvals", column: "approval_id"
+  add_foreign_key "agent_outbox_messages", "entities"
+  add_foreign_key "agent_outbox_messages", "funds"
+  add_foreign_key "agent_outbox_messages", "investors"
+  add_foreign_key "agent_outbox_messages", "users", column: "requested_by_id"
   add_foreign_key "agent_schedules", "entities"
   add_foreign_key "agent_schedules", "support_agents"
   add_foreign_key "agent_schedules", "users", column: "created_by_id"
@@ -7043,6 +7237,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
   add_foreign_key "investors", "folders", column: "document_folder_id"
   add_foreign_key "investors", "form_types"
   add_foreign_key "investors", "users", column: "managed_by_user_id"
+  add_foreign_key "jarvis_house_rules", "entities"
+  add_foreign_key "jarvis_house_rules", "users", column: "updated_by_id"
   add_foreign_key "jarvis_lookups", "entities"
   add_foreign_key "jarvis_lookups", "jarvis_sessions"
   add_foreign_key "jarvis_lookups", "users"
@@ -7249,6 +7445,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110100) do
   add_foreign_key "warehouse_items", "agent_ingested_emails"
   add_foreign_key "warehouse_items", "deals"
   add_foreign_key "warehouse_items", "users", column: "resolved_by_id"
+  add_foreign_key "webauthn_credentials", "users"
   add_foreign_key "workflow_actor_responses", "users", column: "actor_id"
   add_foreign_key "workflow_actor_responses", "workflow_instances"
   add_foreign_key "workflow_auto_assignment_rules", "entities"

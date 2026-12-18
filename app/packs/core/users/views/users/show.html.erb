@@ -294,6 +294,10 @@
 
         <%# Named tokens for scripts and integrations (funds-json-api-hardening card ①) — own profile only %>
         <% if @user == current_user %>
+          <%# Fingerprint / face confirmation for Outbox approvals (add-jarvis-outbox) %>
+          <%= link_to passkeys_path, class: "btn btn-outline-primary", id: "passkeys_link" do %>
+            <i class="ti ti-fingerprint"></i> Passkeys
+          <% end %>
           <%= link_to users_api_tokens_path, class: "btn btn-outline-primary", id: "api_tokens_link" do %>
             <i class="ti ti-key"></i> API tokens
           <% end %>

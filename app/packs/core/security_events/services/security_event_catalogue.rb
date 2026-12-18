@@ -72,6 +72,9 @@ module SecurityEventCatalogue
     "api_token.created" => { category: "credential", label: "API key created", detail_keys: %w[name] },
     "api_token.revoked" => { category: "credential", label: "API key revoked", detail_keys: %w[name] },
     "mobile_device.revoked" => { category: "credential", label: "Phone signed out", detail_keys: %w[name reason] },
+    # add-jarvis-outbox H214/H215: a passkey (fingerprint or face confirmation) added to or removed from an account
+    "passkey.added" => { category: "credential", label: "Passkey added", detail_keys: %w[nickname] },
+    "passkey.removed" => { category: "credential", label: "Passkey removed", detail_keys: %w[nickname] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
     # CKYC 2.0: a fund's hosted CKYC connection created, its service or API secret replaced, or CKYC switched on
     # (openspec/changes/ckyc-2-0-digio, Security item 20)
@@ -168,6 +171,9 @@ module SecurityEventCatalogue
                              act: "If they don't need it, revoke the key on their API tokens page." },
     "api_token.revoked" => { normal: "The key no longer works.", act: nil },
     "mobile_device.revoked" => { normal: "The phone is signed out of the CapHive app.", act: nil },
+    "passkey.added" => { normal: "Expected when the person sets up fingerprint or face confirmation for approving messages.",
+                         act: "If they didn't, remove the passkey in My profile and #{SUPPORT_REPORT}." },
+    "passkey.removed" => { normal: "The passkey no longer confirms approvals. The person can still confirm with a code.", act: nil },
     "connected_app.authorised" => { normal: "Expected when the person connects an app, such as an AI assistant.",
                                     act: "If they didn't mean to, ask them to sign out of it and " \
                                          "#{SUPPORT_REPORT}." },

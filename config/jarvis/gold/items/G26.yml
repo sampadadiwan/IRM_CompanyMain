@@ -1,0 +1,10 @@
+# Gold item G26 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G26
+status: ready
+source: synthetic
+question: How do I change an investor's email for notices?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - contact edit steps

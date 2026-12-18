@@ -1,0 +1,11 @@
+# Gold item G39 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G39
+status: ready
+source: skill
+question: Why was the distribution payment to Iyer Ventures not made?
+scenario: demo_base
+notes: skills/distributions.md
+expect:
+  type: C
+  facts:
+  - payment status cited

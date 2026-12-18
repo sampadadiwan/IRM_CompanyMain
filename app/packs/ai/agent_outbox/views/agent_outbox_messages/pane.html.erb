@@ -1,0 +1,4 @@
+<%# One tab's frame, answering a lazy frame request (E229) %>
+<%= turbo_frame_tag "outbox_pane_#{@tab}", target: "_top" do %>
+  <%= render "agent_outbox_messages/tab", tab: @tab %>
+<% end %>

@@ -7,11 +7,22 @@ namespace :jarvis do
     abort e.message
   end
 
-  desc "Score recorded Jarvis sessions against the 30 spike questions: rake jarvis:score SESSION_IDS=1,2,3 (reads stored rows only)"
+  desc "Score recorded Jarvis sessions against a question set: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console] (reads stored rows only)"
   task score: :environment do
-    ids = ENV["SESSION_IDS"].to_s.split(",").map(&:strip).compact_blank
-    abort "usage: rake jarvis:score SESSION_IDS=1,2,3" if ids.empty?
+    set = ENV.fetch("SET", "spike")
+    # X132 — an unknown set is refused before anything is read
+    abort "unknown question set #{set} (known: #{JarvisSpikeScore::QUESTIONS_FILES.keys.join(', ')})" unless JarvisSpikeScore::QUESTIONS_FILES.key?(set)
 
-    puts JarvisSpikeScore.call(session_ids: ids).report
+    ids = ENV["SESSION_IDS"].to_s.split(",").map(&:strip).compact_blank
+    abort "usage: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console]" if ids.empty?
+
+    puts JarvisSpikeScore.call(session_ids: ids, set: set).report
+  end
+
+  desc "Top Demo Capital up for the Agent Outbox demo (run after jarvis:seed_demo; dev / staging only)"
+  task seed_outbox_demo: :environment do
+    puts AgentOutboxDemoSeed.call
+  rescue JarvisDemoSeed::Refused => e
+    abort e.message
   end
 end

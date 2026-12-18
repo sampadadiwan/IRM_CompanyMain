@@ -16,6 +16,18 @@ Feature: Jarvis on any page
     When Meera presses Alt+J
     Then Jarvis is open and listening
 
+  # The floating window is narrow; wide comparison tables need the screen (owner, 2026-12-18). Expanding keeps the session.
+  @javascript
+  Scenario: The floating window expands to most of the screen and back
+    Given Meera visits the page of the capital call "Call 4"
+    When Meera presses Alt+J
+    Then Jarvis is open and listening
+    When Meera clicks the Jarvis "Expand" button
+    Then the Jarvis window is expanded
+    And the panel state is "Listening"
+    When Meera clicks the Jarvis "Shrink" button
+    Then the Jarvis window is not expanded
+
   # H10 — Happy path: the model is told which call Meera is looking at, and how to narrow its lookups to it
   @javascript
   Scenario: The model is told the page's record

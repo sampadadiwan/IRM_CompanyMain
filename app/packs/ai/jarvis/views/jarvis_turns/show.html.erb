@@ -1,0 +1,129 @@
+<%# One Jarvis turn (capital_calls/_show card look): what was heard and said, the timing bar, what was looked up and the figure check. %>
+<%
+  seconds = ->(ms) { ms ? "#{number_with_precision(ms / 1000.0, precision: 1)} s" : "—" }
+  parts = [["Thinking", @turn.first_tool_ms, "primary", "From the end of the question until Jarvis asked for its first lookup: the model deciding what to read."],
+           ["Looking up", @turn.tools_ms, "success", "From the first lookup asked until the last answer was sent back to the model."],
+           ["Answering", @turn.after_tools_ms, "info", "From the last lookup sent back until the first word of the answer."]]
+  parts_total = parts.sum { |_label, ms, *| ms.to_i }
+%>
+<div class="container-fluid mw-100 p-3" id="jarvis_turn_<%= @turn.id %>">
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+      <h5 class="mb-0 fw-bold"><i class="ti ti-microphone me-2 text-primary"></i>Turn <%= @turn.turn_seq %> · <%= l(@turn.created_at) %></h5>
+      <%= link_to jarvis_turns_path, class: "btn btn-outline-secondary btn-sm", id: "jarvis_turn_back" do %><i class="ti ti-arrow-left"></i> Back to list<% end %>
+    </div>
+    <div class="card-body">
+      <div class="row g-4">
+        <div class="col-md-3">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Person</label>
+          <div class="fs-4 fw-medium"><%= @turn.user&.full_name %></div>
+        </div>
+        <div class="col-md-3">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Input</label>
+          <div class="fs-4 fw-medium"><%= @turn.input_mode == "text" ? "Typed" : "Voice" %></div>
+        </div>
+        <div class="col-md-3">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">House rules version
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The version of the firm's Jarvis house rules this sitting started under."></i></label>
+          <div class="fs-4 fw-medium"><%= @turn.jarvis_session&.house_rules_version || "None yet" %></div>
+        </div>
+        <div class="col-md-3">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">First word</label>
+          <div class="fs-4 fw-medium"><%= seconds.call(@turn.first_word_ms) %></div>
+        </div>
+        <div class="col-md-6">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Asked</label>
+          <div class="fs-5"><%= @turn.heard_text.presence || "—" %></div>
+        </div>
+        <div class="col-md-6">
+          <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Jarvis said</label>
+          <div class="fs-5"><%= @turn.spoken_text.presence || "—" %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_timing">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-clock me-2 text-primary"></i>Where the time went</h5></div>
+    <div class="card-body">
+      <% if parts_total.positive? %>
+        <div class="progress w-100 mb-2" style="height: 1.5rem; max-width: none;">
+          <% parts.each do |label, ms, color, hint| %>
+            <% next unless ms.to_i.positive? %>
+            <div class="progress-bar bg-<%= color %>" role="progressbar" style="flex: <%= ms %> 1 0; width: auto;"
+                 data-bs-toggle="tooltip" title="<%= label %>: <%= hint %>"><%= seconds.call(ms) %></div>
+          <% end %>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-muted">
+          <% parts.each do |label, ms, color, hint| %>
+            <span><span class="badge bg-<%= color %>-subtle text-<%= color %>"><%= label %></span> <%= seconds.call(ms) %>
+              <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="<%= hint %>"></i></span>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-muted mb-0">No split timings for this turn: it ran no lookup, or it was recorded before timings were kept.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_lookups">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-database-search me-2 text-primary"></i>What Jarvis looked up</h5></div>
+    <div class="card-body">
+      <% if @lookups.empty? %>
+        <p class="text-muted mb-0">Nothing: Jarvis answered without reading any data.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-bordered dataTable action_table hover mb-0">
+            <thead>
+              <tr>
+                <th>Lookup</th><th>Filters</th><th class="text-end">Rows</th><th>Outcome</th>
+                <th class="text-end">Took <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Server time for the whole request, in milliseconds."></i></th>
+                <th class="text-end">Size <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Bytes sent back to the model. A large answer can slow the model down."></i></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @lookups.each do |lookup| %>
+                <tr>
+                  <td><%= lookup.tool_name %> <span class="text-muted small"><%= lookup.call_ref %></span></td>
+                  <td class="text-muted"><%= lookup.args_summary %></td>
+                  <td class="text-end"><%= lookup.row_count %></td>
+                  <td>
+                    <% if lookup.outcome == "ok" %><span class="badge bg-success-subtle text-success">Read</span>
+                    <% elsif lookup.outcome == "refused" %><span class="badge bg-warning-subtle text-warning">Refused</span>
+                    <% else %><span class="badge bg-danger-subtle text-danger">Failed</span>
+                    <% end %>
+                  </td>
+                  <td class="text-end text-nowrap"><%= lookup.server_ms ? "#{number_with_delimiter(lookup.server_ms)} ms" : "—" %></td>
+                  <td class="text-end text-nowrap"><%= lookup.for_model_bytes ? number_to_human_size(lookup.for_model_bytes) : "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_figures">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-checks me-2 text-primary"></i>Figure check
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Every amount Jarvis spoke is compared with the figures it looked up, to 1%, or to half the precision it stated when it said about or around."></i></h5></div>
+    <div class="card-body">
+      <% notes = Array(@turn.figure_notes) %>
+      <% if notes.empty? %>
+        <p class="text-muted mb-0">Jarvis spoke no amount in this turn, or looked nothing up, so there was nothing to check.</p>
+      <% else %>
+        <ul class="list-unstyled mb-0">
+          <% notes.each do |note| %>
+            <li class="mb-1">
+              <% if note["ok"] %><span class="badge bg-success-subtle text-success">Found</span>
+              <% else %><span class="badge bg-danger-subtle text-danger">Not found</span>
+              <% end %>
+              “<%= note["phrase"] %>” = <%= number_with_delimiter(note["value"].to_f.round(2)) %><%= " (said as an estimate)" if note["hedged"] %>
+              <% if note["ok"] && note["matched"] %> · matched <%= number_with_delimiter(note["matched"].to_f.round(2)) %><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  </div>
+</div>
