@@ -294,3 +294,8 @@ app/packs/startups/kpis/views/kpis/_index.html.erb | raw(pagy_bootstrap_nav(@pag
 app/packs/startups/kpis/views/kpis/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/views/exception_notifier/_data.text.erb | raw(PP.pp(rest, +"")): 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 app/views/exception_notifier/_report.text.erb | raw(value.to_s): 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/ai/agent_outbox/views/agent_outbox_messages/_tab.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="outbox_pane_#{tab}")))'
+: Pagy pagination HTML built by the gem from page numbers; the anchor string is a fixed frame name (tab is one of the outbox's own tab keys); no user text.
+app/packs/ai/agent_outbox/views/agent_outbox_messages/_tab.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/ai/jarvis/views/jarvis_turns/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/ai/jarvis/views/jarvis_turns/index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.

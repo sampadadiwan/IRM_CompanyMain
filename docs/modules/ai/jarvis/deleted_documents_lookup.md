@@ -14,7 +14,7 @@ Meera asks Jarvis: "Were any documents deleted from the Fund 1 data room last mo
    `deleted_to: 2026-11-30`, then `show_table`.
 2. The tool finds the folder (exact name; several matches come back as a list to ask about), takes the folder and
    every folder below it, and returns the newest deletions first:
-   `Call Notice Anil.pdf | /Fund 1 Data Room | CapitalRemittance | Anil Kulkarni | 10 Nov 2026 | Arjun Rao | 10.1.2.3`.
+   `Call Notice Anil.pdf | /Fund 1 Data Room | CapitalRemittance | Anil Kulkarni | 10 Nov 2026 | Arjun Rao | 203.0.113.7`.
 3. Jarvis says one sentence ("Two documents, both by Arjun Rao, on the 10th") and the table card shows the rows and a
    link, "Deleted records with Restore", to `/documents/show_deleted?folder_id=..&deleted_from=..&deleted_to=..`.
    The link is never read aloud. Restoring is done on that screen by a person; there is no restore tool.
