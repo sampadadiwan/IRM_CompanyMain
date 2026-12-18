@@ -52,6 +52,7 @@ module McpToolRegistry
     GetWorkflowStatusTool
     ListImportUploadsTool
     ListRecordHistoryTool
+    ListDeletedDocumentsTool
     ListDealsTool
     ListDealPipelineTool
     ListDealStepsTool

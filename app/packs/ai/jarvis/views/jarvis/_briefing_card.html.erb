@@ -1,0 +1,22 @@
+<%# The briefing card (add-jarvis-wow card ③ ④): what CapHive noticed since the user last heard a briefing. Copied from the headline-tiles
+    card of the panel (_kpi_tiles): a theme card, the panel's own button classes. Silent until Brief me. Every line is the server's own
+    text, escaped; its link is a route helper path. `data-through` is the newest event time, which Dismiss posts back (the server checks it). %>
+<div class="card border mb-3 jv-briefing" data-jarvis-briefing data-through="<%= briefing[:through].iso8601 %>">
+  <div class="card-body py-2">
+    <p class="fw-semibold mb-1">
+      <i class="ti ti-bell text-primary me-1"></i><%= pluralize(briefing[:total], "thing") %> since <%= l(briefing[:since].to_date) %> <%= briefing[:since].strftime("%H:%M") %>
+    </p>
+    <ul class="list-unstyled small mb-2">
+      <% briefing[:items].each do |item| %>
+        <li class="mb-1"><%= link_to item[:label], item[:path], class: "text-body" %></li>
+      <% end %>
+    </ul>
+    <% if briefing[:more].positive? %>
+      <p class="text-muted small mb-2">and <%= briefing[:more] %> more</p>
+    <% end %>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->jarvis#dismissBriefing">Dismiss</button>
+      <button type="button" class="btn btn-primary btn-sm" data-action="click->jarvis#briefMe"><i class="ti ti-player-play me-1"></i>Brief me</button>
+    </div>
+  </div>
+</div>

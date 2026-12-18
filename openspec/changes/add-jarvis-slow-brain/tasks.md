@@ -71,11 +71,11 @@
 - [x] 5.1 `JarvisDeepAnswer.parse` (Spoken, Key points, Key figures with refs, verdict, body) after `SupportAssistantAnswerFilter` (design ⑦). Verify: runner on canned draft K1 prints 4 figures, 4 points, the verdict.
 - [x] 5.2 `JarvisFigureVerifier` (lld.md › Algorithms "Figure normalise"); writes cited values to `support_assistant_reads.figures` once. Verify: runner — "₹31.50 lakh" vs `amount_cents: 315000000` verified; 3150500.01 not verified.
 - [x] 5.3 `JarvisEvidenceCheck` (one no-tools call, effort low, 20 s, strict JSON) and `JarvisSpokenCheck` (≤ 3 sentences, ≤ 2 figures, each a verified key figure); checklist verdict check (design D43, D44). Verify: runner with stubs — unsupported point moves to "Could not check"; a 4-sentence Spoken becomes "Here's what I found."
-- [ ] 5.4 `JarvisDeepDelivery`, `_deep_card` (tiles copied from `_grid_stats`, layout from `ai_chat/_answer`), `_ready_answers`, launcher badge, `JarvisDeepRunsController#index/#show/#delivered`; `jarvis_controller.js` lit points, `gemini_live_client.js#readVerbatim`, ▶ Play via `speechSynthesis`; fake Live client records read-only turns (design D45, D46). Verify: on :3001 with the fake client, a stubbed run shows the card and the client logs one read-only turn holding the Spoken text.
-- [ ] 5.5 Write `features/ai/jarvis/jarvis_deep_answer.feature` (H316, H317, E357–E366, X322, X324) and `features/ai/jarvis/jarvis_deep_panel.feature` (@javascript; H318, H319, E367–E369, X325); add X323, X331 to the security feature.
-- [ ] 5.6 UI review: deep card beside the Support Assistant answer card and Security Events tiles; Ready answers in the panel; 1280 px and 390 px.
-- [ ] 5.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
-- [ ] 5.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deep_answer.feature features/ai/jarvis/jarvis_deep_panel.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 6.
+- [x] 5.4 `JarvisDeepDelivery`, `_deep_card` (tiles copied from `_grid_stats`, layout from `ai_chat/_answer`), `_ready_answers`, launcher badge, `JarvisDeepRunsController#index/#show/#delivered`; `jarvis_controller.js` lit points, `gemini_live_client.js#readVerbatim`, ▶ Play via `speechSynthesis`; fake Live client records read-only turns (design D45, D46). Verify: on :3001 with the fake client, a stubbed run shows the card and the client logs one read-only turn holding the Spoken text.
+- [x] 5.5 Write `features/ai/jarvis/jarvis_deep_answer.feature` (H316, H317, E357–E366, X322, X324) and `features/ai/jarvis/jarvis_deep_panel.feature` (@javascript; H318, H319, E367–E369, X325); add X323, X331 to the security feature.
+- [x] 5.6 UI review: deep card beside the Support Assistant answer card and Security Events tiles; Ready answers in the panel; 1280 px and 390 px.
+- [x] 5.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
+- [x] 5.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deep_answer.feature features/ai/jarvis/jarvis_deep_panel.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 6.
 
 ## 6. Typed mode and the front door
 

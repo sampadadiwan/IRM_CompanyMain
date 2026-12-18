@@ -46,9 +46,9 @@ class JarvisHouseRulesController < ApplicationController
     @rule.save
   end
 
-  # Only these four fields; entity_id, updated_by and the version are never the browser's to set (X113)
+  # Only these fields (the briefing switches are add-jarvis-wow D64); entity_id, updated_by and the version are never the browser's to set (X113)
   def rule_params
-    params.require(:jarvis_house_rule).permit(:amount_style, :spoken_decimals, :answer_in_english, :preferences_text)
+    params.require(:jarvis_house_rule).permit(:amount_style, :spoken_decimals, :answer_in_english, :preferences_text, :briefing_large_amount, briefing_kinds: [])
   end
 
   # The record's last 20 saves, newest first, with who made them (one query + the users)

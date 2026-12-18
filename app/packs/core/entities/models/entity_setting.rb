@@ -48,6 +48,9 @@ class EntitySetting < ApplicationRecord
   # The admin select's "Automatic" posts a blank: stored as nil (no pin)
   before_validation { self.jarvis_slow_brain_model = nil if jarvis_slow_brain_model.blank? }
 
+  # add-jarvis-wow D70, E424: allowing or stopping stage mode is a security event, whoever saves it (the admin form is super-admin only)
+  after_commit :record_jarvis_stage_allowed, on: :update
+
   before_save :check_esign_provider
   before_create :set_kanban_steps
 
@@ -80,6 +83,13 @@ class EntitySetting < ApplicationRecord
   after_update_commit :announce_maker_checker_off, if: -> { saved_change_to_approval_maker_checker == [true, false] }
   # Add new flags to the end of this list
   flag :custom_flags, %i[no_password_login]
+
+  def record_jarvis_stage_allowed
+    change = saved_change_to_jarvis_stage_allowed
+    return unless change
+
+    SecurityEvents.record("jarvis_stage_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
+  end
 
   # X19 — the messages are exact: "Jarvis lookups per minute must be at most 120", "Jarvis retention must be between 30
   # and 3650 days", "Jarvis sessions per day must be at least 1"

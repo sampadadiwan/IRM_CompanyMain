@@ -179,8 +179,8 @@ Feature: Jarvis and the outbox
     Then the answer for the model says "not permitted for this user"
     And no proposal exists
 
-  # Maker-checker (H223, E282)
-  Scenario: H223 Maker-checker: Jarvis's draft needs a second approver
+  # Maker-checker as Jarvis sees it (the approval side is H223 / E282 in agent_outbox_approval.feature)
+  Scenario: Maker-checker: Jarvis's draft needs a second approver
     Given the firm requires a second person to approve
     When Jarvis drafts the reminders for Call 4
     And Jarvis proposes sending all

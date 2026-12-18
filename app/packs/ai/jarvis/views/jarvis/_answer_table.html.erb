@@ -32,6 +32,10 @@
       </tfoot>
     <% end %>
   </table>
+  <%# Deleted-records answers: the screen with the same filters, which has Restore. Shown, never read aloud. %>
+  <% if local_assigns[:restore_link] %>
+    <p class="small mb-1"><%= link_to "Deleted records with Restore ›", restore_link, target: "_blank", rel: "noopener" %></p>
+  <% end %>
   <% if more.positive? %>
     <p class="text-muted small mb-0">and <%= more %> more</p>
   <% end %>

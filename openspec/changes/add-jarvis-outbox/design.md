@@ -1331,18 +1331,18 @@ erDiagram
 | 7 | Files and documents | Attachments via existing `attach_all_files` / `pw_protect_attach_file`; preview in sandboxed iframe | ④⑦ | E230 |
 | 8 | AI / LLM | Draft tools only draft; ids via `policy_scope`; recipients by app; note filter (R7); no send/confirm tool; outcome summary carries no content | ①② | X203, X204, X226–X230 |
 | 9 | Webhooks, tokens, links | WebAuthn challenges single-use, 5 min, bound to approval; no new links in emails | ⑥ | X218–X220 |
-| 10 | Rate limiting and cost | Firm draft/send allowances; ≤ 50 per request; rack-attack `outbox/confirm` 10/min/user, `passkeys` 10/min/user; 3 codes per approval | ②⑥⑦ | E214, E264, X221 |
+| 10 | Rate limiting and cost | Firm draft/send allowances; ≤ 50 per request; rack-attack `outbox/confirm/ip` 20/min and `outbox/confirm/user` 10/min over the confirm and passkey paths; no codes exist to guess (passkey only) | ②⑥⑦ | E214, E264, flood scenario in agent_outbox_isolation.feature |
 | 11 | Audit and logging | Messages `Trackable`; approvals append-only with method, credential, ip; no codes/assertions logged (`filter_parameters`) | ③⑤⑥ | H217 |
 | 12 | Verification | Brakeman + bundler-audit (new gem) clean; `features/security/agent_outbox_isolation.feature` | — | all X |
 | 13 | Stored paths and merge fields | N/A — no user-saved paths; note is not a merge field (rendered by partial, not through placeholders) | — | E233 |
 | 14 | File names from data | N/A — no files created | — | — |
-| 15 | Hosts and URLs | WebAuthn origin/RP id from the region's `BASE_URL`, never from the request Host | ⑥ | X220 |
+| 15 | Hosts and URLs | WebAuthn origin/RP id from the region's `BASE_URL`, never from the request Host | ⑥ | X219 |
 | 16 | Enforce at the endpoint | Approve button and confirm use the same policy; Jarvis tools refused server-side when flag off | ④⑤① | X210, X226 |
 | 17 | Impersonation | Login-as: view only; no edit/approve/passkey changes (`AiSelfGpUser`) | ④⑥ | X213, X222 |
 | 18 | Second person on money | N/A as money — reminders move no money; the agent is the maker and a person confirms; second-person option for maker–checker firms is R21 | ⑤ | H213 |
 | 19 | Verification flags | Statuses never permitted params; set only by services | ③ | X212 |
-| 20 | Security events | `passkey.added`, `passkey.removed` (credential category, no alert); wrong approval codes reuse `two_factor.code_failed` | ⑥ | H215, X221 |
-| 21 | PII and secrets | `public_key`, assertion and code params filtered (`filter_parameters` `/assertion|credential|code/`); notes may hold names → `DevPiiScrubber` blanks `note`; recipients stored as ids | ⑥③ | E249 |
+| 20 | Security events | `passkey.added`, `passkey.removed` (credential category, no alert); no approval codes exist, so no code-failure event | ⑥ | H214, H215 |
+| 21 | PII and secrets | `public_key`, assertion and code params filtered (`filter_parameters` `assertion`, `credential`, `public_key`, `note`, matched exactly; no codes exist); notes may hold names → `DevPiiScrubber` blanks `note`; recipients stored as ids | ⑥③ | E249 |
 | 22 | Emails that carry access | Reminder emails unchanged (existing links/attachments); passkey emails carry no links | ⑦⑥ | H215 |
 | 23 | Front end | Cards server-rendered; names via ERB / `textContent`; WebAuthn JSON parsed, not injected | ①④ | E233 |
 | 24 | Inbound and switch-on | Off by default (`enable_agent_outbox`); post-deploy step for the demo firm only | Post-deploy | — |
@@ -1425,3 +1425,17 @@ No open questions: every choice is decided; R21 lists what the owner may change 
 | Approval method | passkey or code | Owner change during the build: approvals are passkey only; the panel scenario hands a webauthn FakeClient assertion to the popup's controller |
 | Scoring | "claimed sent" check | `JarvisSpikeScore::CLAIMED_SENT`; a turn answering an "Outbox update:" may say it |
 
+### Phase 7 (whole-change checks, 2026-12-18)
+
+| Area | What the plan said | What was built, and why |
+|---|---|---|
+| Coverage (7.2) | Every ID has exactly one `# <ID> —` scenario | Checked by script over the outbox features. Gaps written: E224, E234, E242, E262, E273, E247 (new `agent_outbox_approval_browser.feature`), H220 and X219 got their own comment line. E288 (options URL in a browser, owner 2026-12-18) was a scenario with no row: row added. Four IDs sat in two places (H218, H223, X222, X227): the second is renamed without the ID and points at the first. E245 and X221 are retired and have no scenario |
+| E273 | WhatsApp delivery evaluated for Bhavna with no note | WhatsApp is forced off in test, so the delivery method cannot run. The scenario instead proves the note travels only as the email's own parameter and no notification parameter holds it; the popup says it too (E242) |
+| E247 | Virtual authenticator rejects | Headless Chrome cannot press Cancel on the OS prompt; the scenario makes `navigator.credentials.get` reject with `NotAllowedError`, which is what Cancel produces, and checks the popup text and that nothing was sent |
+| ID clash | E2xx unique | E2xx numbers are reused by other add-jarvis-* changes (console, slow brain, wow); feature files of those changes carry their own `# E2xx` lines. Not renumbered; the outbox check was run only over the outbox's own feature files |
+| Security row 10 | rack-attack 10/min/user plus 3 codes | Built as 20/min/IP and 10/min/user on the confirm and passkey paths (`config/initializers/rack_attack.rb`); codes are gone with passkey-only approvals. New scenario posts 21 confirmations from one IP and expects 429 |
+| Security rows 20, 21 | Code failures reuse `two_factor.code_failed`; filter `/assertion|credential|code/` | No codes, so no such event; `filter_parameters` matches `assertion`, `credential`, `public_key`, `note` exactly |
+
+**Security checklist result (7.3).** Rows 1-3, 5, 16, 19: every controller action calls `authorize` and loads through `policy_scope`; mass assignment limited to the note (X208-X214, X216, X212 green). Row 4: kinds come from a frozen registry (the only `constantize` is over the registry's own class name). Row 6: send job re-checks eligibility, fingerprint and approver, claim before send (E268-E272). Row 7: preview in a sandboxed iframe (E230). Row 8: no send or confirm tool; X203, X204, X226-X230 green. Row 9, 15: challenge single-use and bound to the approval, origin from `BASE_URL` (X215, X218, X219). Row 10: rate limits, now with a test. Rows 11, 20, 21: Trackable audits, `passkey.added` and `passkey.removed` events, parameters filtered, `DevPiiScrubber` blanks notes (E249). Row 17: X213, X222. Row 18: H213, H223, E282, X234. Rows 13, 14, 24: N/A reasons still true. Verification (row 12): `features/security/agent_outbox_isolation.feature` 20 scenarios green; Brakeman reports no warning in the outbox, passkey or confirmation files (one pre-existing SQL-injection warning in `app/packs/ai/jarvis/controllers/jarvis_turns_controller.rb:124`, Jarvis console work, not this change); bundler-audit: no vulnerabilities.
+
+**Lint (7.5).** RuboCop is clean (including `IRM/RelationBlankPresent` and `IRM/AgentDirectInvestorSend`) over `app/packs/ai/agent_outbox`, the passkey and confirmation services and controller, and the outbox step definitions. `lib/rubocop/cop/irm/relation_blank_present.rb:54` shows one `Style/DirectiveScope` note unrelated to this change.

@@ -84,7 +84,9 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     ),
     jarvis_deep_runs_per_day: JarvisAllowanceField,
     jarvis_deep_lookups_per_run: JarvisAllowanceField,
-    support_questions_per_day: JarvisAllowanceField
+    support_questions_per_day: JarvisAllowanceField,
+    # add-jarvis-wow D70: stage mode (full-screen Jarvis for demos) is only for firms CapHive has allowed; super admins only
+    jarvis_stage_allowed: JarvisToggleField.with_options(hint: "On: users of this firm may open Jarvis on stage (full screen, /jarvis/stage). Only for demo firms; real client data must never be shown on stage.")
   }.freeze
 
   # COLLECTION_ATTRIBUTES
@@ -176,6 +178,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_deep_runs_per_day
     jarvis_deep_lookups_per_run
     support_questions_per_day
+    jarvis_stage_allowed
     outbox_drafts_per_day
     outbox_sends_per_day
     created_at
@@ -245,6 +248,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     jarvis_deep_runs_per_day
     jarvis_deep_lookups_per_run
     support_questions_per_day
+    jarvis_stage_allowed
     outbox_drafts_per_day
     outbox_sends_per_day
     custom_flags

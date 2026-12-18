@@ -1,0 +1,4 @@
+<%# "N answers ready" (add-jarvis-slow-brain D46): the number of deep answers that finished after the 30 second mark and are not opened yet.
+    One element, drawn twice (the launcher and the Ready answers button); every element with .jv-ready-count is replaced together when a Turbo
+    stream moves the count. Hidden at 0. %>
+<span class="badge rounded-pill bg-danger jv-ready-count<%= ' d-none' if count.zero? %>" data-count="<%= count %>" title="<%= pluralize(count, 'answer') %> ready"><%= count %><span class="visually-hidden"> <%= 'answer'.pluralize(count) %> ready</span></span>

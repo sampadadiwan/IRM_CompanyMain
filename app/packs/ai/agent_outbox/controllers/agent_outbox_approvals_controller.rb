@@ -78,8 +78,11 @@ class AgentOutboxApprovalsController < ApplicationController
     messages = AgentOutboxMessage.where(entity_id: current_user.entity_id, id: @approval.all_ids).includes(:investor, :fund).order(:id).to_a
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.update("outbox_approval_host", partial: "agent_outbox_approvals/modal",
-                                                                         locals: { approval: @approval, messages:, withdrawn:, ways: ApprovalConfirmation.methods_for(current_user) })
+        # Appended to <body> on any page (the Outbox list, a draft's page, the Jarvis panel anywhere): no host element is needed. A host
+        # div in the Jarvis panel broke the Support Assistant's Escape-then-S reopen (anywhere.feature E53, 2026-12-18); the popup's
+        # controller removes an older copy itself.
+        render turbo_stream: turbo_stream.append_all("body", partial: "agent_outbox_approvals/modal",
+                                                             locals: { approval: @approval, messages:, withdrawn:, ways: ApprovalConfirmation.methods_for(current_user) })
       end
       format.html { redirect_to agent_outbox_messages_path }
     end

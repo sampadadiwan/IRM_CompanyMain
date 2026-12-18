@@ -20,15 +20,22 @@ class JarvisSessionsController < ApplicationController
     render json: { error: "Not found" }, status: :not_found
   end
 
+  # add-jarvis-wow D74: where the panel is drawn. Unknown values fall back to the dashboard card; the browser cannot invent a surface.
+  SURFACES = %w[inline floating stage].freeze
+
   def create
     authorize JarvisSession
+    surface = SURFACES.include?(params[:surface].to_s) ? params[:surface].to_s : "inline"
+    # X410 — a hand-made request for a stage session is refused like the page is, before anything is counted or minted
+    return render(json: { error: JarvisSessionPolicy::NOT_ON_STAGE }, status: :forbidden) if surface == "stage" && !policy(JarvisSession).stage?
+
     entity = current_user.entity
     # X5 — no firm key, no session
     return render(json: { error: NO_KEY }, status: :unprocessable_content) if entity.entity_setting&.gemini_api_key.blank?
 
     rule = JarvisHouseRule.find_by(entity_id: entity.id)
     ref = page_ref
-    session = start_session(entity, rule, ref)
+    session = start_session(entity, rule, ref, surface)
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
 
@@ -78,7 +85,7 @@ class JarvisSessionsController < ApplicationController
   #
   # @return [JarvisSession, nil] nil when the day's limit is reached
   # D22 — the firm's house rules as they are now: their version is snapshotted on the session, so a reconnect repeats the same instruction
-  def start_session(entity, rule = nil, ref = nil)
+  def start_session(entity, rule = nil, ref = nil, surface = "inline")
     ActiveRecord::Base.transaction do
       User.lock.find(current_user.id)
       return nil unless JarvisLimits.session_allowed?(current_user)
@@ -89,7 +96,7 @@ class JarvisSessionsController < ApplicationController
       JarvisSession.create!(entity: entity, user: current_user, expires_at: JarvisSession::DURATION.from_now,
                             live_model: JarvisTokenService.live_model,
                             lookup_limit: allowance.lookups_per_session, minute_limit: allowance.lookups_per_minute,
-                            house_rules_version: rule&.version, page_scope: JarvisPageScope.for_ref(ref))
+                            house_rules_version: rule&.version, page_scope: JarvisPageScope.for_ref(ref), surface: surface)
     end
   end
 

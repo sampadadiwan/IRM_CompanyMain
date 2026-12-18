@@ -187,6 +187,14 @@ class JarvisToolDeclarations
     }
   }.freeze
 
+  # add-jarvis-wow D65: the briefing, read aloud. No arguments.
+  READ_BRIEFING = {
+    name: "read_briefing",
+    description: "Read the user's briefing: what CapHive noticed since they last heard it (overdue capital calls, expired KYCs, large payments, " \
+                 "documents added), only what they may open. Call it when the user asks to be briefed (\"brief me\"). It takes no arguments. " \
+                 "Say the lines briefly, read each amount from its _spoken field, and say how many more are on screen."
+  }.freeze
+
   # add-jarvis-slow-brain: asking for a deep dive, and answering the offer of one. Not lookups: nothing is counted or recorded as one.
   DEEP_ANSWER = {
     name: "deep_answer",
@@ -214,7 +222,7 @@ class JarvisToolDeclarations
   # @return [Array<Hash>]
   def self.for(user:, entity:)
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
-    tools.map { |tool| { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
+    tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
   end
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive

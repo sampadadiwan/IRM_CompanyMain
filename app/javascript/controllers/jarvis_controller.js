@@ -49,7 +49,7 @@ function spaceIsForTyping(element) {
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait"]
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, client: { type: String, default: "gemini" } }
 
@@ -69,12 +69,20 @@ export default class extends Controller {
     // Phase 6 (D39): an approval confirmed in the popup tells an open session what happened
     this.outboxOutcome = this.outboxOutcome.bind(this)
     window.addEventListener("outbox:outcome", this.outboxOutcome)
+    // add-jarvis-slow-brain ⑧: a deep answer card that lands in the deep slot (route response or Turbo stream) is noticed here, once per run
+    this.deepSeen = new Set()
+    this.deepObserver = new MutationObserver(() => this.deepChanged())
+    if (this.hasDeepTarget) this.deepObserver.observe(this.deepTarget, { childList: true, subtree: true })
     this.render()
+    // add-jarvis-wow card ③: the dashboard panel is always showing, so its briefing card is fetched now; the floating one when it opens
+    if (!this.floatingValue) this.loadBriefing()
   }
 
   disconnect() {
     document.removeEventListener("keydown", this.shortcut)
     window.removeEventListener("outbox:outcome", this.outboxOutcome)
+    if (this.deepObserver) this.deepObserver.disconnect()
+    this.stopPlay()
     // Leaving the page (Turbo visit) ends the session: no microphone or socket is left behind
     if (this.session) this.teardown({ tellServer: true })
   }
@@ -109,7 +117,46 @@ export default class extends Controller {
 
   // The floating panel is hidden until opened; the dashboard card is always showing
   open() {
-    if (this.floatingValue) this.element.classList.add("is-open")
+    if (this.floatingValue) {
+      this.element.classList.add("is-open")
+      this.loadBriefing()
+    }
+  }
+
+  // ── Briefing card (add-jarvis-wow card ③ ④, D63) ──────────────────────────────────────────────────────────────────
+
+  // GET the card as the server rendered it (204 = nothing new, no card). Silent: no session starts and nothing is played.
+  async loadBriefing() {
+    if (!this.hasBriefingTarget || this.briefingLoading) return
+    this.briefingLoading = true
+    try {
+      const response = await fetch(this.briefingTarget.dataset.url, { credentials: "same-origin", headers: { Accept: "text/html" } })
+      if (response.status === 200) this.fill(this.briefingTarget, await response.text())
+      else this.briefingTarget.replaceChildren()
+    } catch (error) {
+      this.briefingTarget.replaceChildren()
+    } finally {
+      this.briefingLoading = false
+    }
+  }
+
+  // Dismiss: tell the server how far this card went (it checks the time), then remove the card. Nothing is spoken.
+  async dismissBriefing() {
+    const card = this.briefingTarget.querySelector("[data-jarvis-briefing]")
+    if (!card) return
+    const response = await this.post(this.briefingTarget.dataset.dismissUrl, { through: card.dataset.through, session_id: this.session ? this.session.id : null })
+    if (response.ok) this.briefingTarget.replaceChildren()
+  }
+
+  // Brief me: the click is the gesture that may start the session; then the same text turn as a typed "brief me". The server marks
+  // it heard when read_briefing runs, so the card goes now.
+  async briefMe() {
+    this.briefingTarget.replaceChildren()
+    this.open()
+    if (this.state === "off") await this.start()
+    if (this.state === "off" || !this.hasQuestionTarget) return
+    this.questionTarget.value = "Brief me"
+    this.sendTyped()
   }
 
   close() {
@@ -397,6 +444,7 @@ export default class extends Controller {
   // ── What Gemini sends ────────────────────────────────────────────────────────────────────────────────────────────
 
   heard(text) {
+    if (this.reading) return // the read-aloud of a deep answer is not something the user said
     this.ensureTurn()
     this.turn.heard += text
     this.turn.content = true
@@ -404,6 +452,7 @@ export default class extends Controller {
   }
 
   spoken(text) {
+    if (this.reading) return this.readSpoken(text)
     this.ensureTurn()
     this.answerStarted()
     this.turn.spoken += text
@@ -418,6 +467,7 @@ export default class extends Controller {
   }
 
   audioIn(pcm) {
+    if (this.reading) return this.readAudio(pcm)
     this.ensureTurn()
     this.answerStarted()
     this.turn.content = true
@@ -432,11 +482,13 @@ export default class extends Controller {
   // a turn starts when the user presses Space or sends a typed question (beginTurn), so any words still arriving belong to this turn.
   interrupted() {
     if (this.audio) this.audio.flush()
+    if (this.reading) return this.endReading()
     this.reportTurn()
     this.setState("hearing")
   }
 
   turnComplete() {
+    if (this.reading) return this.endReading()
     // Gemini closes the model turn that made a tool call, then opens a new one for the answer once the lookup is back
     // (seen on the first real run). That first "complete" is not the end of the question: keep the turn open so the answer
     // is recorded with it, and keep showing Looking up / Thinking.
@@ -595,6 +647,128 @@ export default class extends Controller {
     if (response.json && response.json.card_html) this.showDeep(response.json.card_html)
   }
 
+  // ── Delivering a deep answer (add-jarvis-slow-brain ⑧, D45, D46) ───────────────────────────────────────────────────
+
+  // The deep slot changed: a card that arrived by itself (data-jarvis-live) counts as delivered, and Jarvis reads its Spoken text once.
+  // Cards opened from Ready answers carry no data-jarvis-live: opening is the user's own act, ▶ Play is how they hear it.
+  deepChanged() {
+    const card = this.deepTarget.querySelector("[data-jarvis-run-id][data-jarvis-live]")
+    if (!card || this.deepSeen.has(card.dataset.jarvisRunId)) return
+    this.deepSeen.add(card.dataset.jarvisRunId)
+    this.markDelivered(card.dataset.jarvisDeliverUrl)
+    this.readCard(card)
+  }
+
+  // A live session with Speak answers on: the Live model is asked to read the checked script word for word (a read-only text turn, never
+  // anything else from the run: X323). Otherwise the card is only shown.
+  readCard(card) {
+    const script = card.dataset.jarvisSpoken
+    if (!script || !this.speakAnswers || !this.session || !this.client || !this.client.readVerbatim) return
+    this.reading = { card, script, heard: "", points: Array.from(card.querySelectorAll("[data-jarvis-point]")), seen: [] }
+    this.client.readVerbatim(script)
+  }
+
+  // The transcript of what Jarvis reads: shown as the caption, and each supported key point is lit as the read passes its share of the script
+  readSpoken(text) {
+    const reading = this.reading
+    reading.heard += text
+    this.spokenTarget.textContent = reading.heard
+    this.light(reading.card, reading.points, reading.heard.length / reading.script.length, reading.seen)
+  }
+
+  readAudio(pcm) {
+    if (this.audio && this.speakAnswers) this.audio.play(pcm)
+    if (!this.holding) this.setState("speaking")
+  }
+
+  // The read is over (turn complete, interrupted, or the user speaks again): points go dark, and the card says whether what was said matched
+  endReading() {
+    const reading = this.reading
+    if (!reading) return
+    this.reading = null
+    const norm = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    if (reading.heard) reading.card.dataset.jarvisReadMatch = String(norm(reading.heard) === norm(reading.script))
+    this.light(reading.card, reading.points, 0, reading.seen)
+    if (this.state === "speaking" && !this.holding) this.setState("listening")
+  }
+
+  // Lights point n of N when `fraction` of the script has been spoken (the first point from the first word, the last when the script ends);
+  // 0 puts them all out. `seen` keeps the order lit, in the card's data-jarvis-lit-seen, so the read can be checked afterwards.
+  light(card, points, fraction, seen) {
+    const lit = fraction > 0 && points.length ? Math.min(points.length, Math.max(1, Math.ceil(fraction * points.length - 1e-9))) : 0
+    points.forEach((point, i) => point.classList.toggle("is-lit", i + 1 === lit))
+    if (lit && !seen.includes(lit)) {
+      seen.push(lit)
+      card.dataset.jarvisLitSeen = seen.join(",")
+    }
+  }
+
+  // ▶ Play: the browser's own voice reads the Spoken text, with or without a Jarvis session (E368). Points are lit as it passes them.
+  play(event) {
+    const card = event.currentTarget.closest("[data-jarvis-spoken]")
+    const text = card && card.dataset.jarvisSpoken
+    if (!text || !window.speechSynthesis) return
+    this.stopPlay()
+    const points = Array.from(card.querySelectorAll("[data-jarvis-point]"))
+    const seen = []
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.onboundary = boundary => this.light(card, points, (boundary.charIndex + 1) / text.length, seen)
+    utterance.onend = () => this.light(card, points, 0, seen)
+    this.playing = { card, points, seen }
+    window.speechSynthesis.speak(utterance)
+  }
+
+  stopPlay() {
+    if (this.playing) this.light(this.playing.card, this.playing.points, 0, this.playing.seen)
+    this.playing = null
+    if (window.speechSynthesis) window.speechSynthesis.cancel()
+  }
+
+  // The answer has been shown to the user: the server stamps delivered_at and the badge falls
+  async markDelivered(url) {
+    if (!url) return
+    const response = await this.request("PATCH", url, null)
+    if (response.ok && response.json) this.setReadyCount(response.json.count)
+  }
+
+  // Every "N answers ready" badge on the panel (the launcher and the Ready answers button) says the same number
+  setReadyCount(count) {
+    this.element.querySelectorAll(".jv-ready-count").forEach(badge => {
+      badge.dataset.count = String(count)
+      badge.classList.toggle("d-none", count === 0)
+      badge.title = `${count} ${count === 1 ? "answer" : "answers"} ready`
+      badge.firstChild.nodeValue = String(count)
+      badge.lastElementChild.textContent = ` ${count === 1 ? "answer" : "answers"} ready`
+    })
+  }
+
+  // The Ready answers button: the list of answers that finished while the user was away (the server renders it); again closes it
+  async toggleReady() {
+    if (!this.hasReadyTarget) return
+    if (this.readyTarget.firstElementChild) return this.closeReady()
+    const response = await this.request("GET", this.readyButtonTarget.dataset.jarvisUrl, null)
+    if (!response.ok || !response.json) return
+    this.fill(this.readyTarget, response.json.html)
+    this.readyButtonTarget.setAttribute("aria-expanded", "true")
+    this.open()
+  }
+
+  closeReady() {
+    this.stopPlay()
+    this.readyTarget.replaceChildren()
+    if (this.hasReadyButtonTarget) this.readyButtonTarget.setAttribute("aria-expanded", "false")
+  }
+
+  // One answer from the list (or the "Open answer" line on the progress card): its card replaces the list, and opening it marks it delivered
+  async openReady(event) {
+    const { jarvisUrl, jarvisDeliveredUrl } = event.currentTarget.dataset
+    const response = await this.request("GET", jarvisUrl, null)
+    if (!response.ok || !response.json) return
+    this.fill(this.readyTarget, response.json.card_html)
+    this.markDelivered(jarvisDeliveredUrl)
+    this.open()
+  }
+
   // ── Turns ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   ensureTurn() {
@@ -604,6 +778,7 @@ export default class extends Controller {
   // A turn starts when the user starts to talk (or Gemini reports an interruption). A turn that has said or done something is
   // reported and replaced; one that is still untouched is reused, so a press followed by Gemini's own "interrupted" is one turn.
   beginTurn() {
+    this.endReading() // the user is asking again: the read-aloud stops
     if (this.turn && !this.turn.content) return
     // The user is asking again before Jarvis said anything: the earlier question was cut off, not "answered with nothing"
     if (this.turn && !this.turn.spoken && !this.turn.answered) this.turn.outcome = "interrupted"
@@ -682,6 +857,7 @@ export default class extends Controller {
     clearTimeout(this.expiryTimer)
     clearTimeout(this.answerTimer)
     clearTimeout(this.finishTimer)
+    this.endReading()
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
     if (this.turn) this.reportTurn()

@@ -12,7 +12,8 @@ Feature: Jarvis outbox panel
     And Meera uses Jarvis at Demo Capital
     And Meera opens the dashboard with Jarvis and starts it
 
-  Scenario: H218 H219 H220 Draft by voice, approve on the card, Jarvis is told
+  # H220 — Jarvis is told the outcome (the panel path of H218 and H219 as well; their own scenarios are in jarvis_outbox.feature)
+  Scenario: Draft by voice, approve on the card, Jarvis is told
     Given the fake Gemini will draft the reminders for Call 4
     When Meera holds the mic button and lets go
     Then the panel shows the batch card with 7 drafts

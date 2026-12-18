@@ -135,3 +135,29 @@
     .jarvis-deck__slide:last-child { page-break-after: auto; }
   }
 }
+
+// Stage mode (add-jarvis-wow card ⑧): the panel fills the screen; the sidebar is hidden so the room sees only Jarvis.
+.jarvis-stage {
+  min-height: calc(100vh - 6rem);
+  font-size: 1.5rem;
+
+  .jv-panel { font-size: inherit; }
+}
+
+// Deep answer card (add-jarvis-slow-brain ⑧): the key point whose sentence Jarvis is reading is tinted with the theme's primary; the
+// others show a dim marker. The Ready answers count rides the launcher's corner. Theme variables only.
+.jv-panel {
+  .jv-point { transition: background-color 0.15s; }
+  .jv-point .jv-point-mark { opacity: 0.25; }
+  .jv-point.is-lit { background: var(--bs-primary-bg-subtle); font-weight: 600; }
+  .jv-point.is-lit .jv-point-mark { opacity: 1; }
+  .jv-figures .number-stats-icon { font-size: 1.5rem; }
+  @media (max-width: 575.98px) {
+    .jv-figures .number-stats-icon { display: none; }
+  }
+  .jv-launch { position: relative; }
+  .jv-launch .jv-ready-count { position: absolute; top: -0.35rem; right: -0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-point { transition: none; }
+}

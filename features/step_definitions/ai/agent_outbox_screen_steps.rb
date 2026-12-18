@@ -342,3 +342,15 @@ end
 When("Meera confirms the discard in the popup") do
   within(".modal.show", wait: 10) { click_button("Discard draft") }
 end
+
+When("the browser cancels the passkey prompt") do
+  page.execute_script("navigator.credentials.get = () => Promise.reject(new DOMException('The operation was cancelled.', 'NotAllowedError'))")
+end
+
+When("Meera clicks {string} in the popup") do |label|
+  within("#outbox_approval_modal.show", wait: 10) { click_button(label) }
+end
+
+Then("the popup shows {string}") do |text|
+  expect(find("#outbox_approval_modal")).to have_content(text, wait: 10)
+end

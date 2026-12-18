@@ -108,9 +108,7 @@
 
 <% if @can_act && @message.open? %>
   <%= render "agent_outbox_messages/discard_modal", message: @message, stream: false %>
-  <%# The Approve popup is streamed into this host (owner, 2026-12-18: "nothing happens when I click approve" — only the list page had
-      it). Hold and Release above post as plain forms: their stream answer updates the list's rows and cards, which this page has
+  <%# The Approve popup is appended to <body> by the server, so it opens here too (owner, 2026-12-18: "nothing happens when I click
+      approve"). Hold and Release above post as plain forms: their stream answer updates the list's rows and cards, which this page has
       not got, so the page reloads instead and shows the new status with its notice. %>
-  <% content_for :outbox_approval_host, "1" %>
-  <div id="outbox_approval_host"></div>
 <% end %>

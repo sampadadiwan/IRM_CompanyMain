@@ -97,6 +97,8 @@ module SecurityEventCatalogue
     "integration.investor_details_off" => { category: "credential", label: "Investor details no longer sent to an integration", detail_keys: %w[system account] },
     # Jarvis voice spike: CapHive support switched Jarvis on for a firm (openspec/changes/add-jarvis-voice-spike, E17)
     "jarvis_enabled" => { category: "credential", label: "Jarvis switched on", detail_keys: %w[entity], alert: true },
+    # add-jarvis-wow D70, E424: CapHive support allowed or stopped full-screen "stage" Jarvis for a firm (real client data must not be shown on stage)
+    "jarvis_stage_allowed" => { category: "credential", label: "Jarvis stage mode changed", detail_keys: %w[entity allowed] },
     # ── Data (D1–D4) ──
     "data.exported" => { category: "data", label: "Data exported", detail_keys: %w[what name] }
   }.freeze
@@ -204,6 +206,8 @@ module SecurityEventCatalogue
     "integration.investor_details_off" => { normal: "Expected when an admin stops investor names and amounts going to a channel.", act: nil },
     "jarvis_enabled" => { normal: "Expected when CapHive support switches Jarvis (voice questions on the dashboard) on for your firm, usually because your firm asked for it.",
                           act: "If nobody in your firm asked for it, #{SUPPORT_REPORT}." },
+    "jarvis_stage_allowed" => { normal: "Expected when CapHive support allows (or stops) full-screen Jarvis demos for your firm, usually a demo firm.",
+                                act: "If your firm holds real client data and nobody asked for stage mode, #{SUPPORT_REPORT}." },
     "data.exported" => { normal: "Expected when the person downloads reports or data.",
                          act: "If they weren't expected to download this, ask them why and #{SUPPORT_REPORT}." }
   }.freeze

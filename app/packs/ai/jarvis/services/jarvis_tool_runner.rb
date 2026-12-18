@@ -104,7 +104,7 @@ class JarvisToolRunner
   def run(tool)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     raw = tool.execute(**@args)
-    return run_own(raw, started) if tool.is_a?(JarvisLookupTools::Tool) || tool.is_a?(JarvisOutboxTools::Tool)
+    return run_own(raw, started) if own_tool?(tool)
 
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
     data = parse(raw)
@@ -119,12 +119,18 @@ class JarvisToolRunner
     Result.new(for_model:)
   end
 
+  def own_tool?(tool)
+    [JarvisLookupTools::Tool, JarvisOutboxTools::Tool, JarvisBriefingTool::Tool].any? { |type| tool.is_a?(type) }
+  end
+
   # A lookup Jarvis answers itself: the tool says what the model hears and which rows the table draws from
   def run_own(raw, started)
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
     rows = raw["rows"]
     store_rows(rows, Time.current) if rows.any?
     for_model = raw["words"] || for_model_of(raw["data"])
+    # read_briefing (D65, E412): the model hears the first few lines and that the rest are on screen
+    for_model = for_model.merge("more" => raw["more"]) if raw["more"] && for_model.is_a?(Hash)
     record(outcome: "ok", row_count: rows.size, figures: figures_of(rows), duration_ms: duration, for_model:)
     Result.new(for_model: for_model, screen_html: raw["screen_html"], slot: raw["slot"])
   end

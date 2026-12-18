@@ -8,7 +8,7 @@ module Admin
     # Jarvis slow brain (add-jarvis-slow-brain D36, D47, X330): the front door, voice switch, pinned model and deep allowances are as commercial as
     # the other Jarvis limits - super admins only. Compared as text (a select, a switch and numbers), blank = unset.
     SLOW_BRAIN_FIELDS = %w[jarvis_front_door jarvis_voice_enabled jarvis_slow_brain_model jarvis_deep_runs_per_day jarvis_deep_lookups_per_run
-                           support_questions_per_day].freeze
+                           support_questions_per_day jarvis_stage_allowed].freeze
     SLOW_BRAIN_SUPER_ONLY = "Only super admins can change Jarvis settings.".freeze
 
     # X21 — a firm's Entity settings are edited here, nested in the entity form (Admin::EntitySettingsController has no

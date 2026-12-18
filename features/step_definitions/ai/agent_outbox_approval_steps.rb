@@ -417,3 +417,13 @@ Then("the popup links to adding a passkey") do
   expect(link).to be_present
   expect(link["href"]).to eq(passkeys_path)
 end
+
+Then("the response carries the outcome {string} for a Jarvis panel to read, if one is open") do |sentence|
+  expect(CGI.unescape(page.driver.response.headers["X-Outbox-Outcome"].to_s)).to include(sentence)
+end
+
+Then("no notification parameter holds the note {string}") do |note|
+  events = Noticed::Event.all.to_a
+  expect(events).not_to be_empty
+  events.each { |e| expect(e.params.to_h.except(:agent_outbox_message_id).to_s).not_to include(note) }
+end

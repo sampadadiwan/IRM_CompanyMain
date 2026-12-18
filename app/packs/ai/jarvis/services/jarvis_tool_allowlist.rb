@@ -42,6 +42,7 @@ module JarvisToolAllowlist
     own = JarvisLookupTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)).slice(*jarvis_names)
     # The firm's switch: with the outbox off the four tools are simply absent, so they are neither declared nor run (E250, X226)
     outbox = entity&.permissions&.enable_agent_outbox? ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
-    mcp.merge(own).merge(outbox)
+    briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
+    mcp.merge(own).merge(briefing).merge(outbox)
   end
 end

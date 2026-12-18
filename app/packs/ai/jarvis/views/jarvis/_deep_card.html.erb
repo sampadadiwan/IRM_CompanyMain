@@ -1,0 +1,97 @@
+<%# The deep answer card (add-jarvis-slow-brain design ⑧, card ① mock-up). Shown live when a run finished by the 30 second mark (or failed), and
+    in the Ready answers pane when the user opens one. Locals: run (finished), dom_id, live (arrived by itself vs opened), answer (the saved
+    answer's markdown without its Spoken section, or nil).
+    It only shows the CHECKED parts the run holds (JarvisDeepChecks): the key figures as the Security Events stat tiles (security_events/_grid_stats:
+    NumberStatsComponent) with a tick and where the figure was found, the points the evidence check supported, the verdict; the rest of the answer
+    sits in "Full answer" in the Support Assistant's answer layout (ai_chat/_answer: .aic-answer, .aic-steps, rich markdown, links limited to the app).
+    Every value is escaped by ERB; the Spoken script travels in a data attribute and is only ever spoken from textContent/speechSynthesis (X331).
+    The panel's controller reads data-jarvis-* : data-jarvis-deliver-url (mark delivered), data-jarvis-spoken (what Gemini reads / Play speaks),
+    data-jarvis-live (the card arrived by itself, so it may be read), data-jarvis-points (how many lit rows there are). %>
+<% failed = run.status == "failed" %>
+<% supported = JarvisDeepDelivery.supported_points(run) %>
+<% unchecked = JarvisDeepDelivery.unchecked_points(run) %>
+<% figures = Array(run.key_figures) %>
+<% script = JarvisDeepDelivery.script_for(run) %>
+<% took = format("%d:%02d", *run.elapsed_seconds.divmod(60)) %>
+<div id="<%= dom_id %>" class="card border-0 shadow-sm mb-2 jv-deep jv-deep-answer" data-state="<%= run.status %>"
+     data-jarvis-run-id="<%= run.id %>" data-jarvis-deliver-url="<%= delivered_jarvis_deep_run_path(run) %>"
+     data-jarvis-spoken="<%= script %>" data-jarvis-points="<%= supported.size %>" <%= 'data-jarvis-live="1"'.html_safe if live %>>
+  <div class="card-body py-2">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <i class="ti ti-zoom-scan text-primary"></i>
+      <strong>Deep dive</strong>
+      <% if failed %>
+        <span class="badge bg-danger-subtle text-danger">Not finished</span>
+      <% else %>
+        <span class="badge bg-success-subtle text-success">Done</span>
+      <% end %>
+      <span class="small text-muted ms-auto text-nowrap">Finished in <%= took %></span>
+    </div>
+    <p class="mb-2 small text-muted"><%= run.question %></p>
+
+    <% if failed %>
+      <p class="mb-2 small text-danger"><%= JarvisDeepDelivery::FAILURE_LINE %></p>
+      <%= link_to "Pass to CapHive support", JarvisDeepDelivery::SUPPORT_LINK, class: "btn btn-outline-secondary btn-sm" %>
+    <% else %>
+      <% if figures.any? %>
+        <%# The Security Events tiles (NumberStatsComponent): a ticked figure names the lookup it was found in; one the checker could not find is grey %>
+        <div class="row g-0 jv-figures" data-jarvis-figures>
+          <% figures.each do |figure| %>
+            <% verified = figure["state"] == "verified" %>
+            <%= render(NumberStatsComponent.new(path: nil, amount: figure["value"].to_s, subtitle: figure["label"].to_s.truncate(30),
+                                                progress_bar_color: verified ? "success" : "secondary", text_info: (verified ? "circle-check" : "help-circle"), fs_size: 5,
+                                                css_class: "col-6 col-xl-3", footnote: (verified ? "Checked: #{figure['source_label'].presence || 'lookup'}" : "Not verified"),
+                                                tooltip: (verified ? "CapHive found this figure in the #{figure['source_label'].to_s.downcase.presence || 'lookup'} record it cites." : "CapHive couldn't find this figure in the record it cites"))) %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if supported.any? %>
+        <ol class="small ps-0 mb-2 list-unstyled jv-points" data-jarvis-points-list>
+          <% supported.each_with_index do |point, index| %>
+            <li class="jv-point d-flex gap-2 rounded px-2 py-1" data-jarvis-point="<%= index + 1 %>">
+              <i class="ti ti-player-play-filled jv-point-mark text-primary mt-1" aria-hidden="true"></i><span class="text-break"><%= point["text"] %></span>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+
+      <% if run.verdict.present? %>
+        <p class="small mb-2 d-flex align-items-center gap-2"><strong>Verdict:</strong> <span class="badge bg-primary-subtle text-primary text-wrap"><%= run.verdict %></span></p>
+      <% end %>
+    <% end %>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <button type="button" class="btn btn-outline-primary btn-sm" data-action="click->jarvis#play" title="Play the spoken summary with your browser's voice"><i class="ti ti-player-play me-1"></i>Play</button>
+      <% unless live %><button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="click->jarvis#closeReady">Close</button><% end %>
+      <% unless failed %><%= link_to "Pass to CapHive support", JarvisDeepDelivery::SUPPORT_LINK, class: "btn btn-outline-secondary btn-sm" %><% end %>
+    </div>
+
+    <% unless failed %>
+      <div class="ai-chat">
+        <% if answer.present? %>
+          <details class="aic-steps mt-2">
+            <summary><i class="ti ti-file-text me-1"></i>Full answer</summary>
+            <div class="aic-answer aic-sources-body text-body"><%= ai_answer_html(answer, mode: :rich, unwrap_outside_links: true) %></div>
+          </details>
+        <% end %>
+        <% if unchecked.any? %>
+          <details class="aic-steps mt-2">
+            <summary><i class="ti ti-help-circle me-1"></i>Could not check · <%= unchecked.size %></summary>
+            <ul class="aic-sources-body list-unstyled text-muted mb-0">
+              <% unchecked.each do |point| %><li class="d-flex gap-2 mb-1"><i class="ti ti-point mt-1"></i><span class="text-break"><%= point["text"] %></span></li><% end %>
+            </ul>
+          </details>
+        <% end %>
+        <% if Array(run.steps).any? %>
+          <details class="aic-steps mt-2">
+            <summary><i class="ti ti-list-search me-1"></i>How I know · <%= pluralize(Array(run.steps).size, "step") %></summary>
+            <ol class="aic-sources-body list-unstyled text-muted mb-0 jv-deep-steps">
+              <% Array(run.steps).each do |label| %><li class="d-flex gap-2 mb-1"><i class="ti ti-database mt-1"></i><span class="text-break"><%= label %></span></li><% end %>
+            </ol>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

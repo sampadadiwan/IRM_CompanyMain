@@ -42,6 +42,25 @@ export class FakeLiveClient {
     window.__jarvisFakeNotes = (window.__jarvisFakeNotes || []).concat([text])
   }
 
+  // The read-only turn of a deep answer (add-jarvis-slow-brain D45): remembered for the test, then "Gemini" reads it back in small pieces,
+  // each transcribed and with audio, and completes the turn. A test may set window.__jarvisFakeReadSilent to have it say nothing.
+  readVerbatim(text) {
+    window.__jarvisFakeReads = (window.__jarvisFakeReads || []).concat([text])
+    if (window.__jarvisFakeReadSilent) return
+    const words = text.split(/(?<=\s)/)
+    const pieces = []
+    for (let i = 0; i < words.length; i += 4) pieces.push(words.slice(i, i + 4).join(""))
+    const pause = () => new Promise(resolve => setTimeout(resolve, 25))
+    ;(async () => {
+      for (const piece of pieces) {
+        this.handlers.onSpoken(piece)
+        this.handlers.onAudio(new Int16Array(240))
+        await pause()
+      }
+      this.handlers.onTurnComplete()
+    })()
+  }
+
   async run(steps) {
     for (const step of steps) await this.emit(step)
   }

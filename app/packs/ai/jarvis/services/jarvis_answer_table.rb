@@ -15,6 +15,10 @@ module JarvisAnswerTable
   PARTIAL = "jarvis/answer_table"
   # A money string as Money#format writes it: a currency prefix, then digits with a delimiter
   MONEY = /\A(?<prefix>[^\d\s-]+)\s?(?<number>-?[\d,]+(?:\.\d+)?)\z/
+  # list_deleted_documents puts the show_deleted screen (which has Restore) on each row under this key. Only that screen's own paths
+  # are drawn, so a value the lookup never wrote can't become a link.
+  RESTORE_LINK_COLUMN = "deleted_list_link"
+  RESTORE_LINK = %r{\A/(documents|folders)/show_deleted(\?[\w%.\-\[\]=&+]*)?\z}
   ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
   ISO_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
   PLAIN_NUMBER = /\A-?\d+(?:\.\d+)?\z/
@@ -36,7 +40,8 @@ module JarvisAnswerTable
     return nil unless entry
     return render_pivot(session, entry, pivot, title) if pivot
 
-    wanted = Array(columns).map(&:to_s)
+    # The link column is drawn as a link under the table (restore_link), never as a cell the model could read out
+    wanted = Array(columns).map(&:to_s) - [RESTORE_LINK_COLUMN]
     shown = wanted & entry["columns"]
     dropped = wanted - entry["columns"]
     rows = entry["rows"].first(MAX_SHOWN_ROWS)
@@ -50,11 +55,17 @@ module JarvisAnswerTable
       header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
       labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
       more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
-      show_totals: totals.any?
+      show_totals: totals.any?, restore_link: restore_link(entry["rows"])
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
     { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [], snapshot: { kind: "table", locals: locals } }
+  end
+
+  # @return [String, nil] the deleted-records screen to open, from the first row that carries one
+  def restore_link(rows)
+    link = rows.filter_map { |row| row[RESTORE_LINK_COLUMN] }.first.to_s
+    link if RESTORE_LINK.match?(link)
   end
 
   # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table

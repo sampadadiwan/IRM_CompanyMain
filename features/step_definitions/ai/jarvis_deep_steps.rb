@@ -335,8 +335,8 @@ When("the day turns to the next morning") { travel_to(Time.zone.now.tomorrow.beg
 
 # ── Facts about runs ──
 
-def jv_make_run(status: "done", created_at: Time.current, started_at: nil, model_started_at: Time.current, model: "gemini-4-carbon")
-  JarvisDeepRun.create!(entity_id: @user.entity_id, user_id: @user.id, jarvis_session: jv_session, turn_seq: 1, question: "Why is the fee different?",
+def jv_make_run(status: "done", created_at: Time.current, started_at: nil, model_started_at: Time.current, model: "gemini-4-carbon", question: "Why is the fee different?")
+  JarvisDeepRun.create!(entity_id: @user.entity_id, user_id: @user.id, jarvis_session: jv_session, turn_seq: 1, question: question,
                         question_type: "C", route_source: "rules", model: model, request_id: SecureRandom.uuid, status: status,
                         created_at: created_at, started_at: started_at, model_started_at: model_started_at,
                         finished_at: (Time.current if %w[done failed cancelled].include?(status)))

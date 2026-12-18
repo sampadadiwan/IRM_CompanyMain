@@ -8,6 +8,7 @@ The Outbox holds investor reminders that an AI agent drafted for you. Nothing in
 
 - [What it is](#what-it-is)
 - [Example: Call 4 reminders](#example-call-4-reminders)
+- [Drafting with Jarvis](#drafting-with-jarvis)
 - [The Outbox screen](#the-outbox-screen)
 - [Approving](#approving)
 - [Bulk Actions](#bulk-actions)
@@ -18,7 +19,7 @@ The Outbox holds investor reminders that an AI agent drafted for you. Nothing in
 
 A **draft** is one reminder for one record: a capital call reminder for one investor's remittance, or a KYC reminder for one investor's KYC. The AI chooses *which* records need chasing and may add a short note (up to 600 characters). It never writes the email and never picks the addresses: the email is the same reminder the **Send Reminder** button sends, to the same contacts, so templates, WhatsApp and push behave exactly as they do today.
 
-Drafts expire after 72 hours. Drafting by voice with Jarvis is not available yet; today drafts are made by the system or an AI agent on your behalf and appear on the Outbox screen for you to review.
+Drafts expire after 72 hours. You can ask Jarvis, the voice assistant, to make drafts for you (see [Drafting with Jarvis](#drafting-with-jarvis)); they appear on the Outbox screen for you to review exactly like any other draft.
 
 ## Example: Call 4 reminders
 
@@ -29,6 +30,21 @@ Overnight Nair Family Office pays in full. The next time the Outbox is read, or 
 Meera opens Bluepeak Capital's draft, reads the real email in the preview, and chooses **Hold** because they promised to pay today. She ticks the other five and clicks **Approve selected**. A pop-up lists what happens immediately: five reminder emails go to nine contacts, Bluepeak stays held, and figures are re-checked just before sending. She clicks **Approve with passkey**, touches the fingerprint reader, and sees "5 reminders sent · 1 held."
 
 Two hours later Bluepeak pays part. Meera ticks it and approves. Because the outstanding amount is now different from what she reviewed, nothing is sent: the draft goes back to **Pending** with today's figures and the pop-up says it was not sent because it changed after she reviewed it. She reads it again, approves again, and it is sent.
+
+## Drafting with Jarvis
+
+Jarvis can draft reminders, show you what is waiting, and line up an approval for you to tap. It can never send, approve or confirm anything: the only thing that sends is your passkey on the pop-up.
+
+Example, on Call 4. Meera Iyer says to Jarvis: "Remind the investors who haven't paid Call 4." Jarvis drafts seven reminders and answers "I drafted seven reminders; they wait for your approval." A card in the Jarvis panel shows the batch (for example `OB-7K2Q`) with a link to the Outbox. Nothing has been emailed. Later Meera says: "Send all of them but hold Bluepeak." Jarvis does not send; it puts an **Approve** card on the panel saying six reminders will go and Bluepeak is held. Meera taps **Approve** on the card, the same pop-up as on the Outbox screen opens, and she confirms with her passkey. Jarvis is then told the outcome, and says that six reminders were "approved and queued" (they are called sent only once the Outbox shows **Sent**).
+
+What Jarvis can do:
+
+- **Draft capital call reminders** for the unpaid remittances of one call (up to 50), or for chosen investors on it. Investors who have paid, calls whose notice was never sent and anyone you may not send for are skipped, and Jarvis says why.
+- **Draft KYC reminders** from a list of KYCs it has just looked up, for those not yet submitted or verified.
+- **List what is in the Outbox** for a batch. It re-checks the drafts first, so one that was paid since is shown as withdrawn.
+- **Propose a decision** for a batch ("send all but Bluepeak"). It matches names you said against the batch; if a name matches two investors or none, nothing is proposed and Jarvis asks you which one. If the count you said ("send five") differs from what the batch holds, the card shows the real count.
+
+It does this only when your firm has the Outbox switched on. On a page for one call, fund or investor, Jarvis drafts only for that page's records.
 
 ## The Outbox screen
 
@@ -72,7 +88,25 @@ Rows only have a checkbox when the draft is still open (Pending or Held) and you
 ### Creating, updating and managing drafts
 
 **How do drafts get into the Outbox?**
-An AI agent drafts them on behalf of a user, for example "reminders for everyone late on Call 4". Each draft is one existing reminder for one record. Drafting by voice with Jarvis is not available yet, so you cannot create drafts yourself from the Outbox screen.
+An AI agent drafts them on behalf of a user, for example "reminders for everyone late on Call 4". Each draft is one existing reminder for one record. You make them by asking Jarvis (for example "remind the investors who haven't paid Call 4"); the Outbox screen itself has no button to create a draft.
+
+**How do I get Jarvis to draft reminders?**
+Start Jarvis and ask, for example "remind the investors who haven't paid Call 4" or "chase the pending KYCs". Jarvis drafts them into the Outbox and shows a batch card with a link. You can add a short note by saying it ("tell them we'd be grateful this week"); the note cannot hold links, contact details, bank details or amounts.
+
+**Why can't Jarvis just send the reminders when I tell it to?**
+A misheard name or number would email the wrong investor and an email cannot be recalled. Jarvis only drafts and proposes; it has no tool that sends, approves or confirms, and "yes, send them" said aloud changes nothing. The send happens only when you tap **Approve** on its card and confirm with your passkey.
+
+**What happens when I tell Jarvis "send all but Bluepeak"?**
+Jarvis matches "Bluepeak" to one draft in the batch and shows an **Approve** card listing what will be sent and what is held; no status changes yet. If "Bluepeak" fits two investors, or none in the batch, Jarvis asks instead of guessing. Tapping **Approve** opens the usual approval pop-up for you to confirm.
+
+**Why does Jarvis say "approved and queued" and not "sent"?**
+Confirming hands each reminder to the sender, which then re-checks it and queues the email a few seconds later. Jarvis says "sent" only after the Outbox lists the draft as **Sent**; if a draft was skipped at the last check it tells you which.
+
+**Why does Jarvis say it cannot draft or does not see the Outbox tools?**
+The Outbox is switched off for your firm (ask CapHive support to switch on the Agent outbox), or you are not a company admin or employee who may send that reminder. On a call page Jarvis drafts only for that call.
+
+**What happens if I approve from the Outbox screen while Jarvis is closed?**
+Nothing different: the pop-up works the same and the result is shown on screen. Jarvis is told the outcome only when its panel is open, and nobody is notified by voice.
 
 **How do I check what the investor will receive?**
 Click **Preview** on the row, or open the draft. The page shows the real email rendered exactly as it will be sent and the contacts it goes to. Previewing sends nothing.
@@ -148,6 +182,6 @@ Investors never see the Outbox or drafts. They receive the normal reminder email
 
 ## Related Guides
 
-- [Jarvis Voice](jarvis_voice_user_guide) — the voice assistant that will draft reminders into the Outbox.
+- [Jarvis Voice](jarvis_voice_user_guide) — the voice assistant that drafts reminders into the Outbox and lines up the approval.
 - [Capital Calls](capital_calls_user_guide) — the Send Reminder button the Outbox reuses.
 - [Security Events](security_events_user_guide) — where code failures and sign-in security are recorded.

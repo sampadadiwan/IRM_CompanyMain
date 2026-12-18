@@ -49,7 +49,7 @@ Feature: Passkeys on My profile
     Then the passkeys page shows "This passkey is already added."
     And Meera has 1 passkey
 
-  Scenario: X222 A passkey cannot be added while signed in as another user
+  Scenario: A passkey cannot be added (the add side of X222) while signed in as another user
     When support is signed in as Meera and adds a passkey named "Sneaky"
     Then the passkeys page shows "Passkeys can't be changed while signed in as another user."
     And Meera has no passkeys

@@ -76,6 +76,7 @@ Feature: Outbox isolation
     And the draft of "Arora Holdings" is unchanged and still pending
     And no email was sent
 
+  # X219 — a wrong site address, a removed passkey and a counter that went backwards (a, b, c)
   Scenario: X219a An assertion made for another site address is refused
     Given Meera has proposed approving "Arora Holdings"
     And "Meera Iyer" is signed in to the outbox
@@ -131,8 +132,9 @@ Feature: Outbox isolation
     And every outbox draft is pending
     And no proposal exists
 
+  # (X227 is the scenario in jarvis_outbox.feature; this is the same rule seen from the isolation suite)
   @jarvis
-  Scenario: X227 A capital call of another firm cannot be drafted
+  Scenario: A capital call of another firm cannot be drafted
     Given Meera starts Jarvis at Demo Capital
     When Jarvis drafts the reminders for the call of another firm
     Then the answer for the model says "not found or no access"
@@ -144,3 +146,9 @@ Feature: Outbox isolation
     And Olivia uses Jarvis at Other Capital and has started it
     When Olivia asks Jarvis to list and propose on Meera's batch
     Then Jarvis told Olivia "not found or no access" both times
+
+  # Security row 10 — rate limiting: the confirm and passkey paths are throttled per IP (20 a minute) before any controller runs
+  @rack_attack @rack_test
+  Scenario: A client posting confirmations in a flood from one IP is throttled
+    When 21 confirmations are posted to the Outbox from IP "203.0.113.9"
+    Then the last of those confirmations was throttled

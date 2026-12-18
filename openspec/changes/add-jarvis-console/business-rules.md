@@ -218,6 +218,7 @@ Phase 0's shared setup ([spike business rules](../add-jarvis-voice-spike/busines
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E133 | Two close matches | #401 | `resolve_investor("Arora")` | several: Arora Family Trust, Arora Holdings | JV: Two close matches | jarvis_name_resolution.feature |
+| E183 | House rules after a soft delete | The firm's house rules row was soft-deleted | An admin saves house rules | Saved: the deleted row is restored from the defaults and updated (it holds the unique firm slot; a new row failed on save — owner's dev firm, 2026-12-18) | Admin › Jarvis house rules | jarvis_house_rules.feature |
 | E134 | Hindi script | #401 | `resolve_investor("अनिल कुलकर्णी")` | one: Anil Kulkarni | JV: Hindi script | jarvis_name_resolution.feature |
 | E135 | "and" for "&" | #401 | `resolve_investor("Mehta and Sons")` | one: Mehta & Sons | JV: Spelling variant | jarvis_name_resolution.feature |
 | E136 | Title and doubled letter | #401 | `resolve_investor("Mr Iyyer")` | one: Iyer Ventures | JV: Spelling variant | jarvis_name_resolution.feature |

@@ -13,6 +13,8 @@
 class JarvisSessionPolicy < ApplicationPolicy
   NOT_AVAILABLE = "Jarvis is not available for your firm."
   NOT_FOR_YOU = "Jarvis is not available for your account."
+  # add-jarvis-wow D70, X409/X410
+  NOT_ON_STAGE = "Stage mode is for firms CapHive has allowed on stage."
 
   # Own firm and own user only (X7): a session id from anyone else is not found
   class Scope < BaseScope
@@ -45,6 +47,12 @@ class JarvisSessionPolicy < ApplicationPolicy
   # The "This page" pill: own session, gate open
   def page_scope?
     reconnect?
+  end
+
+  # add-jarvis-wow D70, X409/X410 — stage mode (full screen, demos): the normal gate plus CapHive's per-firm switch, so real
+  # client data never reaches a stage by accident. Asked by the stage page and by a session started with surface "stage".
+  def stage?
+    new? && user.entity&.entity_setting&.jarvis_stage_allowed? == true
   end
 
   # A user can always end their own session, even after the gate has gone off

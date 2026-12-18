@@ -1,7 +1,7 @@
 # add-jarvis-outbox — Phase 4: re-check, the send job and what an investor receives (design card ⑦).
 # Business rules: openspec/changes/add-jarvis-outbox/business-rules.md § 4. The confirmation itself is agent_outbox_approval.feature;
 # here a draft is approved through the service layer (standing in for a passkey) and the job's behaviour is the subject. No email leaves the
-# machine (ActionMailer test deliveries); WhatsApp is forced off in test, so E273 is a screen statement only ("no note" in the popup).
+# machine (ActionMailer test deliveries); WhatsApp is forced off in test, so E273 checks that no notification parameter holds the note (the popup says so too, E242).
 @outbox @ai @rack_test
 Feature: Re-checking and sending approved drafts
 
@@ -104,6 +104,14 @@ Feature: Re-checking and sending approved drafts
     Then the draft of "Arora Holdings" is failed with "May have been sent; check the remittance's notifications before drafting again."
     And Meera was told "Reminder to Arora Holdings could not be queued."
     And no email was sent
+
+  # E273 — WhatsApp is forced off in the test environment, so the delivery method itself cannot run here. What is checkable, and is the
+  # rule: the note travels only as the email's own parameter, so no notification parameter (what a WhatsApp message is built from) holds it
+  Scenario: E273 The note goes in the email and in no WhatsApp text
+    Given Bhavna Shah's contact has WhatsApp
+    When Meera approves "Bhavna Shah" through the service
+    Then 1 emails went to the contacts of "Bhavna Shah" with the note "We'd be grateful if you could arrange this week."
+    And no notification parameter holds the note "We'd be grateful if you could arrange this week."
 
   Scenario: E274 A KYC reminder carries the note
     Given Rohan Desai, Leela Menon and Farhan Ali have pending KYCs

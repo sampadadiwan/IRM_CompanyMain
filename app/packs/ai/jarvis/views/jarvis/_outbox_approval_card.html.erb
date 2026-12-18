@@ -1,5 +1,5 @@
 <%# Jarvis Approve card (add-jarvis-outbox phase 6, card ①): the proposal Jarvis made, in the "Immediate Actions" look of the approval popup.
-    Approve opens THAT popup (GET agent_outbox_approvals/:id streams it into #outbox_approval_host); sending needs the passkey in it.
+    Approve opens THAT popup (GET agent_outbox_approvals/:id appends it to <body>); sending needs the passkey in it.
     Jarvis has no way to press this button. Locals: approval, batch_ref, sending, holding, discarding (names), notes, minutes %>
 <div class="jv-outbox-card" id="jarvis_outbox_approval_<%= approval.id %>" data-jarvis-outbox="approval">
   <div class="action-summary__list mb-2">

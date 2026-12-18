@@ -90,8 +90,8 @@
 ## 7. Whole-change checks (≈ 2 days)
 
 - [x] 7.1 Docs: `docs/user_guides/agent_outbox_user_guide.md` (via the user-guide-faqs skill: Where to find it, flow with the Call 4 example, FAQ in `**Q?**` + next-line answer, Related Guides); update `jarvis_voice_user_guide.md`, `two_factor_authentication_user_guide.md` (passkeys), and `docs/modules/ai/jarvis/jarvis_voice_design.md` (Phase 2a built section). Verify: `features/core/user_guide_lint.feature` green.
-- [ ] 7.2 Coverage: every H/E/X ID in business-rules.md has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
-- [ ] 7.3 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the change (docs/security/feature_security_checklist.md).
+- [x] 7.2 Coverage: every H/E/X ID in business-rules.md has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
+- [x] 7.3 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (results in design.md, Phase 7) (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the change (docs/security/feature_security_checklist.md).
 - [x] 7.4 Post-deploy steps: write `post_deploy_steps/add-jarvis-outbox.md` from design.md's *Post-deploy steps*; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
-- [ ] 7.5 `bundle exec rubocop` clean for changed files (incl. `IRM/RelationBlankPresent`, `IRM/AgentDirectInvestorSend`); design.md "Changed during the build" table filled for anything that differed.
+- [x] 7.5 `bundle exec rubocop` clean for changed files (incl. `IRM/RelationBlankPresent`, `IRM/AgentDirectInvestorSend`); design.md "Changed during the build" table filled for anything that differed.
 - [ ] 7.6 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build — including "Send five, hold Bluepeak" end to end with nothing sent without a tap — and record the sign-off.

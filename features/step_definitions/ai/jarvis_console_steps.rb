@@ -826,3 +826,17 @@ def jarvis_documents(firm, count)
     doc.update_columns(created_at: Time.current - i.minutes)
   end
 end
+
+# E183 — a soft-deleted row (Trackable is paranoid) still holds the unique entity_id
+Given("Demo Capital's house rules were saved and then deleted") do
+  firm = Entity.find_by!(name: "Demo Capital")
+  JarvisHouseRule.create!(JarvisHouseRule::DEFAULTS.merge(entity: firm, preferences: ["Old rule"])).destroy
+  expect(JarvisHouseRule.only_deleted.where(entity_id: firm.id).count).to eq(1)
+end
+
+Then("Demo Capital has one house rules row, not deleted") do
+  firm = Entity.find_by!(name: "Demo Capital")
+  rows = JarvisHouseRule.with_deleted.where(entity_id: firm.id)
+  expect(rows.count).to eq(1)
+  expect(rows.first.deleted_at).to be_nil
+end

@@ -138,7 +138,7 @@ class JarvisDemoSeed
     entity.permissions.set(:enable_jarvis)
     entity.save!(validate: false)
     setting = entity.entity_setting || entity.create_entity_setting!
-    setting.update!(mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin])
+    setting.update!(mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin], jarvis_stage_allowed: true)
     entity
   end
 

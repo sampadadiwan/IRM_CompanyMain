@@ -14,8 +14,6 @@
   </div>
 
   <%# The approval popup is drawn here by a Turbo stream; its controller moves it to <body> so no card's stacking context clips it %>
-  <% content_for :outbox_approval_host, "1" %>
-  <div id="outbox_approval_host"></div>
 
   <%= render "agent_outbox_messages/cards", cards: @cards %>
   <%= render "agent_outbox_messages/filter" %>

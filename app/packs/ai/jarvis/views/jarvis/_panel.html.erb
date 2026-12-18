@@ -17,6 +17,10 @@
   <%# The page's own record, re-checked as this user (SupportAssistantPageRef): the "This page" pill is drawn only for a record page,
       never the dashboard or a list. The server limit itself is set when the session starts (JarvisPageScope), not by this markup. %>
   <% page_ref = SupportAssistantPageRef.from_params(current_user, page) %>
+  <%# add-jarvis-slow-brain ⑧: deep answers that finished after the 30 s mark and wait to be opened. One indexed COUNT; the Ready answers button is only
+      drawn for a firm whose front door has deep answers (both / jarvis) %>
+  <% deep_front_door = %w[both jarvis].include?(current_user.entity&.entity_setting&.jarvis_front_door) %>
+  <% ready_count = deep_front_door ? JarvisDeepRun.ready_count_for(current_user) : 0 %>
   <% body = capture do %>
   <div class="card-body">
     <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
@@ -26,6 +30,10 @@
       <%# The app's own loader (layouts/_loading, custom/content_loading.scss), small, while Jarvis is connecting, thinking or looking up %>
       <span class="content-loading jv-wait d-none" data-jarvis-target="wait" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span class="badge d-none" data-jarvis-target="state" role="status" aria-live="polite"></span>
+      <% if deep_front_door %>
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-action="click->jarvis#toggleReady" aria-expanded="false" data-jarvis-target="readyButton"
+                data-jarvis-url="<%= jarvis_deep_runs_path %>" title="Deep answers that finished while you were away"><i class="ti ti-inbox me-1"></i>Ready answers <%= render "jarvis/ready_count", count: ready_count %></button>
+      <% end %>
       <button type="button" class="btn btn-primary btn-sm" data-jarvis-target="start" data-action="click->jarvis#start" title="Alt+J" aria-keyshortcuts="Alt+J">Start Jarvis</button>
       <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-jarvis-target="end" data-action="click->jarvis#end" title="Alt+J or Esc">End</button>
       <% if floating %>
@@ -37,6 +45,10 @@
     </div>
     <p class="text-muted mb-0" data-jarvis-target="empty">Ask about your funds out loud, or about the page you are on ("this"). Press Alt+J or Start Jarvis, then hold Space (or the talk button) while you speak.</p>
     <p class="text-danger small mb-2 d-none" data-jarvis-target="message" role="alert"></p>
+    <%# Ready answers and the answer opened from them: outside the live area, so they open with no session running (E368) %>
+    <div data-jarvis-target="ready"></div>
+    <%# add-jarvis-wow card ③: the briefing card, fetched when the panel opens (silent: nothing is spoken until Brief me). %>
+    <div class="mt-2" data-jarvis-target="briefing" data-url="<%= jarvis_briefing_path %>" data-dismiss-url="<%= dismiss_jarvis_briefing_path %>"></div>
     <div class="d-none" data-jarvis-target="live">
       <div class="jv-captions mb-3" aria-live="polite">
         <div class="jv-caption"><span class="text-muted" data-jarvis-target="heardLabel">You said:</span> <span data-jarvis-target="heard"></span></div>
@@ -85,10 +97,8 @@
         <i class="ti ti-zoom-scan me-1"></i>Dig deeper
       </button>
       <div data-jarvis-target="tiles"></div>
-      <%# Phase 6: the Outbox cards (drafted batch, Approve card). The approval popup streams into #outbox_approval_host; the Outbox screens
-          carry their own host (content_for), so there is never a second element with the id %>
+      <%# Phase 6: the Outbox cards (drafted batch, Approve card). Approve's popup is appended to <body> by the server (no host here) %>
       <div data-jarvis-target="outbox" class="jv-slot mb-2"></div>
-      <% unless content_for?(:outbox_approval_host) %><div id="outbox_approval_host"></div><% end %>
       <div class="jv-answer-row">
         <div class="jv-slot" data-jarvis-target="answer"></div>
         <div class="jv-slot" data-jarvis-target="chart"></div>
@@ -109,10 +119,11 @@
        data-jarvis-page-type-value="<%= page[:page_type] %>"
        data-jarvis-page-id-value="<%= page[:page_id] %>"
        data-jarvis-floating-value="<%= floating ? 'true' : 'false' %>"
+       data-jarvis-surface-value="<%= local_assigns[:surface] || (floating ? 'floating' : 'inline') %>"
        data-jarvis-client-value="<%= Rails.env.test? ? 'fake' : 'gemini' %>">
     <% if floating %>
       <button type="button" class="btn btn-primary rounded-circle shadow jv-launch" data-jarvis-target="launcher" data-action="click->jarvis#toggle"
-              title="Jarvis (Alt+J)" aria-label="Open Jarvis (Alt+J)" aria-keyshortcuts="Alt+J"><i class="ti ti-microphone"></i></button>
+              title="Jarvis (Alt+J)" aria-label="Open Jarvis (Alt+J)" aria-keyshortcuts="Alt+J"><i class="ti ti-microphone"></i><%= render "jarvis/ready_count", count: ready_count if deep_front_door %></button>
       <div class="card shadow border-0 jv-window"><%= body %></div>
     <% else %>
       <%= body %>

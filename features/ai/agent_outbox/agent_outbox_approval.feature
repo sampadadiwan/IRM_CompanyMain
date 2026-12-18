@@ -2,7 +2,7 @@
 # Business rules: openspec/changes/add-jarvis-outbox/business-rules.md § 3. Passkeys are the webauthn gem's FakeClient (the real
 # ceremony is verified server side); no email leaves the machine. Passkey only since 2026-12-18 (owner): the two-factor code
 # fallback was removed (E245, X221 retired), so Meera has two-factor too and E244 proves a code is not accepted. E247 (the browser cancelling the prompt) happens in the
-# browser, so it is covered by the @javascript scenario in agent_outbox_approval_browser.feature, not here.
+# browser, so it is the @javascript scenario in agent_outbox_approval_browser.feature, not here.
 @outbox @ai @rack_test
 Feature: Approving drafts with a passkey
 
@@ -25,6 +25,22 @@ Feature: Approving drafts with a passkey
     And the approval was confirmed by passkey with the passkey "MacBook Touch ID"
     And the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons" are sent
     And the drafts of "Iyer Ventures" are held
+
+  # E242 — the popup counts the emails and contacts, and says which contacts also get the firm's WhatsApp reminder (never with the note)
+  Scenario: E242 The popup counts the emails, the contacts and the WhatsApp reminders
+    Given Bhavna Shah's contact has WhatsApp
+    When Meera selects the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons" to approve
+    Then the popup shows 5 reminder emails going to 9 investor contacts
+    And the popup says "1 contact also gets the firm's WhatsApp reminder"
+    And the popup says "The note is not included."
+
+  # E262 — approving from the Outbox screen with no Jarvis session open: the outcome is on screen and in the header only; nothing is relayed
+  Scenario: E262 Approving with no Jarvis session open relays nothing
+    When Meera selects the drafts of "Arora Holdings" to approve
+    And Meera approves with the passkey
+    Then the outcome sentence is "1 reminder sent."
+    And the response carries the outcome "1 approved and now being sent (Arora Holdings)" for a Jarvis panel to read, if one is open
+    And no Jarvis session exists
 
   Scenario: H213 The requester approves their own Jarvis drafts when the firm does not require a second person
     When Meera selects the drafts of "Arora Holdings" to approve

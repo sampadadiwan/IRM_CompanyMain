@@ -96,3 +96,13 @@ Feature: Jarvis house rules
     When Arjun submits the house rules with decimals 3 by hand
     Then the page says "Decimals must be 0, 1 or 2"
     And Demo Capital has no house rules saved
+
+  # E183 — a firm whose house rules row was soft-deleted can save rules again (the old row held the unique firm slot; owner's dev firm, 2026-12-18)
+  Scenario: Saving after the rules were deleted
+    Given Demo Capital's house rules were saved and then deleted
+    When Arjun saves the house rules with amount style "Always crore and lakh", decimals 1, English "on" and the preferences:
+      """
+      Say drawdown, not capital call
+      """
+    Then the page says "House rules saved. They apply from the next Jarvis session."
+    And Demo Capital has one house rules row, not deleted

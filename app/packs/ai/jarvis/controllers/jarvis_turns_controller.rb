@@ -120,6 +120,7 @@ class JarvisTurnsController < ApplicationController
   # [turns, flagged figures, lookups refused or failed, median first word in ms or nil]
   def cards_for(rows)
     flagged = "SUM(CASE WHEN jarvis_turns.figure_check = 'mismatch' THEN 1 ELSE 0 END)"
+    # Brakeman flags this interpolation; it is safe: refused_or_failed_condition is the .to_sql of a fixed relation, no request input
     refused = "SUM(CASE WHEN #{JarvisTurnFilter.refused_or_failed_condition} THEN 1 ELSE 0 END)"
     turns, flagged, refused, timed = rows.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql(flagged), Arel.sql(refused),
                                                                Arel.sql("COUNT(jarvis_turns.first_word_ms)"))
