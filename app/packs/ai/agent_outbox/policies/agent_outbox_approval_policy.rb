@@ -21,8 +21,6 @@ class AgentOutboxApprovalPolicy < ApplicationPolicy
 
   def options? = show?
 
-  def send_code? = show?
-
   def confirm? = show?
 
   private

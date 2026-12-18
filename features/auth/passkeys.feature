@@ -53,3 +53,13 @@ Feature: Passkeys on My profile
     When support is signed in as Meera and adds a passkey named "Sneaky"
     Then the passkeys page shows "Passkeys can't be changed while signed in as another user."
     And Meera has no passkeys
+
+  # E287 — the passkey handle fits its column. The test database (sqlite) ignores varchar limits, so on MySQL the first set-up failed
+  # with "Data too long for column 'webauthn_id'" (owner on dev, 2026-12-18): this compares the generated length with the declared limit
+  Scenario: E287 The passkey handle fits its column
+    Then a generated passkey handle fits the users.webauthn_id column
+
+  # E288 — opening the options URL in a browser shows the Passkeys page, not raw JSON (owner, 2026-12-18: a link led there)
+  Scenario: E288 The options URL in a browser goes to the Passkeys page
+    When Meera opens the passkey options address in the browser
+    Then she is on the Passkeys page

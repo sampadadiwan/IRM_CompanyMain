@@ -16,7 +16,9 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <%= form_with url: discard_agent_outbox_message_path(message), method: :patch, data: { turbo_stream: stream } do %>
+      <%= form_with url: discard_agent_outbox_message_path(message), method: :patch, data: (stream ? { turbo_stream: true } : { turbo: false }) do %>
+        <%# On the draft's own page (stream: false) post as a plain form: Turbo still asks for a stream otherwise, and that answer only
+            updates the list, so the page looked unchanged and a second click said "This draft is closed" (owner, 2026-12-18) %>
         <div class="modal-body">
           <div class="action-summary__intro">
             <div class="fw-bold text-dark">Immediate Actions</div>

@@ -323,7 +323,11 @@ end
 
 # E285/E286 — the draft page's own buttons, clicked in a real browser
 When("Meera clicks {string} on the draft page") do |label|
-  within("#outbox_message_actions") { click_button(label) }
+  within("#outbox_message_actions") do
+    # Discard sits in the Actions menu, the others are buttons of their own
+    click_button("Actions") if label == "Discard"
+    click_button(label)
+  end
 end
 
 Then("the approval popup is open and names {string}") do |name|
@@ -333,4 +337,8 @@ end
 
 Then("the draft page shows the status {string}") do |status|
   expect(page).to have_css("h1 .badge", text: status, wait: 10)
+end
+
+When("Meera confirms the discard in the popup") do
+  within(".modal.show", wait: 10) { click_button("Discard draft") }
 end

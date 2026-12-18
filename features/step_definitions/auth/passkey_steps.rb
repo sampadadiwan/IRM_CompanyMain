@@ -22,10 +22,10 @@ module PasskeyWorld
 
   def passkey_creation_options(session)
     if session
-      session.get new_passkey_path
+      session.get new_passkey_path(format: :json)
       JSON.parse(session.response.body)
     else
-      outbox_request(:get, new_passkey_path)
+      outbox_request(:get, new_passkey_path(format: :json))
       JSON.parse(@outbox_body)
     end
   end
@@ -132,3 +132,17 @@ Then("Meera has {int} passkey") { |count| expect(WebauthnCredential.where(user_i
 Then("no passkeys exist") { expect(WebauthnCredential.count).to eq(0) }
 
 Then("the outbox note of {string} is blank") { |name| expect(outbox_message_of(name).reload.note).to be_blank }
+
+Then("a generated passkey handle fits the users.webauthn_id column") do
+  limit = User.columns_hash["webauthn_id"].limit
+  lengths = Array.new(20) { WebAuthn.generate_user_id.length }
+  expect(lengths.max).to be <= limit
+end
+
+When("Meera opens the passkey options address in the browser") do
+  visit new_passkey_path
+end
+
+Then("she is on the Passkeys page") do
+  expect(page).to have_current_path(passkeys_path)
+end

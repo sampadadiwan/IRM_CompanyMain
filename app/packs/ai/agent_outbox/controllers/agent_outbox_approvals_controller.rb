@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-# Approve selected drafts: ask (a PROPOSAL, changes nothing), prove it (a passkey or a code), apply (add-jarvis-outbox card ⑤ ⑥ ⑦).
+# Approve selected drafts: ask (a PROPOSAL, changes nothing), prove it (a passkey — only a passkey since 2026-12-18), apply (add-jarvis-outbox card ⑤ ⑥ ⑦).
 #
 #   POST create       the ticked drafts -> a proposal and the popup that spells out what approving does
 #   GET  show         the popup of an existing proposal (opened from a Jarvis card)
 #   GET  options      the WebAuthn request options for this proposal's own challenge (JSON)
-#   POST send_code    "Use a code instead": starts the person's two-factor challenge
-#   POST confirm      the assertion or the code -> ApprovalConfirmation -> AgentOutboxConfirm -> the result
+#   POST confirm      the passkey assertion -> ApprovalConfirmation -> AgentOutboxConfirm -> the result
 #
 # A proposal is fetched through the user's own scope, so another person's approval is "not found" (X217). Every refusal says in
 # words that nothing was sent.
@@ -20,7 +19,7 @@ class AgentOutboxApprovalsController < ApplicationController
     end
   end
 
-  before_action :set_approval, only: %i[show options send_code confirm]
+  before_action :set_approval, only: %i[show options confirm]
 
   # POST /agent_outbox_approvals — H212, E237, E241-E243, X216
   def create
@@ -48,25 +47,10 @@ class AgentOutboxApprovalsController < ApplicationController
     render json: PasskeyAssertion.options(user: current_user, challenge_bytes: @approval.challenge_bytes)
   end
 
-  # POST /agent_outbox_approvals/:id/send_code — E244, E245
-  def send_code
-    authorize @approval, :send_code?
-    return refuse_in_modal(ApprovalConfirmation::USED) unless @approval.proposed? && !@approval.expired?
-
-    @code_hint =
-      case TwoFactorVerifier.start(current_user)
-      when :whatsapp_sent then "We sent a code to #{current_user.masked_phone_with_call_code}. Enter it below."
-      when :sms_sent then "We texted a code to #{current_user.masked_phone_with_call_code}. Enter it below."
-      when :authenticator then "Enter the code from your authenticator app."
-      else return refuse_in_modal(ApprovalConfirmation::NOT_FOUND_METHOD)
-      end
-    render turbo_stream: turbo_stream.update("outbox_approval_code", partial: "agent_outbox_approvals/code_form", locals: { approval: @approval, hint: @code_hint })
-  end
-
-  # POST /agent_outbox_approvals/:id/confirm — H212, H213, E238-E240, E244, E247, X215, X218, X219, X221
+  # POST /agent_outbox_approvals/:id/confirm — H212, H213, E238-E240, E247, X215, X218, X219
   def confirm
     authorize @approval, :confirm?
-    verified = ApprovalConfirmation.call(approval: @approval, user: current_user, assertion: params[:assertion].presence, code: params[:code])
+    verified = ApprovalConfirmation.call(approval: @approval, user: current_user, assertion: params[:assertion].presence)
     return refuse_in_modal(verified.refusal) unless verified.confirmed?
 
     result = AgentOutboxConfirm.call(approval: @approval, user: current_user, confirmation: verified, ip: request.remote_ip, user_agent: request.user_agent)

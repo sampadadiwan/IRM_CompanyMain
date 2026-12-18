@@ -1,6 +1,6 @@
 # add-jarvis-outbox — Phase 4: re-check, the send job and what an investor receives (design card ⑦).
 # Business rules: openspec/changes/add-jarvis-outbox/business-rules.md § 4. The confirmation itself is agent_outbox_approval.feature;
-# here a draft is approved through the service layer with a code and the job's behaviour is the subject. No email leaves the
+# here a draft is approved through the service layer (standing in for a passkey) and the job's behaviour is the subject. No email leaves the
 # machine (ActionMailer test deliveries); WhatsApp is forced off in test, so E273 is a screen statement only ("no note" in the popup).
 @outbox @ai @rack_test
 Feature: Re-checking and sending approved drafts
@@ -22,7 +22,7 @@ Feature: Re-checking and sending approved drafts
     And "Meera Iyer" is signed in to the outbox
     And Meera opens the draft of "Arora Holdings"
     Then the outbox page shows "Drafted by Jarvis for Meera Iyer"
-    And the outbox page shows "Approved by Meera Iyer with a code"
+    And the outbox page shows "Approved by Meera Iyer with passkey"
     And the outbox page shows "Sent"
 
   Scenario: E263 A figure that changed after review is not sent and is refreshed

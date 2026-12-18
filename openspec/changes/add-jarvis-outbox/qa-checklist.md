@@ -94,7 +94,7 @@
 | ☐ | E241 | Held approved later | Bluepeak held | Held tab › tick › approve | Sent | | |
 | ☐ | E242 | Popup facts | Bhavna WhatsApp on | Open popup for 5 | "5 reminder emails go to 9 investor contacts"; "1 contact also gets the firm's WhatsApp reminder (no note)"; ₹2,60,00,000.00 | | |
 | ☐ | E243 | Mixed permission | — | Include a draft Meera can't send | "You can't send reminders for Iyer Ventures." | | |
-| ☐ | E244 / E245 | Code fallback | Arjun (authenticator); Meera without passkey (WhatsApp) | Use a code instead | Arjun: code box; Meera: "We sent a code to +91 xxxxxxx805"; correct code approves | | |
+| ☐ | E244 | A code does not approve | Meera (passkey and two-factor) | Open Approve selected | Only "Approve with passkey"; no "Use a code instead"; nothing mentions a code (passkey only since 2026-12-18) |
 | ☐ | E246 | No method | Neha | Open popup | Disabled: "Add a passkey or switch on two-factor in My profile to approve outbox messages." | | |
 | ☐ | E247 | Cancel prompt | — | Cancel the OS prompt | "Approval cancelled. Nothing was sent." | | |
 | ☐ | E248 | Last used | H212 | My profile › Passkeys | "last used" today | | |
@@ -137,7 +137,7 @@
 | ☐ | X217 | Other's approval | Arjun | Open Meera's approval link | Not found | | |
 | ☐ | X218 / X219 | Foreign passkey response | developer | — | "This passkey response doesn't match this approval." | | |
 | ☐ | X220 | No user verification | security key without PIN | Add passkey | "This device couldn't verify you. Try another passkey." | | |
-| ☐ | X221 | Wrong codes | Arjun | 3 wrong codes | "Invalid code. 2 attempt(s) remaining." … "Too many wrong codes. Nothing was sent. Start the approval again."; Security Events "Wrong two-factor code" | | |
+| — | X221 | (retired 2026-12-18) | — | — | Wrong-code limits went with the code fallback |
 | ☐ | X222 | Signed in as client, passkeys | Sam as Meera | Add passkey | "Passkeys can't be changed while signed in as another user." | | |
 | ☐ | X223 | Send failure | developer breaks a template | Approve | Row "Failed — email could not be queued"; bell "Reminder to Arora Holdings could not be queued." | | |
 | ☐ | X224 | Rights removed before send | developer | — | Failed "approver no longer allowed" | | |

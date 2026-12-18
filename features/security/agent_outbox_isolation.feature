@@ -62,7 +62,7 @@ Feature: Outbox isolation
   Scenario: X217 Someone else's proposal is not found
     Given "Arjun Rao" is a second company admin of "Demo Capital"
     And Meera has proposed approving "Arora Holdings"
-    When "Arjun Rao" confirms Meera's approval with a code
+    When "Arjun Rao" confirms Meera's approval
     Then the outbox response is not found
     When "Arjun Rao" fetches the options of Meera's approval
     Then the outbox response is not found

@@ -71,9 +71,9 @@ When("{string} asks directly to approve {string}") do |full_name, names|
   outbox_request(:post, agent_outbox_approvals_path, { ids: outbox_ids_of(names) }, stream: true)
 end
 
-When("{string} confirms Meera's approval with a code") do |full_name|
+When("{string} confirms Meera's approval") do |full_name|
   outbox_sign_in(outbox_person(full_name))
-  outbox_request(:post, confirm_agent_outbox_approval_path(@approval), { code: "123456" }, stream: true)
+  outbox_request(:post, confirm_agent_outbox_approval_path(@approval), { assertion: "{}" }, stream: true)
 end
 
 When("{string} fetches the options of Meera's approval") do |full_name|

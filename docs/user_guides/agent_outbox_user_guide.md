@@ -1,6 +1,6 @@
 # Agent Outbox User Guide
 
-The Outbox holds investor reminders that an AI agent drafted for you. Nothing in it is sent until a person approves it, and approving needs a passkey (fingerprint, face or device PIN) or a two-factor code, so a reminder never goes out on a mistake or a misheard instruction.
+The Outbox holds investor reminders that an AI agent drafted for you. Nothing in it is sent until a person approves it, and approving needs a passkey (fingerprint, face or device PIN), so a reminder never goes out on a mistake or a misheard instruction.
 
 > **Where to find it:** Company menu (house icon, top right) → **Outbox** ("Reminders drafted by AI, waiting for you"). Passkeys are under **My profile** → **Passkeys**. The Outbox is shown only to GP staff (company admins and employees) of firms where CapHive support has switched on the Agent outbox. Approving needs the same permission as the **Send Reminder** button on the record.
 
@@ -38,7 +38,7 @@ Each row has **Preview** (opens the draft page with the exact email, not sent) a
 
 ## Approving
 
-Tick drafts and click **Approve selected**, or click **Approve** on a draft's page. The pop-up changes nothing by itself. It is valid for 5 minutes. Confirm with **Approve with passkey**, or **Use a code instead** (authenticator app code, or the WhatsApp/SMS code two-factor sends you). Just before sending, CapHive re-checks every draft; anything that changed is not sent.
+Tick drafts and click **Approve selected**, or click **Approve** on a draft's page. The pop-up changes nothing by itself. It is valid for 5 minutes. Confirm with **Approve with passkey**. A two-factor code is not accepted: approving takes a passkey. Just before sending, CapHive re-checks every draft; anything that changed is not sent.
 
 ## Bulk Actions
 
@@ -87,14 +87,14 @@ Choose **Hold** from the row menu to move it to the **Held** tab, where it stays
 Choose **Discard** from the row menu or the **Actions** menu on the draft page and confirm. A discarded draft moves to **Other** and cannot be reopened; drafting it again needs a new draft.
 
 **How do I approve several reminders at once?**
-Tick the rows on the **Pending** or **Held** tab and click **Approve selected** (up to 50). Check the pop-up, then confirm with your passkey or a code. Each draft is then re-checked on its own.
+Tick the rows on the **Pending** or **Held** tab and click **Approve selected** (up to 50). Check the pop-up, then confirm with your passkey. Each draft is then re-checked on its own.
 
 ### Why use the Outbox
 
 **Why does the Outbox exist, and why not just let the AI send reminders?**
 An AI can pick the wrong investor or mishear a name, and a reminder email cannot be recalled. The AI only chooses who needs chasing; a person approves, and CapHive sends with the reminder code it already uses. No email text and no address comes from the AI.
 
-**Why do I have to use a passkey or a code to approve?**
+**Why do I have to use a passkey to approve?**
 It proves that you, and not a script or a misheard voice command, decided to send these exact drafts. The confirmation is tied to the list and the figures you reviewed, so it cannot be reused for anything else.
 
 **Why do drafts show fingerprints and "changed after you reviewed it"?**
@@ -105,7 +105,7 @@ Each draft remembers the amounts, contacts, template and note you saw. If any of
 **What happens when I click Approve selected?**
 A pop-up opens listing what will happen: how many emails go to how many contacts, any held drafts, and any drafts left out because they no longer apply. Nothing is sent or changed until you confirm. The pop-up is valid for 5 minutes.
 
-**What happens when I confirm with a passkey or a code?**
+**What happens when I confirm with my passkey?**
 CapHive re-checks each draft. Unchanged ones are approved and queued; the email goes to the investor's contacts like the **Send Reminder** button, with WhatsApp where your firm has it set up. Changed ones go back to **Pending**, paid ones are withdrawn, and held or discarded ones are moved as you asked. You see a summary such as "5 reminders sent · 1 held."
 
 **What happens to drafts I did not approve?**
@@ -126,10 +126,10 @@ The change takes effect immediately and CapHive emails you ("A passkey called �
 ### Troubleshooting and edge cases
 
 **Why is Approve with passkey missing or disabled?**
-The pop-up offers a passkey only if you have added one. Without one it offers a code if you have two-factor switched on; with neither it tells you to add a passkey or switch on two-factor in **My profile**. Add both so you can still approve if you lose your device.
+The pop-up says "You need a passkey to approve outbox messages." and links to **Add a passkey** (My profile › Passkeys). Adding one takes about 30 seconds with your fingerprint, face or device PIN; then click **Approve** again. Add a passkey on a second device too, so you can still approve if you lose one.
 
-**Why was my code refused?**
-You have 3 tries per approval. After 3 wrong codes the approval is closed and nothing is sent; start again from **Approve selected**. Wrong codes also count toward your account's hourly two-factor lock.
+**Why can't I approve with my two-factor code?**
+A code from WhatsApp, SMS or an authenticator app can be read out to a caller or captured by a fake sign-in page; a passkey only works on CapHive's own site and on a device you hold. Sending to investors cannot be undone, so CapHive asks for the stronger proof, and having two-factor switched on does not change that. Two-factor still protects your sign-in.
 
 **Why does it say "This approval expired" or "already been used"?**
 An approval is valid for 5 minutes and once. Close the pop-up, tick the drafts again and approve again. Nothing was sent by the expired one.
@@ -148,7 +148,6 @@ Investors never see the Outbox or drafts. They receive the normal reminder email
 
 ## Related Guides
 
-- [Two-Factor Authentication](two_factor_authentication_user_guide) — the code you can use instead of a passkey to approve.
 - [Jarvis Voice](jarvis_voice_user_guide) — the voice assistant that will draft reminders into the Outbox.
 - [Capital Calls](capital_calls_user_guide) — the Send Reminder button the Outbox reuses.
 - [Security Events](security_events_user_guide) — where code failures and sign-in security are recorded.

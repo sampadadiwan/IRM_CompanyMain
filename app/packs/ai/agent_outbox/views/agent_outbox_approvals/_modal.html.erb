@@ -22,8 +22,7 @@
 %>
 <div class="modal fade" id="outbox_approval_modal" tabindex="-1" aria-labelledby="outbox_approval_label" aria-hidden="true"
      data-controller="outbox-approval" data-outbox-approval-options-url-value="<%= options_agent_outbox_approval_path(approval) %>"
-     data-outbox-approval-confirm-url-value="<%= confirm_agent_outbox_approval_path(approval) %>"
-     data-outbox-approval-code-url-value="<%= send_code_agent_outbox_approval_path(approval) %>">
+     data-outbox-approval-confirm-url-value="<%= confirm_agent_outbox_approval_path(approval) %>">
   <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -112,31 +111,25 @@
         <% end %>
 
         <div id="outbox_approval_message" aria-live="polite"></div>
-        <div id="outbox_approval_code"></div>
         <div class="small text-muted" id="outbox_approval_expiry">This approval is valid for <%= (seconds_left / 60.0).ceil %> minutes.</div>
       </div>
 
       <div class="modal-footer" id="outbox_approval_footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <% if ways[:code] %>
-          <button type="button" class="btn btn-outline-primary" id="outbox_use_code" data-action="click->outbox-approval#sendCode">
-            <i class="ti ti-key"></i> Use a code instead
-          </button>
-        <% end %>
         <% if ways[:passkey] %>
           <button type="button" class="btn btn-outline-success" id="outbox_approve_passkey" data-outbox-approval-target="passkeyButton"
                   data-action="click->outbox-approval#approveWithPasskey" <%= "disabled" if send_messages.empty? %>>
             <i class="ti ti-fingerprint"></i> Approve with passkey
           </button>
         <% end %>
-        <% if !ways[:passkey] && !ways[:code] %>
+        <% unless ways[:passkey] %>
           <%# Say how, not just what (owner, 2026-12-18: "No link to setup passkey or instructions"). The passkey page opens in a new tab so
-              this popup and its selection stay put; after adding one, Approve again here. Two-factor stays a quieter second way. %>
+              this popup and its selection stay put; after adding one, Approve again here. Passkey only: a two-factor code is not
+              offered, even to people who have two-factor (owner, 2026-12-18 — one confirmation rule with the planned sudo window). %>
           <span class="small me-auto" id="outbox_no_method">
             <span class="text-danger"><%= ApprovalConfirmation::NOT_FOUND_METHOD %></span><br>
-            <%= link_to new_passkey_path, target: "_blank", rel: "noopener", id: "outbox_add_passkey_link", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+            <%= link_to passkeys_path, target: "_blank", rel: "noopener", id: "outbox_add_passkey_link", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
             <span class="text-muted">(about 30 seconds, with your fingerprint, face or device PIN), then click Approve again.</span>
-            <%= link_to "Or use two-factor", user_path(current_user), target: "_blank", rel: "noopener", class: "text-muted ms-1", id: "outbox_two_factor_link" %>
           </span>
           <button type="button" class="btn btn-outline-success" disabled id="outbox_approve_disabled"><i class="ti ti-circle-check"></i> Approve</button>
         <% end %>
