@@ -58,8 +58,9 @@ Given("{string} has the portfolio company {string} reporting the percentage {str
 end
 
 # The firm's own RAG rule for a company's KPI: red below the red threshold, green at the green one (higher is better)
+# (comparator nil: the mapping default is "Budget", which would judge the figure as a ratio of its budget, not on the figure itself)
 Given("{string} has the portfolio company {string} reporting {string} with a red threshold of {int} and a green one of {int} with these figures:") do |firm, company, standard, red, green, table|
-  jrk_figures(firm, company, standard, table, rag: { rag_direction: "higher_is_better", rag_red_threshold: red, rag_green_threshold: green })
+  jrk_figures(firm, company, standard, table, rag: { rag_direction: "higher_is_better", rag_comparator_tag: nil, rag_red_threshold: red, rag_green_threshold: green })
 end
 
 Given("{string} has a portfolio company {string} that has reported no KPIs") { |firm, company| jrk_company(firm, company) }
@@ -141,3 +142,12 @@ Given("{string} has the KPI screens switched on") do |firm_name|
   firm.permissions.set(:enable_kpis)
   firm.save!(validate: false)
 end
+
+# The comparison judges "late" against today, and the figures are dated; freeze the clock so the scenarios do not age
+Given("it is {word} for the KPI comparison review") do |date|
+  travel_to(Time.zone.parse("#{date} 12:00"))
+  @jrk_clock_frozen = true
+end
+
+# Only the KPI review scenarios freeze the clock; other features keep their own time handling
+After { travel_back if @jrk_clock_frozen }

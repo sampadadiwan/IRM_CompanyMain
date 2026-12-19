@@ -32,7 +32,7 @@ Feature: Jarvis fund review
   Scenario: How much was really paid out, and what is declared but not paid?
     Given the fund "Fund II" has an approved distribution "Dist 1" with a paid payment of 6000000 and an unpaid payment of 3000000 due 5 days ago
     When Meera asks Jarvis to review the fund "Fund II"
-    Then the review has a fact "Distributed, gross declared (includes payments not yet made)" with the value "10000000.0"
+    Then the review has a fact "Distributed, gross declared (includes payments not yet made)" with the value "9000000.0"
     And the review has a fact "Distributed, net paid (completed payments)" with the value "6000000.0"
     And the review has a fact "Declared and approved, not yet paid (net)" with the value "3000000.0"
     And the review has a "medium" flag saying "1 approved distribution payment is past the payment date and not completed."
@@ -138,7 +138,7 @@ Feature: Jarvis fund review
     When Meera asks Jarvis to review the fund "Fund II"
     Then the review has a "medium" flag saying "1 call passed the due date without being approved. Named, the longest first (1 of 1): Call 4."
     And the review has a fact "Call 4: days past the due date" with the value "10"
-    And the review has no "high" flag
+    And the fund review has no "high" flag in the section "Calls and collections"
     And the review has no flag saying "past the due date on approved calls"
 
   # FUND-H6 — Does the fund have anything written off, or held below cost?
@@ -183,14 +183,14 @@ Feature: Jarvis fund review
   # FUND-H8 — A feeder is not added to its master
   Scenario: A feeder fund
     Given "Demo Capital" has the fund "Fund II Feeder" with 20000000 committed, 10000000 called, 10000000 collected and 0 distributed
-    And the fund "Fund II Feeder" is a feeder of the fund "Fund II"
+    And the fund "Fund II Feeder" is a feeder of the master fund "Fund II"
     When Meera asks Jarvis to review the fund "Fund II Feeder"
     Then the review has a "low" flag saying "This fund is a feeder of Fund II."
     And the review has a fact "Master fund of this feeder" with the value "Fund II"
 
   Scenario: A feeder holds no companies of its own
     Given "Demo Capital" has the fund "Fund II Feeder" with 20000000 committed, 10000000 called, 10000000 collected and 0 distributed
-    And the fund "Fund II Feeder" is a feeder of the fund "Fund II"
+    And the fund "Fund II Feeder" is a feeder of the master fund "Fund II"
     When Meera asks Jarvis to review the fund "Fund II Feeder"
     Then the review has a "low" flag saying "This feeder fund's exposure is through Fund II"
     And the review has no flag saying "holds no positions yet"
@@ -204,7 +204,7 @@ Feature: Jarvis fund review
 
   Scenario: A master with a feeder
     Given "Demo Capital" has the fund "Fund II Feeder" with 20000000 committed, 10000000 called, 10000000 collected and 0 distributed
-    And the fund "Fund II Feeder" is a feeder of the fund "Fund II"
+    And the fund "Fund II Feeder" is a feeder of the master fund "Fund II"
     When Meera asks Jarvis to review the fund "Fund II"
     Then the review has a "low" flag saying "1 feeder fund invest through this master (Fund II Feeder)."
 

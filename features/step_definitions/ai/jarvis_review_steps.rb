@@ -182,6 +182,21 @@ Then("the review has no flag saying {string}") do |text|
   expect(jr_review["flags"].pluck("text").grep(/#{Regexp.escape(text)}/)).to be_empty
 end
 
+Then("the review has a fact {string} dated {int} days ago") do |label, days|
+  fact = jr_review["facts"].find { |f| f["label"] == label }
+  expect(fact).to be_present, jr_review["facts"].pluck("label").inspect
+  expect(fact["value"]).to eq(days.days.ago.to_date.iso8601)
+end
+
+Then("the review has no info flags") { expect(jr_review["flags"].pluck("severity")).not_to include("info") }
+
+Then("the review page has no issue chip for {string}") do |text|
+  expect(page).to have_no_css("[data-review-flags] [data-flag-severity]", text: text)
+  expect(page).to have_no_css("[data-review-flags] [data-flag-severity='info']")
+end
+
+Then("the review page has an issue chip for {string}") { |text| expect(page).to have_css("[data-review-flags] [data-flag-severity]", text: text) }
+
 Then("the review has a fact {string} with the value {string}") do |label, value|
   fact = jr_review["facts"].find { |f| f["label"] == label }
   expect(fact).to be_present, jr_review["facts"].pluck("label").inspect
@@ -203,6 +218,17 @@ Then("every finding of the review is verified") do
 end
 
 Then("the review has the sections {string}") { |titles| expect(jr_review["sections"].pluck("title")).to eq(titles.split(", ")) }
+
+Then("the {string} section of the review does not say {string}") do |title, text|
+  section = jr_review["sections"].find { |s| s["title"] == title }
+  expect(section["findings"].pluck("text")).not_to include(text)
+end
+
+Then("the review's flag about {string} does not mention {string}") do |about, text|
+  flags = jr_review["flags"].select { |f| f["text"].include?(about) }
+  expect(flags).not_to be_empty
+  expect(flags.pluck("text").grep(/#{Regexp.escape(text)}/)).to be_empty
+end
 
 Then("the {string} section of the review says {string}") do |title, text|
   section = jr_review["sections"].find { |s| s["title"] == title }

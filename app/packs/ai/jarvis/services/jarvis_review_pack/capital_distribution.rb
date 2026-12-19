@@ -265,7 +265,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     cutoff = @dist.distribution_date || @dist.created_at.to_date
     scope = Pundit.policy_scope(@user, ::CapitalCommitment).where(fund_id: @dist.fund_id)
     # The commitment date is when it began; created_at is only when the row was entered (a back-dated commitment is still owed its share)
-    commitments = scope.where("commitment_date <= ? OR (commitment_date IS NULL AND created_at <= ?)", cutoff, @dist.created_at).pluck(:folio_id, :investor_name)
+    commitments = scope.where("capital_commitments.commitment_date <= ? OR (capital_commitments.commitment_date IS NULL AND capital_commitments.created_at <= ?)", cutoff, @dist.created_at).pluck(:folio_id, :investor_name)
     missing = commitments.reject { |folio, _name| paid.include?(folio.to_s) }
     return if missing.empty?
 

@@ -15,6 +15,7 @@ Feature: Jarvis portfolio reviews
       | Cirrus Pay     | held        | 30000000 | 30000000 | 12000000 | 0        | Fintech  |
       | Delta Labs     | written_off | 10000000 | 0        | 0        | 0        | Tech     |
       | Echo Mobility  | exited      | 12000000 | 0        | 0        | 8000000  | Mobility |
+      | Fern Labs      | held        | 8000000  | 8000000  | 0        | 0        | Tech     |
     And "Acme Robotics" was valued at 150 per share 20 days ago by "Demo Capital"
     And "Bolt Foods" was valued at 80 per share 200 days ago by "Demo Capital"
     And "Bolt Foods" was valued at 120 per share 400 days ago by "Demo Capital"
@@ -91,7 +92,7 @@ Feature: Jarvis portfolio reviews
     And "Demo Capital" instrument "Gem Co CCPS" of "Gem Co" was valued at 70 per share 300 days ago from source manual
     And "Demo Capital" instrument "Gem Co CCPS" of "Gem Co" was valued at 75 per share 5 days ago from source cost
     When Meera asks Jarvis to review the portfolio of the fund "Fund Mix"
-    Then the review has a "medium" flag saying "priced by a valuation older than 6 months: Gem Co (300 days, Gem Co CCPS)"
+    Then the review has a "high" flag saying "priced by a valuation older than 6 months: Gem Co (300 days, Gem Co CCPS)"
     And the review has a fact "Gem Co: source of that valuation" with the value "manual"
 
   # PORT-H12 — A written-off instrument counts although the company's equity is still held
@@ -231,7 +232,8 @@ Feature: Jarvis portfolio reviews
     When Meera asks Jarvis to review the portfolio company "Acme Robotics"
     Then the review has a "medium" flag saying "KPI reporting is overdue: the latest report is 200 days old."
     And the review has a "medium" flag saying "1 of 2 KPIs in the latest report are rated red: Revenue"
-    And the review has a "medium" flag saying "Revenue moved the wrong way: down 30.0% on the previous period."
+    And the review has a "medium" flag saying "Revenue is 900 lakhs as of"
+    And the review has a "medium" flag saying "down 30.0% on the previous period (it was 1285.71 lakhs)"
     And the review has a fact "Revenue (Quarter, latest report)" with the value "900 lakhs, currency not recorded"
 
   # PORT-C13 — A change across zero has no percent
@@ -240,8 +242,113 @@ Feature: Jarvis portfolio reviews
       | kpi    | type    | value | denomination | direction        | change | rag |
       | Profit | money   | -5    | lakhs        | higher_is_better | -150.0 |     |
     When Meera asks Jarvis to review the portfolio company "Bolt Foods"
-    Then the review has a "medium" flag saying "Profit turned negative on the previous period"
+    Then the review has a "medium" flag saying "turned to a loss on the previous period"
     And the review has no flag saying "Profit is down"
+
+  # PORT-C14 — Our stake in plain figures, per fund, in the fund's currency
+  Scenario: What do we hold in Kirana Fresh Retail and what is it worth?
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 154 per share 10 days ago by "Demo Capital"
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    Then the review has a "info" flag saying "Fund K holds Kirana Fresh Retail Pvt Ltd Equity (100 units): cost of what is held INR 20,000,000.00, fair value INR 28,000,000.00"
+    And the review has a "info" flag saying "multiple 1.4x, unrealised gain INR 8,000,000.00; realised so far INR 0.00."
+    And the review has a fact "Fund K: date of the valuation behind the fair value" dated 10 days ago
+    And the "Our position" section of the review does not say "Nothing flagged."
+    And every finding of the review is verified
+
+  # PORT-C15 — A KPI is a figure with its period, not a bare percentage
+  Scenario: Are the KPIs shown as figures with their period?
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Demo Capital" reported KPIs 100 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 100   | lakhs        |           | 0      |     |
+    And "Demo Capital" reported KPIs 10 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 148   | lakhs        |           | 0      |     |
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    Then the review has a "info" flag saying "EBITDA is 148 lakhs as of"
+    And the review has a "info" flag saying "up 48.0% on the previous period (100 lakhs on"
+    And the review has a fact "EBITDA: value in the previous period" with the value "100 lakhs"
+    And the review has a fact "EBITDA: change on the previous period" with the value "48.0"
+    And every finding of the review is verified
+
+  # PORT-C16 — EBITDA, PAT and the like have a default direction; no settings chore
+  Scenario: EBITDA and PAT need no direction setting
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Demo Capital" reported KPIs 100 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi          | type  | value | denomination | direction | change | rag |
+      | EBITDA       | money | 100   | lakhs        |           | 0      |     |
+      | PAT          | money | 50    | lakhs        |           | 0      |     |
+      | Cash burn    | money | 10    | lakhs        |           | 0      |     |
+      | Widget index | numeric | 100 |              |           | 0      |     |
+    And "Demo Capital" reported KPIs 10 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi          | type  | value | denomination | direction | change | rag |
+      | EBITDA       | money | 148   | lakhs        |           | 0      |     |
+      | PAT          | money | 40    | lakhs        |           | 0      |     |
+      | Cash burn    | money | 12    | lakhs        |           | 0      |     |
+      | Widget index | numeric | 130 |              |           | 0      |     |
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    Then the review has a "info" flag saying "EBITDA is 148 lakhs"
+    And the review has a "medium" flag saying "PAT is 40 lakhs"
+    And the review has a "medium" flag saying "Cash burn is 12 lakhs"
+    And the review has a "low" flag saying "Widget index is 130 as of"
+    And the review has a "low" flag saying "(direction of better not set)"
+    And the review's flag about "EBITDA is" does not mention "direction of better not set"
+    And the review's flag about "PAT is" does not mention "direction of better not set"
+
+  # PORT-C17 — A valuation that disagrees with revenue or EBITDA is a question; one that agrees is a statement
+  Scenario: Does the valuation move against the KPIs?
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 127 per share 120 days ago by "Demo Capital"
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 154 per share 10 days ago by "Demo Capital"
+    And "Demo Capital" reported KPIs 100 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 200   | lakhs        |           | 0      |     |
+    And "Demo Capital" reported KPIs 10 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 176   | lakhs        |           | 0      |     |
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    Then the review has a "info" flag saying "The value per share of Kirana Fresh Retail Pvt Ltd Equity is up 21.3%"
+    And the review has a "info" flag saying "On the 100 units Fund K holds, that is fair value higher by INR 2,700.00."
+    And the review has a "medium" flag saying "Valuation up 21.3% while EBITDA fell 12.0% — ask what the valuation rests on."
+    And the review has a fact "Equity: value per share now" with the value "154.0"
+    And every finding of the review is verified
+
+  Scenario: Does a valuation that rises with EBITDA need a question?
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 127 per share 120 days ago by "Demo Capital"
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 154 per share 10 days ago by "Demo Capital"
+    And "Demo Capital" reported KPIs 100 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 100   | lakhs        |           | 0      |     |
+    And "Demo Capital" reported KPIs 10 days ago for "Kirana Fresh Retail Pvt Ltd":
+      | kpi    | type  | value | denomination | direction | change | rag |
+      | EBITDA | money | 148   | lakhs        |           | 0      |     |
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    Then the review has a "info" flag saying "Valuation up 21.3% and EBITDA rose 48.0%: the two move the same way."
+    And the review has no flag saying "ask what the valuation rests on"
+
+  # PORT-C18 — Info lines are written up but are not issue chips
+  Scenario: Info lines are not shown as issue chips
+    Given "Demo Capital" has the fund "Fund K" reporting in INR with these positions:
+      | company                      | status | invested | cost     | fmv      | proceeds | sector |
+      | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
+    And "Kirana Fresh Retail Pvt Ltd" was valued at 154 per share 10 days ago by "Demo Capital"
+    When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
+    And Meera opens the page of the review
+    Then the review page shows "Fund K holds Kirana Fresh Retail Pvt Ltd Equity"
+    And the review page has no issue chip for "Fund K holds"
+    And the review page has an issue chip for "KPI"
 
   # PORT-X1 — A wrong figure from the writer is not accepted
   Scenario: A wrong share

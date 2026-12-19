@@ -8,6 +8,7 @@
 <% note = review["note"].to_h %>
 <% facts = Array(review["facts"]).index_by { |fact| fact["id"] } %>
 <% flags = Array(review["flags"]) %>
+<% issue_flags = flags.reject { |flag| flag["severity"] == "info" } %>
 <% severity_class = { "high" => "bg-danger-subtle text-danger", "medium" => "bg-warning-subtle text-warning", "low" => "bg-secondary-subtle text-secondary" } %>
 <% took = format("%d:%02d", *run.elapsed_seconds.divmod(60)) %>
 <div id="<%= dom_id %>" class="card border-0 shadow-sm mb-2 jv-deep jv-review" data-state="<%= run.status %>"
@@ -43,9 +44,9 @@
         <% end %>
       <% end %>
 
-      <% if flags.any? && note.blank? %>
+      <% if issue_flags.any? && note.blank? %>
         <div class="d-flex flex-wrap gap-1 mb-2 jv-review-flags" data-review-flags>
-          <% flags.each do |flag| %>
+          <% issue_flags.each do |flag| %>
             <span class="badge <%= severity_class.fetch(flag['severity'], severity_class['low']) %> text-wrap text-start" title="<%= flag['text'] %>" data-flag-severity="<%= flag['severity'] %>"><%= flag["severity"].to_s.capitalize %>: <%= flag["text"].to_s.truncate(70) %></span>
           <% end %>
         </div>

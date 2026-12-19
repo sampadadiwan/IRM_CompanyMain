@@ -23,6 +23,9 @@ class JarvisToolRunner
   # carries no raw money for the model to improvise on, and the payload does not grow (the words are shorter than "₹36,00,00,000.00");
   # the exact figures stay in the table cache. The summary totals are always added.
   MAX_SPOKEN_ROWS = 50
+  UNIT_DOUBT_NOTE = "Some KPI values (unit_doubtful: true) are impossible in their recorded unit, e.g. a figure entered in rupees under a KPI " \
+                    "set to crores. Never say those values, in any unit, and never convert them; say the unit looks wrong in the records and " \
+                    "should be checked. Changes between periods in percent can still be said."
   NO_UNIT_NOTE = "Some KPI values have no unit recorded: say them as a plain number followed by \"units not recorded\", never with a currency, and never as crore, lakh, million or billion."
   UNIT_WORDS = { "crore" => "crore", "crores" => "crore", "lakh" => "lakh", "lakhs" => "lakh", "million" => "million", "millions" => "million",
                  "billion" => "billion", "billions" => "billion", "thousand" => "thousand", "thousands" => "thousand" }.freeze
@@ -201,7 +204,10 @@ class JarvisToolRunner
       spoken = with_spoken_fields(data, rules)
     end
     summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules) }
-    summary["note"] = NO_UNIT_NOTE if kpi_without_unit?(list)
+    notes = []
+    notes << NO_UNIT_NOTE if kpi_without_unit?(list)
+    notes << UNIT_DOUBT_NOTE if list.any? { |row| kpi?(row) && row["unit_doubtful"] }
+    summary["note"] = notes.join(" ") if notes.any?
     { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
   end
 
@@ -241,6 +247,8 @@ class JarvisToolRunner
   end
 
   def kpi_spoken(row)
+    return "not said: the recorded unit looks wrong" if row["unit_doubtful"]
+
     number = kpi_number(row["value"])
     case kpi_unit_kind(row)
     when :percentage then "#{number} percent"

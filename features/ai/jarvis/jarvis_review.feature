@@ -30,6 +30,7 @@ Feature: Jarvis capital call review
     And the review has the sections "Where the call stands, Payments, Notices, Amounts and fees"
     And every finding of the review is verified
     And the review has 1 questions and 1 next steps
+    And the review has no info flags
 
   # H2 — Happy path: the facts carry raw numbers worked out in Ruby; paid-but-unverified is not counted as not paid
   Scenario: Facts are Ruby arithmetic and unverified is not unpaid

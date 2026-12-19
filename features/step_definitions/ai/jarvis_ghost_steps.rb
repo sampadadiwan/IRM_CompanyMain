@@ -208,3 +208,27 @@ Then("Jarvis limits lookups to the fund {string}") do |_name|
     expect(scope).to include("type" => "Fund", "id" => @fund2.id, "on" => true)
   end
 end
+
+# E452–E454 — the window's own controls. The answer is put on the screen as the panel draws one (an element in the answer slot and a
+# card in the deep slot), so the check is that a NEW sitting clears them, whatever drew them
+When("Meera clicks the close button of the Jarvis window") do
+  find("#{JARVIS_PANEL} [data-testid='jarvis-close']").click
+end
+
+When("Meera clicks the {string} button of the Jarvis window") do |label|
+  find("#{JARVIS_PANEL} button[aria-label='#{label}']").click
+end
+
+Given("the Jarvis screen shows an answer from this conversation") do
+  page.execute_script(<<~JS)
+    const panel = document.querySelector("#{JARVIS_PANEL}")
+    panel.querySelector("[data-jarvis-target='answer']").innerHTML = "<p data-old-sitting>Old answer</p>"
+    panel.querySelector("[data-jarvis-target='deep']").innerHTML = "<div data-old-sitting>Old review card</div>"
+  JS
+  expect(page).to have_css("#{JARVIS_PANEL} [data-old-sitting]", count: 2)
+end
+
+Then("the Jarvis screen shows nothing from the last conversation") do
+  expect(page).to have_no_css("#{JARVIS_PANEL} [data-old-sitting]", wait: 10)
+end
+

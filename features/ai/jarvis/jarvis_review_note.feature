@@ -57,8 +57,9 @@ Feature: Jarvis note and summary
       | Kestrel Labs | 30/06/2026 | Revenue | 16.9 | quarterly | crores | INR | higher_is_better |
     And Gemini Flash writes a note titled "KPI performance" that follows the flags
     When Meera asks Jarvis for a note on "KPI performance" for "internal"
-    Then the note has no flag saying "Revenue at Aurora Labs"
-    And the note has no flag saying "Revenue at Kestrel Labs"
+    Then the note has no flag saying "Revenue at Aurora Labs (quarterly)"
+    And the note has no flag saying "Revenue at Kestrel Labs (quarterly)"
+    And the note has no flag saying "Revenue at Kestrel Labs (monthly)"
     And the note's flag in "Notes on the data" saying "4 company metrics have a single period" is "low"
 
   # NOTE-H1 — Are budgets mixed with actuals? Budget rows (report tag Budget) are left out
@@ -334,6 +335,7 @@ Feature: Jarvis note and summary
     Then the review finding "on track" is "not_checked" because "recommendation"
     And the note's title is "Note on KPI performance" because the writer's title held a figure no fact backs
     And the review next step "will report again" is "not_checked"
+    And Meera opens the page of the review
     And the page of the review says 1 paragraph is left out of Copy
 
   # NOTE-E4 — An investor note has no questions or next steps even when the writer adds some

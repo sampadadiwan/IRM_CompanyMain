@@ -111,6 +111,41 @@ Feature: Jarvis ghost navigation
     Then the "This page" pill reads "Fund II"
     And Jarvis limits lookups to the fund "Fund II"
 
+  # E452 — Edge case (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the × at the top right of the floating window ends
+  # the sitting like Alt+J, so nothing keeps listening behind a closed window
+  @javascript
+  Scenario: Close button at the top right
+    Given Meera has Jarvis listening on the capital calls list
+    When Meera clicks the close button of the Jarvis window
+    Then Jarvis is closed
+    And Meera has 0 open Jarvis session
+
+  # E453 — Edge case (owner, Dec 19, 2026): Jarvis closed on one page and reopened on another starts about the NEW page, on a clean screen.
+  # The window is kept across page changes; it used to keep the old page (the new sitting was limited to the record visited before) and
+  # the last sitting's answers, so the new conversation looked like the old one
+  @javascript
+  Scenario: Reopened on another page
+    Given Meera has Jarvis listening on the capital calls list
+    And the Jarvis screen shows an answer from this conversation
+    When Meera clicks the close button of the Jarvis window
+    And Meera clicks the link to the fund "Fund II"
+    And Meera presses Alt+J
+    Then Jarvis is open and listening
+    And the "This page" pill reads "Fund II"
+    And Jarvis limits lookups to the fund "Fund II"
+    And the Jarvis screen shows nothing from the last conversation
+
+  # E454 — Happy path (owner, Dec 19, 2026: "I cant go to a new conversation"): New ends this sitting and starts a fresh one on this page,
+  # on a clean screen, in one click
+  @javascript
+  Scenario: New conversation
+    Given Meera has Jarvis listening on the capital calls list
+    And the Jarvis screen shows an answer from this conversation
+    When Meera clicks the "New conversation" button of the Jarvis window
+    Then Jarvis is open and listening
+    And Meera has 1 open Jarvis session and 1 ended
+    And the Jarvis screen shows nothing from the last conversation
+
   # X416 — Error case: resuming once the session's reconnects are used up says to start a new one
   @rack_test
   Scenario: Resume past the cap

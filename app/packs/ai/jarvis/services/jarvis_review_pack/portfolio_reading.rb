@@ -41,7 +41,38 @@ module JarvisReviewPack::PortfolioReading # rubocop:disable Style/ClassAndModule
 
   def sum(rows, key) = rows.sum { |row| row[key].to_d }.to_f.round(2)
 
-  def money_text(value, currency) = JarvisReviewPack.display({ value: value, unit: "currency", currency: currency })
+  CURRENCY_SYMBOLS = { "INR" => "₹", "USD" => "$", "EUR" => "€", "GBP" => "£" }.freeze
+
+  # Amounts as a CFO reads them (owner, Dec 19, 2026, the Kirana review: "INR 344,535,600.00" is unreadable): a lakh and above in the
+  # firm's scale words with two decimals ("₹34.45 crore", "$4.20 million"; a thousand crore and above whole, "₹2,160 crore"); smaller
+  # amounts exact with paise ("₹154.02"). JarvisReviewNumbers reads the scale words back, so the figure check still holds.
+  def money_text(value, currency)
+    number = value.to_d
+    symbol = CURRENCY_SYMBOLS.fetch(currency.to_s.upcase) { "#{currency} " }
+    sign = number.negative? ? "-" : ""
+    amount = number.abs
+    words = if amount >= 100_000
+              JarvisSpokenMoney.words(amount, JarvisSpokenMoney.scale_for("by_currency", currency), 2)
+            else
+              grouped_number(amount.round(2), currency, decimals: 2)
+            end
+    "#{sign}#{symbol}#{words}"
+  end
+
+  # Digit groups in the currency's style: Indian (55,50,000) for rupees and for an INR firm's plain counts, else thousands (5,550,000)
+  def grouped_number(number, currency = nil, decimals: nil)
+    number = number.to_d
+    whole, fraction = (decimals ? format("%.#{decimals}f", number) : number.round(2).to_s("F").delete_suffix(".0")).split(".")
+    negative = whole.start_with?("-")
+    whole = whole.delete("-")
+    indian = (currency.presence || @user&.entity&.currency).to_s.upcase == "INR"
+    grouped = if indian && whole.size > 3
+                "#{whole[0..-4].reverse.scan(/\d{1,2}/).join(',').reverse},#{whole[-3..]}"
+              else
+                whole.reverse.scan(/\d{1,3}/).join(",").reverse
+              end
+    "#{'-' if negative}#{grouped}#{".#{fraction}" if fraction.present?}"
+  end
 
   # "A, B and C" for the first NAMED names; "and N others" when more, with N as a fact (returned as the second element)
   # @return [Array(String, Array<String>)] the text and the fact ids it needs

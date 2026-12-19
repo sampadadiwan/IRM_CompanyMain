@@ -452,7 +452,10 @@ class JarvisReviewPack::Note # rubocop:disable Style/ClassAndModuleChildren
     return if single.empty? || !internal?
 
     ids = [@sheet.fact("Company metrics with one period only", single.size), @sheet.fact("Company metrics with KPIs", series.size)]
-    named = single.first(NAMED).map { |one| "#{one.metric} at #{one.company}" }.join(", ")
+    # Same metric and company in two units or period types are two series: say which, so the list never repeats a name
+    plain = ->(one) { "#{one.metric} at #{one.company}" }
+    repeated = single.map(&plain).tally.select { |_name, count| count > 1 }.keys
+    named = single.first(NAMED).map { |one| repeated.include?(plain.call(one)) ? "#{plain.call(one)} (#{[one.unit, one.period].compact_blank.join(', ')})" : plain.call(one) }.join(", ")
     named += " (#{NAMED} of #{single.size} named)" if single.size > NAMED
     @sheet.flag("low", "Notes on the data", "#{single.size} of #{series.size} company metrics have a single period, so no change can be shown. Named: #{named}.", ids)
   end

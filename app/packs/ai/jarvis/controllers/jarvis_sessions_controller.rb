@@ -41,7 +41,7 @@ class JarvisSessionsController < ApplicationController
     # E1, E22 — over the firm's daily limit (session is nil)
     return render(json: { error: JarvisLimits.daily_limit_message(current_user) }, status: :too_many_requests) if session.nil?
 
-    return render_typed_only(session) if typed_only
+    return render_typed_only(session, ref) if typed_only
 
     mint_and_render(session, status: :created, page_ref: ref, house_rule: rule)
   end
@@ -117,8 +117,9 @@ class JarvisSessionsController < ApplicationController
   end
 
   # D48 — a session with no Gemini: no token, no instruction, no tools; the panel only posts routes and reads the cards
-  def render_typed_only(session)
+  def render_typed_only(session, ref = nil)
     render json: { typed_only: true, id: session.id, expires_at: session.expires_at, page_scope: session.page_scope&.slice("on", "label"),
+                   chip: chip_for(ref),
                    limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit } }, status: :created
   end
 
@@ -128,7 +129,7 @@ class JarvisSessionsController < ApplicationController
     body = { token: minted[:token], expires_at: minted[:expires_at] }
     # phase 5: a resume after a full page load has no first answer to read the setup from, so it asks for it (`resume`)
     unless reconnect && !params[:resume]
-      body.merge!(page_scope: session.page_scope&.slice("on", "label"), id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
+      body.merge!(page_scope: session.page_scope&.slice("on", "label"), chip: chip_for(page_ref), id: session.id, model: session.live_model, system_instruction: setup[:system_instruction],
                   tools: setup[:tools], limits: { lookups_per_session: session.lookup_limit, lookups_per_minute: session.minute_limit })
     end
     render json: body, status: status
@@ -145,6 +146,10 @@ class JarvisSessionsController < ApplicationController
   def page_ref
     JarvisPageContext.ref_for(current_user, params)
   end
+
+  # The "This page" pill's words for the page a session starts or resumes on. The floating window survives page changes, so the words it was
+  # drawn with may be another page's (owner, Dec 19, 2026: a new sitting on a distribution still read "This page: Kirana … (Investor)")
+  def chip_for(ref) = ref&.record? ? ref.chip_text : nil
 
   def still_visible?(scope)
     record, _error = McpRecordLookup.find(current_user, scope["type"], scope["id"])

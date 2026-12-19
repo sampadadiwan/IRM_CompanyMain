@@ -67,7 +67,7 @@ Given("the fund {string} has an open call {string} due in {int} days") do |fund,
   call.update_columns(due_date: days.days.from_now.to_date, call_date: 5.days.ago.to_date, approved: true, call_amount_cents: 100_000_00)
 end
 
-Given("the fund {string} is a feeder of the fund {string}") do |feeder, master|
+Given("the fund {string} is a feeder of the master fund {string}") do |feeder, master|
   jrf_fund(feeder).update_columns(master_fund_id: jrf_fund(master).id)
 end
 
@@ -80,7 +80,12 @@ When("Meera asks Jarvis to review the fund {string}") do |name|
   @jr_told = @jarvis_json["for_model"]
 end
 
-Then("the review has no {string} flag") do |severity|
+Then("the fund review has no {string} flag in the section {string}") do |severity, section|
+  flags = jrf_flags.select { |f| f["section"] == section }
+  expect(flags.pluck("severity")).not_to include(severity), flags.map { |f| "#{f['severity']}: #{f['text']}" }.inspect
+end
+
+Then("the fund review has no {string} flag") do |severity|
   expect(jrf_flags.pluck("severity")).not_to include(severity), jrf_flags.map { |f| "#{f['severity']}: #{f['text']}" }.inspect
 end
 
@@ -125,7 +130,9 @@ def jrf_payment(fund, distribution, label, amount, completed:, date:)
   payment = FactoryBot.build(:capital_distribution_payment, fund: fund, entity: firm, capital_distribution: distribution, investor: investor,
                                                             capital_commitment: commitment, folio_id: commitment.folio_id)
   payment.save!(validate: false)
-  payment.update_columns(net_payable_cents: amount * 100, completed: completed, payment_date: date)
+  payment.update_columns(net_payable_cents: amount * 100, gross_payable_cents: amount * 100, completed: completed, payment_date: date)
+  # the fund's gross counter is kept by callbacks the validate-less save skips
+  fund.update_columns(distribution_amount_cents: CapitalDistributionPayment.where(fund_id: fund.id).sum(:gross_payable_cents))
 end
 
 Given("the fund {string} has an approved distribution {string} with a paid payment of {int} and an unpaid payment of {int} due {int} days ago") do |fund, title, paid, unpaid, days|

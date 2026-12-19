@@ -118,6 +118,9 @@ fields:
     groupable: false
 
 returned_only:
+  unit_doubtful:
+    type: boolean
+    description: True when a money value is impossible in its own unit (e.g. a figure entered in rupees under a KPI set to crores). Never quote such a value or convert it; say its unit looks wrong in the records.
   standard_kpi_name:
     type: string
     description: The firm's standard name for the metric. Filter with investor_kpi_mapping_standard_kpi_name.

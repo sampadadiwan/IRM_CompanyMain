@@ -163,6 +163,12 @@ A feeder whose only holding is its master would always read "100% in one company
 A company can be held by funds that report in different currencies. Jarvis never adds them together or converts them; each fund's cost and fair market value is shown in that fund's own currency.
 **What counts as "not valued recently"?**
 No valuation dated in the last six months (two quarters). A company with no valuation at all is flagged separately and higher: its fair market value is zero (not what was paid), so it is called "carried at zero", ranked by cost, and not repeated as a below-cost or zero-value flag.
+**What does the company review tell me before a meeting?**
+Our position first, per fund and in that fund's currency: for example "Fund K holds Kirana Fresh Retail Pvt Ltd Equity (100 units): cost INR 20,000,000.00, fair value INR 28,000,000.00 (as of 9 December), multiple 1.4x, unrealised gain INR 8,000,000.00; realised so far INR 0.00". Then each KPI as a figure with its period ("EBITDA is 148 lakhs as of 9 December, up 48.0% on 100 lakhs at the previous report"), and whether the valuation agrees with revenue and EBITDA. These plain statements are not shown as issue chips at the top of the card; they are still written up and checked.
+**Why does EBITDA not ask me to set a direction?**
+Common KPIs have a built-in direction when your own rule is not set: higher is better for revenue, EBITDA, PAT, profit, margin, cash and similar; lower is better for burn, debt, churn, CAC and similar. A move the better way is a plain statement; 10% (5 points) or more the wrong way is medium. Other names say the direction is not set and are flagged only from a 20% move.
+**Why does it say "ask what the valuation rests on"?**
+The valuation per share moved one way while revenue or EBITDA moved the other by 10% or more, for example valuation up 21.3% while EBITDA fell 12.0%. It is a question, not a finding of error.
 **Does the review tell me to buy, sell or hold?**
 No. It lists what is unusual, who or what it concerns, and questions to ask; any sentence that recommends an investment decision is marked "Not checked" and never spoken.
 

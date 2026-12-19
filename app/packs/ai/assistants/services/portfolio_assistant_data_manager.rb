@@ -623,10 +623,33 @@ class PortfolioAssistantDataManager
       # Guard against a bare "%" cell when there's no prior period to compare against.
       percentage_change: (kpi.percentage_change.nil? ? nil : "#{kpi.percentage_change}%"),
       tag_list: kpi.kpi_report&.tag_list,
+      unit_doubtful: kpi_unit_doubtful?(kpi.value, mapping),
       view_link: "/kpis/#{kpi.id}"
     }
   end
   private :kpi_row
+
+  DENOMINATION_SCALE = { "crores" => 10**7, "crore" => 10**7, "lakhs" => 10**5, "lakh" => 10**5, "millions" => 10**6, "million" => 10**6,
+                         "billions" => 10**9, "billion" => 10**9, "thousands" => 10**3, "thousand" => 10**3, "units" => 1 }.freeze
+  # Above this many major units a fund's portfolio company KPI is far likelier a unit slip than real: ₹10,000 crore for the Indian scales
+  # (crores, lakhs, plain units), $10 billion for the international ones (millions, billions, thousands). The value is never changed;
+  # the row only says to check its unit, so a rare real giant costs one look, never a wrong figure.
+  IMPLAUSIBLE_AMOUNT = 10**11
+  IMPLAUSIBLE_INTERNATIONAL = 10**10
+
+  # A money KPI whose value, read in its own denomination, is impossible for a portfolio company: the figure was entered in rupees (or
+  # dollars) under a KPI set to crores (or millions). Owner's data, Dec 19, 2026: Kirana's Revenue 96,62,76,277 under "crores" read as
+  # ₹96.6 lakh crore, and Jarvis said it aloud ten times too big. The value is never rescaled here (which unit was meant is a guess);
+  # every consumer says the unit is wrong instead of quoting it.
+  def kpi_unit_doubtful?(value, mapping)
+    return false unless value && mapping&.data_type == "money"
+
+    denomination = mapping.denomination.to_s.strip.downcase
+    scale = DENOMINATION_SCALE[denomination] || 1
+    limit = denomination.start_with?("million", "billion", "thousand") ? IMPLAUSIBLE_INTERNATIONAL : IMPLAUSIBLE_AMOUNT
+    value.to_d.abs * scale > limit
+  end
+  private :kpi_unit_doubtful?
 
   # "crores", "%", "number" or nil when the KPI has no mapping (its unit is then unknown, not assumed)
   def kpi_unit(mapping)

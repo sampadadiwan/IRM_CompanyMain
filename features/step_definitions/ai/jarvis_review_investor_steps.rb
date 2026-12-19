@@ -40,6 +40,8 @@ module JarvisReviewInvestorSteps
     distribution = FactoryBot.build(:capital_distribution, fund:, entity: fund.entity, title: "Dist #{commitment.folio_id} #{net}")
     distribution.save!(validate: false)
     distribution.update_columns(approved:)
+    # Saving a distribution generates a payment for every folio of the fund; this scenario wants exactly the one payment it names
+    CapitalDistributionPayment.where(capital_distribution_id: distribution.id).delete_all
     payment = FactoryBot.build(:capital_distribution_payment, fund:, entity: fund.entity, capital_distribution: distribution, investor: commitment.investor)
     payment.capital_commitment = commitment
     payment.save!(validate: false)

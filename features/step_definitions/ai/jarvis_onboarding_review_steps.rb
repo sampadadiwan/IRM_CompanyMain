@@ -69,7 +69,13 @@ end
 
 Given("the KYC of {string} belongs to another firm") do |investor|
   other = Entity.where.not(id: @onb_fund.entity_id).first || FactoryBot.create(:entity, entity_type: "Investment Fund")
-  InvestorKyc.find(@onb_commitments.fetch(investor).investor_kyc_id).update_columns(entity_id: other.id)
+  commitment = @onb_commitments.fetch(investor)
+  old = InvestorKyc.find(commitment.investor_kyc_id)
+  # entity_id is readonly on a saved KYC, so build a copy under the other firm and re-point the commitment at it
+  hidden = InvestorKyc.new(old.attributes.except("id", "slug", "entity_id", "created_at", "updated_at").merge("entity_id" => other.id))
+  hidden.save!(validate: false)
+  commitment.update_columns(investor_kyc_id: hidden.id)
+  old.delete
 end
 
 When("Meera asks Jarvis to review the onboarding of {string}") do |fund_name|
@@ -84,6 +90,6 @@ end
 
 Given("the onboarding review names at most {int} investors per flag") { |count| stub_const("JarvisReviewPack::FundOnboarding::NAMED", count) }
 
-Then("the review has no {string} flag") do |severity|
+Then("the onboarding review has no {string} flag") do |severity|
   expect(jr_review["flags"].select { |f| f["severity"] == severity }.pluck("text")).to be_empty
 end

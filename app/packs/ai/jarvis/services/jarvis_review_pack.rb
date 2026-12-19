@@ -26,7 +26,8 @@ module JarvisReviewPack
 
   # Numbers and flags are collected here so a builder only says what it saw
   class Sheet
-    SEVERITIES = %w[high medium low].freeze
+    # "info" is a plain statement of position (what we hold, a KPI figure), not an issue: written up and checked, never a chip
+    SEVERITIES = %w[high medium low info].freeze
 
     attr_reader :facts, :flags
 
@@ -52,7 +53,7 @@ module JarvisReviewPack
       id
     end
 
-    # High first, then medium, then low; the order inside a severity is the order they were found in
+    # High first, then medium, low, info; the order inside a severity is the order they were found in
     def ordered_flags = @flags.sort_by.with_index { |flag, index| [SEVERITIES.index(flag[:severity]), index] }
   end
 

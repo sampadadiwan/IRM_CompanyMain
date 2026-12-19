@@ -28,7 +28,8 @@
   <% typed_only = policy(JarvisSession).typed_only? %>
   <% body = capture do %>
   <div class="card-body">
-    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+    <%# jv-header: in the floating window it stays at the top while a long answer scrolls, so Expand and Close are always in reach %>
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-2 jv-header">
     <h5 class="card-title mb-0"><i class="ti <%= typed_only ? 'ti-message-chatbot' : 'ti-microphone' %> me-1 text-primary"></i>Jarvis</h5>
     <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= typed_only ? 'Type a question about your funds. Press Alt+J on any page to open Jarvis' : 'Ask about your funds out loud. Press Alt+J on any page to open Jarvis' %>"></i>
     <span class="ms-auto d-flex align-items-center gap-2">
@@ -44,7 +45,10 @@
         <%# Shown for 2 minutes after a full page load that interrupted a session (D73): the click is the gesture the microphone needs %>
         <button type="button" class="btn btn-outline-primary btn-sm d-none" data-jarvis-target="resume" data-action="click->jarvis#resume">Resume Jarvis</button>
       <% end %>
-      <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-jarvis-target="end" data-action="click->jarvis#end" title="Alt+J or Esc">End</button>
+      <%# New conversation (owner, Dec 19, 2026): ends this sitting and starts a fresh one on the page you are on, on a clean screen %>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-none text-nowrap" data-jarvis-target="fresh" data-action="click->jarvis#newConversation"
+              title="Start a new conversation about this page" aria-label="New conversation"><i class="ti ti-plus me-1"></i>New</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-jarvis-target="end" data-action="click->jarvis#end" title="Alt+J">End</button>
       <% if local_assigns[:surface] == "stage" %>
         <%# Stage (card ⑧): full screen, and the typed-question box (hidden on stage until asked for) %>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->jarvis#fullscreen" title="Full screen" aria-label="Full screen"><i class="ti ti-maximize"></i></button>
@@ -54,6 +58,9 @@
         <%# The floating window is narrow: wide tables and charts need the screen. Expand/shrink only; the session is untouched. %>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-jarvis-target="size" data-action="click->jarvis#toggleSize"
                 title="Expand" aria-label="Expand Jarvis" aria-pressed="false"><i class="ti ti-arrows-maximize"></i></button>
+        <%# Close (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J, it ends a running sitting and
+            hides the window, so nothing keeps listening behind it (jarvis#closeWindow) %>
+        <button type="button" class="btn-close ms-1" data-action="click->jarvis#closeWindow" title="Close (Alt+J)" aria-label="Close Jarvis" data-testid="jarvis-close"></button>
       <% end %>
     </span>
     </div>
@@ -64,10 +71,6 @@
     <%# add-jarvis-wow card ③: the briefing card, fetched when the panel opens (silent: nothing is spoken until Brief me). %>
     <div class="mt-2" data-jarvis-target="briefing" data-url="<%= jarvis_briefing_path %>" data-dismiss-url="<%= dismiss_jarvis_briefing_path %>"></div>
     <div class="d-none" data-jarvis-target="live">
-      <div class="jv-captions mb-3" aria-live="polite">
-        <div class="jv-caption"><span class="text-muted" data-jarvis-target="heardLabel">You said:</span> <span data-jarvis-target="heard"></span></div>
-        <div class="jv-caption"><span class="text-muted">Jarvis:</span> <span data-jarvis-target="spoken"></span></div>
-      </div>
       <% if page_ref&.record? || floating %>
         <%# The Support Assistant's page chip (_chat_composer): same classes and words. Hidden until the session says it has a scope for this
             record (a record the user may not see at start has none); clicking calls PATCH page_scope and the server holds the answer. %>
@@ -103,6 +106,12 @@
           <span class="ios-toggle__label">Speak answers</span>
         </label>
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Off: Jarvis still answers, in captions and on screen, without playing its voice"></i>
+      </div>
+      <%# One order, top to bottom (owner, Dec 19, 2026: the review was below, its opened text above and the next question in the middle):
+          the controls, then the latest question and answer, then what that conversation put on screen, newest first, right under it %>
+      <div class="jv-captions mb-3" aria-live="polite">
+        <div class="jv-caption"><span class="text-muted" data-jarvis-target="heardLabel">You said:</span> <span data-jarvis-target="heard"></span></div>
+        <div class="jv-caption"><span class="text-muted">Jarvis:</span> <span data-jarvis-target="spoken"></span></div>
       </div>
       <%# add-jarvis-slow-brain: the Deep dive card (offer, progress, result); each card replaces itself by its DOM id %>
       <%= turbo_stream_from current_user, :jarvis %>

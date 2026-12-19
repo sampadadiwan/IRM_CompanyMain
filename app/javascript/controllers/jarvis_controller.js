@@ -67,7 +67,7 @@ export function joinSpoken(previous, next) {
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing"]
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
@@ -202,6 +202,13 @@ export default class extends Controller {
     this.sendTyped()
   }
 
+  // The floating window's × (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
+  // ended (microphone, socket and Gemini stop; the turns stay in My activity), so nothing keeps listening behind a closed window.
+  closeWindow() {
+    if (this.state === "off") return this.close()
+    this.end()
+  }
+
   close() {
     if (!this.floatingValue) return
     this.element.classList.remove("is-open")
@@ -252,6 +259,7 @@ export default class extends Controller {
       return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
     }
     this.session = response.json
+    this.newSittingScreen(this.session.chip)
     this.turnSeq = 0
     this.turn = null
     this.speakAnswers = true
@@ -285,6 +293,7 @@ export default class extends Controller {
       return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
     }
     this.session = response.json
+    this.newSittingScreen(this.session.chip)
     this.turnSeq = 0
     this.turn = null
     this.showPageScope(this.session.page_scope)
@@ -876,20 +885,44 @@ export default class extends Controller {
     this.open()
   }
 
-  closeReady() {
+  // Close on an answer opened in place takes that card away (it stays under Ready answers and in My activity); anywhere else it closes
+  // the Ready answers area as before
+  closeReady(event) {
+    const card = event && event.currentTarget ? this.conversationCard(event.currentTarget) : null
+    if (card) {
+      this.stopPlay()
+      return card.remove()
+    }
     this.stopPlay()
     this.readyTarget.replaceChildren()
     if (this.hasReadyButtonTarget) this.readyButtonTarget.setAttribute("aria-expanded", "false")
   }
 
   // One answer from the list (or the "Open answer" line on the progress card): its card replaces the list, and opening it marks it delivered
+  // "Open answer" on a progress card in this conversation opens the answer IN PLACE of that card, where the user clicked (owner, Dec 19,
+  // 2026: it used to open at the top of the panel, away from its card and above the questions asked since). Picked from the Ready
+  // answers list, it opens in the list's place as before.
   async openReady(event) {
     const { jarvisUrl, jarvisDeliveredUrl } = event.currentTarget.dataset
+    const card = this.conversationCard(event.currentTarget)
     const response = await this.request("GET", jarvisUrl, null)
     if (!response.ok || !response.json) return
-    this.fill(this.readyTarget, response.json.card_html)
+    if (card && card.isConnected) {
+      const holder = document.createElement("div")
+      holder.innerHTML = response.json.card_html
+      card.replaceWith(...holder.childNodes)
+    } else {
+      this.fill(this.readyTarget, response.json.card_html)
+    }
     this.markDelivered(jarvisDeliveredUrl)
     this.open()
+  }
+
+  // The card in this conversation's card area that holds the element, or null when the element is in the Ready answers area
+  conversationCard(element) {
+    if (!this.hasDeepTarget) return null
+    const card = element.closest(".jv-deep")
+    return card && this.deepTarget.contains(card) ? card : null
   }
 
   // ── Turns ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1123,6 +1156,7 @@ export default class extends Controller {
     const off = this.state === "off"
     this.startTarget.classList.toggle("d-none", !off)
     this.endTarget.classList.toggle("d-none", off)
+    if (this.hasFreshTarget) this.freshTarget.classList.toggle("d-none", off)
     this.emptyTarget.classList.toggle("d-none", !off)
     this.liveTarget.classList.toggle("d-none", off)
     this.stateTarget.classList.toggle("d-none", off)
@@ -1133,6 +1167,28 @@ export default class extends Controller {
     this.talkTarget.classList.toggle("is-hearing", this.state === "hearing")
     this.talkTarget.classList.toggle("is-speaking", this.state === "speaking")
     this.element.dataset.jarvisState = this.state
+  }
+
+  // A new sitting starts on a clean screen: the floating window is kept across page changes, so without this the last sitting's answers,
+  // charts and review cards stay up and a new conversation looks like the old one (owner, Dec 19, 2026). Finished deep answers and reviews
+  // are still under Ready answers and My activity; the outbox (drafts waiting for approval) is left alone.
+  newSittingScreen(chip) {
+    this.clearCaptions()
+    this.tilesTarget.replaceChildren()
+    this.answerTarget.replaceChildren()
+    this.chartTarget.replaceChildren()
+    this.historyTarget.replaceChildren()
+    if (this.hasDeepTarget) this.deepTarget.replaceChildren()
+    this.showMessage("")
+    if (this.hasPageRefTextTarget && chip) this.pageRefTextTarget.textContent = chip
+  }
+
+  // The header's "New conversation": the running sitting ends and a fresh one starts on this page, in the same click (the click is the
+  // gesture the microphone needs)
+  async newConversation() {
+    if (this.state !== "off") await this.end()
+    this.open()
+    await this.start()
   }
 
   clearCaptions() {
@@ -1163,14 +1219,16 @@ export default class extends Controller {
   }
 
   // A Turbo visit landed: the window did not redraw, so the new page's reference is in the sibling element. The server re-checks it as the user.
+  // The page is followed even with no sitting running: the next Start must be about THIS page, not the one the window was first drawn on
+  // (owner, Dec 19, 2026: Jarvis reopened on a distribution started a sitting still limited to the investor page visited before).
   pageChanged() {
     const ref = document.querySelector("[data-jarvis-page-ref]")
-    if (!ref || !this.session) return
+    if (!ref) return
     this.pagePathValue = ref.dataset.pagePath || ""
     this.pageLabelValue = ref.dataset.pageLabel || ""
     this.pageTypeValue = ref.dataset.pageType || ""
     this.pageIdValue = ref.dataset.pageId || ""
-    this.reportPage()
+    if (this.session) this.reportPage()
   }
 
   // The server re-points the "This page" limit at the new page's record (or drops it); the pill and the model follow

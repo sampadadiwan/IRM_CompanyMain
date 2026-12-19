@@ -118,7 +118,7 @@ Feature: Jarvis investor onboarding review
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the onboarding of "Fund V"
     Then the review has a "low" flag saying "Onboarding completed is not ticked on any of the 2 commitments, so this fund does not keep that field up to date"
-    And the review has no "high" flag
+    And the onboarding review has no "high" flag
 
   # ONB-E6 — A KYC the user cannot see is counted, not skipped
   Scenario: A KYC hidden from the user

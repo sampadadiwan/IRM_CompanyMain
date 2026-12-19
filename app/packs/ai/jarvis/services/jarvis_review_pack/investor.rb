@@ -344,6 +344,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     owing = unsent.count { |r| past_due_owing?(r) }
     facts = [@sheet.fact("Remittances whose call notice has not been sent (approved calls)", unsent.size), count]
     facts << @sheet.fact("Of those, past the due date with a balance owed", owing) if owing.positive?
+    facts << @sheet.fact("Days a due date counts as recent for an unsent notice", NOTICE_RECENT_DAYS, unit: "days")
     shown = unsent.first(NAMED)
     shown.each { |r| facts << call_fact(r) }
     text = "The call notice has not been sent on #{unsent.size} of #{fact_value(count)} remittances although the call is approved (open, or due within the last #{NOTICE_RECENT_DAYS} days)#{'; the investor cannot be called late on those' if owing.positive?}. Named: #{shown.map { |r| label(r) }.join(', ')}"

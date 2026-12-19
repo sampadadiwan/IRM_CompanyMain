@@ -34,16 +34,18 @@ module JarvisReviewPortfolioSteps
                             transfer_amount_cents: 0, transfer_quantity: 0, fmv_cents: held ? row["fmv"].to_i * 100 : 0,
                             unrealized_gain_cents: held ? (row["fmv"].to_i - row["cost"].to_i) * 100 : 0,
                             gain_cents: held ? 0 : (row["proceeds"].to_i - (invested / 100)) * 100, portfolio_income_cents: 0)
-    jrp_purchase(fund, company, instrument) if held
+    (@jrp_figures ||= {})[position.id] = position.reload.attributes.slice("fmv_cents", "unrealized_gain_cents", "cost_of_remaining_cents", "bought_amount_cents", "gain_cents")
+    jrp_purchase(fund, company, instrument, position) if held
+    jrp_restore_figures
     position
   end
 
   # The purchase behind a held position, with no valuation yet: "was valued" links it to the valuation that prices it (valuation_id),
   # the way PortfolioInvestment#compute_buy_metrics records it
-  def jrp_purchase(fund, company, instrument)
-    purchase = PortfolioInvestment.new(fund:, entity: fund.entity, portfolio_company: company, investment_instrument: instrument,
+  def jrp_purchase(fund, company, instrument, position)
+    purchase = PortfolioInvestment.new(fund:, entity: fund.entity, portfolio_company: company, investment_instrument: instrument, aggregate_portfolio_investment: position, excused_folio_ids: [],
                                        investment_date: 1.year.ago.to_date, quantity: 100, sub_category: "Equity", category: "Unlisted",
-                                       ex_expenses_base_amount_cents: 100_000, notes: "review test")
+                                       ex_expenses_base_amount_cents: 100_000, amount_cents: 100_000, net_amount_cents: 100_000, notes: "review test")
     purchase.save!(validate: false)
     purchase.update_columns(net_quantity: 100, valuation_id: nil)
     purchase
@@ -56,6 +58,7 @@ module JarvisReviewPortfolioSteps
                               per_share_value_cents: per_share * 100, valuation_cents: per_share * 100 * 100, category: "Unlisted", sub_category: "Equity", source:)
     valuation.save!(validate: false)
     jrp_price_holdings(company, instrument)
+    jrp_restore_figures
     valuation
   end
 
@@ -63,6 +66,11 @@ module JarvisReviewPortfolioSteps
   def jrp_price_holdings(company, instrument)
     priced_by = Valuation.where(owner: company, investment_instrument: instrument).where.not(source: "cost").order(:valuation_date).last
     PortfolioInvestment.where(portfolio_company_id: company.id, investment_instrument_id: instrument.id).update_all(valuation_id: priced_by&.id)
+  end
+
+  # Saving a valuation re-prices the aggregate from the units and the per-share value; the scenario's table states the figures it wants
+  def jrp_restore_figures
+    (@jrp_figures || {}).each { |id, figures| AggregatePortfolioInvestment.where(id:).update_all(figures) }
   end
 
   def jrp_company_id(name) = Investor.find_by!(investor_name: name, category: "Portfolio Company").id
@@ -93,7 +101,9 @@ Given("the fund {string} is a feeder of the fund {string}") do |name, master|
 end
 
 Given("Meera's KPI access is off") do
-  jarvis_user_named("Meera").update_columns(enable_kpis: false)
+  meera = jarvis_user_named("Meera")
+  meera.permissions.unset(:enable_kpis)
+  meera.save!(validate: false)
 end
 
 # A failed read, not an empty one: the purchases tool answers with an error until the scenario ends

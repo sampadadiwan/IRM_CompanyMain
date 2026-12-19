@@ -31,9 +31,13 @@ module JarvisReviewWriter
     4. Do no arithmetic: no totals, differences, percentages, ages or counting names. Write a figure or date exactly as the cited
        fact's "display" shows it (e.g. "USD 5,585,744.78", "March 30, 2025"), never its raw "value". Never write a number that is not
        in a fact you cite. Dates must be one of the cited dates.
-    5. A section with no flags has exactly one finding: {"text": "Nothing flagged.", "fact_ids": []}.
-    6. questions: what a fund manager would ask the fund team or an investor next, from the flags. next_steps: operational steps
-       in the application (verify a payment, send a notice, follow up). Write no figure that is not in the FACTS.
+    5. A flag with severity "info" is a plain statement of position or of a reported figure, not a concern: state it plainly with
+       its figures, before or among the section's findings, and never as a risk or an issue. A section whose only flags are info
+       still states them; it is not "Nothing flagged." A section with no flags at all has exactly one finding: {"text": "Nothing flagged.", "fact_ids": []}.
+    6. questions: what a fund manager would ask the fund team or an investor next, from the flags. Every question names a specific
+       figure or date taken from the flags it comes from, never a generic "what drove the change?". next_steps: operational
+       follow-ups for the meeting or the record (verify a payment, send a notice, follow up, ask for a document); never "configure
+       the settings" unless a flag says data is missing. Write no figure that is not in the FACTS.
     7. spoken: at most three short sentences to be said aloud, naming at most two figures, each from a finding you wrote.
 
     Answer with JSON only, no other text:

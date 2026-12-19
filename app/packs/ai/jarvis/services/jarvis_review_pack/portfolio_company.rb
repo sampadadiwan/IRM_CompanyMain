@@ -12,6 +12,7 @@
 # Money facts stay in the currency of the fund (holdings, income) or of the instrument (per-share valuations) they were read in.
 class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleChildren
   include JarvisReviewPack::PortfolioReading
+  include JarvisReviewPack::PortfolioCompanyKpis
 
   SECTIONS = ["Our position", "Valuation", "Income and conversions", "Reporting (KPIs)"].freeze
   VALUATION_ROWS = 40
@@ -69,6 +70,7 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
       conversion_flags
       step("Reading the latest KPIs")
       kpi_flags
+      valuation_cross_checks
     else
       @sheet.flag("high", SECTIONS[0], READ_ERROR, [@sheet.fact("Holdings read", 0)])
     end
@@ -116,6 +118,7 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     # No valuation at all is one finding (carried at zero, Valuation section), not a second and third here
     return if sum(held, "fmv").zero? && @marks&.any? { |m| m[:fund] == fund && !m[:valued] }
 
+    position_flag(list, held, fund, currency, [cost, fmv, moic_fact])
     if moic && moic < 1
       @sheet.flag("medium", SECTIONS[0], "In #{fund} the holding is worth #{money_text(sum(held, 'fmv'), currency)} against a cost of #{money_text(sum(held, 'cost_of_remaining'), currency)}: " \
                                          "a multiple of #{moic}x, below what was invested.", [fmv, cost, moic_fact])
@@ -123,6 +126,27 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
       @sheet.flag("medium", SECTIONS[0], "In #{fund} the holding has a fair market value of zero although cost remains.", [fmv, cost])
     end
   end
+
+  # What the fund holds, plainly: units, cost, fair value and its date, multiple, unrealised and realised gain, all in the fund's currency
+  def position_flag(list, held, fund, currency, fact_ids)
+    instruments = held.pluck("instrument").compact.uniq
+    units = held.sum { |r| r["quantity"].to_d }
+    marked = Array(@marks).select { |m| m[:fund] == fund && m[:date] }.pluck(:date).min
+    cost = sum(held, "cost_of_remaining")
+    text = "#{fund} holds #{instruments.to_sentence}#{" (#{grouped_number(units)} units)" if units.positive?}: cost of what is held #{money_text(cost, currency)}, " \
+           "fair value #{money_text(sum(held, 'fmv'), currency)}#{" (as of #{I18n.l(marked, format: :long)})" if marked}"
+    moic = multiple(list)
+    text << ", multiple #{moic}x" if moic
+    text << ", unrealised gain #{gain_text(sum(held, 'unrealized_gain'), currency)}; realised so far #{gain_text(sum(list, 'realized_gain'), currency)}."
+    facts = fact_ids.compact + [@sheet.fact("#{fund}: unrealised gain", sum(held, "unrealized_gain").abs, unit: "currency", currency: currency),
+                                @sheet.fact("#{fund}: realised so far", sum(list, "realized_gain").abs, unit: "currency", currency: currency)]
+    facts << @sheet.fact("#{fund}: units held", units.to_f, unit: "count") if units.positive?
+    facts << @sheet.fact("#{fund}: date of the valuation behind the fair value", marked.iso8601, unit: "date") if marked
+    @sheet.flag("info", SECTIONS[0], text, facts)
+  end
+
+  # A gain is shown as an amount; a loss is spelled "a loss of", since the checker never backs a negative figure with its magnitude
+  def gain_text(value, currency) = value.negative? ? "a loss of #{money_text(value.abs, currency)}" : money_text(value, currency)
 
   def fund_gone(list, fund, currency)
     if list.all? { |r| r["status"] == "written_off" }
@@ -149,6 +173,7 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     return @sheet.flag("low", SECTIONS[1], "The valuation history could not be read, so moves in the value were not checked.", [@sheet.fact("Valuations read", 0)]) unless rows.is_a?(Array)
 
     dated = rows.filter_map { |r| (date = day(r["valuation_date"])) && [date, r] }.sort_by { |date, _| -date.to_time.to_i }
+    @valuation_moves = []
     move_flags(dated)
   end
 
@@ -214,15 +239,32 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
 
   def move_flag(instrument, change, now, before, date, before_date)
     currency = now["currency"]
-    facts = [@sheet.fact("#{instrument}: change in value per share since the previous valuation", change.abs, unit: "percent"),
-             @sheet.fact("#{instrument}: value per share now", now["per_share_value"].to_f, unit: "currency", currency: currency),
-             @sheet.fact("#{instrument}: value per share before", before["per_share_value"].to_f, unit: "currency", currency: currency),
-             @sheet.fact("#{instrument}: date of the latest valuation", date.iso8601, unit: "date"),
-             @sheet.fact("#{instrument}: date of the previous valuation", before_date.iso8601, unit: "date")]
+    short = instrument.delete_prefix("#{@name} ")
+    facts = [@sheet.fact("#{short}: change in value per share since the previous valuation", change.abs, unit: "percent"),
+             @sheet.fact("#{short}: value per share now", now["per_share_value"].to_f, unit: "currency", currency: currency),
+             @sheet.fact("#{short}: value per share before", before["per_share_value"].to_f, unit: "currency", currency: currency),
+             @sheet.fact("#{short}: date of the latest valuation", date.iso8601, unit: "date"),
+             @sheet.fact("#{short}: date of the previous valuation", before_date.iso8601, unit: "date")]
+    @valuation_moves << { instrument: short, change: change }
+    effect_text, effect_facts = position_effect(instrument, now["per_share_value"].to_d - before["per_share_value"].to_d, currency, short)
     word = change.negative? ? "down" : "up"
-    @sheet.flag(change.negative? ? "medium" : "low", SECTIONS[1],
+    @sheet.flag(change.negative? ? "medium" : "info", SECTIONS[1],
                 "The value per share of #{instrument} is #{word} #{change.abs}% since the previous valuation, from #{money_text(before['per_share_value'].to_f, currency)} " \
-                "to #{money_text(now['per_share_value'].to_f, currency)}. Worth asking what drove the move.", facts)
+                "to #{money_text(now['per_share_value'].to_f, currency)}.#{effect_text}#{' Worth asking what drove the move.' if change.negative?}", facts + effect_facts)
+  end
+
+  # What the move did to the fair value of the units each fund holds of that instrument (only where the instrument's currency is the fund's)
+  # @return [Array(String, Array<String>)] the sentence (or "") and its fact ids
+  def position_effect(instrument, per_share_change, currency, short)
+    text = +""
+    facts = []
+    @held.select { |r| r["instrument"] == instrument && r["currency"] == currency && r["quantity"].to_d.positive? }.each do |r|
+      amount = (r["quantity"].to_d * per_share_change).to_f.round(2)
+      units = grouped_number(r["quantity"])
+      text << " On the #{units} units #{r['fund']} holds, that is fair value #{amount.negative? ? 'lower' : 'higher'} by #{money_text(amount.abs, currency)}."
+      facts << @sheet.fact("#{r['fund']}: #{short} units held", r["quantity"].to_f) << @sheet.fact("#{r['fund']}: change in fair value from the valuation move", amount.abs, unit: "currency", currency: currency)
+    end
+    [text, facts]
   end
 
   # ---- Income and conversions ----------------------------------------------------------------------------------------------------
@@ -282,8 +324,9 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     age_fact = @sheet.fact("Days since the latest KPI report", age, unit: "days")
     overdue_flag(age, age_fact, date_fact, latest.first["period"])
     latest_facts(latest)
+    unit_doubt_flag(latest)
     red_flag(latest)
-    move_kpi_flags(latest)
+    kpi_figure_flags(latest, dated)
   end
 
   # Overdue by how often the company reports: a monthly reporter is late after 45 days, a quarterly one after 120
@@ -299,6 +342,8 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
   # The latest figures as the company reported them, with their units and (for money) currency, for the writer to quote
   def latest_facts(latest)
     latest.first(KPI_NAMED).each do |r|
+      next @sheet.fact("#{r['name']} (#{r['period']}, latest report)", "not quoted, its unit looks wrong in the records", unit: "text") if r["unit_doubtful"]
+
       value = [r["display_value"].presence || r["value"], r["unit"].presence].compact.join(" ")
       value += r["currency"].present? ? " #{r['currency']}" : ", currency not recorded" if r["data_type"] == "money"
       value += " (reported in #{r['original_currency']}, converted)" if r["original_currency"].present?
@@ -315,51 +360,7 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     @sheet.flag("medium", SECTIONS[3], "#{red.size} of #{latest.size} KPIs in the latest report are rated red: #{names}.", facts + extra)
   end
 
-  # A KPI that moved a fifth or more on the previous period. The firm's rule says which direction is better; without it the move is
-  # reported with "direction not set", never assumed good or bad. A change across zero has no percent; a percentage KPI moves in points.
-  def move_kpi_flags(latest)
-    latest.each do |r|
-      change = r["percentage_change"].to_s.delete("%").to_d
-      value = r["value"].to_d
-      prior = change == -100 ? nil : value / (1 + (change / 100))
-      flip = prior && !prior.zero? && !value.zero? && (prior.negative? != value.negative?)
-      next unless flip || change.abs >= MOVE_PERCENT
-
-      if flip
-        kpi_flip_flag(r, value, prior)
-      elsif r["data_type"] == "percentage" && prior
-        kpi_points_flag(r, change, (value - prior).to_f.round(1))
-      else
-        kpi_percent_flag(r, change)
-      end
-    end
-  end
-
   def worse?(direction, delta)
     (direction == "higher_is_better" && delta.negative?) || (direction == "lower_is_better" && delta.positive?)
-  end
-
-  def kpi_severity(direction, delta) = worse?(direction, delta) ? "medium" : "low"
-
-  def kpi_flip_flag(row, value, prior)
-    sign = value.negative? ? "negative" : "positive"
-    direction = row["rag_direction"]
-    @sheet.flag(kpi_severity(direction, value - prior), SECTIONS[3], "#{row['name']} turned #{sign} on the previous period" \
-                                                                     "#{' (direction of better not set)' if direction.blank?}.",
-                [@sheet.fact("#{row['name']}: value in the latest report", value.to_f)])
-  end
-
-  def kpi_points_flag(row, change, points)
-    direction = row["rag_direction"]
-    word = points.negative? ? "down" : "up"
-    @sheet.flag(kpi_severity(direction, change), SECTIONS[3], "#{row['name']} is #{word} #{points.abs} percentage points on the previous period#{' (direction of better not set)' if direction.blank?}.",
-                [@sheet.fact("#{row['name']}: change on the previous period in percentage points", points.abs)])
-  end
-
-  def kpi_percent_flag(row, change)
-    direction = row["rag_direction"]
-    word = change.negative? ? "down" : "up"
-    @sheet.flag(kpi_severity(direction, change), SECTIONS[3], "#{row['name']} is #{word} #{change.abs.to_f}% on the previous period#{' (direction of better not set)' if direction.blank?}.",
-                [@sheet.fact("#{row['name']}: change on the previous period", change.abs.to_f, unit: "percent")])
   end
 end

@@ -5,7 +5,8 @@
 Feature: Jarvis KPI comparison review
 
   Background:
-    Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
+    Given it is 2026-10-20 for the KPI comparison review
+    And "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
     And "Demo Capital" has the KPI screens switched on
     And Meera has started Jarvis
     And "Demo Capital" has the portfolio company "Acme" reporting "Revenue" as "Net sales" "quarterly" in "crores INR" with these figures:

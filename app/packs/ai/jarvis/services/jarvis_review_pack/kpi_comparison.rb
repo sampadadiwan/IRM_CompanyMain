@@ -55,7 +55,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
 
   # One reported figure. signature: [data_type, denomination, currency], the unit a figure is compared in
   Point = Struct.new(:id, :company_id, :company, :as_of, :value, :period, :signature, :rag, :direction, :data_type, :original_value, :original_currency,
-                     :red, :green, :comparator, keyword_init: true)
+                     :red, :green, :comparator, :doubtful, keyword_init: true)
   # value: percent (or percentage points); flip: :loss or :profit when the sign changed (no percent then); jump: a 10x move; small: base too small
   Change = Struct.new(:value, :flip, :jump, :small, :base, keyword_init: true)
   Measure = Struct.new(:point, :previous, :vs_previous, :vs_year, keyword_init: true)
@@ -207,7 +207,8 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
               period: PERIOD_NAMES.fetch(row["period"].to_s.downcase.squish, row["period"].to_s.downcase), signature: [row["data_type"], row["denomination"], row["currency"]],
               rag: rag_of(row["rag_status"]), direction: row["rag_direction"], data_type: row["data_type"],
               original_value: row["original_value"]&.to_d, original_currency: row["original_currency"].presence,
-              red: row["rag_red_threshold"]&.to_d, green: row["rag_green_threshold"]&.to_d, comparator: row["rag_comparator_tag"].presence)
+              red: row["rag_red_threshold"]&.to_d, green: row["rag_green_threshold"]&.to_d, comparator: row["rag_comparator_tag"].presence,
+              doubtful: row["unit_doubtful"] == true)
   end
 
   # The status is stored in a JSON column: "red", or a hash holding it
@@ -336,6 +337,21 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     threshold_flags(current)
     quality_flags
     left_out_flag(left_out)
+    unit_doubt_flag
+  end
+
+  # One data issue for the KPI: the companies whose figures are impossible in their recorded unit, so they can be corrected
+  def unit_doubt_flag
+    ids = @series.select { |_id, list| list.any?(&:doubtful) }.keys
+    return if ids.empty?
+
+    facts = [@sheet.fact("#{@kpi}: companies whose figures look wrong in their recorded unit", ids.size), @in_scope_fact]
+    shown = ids.first(NAMED).map { |id| name_of(id, @series[id].last) }
+    names = ids.size > NAMED ? shown.join(", ") : shown.to_sentence
+    text = "#{@kpi}: #{ids.size} of #{@companies.size} companies have figures that are impossible in their recorded unit " \
+           "(most likely entered in rupees under a KPI set to crores): #{names}."
+    text += others(ids, "other companies with figures in the wrong unit", facts)
+    @sheet.flag("high", SECTIONS[3], "#{text} Their figures are not quoted until the unit is corrected; their percent changes still hold.", facts)
   end
 
   # Only said when companies were actually cut: the per-company read normally keeps every company's newest rows
@@ -383,7 +399,23 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
 
   def num(value) = value.round(2).to_f
 
-  def value_fact(name, point, what = "latest") = @sheet.fact("#{name}: #{@kpi} #{what} (#{unit_label})", num(point.value), unit: "number", currency: @currency)
+  # A figure impossible in its recorded unit (PortfolioAssistantDataManager#kpi_unit_doubtful?: rupees keyed under a KPI set to crores) is
+  # never quoted (owner, Dec 19, 2026: "286,356,851.0 crores" in the review, and Jarvis said Kirana's revenue aloud ten times too big).
+  # Its percent changes still stand, as both periods carry the same slip; unit_doubt_flag says once which companies to correct.
+  def value_fact(name, point, what = "latest")
+    return @sheet.fact("#{name}: #{@kpi} #{what}", "not quoted, its unit looks wrong in the records", unit: "text") if point.doubtful
+
+    @sheet.fact("#{name}: #{@kpi} #{what} (#{unit_label})", num(point.value), unit: "number", currency: @currency)
+  end
+
+  def earlier_fact(name, base, label)
+    return @sheet.fact("#{name}: #{@kpi} earlier figure", "not quoted, its unit looks wrong in the records", unit: "text") if base.doubtful
+
+    @sheet.fact("#{name}: #{@kpi} earlier figure (#{label})", num(base.value.abs), unit: "number", currency: @currency)
+  end
+
+  # " (latest 12.5)", or nothing for a figure that is not quoted
+  def latest_note(point) = point.doubtful ? "" : " (latest #{num(point.value)})"
 
   # A change is a magnitude with its direction in words ("rise"/"fall", "up"/"down"): a figure in a sentence is checked as written, and a
   # minus sign is not a figure. A percentage KPI moves in points, so its facts say so.
@@ -443,7 +475,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     text += grew.first(3).map do |name, m|
       facts << value_fact(name, m.point)
       facts << change_fact(name, "change on the previous #{word}", m.vs_previous.value)
-      " #{name} #{moved(m.vs_previous.value)} (latest #{num(m.point.value)})"
+      " #{name} #{moved(m.vs_previous.value)}#{latest_note(m.point)}"
     end.join(";") + "."
     @sheet.flag(severity_for(:rise, grew.first.last.vs_previous.value), SECTIONS[0], text + direction_note, facts)
   end
@@ -456,7 +488,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     text += fell.first(NAMED).map do |name, m|
       facts << value_fact(name, m.point)
       facts << change_fact(name, "change on the previous #{word}", m.vs_previous.value)
-      " #{name} #{moved(m.vs_previous.value)} (latest #{num(m.point.value)})"
+      " #{name} #{moved(m.vs_previous.value)}#{latest_note(m.point)}"
     end.join(";") + "."
     text += others(fell, "other companies that fell", facts)
     @sheet.flag(severity_for(:fall, fell.first.last.vs_previous.value.abs), SECTIONS[0], text + direction_note, facts)
@@ -506,8 +538,9 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     text = "#{@kpi}: #{flips.size} companies changed sign against the #{label}, so no percent is given."
     text += flips.first(NAMED).map do |name, m, c|
       facts << value_fact(name, m.point, "latest (absolute)")
-      facts << @sheet.fact("#{name}: #{@kpi} earlier figure (absolute, #{unit_label})", num(c.base.value.abs), unit: "number", currency: @currency)
-      " #{name} turned to a #{c.flip == :loss ? 'loss' : 'profit'} (now #{num(m.point.value.abs)}, was #{num(c.base.value.abs)}, as magnitudes)"
+      facts << earlier_fact(name, c.base, "absolute, #{unit_label}")
+      figures = m.point.doubtful || c.base.doubtful ? "" : " (now #{num(m.point.value.abs)}, was #{num(c.base.value.abs)}, as magnitudes)"
+      " #{name} turned to a #{c.flip == :loss ? 'loss' : 'profit'}#{figures}"
     end.join(";") + "."
     @sheet.flag(flips.any? { |_n, _m, c| c.flip == :loss } && adverse_side != :rise ? "medium" : "low", SECTIONS[0], text, facts)
   end
@@ -517,8 +550,8 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     text = "#{@kpi}: #{jumps.size} companies moved by #{JUMP} times or more against the #{label}, which is more likely a keying error (lakhs for crores) than real growth. They are not ranked."
     text += jumps.first(NAMED).map do |name, m, c|
       facts << value_fact(name, m.point)
-      facts << @sheet.fact("#{name}: #{@kpi} earlier figure (#{unit_label})", num(c.base.value), unit: "number", currency: @currency)
-      " #{name} #{num(c.base.value)} to #{num(m.point.value)}"
+      facts << earlier_fact(name, c.base, unit_label)
+      m.point.doubtful || c.base.doubtful ? " #{name}" : " #{name} #{num(c.base.value)} to #{num(m.point.value)}"
     end.join(";") + "."
     @sheet.flag("medium", SECTIONS[0], text, facts)
   end
@@ -636,7 +669,8 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     text = "#{@kpi}: #{off.size} of #{compared} companies with a budget are more than #{plan_limit} #{change_unit} #{away}."
     text += off.first(NAMED).map do |name, actual, plan, variance|
       facts += [value_fact(name, actual, "actual"), value_fact(name, plan, "budget"), @sheet.fact("#{name}: #{@kpi} actual #{variance.negative? ? 'below' : 'above'} budget", variance.abs, unit: "percent")]
-      " #{name} actual #{num(actual.value)} against budget #{num(plan.value)} (#{variance.abs} #{change_unit} #{variance.negative? ? 'below' : 'above'})"
+      figures = actual.doubtful || plan.doubtful ? "" : " actual #{num(actual.value)} against budget #{num(plan.value)}"
+      " #{name}#{figures} (#{variance.abs} #{change_unit} #{variance.negative? ? 'below' : 'above'} budget)"
     end.join(";") + "."
     text += others(off, "other companies off plan", facts)
     severity = adverse_side && off.first[3].abs >= plan_limit * 2 ? "high" : "medium"
@@ -692,7 +726,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
         point = list.last
         facts << value_fact(name, point)
         facts << @sheet.fact("#{name}: #{@kpi} red threshold", num(point.red), unit: "number") if point.red
-        " #{name} (#{num(point.value)}#{rag_rule_text(point)})"
+        " #{name} (#{point.doubtful ? 'figure not quoted' : num(point.value)}#{rag_rule_text(point)})"
       end.join(";") + "."
       text += others(set.to_a, "other #{colour} companies", facts)
       @sheet.flag(colour == "red" ? "high" : "low", SECTIONS[2], text, facts)
