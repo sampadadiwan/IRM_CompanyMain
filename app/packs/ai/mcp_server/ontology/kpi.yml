@@ -170,6 +170,9 @@ returned_only:
     type: date
     description: >-
       The report's as-of date, formatted. Filter with kpi_report_as_of, not as_of.
+  as_of_date:
+    type: date
+    description: The report's as-of date as an ISO date (2026-09-30), for comparing periods exactly. Filter with kpi_report_as_of.
   period:
     type: string
     description: The report's period. Filter with kpi_report_period.

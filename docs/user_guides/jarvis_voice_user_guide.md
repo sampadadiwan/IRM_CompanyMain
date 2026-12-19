@@ -64,6 +64,24 @@ Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payme
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
 
+### Comparing KPIs across portfolio companies
+
+Say "Compare revenue across my portfolio" or "How is revenue growing across Fund II's companies?". Jarvis starts a **KPI comparison** review. It compares only the firm's standard KPI name (Revenue, EBITDA, Gross margin unless you name others), only actuals, only one reporting period (the one most companies use) and only one unit and currency, so lakhs are never ranked against crores. The card says who grew and who fell on the previous quarter and on the same quarter last year, who has not reported the newest period (and how many periods behind), who is more than 10 percent off budget, who is red or amber on the firm's own threshold, and who was left out and why.
+
+Example: Acme, Bolt, Cobalt and Delta report quarterly Revenue in crores. The newest quarter ends 30 September 2026. The card says 2 of 3 companies grew on the previous quarter (Acme up 20.0 percent, latest 120.0); Bolt is down 30.0 percent and 30.0 percent below its budget of 200.0; and Delta last reported 31 March 2026, 2 quarters behind. A fourth line says which companies were left out (for example "Eon reports Revenue in INR lakhs, not INR crores").
+
+**Why did a company not appear in the ranking?**
+Only companies that reported the newest period are ranked, in the same period type, unit and currency as most companies. A company that reported an older period appears under "Who has not reported"; one that reports yearly, in another unit or not at all appears under "What could not be compared" with the reason. Nothing is converted.
+
+**Why does a margin say "percentage points"?**
+A margin of 40 percent that becomes 45 percent rose by 5.0 percentage points, not by 12.5 percent. For percentage KPIs the review reports the difference in points.
+
+**Does it use the change shown on the KPI screen?**
+No. The stored change reads 0 when there is no earlier period. The review works out each change from the reported figures and says nothing for a company with no earlier period in the same unit.
+
+**Can I compare a fund's companies only?**
+Yes: name the fund ("across Fund II"). Jarvis then compares the companies the fund holds that you are allowed to see. With no fund it compares every portfolio company you can see.
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.

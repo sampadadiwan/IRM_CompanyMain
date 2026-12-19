@@ -12,9 +12,9 @@
 # given and cites fact ids, and JarvisReviewVerifier checks each figure it writes against the facts it cites. Names never reach a
 # filter: a builder takes the record's id.
 module JarvisReviewPack
-  KINDS = %w[capital_call capital_distribution].freeze
+  KINDS = %w[capital_call capital_distribution kpi_comparison].freeze
   # Kinds that have a builder today (phase 1). The rest are named in the tool's enum so the voice can say "not yet" in one place.
-  BUILT = %w[capital_call].freeze
+  BUILT = %w[capital_call kpi_comparison].freeze
   NOT_YET = "I can only review capital calls for now. Reviews of capital distributions are not built yet."
 
   # subject: the record's words ("Capital call Call 4 of Fund II"); sections: the titles the writer must use, in order
@@ -61,11 +61,11 @@ module JarvisReviewPack
   # @param user [User] the signed-in user: the record is found through their Pundit scope, so one they cannot see reads as missing
   # @param on_step [#call, nil] gets a plain-words label before each read (progress card, cancel check)
   # @return [Pack, nil] nil when there is no such record for this user (or no builder yet)
-  def build(kind:, id:, user:, on_step: nil)
+  def build(kind:, id:, user:, on_step: nil, options: {})
     builder = builder_for(kind)
     return nil unless builder
 
-    builder.new(user: user, id: id, on_step: on_step).build
+    builder.new(user: user, id: id, on_step: on_step, options: options).build
   end
 
   # @return [String, nil] the record's name for the question and the progress card, or nil when the user cannot see it
@@ -77,6 +77,7 @@ module JarvisReviewPack
   def builder_for(kind)
     case kind.to_s
     when "capital_call" then JarvisReviewPack::CapitalCall
+    when "kpi_comparison" then JarvisReviewPack::KpiComparison
     end
   end
 

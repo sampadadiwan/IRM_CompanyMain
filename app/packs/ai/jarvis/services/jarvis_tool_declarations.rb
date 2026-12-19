@@ -224,14 +224,16 @@ class JarvisToolDeclarations
   # Jarvis reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md): starts a review of one record the conversation already resolved. Not a lookup.
   START_REVIEW = {
     name: "start_review",
-    description: "Start a review of one capital call or capital distribution when the user asks to review, check over or look over it (\"review Call 4\"). " \
+    description: "Start a review of one capital call or capital distribution when the user asks to review, check over or look over it (\"review Call 4\"), " \
+                 "or kind kpi_comparison when they ask to compare KPIs (revenue, EBITDA) across portfolio companies: its id is a fund's id (from list_funds) or left out for all companies, and kpis lists standard KPI names. " \
                  "First find its id: list_capital_calls for a call. Pass kind and that id, never a name. The review is written in the background from " \
                  "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
                  "and never give an investment recommendation.",
     parameters: { type: "object",
                   properties: { kind: { type: "string", enum: JarvisReviewPack::KINDS, description: "What to review" },
-                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool)" } },
-                  required: %w[kind id] }
+                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool). Optional for kpi_comparison: a fund's id, or none for every company" },
+                                kpis: { type: "array", items: { type: "string" }, description: "kpi_comparison only: standard KPI names to compare, e.g. Revenue, EBITDA. Default Revenue, EBITDA, Gross margin" } },
+                  required: %w[kind] }
   }.freeze
 
   DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW].freeze

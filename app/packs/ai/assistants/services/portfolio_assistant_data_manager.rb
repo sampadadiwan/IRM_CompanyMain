@@ -586,7 +586,9 @@ class PortfolioAssistantDataManager
     {
       id: kpi.id,
       portfolio_company: company&.investor_name,
+      portfolio_company_id: kpi.portfolio_company_id,
       as_of: (I18n.l(kpi.kpi_report.as_of) if kpi.kpi_report&.as_of),
+      as_of_date: kpi.kpi_report&.as_of&.to_date&.iso8601,
       name: kpi.name,
       standard_kpi_name: mapping&.standard_kpi_name,
       category: mapping&.category,
