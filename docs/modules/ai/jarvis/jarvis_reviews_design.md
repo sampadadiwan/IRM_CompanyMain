@@ -397,3 +397,15 @@ one KYC expired 20 days ago and another expires in 30 days; Fund III's folio has
 Not built: side letters and obligations, last interaction and recent notices (design §3.8), expected capital account balance beyond
 the stored-versus-remittances check, thresholds as a house rule (10 tolerance, 60-day KYC window and the 5 balance reads are constants).
 The shared line `JarvisReviewPack::NOT_YET` still says "only capital calls" and should be reworded when the branches merge.
+
+**LP review, CFO-review fixes.** Why: the first build quoted counters that count unapproved calls and unpaid money, and flagged the LP for the fund's own gaps. Rules now:
+
+- LP-F1 *Called and uncalled* come from the remittances of APPROVED calls (summed in SQL), fees excluded and noted; *collected* includes fee payments, so called minus collected is not what is owed. Over-called has a tolerance and counts approved calls only.
+- LP-F2 *Distributed* is net of completed payments (SQL); the commitment counter is shown separately, labelled "gross allocated, including pending".
+- LP-F3 Folios are ranked within each currency; the balance check reads folios round-robin across currencies. The remittance read keeps the newest rows (sorted newest first) and a cap is a medium "N of M" flag.
+- LP-F4 *Late* needs an approved call whose notice went out (or a manually generated call). A past-due balance on a draft call is not flagged; on an approved call with no notice sent it is a notice flag that says the investor cannot be called late. Notice flags cover only calls still owing or due within 90 days. The 10 tolerance is applied in the folio currency for foreign-currency folios.
+- LP-F5 KYC flags cover only KYCs linked to folios, worded "N of M linked KYCs"; replaced KYCs are ignored.
+- LP-F6 Distribution payments are pending only under an APPROVED distribution; others are a low housekeeping flag.
+- LP-F7 New checks: overpaid remittances (medium), pending approved distribution while past-due balances are owed (netting, medium).
+- Deferred (need new data or sources): units allotted against verified money, late-payment interest and default (`arrear_amount` is not in the tool output), bounced notices, FEMA/FATCA/TDS, side letters and last interaction, commitment amendments and transfers.
+- The voice instruction forbids advice on the investor's default, excusal, transfer or commitment.

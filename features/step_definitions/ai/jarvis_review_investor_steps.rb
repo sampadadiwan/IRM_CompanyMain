@@ -23,9 +23,9 @@ module JarvisReviewInvestorSteps
     remittance
   end
 
-  def jri_call(fund, name, due_in_days)
+  def jri_call(fund, name, due_in_days, approved: true)
     call = jarvis_call(fund, name)
-    call.update_columns(due_date: Time.zone.today + due_in_days, call_date: Time.zone.today + due_in_days - 30, approved: true)
+    call.update_columns(due_date: Time.zone.today + due_in_days, call_date: Time.zone.today + due_in_days - 30, approved:)
     call
   end
 
@@ -36,9 +36,10 @@ module JarvisReviewInvestorSteps
     kyc
   end
 
-  def jri_payment(fund, commitment, net:, completed:, payment_in_days:, notified: true)
+  def jri_payment(fund, commitment, net:, completed:, payment_in_days:, notified: true, approved: true)
     distribution = FactoryBot.build(:capital_distribution, fund:, entity: fund.entity, title: "Dist #{commitment.folio_id} #{net}")
     distribution.save!(validate: false)
+    distribution.update_columns(approved:)
     payment = FactoryBot.build(:capital_distribution_payment, fund:, entity: fund.entity, capital_distribution: distribution, investor: commitment.investor)
     payment.capital_commitment = commitment
     payment.save!(validate: false)
@@ -66,16 +67,21 @@ Given("{string} has the investor {string} with folios in {string} and {string} a
   investor_entity = FactoryBot.create(:entity, entity_type: "Investor", name: "#{name} Family")
   investor = FactoryBot.create(:investor, entity:, investor_entity:, investor_name: name)
   expired = jri_kyc(investor, "#{name} Pvt Ltd", -20, true)
-  jri_kyc(investor, "#{name} Trust", 30, false)
+  trust = jri_kyc(investor, "#{name} Trust", 30, false)
+  jri_kyc(investor, "#{name} Old Pvt Ltd", -400, true) # replaced: linked to no folio, so never flagged
   inr_folio = jri_commitment(investor, inr, "A-1", committed: 10_000_000, called: 8_500_000, onboarding_completed: false, investor_kyc_id: expired.id,
                                                    collected_amount_cents: 1_000_000 * 100)
   usd_folio = jri_commitment(investor, usd, "B-1", committed: 2_000_000, called: 500_000, folio_currency: "INR", folio_committed_amount_cents: 160_000_000 * 100)
+  jri_commitment(investor, inr, "A-2", committed: 0, investor_kyc_id: trust.id)
   jri_remittance(jri_call(inr, "Call 3", -90), inr_folio, called: 1_000_000, collected: 1_000_000, verified: true, payment_date: Time.zone.today - 80)
-  jri_remittance(jri_call(inr, "Call 4", -40), inr_folio, called: 4_500_000, notified: false)
+  jri_remittance(jri_call(inr, "Call 4", -40), inr_folio, called: 4_500_000)
   jri_remittance(jri_call(inr, "Call 5", -10), inr_folio, called: 3_000_000)
+  jri_remittance(jri_call(inr, "Call 6", -5), inr_folio, called: 100_000, notified: false)
+  jri_remittance(jri_call(inr, "Call 7", -5, approved: false), inr_folio, called: 200_000)
   jri_remittance(jri_call(usd, "Call 1", 5), usd_folio, called: 500_000, notified: false)
   jri_payment(inr, inr_folio, net: 800_000, completed: true, payment_in_days: -60)
   jri_payment(inr, inr_folio, net: 250_000, completed: false, payment_in_days: -15, notified: false)
+  jri_payment(inr, inr_folio, net: 50_000, completed: false, payment_in_days: -3, approved: false)
   @jr_firm = firm
 end
 

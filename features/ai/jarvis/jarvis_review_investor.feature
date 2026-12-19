@@ -20,7 +20,7 @@ Feature: Jarvis LP review
     And Jarvis is not told any figure
     And the review is a review run
     And the deep run is "done"
-    And the review has a "high" flag saying "2 of 4 remittances are past their due date with a balance owed; the longest is 40 days late"
+    And the review has a "high" flag saying "2 of 6 remittances are past their due date with a balance owed; the longest is 40 days late"
     And the review has a fact "Longest wait past a due date" with the value "40"
     And the investor review has a fact "Owed past the due date (INR)" of 7500000.0 "INR"
     And the review has a fact "Call 4 of Fund II: days late" with the value "40"
@@ -40,10 +40,10 @@ Feature: Jarvis LP review
     When Meera asks Jarvis to review the investor "Arora Holdings"
     Then the investor review has a fact "Committed (INR)" of 10000000.0 "INR"
     And the investor review has a fact "Committed (USD)" of 2000000.0 "USD"
-    And the investor review has a fact "Called (INR)" of 8500000.0 "INR"
-    And the investor review has a fact "Uncalled (INR)" of 1500000.0 "INR"
-    And the investor review has a fact "Uncalled (USD)" of 1500000.0 "USD"
-    And the investor review has a fact "Collected, verified payments only (INR)" of 1000000.0 "INR"
+    And the investor review has a fact "Called, approved calls only, excluding fees (INR)" of 8600000.0 "INR"
+    And the investor review has a fact "Uncalled, from approved calls (INR)" of 1400000.0 "INR"
+    And the investor review has a fact "Uncalled, from approved calls (USD)" of 1500000.0 "USD"
+    And the investor review has a fact "Collected, verified payments only, including fee payments (INR)" of 1000000.0 "INR"
     And the investor review has no fact "Committed"
     And the review has a "low" flag saying "never added across currencies"
 
@@ -51,26 +51,28 @@ Feature: Jarvis LP review
   Scenario: Notices not sent
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review has a "high" flag saying "The call notice has not been sent on 2 of 4 remittances although the call is approved"
+    Then the review has a "high" flag saying "The call notice has not been sent on 2 of 6 remittances although the call is approved"
     And the review has a fact "Of those, past the due date with a balance owed" with the value "1"
 
   # LP-H5 — What has this LP been paid, and what is pending?
   Scenario: Distributions paid and pending
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review has a "high" flag saying "1 of 2 distribution payments are pending (not completed); 1 is already past the payment date"
+    Then the review has a "high" flag saying "1 of 3 distribution payments are pending (not completed); 1 is already past the payment date"
     And the investor review has a fact "Distributions paid, net (INR)" of 800000.0 "INR"
     And the investor review has a fact "Distributions pending, net (INR)" of 250000.0 "INR"
+    And the investor review has a fact "Distributed, net of completed payments (INR)" of 800000.0 "INR"
+    And the review has a "low" flag saying "1 payment to this investor sits under a distribution that is not approved yet"
 
   # LP-H6 — Whose KYC has expired or is about to, and which folios have no KYC?
   Scenario: KYC and onboarding
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review has a "high" flag saying "1 KYC has expired; the oldest expired 20 days ago"
-    And the review has a "medium" flag saying "1 KYC expire within 60 days; the next in 30 days"
-    And the review has a "medium" flag saying "1 KYC not verified yet"
-    And the review has a "medium" flag saying "1 of 2 folios has no KYC linked"
-    And the review has a "medium" flag saying "Onboarding is not complete for 1 of 2 folios"
+    Then the review has a "high" flag saying "1 of 2 linked KYC has expired; the oldest expired 20 days ago"
+    And the review has a "medium" flag saying "1 of 2 linked KYC expires within 60 days; the next in 30 days"
+    And the review has a "medium" flag saying "1 of 2 linked KYC not verified yet"
+    And the review has a "medium" flag saying "1 of 3 folios has no KYC linked"
+    And the review has a "medium" flag saying "Onboarding is not complete for 1 of 3 folios"
     And the review has no secret KYC detail
 
   # LP-H7 — Is the page readable, with sections, severity and the facts under each finding?
@@ -80,7 +82,7 @@ Feature: Jarvis LP review
     And Meera opens the page of the review
     Then the review page shows "Late payments"
     And the review page shows "KYC and onboarding"
-    And the review page shows "High: 2 of 4 remittances are past their due date"
+    And the review page shows "High: 2 of 6 remittances are past their due date"
     And the page lists the fact "Longest wait past a due date" under the finding
 
   # LP-H8 — A tidy LP says so
@@ -104,17 +106,17 @@ Feature: Jarvis LP review
 
   # LP-E2 — A wrong number is kept but not trusted
   Scenario: A wrong number
-    Given Gemini Flash changes "2 of 4 remittances are past their due date" to "3 of 4 remittances are past their due date" in every finding
+    Given Gemini Flash changes "2 of 6 remittances are past their due date" to "3 of 6 remittances are past their due date" in every finding
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review finding "3 of 4 remittances are past their due date" is "not_checked" because "number_mismatch"
+    Then the review finding "3 of 6 remittances are past their due date" is "not_checked" because "number_mismatch"
 
   # LP-E3 — More remittances than the review reads: "N of M", no totals over unread rows
   Scenario: A long history is read in part
     Given the investor review reads at most 2 remittances
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review has a "low" flag saying "Only 2 of 4 remittances were read"
-    And the review has a fact "Remittances of this investor" with the value "4"
+    Then the review has a "medium" flag saying "Only the newest 2 of 6 remittances were read"
+    And the review has a fact "Remittances of this investor" with the value "6"
 
   # LP-E4 — An investor with no commitments
   Scenario: No commitments
@@ -128,7 +130,7 @@ Feature: Jarvis LP review
   Scenario: Spoken line
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review's spoken line contains "2 of 4 remittances are past their due date"
+    Then the review's spoken line contains "2 of 6 remittances are past their due date"
 
   # LP-X1 — The remittances cannot be read: the review says so instead of calling the LP clean
   Scenario: Remittances cannot be read
@@ -154,3 +156,30 @@ Feature: Jarvis LP review
     When Meera asks Jarvis to review the investor "Arora Holdings"
     Then the review writer was asked once for the model "gemini-3.8-flash"
     And the review writer was given no tools
+
+  # CFO review LP-A2 — called and uncalled come from approved calls only; the draft call's remittance is left out
+  Scenario: Called ignores a draft call
+    Given Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to review the investor "Arora Holdings"
+    Then the investor review has a fact "Called, approved calls only, excluding fees (INR)" of 8600000.0 "INR"
+
+  # CFO review LP-A5 — a draft call and a call whose notice never went out are not "late"
+  Scenario: A draft or un-noticed call is not the LP's lateness
+    Given Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to review the investor "Arora Holdings"
+    Then the review has a fact "Remittances past their due date with a balance owed" with the value "2"
+    And the review has a "high" flag saying "the investor cannot be called late on those"
+
+  # CFO review LP-A6 — an expired KYC no folio is linked to is not flagged
+  Scenario: A replaced KYC is not flagged
+    Given Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to review the investor "Arora Holdings"
+    Then the review has a fact "KYCs linked to folios" with the value "2"
+    And the review has a fact "KYCs of this investor in all" with the value "3"
+    And the review has a fact "KYCs expired" with the value "1"
+
+  # CFO review LP-B5 — a pending approved distribution next to a past-due balance is shown together
+  Scenario: Pending distribution while the LP owes
+    Given Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to review the investor "Arora Holdings"
+    Then the review has a "medium" flag saying "approved distribution payment is pending while the investor still owes on 2 past-due remittances"
