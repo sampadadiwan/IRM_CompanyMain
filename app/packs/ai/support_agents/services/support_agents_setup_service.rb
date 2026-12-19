@@ -914,6 +914,9 @@ class SupportAgentsSetupService
       fcf = ft.form_custom_fields.find_or_initialize_by(name: field_attrs[:name])
       if fcf.new_record?
         fcf.assign_attributes(field_attrs)
+        # The app's own template may name a field after a column (PresentationAnalystAgent's "llm_model"), and firms set up
+        # before that check have it. Without this the whole setup stopped there for every new firm.
+        fcf.skip_column_clash_check = true
         fcf.save!
         log "    [fcf] '#{field_attrs[:name]}' (#{field_attrs[:field_type]}) — created"
       else

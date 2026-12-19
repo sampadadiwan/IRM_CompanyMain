@@ -1,0 +1,44 @@
+@funds
+Feature: Demo fund manager rake task (irm:seed_demo_entity)
+  Builds one complete fund manager from scratch — people, investors, KYCs, two closed-ended funds with a ledger and quarterly
+  statements, compliance rules, a portfolio with KPIs, side letters, every module and AI feature on — and lets the app work out units, fees, FMV, cash and ratios. The trouble real funds
+  meet is planted on purpose. Dry run unless EXECUTE=1. Logic: lib/tasks/support/demo_entity.rb, docs/engineering/demo_entity.md
+
+  # DE1 — Edge case: the dry run only prints the plan
+  Scenario: DE1 Dry run writes nothing
+    When the demo entity task runs as a dry run
+    Then the demo entity output mentions "DRY RUN — nothing created"
+    And no demo entity was created
+
+  # DE2 — Error case: without any Gemini key the firm would have Jarvis on and unusable, so nothing is built
+  Scenario: DE2 No Gemini key
+    When the demo entity task runs without a Gemini key
+    Then the demo entity task fails with "No Gemini key"
+    And no demo entity was created
+
+  # DE3 — Happy path: the whole build; every figure the app worked out ties to the raw records, and each planted problem is
+  # really there. One scenario on purpose: the build takes a couple of minutes.
+  Scenario: DE3 Full build ties out and carries the planted problems
+    When the demo entity task builds the firm
+    Then every demo entity check passes
+    And the demo folio "BR1-005" is "Overdue" on "Call 4"
+    And the demo folio "BR1-007" is "Overdue" on "Call 4"
+    And the demo folio "BR1-009" is "Overpaid" on "Call 3"
+    And the demo folio "BR1-003" was not asked to pay "Call 4"
+    And the demo folios "BR1-009" and "BR1-011" hold the same units
+    And the demo fund's TVPI is above 1 and the successor fund's is below 1
+    And the written-off demo company is worth nothing and still has a cost
+    And the demo KPIs show red, amber and green against budget
+    # The ledger and the quarter close work the same figures out by two routes; the statements compare them
+    And the demo fund has several quarters of statements, all locked but the newest
+    And the demo fund's newest statements show the bank difference and one unmapped entry
+    And the demo fund's compliance breaches are "lpa_ic_amount, lpa_ic_note, lpa_single_company"
+    # E — building it again under the same name is refused
+    When the demo entity task builds the firm again
+    Then the demo entity task fails with "already exists"
+
+  # DE4 — Regression: agent setup stopped for every new firm on the Presentation Analyst's "llm_model" field
+  Scenario: DE4 Support agents can be set up for a new firm
+    Given a new firm without support agents
+    When the support agents are set up for it
+    Then it has a "PresentationAnalystAgent" and a "CustomerSupportAgent"
