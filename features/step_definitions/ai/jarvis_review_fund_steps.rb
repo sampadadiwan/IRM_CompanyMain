@@ -105,3 +105,60 @@ end
 Then("the review has no fact labelled {string}") do |label|
   expect(jr_review["facts"].pluck("label")).not_to include(label)
 end
+
+# The fund's called figure comes from the remittances of APPROVED calls: an approved call (not yet due) and a draft one
+def jrf_call(fund, name, amount, approved:)
+  call = jarvis_call(fund, name)
+  call.update_columns(due_date: 20.days.from_now.to_date, call_date: 5.days.ago.to_date, approved: approved, call_basis: "Percentage of Commitment")
+  jarvis_remittance(fund, call, "#{name} Investor", amount)
+  call
+end
+
+Given("the fund {string} has an approved call {string} of {int} not yet due") { |fund, name, amount| jrf_call(jrf_fund(fund), name, amount, approved: true) }
+
+Given("the fund {string} has a draft call {string} of {int} not yet due") { |fund, name, amount| jrf_call(jrf_fund(fund), name, amount, approved: false) }
+
+def jrf_payment(fund, distribution, label, amount, completed:, date:)
+  firm = fund.entity
+  investor = FactoryBot.create(:investor, entity: firm, investor_entity: FactoryBot.create(:entity, entity_type: "Investor", name: "#{label} Family"), investor_name: label)
+  commitment = FactoryBot.create(:capital_commitment, fund: fund, entity: firm, investor: investor, folio_id: "D-#{label.parameterize}")
+  payment = FactoryBot.build(:capital_distribution_payment, fund: fund, entity: firm, capital_distribution: distribution, investor: investor,
+                                                            capital_commitment: commitment, folio_id: commitment.folio_id)
+  payment.save!(validate: false)
+  payment.update_columns(net_payable_cents: amount * 100, completed: completed, payment_date: date)
+end
+
+Given("the fund {string} has an approved distribution {string} with a paid payment of {int} and an unpaid payment of {int} due {int} days ago") do |fund, title, paid, unpaid, days|
+  fund = jrf_fund(fund)
+  distribution = FactoryBot.build(:capital_distribution, fund: fund, entity: fund.entity, title: title)
+  distribution.save!(validate: false)
+  distribution.update_columns(approved: true, distribution_date: (days + 10).days.ago.to_date)
+  jrf_payment(fund, distribution, "Paid Investor", paid, completed: true, date: (days + 5).days.ago.to_date)
+  jrf_payment(fund, distribution, "Unpaid Investor", unpaid, completed: false, date: days.days.ago.to_date)
+end
+
+Given("the fund {string} has an upcoming distribution {string} in {int} days") do |fund, title, days|
+  fund = jrf_fund(fund)
+  distribution = FactoryBot.build(:capital_distribution, fund: fund, entity: fund.entity, title: title)
+  distribution.save!(validate: false)
+  distribution.update_columns(approved: true, distribution_date: days.days.from_now.to_date)
+end
+
+# An overdue duty two months back: the deadline read is real, with one overdue duty added to its answer; the query it was asked is kept
+Given("the fund {string} has an overdue duty {string} {int} days ago") do |_fund, title, days|
+  @jrf_deadline_args = nil
+  test = self
+  allow_any_instance_of(JarvisReviewPack::Fund).to receive(:read).and_wrap_original do |original, name, **args|
+    result = original.call(name, **args)
+    next result unless name == "list_fund_deadlines" && result.is_a?(Array)
+
+    test.instance_variable_set(:@jrf_deadline_args, args)
+    result + [{ "kind" => "compliance_duty", "title" => title, "date" => days.days.ago.to_date.iso8601, "state" => "overdue" }]
+  end
+end
+
+Then("the deadlines were read from at least {int} days back and without capital calls") do |days|
+  query = @jrf_deadline_args[:query]
+  expect(Date.iso8601(query[:date_gteq])).to be <= days.days.ago.to_date
+  expect(query[:kind_not_eq]).to eq("capital_call")
+end

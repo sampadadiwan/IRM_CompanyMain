@@ -58,7 +58,7 @@ The card shows headline tiles, the **Key points** (each tied to something Jarvis
 
 ## Reviews
 
-Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls for now; asking for a distribution answers "Reviews of capital distributions are not built yet."
+Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls and funds for now; asking for a distribution answers "Reviews of capital distributions are not built yet."
 
 Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. Under each finding, small text lists the facts it comes from, for example "Investors who have paid nothing: 1". The card also lists **Questions to ask** and **Next steps** (verify a payment, send a notice). Nothing is sent or changed by a review.
 
@@ -66,12 +66,24 @@ How it stays honest: CapHive reads the call and every investor's remittance as y
 
 ### Reviewing a fund
 
-Say "Review Fund II". The **Review** card has five sections: Capital position, Performance, Calls and collections, Portfolio and Deadlines. It shows what a table would not: what is committed, called, collected and still uncalled; which of TVPI, DPI, RVPI, IRR and MOIC moved since the previous date they were worked out and what moved them; which are missing and why; which calls are past their due date with money still owed, or past it without approval; positions written off, held at zero value or valued below cost; and the deadlines that are overdue or close.
+Say "Review Fund II". The **Review** card has five sections: Capital position, Performance, Calls and collections, Portfolio and Deadlines. It shows what a table would not: what is committed, called, collected and still uncalled; which of TVPI, DPI, RVPI, XIRR and MOIC moved since the previous quarter-end and what moved them (tracking-currency and gross or net variants are listed apart, never as the main figure); which are missing and why; which LPs are past the due date on approved calls and what each still owes, apart from payments waiting to be verified, and which calls are past it without approval; positions written off, held at zero value or valued below cost; and the deadlines that are overdue or close.
 
-Example: "Review Fund II" (committed 10 crore, called 6 crore, collected 5.5 crore). The card says that 5 lakh of the capital called is not yet collected; that TVPI moved down 0.15x since the previous date, with the main cause named; that DPI, RVPI and MOIC are not stored, with the reason; that 1 approved call past its due date still has money due, with its amount and its days late; and that 1 position is written off. Each finding lists the facts it comes from. Nothing is sent or changed.
+Example: "Review Fund II" (committed 10 crore, called 6 crore, collected 5.5 crore). The card says that TVPI moved down 0.15x since the previous quarter-end, with the main cause named; that DPI, RVPI and MOIC are not stored, with the reason; that 1 LP, Arora Holdings, is 10 days past the due date on an approved call and still owes 45 lakh; that distributions are shown as gross declared, net paid and declared but unpaid; and that 1 position is written off. Each finding lists the facts it comes from. Nothing is sent or changed.
 
 **Why does the review of a feeder fund say not to add it to its master?**
 A feeder invests through its master fund, so the same capital shows in both. The review names the other fund so the two are never added together. Ratios are never averaged across funds either: a review covers one fund.
+
+**Why does "called" in the review differ from the fund's called figure?**
+The review counts only approved calls. The fund's own counter also includes the remittances of calls still in draft. A fund called above its commitment is flagged high, but recallable or recycled distributions that are called again can explain it, so the flag asks you to check rather than concludes.
+
+**Why is "distributed" shown three ways?**
+The fund's counter is gross and includes payments not yet made. The review shows it as gross declared, next to the net paid (completed payments of approved distributions) and what is declared but not yet paid.
+
+**Why is a payment waiting to be verified not a default?**
+The fund has recorded the money but not yet verified it. The review lists that apart and lower than LPs who have not paid.
+
+**Why does a feeder fund's review say its exposure is through the master?**
+A feeder holds units of its master fund, not the companies, so its own portfolio is empty and the review points to the master.
 
 **Why does the review say "Only 2 of 3 positions were read"?**
 The review reads a fixed number of positions. When the fund has more, it says how many it read and gives no holding totals, because a total of part of the portfolio would look like the whole.

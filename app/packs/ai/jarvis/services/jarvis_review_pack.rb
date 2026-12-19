@@ -15,7 +15,7 @@ module JarvisReviewPack
   KINDS = %w[capital_call capital_distribution fund].freeze
   # Kinds that have a builder today (phase 1). The rest are named in the tool's enum so the voice can say "not yet" in one place.
   BUILT = %w[capital_call fund].freeze
-  NOT_YET = "I can only review capital calls for now. Reviews of capital distributions are not built yet."
+  NOT_YET = "I can only review capital calls and funds for now. Reviews of capital distributions are not built yet."
 
   # subject: the record's words ("Capital call Call 4 of Fund II"); sections: the titles the writer must use, in order
   Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, keyword_init: true) do
