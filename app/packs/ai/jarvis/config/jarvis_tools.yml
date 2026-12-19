@@ -42,6 +42,15 @@ tools:
   - list_tasks
   # Deleted documents / folders and who deleted them (read-only; the answer links the screen that has Restore)
   - list_deleted_documents
+  # Allocation runs (owner, Dec 19, 2026: "Can Jarvis troubleshoot allocation runs?" — it could not, the quick path had none of these).
+  # The Support Assistant's own diagnosis tools: they read the run's stored checks and entries, scoped to the user's funds, and state
+  # the cause; Jarvis only says what they return. The longer reading is the "allocation_run_looks_wrong" deep-dive checklist.
+  - list_allocation_runs
+  - diagnose_allocation_run
+  - trace_allocation_figure
+  - compare_allocation_runs
+  - why_no_allocation_entry
+  - compare_feeder_with_master
 
 # Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
 # and they are counted against the session's limits like any lookup.

@@ -60,6 +60,26 @@ remittance_status_or_amount:
     - Amount follows the call
     - Can't tell
 
+# An allocation run's figures (owner, Dec 19, 2026): the run's own diagnosis first (what is wrong or worth checking, most important first,
+# with the formula it starts at and the folios it touches), then what changed against the period before. Steps take the run's id only:
+# a figure the user names is traced in the answer with trace_allocation_figure, which needs the entry name from the question.
+allocation_run_looks_wrong:
+  label: Allocation run looks wrong
+  record: { type: AllocationRun, from: [page, resolved] }
+  steps:
+    - tool: diagnose_allocation_run
+      label: Checking the run for problems
+      args: { allocation_run_id: record.id }
+    - tool: compare_allocation_runs
+      label: Comparing with the period before
+      args: { allocation_run_id: record.id }
+  verdicts:
+    - Problems found in the run
+    - Something to check in the run
+    - Changed since the period before
+    - Nothing wrong found
+    - Can't tell
+
 fee_looks_wrong:
   label: Fee looks wrong
   record: { type: CapitalCommitment, from: [page, resolved] }

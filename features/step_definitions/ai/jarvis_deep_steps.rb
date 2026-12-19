@@ -46,6 +46,18 @@ module JarvisDeepSteps
     { page_type: "CapitalCommitment", page_id: @jv_commitment.id, page_path: "/capital_commitments/#{@jv_commitment.id}", page_label: "Kotak Mahindra commitment" }
   end
 
+  # Fund II's November allocation run, as the page Meera is on (owner, Dec 19, 2026: allocation runs in the deep dive)
+  def jv_allocation_run_page
+    @jv_allocation_run ||= begin
+      fund = jarvis_fund("Fund II")
+      WithValidationRules.skip do
+        AllocationRun.create!(entity_id: fund.entity_id, fund: fund, user: jarvis_user_named("Meera"), start_date: Date.new(2026, 11, 1),
+                              end_date: Date.new(2026, 11, 30), status: "Success", run_allocations: true)
+      end
+    end
+    { page_type: "AllocationRun", page_id: @jv_allocation_run.id, page_path: "/allocation_runs/#{@jv_allocation_run.id}", page_label: "Fund II allocation run" }
+  end
+
   def jv_arora_remittance_page
     @jv_remittance ||= begin
       @fund2 ||= jarvis_fund("Fund II")
@@ -236,6 +248,8 @@ When("Meera routes {string}") { |text| jv_route(text) }
 When("Meera routes {string} as turn {int}") { |text, turn| jv_route(text, turn: turn) }
 
 When("Meera routes {string} on Kotak's commitment page") { |text| jv_route(text, extra: jv_kotak_page) }
+
+When("Meera routes {string} on Fund II's allocation run page") { |text| jv_route(text, extra: jv_allocation_run_page) }
 
 When("Meera routes {string} on Arora's remittance page") { |text| jv_route(text, extra: jv_arora_remittance_page) }
 

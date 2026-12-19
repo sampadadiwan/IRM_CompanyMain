@@ -54,7 +54,7 @@ Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is 
 2. A progress card follows the work, one label at a time, with elapsed time and **Cancel**. Jarvis reads only: records as you, the guides, and CapHive's own logic. It uses Gemini 3.8 Flash on the firm's own Gemini key unless a company admin picks another model in **Settings › Jarvis house rules › Model for deep answers**.
 3. If it finishes within 30 seconds, the **answer card** appears and a short Spoken summary (at most 3 sentences, at most 2 figures) is read out. Otherwise Jarvis says "This needs longer" and the answer waits under **Ready answers**.
 
-The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the three built-in checklists (notice not received, remittance status or amount, fee looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
+The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the four built-in checklists (notice not received, remittance status or amount, fee looks wrong, allocation run looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
 
 ## Reviews
 
@@ -270,6 +270,13 @@ A session keeps the rules it started with so its answers stay consistent. Start 
 
 **Why did Jarvis offer to dig deeper instead of answering a "why" question straight away?**
 Looking into why a figure is what it is can mean reading code, records and guides for a minute or more and costs the firm money on its own AI key, so Jarvis asks first. Click **Dig deeper** within 2 minutes to start; **Not now** or letting it lapse starts nothing. A simple lookup or how-to is answered without an offer.
+
+**Can Jarvis troubleshoot an allocation run?**
+Yes. Open the run (**Funds › your fund › Allocation runs ›** the run) and ask, for example, "why does the management fee look wrong in this run?" or "why is this total different from last quarter?".
+- **A quick answer** uses the same checks as the Support Assistant: it diagnoses the run (what is wrong or worth checking, most important first, with the formula it starts at and the folios it touches), traces one figure, compares the run with the period before, or says why an entry is missing. Jarvis says only what those checks return; it never adds up or estimates an allocation figure itself.
+- **Dig deeper** follows the *Allocation run looks wrong* checklist: it diagnoses the run, then compares it with the previous period, and ends with one verdict: *Problems found in the run*, *Something to check in the run*, *Changed since the period before*, *Nothing wrong found* or *Can't tell*. For example, on an open-ended fund's November run, "why did the management fee go up?" reads the diagnosis, then shows the fee moved from ₹1,62,400.61 to ₹1,68,556.02 against October, and that the fund's formulas changed after the run (so re-running the period would give different figures).
+- The same fee question on an investor's **commitment** page follows the *Fee looks wrong* checklist instead, which reads that folio's fee entry and its rates.
+- A run's earlier attempt is not kept, so "what was it before we ran it again" cannot be compared; Jarvis says so and lists what was edited since.
 
 **Which AI model answers a deep answer, and how do we change it?**
 Gemini 3.8 Flash, on your firm's own Gemini key, so deep answers come back quickly and cost little. A company admin can pick a stronger model in **Settings › Jarvis house rules › Model for deep answers**: the list shows only models your firm has its own key for (Gemini 4 Carbon, Claude, GPT and so on, from Entity Settings). The choice applies from the next deep answer. Pick **Default** to go back to Flash. If the key for the chosen model is later removed, Jarvis falls back to Flash (or the next model you have a key for) rather than failing.

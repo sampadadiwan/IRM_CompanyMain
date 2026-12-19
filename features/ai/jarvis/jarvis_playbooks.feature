@@ -1,4 +1,4 @@
-# add-jarvis-slow-brain phase 4 — the three checklists: Rails runs their lookups in order before the model writes, and the answer's
+# add-jarvis-slow-brain phase 4 — the checklists (three, plus allocation runs): Rails runs their lookups in order before the model writes, and the answer's
 # verdict must be on the checklist's list and cite one of its checks. Worked examples:
 # openspec/changes/add-jarvis-slow-brain/business-rules.md § 4 (H313, E349–E351, E353, X317, X321).
 @jarvis @support_assistant @ai @rack_test
@@ -22,6 +22,36 @@ Feature: Jarvis checklists
     And the run's verdict is "No subscribed contact"
     And the run is not marked for review
     And the card steps include "Checking why the notice did not go out"
+
+  # Happy path (owner, Dec 19, 2026: "Can Jarvis troubleshoot allocation runs?"): on the run's page, a fee question is about the run.
+  # The run's own diagnosis is read first, then the comparison with the period before; the verdict cites the diagnosis.
+  Scenario: Allocation run looks wrong
+    Given the model will answer with the verdict "Something to check in the run" citing the "diagnose_allocation_run" check
+    When Meera routes "Why does the management fee look wrong in this run?" on Fund II's allocation run page
+    And Meera clicks Dig deeper on the offer
+    Then the deep run is "done"
+    And the run follows the checklist "allocation_run_looks_wrong"
+    And the checklist read "diagnose_allocation_run, compare_allocation_runs" in that order
+    And the context holds "## Checklist: Allocation run looks wrong"
+    And the run's verdict is "Something to check in the run"
+    And the card steps include "Checking the run for problems"
+
+  # Edge case: the same question on a folio's page keeps the folio's fee checklist; the run checklist needs a run
+  Scenario: Fee question on a commitment page is not about a run
+    When Meera routes "Why is the fee wrong?" on Kotak's commitment page
+    Then the route names the checklist "fee_looks_wrong"
+
+  # Edge case: a "what changed" question on the run's page takes the run checklist too
+  Scenario: What changed in an allocation run
+    When Meera routes "Why is this allocation total different from last quarter?" on Fund II's allocation run page
+    Then the route names the checklist "allocation_run_looks_wrong"
+
+  # Jarvis can also answer quickly: the allocation lookups are on its read list
+  Scenario: Allocation lookups on Jarvis's read list
+    Then Jarvis may call "diagnose_allocation_run"
+    And Jarvis may call "trace_allocation_figure"
+    And Jarvis may call "compare_allocation_runs"
+    And Jarvis may call "why_no_allocation_entry"
 
   # E349 — Edge case: nothing resolved and no page, so no checklist
   Scenario: Record not clear

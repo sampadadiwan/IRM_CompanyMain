@@ -18,12 +18,13 @@ module JarvisPlaybookRecord
     "CapitalRemittance" => %w[id capital_call_id capital_commitment_id fund_id investor_id folio_id],
     "CapitalCommitment" => %w[id fund_id investor_id folio_id fee_entry_id fee_entry_date],
     "CapitalCall" => %w[id fund_id],
-    "Investor" => %w[id]
+    "Investor" => %w[id],
+    "AllocationRun" => %w[id fund_id]
   }.freeze
   # A lookup of this turn that names a record of this type when it returns exactly one row
   RESOLVED_BY = {
     "resolve_investor" => "Investor", "list_capital_remittances" => "CapitalRemittance", "list_capital_calls" => "CapitalCall",
-    "list_capital_commitments" => "CapitalCommitment"
+    "list_capital_commitments" => "CapitalCommitment", "list_allocation_runs" => "AllocationRun"
   }.freeze
   # The ledger entry a "fee looks wrong" question is about: the folio's latest entry with "fee" in its name
   FEE_NAME = "%fee%"

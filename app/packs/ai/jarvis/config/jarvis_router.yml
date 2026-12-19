@@ -33,6 +33,10 @@ classifier_timeout_s: 2
 # the record it is about is of one of its record types: the page's record, or one resolved earlier in the turn. The first match
 # wins, so the more specific checklist is listed first ("called" and "paid" before "notice").
 playbooks:
+  # Listed first: on an allocation run's page, a question about its fees, totals or balances is about the run
+  allocation_run_looks_wrong:
+    cues: [allocation, allocations, run, fee, fees, total, totals, balance, balances, figure, figures, missing, changed, failed]
+    record_types: [AllocationRun]
   fee_looks_wrong:
     cues: [fee, fees]
     record_types: [CapitalCommitment, AccountEntry]
