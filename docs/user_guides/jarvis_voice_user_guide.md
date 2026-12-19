@@ -126,6 +126,25 @@ The review reads a fixed number of positions. When the fund has more, it says ho
 A snapshot is a point-in-time copy of a fund, not the live fund. Ask for the live fund by name; Jarvis answers "I can't find that fund in your account." for a snapshot.
 **Why does the review say an IRR "is not defined" and not zero?**
 The fund's cash flows all run one way, so no rate exists. It is not a 0% return. Missing ratios come with the reason CapHive gives on the Ratios tab.
+### Comparing KPIs across portfolio companies
+Say "Compare revenue across my portfolio" or "How is revenue growing across Fund II's companies?". Jarvis starts a **KPI comparison** review. It compares only the firm's standard KPI name (Revenue, EBITDA, Gross margin unless you name others), only actuals, only one reporting period (the one most companies use) and only one unit and currency, so lakhs are never ranked against crores. The card says who grew and who fell on the previous quarter and on the same quarter last year, who has not reported the newest period (and how many periods behind), who is more than 10 percent off budget, who is red or amber on the firm's own threshold, and who was left out and why.
+Example: Acme, Bolt, Cobalt and Delta report quarterly Revenue in crores. The newest quarter ends 30 September 2026. The card says 2 of 3 companies grew on the previous quarter (Acme up 20.0 percent, latest 120.0); Bolt is down 30.0 percent and 30.0 percent below its budget of 200.0; and Delta last reported 31 March 2026, 2 quarters behind. A fourth line says which companies were left out (for example "Eon reports Revenue in INR lakhs, not INR crores").
+**Why did a company not appear in the ranking?**
+Only companies that reported the newest period are ranked, in the same period type, unit and currency as most companies. A company that reported an older period appears under "Who has not reported"; one that reports yearly, in another unit or not at all appears under "What could not be compared" with the reason. Nothing is converted.
+**Why does a margin say "percentage points"?**
+A margin of 40 percent that becomes 45 percent rose by 5.0 percentage points, not by 12.5 percent. For percentage KPIs the review reports the difference in points.
+**Does it use the change shown on the KPI screen?**
+No. The stored change reads 0 when there is no earlier period. The review works out each change from the reported figures and says nothing for a company with no earlier period in the same unit.
+**Why does a loss-to-profit swing have no percent?**
+A company that went from a loss of 10 to a profit of 5 did not grow "150 percent": a percent across zero means nothing. The review says the company turned to a profit (or a loss) and gives both figures as sizes, without a percent. The same happens for a move of 10 times or more inside one company, which is far more likely a lakhs-for-crores typing error than real growth; those companies are named but not ranked.
+**Why does the card say it cannot tell whether a fall is bad?**
+A fall in revenue is bad and a fall in debt is good. The review takes the direction from the firm's own rule for the KPI (higher or lower is better). Where no rule is set it says so, and a fall is shown as medium at most instead of assuming that higher is better.
+**Does it count figures still waiting for approval, or a quarter the system added up?**
+No. Only approved figures count, one per company and date; if two of a company's own KPIs map to the same standard name, the review flags the duplicate. A quarter or year that the system built from the months is not a reported figure and is set aside, and said so.
+**What does "never reported" mean, and why are some companies missing?**
+A company with no approved figure for the KPI at all is named as never having reported, in red. Companies the fund has fully exited, written off or converted are not compared, and the card lists them. "Late" is measured against the newest period any company reported (never a date after today), with a few days of tolerance, and the card says when even that newest period is overdue.
+**Can I compare a fund's companies only?**
+Yes: name the fund ("across Fund II"). Jarvis then compares the companies the fund holds that you are allowed to see. With no fund it compares every portfolio company you can see.
 
 ## Ready answers
 

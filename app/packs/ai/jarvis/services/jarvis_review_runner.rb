@@ -21,7 +21,7 @@ module JarvisReviewRunner
     return "no_model" unless JarvisSlowBrainModel.for(run.entity, profile: :review)
 
     ref = run.page_ref.to_h.stringify_keys["review"].to_h.stringify_keys
-    pack = JarvisReviewPack.build(kind: ref["kind"], id: ref["id"], user: run.user, on_step: on_step)
+    pack = JarvisReviewPack.build(kind: ref["kind"], id: ref["id"], user: run.user, on_step: on_step, options: ref.slice("kpis"))
     return "not_found" unless pack
 
     on_step&.call("Writing the review")

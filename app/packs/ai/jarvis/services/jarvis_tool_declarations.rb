@@ -225,13 +225,14 @@ class JarvisToolDeclarations
   START_REVIEW = {
     name: "start_review",
     description: "Start a review when the user asks to review, check over, look over or prepare for one record (\"review Call 4\", \"I am meeting Arora Holdings\"). " \
-                 "First find its id, then pass kind and that id, never a name: capital_call = a capital call (list_capital_calls), capital_distribution = a capital distribution (list_capital_distributions), investor = an LP / investor (list_investors), fund = a fund (with its ratios) (list_funds), fund_onboarding = a fund's investor onboarding (list_funds). The review is written in the background from " \
+                 "First find its id, then pass kind and that id, never a name: capital_call = a capital call (list_capital_calls), capital_distribution = a capital distribution (list_capital_distributions), investor = an LP / investor (list_investors), fund = a fund (with its ratios) (list_funds), fund_onboarding = a fund's investor onboarding (list_funds), kpi_comparison = KPIs compared across portfolio companies (id = a fund, or 0 for every company) (list_funds). The review is written in the background from " \
                  "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
                  "and never give an investment recommendation.",
     parameters: { type: "object",
                   properties: { kind: { type: "string", enum: JarvisReviewPack::KINDS, description: "What to review" },
-                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool)" } },
-                  required: %w[kind id] }
+                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool). Optional for kpi_comparison: a fund's id, or none for every company" },
+                                kpis: { type: "array", items: { type: "string" }, description: "kpi_comparison only: standard KPI names to compare, e.g. Revenue, EBITDA. Default Revenue, EBITDA, Gross margin" } },
+                  required: %w[kind] }
   }.freeze
 
   DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW].freeze

@@ -520,12 +520,14 @@ class JarvisToolRunner
     return Result.new(for_model: "I can't review that kind of record.") unless JarvisReviewPack::KINDS.include?(kind)
     return Result.new(for_model: JarvisReviewPack::NOT_YET) unless JarvisReviewPack::BUILT.include?(kind)
 
+    return Result.new(for_model: "I need the id of the record to review.") if @args["id"].blank? && kind != "kpi_comparison"
+
     # Found through the user's own Pundit scope: another firm's record, or one they cannot see, reads as missing
     subject = JarvisReviewPack.subject(kind: kind, id: @args["id"], user: @session.user)
-    return Result.new(for_model: "I can't find that #{kind.humanize.downcase} in your account.") unless subject
+    return Result.new(for_model: "I can't find that #{kind == 'kpi_comparison' ? 'KPI comparison' : kind.humanize.downcase} in your account.") unless subject
 
     run = JarvisDeepRun.start!(user: @session.user, session: @session, turn_seq: @turn_seq, text: "Review of #{subject}".truncate(500), source: "user",
-                               profile: :review, page_ref: { "review" => { "kind" => kind, "id" => @args["id"].to_i } })
+                               profile: :review, page_ref: { "review" => { "kind" => kind, "id" => @args["id"].to_i, "kpis" => Array(@args["kpis"]).map { |name| name.to_s.first(80) }.first(6) } })
     return Result.new(for_model: run.message) if run.is_a?(JarvisDeepRun::Refusal)
 
     # Reloaded: the job may already have moved the run on (the queue is inline in tests, and fast in a quiet minute)

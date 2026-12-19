@@ -46,7 +46,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
     call && "capital call #{call.name} of #{call.fund.name}"
   end
 
-  def initialize(user:, id:, on_step: nil)
+  def initialize(user:, id:, on_step: nil, options: {})
     @user = user
     @id = id
     @on_step = on_step
