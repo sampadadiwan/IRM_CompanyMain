@@ -5,6 +5,7 @@ require_relative "demo_entity/fund_book"
 require_relative "demo_entity/portfolio_company"
 require_relative "demo_entity/ledger_book"
 require_relative "demo_entity/compliance_desk"
+require_relative "demo_entity/notification_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
 # funds and an open-ended one, a portfolio with KPIs, side letters, tasks, deals, and every AI feature switched on.
@@ -83,6 +84,8 @@ class DemoEntity
     quietly { build }
     # EvergreenDemoFund runs its own quiet block; a fund that deals in units every month, next to the two closed-ended ones
     build_open_fund if @open_fund
+    # Last: the open-ended fund has templates too
+    quietly { custom_notifications }
     print_summary
     @entity
   rescue StandardError
@@ -126,6 +129,7 @@ class DemoEntity
      ["Compliance, Fund I", "Kirana above the LPA's single-company limit (explanation waiting for approval); IC notes late, unsigned and missing; " \
                             "Tandoor bought for more than the committee approved"],
      ["Compliance, Fund II", "this year's costs never entered, so the expense cap cannot be checked; quarterly filings overdue"],
+     ["Custom notifications, Fund I", "Call 5's own notice is switched off, so the fund's is used; the side letter email skips investors without one"],
      ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]]
   end
 
@@ -135,6 +139,7 @@ class DemoEntity
     books = [@fund_one, @fund_two, @ledger_one, @ledger_two]
     [*books.flat_map { |book| book.checks.map { |what, ok| ["#{book.fund.name}: #{what}", ok] } },
      *@compliance.checks.map { |what, ok| ["Compliance: #{what}", ok] },
+     *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
      ["the firm has a Gemini key and uses #{MODEL}", setting.gemini_api_key.present? && setting.default_llm_model == MODEL],
@@ -166,7 +171,12 @@ class DemoEntity
 
   def build_open_fund
     EvergreenDemoFund.new(entity: @entity, currency: "INR", execute: true, out: @out).run
-    @entity.funds.order(:id).last.update!(name: "#{@name} Open-ended Fund")
+    @evergreen = @entity.funds.order(:id).last
+    @evergreen.update!(name: "#{@name} Open-ended Fund")
+  end
+
+  def custom_notifications
+    @notifications = NotificationDesk.new(entity: @entity, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
   end
 
   def build
