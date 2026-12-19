@@ -81,11 +81,13 @@ class DemoEntity
     raise "Entity #{@name.inspect} already exists (id #{existing.id}) — delete it or pass ENTITY_NAME" if existing
     raise "No Gemini key: pass GEMINI_API_KEY=… or add GOOGLE_GEMINI_API_KEY to the Rails credentials" if @gemini_key.blank?
 
-    quietly { build }
-    # EvergreenDemoFund runs its own quiet block; a fund that deals in units every month, next to the two closed-ended ones
-    build_open_fund if @open_fund
-    # Last: the open-ended fund has templates too
-    quietly { custom_notifications }
+    quietly do
+      build
+      # A fund that deals in units every month, next to the two closed-ended ones
+      build_open_fund if @open_fund
+      # Last: the open-ended fund has templates too
+      custom_notifications
+    end
     print_summary
     @entity
   rescue StandardError
@@ -139,6 +141,7 @@ class DemoEntity
     books = [@fund_one, @fund_two, @ledger_one, @ledger_two]
     [*books.flat_map { |book| book.checks.map { |what, ok| ["#{book.fund.name}: #{what}", ok] } },
      *@compliance.checks.map { |what, ok| ["Compliance: #{what}", ok] },
+     *no_messages_checks,
      *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
@@ -147,6 +150,18 @@ class DemoEntity
   end
 
   private
+
+  # Nobody real can be emailed or messaged from this firm. example.com and .test are reserved: no mailbox exists there.
+  def no_messages_checks
+    accesses = InvestorAccess.where(entity: @entity)
+    people = User.where(entity: @entity).or(User.where(id: accesses.select(:user_id)))
+    addresses = [*people.pluck(:email), *accesses.pluck(:email), *@entity.investors.pluck(:primary_email), @entity.entity_setting.sandbox_emails]
+    [["the firm is in sandbox mode, so its email goes to ops@#{domain}", @entity.entity_setting.sandbox && @entity.entity_setting.cc.blank?],
+     ["every email address is a made-up one", addresses.compact_blank.all? { |address| address.match?(/@example\.com\z|\.test\z/) }],
+     ["WhatsApp is off for every investor access and user, and nobody has a phone number",
+      accesses.where(whatsapp_enabled: true).none? && people.where(whatsapp_enabled: true).none? &&
+        [accesses, people].all? { |rows| rows.where.not(phone: [nil, ""]).none? }]]
+  end
 
   def existing = Entity.find_by(name: @name)
   def support_agent = @entity.agents.find_by!(agent_type: "CustomerSupportAgent")
@@ -200,16 +215,23 @@ class DemoEntity
     Entity.support_agents.keys.map { |agent| @entity.support_agents.set(agent) }
     Entity.enabled_integrations.keys.map { |key| @entity.enabled_integrations.set(key) }
     @entity.save!(validate: false)
+    sandbox_first
     say("  Entity #{@entity.id}: every module on except #{@left_off.keys.join(', ')}")
+  end
+
+  # Before any person or investor exists: mail from the screens goes to the demo mailbox, never to an investor. The sandbox covers
+  # email only, so WhatsApp is switched off person by person (#new_user, #create_investors) and nobody has a phone number.
+  def sandbox_first
+    setting = @entity.entity_setting || @entity.build_entity_setting
+    setting.assign_attributes(sandbox: true, sandbox_emails: "ops@#{domain}", sandbox_numbers: "", cc: nil, test_account: true)
+    setting.save!
   end
 
   # Jarvis, the Support Assistant and the agents. Settings come after the permissions: a Jarvis front door is refused without them.
   def switch_on_ai
-    setting = @entity.entity_setting || @entity.build_entity_setting
+    setting = @entity.entity_setting
     setting.assign_attributes(gemini_api_key: @gemini_key, default_llm_model: MODEL, jarvis_slow_brain_model: MODEL, jarvis_front_door: "both",
-                              jarvis_voice_enabled: true, mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin],
-                              # Any mail sent later from the screens goes to the demo mailbox, never to an investor's address
-                              sandbox: true, sandbox_emails: "ops@#{domain}", sandbox_numbers: "", test_account: true)
+                              jarvis_voice_enabled: true, mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin])
     setting.save!
     JarvisHouseRule.create!(JarvisHouseRule::DEFAULTS.merge(entity: @entity, updated_by: @maker, briefing_kinds: JarvisBriefingKinds::ALL))
     SupportAgentsSetupService.new(@entity.id, output: Logger.new(IO::NULL)).call
@@ -228,7 +250,7 @@ class DemoEntity
   end
 
   def new_user(first_name, last_name, login, roles)
-    user = User.create!(entity: @entity, first_name:, last_name:, email: "#{login}@#{domain}", password: @password, call_code: "91", phone: "9876543210",
+    user = User.create!(entity: @entity, first_name:, last_name:, email: "#{login}@#{domain}", password: @password, whatsapp_enabled: false,
                         accept_terms: true, permissions: User.permissions.keys)
     roles.each { |role| user.add_role(role) }
     user
@@ -260,8 +282,10 @@ class DemoEntity
       @kycs[lp[:name]] = create_kyc(investor, lp)
       # The person who logs in for the investor; the access row creates the user
       first, last = lp[:name].split(" ", 2)
-      InvestorAccess.create!(entity: @entity, investor:, email: "lp+#{Digest::MD5.hexdigest("#{@name}#{lp[:name]}").first(10)}@example.com",
-                             first_name: first, last_name: last, approved: lp[:kyc] != :not_sent)
+      access = InvestorAccess.create!(entity: @entity, investor:, email: "lp+#{Digest::MD5.hexdigest("#{@name}#{lp[:name]}").first(10)}@example.com",
+                                      first_name: first, last_name: last, approved: lp[:kyc] != :not_sent, whatsapp_enabled: false)
+      # InvestorAccess#update_user switches WhatsApp on for every user it creates
+      access.user.update_columns(whatsapp_enabled: false)
     end
     say("  #{@investors.size} investors with contacts and KYCs")
   end

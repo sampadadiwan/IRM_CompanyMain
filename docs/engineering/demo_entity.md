@@ -109,7 +109,7 @@ The side letter email in Fund I must have the side letter attached. Only two inv
 and tells the sender.
 
 - **No template has a WhatsApp text.** The sandbox setting redirects emails only, so a WhatsApp message would go to a real
-  phone number.
+  phone number if someone adds one.
 - **The open-ended fund's investor emails that have an on/off switch are still off** (`EvergreenDemoFund` sets them so). Switch
   them on in the fund's settings to use their templates.
 
@@ -133,7 +133,16 @@ Three flags stay off:
 - `enable_passkey_sudo`: a user without a passkey could not approve or delete anything. `PASSKEY_SUDO=1` switches it on.
 - `enable_unused`: a retired flag.
 
-The firm is in sandbox mode, so mail sent from the screens goes to the demo mailbox, not to an investor's address.
+## No real emails or messages
+
+- **While it builds:** mail is off, and the delayed jobs that send notifications are dropped.
+- **Email afterwards:** the firm is put in sandbox mode before anyone is added to it, so mail goes to `ops@<firm>.test`. Every
+  address is `example.com` or `.test`, where no mailbox exists.
+- **WhatsApp afterwards:** off for every investor access and every user, and nobody has a phone number. **Why all three:** the
+  sandbox does not cover WhatsApp, and the app switches WhatsApp on for each investor user it creates.
+
+The task ends with an error if any of this is not true. It holds until someone edits the firm: do not type a real address or
+phone number into it.
 
 ## Planted issues
 
