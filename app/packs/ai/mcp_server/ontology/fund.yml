@@ -94,6 +94,15 @@ fields:
     description: Total capital called from investors to date.
     sortable: true
     aggregatable: true
+  uncalled:
+    type: money
+    stored_as: committed_amount_cents - call_amount_cents
+    currency: the fund's own currency
+    description: >-
+      Dry powder: capital committed and not yet called (committed_amount - call_amount). Filter, sort and sum it
+      directly — never subtract two sums yourself. Also returned on every row as a formatted amount.
+    sortable: true
+    aggregatable: true
   collected_amount:
     type: money
     stored_as: collected_amount_cents
@@ -176,9 +185,10 @@ measures:
     expression: sum of distribution_amount
     description: Total capital returned to investors to date.
   uncalled_commitment:
-    expression: committed_amount - call_amount
+    expression: sum of uncalled
     description: >-
-      Dry powder. Not available as an aggregate; compute it per fund from the returned rows.
+      Dry powder, split by the fund's currency. Use the uncalled field (aggregate 'sum', or group_by fund) rather than
+      subtracting committed and called yourself.
 
 caveats:
   - >-

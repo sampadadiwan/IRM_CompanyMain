@@ -1,0 +1,60 @@
+# Ontology for ExchangeRate as exposed over MCP (CFO review §2: "FX exposure of a USD feeder into an INR master").
+---
+entity: exchange_rate
+label: Exchange Rate
+model: ExchangeRate
+area: funds
+description: >-
+  A currency conversion rate the firm has recorded: from one currency to another, as of a date. The rates the
+  fund accounting converts with — it is how an INR master and a USD feeder (or a USD instrument held by an INR fund)
+  are brought into one currency. Read-only.
+
+tools:
+  list_exchange_rates:
+    kind: detail
+    summary: >-
+      Use it for "what rate do we use for USD to INR", for the history of a rate, and to see which currency pairs the firm
+      has rates for. The LATEST rate of each pair by default; pass from_date / to_date for a history.
+    notes:
+      - >-
+        Rates are the firm's own (typed in, loaded from a market feed, or derived from two others) — not live market
+        quotes. Always say the as_of date with a rate.
+    params:
+      from_currency:
+        type: string
+        description: Convert from this currency code, e.g. USD. Omit for every pair.
+      to_currency:
+        type: string
+        description: Convert to this currency code, e.g. INR.
+      from_date:
+        type: string
+        format: date
+        description: First rate date, YYYY-MM-DD. With from_date or to_date the tool returns history instead of only the latest rates.
+      to_date:
+        type: string
+        format: date
+        description: Last rate date, YYYY-MM-DD.
+      fund_id:
+        type: integer
+        description: >-
+          Only the rates specific to this fund (a fund can keep its own rates). Omit for the firm-wide rates, which most
+          funds use.
+      limit:
+        type: integer
+        description: At most this many rates (default 50, at most 100).
+    returns:
+      from: Currency converted from.
+      to: Currency converted to.
+      rate: How many units of `to` one unit of `from` buys.
+      as_of: The date the rate applies to.
+      latest: Whether this is the newest rate of its pair and source.
+      source: manual (typed or uploaded), market (feed) or derived (built from other rates).
+      rate_type: reference or closing.
+      provider: Where a market rate came from, when known.
+
+caveats:
+  - >-
+    Several rows can be "latest" for one pair — one per source (manual, market, derived). Say which source you are quoting.
+  - >-
+    A rate is the firm's recorded rate, not a market quote, and may be old: always give its as_of date. Do not convert
+    amounts yourself with it unless asked; the holdings and KPI tools already return amounts in the fund's currency.

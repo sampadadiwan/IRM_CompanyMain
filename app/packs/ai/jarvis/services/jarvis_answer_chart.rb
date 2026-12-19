@@ -44,7 +44,8 @@ module JarvisAnswerChart
     return { refusal: "chart kind must be line, bar or stacked_bar" } unless KINDS.include?(kind)
 
     x = x.to_s
-    ys = Array(y).map(&:to_s).compact_blank.uniq
+    # A `_spoken` column is the words for an amount; the chart plots the amount itself (same rule as show_table)
+    ys = Array(y).map { |column| column.to_s.delete_suffix("_spoken") }.compact_blank.uniq
     series = series.to_s.presence
     return { refusal: "no chart shown: pass at least one y column" } if ys.empty?
     return { refusal: "Chart at most #{MAX_Y} columns at once" } if ys.size > MAX_Y

@@ -215,6 +215,14 @@ Phase 0's and Phase 1's shared setup apply ([spike](../add-jarvis-voice-spike/bu
 | E432 | Slides without their arguments | Three answers drawn on the panel (a table, a chart, a comparison) | Gemini calls build_deck with `args: {}` for each slide, naming the lookups, or naming the screens | Deck of 3 slides: each copies the arguments that answer was drawn with (JarvisDrawnScreens, Redis jarvis:drawn:<sid>); a slide naming a screen keeps that screen's kind. Seen on the owner's dev firm, Dec 19, 2026 | Jarvis panel | jarvis_deck.feature |
 | E433 | Deck of the whole sitting | a table, a chart and a comparison drawn on the panel, in that order | Meera says "put this in an IC deck"; Gemini calls `build_deck` with no slides | one slide per answer drawn, in the order drawn (a lookup drawn again the same way is one slide, newest arguments); "deck ready: 3 slides" (owner, Dec 19, 2026: the deck held only the last chart) | JV: Deck of the whole sitting | jarvis_deck |
 | E434 | Chart in several currencies | a lookup of Ace Limited's investments, some in INR and some in USD | Jarvis charts gains and FMV (show_chart once) | one chart per currency in the same card, each on its own axis, headed "· INR" / "· USD"; with currency "USD" only the dollar rows; a currency the lookup lacks is named ("no EUR amounts to chart; the lookup has INR and USD"). Replaces X106's refusal (owner, Dec 19, 2026) | JV: Mixed currencies, One currency of a mixed lookup | jarvis_chart |
+| E435 | Voice tail | Meera holds the talk key and lets go while still saying the last word | the microphone delivers audio 400 ms after release | the word is sent to Gemini before the end of the turn, then the turn ends (CFO review B1; "Open fund ID" / "11" no longer split into two turns) | CFO review B1 | jarvis_panel (@javascript) |
+| E436 | Pressing again inside the tail | Meera lets go, then presses again within 400 ms | she speaks on and lets go | one start and one end for the turn: the pending end was cancelled and the same turn continued (CFO review B1) | CFO review B1 | jarvis_panel (@javascript) |
+| E437 | Screen tool leaves a row | a lookup `fc_2` of 7 remittances | Gemini calls `show_table` for it | a jarvis_lookups row `show_table` outcome ok; the session's lookup count stays 1: screen actions take no slot (CFO review B4) | CFO review B4 | jarvis_cfo_review_fixes |
+| E438 | Screen tool retried | same call | the browser relays `show_table` `fc_3` twice | one row, not two (B4) | CFO review B4 | jarvis_cfo_review_fixes |
+| E439 | Unknown top-level key | Meera's session | Gemini calls a list tool with `filter: {...}` | "list_… does not take filter. It takes: … Conditions go inside query…"; recorded error/invalid_arguments; no slot used (CFO review B7) | CFO review B7 | jarvis_cfo_review_fixes |
+| E440 | Instruction rules | Meera starts Jarvis | the instruction is read | it says: claim an action only when its tool said so; rephrase refusals in one sentence; one answer per turn (no filler plus result); filter in the lookup so the table is the answer; use `fund_id_eq` not `fund_id` (CFO review B4, B5, B7, B8) | CFO review B4/B5/B7/B8 | jarvis_cfo_review_fixes |
+| E441 | Spoken parts glued | Gemini's transcript parts "...about a minute." and "The detailed table..." | the turn is reported | the recorded text reads "...about a minute. The detailed table..." (B5) | CFO review B5 | jarvis_panel (@javascript) |
+| E442 | Screen action on the activity page | a turn that put a table on screen | an admin opens the turn page | the row reads "Shown on screen", not "Read"; the sitting list names it "show_table (screen)"; the Lookups counts and the evidence card leave it out (B4) | CFO review B4 | jarvis_activity |
 
 ### Error cases
 
@@ -224,6 +232,18 @@ Phase 0's and Phase 1's shared setup apply ([spike](../add-jarvis-voice-spike/bu
 | X414 | No access, or type not allowed | Fund II was in a lookup, then Meera's access to Fund II is removed; separately `navigate_to(document, <id>)` | each call | "I can't open that for you."; "I can't open that kind of record." | JV: No access | jarvis_wow_isolation |
 | X415 | Made-up selector | on Call 4's page | `highlight("#delete-button")` and `highlight("button.btn-danger")` | nothing ringed; browser never queries those strings | JV: Unknown key | jarvis_wow_isolation |
 | X416 | Resume past the cap | reconnects used up | Meera clicks Resume Jarvis | "Jarvis has reconnected too many times in this session — start a new one." | JV: Resume after the cap | jarvis_ghost_navigation |
+| X417 | Screen tool refused | no lookup `never_ran` exists | Gemini calls `show_chart` for it | refused; a row `show_chart` outcome refused, reason not_shown; a made-up "I've plotted it" can be audited against it (B4) | CFO review B4 | jarvis_cfo_review_fixes |
+| X418 | Bare field in query | Meera's session | Gemini calls a list tool with `query: {capital_call_id: 4}` | the answer names `capital_call_id_eq`; recorded error/invalid_arguments (B7) | CFO review B7 | jarvis_cfo_review_fixes |
+| H421 | Long list carries words | 60 rows each with a rupee amount | lookup returns | every money cell is replaced by its `_spoken` words, no raw rupee figure reaches the model, the total has words (B2) | CFO review B2 | jarvis_amounts_and_names |
+| E444 | Short list keeps both | 3 rows | lookup returns | exact figure and `_spoken` side by side (B2) | CFO review B2 | jarvis_amounts_and_names |
+| E445 | KPI in crores | KPI 7,560, denomination crores, INR | lookup returns | `value_spoken` "7,560 crore rupees", never billions (B2) | CFO review B2 | jarvis_amounts_and_names |
+| E446 | KPI without a unit | KPI 9,300 with no unit | lookup returns | `value_spoken` "9,300, units not recorded" and the summary says so (B2) | CFO review B2 | jarvis_amounts_and_names |
+| E447 | KPI percentage, dollars, count | three KPIs | lookup returns | "12.5 percent", "42 million dollars", "120" (B2) | CFO review B2 | jarvis_amounts_and_names |
+| E448 | Fund one | Fund 1, Showcase Fund I, Fund II | resolve "fund one" | Fund 1 alone (B3) | CFO review B3 | jarvis_amounts_and_names |
+| E449 | Private Limited | S Pvt Ltd, SS | resolve "S Private Limited" | S Pvt Ltd alone (B3) | CFO review B3 | jarvis_amounts_and_names |
+| E450 | Investor A | Investor A, Arjun Mehta | resolve "Investor A" / "Investor C" | A matches as a whole word only; Arjun Mehta never listed (B3) | CFO review B3 | jarvis_amounts_and_names |
+| E451 | Page breaks the tie | Fund 1 and Fund I, on Fund I's page | resolve "fund one" | Fund I (B3) | CFO review B3 | jarvis_amounts_and_names |
+| X419 | Two exact names | Fund 1 and Fund I, no page | resolve "fund one" | several, asks which (B3) | CFO review B3 | jarvis_amounts_and_names |
 
 ---
 

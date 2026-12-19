@@ -58,7 +58,7 @@ module JarvisLookupTools
     end
 
     def resolve(text)
-      found = JarvisNameResolver.call(user: @user, kind: RESOLVERS.fetch(name), name: text)
+      found = JarvisNameResolver.call(user: @user, kind: RESOLVERS.fetch(name), name: text, page: JarvisPageScope.active(@session))
       { "data" => found.deep_stringify_keys, "rows" => (found[:matches].presence || found[:nearest]).map(&:stringify_keys) }
     end
 

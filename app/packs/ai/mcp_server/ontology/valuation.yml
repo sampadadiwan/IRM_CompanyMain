@@ -61,6 +61,13 @@ fields:
     description: Company name, computed in SQL from the owner association.
     sortable: true
     groupable: false
+  investment_instrument_currency:
+    type: string
+    description: >-
+      Currency of the valued instrument — the currency per_share_value is in. Filter on it for "valuations in USD".
+      Every row also carries it as `currency`.
+    sortable: true
+    groupable: false
 
 returned_only:
   entity:
@@ -75,8 +82,9 @@ returned_only:
   currency:
     type: string
     description: >-
-      Currency of per_share_value. Returned but NOT ransackable, despite what the old tool
-      description claimed — a currency_eq condition was silently ignored.
+      Currency of per_share_value: the valued instrument's currency (a valuation normally belongs to an
+      instrument), falling back to the company's, then the firm's currency only when there is no instrument.
+      Filter with investment_instrument_currency.
   view_link:
     type: string
     description: Relative CapHive URL for the valuation.
@@ -84,6 +92,7 @@ returned_only:
 unavailable:
   currency:
     reason: Returned on each row but not ransackable, so a condition on it is silently ignored.
+    use_instead: investment_instrument_currency
   per_share_value_cents:
     reason: >-
       The physical column, not a queryable attribute. The old tool description offered it as
@@ -110,6 +119,10 @@ measures:
       Pass sort 'valuation_date desc' with limit 1. There is no "current" flag on this entity.
 
 caveats:
+  - >-
+    per_share_value is in the row's `currency` — the instrument's own currency, which can differ from the fund's. Never
+    compare or add valuations in different currencies, and never read a per-share value as being in the fund's currency;
+    the holding's FMV in the fund's currency is on list_portfolio_holdings.
   - >-
     Synthetic valuations are hidden by a model-level default scope. Filtering synthetic_true
     without scope 'with_synthetic' returns an empty list, not the synthetic rows.

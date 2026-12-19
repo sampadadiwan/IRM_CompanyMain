@@ -151,6 +151,15 @@ class FundAssistantDataManager
     'PortfolioInvestment' => { join: :fund, column: 'funds.currency' }
   }.freeze
 
+  # Money measures that are a difference of two columns rather than a column of their own, summable like any money
+  # field (in cents, split by currency, exactly like committed_amount and call_amount). `uncalled` is the commitment
+  # not yet drawn: committed - called. The SQL twin of the `uncalled` ransacker on Fund and CapitalCommitment.
+  # Keyed by model name, then the field a client names; the value is the SQL, so it never comes from the client.
+  DERIVED_MONEY_FIELDS = {
+    'Fund' => { 'uncalled' => 'funds.committed_amount_cents - funds.call_amount_cents' },
+    'CapitalCommitment' => { 'uncalled' => 'capital_commitments.committed_amount_cents - capital_commitments.call_amount_cents' }
+  }.freeze
+
   # Initializes the data manager.
   #
   # @param user [User] The user context for data retrieval.
@@ -221,6 +230,8 @@ class FundAssistantDataManager
         committed_amount: f.committed_amount.format,
         distribution_amount: f.distribution_amount.format,
         call_amount: f.call_amount.format,
+        # committed less called, so a total of dry powder is never the model's own subtraction
+        uncalled: (f.committed_amount - f.call_amount).format,
         view_link: "/funds/#{f.id}"
       }
     end
@@ -455,6 +466,7 @@ class FundAssistantDataManager
         fund_close: c.fund_close,
         committed_amount: c.committed_amount.format,
         call_amount: c.call_amount.format,
+        uncalled: (c.committed_amount - c.call_amount).format,
         collected_amount: c.collected_amount.format,
         distribution_amount: c.distribution_amount.format,
         commitment_date: c.commitment_date,
@@ -855,7 +867,7 @@ class FundAssistantDataManager
     columns = model.column_names
     column = lambda do |name|
       name = name.to_s
-      name == 'id' || columns.include?(name) || columns.include?("#{name}_cents")
+      name == 'id' || columns.include?(name) || columns.include?("#{name}_cents") || DERIVED_MONEY_FIELDS.dig(model.name, name)
     end
 
     # Written as a skip for the one branch that demonstrably ignores `field` ('count'),
@@ -893,9 +905,7 @@ class FundAssistantDataManager
     when 'sum'
       return { error: "Field is required for sum aggregation" } if field.blank?
 
-      sum_field = field.to_s
-      money = results.model.column_names.include?("#{sum_field}_cents")
-      sum_field = "#{sum_field}_cents" if money
+      sum_field, money = money_sum_column(results.model, field)
 
       money ? currency_aware_sum(results, sum_field) : { total: results.sum(sum_field) }
     when 'group_by'
@@ -919,8 +929,7 @@ class FundAssistantDataManager
         end
         { groups: formatted_data }
       else
-        money = results.model.column_names.include?("#{sum_field}_cents")
-        sum_field = "#{sum_field}_cents" if money
+        sum_field, money = money_sum_column(results.model, sum_field)
 
         money ? currency_aware_group_by_sum(base_relation, results.model, sum_field) : { groups: flat_grouped_sum(base_relation, sum_field) }
       end
@@ -928,6 +937,17 @@ class FundAssistantDataManager
       { error: "Unsupported aggregation type: #{aggregate}" }
     end
   end
+
+  # @return [Array(String, Boolean)] the SQL to sum for `field` and whether it is money (cents): `<field>_cents` when
+  #   that column exists, a DERIVED_MONEY_FIELDS expression, else the field as named
+  def money_sum_column(model, field)
+    name = field.to_s
+    return ["#{name}_cents", true] if model.column_names.include?("#{name}_cents")
+    return [Arel.sql(DERIVED_MONEY_FIELDS.dig(model.name, name)), true] if DERIVED_MONEY_FIELDS.dig(model.name, name)
+
+    [name, false]
+  end
+  private :money_sum_column
 
   # Formats a plain (non-money, or currency-unresolved) grouped sum: SELECT group_field,
   # SUM(sum_field) ... GROUP BY group_field.
@@ -945,9 +965,23 @@ class FundAssistantDataManager
   # `currency_unresolved: true` so the caller knows this particular total hasn't been
   # verified single-currency -- see CURRENCY_GROUPING's comment for which models these are
   # and why.
+  # Money totals are summed in cents and returned in MAJOR units, with the figure formatted in its currency when it is known
+  # (total_display: "₹3,35,32,16,819.93"). They used to be returned in cents, unlabelled: Fund 1's calls summed to "335321681993.94",
+  # 100 times the real ₹335.3 crore, and Jarvis read such raw numbers aloud (docs/modules/ai/jarvis/jarvis_cfo_review.md, Dec 19, 2026).
+  # Filters and sorts already take major units (RansackerAmounts); totals now speak the same units.
+  def money_total(cents, currency = nil)
+    major = (BigDecimal(cents.to_s) / 100).round(2).to_f
+    return { total: major } if currency.blank?
+
+    { total: major, total_display: Money.new(BigDecimal(cents.to_s).round, currency).format }
+  rescue Money::Currency::UnknownCurrency
+    { total: major }
+  end
+  private :money_total
+
   def currency_aware_sum(results, sum_field)
     config = CURRENCY_GROUPING[results.model.name]
-    return { total: results.sum(sum_field), currency_unresolved: true } unless config
+    return money_total(results.sum(sum_field)).merge(currency_unresolved: true) unless config
 
     scoped = results.unscope(:order)
     scoped = scoped.joins(config[:join]) if config[:join]
@@ -959,9 +993,9 @@ class FundAssistantDataManager
       # something like "$0 null".
       { total: 0 }
     elsif by_currency.size == 1
-      { total: by_currency.values.first, currency: by_currency.keys.first }
+      money_total(by_currency.values.first, by_currency.keys.first).merge(currency: by_currency.keys.first)
     else
-      { totals_by_currency: by_currency.map { |currency, total| { currency: currency, total: total } },
+      { totals_by_currency: by_currency.map { |currency, total| { currency: currency }.merge(money_total(total, currency)) },
         warning: "Multiple currencies present; returned as a per-currency breakdown instead of one total." }
     end
   end
@@ -975,17 +1009,21 @@ class FundAssistantDataManager
   # exactly the bug this fix exists to prevent.
   def currency_aware_group_by_sum(base_relation, model, sum_field)
     config = CURRENCY_GROUPING[model.name]
-    return { groups: flat_grouped_sum(base_relation, sum_field), currency_unresolved: true } unless config
+    unless config
+      groups = base_relation.sum(sum_field).map { |key, value| { group: key }.merge(money_total(value)) }
+      return { groups: groups, currency_unresolved: true }
+    end
 
     scoped = config[:join] ? base_relation.joins(config[:join]) : base_relation
     grouped_data = scoped.group(config[:column]).sum(sum_field)
     currencies_seen = grouped_data.keys.map { |(_group, currency)| currency }.uniq
 
     formatted_data = grouped_data.map do |(key, currency), value|
-      currencies_seen.size > 1 ? { group: key, currency: currency, total: value } : { group: key, total: value }
+      currencies_seen.size > 1 ? { group: key, currency: currency }.merge(money_total(value, currency)) : { group: key }.merge(money_total(value, currency))
     end
 
     result = { groups: formatted_data }
+    result[:currency] = currencies_seen.first if currencies_seen.size == 1
     result[:warning] = "Multiple currencies present within these groups; each group is broken out by currency." if currencies_seen.size > 1
     result
   end

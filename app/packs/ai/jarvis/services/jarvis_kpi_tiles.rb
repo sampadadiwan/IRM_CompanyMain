@@ -53,7 +53,8 @@ module JarvisKpiTiles
     pick = item["pick"].to_s
     return fail_note(notes, name, "pick must be total, count or value") unless PICKS.include?(pick)
 
-    column = item["column"].to_s.presence
+    # A `_spoken` column is the words for an amount; the tile shows the amount itself (same rule as show_table)
+    column = item["column"].to_s.delete_suffix("_spoken").presence
     return fail_note(notes, name, "#{column} not available") if column && entry["columns"].exclude?(column)
 
     rows = matching_rows(entry, item["match"])

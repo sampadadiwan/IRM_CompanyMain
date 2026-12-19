@@ -13,7 +13,9 @@ Feature: FundAssistant currency-aware aggregation
     Given there is a capital call of 100000 cents in a fund with currency "USD"
     And there is a capital call of 50000 cents in another fund with currency "USD"
     When I sum capital calls by "call_amount"
-    Then the sum result should be a single total of 150000 with currency "USD"
+    # Totals are in MAJOR units with the figure formatted (Dec 19, 2026: they were returned in cents, 100 times the real amount)
+    Then the sum result should be a single total of 1500 with currency "USD"
+    And the sum result shows "$1,500.00"
 
   Scenario: Summing a money field across funds with different currencies returns a per-currency breakdown instead of one misleading total
     Given there is a capital call of 100000 cents in a fund with currency "USD"

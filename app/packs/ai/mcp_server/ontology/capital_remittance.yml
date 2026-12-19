@@ -187,6 +187,12 @@ measures:
   total_collected:
     expression: sum of collected_amount
     description: Capital received across the matching remittances.
+  fees_billed:
+    expression: sum of capital_fee, plus sum of other_fee
+    description: >-
+      Fees charged to investors ON capital calls (management/capital fee and other fees), per fund and period. Filter
+      remittance_date for the period and aggregate 'group_by' fund_id (or sum within one fund). Two sums — capital_fee and
+      other_fee — and never add across funds in different currencies (the totals come back currency_unresolved).
   outstanding:
     expression: sum of due_amount
     description: >-
@@ -197,7 +203,11 @@ caveats:
   - >-
     Aggregated money sums on this entity are NOT currency-resolved (a folio can be
     denominated differently from its fund) and come back marked currency_unresolved. Restrict
-    to one fund, or group by fund, before quoting a total.
+    to one fund, or group by fund_id, before quoting a total; never add a total across funds.
+  - >-
+    Fees here are only what was billed to investors on capital calls. Fees and expenses booked in the fund's ledger
+    (accruals, formula-driven management fees, fund expenses) are in list_account_entries, whose entry-type names are
+    the firm's own; there is no single "total fees" figure that covers both. Say which source an answer comes from.
   - >-
     status is meaningless while verified is false — it reads "Pending" no matter what has
     been received. Filter verified_true before answering "how much is outstanding".

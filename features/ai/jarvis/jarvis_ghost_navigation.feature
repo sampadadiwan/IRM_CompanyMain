@@ -9,8 +9,8 @@ Feature: Jarvis ghost navigation
     Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis on
     And Demo Capital has the fund "Fund II" with the capital call "Call 4"
 
-  # H413 — Happy path: Jarvis looked up the calls, then opens Call 4; the browser visits it and the same sitting carries on (same session,
-  # same client, microphone still open)
+  # H413 — Happy path: Jarvis looked up the calls, then opens Call 4 in a new tab; this page stays where it is and the same sitting carries
+  # on (same session, same client, microphone still open). Every surface opens records this way (owner, Dec 19, 2026)
   @javascript
   Scenario: Open Call 4
     Given Meera has Jarvis listening on the capital calls list
@@ -22,7 +22,8 @@ Feature: Jarvis ghost navigation
        {"spoken": "Opening Call 4."}, {"turnComplete": true}]
       """
     When Meera holds the mic button and lets go
-    Then the browser is on the page of the capital call "Call 4"
+    Then a new tab opens the page of the capital call "Call 4"
+    And the browser is still on the capital calls list
     And Jarvis is still the same sitting
 
   # H414 — Happy path: on Call 4's page "show me the outstanding" rings the Due card for a few seconds, then the ring goes
@@ -63,14 +64,35 @@ Feature: Jarvis ghost navigation
     When the page is loaded again in full
     Then Jarvis does not offer "Resume Jarvis"
 
-  # E428 — Edge case: a session started from the dashboard card is not the floating window: nothing opens
+  # E428 — Edge case (owner, Dec 19, 2026: "All jarvis should work the same"): the dashboard card is offered navigate_to and highlight like
+  # the floating window, and opens the record in a new tab. It used to have neither, and Gemini said "I already have Fund 1 open" when
+  # nothing had opened
   @rack_test
   Scenario: Inline dashboard card
     Given Meera has started Jarvis
+    Then the "inline" session is offered navigate_to and highlight
     When Meera's session looks up the capital calls as "fc_1"
     And Gemini calls navigate_to for the capital call "Call 4"
-    Then the model hears "Opening records works from the Alt+J panel."
-    And nothing is opened
+    Then the model hears "in a new tab; this conversation carries on here."
+    And the model hears a path to "Call 4"
+
+  # E431 — Edge case: when the browser blocks the new tab (a voice answer can come after the click allowance runs out), the panel shows a
+  # link to the record instead, and the sitting carries on
+  @javascript
+  Scenario: The browser blocks the new tab
+    Given Meera has Jarvis listening on the capital calls list
+    And the browser blocks new tabs
+    And the fake Gemini will reply:
+      """
+      [{"heard": "open call four"},
+       {"toolCall": {"id": "fc_1", "name": "list_capital_calls", "args": {"limit": 20}}},
+       {"toolCall": {"id": "fc_2", "name": "navigate_to", "args": {"type": "capital_call", "id": {call4}}}},
+       {"spoken": "Opening Call 4."}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button and lets go
+    Then the Jarvis window shows a link "Open Call 4 ›" to the capital call "Call 4"
+    And the browser is still on the capital calls list
+    And Jarvis is still the same sitting
 
   # E429 — Edge case: a key from another page rings nothing
   @rack_test

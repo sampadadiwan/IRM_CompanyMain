@@ -54,6 +54,17 @@ function spaceIsForTyping(element) {
   return !!element.closest("input, textarea, select, button, a, summary, [contenteditable], [role='button']")
 }
 
+// CFO review B5 — Gemini's transcript parts arrive without the space between sentences ("...about a minute.That lookup cannot..."). A part
+// that starts a new sentence straight after sentence-ending punctuation gets the space; a digit is left alone so "3." + "5" is not cut.
+// CFO review B1 — people let go of the talk key while the last word is still leaving their mouth. The microphone stays open this long
+// after release, then activityEnd goes (the fake client in tests reads it from window.__jarvisTailMs).
+export const RELEASE_TAIL_MS = 400
+
+export function joinSpoken(previous, next) {
+  if (previous && /[.!?]["')\]]?$/.test(previous) && /^[\p{L}"'(]/u.test(next)) return `${previous} ${next}`
+  return previous + next
+}
+
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
                     "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing"]
@@ -132,11 +143,9 @@ export default class extends Controller {
       event.preventDefault()
       return this.toggle()
     }
-    // E26 — Esc ends a running session and closes the floating panel
-    if (event.key === "Escape") {
-      if (this.state !== "off") this.end()
-      else this.close()
-    }
+    // Escape does nothing to Jarvis (owner, Dec 19, 2026: "Escape should not close the jarvis window"). Esc is pressed all the time to
+    // close a modal, a dropdown or a date picker on the page, and it ended the sitting with it. Alt+J and the panel's own close button
+    // end Jarvis.
   }
 
   // Launcher click and Alt+J: off opens and starts, anything else ends
@@ -364,6 +373,16 @@ export default class extends Controller {
   press(event) {
     if (event && event.cancelable) event.preventDefault()
     if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup", "hearing"].includes(this.state)) return
+    // B1 — pressed again inside the tail: the same turn goes on. The pending end is cancelled; capture never stopped and activityStart
+    // was already sent, so nothing is started twice.
+    if (this.tailTimer) {
+      clearTimeout(this.tailTimer)
+      this.tailTimer = null
+      this.holding = true
+      this.turn.releasedAt = null
+      this.setState("hearing")
+      return
+    }
     this.holding = true
     clearTimeout(this.answerTimer)
     this.showMessage("")
@@ -381,17 +400,25 @@ export default class extends Controller {
   release() {
     if (!this.holding) return
     this.holding = false
+    // B1 — keep capturing for the tail, then stop and send activityEnd. The state already reads "thinking" so the key feels released.
+    this.setState("thinking")
+    clearTimeout(this.tailTimer)
+    this.tailTimer = setTimeout(() => this.finishRelease(), window.__jarvisTailMs ?? RELEASE_TAIL_MS)
+  }
+
+  finishRelease() {
+    this.tailTimer = null
+    if (!this.client || this.holding) return
     if (this.audio) this.audio.stopCapture()
     this.turn.releasedAt = performance.now()
     this.client.activityEnd()
-    this.setState("thinking")
     this.awaitAnswer()
   }
 
   // A plain link in the panel (a record in an answer table, "Deleted records with Restore ›", the deck, a briefing line, a citation)
   // opens in a new tab and leaves the sitting running. Left alone: links that act here (the Approve card fetches its popup as a Turbo
   // stream, modal and dropdown toggles, Stimulus actions), in-page anchors, downloads, and Ctrl/Shift/middle clicks, which the browser
-  // already sends elsewhere. Jarvis's own navigate_to still moves this page: the floating panel survives that visit (D73).
+  // already sends elsewhere. Jarvis's own navigate_to opens a new tab the same way (openRecord).
   linkClicked(event) {
     const link = event.target.closest("a[href]")
     if (!link || !this.element.contains(link) || event.defaultPrevented) return
@@ -545,7 +572,7 @@ export default class extends Controller {
     if (this.reading) return this.readSpoken(text)
     this.ensureTurn()
     this.answerStarted()
-    this.turn.spoken += text
+    this.turn.spoken = joinSpoken(this.turn.spoken, text)
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
     this.revealSpoken(text)
@@ -632,7 +659,7 @@ export default class extends Controller {
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
     if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
     // phase 5: the server's own answer to navigate_to (a path it built from a record it checked) and highlight (a key from its list)
-    if (response.json.navigate) this.visit(response.json.navigate)
+    if (response.json.navigate) this.openRecord(response.json.navigate, response.json.navigate_label)
     if (response.json.highlight) this.ring(response.json.highlight)
     return { id: call.id, name: call.name, output: response.json.for_model }
   }
@@ -919,6 +946,8 @@ export default class extends Controller {
     if (!this.session || this.reconnecting || this.ending) return
     this.reconnecting = true
     this.holding = false
+    clearTimeout(this.tailTimer)
+    this.tailTimer = null
     if (this.audio) { this.audio.stopCapture(); this.audio.flush() }
     this.setState("connecting")
     this.showMessage(LOST)
@@ -953,6 +982,8 @@ export default class extends Controller {
     clearTimeout(this.expiryTimer)
     clearTimeout(this.answerTimer)
     clearTimeout(this.finishTimer)
+    clearTimeout(this.tailTimer)
+    this.tailTimer = null
     this.endReading()
     this.endReveal()
     document.removeEventListener("keydown", this.keyDown)
@@ -1152,9 +1183,24 @@ export default class extends Controller {
     if (this.client) this.client.sendNote(scope ? `[Scope] The user moved to ${scope.label}. Lookups are ${scope.on ? "now limited to it" : "not limited to a record"}.` : "[Scope] The user moved to a page with no record; lookups are not limited to a record.")
   }
 
-  // navigate_to: only a path that starts with a single "/" is visited, whatever the server said (design D71, card 5)
-  visit(path) {
-    if (typeof path === "string" && /^\/(?!\/)/.test(path) && window.Turbo) window.Turbo.visit(path)
+  // navigate_to: only a path that starts with a single "/" is opened, whatever the server said (design D71, card 5). It opens in a new
+  // tab on every surface, so the sitting carries on here (owner, Dec 19, 2026: "All jarvis should work the same"). A voice answer can
+  // arrive after the browser's click allowance has run out and the new tab is blocked: the panel then shows a link to it instead.
+  openRecord(path, label) {
+    if (typeof path !== "string" || !/^\/(?!\/)/.test(path)) return
+    const tab = window.open(path, "_blank")
+    if (tab) {
+      tab.opener = null
+      return
+    }
+    const link = document.createElement("a")
+    link.href = path
+    link.target = "_blank"
+    link.rel = "noopener"
+    link.dataset.jarvisOpenLink = ""
+    link.textContent = `Open ${label || "the record"} ›`
+    this.messageTarget.replaceChildren("The browser blocked the new tab: ", link)
+    this.messageTarget.classList.remove("d-none")
   }
 
   // highlight: the server sent a key from its list; the selector is built here from that key only, never from model text. The page may still

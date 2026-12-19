@@ -34,6 +34,36 @@ Feature: Jarvis panel
     And Jarvis recorded turn 1 with the spoken text "Seven investors are late on Call 4. Details on screen."
     And Meera's Jarvis session has 1 recorded turn
 
+  # E435 — CFO review B1: people let go while still saying the last word; the microphone stays open a short tail, so a word spoken just
+  # after release still reaches Gemini, before the end-of-turn
+  Scenario: Voice tail keeps the last word
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "open fund eleven"}, {"spoken": "Opening fund eleven."}, {"audio": true}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button, lets go, and says one more word
+    Then Gemini was sent that word before the end of the turn
+    And the caption "You said" reads "open fund eleven"
+
+  # E436 — CFO review B1: pressing again inside the tail continues the same turn (no second start; the pending end is cancelled)
+  Scenario: Pressing again during the tail continues the turn
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "open fund eleven"}, {"spoken": "Opening fund eleven."}, {"audio": true}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button, lets go, and presses it again before the tail ends
+    Then Gemini was sent one start and one end for the turn
+    And the caption "You said" reads "open fund eleven"
+
+  # E441 — CFO review B5: parts of the spoken answer that arrive with no space between sentences are recorded with one
+  Scenario: Spoken parts joined with a space
+    Given the fake Gemini will reply:
+      """
+      [{"heard": "why is it late"}, {"spoken": "That takes about a minute."}, {"spoken": "The detailed table is on screen."}, {"audio": true}, {"turnComplete": true}]
+      """
+    When Meera holds the mic button and lets go
+    Then Jarvis recorded turn 1 with the spoken text "That takes about a minute. The detailed table is on screen."
+
   # E14 — Edge case: Space types in a text field and leaves the microphone closed; with focus elsewhere it talks
   Scenario: Hold to talk
     When Meera presses Space in the dashboard's search box
@@ -103,6 +133,7 @@ Feature: Jarvis panel
       """
     When Meera holds the mic button and lets go
     Then the panel state is "Thinking…"
+    And the question has been sent to Gemini
     Given the fake Gemini will reply:
       """
       [{"heard": "no, Fund III"}, {"spoken": "Fund III then."}, {"turnComplete": true}]

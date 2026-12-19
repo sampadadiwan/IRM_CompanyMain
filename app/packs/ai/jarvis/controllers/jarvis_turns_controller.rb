@@ -40,7 +40,7 @@ class JarvisTurnsController < ApplicationController
     @cards = cards_for(rows)
     @pagy, @turns = pagy(rows.includes(:user).order(created_at: :desc, id: :desc), limit: ROWS_PER_PAGE)
     # The lookups of the page's turns, counted in one grouped query (never one per row)
-    @lookup_counts = JarvisLookup.where(jarvis_session_id: @turns.map(&:jarvis_session_id).uniq).group(:jarvis_session_id, :turn_seq).count
+    @lookup_counts = JarvisLookup.reads.where(jarvis_session_id: @turns.map(&:jarvis_session_id).uniq).group(:jarvis_session_id, :turn_seq).count
     @people = admin? ? User.where(id: policy_scope(JarvisTurn).select(:user_id)).order(:first_name, :last_name) : nil
   end
 

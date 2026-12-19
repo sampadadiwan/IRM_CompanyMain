@@ -39,7 +39,7 @@ class JarvisTurnFilter
   # refused or that failed
   # @return [String] SQL for a WHERE or a CASE
   def self.refused_or_failed_condition
-    bad = JarvisLookup.where.not(outcome: "ok")
+    bad = JarvisLookup.reads.where.not(outcome: "ok")
                       .where("jarvis_lookups.jarvis_session_id = jarvis_turns.jarvis_session_id AND jarvis_lookups.turn_seq = jarvis_turns.turn_seq")
     "EXISTS (#{bad.select('1').to_sql})"
   end

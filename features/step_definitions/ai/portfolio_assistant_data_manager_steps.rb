@@ -189,10 +189,10 @@ end
 
 Then('the sum should be one total per fund currency') do
   totals = @aggregate[:totals_by_currency].to_h { |t| [t[:currency], t[:total]] }
-  # One total per fund currency, each equal to that fund's stored fmv_cents (never mixed)
+  # One total per fund currency, each equal to that fund's stored FMV in major units (never mixed; totals were cents until Dec 19, 2026)
   expect(totals.keys).to match_array(@holdings_by_fund_currency.keys)
   @holdings_by_fund_currency.each do |currency, pi|
-    expect(totals[currency]).to eq(pi.reload.fmv_cents)
+    expect(totals[currency]).to eq((pi.reload.fmv_cents / 100.0).round(2))
   end
 end
 

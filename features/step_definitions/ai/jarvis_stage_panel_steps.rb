@@ -38,16 +38,9 @@ Then("the stage shows a chart and no table and no history") do
 end
 
 # X411 — the stage declares neither ghost tool, and the runner refuses a forged call anyway
-Then("the stage session is not offered navigate_to or highlight") do
-  names = JarvisToolDeclarations.for(user: User.find(@user.id), entity: Entity.find(@user.entity_id), surface: "stage").pluck(:name)
-  expect(names & %w[navigate_to highlight]).to be_empty
-  expect(names).to include("read_briefing", "show_chart")
-end
-
-Then("a navigate_to call on the stage session is refused with {string}") do |message|
-  session = JarvisSession.where(user_id: @user.id, surface: "stage").order(:id).last
-  # The surface is checked first, so any id will do: nothing is looked up
-  jarvis_tool_call(session, "nav_stage", "navigate_to", { "type" => "fund", "id" => 1 })
-  expect(@jarvis_json.to_json).to include(message)
-  expect(@jarvis_json["navigate"]).to be_blank
+# Every surface gets the same tools (owner, Dec 19, 2026: "All jarvis should work the same")
+Then("the {string} session is offered navigate_to and highlight") do |surface|
+  names = JarvisToolDeclarations.for(user: User.find(@user.id), entity: Entity.find(@user.entity_id), surface: surface).pluck(:name)
+  expect(names).to include("navigate_to", "highlight", "read_briefing", "show_chart")
+  expect(names).to eq(JarvisToolDeclarations.for(user: User.find(@user.id), entity: Entity.find(@user.entity_id), surface: "floating").pluck(:name))
 end

@@ -5,7 +5,10 @@
 #   1. the type is one of TYPES (a document, a deal, ... is "that kind of record");
 #   2. the id appeared in one of THIS session's lookups (the result cache): an id the model read in a document or was told elsewhere is not enough;
 #   3. the record is looked up again as the user (McpRecordLookup: Pundit scope + show?).
-# The path is built here from a route helper. The browser still visits it only if it starts with a single "/".
+# The path is built here from a route helper. The browser still opens it only if it starts with a single "/".
+# Every surface (dashboard card, floating window, stage) opens it the same way: in a new tab, so the sitting carries on where it is
+# (owner, Dec 19, 2026: "All jarvis should work the same"; the dashboard card used to have no navigate_to and Gemini said a fund was
+# open when nothing had opened).
 module JarvisNavigation
   # type the model names => [McpRecordLookup type, route helper, the `<x>_id` key rows carry for it]
   TYPES = {
@@ -22,8 +25,6 @@ module JarvisNavigation
   KIND = "I can't open that kind of record."
   NOT_FROM_SESSION = "I can only open records from this conversation's answers."
   NO_ACCESS = "I can't open that for you."
-  NOT_HERE = "Opening records works from the Alt+J panel."
-  STAGE = "Opening records is off on stage."
 
   Outcome = Struct.new(:path, :label, :type, :id, :refusal, keyword_init: true)
 
@@ -31,8 +32,6 @@ module JarvisNavigation
 
   # @return [Outcome] a path to visit, or a refusal sentence
   def call(session:, type:, id:)
-    return Outcome.new(refusal: surface_refusal(session)) unless session.surface == "floating"
-
     model_type, helper, = TYPES[type.to_s]
     return Outcome.new(refusal: KIND) unless model_type
 
@@ -45,8 +44,6 @@ module JarvisNavigation
     Outcome.new(path: Rails.application.routes.url_helpers.public_send(helper, record.id), label: SupportAssistantPageRef.record_label(record),
                 type: model_type, id: record.id)
   end
-
-  def surface_refusal(session) = session.surface == "stage" ? STAGE : NOT_HERE
 
   # The ids this session's lookups carried for the type: `<type>_id` in any row, and `id` in rows of a lookup that lists that type
   def session_ids(session, type)

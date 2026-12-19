@@ -51,3 +51,7 @@ end
 Then('the sum result should be marked as currency_unresolved') do
   expect(@aggregate_result[:currency_unresolved]).to eq(true)
 end
+
+Then('the sum result shows {string}') do |display|
+  expect(@aggregate_result[:total_display]).to eq(display)
+end

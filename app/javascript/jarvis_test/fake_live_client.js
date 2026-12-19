@@ -22,10 +22,14 @@ export class FakeLiveClient {
     if (window.__jarvisFakeConnectFails) throw new Error("fake connect failure")
   }
 
-  activityStart() {}
-  sendAudio() {}
+  // B1 — the order of what reached "Gemini" (start, audio, end), so a test can prove a word spoken after release was sent before the end
+  log(kind) { window.__jarvisFakeEvents = (window.__jarvisFakeEvents || []).concat([kind]) }
+
+  activityStart() { this.log("start") }
+  sendAudio() { this.log("audio") }
 
   activityEnd() {
+    this.log("end")
     const script = window.__jarvisFakeScript || []
     window.__jarvisFakeScript = null
     this.run(script)
@@ -94,7 +98,9 @@ export class FakeLiveClient {
 export class FakeAudio {
   play() { window.__jarvisPlayedChunks = (window.__jarvisPlayedChunks || 0) + 1 }
   flush() {}
-  startCapture() {}
-  stopCapture() {}
+  // The page's capture callback is kept like the real microphone's: a test pushes a chunk in with window.__jarvisFakeCapture(chunk), and
+  // once capture has stopped there is no callback (a chunk after that is lost, as with the real worklet)
+  startCapture(onChunk) { window.__jarvisFakeCapture = onChunk }
+  stopCapture() { window.__jarvisFakeCapture = null }
   close() {}
 }

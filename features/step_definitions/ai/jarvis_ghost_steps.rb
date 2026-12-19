@@ -46,8 +46,29 @@ When("Meera clicks the link to the fund {string}") do |_name|
   jarvis_click_link_to("/funds/#{@fund2.id}")
 end
 
-Then("the browser is on the page of the capital call {string}") do |_name|
-  expect(page).to have_current_path("/capital_calls/#{@call4.id}", wait: 10)
+# navigate_to opens a new tab on every surface; this page stays where it was
+Then("a new tab opens the page of the capital call {string}") do |_name|
+  deadline = Time.current + 10
+  sleep 0.2 while page.windows.size < 2 && Time.current < deadline
+  expect(page.windows.size).to eq(2)
+  new_tab = page.windows.last
+  within_window(new_tab) { expect(page).to have_current_path("/capital_calls/#{@call4.id}", wait: 10) }
+  new_tab.close
+end
+
+Then("the browser is still on the capital calls list") do
+  expect(page).to have_current_path(%r{\A/capital_calls(\?|\z)})
+end
+
+# A popup blocker: window.open answers null, as a blocked one does
+Given("the browser blocks new tabs") do
+  page.execute_script("window.open = function () { return null }")
+end
+
+Then("the Jarvis window shows a link {string} to the capital call {string}") do |text, _name|
+  link = find("#{JARVIS_PANEL} a[data-jarvis-open-link]", text: text, wait: 10)
+  expect(link[:href]).to end_with("/capital_calls/#{@call4.id}")
+  expect(link[:target]).to eq("_blank")
 end
 
 Then("Jarvis is still the same sitting") do

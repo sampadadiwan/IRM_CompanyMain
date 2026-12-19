@@ -246,7 +246,8 @@ class JarvisToolDeclarations
 
   NAVIGATE_TO = {
     name: "navigate_to",
-    description: "Open a record on the user's screen. Only a record a lookup in this conversation returned: pass its type and the id from that lookup. " \
+    description: "Open a record in a new browser tab. Only a record a lookup in this conversation returned: pass its type and the id from that lookup. " \
+                 "This is the only way to open a record: never say a record is open unless this tool said it is opening it. " \
                  "Say what you are opening; never say you clicked or typed anything.",
     parameters: {
       type: "object",
@@ -272,7 +273,8 @@ class JarvisToolDeclarations
   # @return [Array<Hash>]
   def self.for(user:, entity:, surface: nil)
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
-    ghost = surface == "floating" ? [NAVIGATE_TO, highlight_declaration] : []
+    # The same tools on every surface (owner, Dec 19, 2026: "All jarvis should work the same"); surface is kept for callers
+    ghost = [NAVIGATE_TO, highlight_declaration]
     tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]
   end
 

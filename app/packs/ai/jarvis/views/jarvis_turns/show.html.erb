@@ -54,17 +54,19 @@
   <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_conversation">
     <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
       <h5 class="mb-0 fw-bold"><i class="ti ti-messages me-2 text-primary"></i>Conversation
-        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Every turn of this Jarvis sitting, in the order they happened. Click a turn for its timings, lookups and figure check."></i></h5>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Every turn of this Jarvis sitting, in the order they happened. Open a turn for its timings, lookups and figure check."></i></h5>
       <span class="text-muted small"><%= pluralize(@conversation.size, "turn") %> · started <%= l(@turn.jarvis_session&.created_at || @conversation.first.created_at) %></span>
     </div>
     <div class="list-group list-group-flush">
       <% @conversation.each do |turn| %>
         <% current = turn.id == @turn.id %>
-        <%= link_to jarvis_turn_path(turn), id: "jarvis_conversation_turn_#{turn.id}",
-                    class: "list-group-item list-group-item-action py-3 #{'bg-primary-subtle' if current}", aria: { current: (current ? "true" : nil) } do %>
+        <%# A plain row, not one big link: the words can be selected and copied, and only the other turns carry a link (owner, Dec 19, 2026:
+            "cannot copy, and hand pointer but cannot click" — the whole row was an anchor, and this turn's row linked to this page) %>
+        <div id="jarvis_conversation_turn_<%= turn.id %>" class="list-group-item py-3 <%= 'bg-primary-subtle' if current %>" aria-current="<%= current ? 'true' : nil %>">
           <div class="d-flex justify-content-between small text-muted mb-1">
             <span>Turn <%= turn.turn_seq %> · <%= l(turn.created_at, format: :abbr_date_time) %><%= " · this turn" if current %></span>
-            <span><%= turn.input_mode == "text" ? "Typed" : "Voice" %></span>
+            <span><%= turn.input_mode == "text" ? "Typed" : "Voice" %>
+              <% unless current %> · <%= link_to "Open turn ›", jarvis_turn_path(turn), class: "fw-medium" %><% end %></span>
           </div>
           <% if turn.heard_text.present? %>
             <div class="mb-1"><span class="text-muted"><%= turn.input_mode == "text" ? "You typed:" : "You said:" %></span> <%= turn.heard_text %></div>
@@ -75,10 +77,10 @@
             <% else %>— (no answer recorded)<% end %></div>
           <% names = @conversation_lookups[turn.turn_seq] %>
           <% if names.present? %>
-            <div class="small text-muted mt-1"><i class="ti ti-database-search me-1"></i><%= names.uniq.join(", ") %></div>
+            <div class="small text-muted mt-1"><i class="ti ti-database-search me-1"></i><%= names.uniq.map { |name| JarvisLookup::SCREEN_ACTIONS.include?(name) ? "#{name} (screen)" : name }.join(", ") %></div>
           <% end %>
-        <% end %>
-        <%# Outside the link (a button inside an anchor is invalid): what that turn put on screen, kept with the turn %>
+        </div>
+        <%# What that turn put on screen, kept with the turn %>
         <% if turn.screen_snapshot.present? %>
           <div class="list-group-item border-top-0 pt-0 pb-3" id="jarvis_conversation_snapshot_<%= turn.id %>">
             <%= render "jarvis_turns/snapshot", turn: turn, open: false %>
@@ -112,7 +114,7 @@
   </div>
 
   <div class="card shadow-sm border-0 mb-4" id="jarvis_turn_lookups">
-    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-database-search me-2 text-primary"></i>What Jarvis looked up</h5></div>
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-database-search me-2 text-primary"></i>What Jarvis looked up and put on screen</h5></div>
     <div class="card-body">
       <% if @lookups.empty? %>
         <p class="text-muted mb-0">Nothing: Jarvis answered without reading any data.</p>
@@ -133,7 +135,13 @@
                   <td class="text-muted"><%= lookup.args_summary %></td>
                   <td class="text-end"><%= lookup.row_count %></td>
                   <td>
-                    <% if lookup.outcome == "ok" %><span class="badge bg-success-subtle text-success">Read</span>
+                    <%# CFO review B4 — screen actions are rows too, worded as what happened on screen, not as a read %>
+                    <% if lookup.screen_action? %>
+                      <% if lookup.outcome == "ok" %><span class="badge bg-info-subtle text-info">Shown on screen</span>
+                      <% elsif lookup.outcome == "refused" %><span class="badge bg-warning-subtle text-warning">Not shown</span>
+                      <% else %><span class="badge bg-danger-subtle text-danger">Failed</span>
+                      <% end %>
+                    <% elsif lookup.outcome == "ok" %><span class="badge bg-success-subtle text-success">Read</span>
                     <% elsif lookup.outcome == "refused" %><span class="badge bg-warning-subtle text-warning">Refused</span>
                     <% else %><span class="badge bg-danger-subtle text-danger">Failed</span>
                     <% end %>

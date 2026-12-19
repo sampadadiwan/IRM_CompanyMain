@@ -121,6 +121,9 @@ Allowances are commercial, so the Admin form refuses any change to them unless y
 **How does a user open Jarvis on a page?**
 Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening (the microphone button there does the same). Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
 
+**Why does Jarvis wait a moment after I let go of Space?**
+Jarvis keeps listening for about half a second after you release Space (or the microphone button), so the last word of your question is not cut off. If you press again within that moment it is the same question carrying on, not a new one. You will see "Thinking" straight away; the answer is not slowed noticeably.
+
 **What does "this" mean when I ask a question?**
 Jarvis is told which page you are on. On a capital call's page "who hasn't paid on this call?" means that call; on a fund's page "summarise this fund" means that fund. On a list (for example all capital calls) it only knows the screen's name, so name the record. Jarvis is told this when the session starts, so if you open another page the session ends and you press Alt+J again there.
 
@@ -219,6 +222,12 @@ The review reads the first 500 (by investor name) and says "Only 500 of M remitt
 
 **Can a review send reminders or change anything?**
 No. It only reads. The next steps it suggests are for a person to do; the Outbox drafting tools are separate and still need your approval.
+
+**Why does Jarvis say "units not recorded" after a figure?**
+The company's report did not record a unit for that KPI, so Jarvis cannot tell whether 9,300 is rupees, lakhs or a count. It says the plain number and that the unit is missing rather than guess a currency; set the unit on the KPI mapping and it will be said in full next time.
+
+**Why did Jarvis not ask which fund I meant when I said "fund one"?**
+A name that matches one fund exactly (Fund 1) is taken as that fund, even if "Showcase Fund I" looks similar. Jarvis asks only when two funds match the name equally, and if you are on one of their pages it picks that one.
 
 ## Related Guides
 

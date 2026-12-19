@@ -1,0 +1,328 @@
+# Ontology for AggregatePortfolioInvestment (a position) as exposed over MCP.
+---
+entity: portfolio_holding
+label: Portfolio Holding
+model: AggregatePortfolioInvestment
+area: funds
+description: >-
+  A position: what one fund holds in one portfolio company in one instrument today, netted from all of
+  its buys, sells and conversions. One row per fund x company x instrument, with cost, fair market value,
+  realised and unrealised gain, income and the multiple (MOIC). This is the entity for "what do we hold",
+  "what is it worth against cost", "which companies are written off or fully exited" — not
+  portfolio_investments, whose rows are individual transactions.
+
+relationships:
+  portfolio_company:
+    target: portfolio_company
+    cardinality: many_to_one
+    note: Pass portfolio_company_id rather than a Ransack condition.
+    resolve_with: list_portfolio_companies
+  fund:
+    target: fund
+    cardinality: many_to_one
+    note: >-
+      The holding fund. Filter with { "fund_id_eq": <id> } (fund_id_in for several); resolve the name with list_funds.
+    resolve_with: list_funds
+  investment_instrument:
+    target: investment_instrument
+    cardinality: many_to_one
+    note: >-
+      The instrument held (equity, CCPS, CCD, debt...). Its category, sub-category, sector and currency are
+      filterable as investment_instrument_*.
+
+fields:
+  fund_id:
+    type: reference
+    target: fund
+    description: The holding fund.
+    sortable: false
+  portfolio_company_id:
+    type: reference
+    target: portfolio_company
+    description: The company held. Prefer the portfolio_company_id parameter.
+    sortable: false
+  investment_instrument_id:
+    type: reference
+    target: investment_instrument
+    description: The instrument held.
+    sortable: false
+  portfolio_company_name:
+    type: string
+    description: Company name.
+    sortable: true
+  fund_name:
+    type: string
+    description: Fund name (joined from the fund). Use it to group or sort by fund; filter a fund with fund_id.
+    sortable: true
+    group_via: "(SELECT hfn.name FROM funds hfn WHERE hfn.id = aggregate_portfolio_investments.fund_id)"
+  investment_instrument_name:
+    type: string
+    description: Instrument name.
+    sortable: true
+    group_via: "(SELECT hin.name FROM investment_instruments hin WHERE hin.id = aggregate_portfolio_investments.investment_instrument_id)"
+  investment_instrument_category:
+    type: string
+    description: Instrument category (e.g. Equity, Debt) — "exposure by instrument".
+    sortable: true
+    group_via: "(SELECT hic.category FROM investment_instruments hic WHERE hic.id = aggregate_portfolio_investments.investment_instrument_id)"
+  investment_instrument_sub_category:
+    type: string
+    description: Instrument sub-category (e.g. CCPS, CCD, Preference, Common).
+    sortable: true
+    group_via: "(SELECT his.sub_category FROM investment_instruments his WHERE his.id = aggregate_portfolio_investments.investment_instrument_id)"
+  investment_instrument_sector:
+    type: string
+    description: Sector of the instrument — "exposure by sector".
+    sortable: true
+    group_via: "(SELECT hse.sector FROM investment_instruments hse WHERE hse.id = aggregate_portfolio_investments.investment_instrument_id)"
+  investment_instrument_currency:
+    type: string
+    description: >-
+      Currency of the instrument. Filter on it; it is NOT the currency of the money fields, which are in the fund's currency.
+    sortable: true
+    group_via: "(SELECT hcu.currency FROM investment_instruments hcu WHERE hcu.id = aggregate_portfolio_investments.investment_instrument_id)"
+  quantity:
+    type: decimal
+    description: Units or shares held today. 0 means nothing is left (exited, written off or converted) — see the scopes.
+    sortable: true
+    aggregatable: true
+  bought_quantity:
+    type: decimal
+    description: Units ever bought.
+    sortable: true
+    aggregatable: true
+  sold_quantity:
+    type: decimal
+    description: Units sold.
+    sortable: true
+    aggregatable: true
+  transfer_quantity:
+    type: decimal
+    description: Units converted out into another instrument.
+    sortable: true
+    aggregatable: true
+  bought_amount:
+    type: money
+    stored_as: bought_amount_cents
+    currency: the fund's currency
+    description: Total paid for all purchases (before any conversion out).
+    sortable: true
+    aggregatable: true
+  sold_amount:
+    type: money
+    stored_as: sold_amount_cents
+    currency: the fund's currency
+    description: Proceeds received from sales. Zero with quantity 0 and no conversion means a write-off.
+    sortable: true
+    aggregatable: true
+  cost_of_remaining:
+    type: money
+    stored_as: cost_of_remaining_cents
+    currency: the fund's currency
+    description: Cost of the units still held.
+    sortable: true
+    aggregatable: true
+  cost_of_sold:
+    type: money
+    stored_as: cost_of_sold_cents
+    currency: the fund's currency
+    description: Cost of the units sold (stored negative).
+    sortable: true
+    aggregatable: true
+  transfer_amount:
+    type: money
+    stored_as: transfer_amount_cents
+    currency: the fund's currency
+    description: Cost that moved to another instrument on conversion (stored negative).
+    sortable: true
+    aggregatable: true
+  fmv:
+    type: money
+    stored_as: fmv_cents
+    currency: the fund's currency
+    description: Fair market value of the units held, from the latest valuation.
+    sortable: true
+    aggregatable: true
+  unrealized_gain:
+    type: money
+    stored_as: unrealized_gain_cents
+    currency: the fund's currency
+    description: FMV less the cost of the units still held.
+    sortable: true
+    aggregatable: true
+  gain:
+    type: money
+    stored_as: gain_cents
+    currency: the fund's currency
+    description: Realised gain on the units sold (sale proceeds less their cost).
+    sortable: true
+    aggregatable: true
+  portfolio_income:
+    type: money
+    stored_as: portfolio_income_cents
+    currency: the fund's currency
+    description: Cash received from the holding (dividends, interest).
+    sortable: true
+    aggregatable: true
+  avg_cost:
+    type: money
+    stored_as: avg_cost_cents
+    currency: the fund's currency
+    description: Average price paid per unit.
+    sortable: true
+    aggregatable: false
+  moic:
+    type: decimal
+    description: >-
+      Multiple on invested capital = (FMV + sale proceeds) / (amount bought less cost converted out). 2.0 means
+      the fund holds or has realised twice what it put in. Income is not included. Empty when nothing was invested.
+    sortable: true
+    filter: [eq, not_eq, gt, gteq, lt, lteq]
+    aggregatable: false
+    groupable: false
+  updated_at:
+    type: datetime
+    description: When the position was last recomputed.
+    sortable: true
+    groupable: false
+
+returned_only:
+  fund:
+    type: string
+    description: Fund name. Filter with fund_id.
+  currency:
+    type: string
+    description: Currency of every money field on the row (the FUND's currency).
+  portfolio_company:
+    type: string
+    description: Company name.
+  instrument:
+    type: string
+    description: Instrument name.
+  instrument_category:
+    type: string
+    description: Instrument category. Filter with investment_instrument_category.
+  instrument_sub_category:
+    type: string
+    description: Instrument sub-category. Filter with investment_instrument_sub_category.
+  sector:
+    type: string
+    description: Sector. Filter with investment_instrument_sector.
+  instrument_currency:
+    type: string
+    description: Currency of the instrument. Filter with investment_instrument_currency.
+  status:
+    type: string
+    description: >-
+      held (quantity > 0), exited (nothing left, sold for proceeds), written_off (nothing left, no proceeds, not
+      converted), converted (became another instrument) or no_purchases. Select rows with the scopes.
+  invested:
+    type: money
+    description: bought_amount less the cost converted out — the denominator of moic.
+  realized_gain:
+    type: money
+    description: Same as gain.
+  sale_proceeds:
+    type: money
+    description: Same as sold_amount, as a positive number.
+  fmv_in_instrument_currency:
+    type: money
+    description: FMV in the instrument's own currency (instrument_currency), not the fund's.
+  cost_of_remaining_in_instrument_currency:
+    type: money
+    description: Cost of the units held, in the instrument's own currency.
+  unrealized_gain_in_instrument_currency:
+    type: money
+    description: Unrealised gain in the instrument's own currency.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the holding.
+
+unavailable:
+  fmv_cents:
+    reason: The physical column, not a queryable attribute.
+    use_instead: fmv
+  bought_amount_cents:
+    reason: The physical column, not a queryable attribute.
+    use_instead: bought_amount
+  sold_amount_cents:
+    reason: The physical column, not a queryable attribute.
+    use_instead: sold_amount
+  status:
+    reason: Derived after the query, so a condition on it is not filterable.
+    use_instead: the held / exited / written_off / converted scopes
+  sector:
+    reason: The sector is on the instrument, not the holding.
+    use_instead: investment_instrument_sector
+  id:
+    reason: Not declared in AggregatePortfolioInvestment.ransackable_attributes, so conditions on it are ignored.
+
+scopes:
+  query_class: PortfolioAssistantDataManager::HoldingQuery
+  descriptions:
+    held: Positions with units still held (quantity above zero).
+    exited: >-
+      Nothing left AND the units were sold for proceeds — a realised exit. Check realised gain and sale proceeds.
+    written_off: >-
+      Nothing left, never sold for anything and never converted into another instrument — the cost is gone with no
+      proceeds. This is the answer to "which companies are written off".
+    converted: >-
+      Nothing left because the units were converted into another instrument (CCD to equity). Not an exit and not a
+      write-off: the cost moved to the new instrument's own row.
+
+measures:
+  total_cost_held:
+    expression: sum of cost_of_remaining with scope 'held'
+    description: What the holdings still held cost.
+  total_fmv:
+    expression: sum of fmv with scope 'held'
+    description: Current fair market value of what is held.
+  total_unrealized_gain:
+    expression: sum of unrealized_gain with scope 'held'
+    description: Gain on paper, not yet realised.
+  total_realized_gain:
+    expression: sum of gain
+    description: Gain already realised on sales, held and exited positions together.
+
+caveats:
+  - >-
+    Money (cost, FMV, gains, proceeds, income) is in the FUND's currency, shown in each row's `currency`; the instrument's
+    own currency is in `instrument_currency` and the *_in_instrument_currency fields. Sums are split by the fund's
+    currency (INR funds and a USD fund come back as separate totals), never added into one number.
+  - >-
+    Totals and group_by results are in MAJOR units (rupees, dollars), not cents. A group_by result carries a `currency`
+    on every group. Never convert between currencies yourself — there is no FX in these numbers; list_exchange_rates holds
+    the firm's rates.
+  - >-
+    One company can have several rows in a fund (one per instrument) and rows in several funds. To count companies,
+    group by portfolio_company_name rather than counting rows.
+  - >-
+    A holding with quantity 0 is not necessarily an exit: use the scopes. written_off means no proceeds and no
+    conversion; exited means sale proceeds were received (possibly below cost — check gain); converted means the units
+    became another instrument, whose cost and value sit on that instrument's row.
+  - >-
+    moic = (FMV + sale proceeds) / amount invested (bought less cost converted out). It excludes portfolio income and
+    uses the latest valuation, which may be stale — check list_valuations for the date. It is empty where nothing was
+    invested.
+  - >-
+    Positions are as of the latest recomputation (updated_at), not a historical date. Point-in-time snapshots are not
+    included.
+  - Money filters take MAJOR units, not cents.
+
+tools:
+  list_portfolio_holdings:
+    kind: list
+    summary: >-
+      Use it for what a fund holds in each company — cost, FMV, gains, income and MOIC per position — for exposure by
+      sector or instrument, and for which companies are held, fully exited or written off.
+    notes:
+      - >-
+        To limit to one fund — "holdings in Fund 1", or the fund on the page — pass query { "fund_id_eq": <fund id> }
+        (fund_id_in for several). Without it, rows and totals span every fund the user can see, split by currency.
+      - >-
+        "Written off" or "fully exited" questions: pass scope 'written_off' / 'exited' (not quantity_eq 0, which also
+        matches converted holdings). "Exposure by sector" is aggregate 'group_by' with group_by_field
+        'investment_instrument_sector' and aggregate_field 'fmv' (add scope 'held').
+    params:
+      portfolio_company_id:
+      scope:

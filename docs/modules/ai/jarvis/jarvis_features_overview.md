@@ -57,6 +57,29 @@ outstanding on Capital Call 7?" Jarvis looks it up, says "Three crore rupees, fr
 spoken in the firm's style (crore and lakh, or million and billion). Figures Jarvis speaks are checked against what the server
 looked up. A "This page" pill limits every lookup to the record on screen (for example Fund 1).
 
+**Voice tail (CFO review B1).** People let go of the talk key while still saying the last word, so the microphone stays open for
+400 ms after release and only then does Jarvis stop capturing and tell Gemini the question is over. Press again inside those
+400 ms and it is the same question carrying on (nothing is started twice). Example: "Open fund ID" ... let go ... "11" is now one
+question, not two. Why: the review found about 15 questions cut off mid-sentence.
+
+**Screen actions leave a row (CFO review B4).** Showing a table, chart or tiles, building a deck, the evidence card, opening a
+record and ringing a thing each write a row in jarvis_lookups (outcome ok / refused / error) without using up the session's
+lookup allowance. Jarvis activity shows them as "Shown on screen" / "Not shown", apart from the reads. Why: a made-up "I've
+plotted it" can now be checked against what the server actually did.
+
+**Spoken text and answers (CFO review B5, B7, B8).** The recorded spoken text puts a space between parts that start a new
+sentence ("...a minute. The detailed table..."). When Jarvis sends a bare field in a condition (`fund_id`) or a key the lookup
+does not take (`filter`), the answer names the fix (`fund_id_eq`; "conditions go inside query") instead of "lookup failed". The
+instruction tells Jarvis to filter in the lookup so the table is the answer, to say a refusal in its own words, and to give one
+answer per turn.
+
+**Amounts in words and exact names (CFO review B2, B3).** Every amount Jarvis may say comes with its words, however long the list: above
+50 rows each money cell is replaced by its `_spoken` form (the exact figures stay in the table), so no raw rupee figure reaches the
+model. A KPI value is said in its own unit ("7,560 crore rupees", "12.5 percent"); one with no unit recorded is said as a plain number
+with "units not recorded". Names: a name that equals one record once case, punctuation, "Private Limited"/"Pvt Ltd", "and"/"&" and
+spoken numbers or Roman numerals are folded ("fund one" is Fund 1, not also Showcase Fund I) is that record alone; one- and
+two-letter words match whole words only; two exact twins ask, unless the page the user is on is one of them.
+
 **How it works.** The browser talks to Gemini directly for audio; every piece of data goes through our server.
 
 ```mermaid

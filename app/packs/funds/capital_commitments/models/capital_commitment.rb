@@ -7,7 +7,7 @@ class CapitalCommitment < ApplicationRecord
   workflow_rule_fields extra: %w[form_type_id],
                        except: %w[investor_id investor_kyc_id folio_id esign_emails updated_at
                                   units_amount_minus_collected foreign_currency_commitment
-                                  call_amount collected_amount distribution_amount total_units_amount]
+                                  call_amount collected_amount distribution_amount total_units_amount uncalled]
   include WithFolder
   include WithExchangeRate
   include WithCustomField
@@ -15,6 +15,12 @@ class CapitalCommitment < ApplicationRecord
   include CommitmentDocuments
   include WithNextSteps
   include RansackerAmounts.new(fields: %w[committed_amount collected_amount call_amount distribution_amount total_units_amount])
+
+  # What this LP committed and has not yet been called for, in major units of the fund's currency — the same figure the
+  # KYC document calls uncalled_amount. SQL twin of FundAssistantDataManager::DERIVED_MONEY_FIELDS.
+  ransacker :uncalled, formatter: proc { |v| v.to_d } do |_parent|
+    Arel.sql("(capital_commitments.committed_amount_cents - capital_commitments.call_amount_cents) / 100.0")
+  end
 
   include ForInvestor
   include WithFriendlyId
@@ -347,7 +353,7 @@ class CapitalCommitment < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[created_at updated_at folio_id commitment_date fund_close investor_name onboarding_completed percentage unit_type committed_amount collected_amount call_amount distribution_amount esign_emails folio_currency total_units_amount units_amount_minus_collected foreign_currency_commitment fund_id investor_id investor_kyc_id].sort
+    %w[created_at updated_at folio_id commitment_date fund_close investor_name onboarding_completed percentage unit_type committed_amount collected_amount call_amount uncalled distribution_amount esign_emails folio_currency total_units_amount units_amount_minus_collected foreign_currency_commitment fund_id investor_id investor_kyc_id].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)

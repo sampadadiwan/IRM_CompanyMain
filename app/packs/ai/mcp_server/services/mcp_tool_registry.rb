@@ -24,6 +24,10 @@ module McpToolRegistry
     GetPortfolioCompanyDetailsTool
     GetPortfolioCompanySnapshotTool
     ListPortfolioInvestmentsTool
+    ListPortfolioHoldingsTool
+    ListExchangeRatesTool
+    ListPortfolioCashflowsTool
+    ListStockConversionsTool
     ListPortfolioKpisTool
     ListValuationsTool
     GetCapTableTool

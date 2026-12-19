@@ -234,7 +234,23 @@ end
 
 Then("the explanation was not counted or recorded") do
   expect(jarvis_session_of(@user).reload.lookups_count).to eq(@count_before)
-  expect(JarvisLookup.count).to eq(@lookups_before)
+  # B4 — the explanation is recorded as a screen action (one row), never as a read
+  expect(JarvisLookup.reads.count).to eq(@lookups_before)
+  expect(JarvisLookup.where(tool_name: "explain_last_answer").count).to eq(1)
+end
+
+# B4 — a turn that also put a table on screen
+Given("that turn also put a table on screen") do
+  turn = JarvisTurn.find_by!(turn_seq: 3)
+  jarvis_history_lookup(turn, "scr_1", tool_name: "show_table", row_count: nil, args_summary: "call_ref: fc_1", server_ms: nil, for_model_bytes: nil)
+end
+
+Then("the turn page lists the screen action {string} as {string}") do |tool, badge|
+  within("#jarvis_turn_lookups") do
+    row = page.find("tbody tr", text: tool)
+    expect(row).to have_content(badge)
+    expect(row).to have_no_content("Read")
+  end
 end
 
 When("Meera's model asks how it knows in a first turn") do
@@ -322,4 +338,13 @@ end
 Then("the conversation shows the lookup {string} under turn {int}") do |tool, seq|
   item = page.all("#jarvis_turn_conversation .list-group-item").find { |row| row.text.include?("Turn #{seq}") }
   expect(item).to have_content(tool)
+end
+
+# The conversation is text to read and copy: only the other turns carry a link, and no row is a link itself (owner, Dec 19, 2026)
+Then("the conversation's rows are text with an {string} link on the other turns only") do |label|
+  within("#jarvis_turn_conversation") do
+    expect(page).to have_no_css("a.list-group-item")
+    expect(page).to have_link(label, count: page.all(".list-group-item[id^='jarvis_conversation_turn_']").size - 1)
+    expect(find(".list-group-item[aria-current='true']")).to have_no_link(label)
+  end
 end

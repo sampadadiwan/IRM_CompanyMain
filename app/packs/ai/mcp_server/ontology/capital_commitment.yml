@@ -90,6 +90,15 @@ fields:
     description: Capital called from this folio to date.
     sortable: true
     aggregatable: true
+  uncalled:
+    type: money
+    stored_as: committed_amount_cents - call_amount_cents
+    currency: the fund's currency
+    description: >-
+      Commitment not yet called from this investor (committed_amount - call_amount). Filter, sort and sum it directly;
+      also returned on every row.
+    sortable: true
+    aggregatable: true
   collected_amount:
     type: money
     stored_as: collected_amount_cents
@@ -195,20 +204,20 @@ measures:
     expression: sum of collected_amount
     description: Total capital received across the matching folios.
   uncalled:
-    expression: committed_amount - call_amount
+    expression: sum of uncalled
     description: >-
       Undrawn commitment, shown on screen as "Uncalled" and never below zero. Users also say
       "unfunded" or "undrawn" for it. A different figure, "pending" (committed_amount -
-      collected_amount), is commitment not yet paid in: say which one you are giving. Not available
-      as an aggregate; compute per row, or subtract the two sums when every matching folio shares
-      one currency.
+      collected_amount), is commitment not yet paid in: say which one you are giving. Available as
+      the `uncalled` field (filter, sort, sum, group_by fund_id).
 
 caveats:
   - >-
     A folio can be denominated in a different currency from its fund (folio_currency vs the
-    fund's currency). Aggregated money sums on this entity are NOT currency-resolved and come
-    back marked currency_unresolved — treat such a total as indicative only, and prefer
-    grouping by fund or filtering to one fund.
+    fund's currency). committed_amount, call_amount and uncalled are in the FUND's currency, but
+    aggregated sums on this entity are NOT currency-resolved and come back marked
+    currency_unresolved — group by fund_id, or filter to one fund, before quoting a total. For a
+    firm-wide dry-powder total that is split by currency, aggregate `uncalled` on list_funds.
   - >-
     Money filters take MAJOR units, not cents.
   - >-

@@ -29,7 +29,8 @@ class SpecificFundAssistantDataManager < FundAssistantDataManager
       collected_amount: @fund.collected_amount.format,
       committed_amount: @fund.committed_amount.format,
       distribution_amount: @fund.distribution_amount.format,
-      call_amount: @fund.call_amount.format
+      call_amount: @fund.call_amount.format,
+      uncalled: (@fund.committed_amount - @fund.call_amount).format
     )
 
     details

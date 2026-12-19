@@ -109,7 +109,8 @@ Then("Jarvis recorded turn {int} with the first word timed") do |seq|
   eventually { turn = JarvisTurn.find_by!(turn_seq: seq) }
   expect(turn.first_word_ms).to be_a(Integer)
   expect(turn.heard_text).to eq("who is late on call four")
-  expect(turn.lookups.count).to eq(1) # show_table is a screen call, not a lookup
+  expect(turn.lookups.reads.count).to eq(1) # show_table is a screen call: recorded (B4) but not a read
+  expect(turn.lookups.where(tool_name: "show_table").count).to eq(1)
 end
 
 Then("Meera's Jarvis session has {int} recorded turn(s)") do |count|
@@ -307,4 +308,48 @@ Then("the dashboard is still showing with the panel state {string}") do |label|
   expect(find("#{JARVIS_PANEL} [data-jarvis-target='state']")).to have_text(label)
 ensure
   @jarvis_new_window&.close
+end
+
+# CFO review B1 — the voice tail. The scripted client logs start / audio / end in the order Gemini would have received them.
+def jarvis_fake_events = page.evaluate_script("window.__jarvisFakeEvents || []")
+
+When("Meera holds the mic button, lets go, and says one more word") do
+  page.execute_script("window.__jarvisFakeEvents = []")
+  box = find("#{JARVIS_PANEL} [data-jarvis-target='talk']").native.bounding_box
+  jarvis_playwright do |pw|
+    pw.mouse.move(box["x"] + (box["width"] / 2), box["y"] + (box["height"] / 2))
+    pw.mouse.down
+    pw.mouse.up
+  end
+  # The key is up but the tail is running: the microphone still delivers
+  page.execute_script("window.__jarvisFakeCapture && window.__jarvisFakeCapture(new Int16Array(320))")
+end
+
+When("Meera holds the mic button, lets go, and presses it again before the tail ends") do
+  page.execute_script("window.__jarvisFakeEvents = []; window.__jarvisTailMs = 1500")
+  box = find("#{JARVIS_PANEL} [data-jarvis-target='talk']").native.bounding_box
+  jarvis_playwright do |pw|
+    pw.mouse.move(box["x"] + (box["width"] / 2), box["y"] + (box["height"] / 2))
+    pw.mouse.down
+    pw.mouse.up
+    pw.mouse.down
+  end
+  expect(page).to have_css("#{JARVIS_PANEL}[data-jarvis-state='hearing']", wait: 5)
+  page.execute_script("window.__jarvisTailMs = 400")
+  jarvis_playwright { |pw| pw.mouse.up }
+end
+
+Then("Gemini was sent that word before the end of the turn") do
+  eventually { expect(jarvis_fake_events).to include("end") }
+  expect(jarvis_fake_events).to eq(%w[start audio end])
+end
+
+Then("Gemini was sent one start and one end for the turn") do
+  eventually { expect(jarvis_fake_events).to include("end") }
+  expect(jarvis_fake_events).to eq(%w[start end])
+end
+
+# B1 — after release the end of the turn is sent once the tail has run; a second press after that starts a new turn
+Then("the question has been sent to Gemini") do
+  eventually { expect(jarvis_fake_events).to include("end") }
 end

@@ -212,7 +212,8 @@ class InvestorKpiMapping < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[reported_kpi_name standard_kpi_name category]
+    # data_type and denomination: the unit a KPI is reported in (MCP list_portfolio_kpis filters on them)
+    %w[reported_kpi_name standard_kpi_name category data_type denomination]
   end
 
   # No association is searchable; Ransack 6 asks for this list on any non-column condition and raises without it

@@ -5,7 +5,7 @@
 #   show_table          → the answer table (or, with `pivot`, a comparison) from an earlier lookup (JarvisAnswerTable, JarvisPivot)
 #   show_chart          → a chart from an earlier lookup (JarvisAnswerChart)
 #   show_kpis           → up to four headline figures from earlier lookups (JarvisKpiTiles)
-#                         none of the three is a lookup: not counted, nothing recorded
+#                         none of the three is a lookup: not counted. B4: each IS recorded (JarvisLookup::SCREEN_ACTIONS), without a slot
 #   Outbox tools        → draft and propose reminders (JarvisOutboxTools): same limits and records as a lookup, nothing is ever sent
 #   anything else       → must be on the read list (JarvisToolAllowlist), within the session's limits, then run through
 #                         McpToolBridge as the user: the same tools and access rules /mcp uses
@@ -19,14 +19,23 @@ class JarvisToolRunner
   NOT_ALLOWED = "That lookup is not allowed."
   UNKNOWN_REFERENCE = "unknown lookup reference"
   MAX_FIGURES = JarvisLookup::MAX_FIGURES
-  # E127 — above this many rows no `_spoken` fields are added (the payload would grow with the rows); the summary totals always are
+  # E127 — above this many rows the money cell is REPLACED by its `_spoken` words rather than followed by them (CFO review B2): a long list
+  # carries no raw money for the model to improvise on, and the payload does not grow (the words are shorter than "₹36,00,00,000.00");
+  # the exact figures stay in the table cache. The summary totals are always added.
   MAX_SPOKEN_ROWS = 50
+  NO_UNIT_NOTE = "Some KPI values have no unit recorded: say them as a plain number followed by \"units not recorded\", never with a currency, and never as crore, lakh, million or billion."
+  UNIT_WORDS = { "crore" => "crore", "crores" => "crore", "lakh" => "lakh", "lakhs" => "lakh", "million" => "million", "millions" => "million",
+                 "billion" => "billion", "billions" => "billion", "thousand" => "thousand", "thousands" => "thousand" }.freeze
   # Fixed reason codes stored on a lookup row (the row keeps no free text)
+  # CFO review B7 — argument hints (see bare_field_hint, unknown_key_problem)
+  RANSACK_PREDICATE = /_(eq|not_eq|in|not_in|lt|lteq|gt|gteq|cont|not_cont|i_cont|start|not_start|end|not_end|matches|does_not_match|null|not_null|present|blank|true|not_true|false|not_false|(cont|eq|in|lt|gt|lteq|gteq|start|end)_(any|all))\z/
+  ARGUMENT_FALLBACK = "The lookup could not run with these arguments."
+  QUERY_CONTROL_KEYS = %w[s g m aggregate_field group_by].freeze
   REASONS = { "not_allowed" => NOT_ALLOWED }.freeze
 
   # slot: which part of the panel the screen_html belongs in (table, chart, tiles); replace_chart: this chart replaces one already drawn this turn
   # navigate / highlight (add-jarvis-wow phase 5): a path the server built, or a key from its own list; the panel acts on them
-  Result = Struct.new(:for_model, :screen_html, :slot, :replace_chart, :navigate, :highlight, keyword_init: true)
+  Result = Struct.new(:for_model, :screen_html, :slot, :replace_chart, :navigate, :navigate_label, :highlight, keyword_init: true)
   SCREEN_TOOLS = { "show_table" => :show_table, "show_chart" => :show_chart, "show_kpis" => :show_kpis, "build_deck" => :build_deck,
                    "explain_last_answer" => :explain_last_answer }.freeze
   # add-jarvis-slow-brain: asking for, agreeing to and stopping a deep dive. Not lookups: nothing is counted and no lookup row is written.
@@ -83,7 +92,7 @@ class JarvisToolRunner
     end
 
     # An argument the lookup cannot use is answered at once and costs the session nothing
-    problem = tool.respond_to?(:check) && tool.check(@args)
+    problem = (tool.respond_to?(:check) && tool.check(@args)) || unknown_key_problem(tool)
     return refuse_arguments(problem) if problem
 
     limit = take_a_slot
@@ -119,10 +128,43 @@ class JarvisToolRunner
     rows = error ? [] : rows_of(data)
     fetched_at = Time.current
     store_rows(rows, fetched_at) if rows.any?
+    hint = error && bare_field_hint
+    error = [error.to_s.presence || ARGUMENT_FALLBACK, hint].compact.join(" ") if error && (hint || error.to_s.blank?)
+    @recorded[:reason] = "invalid_arguments" if hint && @recorded.is_a?(Hash) && @recorded[:reason].blank?
     for_model = error ? error.to_s : for_model_of(data)
     record(outcome: error ? "error" : "ok", reason: error ? @recorded[:reason] : nil, row_count: error ? nil : rows.size,
            figures: error ? nil : figures_of(rows), duration_ms: duration, for_model:)
     Result.new(for_model:)
+  end
+
+  # CFO review B7 — the model guesses argument names (`query: {fund_id: 11}`, `filter:`, `funds:`). The answer it gets back must name the
+  # fix so its one retry is right; an empty or "lookup failed" answer for an argument problem teaches it nothing.
+
+  # A top-level key the tool does not take: said with the keys it does take and where conditions go. Costs no slot.
+  def unknown_key_problem(tool)
+    return unless tool.is_a?(McpToolBridge::Tool)
+
+    allowed = tool.parameters_schema.fetch("properties", {}).keys
+    unknown = @args.keys - allowed
+    return if unknown.empty?
+
+    fixes = unknown.filter_map do |key|
+      value = @args[key]
+      "#{key} is not an argument; for a condition on #{key} use query: {\"#{key}_eq\": #{value.is_a?(Hash) || value.is_a?(Array) ? '...' : value.to_json}}" if value.nil? || !value.is_a?(Hash)
+    end
+    "#{tool.name} does not take #{unknown.join(', ')}. It takes: #{allowed.join(', ')}. " \
+    "Conditions go inside query, each key ending in a predicate such as _eq, _in, _gteq or _cont (fund_id_eq, not fund_id). #{fixes.join('. ')}".strip
+  end
+
+  # A condition inside query with no Ransack predicate (`fund_id`): Ransack drops it, so the tool refuses; say the key to use instead.
+  def bare_field_hint
+    query = @args["query"]
+    return unless query.is_a?(Hash)
+
+    bare = query.keys.map(&:to_s).reject { |key| QUERY_CONTROL_KEYS.include?(key) || key.match?(RANSACK_PREDICATE) }
+    return if bare.empty?
+
+    "A condition in query needs a predicate: use #{bare.map { |key| "#{key}_eq" }.join(', ')} (or _in for a list), not #{bare.join(', ')}."
   end
 
   def own_tool?(tool)
@@ -153,12 +195,19 @@ class JarvisToolRunner
     list = (data.is_a?(Array) ? data : [data]).grep(Hash)
     spoken = data
     if data.is_a?(Array)
-      spoken = data.map { |row| row.is_a?(Hash) ? with_spoken_fields(row, rules) : row } if list.size <= MAX_SPOKEN_ROWS
+      long = list.size > MAX_SPOKEN_ROWS
+      spoken = data.map { |row| row.is_a?(Hash) ? with_spoken_fields(row, rules, replace: long) : row }
     elsif data.is_a?(Hash)
       spoken = with_spoken_fields(data, rules)
     end
-    { "call_ref" => @call_ref, "data" => spoken, "summary" => { "row_count" => list.size, "totals" => spoken_totals(list, rules) } }
+    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules) }
+    summary["note"] = NO_UNIT_NOTE if kpi_without_unit?(list)
+    { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
   end
+
+  def kpi?(row) = @name.to_s.include?("kpi") && row.key?("value") && !row["value"].is_a?(Hash)
+
+  def kpi_without_unit?(list) = list.any? { |row| kpi?(row) && row["value"] && kpi_unit_kind(row).nil? }
 
   def spoken_rules = JarvisHouseRule.for_session(@session)
 
@@ -168,12 +217,61 @@ class JarvisToolRunner
     currency ? [BigDecimal(match[:number].delete(",")), currency, match[:prefix]] : nil
   end
 
-  def with_spoken_fields(row, rules)
-    row.each_with_object({}) do |(key, value), out|
-      out[key] = value
+  def with_spoken_fields(row, rules, replace: false)
+    out = row.each_with_object({}) do |(key, value), acc|
       amount, currency = money_of(value)
-      out["#{key}_spoken"] = JarvisSpokenMoney.say(amount, currency, style: rules.amount_style, decimals: rules.spoken_decimals) if amount
+      words = JarvisSpokenMoney.say(amount, currency, style: rules.amount_style, decimals: rules.spoken_decimals) if amount
+      acc[key] = value unless words && replace
+      acc["#{key}_spoken"] = words if words
     end
+    out["value_spoken"] = kpi_spoken(row) if kpi?(row) && !row["value"].nil?
+    out
+  end
+
+  # How a KPI value is said, from the unit the row carries (list_portfolio_kpis: data_type, denomination, unit, currency); nil when no
+  # unit is recorded, which is the case the model must not dress up with a currency (CFO review B2: "quarterly revenue is 9,300")
+  def kpi_unit_kind(row)
+    type = row["data_type"].to_s.downcase
+    unit = row["unit"].to_s.downcase.strip
+    return :percentage if type == "percentage" || unit == "%"
+    return :money if type == "money" || UNIT_WORDS.key?(row["denomination"].to_s.downcase) || UNIT_WORDS.key?(unit)
+    return :number if type == "numeric" || unit == "number"
+
+    nil
+  end
+
+  def kpi_spoken(row)
+    number = kpi_number(row["value"])
+    case kpi_unit_kind(row)
+    when :percentage then "#{number} percent"
+    when :number then number
+    when :money then kpi_money_words(row, number)
+    else "#{number}, units not recorded"
+    end
+  end
+
+  # The number is in the KPI's denomination ("7,560" crores IS 7,560 crore): the denomination word follows it, never converted
+  def kpi_money_words(row, number)
+    scale = UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]
+    code = row["currency"].to_s.upcase.presence
+    currency = JarvisSpokenMoney::CURRENCY_WORDS.fetch(code, code) if code
+    return [number, scale, currency].compact.join(" ") + (currency ? "" : ", currency not recorded") if scale
+    return "#{number}, units not recorded" unless currency
+
+    JarvisSpokenMoney.say(BigDecimal(row["value"].to_s), code, style: spoken_rules.amount_style, decimals: spoken_rules.spoken_decimals)
+  rescue ArgumentError
+    "#{number}, units not recorded"
+  end
+
+  # 7560.0 -> "7,560", 12.5 -> "12.5", 3252231687 -> "3,252,231,687"
+  def kpi_number(value)
+    decimal = BigDecimal(value.to_s)
+    whole, fraction = decimal.round(2).to_s("F").split(".")
+    grouped = whole.reverse.scan(/\d{1,3}/).join(",").reverse.sub(/\A(-?),/, '\\1')
+    fraction = fraction.to_s.sub(/0+\z/, "")
+    fraction.empty? ? grouped : "#{grouped}.#{fraction}"
+  rescue ArgumentError
+    value.to_s
   end
 
   # { "due_amount" => { "value" => "₹4,20,00,000.00", "spoken" => "4.2 crore rupees" } } for every column that is money throughout
@@ -230,8 +328,19 @@ class JarvisToolRunner
         number = number_of(value)
         numbers << number if number
       end
+      numbers << kpi_scaled(row) if kpi_scaled(row)
     end
     numbers.uniq.first(MAX_FIGURES)
+  end
+
+  # "7,560 crore" is spoken, and the spoken-figure check reads that as 75,600,000,000: the KPI's value in the unit it is said in is a
+  # looked-up figure too (the raw 7,560 stays beside it)
+  def kpi_scaled(row)
+    return nil unless kpi?(row) && row["value"].is_a?(Numeric) && kpi_unit_kind(row) == :money
+
+    factor = { "crore" => 10_000_000, "lakh" => 100_000, "million" => 1_000_000, "billion" => 1_000_000_000, "thousand" => 1_000 }[
+      UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]]
+    factor && row["value"].to_f * factor
   end
 
   def number_of(value)
@@ -283,18 +392,44 @@ class JarvisToolRunner
   # A screen tool draws from the cache and nothing else. A bug in a builder must not cost the user their answer: the model is told
   # nothing was drawn and the developers hear about it (lld Error Mapping).
   def screen(builder)
-    send(builder)
+    result = send(builder)
+    record_screen_action(result)
+    result
   rescue StandardError => e
     Rails.logger.error("[JarvisToolRunner] #{@name} failed session=#{@session.id} entity=#{@session.entity_id} call_ref=#{@call_ref}: #{e.class}")
     ErrorReport.notify(e, source: "JarvisToolRunner##{@name}")
-    Result.new(for_model: "no #{@name.delete_prefix('show_').sub('kpis', 'tiles').sub('explain_last_answer', 'evidence')} shown")
+    result = Result.new(for_model: "no #{@name.delete_prefix('show_').sub('kpis', 'tiles').sub('explain_last_answer', 'evidence')} shown")
+    record_screen_action(result, failed: true)
+    result
+  end
+
+  # CFO review B4 — a screen action leaves a jarvis_lookups row (outcome ok = it reached the screen, refused = the server said no, error =
+  # the builder broke), so "I've plotted it" can be checked against what the server really did. It takes NO slot (no take_a_slot): the
+  # session's lookup limits count reads only. A browser retry of the same call_ref writes nothing twice, and a failure to record never
+  # costs the user their answer.
+  def record_screen_action(result, failed: false)
+    return unless JarvisLookup::SCREEN_ACTIONS.include?(@name)
+    return if JarvisLookup.exists?(jarvis_session_id: @session.id, call_ref: @call_ref)
+
+    shown = result.screen_html.present? || result.navigate.present? || result.highlight.present?
+    outcome = if failed
+                "error"
+              else
+                (shown ? "ok" : "refused")
+              end
+    record(outcome:, reason: { "error" => "screen_error", "refused" => "not_shown" }[outcome], for_model: result.for_model)
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
+    Rails.logger.warn("[JarvisToolRunner] screen action #{@name} not recorded session=#{@session.id}: #{e.class}")
   end
 
   # H5, E7, E8, E9, X14 — the model sends a lookup's call_ref, column names and a title; nothing else reaches the screen.
   # H101, H102, X101–X103 — with `pivot` the same rows are laid out as a comparison (JarvisPivot).
   def show_table
     reference = @args["call_ref"].to_s
-    columns = Array(@args["columns"]).map(&:to_s)
+    # The model sees each amount twice, `due_amount` and the words to say it, `due_amount_spoken`, and sometimes asks the table for the
+    # words. The table shows the amount itself: a `_spoken` column is its money column (owner, Dec 19, 2026: "Outstanding remittances?"
+    # showed investors with no amounts, because due_amount_spoken was dropped as an unknown column).
+    columns = Array(@args["columns"]).map { |column| column.to_s.delete_suffix("_spoken") }.uniq
     pivot = @args["pivot"].is_a?(Hash) ? @args["pivot"] : nil
     table = JarvisAnswerTable.render(session: @session, call_ref: reference, columns: columns, title: @args["title"], pivot: pivot)
     return Result.new(for_model: UNKNOWN_REFERENCE) unless table
@@ -431,21 +566,25 @@ class JarvisToolRunner
   # H413, E428, X411, X413, X414 — opens a record the conversation already read, only if the user may see it (JarvisNavigation)
   def navigate_to
     outcome = JarvisNavigation.call(session: @session, type: @args["type"], id: @args["id"])
-    return Result.new(for_model: outcome.refusal) if outcome.refusal
+    # B4 — recorded as a screen action, never as a read
+    if outcome.refusal
+      refused = Result.new(for_model: outcome.refusal)
+      record_screen_action(refused)
+      return refused
+    end
 
-    # The destination is the page now: a highlight that follows at once is checked against it, not the page being left
-    ref = JarvisPageContext.ref_for(@session.user, page_type: outcome.type, page_id: outcome.id, page_path: outcome.path)
-    JarvisPageContext.remember(@session, ref)
-    Result.new(for_model: "Opening #{outcome.label.to_json} on the user's screen.", navigate: outcome.path)
+    # A new tab on every surface: the page Jarvis is on stays where it is, so the page context does not move with it
+    result = Result.new(for_model: "Opening #{outcome.label.to_json} in a new tab; this conversation carries on here.", navigate: outcome.path,
+                        navigate_label: outcome.label)
+    record_screen_action(result)
+    result
   end
 
   # H414, E429, X415 — a key from config/jarvis_highlights.yml for the page the user is on
   def highlight
-    return Result.new(for_model: JarvisNavigation.surface_refusal(@session)) unless @session.surface == "floating"
-
     key, words = JarvisHighlights.check(@session, @args["key"])
-    return Result.new(for_model: words) unless key
-
-    Result.new(for_model: "Pointing at it on the screen.", highlight: key)
+    result = key ? Result.new(for_model: "Pointing at it on the screen.", highlight: key) : Result.new(for_model: words)
+    record_screen_action(result)
+    result
   end
 end

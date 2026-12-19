@@ -32,6 +32,13 @@ Feature: Jarvis activity
     And the turn page lists the lookup "list_capital_remittances" with 7 rows, outcome "Read", took "120 ms" and size "2 KB"
     And the turn page shows the figure note "4.2 crore"
 
+  # E442 — CFO review B4: a table Jarvis put on screen is listed on the turn page as a screen action, not as something it read
+  Scenario: Screen action on the turn page
+    Given Meera's turn 3 with split timings and figure notes
+    And that turn also put a table on screen
+    When Arjun opens that turn
+    Then the turn page lists the screen action "show_table" as "Shown on screen"
+
   # H121 — Happy path: a turn's page shows the whole sitting it belongs to, in order, this turn marked (owner, 2026-12-18)
   Scenario: The conversation around a turn
     Given Meera's turn 3 with split timings and figure notes
@@ -40,6 +47,7 @@ Feature: Jarvis activity
     Then the conversation lists turns 1, 2 and 3 in order, with turn 3 marked as this turn
     And the conversation shows "You said: which funds do we have" and "Jarvis: Two funds, Fund I and Fund II"
     And the conversation shows the lookup "list_capital_remittances" under turn 3
+    And the conversation's rows are text with an "Open turn ›" link on the other turns only
 
   # H117 — Happy path: "how do you know" shows the lookups the server recorded for the previous turn
   Scenario: Show the evidence

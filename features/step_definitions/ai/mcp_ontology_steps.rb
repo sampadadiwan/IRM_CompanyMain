@@ -123,12 +123,16 @@ Then("every aggregate and group_by field the ontology advertises resolves to a c
     columns = model.column_names
     aggregate_failures = entity.aggregatable_fields.filter_map do |field|
       next if columns.include?("#{field}_cents") || columns.include?(field)
+      # a difference of two columns the data manager sums by expression (FundAssistantDataManager::DERIVED_MONEY_FIELDS)
+      next if FundAssistantDataManager::DERIVED_MONEY_FIELDS.dig(model.name, field)
 
       "#{model}: aggregate_field #{field.inspect} is neither #{field}_cents nor a column — " \
         "perform_aggregation would build invalid SQL"
     end
     group_failures = entity.groupable_fields.filter_map do |field|
-      next if columns.include?(field)
+      spec = entity.fields.fetch(field)
+      # group_via: an expression the tool's own aggregation groups by (a joined column of the instrument or fund)
+      next if columns.include?(field) || spec["group_via"]
 
       "#{model}: group_by_field #{field.inspect} is not a column — perform_aggregation groups by the raw name"
     end

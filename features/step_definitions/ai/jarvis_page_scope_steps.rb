@@ -118,3 +118,13 @@ When("Meera starts Jarvis claiming to be on the other firm's fund") do
   fund = Fund.find_by!(name: "Hidden Fund")
   jarvis_start!(page: { page_type: "Fund", page_id: fund.id, page_path: "/funds/#{fund.id}", page_label: "Hidden Fund" })
 end
+
+# E196 / E197 — companies reached through the fund's investments
+Then("the answer's companies are {string}") do |names|
+  expect(jarvis_for_model["data"].map { |row| row["name"] || row["investor_name"] }).to match_array(names.split(", "))
+end
+
+When("Meera asks for the snapshot of the company {string} as {string}") do |name, call_ref|
+  company = Investor.find_by!(investor_name: name)
+  step %(Meera forwards tool call "get_portfolio_company_snapshot" as "#{call_ref}" for turn 1 with:), %({"portfolio_company_id": #{company.id}})
+end

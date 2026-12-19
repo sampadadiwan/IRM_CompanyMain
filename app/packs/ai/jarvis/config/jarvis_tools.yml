@@ -29,6 +29,11 @@ tools:
   - get_portfolio_company_details
   - get_portfolio_company_snapshot
   - list_portfolio_investments
+  # CFO review §2/§4: positions (cost, FMV, MOIC, written off / exited), dividend and interest income, conversions, FX rates
+  - list_portfolio_holdings
+  - list_portfolio_cashflows
+  - list_stock_conversions
+  - list_exchange_rates
   - list_portfolio_kpis
   - list_valuations
   - get_cap_table

@@ -80,10 +80,10 @@ Feature: Jarvis stage mode
     And Priya types "show the calls" in the stage question box
     Then the stage shows a chart and no table and no history
 
-  # X411 — Error case: navigate_to is not offered on stage, and a forged call is refused by the runner
+  # X411 — Edge case (owner, Dec 19, 2026: "All jarvis should work the same"; was "no navigation on stage"): stage is offered the same
+  # tools as every other surface, and opening a record opens a new tab, so the stage itself stays where it is
   @rack_test
-  Scenario: No navigation on stage
+  Scenario: Navigation on stage opens a new tab
     Given CapHive has allowed Demo Capital on stage
     When Priya starts a Jarvis session on the surface "stage"
-    Then the stage session is not offered navigate_to or highlight
-    And a navigate_to call on the stage session is refused with "Opening records is off on stage."
+    Then the "stage" session is offered navigate_to and highlight

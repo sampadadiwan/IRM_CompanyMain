@@ -79,6 +79,34 @@ fields:
     description: Tags on the owning report.
     sortable: false
     groupable: false
+  investor_kpi_mapping_standard_kpi_name:
+    type: string
+    description: >-
+      The firm's STANDARD name for the metric (e.g. "Revenue"), shared by every company that reports it under its own
+      name ("Revenue from operations", "Net sales"). Filter on this, not on name, to compare one metric across companies.
+    sortable: true
+    groupable: false
+  investor_kpi_mapping_category:
+    type: string
+    description: Statement the metric belongs to (e.g. Income Statement, Balance Sheet, Cashflow Statement).
+    sortable: true
+    groupable: false
+  investor_kpi_mapping_data_type:
+    type: enum
+    values: [money, numeric, percentage]
+    description: >-
+      money (an amount in a currency, scaled by denomination), numeric (a plain number such as headcount) or
+      percentage. Only compare values of the same data type.
+    sortable: true
+    groupable: false
+  investor_kpi_mapping_denomination:
+    type: enum
+    values: [thousands, lakhs, crores, millions]
+    description: >-
+      The scale of a money value: 9,300 with denomination lakhs is 9,300 lakh, not 9,300 rupees. Compare money values only
+      within one denomination.
+    sortable: true
+    groupable: false
   all_time:
     type: boolean
     virtual: true
@@ -90,6 +118,51 @@ fields:
     groupable: false
 
 returned_only:
+  standard_kpi_name:
+    type: string
+    description: The firm's standard name for the metric. Filter with investor_kpi_mapping_standard_kpi_name.
+  category:
+    type: string
+    description: Statement category from the mapping. Filter with investor_kpi_mapping_category.
+  display_value:
+    type: string
+    description: The value as the company's report displays it (formatted, may carry the unit). Say this, not the raw value, when quoting a figure.
+  data_type:
+    type: string
+    description: money, numeric or percentage. Filter with investor_kpi_mapping_data_type.
+  denomination:
+    type: string
+    description: Scale of a money value (thousands, lakhs, crores, millions). Filter with investor_kpi_mapping_denomination.
+  unit:
+    type: string
+    description: >-
+      Plain-words unit of value: the denomination for money (crores, lakhs, millions, thousands), "%" for
+      percentages, "number" otherwise; empty when the KPI has no mapping, so its unit is unknown.
+  currency:
+    type: string
+    description: >-
+      Currency of a money value: the firm's currency when the figure was converted, else the company's reporting currency;
+      empty when unknown or not money.
+  original_value:
+    type: decimal
+    description: The value in the company's own reporting currency, before conversion. Present only on converted KPIs.
+  original_currency:
+    type: string
+    description: Currency of original_value.
+  rag_status:
+    type: string
+    description: >-
+      Red / amber / green against the firm's own rule for this metric (see rag_direction and the thresholds). Empty when
+      no rule is configured or no comparator exists. Not filterable.
+  rag_direction:
+    type: string
+    description: higher_is_better or lower_is_better.
+  rag_red_threshold:
+    type: decimal
+    description: The value (or change) at which the status turns red.
+  rag_green_threshold:
+    type: decimal
+    description: The value (or change) at which the status turns green.
   portfolio_company:
     type: string
     description: Company name, joined for readability.
@@ -108,6 +181,17 @@ returned_only:
     description: Relative CapHive URL for the KPI.
 
 unavailable:
+  standard_kpi_name:
+    reason: Lives on the KPI's mapping, so a bare condition is ignored.
+    use_instead: investor_kpi_mapping_standard_kpi_name
+  data_type:
+    reason: Lives on the KPI's mapping.
+    use_instead: investor_kpi_mapping_data_type
+  denomination:
+    reason: Lives on the KPI's mapping.
+    use_instead: investor_kpi_mapping_denomination
+  rag_status:
+    reason: A JSON column, not a ransackable attribute, so a condition on it is silently ignored. Read it on the returned rows.
   source:
     reason: >-
       No such ransackable attribute on Kpi. It was advertised by the old tool description, so
@@ -115,8 +199,10 @@ unavailable:
   category:
     reason: >-
       There is no category column on Kpi — it used to be declared ransackable, which made any
-      condition on it raise a SQL error. Categorisation lives on the KPI report's tags.
+      condition on it raise a SQL error. The statement category lives on the KPI's mapping
+      (investor_kpi_mapping_category); the report's tags (Actual, Budget) are kpi_report_tag_list.
     use_instead: kpi_report_tag_list
+    # The statement category (Income Statement...) is the mapping's, not a column on Kpi: investor_kpi_mapping_category
   as_of:
     reason: The as-of date lives on the report, not the KPI.
     use_instead: kpi_report_as_of
@@ -144,6 +230,14 @@ measures:
     description: The most recent reported value of one metric. Always pin a single name first.
 
 caveats:
+  - >-
+    COMPARING companies: filter on ONE investor_kpi_mapping_standard_kpi_name and ONE denomination (and data type). Companies
+    name the same metric differently ("Revenue" vs "Revenue from operations"), which is what the standard name unifies, and
+    report in different scales (lakhs, crores, millions) and currencies — values in different units are not comparable
+    and must never be sorted, added or averaged together. Rows with an empty `unit` or `standard_kpi_name` have no mapping:
+    say their unit is unknown rather than assuming one.
+  - >-
+    Quote a figure with its unit ("revenue 93 crore", not "9,300"): use display_value, unit and currency on the row.
   - >-
     Different metrics share the `value` column with different units. Aggregating without
     filtering on a single `name` produces a meaningless number.
