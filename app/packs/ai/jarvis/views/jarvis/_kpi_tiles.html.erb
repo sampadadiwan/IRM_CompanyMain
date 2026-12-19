@@ -1,13 +1,13 @@
 <%# Jarvis headline tiles (design D14, card ⑥): the stat cards of security_events/_grid_stats (NumberStatsComponent), one per
     figure the server read from a cached lookup, with the lookup's own header line under them. Values and labels are escaped. %>
 <div data-jarvis-tiles>
-  <div class="row g-0">
+  <div class="row g-3 mb-2">
     <% tiles.each do |tile| %>
       <%= render(NumberStatsComponent.new(path: nil, amount: tile[:amount], subtitle: tile[:label], progress_bar_color: tile[:color],
                                           text_info: tile[:icon], tooltip: tile[:header], fs_size: 4, css_class: "col-6 col-xl-3")) %>
     <% end %>
   </div>
   <% headers.each do |header| %>
-    <p class="text-muted small mb-1"><%= header %></p>
+    <p class="text-muted small mb-2"><%= header %></p>
   <% end %>
 </div>

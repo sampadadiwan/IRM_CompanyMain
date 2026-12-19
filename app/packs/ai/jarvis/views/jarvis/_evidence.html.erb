@@ -1,9 +1,9 @@
 <%# "How do you know?" (design card ⑥): the lookups the server recorded for Jarvis's previous answer. Every value is escaped by ERB. %>
 <div class="card shadow-sm border-0 mb-2" data-jarvis-evidence>
   <div class="card-header border-bottom py-2"><h6 class="mb-0 fw-bold"><i class="ti ti-database-search me-1 text-primary"></i>What Jarvis read for its last answer</h6></div>
-  <div class="card-body py-2">
+  <div class="card-body">
     <div class="table-responsive">
-      <table class="table table-sm mb-1">
+      <table class="table mb-2">
         <thead><tr><th>Lookup</th><th>Filters</th><th class="text-end">Rows</th><th>Outcome</th></tr></thead>
         <tbody>
           <% lookups.each do |lookup| %>

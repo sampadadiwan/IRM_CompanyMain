@@ -196,9 +196,11 @@ class JarvisToolDeclarations
   # add-jarvis-wow D65: the briefing, read aloud. No arguments.
   READ_BRIEFING = {
     name: "read_briefing",
-    description: "Read the user's briefing: what CapHive noticed since they last heard it (overdue capital calls, expired KYCs, large payments, " \
-                 "documents added), only what they may open. Call it when the user asks to be briefed (\"brief me\"). It takes no arguments. " \
-                 "Say the lines briefly, read each amount from its _spoken field, and say how many more are on screen."
+    description: "Brief the user live: what needs them, what is coming up, money moved and what is going well, read as them. Call it when the user asks " \
+                 "to be briefed. Plain \"brief me\" is window week (the last 7 days, the default); \"brief me since my last update\" is window last_brief. " \
+                 "The full brief is drawn on screen. Say the verdict, the top needs and the good news in about 20 seconds, then say the rest is on " \
+                 "screen. Never read the tables out. Read each amount from its _spoken field.",
+    parameters: { type: "object", properties: { window: { type: "string", enum: %w[week last_brief] } } }
   }.freeze
 
   # add-jarvis-slow-brain: asking for a deep dive, and answering the offer of one. Not lookups: nothing is counted or recorded as one.

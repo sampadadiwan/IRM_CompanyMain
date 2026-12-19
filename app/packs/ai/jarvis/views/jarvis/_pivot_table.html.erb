@@ -1,11 +1,11 @@
 <%# Jarvis comparison table (design D10, card ⑥): the same table classes as the answer table, plus a Change and % column.
     Built only from a lookup's cached rows; every value is escaped by ERB (the model's title included). %>
 <div class="table-responsive" data-jarvis-table>
-  <p class="text-muted small mb-1"><%= header %></p>
+  <p class="text-muted small mb-2"><%= header %></p>
   <% if title %>
-    <p class="text-muted small mb-1">Jarvis: <%= title %></p>
+    <p class="text-muted small mb-2">Jarvis: <%= title %></p>
   <% end %>
-  <table class="table table-sm table-striped mb-1">
+  <table class="table table-striped mb-2">
     <thead>
       <tr>
         <th><%= row_heading %></th>

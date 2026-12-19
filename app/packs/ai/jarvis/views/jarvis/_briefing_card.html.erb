@@ -2,7 +2,7 @@
     card of the panel (_kpi_tiles): a theme card, the panel's own button classes. Silent until Brief me. Every line is the server's own
     text, escaped; its link is a route helper path. `data-through` is the newest event time, which Dismiss posts back (the server checks it). %>
 <div class="card border mb-3 jv-briefing" data-jarvis-briefing data-through="<%= briefing[:through].iso8601 %>">
-  <div class="card-body py-2">
+  <div class="card-body">
     <p class="fw-semibold mb-1">
       <i class="ti ti-bell text-primary me-1"></i><%= pluralize(briefing[:total], "thing") %> since <%= l(briefing[:since].to_date) %> <%= briefing[:since].strftime("%H:%M") %>
     </p>

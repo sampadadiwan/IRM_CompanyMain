@@ -61,7 +61,9 @@ module CapHive
         # jarvis_gold/ is the JarvisGold:: namespace (JarvisGold::Item, ::Scorer) in the jarvis pack - openspec/changes/add-jarvis-slow-brain
         path_str.match?(%r{/jarvis_gold(/|$)}) ||
         # jarvis_review_pack/ is the JarvisReviewPack:: namespace (JarvisReviewPack::CapitalCall) in the jarvis pack - docs/modules/ai/jarvis/jarvis_reviews_design.md
-        path_str.match?(%r{/jarvis_review_pack(/|$)})
+        path_str.match?(%r{/jarvis_review_pack(/|$)}) ||
+        # jarvis_brief/ is the JarvisBrief:: namespace (JarvisBrief::OverdueCalls, ::Context) in the jarvis pack - docs/modules/ai/jarvis/jarvis_brief_me_design.md
+        path_str.match?(%r{/jarvis_brief(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

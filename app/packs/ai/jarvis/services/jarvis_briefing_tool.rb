@@ -1,15 +1,14 @@
 # frozen_string_literal: true
 
-# `read_briefing`: the Jarvis read tool that reads the user's briefing aloud (add-jarvis-wow D65). Like the console's own lookups
-# (JarvisLookupTools) it looks like a bridge tool - name, description, parameters_schema, execute - so the allowlist, the declarations
-# and the runner treat it as a lookup: counted, recorded, cached (the table can draw its rows) and repeated by call_ref.
+# `read_briefing`: the Jarvis read tool behind "Brief me" (add-jarvis-wow D65, reworked Dec 19, 2026: docs/modules/ai/jarvis/jarvis_brief_me_design.md).
+# Like the console's own lookups (JarvisLookupTools) it looks like a bridge tool - name, description, parameters_schema, execute - so the
+# allowlist, the declarations and the runner treat it as a lookup: counted, recorded and repeated by call_ref.
 #
-# execute answers the runner's own-tool shape: { "data" =>, "rows" =>, "words" =>, "more" => }. The model hears the first SPOKEN lines
-# (each money value gets its `_spoken` words from the runner) and "N more on screen"; the cache keeps every listed line. Reading it
-# is what marks it heard (D62): the session's briefed_through moves to the newest event of the set, so the next panel open shows no card
-# and a second "brief me" says "Nothing new since <that time>" (E417).
+# execute answers the runner's own-tool shape: { "data" =>, "rows" =>, "words" =>, "screen_html" =>, "slot" => }. The brief is built live
+# as the user (JarvisBrief) and drawn as a card in the deep slot; the model gets only the short spoken hash (verdict, top needs, good news),
+# never the card. Reading it moves the "since your last brief" marker (D62) to the moment the brief was built, whichever window was read.
 #
-# @see openspec/changes/add-jarvis-wow/design.md (D62, D65)
+# @see docs/modules/ai/jarvis/jarvis_brief_me_design.md
 module JarvisBriefingTool
   NAME = "read_briefing"
 
@@ -23,27 +22,28 @@ module JarvisBriefingTool
     end
 
     def description = JarvisToolDeclarations::READ_BRIEFING[:description]
-    def parameters_schema = { "type" => "object", "properties" => {} }
 
-    # It takes no arguments; anything the model adds is refused rather than ignored
+    def parameters_schema
+      { "type" => "object",
+        "properties" => { "window" => { "type" => "string", "enum" => JarvisBrief::WINDOWS,
+                                        "description" => "week (default): the last 7 days. last_brief: only since the user's last brief." } } }
+    end
+
+    # One optional argument, `window`; anything else is refused rather than ignored
     def check(args)
-      "read_briefing takes no arguments" if args.any?
+      return "read_briefing takes only window (week or last_brief)" unless (args.keys - ["window"]).empty?
+
+      "window must be week or last_brief" if args.key?("window") && JarvisBrief::WINDOWS.exclude?(args["window"])
     end
 
-    def execute(**)
-      result = JarvisBriefingInbox.for(@user, limit: JarvisBriefingInbox::LIST)
-      return { "data" => [], "rows" => [], "words" => "Nothing new since #{stamp(result[:since])}." } if result[:items].empty?
-
-      JarvisBriefingInbox.mark_heard(@session, result[:through]) if @session.persisted?
-      rows = result[:items].pluck(:row)
-      more = result[:total] - JarvisBriefingInbox::SPOKEN
-      { "data" => rows.first(JarvisBriefingInbox::SPOKEN), "rows" => rows, "since" => stamp(result[:since]),
-        "more" => ("#{more} more on screen" if more.positive?) }.compact
+    def execute(**args)
+      brief = JarvisBrief.for(@user, session: @session, window: args["window"].presence || "week")
+      JarvisBriefingInbox.mark_heard(@session, Time.zone.iso8601(brief["through"])) if @session.persisted?
+      words = "All clear #{brief['window_words']}. Nothing needs the user." if brief["empty"]
+      { "data" => brief["spoken"], "rows" => [], "words" => words,
+        "screen_html" => ApplicationController.render(partial: "jarvis/brief_card", locals: { brief: brief, print: false }),
+        "slot" => "deep" }.compact
     end
-
-    private
-
-    def stamp(time) = "#{I18n.l(time.to_date)} #{time.strftime('%H:%M')}"
   end
 
   # @return [Hash{String => Tool}]

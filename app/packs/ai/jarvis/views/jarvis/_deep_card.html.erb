@@ -16,7 +16,7 @@
 <div id="<%= dom_id %>" class="card border-0 shadow-sm mb-2 jv-deep jv-deep-answer" data-state="<%= run.status %>"
      data-jarvis-run-id="<%= run.id %>" data-jarvis-deliver-url="<%= delivered_jarvis_deep_run_path(run) %>"
      data-jarvis-spoken="<%= script %>" data-jarvis-points="<%= supported.size %>" <%= 'data-jarvis-live="1"'.html_safe if live %>>
-  <div class="card-body py-2">
+  <div class="card-body">
     <div class="d-flex align-items-center gap-2 mb-1">
       <i class="ti ti-zoom-scan text-primary"></i>
       <strong>Deep dive</strong>

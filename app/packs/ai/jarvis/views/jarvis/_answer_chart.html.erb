@@ -13,9 +13,9 @@
   </div>
   <div class="collapse show" id="jv_chart_body_<%= turn_seq %>">
     <div class="card-body">
-      <p class="text-muted small mb-1"><%= header %></p>
+      <p class="text-muted small mb-2"><%= header %></p>
       <% if title %>
-        <p class="text-muted small mb-1">Jarvis: <%= title %></p>
+        <p class="text-muted small mb-2">Jarvis: <%= title %></p>
       <% end %>
       <div data-controller="chart-renderer" data-chart-renderer-spec-value="<%= spec.to_json %>" data-chart-renderer-height-value="280">
         <canvas data-chart-renderer-target="canvas"></canvas>

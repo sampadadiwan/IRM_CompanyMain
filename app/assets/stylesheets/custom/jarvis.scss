@@ -50,9 +50,10 @@
   }
 
   // A comparison keeps every column on one line (the Change and % columns are the point of it) and scrolls inside its card
-  // rather than clipping; tighter cell padding than the theme's roomy default lets two periods fit beside a chart.
+  // rather than clipping. Cell padding is the app's own, from the user's Layout setting (custom/layout.scss, [data-density]):
+  // Jarvis tables look like every other table in the app (owner, Dec 19, 2026), and the card scrolls when a comparison is wide.
   [data-jarvis-table] table th,
-  [data-jarvis-table] table td { padding: 0.45rem 0.6rem; white-space: nowrap; }
+  [data-jarvis-table] table td { white-space: nowrap; }
   [data-jarvis-table] { overflow-x: auto; }
 
   // Headline tiles: two to a row on a phone leaves no room for the icon beside a rupee figure

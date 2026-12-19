@@ -2,7 +2,9 @@
 # last heard a briefing, read AS THE USER when the panel opens: silent, only records she may open, figures as they are now.
 # Business rules: openspec/changes/add-jarvis-wow/business-rules.md § 2 (H405–H408, E411–E417, X402); X403 and X404 are in
 # features/security/jarvis_wow_isolation.feature. Gemini is never called: sittings are written to the database and the spoken
-# `read_briefing` goes through the real tool-call endpoint, as Gemini's call arrives.
+# `read_briefing` goes through the real tool-call endpoint, as Gemini's call arrives. Since Dec 19, 2026 it answers with the live brief
+# (JarvisBrief, stubbed here; the card and its windows are in jarvis_brief_card.feature), not the inbox rows: these scenarios keep what
+# is still the briefing card's job (scoping, the marker, the dashboard card) and check the tool's marker and answer.
 @jarvis @ai @rack_test
 Feature: Jarvis briefing card
 
@@ -27,12 +29,11 @@ Feature: Jarvis briefing card
   # H406 — Happy path: Brief me reads the figures as they are now; the next panel open shows no card
   Scenario: Brief me
     Given Meera last heard a briefing at "17/12/2026 18:05"
+    And the brief of Demo Capital is busy
     When Meera starts a Jarvis sitting at "18/12/2026 08:31"
     And Jarvis calls read_briefing as "b1"
-    Then the answer for the model lists 2 lines and says nothing more
-    And the answer for the model says "3.0 crore rupees" for "Call 4"
-    And the answer for the model says "1.1 crore rupees" for "Anil Kulkarni"
-    And Meera's briefing marker is "18/12/2026 08:12"
+    Then the model hears the spoken verdict "Two things need you today."
+    And Meera's briefing marker is "18/12/2026 08:31"
     When Meera opens the Jarvis panel
     Then there is no briefing card
 
@@ -68,11 +69,12 @@ Feature: Jarvis briefing card
     Given Meera last heard a briefing at "18/12/2026 08:20"
     When Meera opens the Jarvis panel at "18/12/2026 08:30"
     Then there is no briefing card
+    And the brief of Demo Capital is empty
     When Meera starts a Jarvis sitting at "18/12/2026 08:31"
     And Jarvis calls read_briefing as "b1"
-    Then the briefing answer is "Nothing new since 18/12/2026 08:20."
+    Then the briefing answer is "All clear this week. Nothing needs the user."
 
-  # E412 — Edge case: 26 unheard events: the card lists 20 and says 6 more; the model hears 5 and "21 more on screen"
+  # E412 — Edge case: 26 unheard events: the card lists 20 and says 6 more (the model no longer hears these lines: see jarvis_brief_card.feature)
   Scenario: More than the caps
     Given Meera last heard a briefing at "17/12/2026 18:05"
     And Demo Capital has 24 more overdue calls on "Fund II" noted by the sweep
@@ -80,9 +82,6 @@ Feature: Jarvis briefing card
     Then the briefing card says "26 things since 17/12/2026 18:05"
     And the briefing card has 20 lines
     And the briefing card says "and 6 more"
-    When Meera starts a Jarvis sitting at "18/12/2026 08:31"
-    And Jarvis calls read_briefing as "b1"
-    Then the answer for the model lists 5 lines and says "21 more on screen"
 
   # (same rule as the scenario above) — the budget for the card: a bounded number of queries however many events there are
   Scenario: Card queries are bounded
@@ -139,13 +138,15 @@ Feature: Jarvis briefing card
     And the briefing card lists "Call 4"
     And the briefing card lists "Anil Kulkarni"
 
-  # E417 — Edge case: a second "brief me" in the same sitting finds nothing newer than the newest event it read
+  # E417 — Edge case: a second "brief me" in the same sitting still gives a brief (it used to say "Nothing new"), and the marker moves on
   Scenario: Second Brief me
     Given Meera last heard a briefing at "17/12/2026 18:05"
+    And the brief of Demo Capital is busy
     When Meera starts a Jarvis sitting at "18/12/2026 08:31"
     And Jarvis calls read_briefing as "b1"
     And Jarvis calls read_briefing as "b2"
-    Then the briefing answer is "Nothing new since 18/12/2026 08:12."
+    Then the model hears the spoken verdict "Two things need you today."
+    And Meera's briefing marker is "18/12/2026 08:31"
 
   # X402 — Error case: a large payment of 0 is refused and nothing is saved
   Scenario: Zero amount refused

@@ -62,6 +62,8 @@ class JarvisHouseRulesController < ApplicationController
     else
       @bread_crumbs = { Settings: nil, 'Jarvis house rules': nil }
       load_history
+      # The page re-rendered with the refusal still shows the review templates card, which needs its kind
+      @review_kind = review_kind
       render :edit, status: :unprocessable_content
     end
   end

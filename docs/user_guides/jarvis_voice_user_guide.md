@@ -188,11 +188,25 @@ No. It lists what is unusual, who or what it concerns, and questions to ask; any
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
 
-## Brief me (the briefing card)
+## Brief me (the morning brief)
 
-Every 15 minutes CapHive notes four kinds of news for each firm that switched them on: a **call gone overdue**, a **KYC that expired**, a **large payment** and **new documents**. A firm admin chooses the kinds, and the large-payment amount (one amount for the firm in major units, default 10000000, must be more than 0), under [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) → **Briefings**. All four are off until switched on.
+Say or tap **Brief me** and Jarvis builds your brief **live, as you**: every figure comes from records you may open, read at that moment, never from a stored summary. Jarvis says the verdict, the top things that need you and the good news in about 20 seconds, then tells you the rest is on screen. It never reads the tables out.
 
-When a GP user opens the dashboard panel (or the floating panel) with news they have not heard, a **briefing card** lists up to 20 lines, each a link to the record, for example "Call 4: ₹3,00,00,000.00 owed by 6". Each person sees only what they may open. **Brief me** starts Jarvis if needed and has it read the five most important lines aloud ("21 more on screen"); **Dismiss** hides the card without a word. Either way the news counts as heard for that person and does not come back.
+The brief covers **this week** (the last 7 days) by default. Say "brief me since my last update" to narrow it to what has happened since you last had a brief. The card's header says which one you are looking at ("Your brief · Demo Capital · this week"). Anything that arrived since your last brief carries a small **New** mark, so a second brief the same day still shows you what is overdue and still points out what is new.
+
+The card shows, top to bottom:
+
+- **The verdict**, for example "3 things need you today", coloured red, amber or green.
+- **Key numbers** such as overdue calls, money in, expired KYCs, what is due in the next 7 days, new documents and KPI reports. A number with nothing to say is left out.
+- **Needs you**: what is wrong, ranked high, medium or low, who acts (the fund team, the investor or the portfolio company) and up to two buttons that open the record.
+- **Coming up**, **Money moved** and **Portfolio** tables with a comment column. The portfolio table is left out if the firm has no portfolio companies.
+- **Going well** (for example a call that became fully collected) and **Data issues** (a payment dated well before it was entered: check it is not a duplicate).
+- **Ask next**: up to five buttons with a likely next question ("Who hasn't paid Call 5?"). Tapping one asks Jarvis that question, and starts Jarvis first if it is off.
+- **Download PDF** at the bottom: the same brief with every row, no buttons.
+
+If there is nothing at all, the card says **All clear**.
+
+Reading a brief counts as hearing it: the dashboard **briefing card** (the news the CapHive sweep noted since you last heard a briefing) then goes away. That card is separate and unchanged. Every 15 minutes CapHive notes four kinds of news for each firm that switched them on: a **call gone overdue**, a **KYC that expired**, a **large payment** and **new documents**. A firm admin chooses the kinds, and the large-payment amount (one amount for the firm in major units, default 10000000, must be more than 0), under [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) → **Briefings**. All four are off until switched on. When a GP user opens the dashboard panel (or the floating panel) with news they have not heard, that card lists up to 20 lines, each a link to the record. **Brief me** on it starts Jarvis if needed; **Dismiss** hides the card without a word. Each person sees only what they may open. The firm's briefing switches decide what is pushed at you unasked; they do not hide anything from Brief me, which you asked for.
 
 ## IC deck
 
@@ -314,8 +328,32 @@ The firm's **Jarvis front door** is Support Assistant or Both (the default is Su
 **Can a company admin change the front door or the deep-answer limits?**
 No. They are super-admin settings; a company admin who tries is told "Only super admins can change Jarvis settings." A change applies from the next question.
 
-**Why does Jarvis say a "Brief me" has nothing for me?**
-The sweep notes only what happened in the last 7 days and only for the kinds the firm switched on, and each person hears only records they may open. News you already heard or dismissed does not come back; a call collected in full or a KYC renewed since is dropped as no longer news.
+**Why does Brief me say "All clear" when I know something is open?**
+Brief me only lists what you may open, and only inside its window (this week, or since your last brief if you asked for that). A call that is not yet due, a KYC that is still valid and a record in a fund you cannot see do not appear. If a call is overdue and you can open it, it shows under Needs you even on a quiet day, because an overdue call is still a problem tomorrow.
+
+**Why does the second Brief me not say nothing has changed?**
+The brief covers this week by default, not only the time since your last one, so a repeat still shows what is overdue and what is coming up. Items that arrived since your last brief carry a **New** mark. Say "brief me since my last update" if you only want the new things.
+
+**How do I get only what is new since my last brief?**
+Say "brief me since my last update". The card header then reads "since your last brief" with the time it counts from, and the verdict, tables and Needs you list cover only that stretch.
+
+**What happens when I tap an Ask next button?**
+It types that question into Jarvis and sends it, exactly as if you had asked it yourself, and starts Jarvis first if it was off. The answer comes in the normal way (a table, a chart or a spoken line).
+
+**What is in the Download PDF and does it count as hearing the brief?**
+The same brief as the card, built again at that moment with every row, no buttons and no Ask next. The file is named brief-and the date. Downloading it does not mark the brief as heard, so the dashboard card stays until you ask Jarvis to brief you or tap Dismiss.
+
+**Why is a call from last year not under Needs you?**
+Needs you lists calls that went overdue in the last 180 days, newest first. An older call that still shows money outstanding is usually a ledger nobody closed, not this morning's chase, so the brief counts those in one **Data issues** line ("12 older calls … still show money outstanding") and asks you to close them if they will not be collected.
+
+**Why does a portfolio company that stopped reporting years ago not show as late?**
+The Portfolio table marks a company late when its latest KPI report is one to four quarters behind the last quarter end. A company silent for longer has most likely been exited or written off, and repeating "28 quarters late" every morning would hide the companies that are actually late.
+
+**Can I make Jarvis's cards and tables roomier or tighter?**
+Yes: they follow the **Layout** choice in Settings (Easy, Comfy or Compact), like every other table and card in CapHive. Key numbers are drawn as the same stat cards as the dashboards.
+
+**Why does Jarvis say only a few things and not read the tables?**
+A table read aloud is a minute of numbers you can read in seconds. Jarvis says the verdict, the top needs and the good news, then says the rest is on screen. Every amount it says is one the card shows.
 
 **What does Dismiss on the briefing card do?**
 It marks everything up to the newest item as heard for you, silently. Other people at the firm keep their own card. If you had never used Jarvis, a placeholder sitting is created to carry that marker and counts once towards your daily sessions.

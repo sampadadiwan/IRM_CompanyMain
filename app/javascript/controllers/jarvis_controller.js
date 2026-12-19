@@ -203,6 +203,16 @@ export default class extends Controller {
     this.sendTyped()
   }
 
+  // An "Ask next" chip on the brief card: the same as Brief me, with the chip's own question typed and sent (starts the session if off)
+  async askNext(event) {
+    const question = event.currentTarget.dataset.question
+    if (!question) return
+    if (this.state === "off") await this.start()
+    if (this.state === "off" || !this.hasQuestionTarget) return
+    this.questionTarget.value = question
+    this.sendTyped()
+  }
+
   // The floating window's × (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
   // ended (microphone, socket and Gemini stop; the turns stay in My activity), so nothing keeps listening behind a closed window.
   closeWindow() {
@@ -802,6 +812,8 @@ export default class extends Controller {
 
   // ── Delivering a deep answer (add-jarvis-slow-brain ⑧, D45, D46) ───────────────────────────────────────────────────
 
+  // The brief card (read_briefing, slot "deep") has no data-jarvis-run-id, so it is skipped here on purpose: it is not a deep run, there is
+  // nothing to mark delivered and Jarvis has already said its short spoken version.
   // The deep slot changed: a card that arrived by itself (data-jarvis-live) counts as delivered, and Jarvis reads its Spoken text once.
   // Cards opened from Ready answers carry no data-jarvis-live: opening is the user's own act, ▶ Play is how they hear it.
   deepChanged() {

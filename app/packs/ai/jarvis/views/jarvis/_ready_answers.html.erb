@@ -2,7 +2,7 @@
     first, at most 20 from the last 7 days. Rows look like the Jarvis activity list (question, when, state). Clicking one asks for its card
     (jarvis#openReady); opening marks it delivered. Everything here is escaped by ERB. Locals: runs (columns id, question, finished_at, status only). %>
 <div class="card border-0 shadow-sm mt-2 mb-2 jv-ready" data-count="<%= runs.size %>">
-  <div class="card-body py-2">
+  <div class="card-body">
     <div class="d-flex align-items-center gap-2 mb-1">
       <i class="ti ti-inbox text-primary"></i><strong>Ready answers</strong>
       <button type="button" class="btn-close ms-auto" aria-label="Close Ready answers" data-action="click->jarvis#closeReady"></button>

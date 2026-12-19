@@ -19,13 +19,14 @@
   <% end %>
 
   <% if Array(layout["tiles"]).any? %>
-    <div class="jv-rv-tiles" data-review-tiles>
+    <%# Key numbers are the app's stat cards (NumberStatsComponent, as on the dashboards and Jarvis headline tiles; owner, Dec 19, 2026):
+        the tone picks the card's colour, the sub line is its footnote. Values are already formatted strings, escaped by the component. %>
+    <% tone_colors = { "bad" => "danger", "warn" => "warning", "good" => "success", "neutral" => "primary" } %>
+    <div class="row g-0 jv-rv-tiles" data-review-tiles>
       <% layout["tiles"].each do |tile| %>
-        <div class="jv-rv-tile">
-          <span class="jv-rv-tile-label"><%= tile["label"] %></span>
-          <span class="jv-rv-tile-value"><%= tile["value"] %></span>
-          <% if tile["sub"].present? %><span class="jv-rv-tile-sub jv-rv-text-<%= tile['tone'] %>"><%= tile["sub"] %></span><% end %>
-        </div>
+        <%= render(NumberStatsComponent.new(path: nil, amount: tile["value"], subtitle: tile["label"], footnote: tile["sub"].presence,
+                                            progress_bar_color: tone_colors.fetch(tile["tone"].to_s, "primary"), fs_size: 4,
+                                            css_class: "col-6 col-md-4 col-xl jv-rv-tile")) %>
       <% end %>
     </div>
   <% end %>
@@ -38,6 +39,8 @@
       <% issues.each do |flag| %>
         <div class="jv-rv-need" data-flag-severity="<%= flag['severity'] %>">
           <span class="jv-rv-sev jv-rv-sev-<%= flag['severity'] %>"><%= severity_words.fetch(flag["severity"], "Low") %></span>
+          <%# The brief marks what arrived since the user's last brief (flag["new"]); a review's flags never carry it %>
+          <% if flag["new"] %><span class="badge bg-primary-subtle text-primary" data-flag-new>New</span><% end %>
           <div class="jv-rv-need-body">
             <span><%= flag["text"] %></span>
             <span class="jv-rv-muted">Who acts: <%= who_words.fetch(flag["who"].to_s, "the fund team") %></span>
@@ -57,7 +60,7 @@
     <div class="jv-rv-section" data-review-table="<%= table['title'] %>">
       <h6 class="jv-rv-h"><%= table["title"] %></h6>
       <div class="jv-rv-table-wrap">
-        <table class="jv-rv-table">
+        <table class="table jv-rv-table mb-0">
           <thead><tr><% table["columns"].each do |column| %><th class="<%= 'jv-rv-num' if column['num'] %>"><%= column["label"] %></th><% end %></tr></thead>
           <tbody>
             <% if shown.empty? %>
@@ -77,7 +80,12 @@
         <% if full %>
           <p class="jv-rv-muted mb-0">Showing <%= shown.size %> of <%= table["total"] %>; open the screen for the rest.</p>
         <% else %>
-          <a class="jv-rv-more" href="<%= jarvis_deep_run_path(run) %>" target="_blank" rel="noopener">See all <%= table["total"] %> ›</a>
+          <%# A review opens its run page; the brief has no run, so it passes more_path (its PDF, which has every row) %>
+          <% if run %>
+            <a class="jv-rv-more" href="<%= jarvis_deep_run_path(run) %>" target="_blank" rel="noopener">See all <%= table["total"] %> ›</a>
+          <% elsif local_assigns[:more_path] %>
+            <a class="jv-rv-more" href="<%= more_path %>" data-turbo="false">See all <%= table["rows"].size %> in the PDF ›</a>
+          <% end %>
         <% end %>
       <% end %>
     </div>
@@ -119,6 +127,8 @@
   <% end %>
 
   <% changed = review["changed"] %>
+  <%# A review compares with the user's previous review; the brief has no "previous" of that kind (its New badges do that job) %>
+  <% unless review["brief"] %>
   <div class="jv-rv-strip jv-rv-strip-neutral" data-review-changed>
     <span class="jv-rv-strip-title">What changed since your last review</span>
     <% if changed.blank? %>
@@ -131,6 +141,7 @@
       <% if Array(changed["new"]).empty? && Array(changed["gone"]).empty? && Array(changed["moved"]).empty? %><span>Nothing changed.</span><% end %>
     <% end %>
   </div>
+  <% end %>
 
   <% questions = Array(review["questions"]) %>
   <% if questions.any? %>
