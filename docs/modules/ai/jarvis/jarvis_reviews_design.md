@@ -442,3 +442,32 @@ The shared line `JarvisReviewPack::NOT_YET` still says "only capital calls" and 
 - LP-F7 New checks: overpaid remittances (medium), pending approved distribution while past-due balances are owed (netting, medium).
 - Deferred (need new data or sources): units allotted against verified money, late-payment interest and default (`arrear_amount` is not in the tool output), bounced notices, FEMA/FATCA/TDS, side letters and last interaction, commitment amendments and transfers.
 - The voice instruction forbids advice on the investor's default, excusal, transfer or commitment.
+## Investor onboarding review (kind `fund_onboarding`, built Dec 19, 2026)
+Rule ids ONB-*. H = happy path, E = edge case, X = error case. Each row is a scenario in `features/ai/jarvis/jarvis_review_onboarding.feature`
+(writer mocked). The CFO's question is "who is blocking the close of this fund, and what do I chase?". The id is the fund's;
+`JarvisReviewPack::FundOnboarding` reads the fund, its commitments, the KYCs they point to and the commitments' e-signature documents, all
+through the user's Pundit scopes and only the named columns (never PAN, bank or address). An investor-role user is not offered the commitment
+and KYC tools, so the fund reads as missing for them. Example: Fund II, six LPs, as in the feature's Background.
+| Id | Case | Rule |
+| H1 | Commitments whose onboarding is not completed (only when the fund maintains the tick: some commitment has it set) | One flag with the count "N of M", the longest wait (days since the commitment date, or its creation date), the committed amount and its share of the fund's commitments, and each named LP's own days as a fact. High when the longest wait is over 30 days, else medium |
+| H2 | A commitment with no KYC linked (`investor_kyc_id` empty) | High: there is nothing to verify, whatever else is true |
+| H3 | KYCs not verified | Split by whose move it is. `submission_status` completed (submitted, waiting for the fund) is the fund's to verify; link sent or draft saved is the investor's. Medium when the oldest waited over 14 days, else low. KYCs with required documents missing (`docs_completed` false) get their own medium flag |
+| H4 | AML not cleared | `aml_status` present and not `no_match` (a possible match) is high; a KYC with no AML result at all is low |
+| H5 | Documents not signed | Read from the commitment's Documents (`sent_for_esign`, `esign_status` in `Document::ESIGN_ACTIVE_STATUSES`), aged from `sent_for_esign_date`; the commitment's own `esign_required/completed` columns are never written by the app and are not read. High when any request has been out over 30 days, else medium. Committed amount unsigned is a fact |
+| H6 | Who has more than one thing open | Each commitment collects its blockers (no KYC, KYC unverified, KYC documents missing, AML, KYC expired, documents unsigned; the manual onboarding tick is not counted). Investors with two or more are the chase list, worst first, with their committed amount |
+| E5 | No commitment of the fund has `onboarding_completed` | The field is not maintained: one low note, no per-investor flag, and `:onboarding` never counts toward the chase list |
+| E6 | A commitment points to a KYC the user's scope hides | Counted and said (medium), not treated as no KYC and not skipped silently |
+| E7 | A commitment with no document at all | Low housekeeping: no agreement generated or sent |
+| E8 | Approved-call money from an investor not cleared (no KYC, unverified, expired, AML not clear) | High; called (approved calls only, SQL) and collected (verified) are facts |
+| E1 | Nothing outstanding | No flags; each section says "Nothing flagged." |
+| E2 | KYC expired, or expiring within 60 days | Expired is high (days since expiry as a fact), expiring is medium (days until) |
+| E3 | Stuck on the same step | A KYC in link sent or draft saved more than 14 days after `link_sent_at`; the flag says how many were already reminded (`reminder_sent`). High when every one was reminded (a reminder has not worked, a call is needed), else medium |
+| E4 | More investors than the named list holds | All the fund's commitments are read (narrow columns); only the named list is capped (6), "and N others" with the count as a fact |
+| X1 | Another firm's fund, or an unknown id | "I can't find that fund onboarding in your account."; no run, no model call |
+| X2 | A wrong count in the writer's reply | The finding is shown "not checked" (`number_mismatch`); the others stay verified |
+| X3 | A document whose e-signature request failed, expired, was cancelled or voided | High: it must be sent again. Ignored when a completed document of the same name exists or a newer request is out |
+**Other changes (CFO review).** A `not_sent` KYC is the fund's move with its own bucket, aged from the commitment date. A verified KYC with no AML result is medium (compliance gap); `(a possible match)` only for `potential_match`. Missing KYC documents count as a blocker on unverified KYCs and are a separate low flag on verified ones. Ages are never negative. Read failure is a medium "could not be read", not high.
+**Deferred.** Readiness by `fund_close`, SEBI AIF minimum commitment, KYC-entity vs commitment-investor mismatch, FEMA/FATCA checks, feeder-vehicle labelling.
+**Limits.** There is no verified-at date, so a verified KYC's age is not known; waiting time for a submitted KYC is `submitted_at`. PAN and
+bank check statuses are not read (not exposed to the user's tools). The thresholds (30 days, 14 days, 60 days) are constants.
+Nothing is verified, sent or changed by the review; "chase" is the CFO's call.

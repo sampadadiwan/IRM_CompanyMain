@@ -224,8 +224,9 @@ class JarvisToolDeclarations
   # Jarvis reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md): starts a review of one record the conversation already resolved. Not a lookup.
   START_REVIEW = {
     name: "start_review",
-    description: "Start a review of one capital call or capital distribution when the user asks to review, check over or look over it (\"review Call 4\"). " \
-                 "First find its id: list_capital_calls for a call, list_capital_distributions for a distribution. Pass kind and that id, never a name. The review is written in the background from " \
+    description: "Start a review when the user asks to review, check over, look over or prepare for one record (\"review Call 4\", \"I am meeting Arora Holdings\"). " \
+                 "First find its id, then pass kind and that id, never a name: capital_call (list_capital_calls), capital_distribution (list_capital_distributions), " \
+                 "investor = an LP (list_investors), fund_onboarding = a fund's investor onboarding (list_funds). The review is written in the background from " \
                  "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
                  "and never give an investment recommendation.",
     parameters: { type: "object",

@@ -98,6 +98,15 @@ Only statuses and dates: verified or not, expiry, and which folios have no KYC l
 
 **Why did the review say it could not read the remittances?**
 The lookup of the investor's remittances failed, so the review says so instead of reporting the investor as clean. Ask again in a moment.
+### Who is blocking the close? (investor onboarding review)
+Say "Who is blocking the close of Fund II?" or "Review the onboarding of Fund II". The card lists, for the fund's investors: commitments whose onboarding is not finished and for how many days, commitments with no KYC linked, KYCs waiting for the investor and KYCs waiting for you, AML results that are not cleared, KYCs that have expired or expire within 60 days, commitment documents out for e-signature and not yet signed, or whose e-signature request failed and was never replaced (read from the commitment's documents), investors who have not submitted their KYC 14 days after the link was sent, and the investors with more than one of these open.
+Example: Fund II has six investors. The card says 3 of 6 commitments have not completed onboarding, the longest for 45 days; 1 commitment has no KYC linked; 1 KYC is submitted and waiting for the fund to verify; 1 KYC has an AML result that is not cleared; and 3 investors have more than one thing outstanding, with their names. Nothing is verified, sent or changed by the review.
+**Why does it say "the fund has to act" for one KYC and "the investor has to act" for another?**
+A KYC the investor has submitted is waiting for someone on your team to verify it. A KYC whose link was sent but never submitted is waiting for the investor.
+**What counts as stuck?**
+A KYC link sent, or a form saved but not submitted, more than 14 days ago. The card says how many of those investors have already had a reminder; if all of them have, a call is likely needed.
+**Why is a commitment listed when its KYC is verified?**
+Onboarding is complete only when the commitment is marked onboarding completed; if your fund never ticks that field, the card says so instead of listing every investor as late, and judges readiness from KYC, AML and signatures. A commitment can still be waiting for documents to be e-signed or have a KYC that has expired.
 
 ## Ready answers
 
