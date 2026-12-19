@@ -368,3 +368,77 @@ user's Pundit scope, and the fund's commitments through the same scope.
 
 Not built: Outbox drafts from the next steps, a per-investor TDS table, a comparison with the previous distribution.
 
+
+## LP review business rules (kind `investor`, design §3.8; rule ids LP-*)
+
+"I'm meeting Arora Holdings: prepare me." `start_review` with `kind: investor` and the investor's id (from `list_investors`) →
+`JarvisReviewPack::Investor` reads, as the user: the investor through `Pundit.policy_scope(Investor)` plus `show?` (another firm's
+reads as missing), the investor's folios (commitments) through the CapitalCommitment scope, `list_capital_remittances` and
+`list_capital_distribution_payments` through `McpToolBridge` filtered to those folios, the investor's KYCs through the InvestorKyc scope
+(status and dates only; PAN, bank and address columns are never selected), and `explain_commitment_balance` for the largest 5 folios.
+Everything is worked out in Ruby; Flash only writes. Sections: Commitments, Late payments, Notices, Distributions, KYC and onboarding,
+Folio currency and balances.
+
+**Definitions.** *Late* = a balance above 10 still owed on a call whose due date has passed, whatever the status word says (a
+remittance only reads "Overdue" once verified, so unpaid or paid-but-unverified ones are late and still Pending). *Paid late* = settled
+with a payment date after the call's due date. *Repeated lateness* = late or paid late on two or more distinct calls. *Position* is
+per fund currency: CapitalCommitment money is in the FUND's currency; a folio held in another currency (`folio_currency`) is flagged
+and its `folio_committed_amount` is quoted next to the fund-currency figure, each in its own currency. Money is never added across
+currencies.
+
+| Flag | Severity | Section |
+|---|---|---|
+| Position: committed, called, collected (verified only), uncalled, distributed, one set per fund currency | low | Commitments |
+| A folio called for more than committed | medium | Commitments |
+| Past due with a balance owed: count, per-currency amount, longest wait, each named call's days late and amount | high | Late payments |
+| Late on 2+ calls (still owed plus paid after due date), each named call's days | high | Late payments |
+| Payment recorded but not verified | medium | Late payments |
+| Call notice not sent on an approved call (high when that remittance is also late) | medium / high | Notices |
+| Distribution payments pending (high when past the payment date); completed payments, per currency | medium / high; low | Distributions |
+| KYC expired (days since); expiring within 60 days (days until); not verified; folio with no KYC linked | high; medium | KYC and onboarding |
+| Onboarding incomplete on a folio | medium | KYC and onboarding |
+| Folio currency differs from the fund's | low | Folio currency and balances |
+| Stored called/collected differ from the remittances' sums (`matches_commitment_record` false) | medium | Folio currency and balances |
+| Only N of M read (commitments, remittances, distribution payments) | low | each section |
+| A list could not be read | high / medium | Late payments / Distributions |
+| No commitments in any fund the user can see | medium | Commitments |
+
+Example (Arora Holdings: Fund II in INR with Calls 3, 4, 5; Fund III in USD with a folio held in INR): Call 4 due 40 days ago and Call 5
+due 10 days ago are unpaid (INR 4,500,000 and 3,000,000 owed); Call 3 was paid 10 days after its due date; so "late on 3 calls". The
+Call 4 notice was never sent although the call is approved; one distribution of INR 250,000 is pending 15 days past its payment date;
+one KYC expired 20 days ago and another expires in 30 days; Fund III's folio has no KYC linked.
+
+| # | Case | Rule |
+|---|---|---|
+| LP-H1 | Which calls is the LP late on, by how many days, how much? | high flag; facts: count, per-currency owed, longest wait, days late and amount per named call |
+| LP-H2 | Which LPs are late on more than one call? | one flag when late or paid-late calls are 2 or more; each named call carries a days fact |
+| LP-H3 | Per-currency position | facts per fund currency; no fact adds currencies |
+| LP-H4 | Which call notices were not sent? | approved calls only; high when the remittance is also late |
+| LP-H5 | What was paid, what is pending? | completed and pending net amounts per currency; pending past its payment date is high |
+| LP-H6 | KYC expired or expiring, folios without KYC, onboarding | status and dates only; no PAN, bank or address in facts or text |
+| LP-H7 | The page | sections, severity, facts under each finding |
+| LP-H8 | A tidy LP | each clean section says "Nothing flagged." |
+| LP-E1 | Folio currency differs from the fund's | both figures, each in its own currency |
+| LP-E2 | A wrong number from the writer | kept, "Not checked" (number_mismatch) |
+| LP-E3 | More remittances than the review reads | "N of M" flag and fact; no total claims rows not read |
+| LP-E4 | No commitments | one medium flag; the run still completes |
+| LP-E5 | Spoken line | verified figures only |
+| LP-X1 | Remittances cannot be read | a high flag says nothing about late payments or notices was checked; never a clean report |
+| LP-X2 | Another firm's investor, or an id that does not exist | "I can't find that investor in your account."; no run, no model call |
+| LP-X3 | Flash only | one writer call on `gemini-3.8-flash`, no tools |
+
+Not built: side letters and obligations, last interaction and recent notices (design §3.8), expected capital account balance beyond
+the stored-versus-remittances check, thresholds as a house rule (10 tolerance, 60-day KYC window and the 5 balance reads are constants).
+The shared line `JarvisReviewPack::NOT_YET` still says "only capital calls" and should be reworded when the branches merge.
+
+**LP review, CFO-review fixes.** Why: the first build quoted counters that count unapproved calls and unpaid money, and flagged the LP for the fund's own gaps. Rules now:
+
+- LP-F1 *Called and uncalled* come from the remittances of APPROVED calls (summed in SQL), fees excluded and noted; *collected* includes fee payments, so called minus collected is not what is owed. Over-called has a tolerance and counts approved calls only.
+- LP-F2 *Distributed* is net of completed payments (SQL); the commitment counter is shown separately, labelled "gross allocated, including pending".
+- LP-F3 Folios are ranked within each currency; the balance check reads folios round-robin across currencies. The remittance read keeps the newest rows (sorted newest first) and a cap is a medium "N of M" flag.
+- LP-F4 *Late* needs an approved call whose notice went out (or a manually generated call). A past-due balance on a draft call is not flagged; on an approved call with no notice sent it is a notice flag that says the investor cannot be called late. Notice flags cover only calls still owing or due within 90 days. The 10 tolerance is applied in the folio currency for foreign-currency folios.
+- LP-F5 KYC flags cover only KYCs linked to folios, worded "N of M linked KYCs"; replaced KYCs are ignored.
+- LP-F6 Distribution payments are pending only under an APPROVED distribution; others are a low housekeeping flag.
+- LP-F7 New checks: overpaid remittances (medium), pending approved distribution while past-due balances are owed (netting, medium).
+- Deferred (need new data or sources): units allotted against verified money, late-payment interest and default (`arrear_amount` is not in the tool output), bounced notices, FEMA/FATCA/TDS, side letters and last interaction, commitment amendments and transfers.
+- The voice instruction forbids advice on the investor's default, excusal, transfer or commitment.
