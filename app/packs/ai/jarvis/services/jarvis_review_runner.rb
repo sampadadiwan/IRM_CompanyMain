@@ -36,21 +36,31 @@ module JarvisReviewRunner
 
     on_step&.call("Checking every figure against the facts")
     result = JarvisReviewVerifier.call(written, pack)
-    note_header(result.review, written, pack) if pack.kind == "note"
-    run.update_columns(spoken_text: result.review["spoken"], key_figures: result.review, key_points: [], needs_review: result.unchecked.positive?)
+    unchecked = pack.kind == "note" ? note_header(result.review, written, pack) : result.unchecked
+    run.update_columns(spoken_text: result.review["spoken"], key_figures: result.review, key_points: [], needs_review: unchecked.positive?)
     nil
   rescue JarvisReviewWriter::Failed => e
     e.key
   end
 
-  # A note's title (the writer's, only when it holds no figure the facts do not back), its "Data as of" line (Ruby's, never the writer's) and
-  # the draft mark. The safe spoken line of a review reads oddly for a note, so it is replaced.
+  # A note's title (the writer's, only when it holds no figure the facts do not back and no promise or recommendation), its "Data as of" line
+  # (Ruby's, never the writer's) and the draft mark. A note also never forecasts, promises or recommends anywhere: a paragraph, question or next
+  # step that does is marked not checked (the verifier's check is narrower). An investor note has no questions or next steps.
+  # @return [Integer] how many paragraphs, questions and next steps are not checked
   def note_header(review, written, pack)
     numbers = pack.facts.flat_map { |fact| JarvisReviewNumbers.fact_numbers(fact) }
     dates = pack.facts.flat_map { |fact| JarvisReviewNumbers.fact_dates(fact) }
     title = written["title"].to_s.squish.truncate(80)
-    title = "Note on #{pack.about.presence || 'this sitting'}".truncate(80) if title.blank? || JarvisReviewVerifier.unbacked(title, numbers, dates)
-    review["note"] = { "title" => title, "audience" => pack.audience, "about" => pack.about, "data_as_of" => pack.data_as_of, "draft" => true }
-    review["spoken"] = "The draft note is ready. Check it before sending." if review["spoken"] == format(JarvisReviewVerifier::SAFE_SPOKEN, subject: pack.subject)
+    title = "Note on #{pack.about.presence || 'these answers'}".truncate(80) if title.blank? || JarvisReviewVerifier.unbacked(title, numbers, dates) || JarvisReviewPack::Note.forbidden?(title)
+    review["note"] = { "title" => title, "audience" => pack.audience, "about" => pack.about, "data_as_of" => pack.data_as_of, "draft" => true, "used" => pack.used }
+    review["questions"] = review["next_steps"] = [] if pack.audience == "investors"
+    items = review["sections"].flat_map { |section| section["findings"] } + review["questions"] + review["next_steps"]
+    items.each do |item|
+      next unless JarvisReviewPack::Note.forbidden?(item["text"])
+
+      item.merge!("state" => "not_checked", "reason" => "recommendation")
+    end
+    review["spoken"] = "The draft note is ready. Check it before sending." if JarvisReviewPack::Note.forbidden?(review["spoken"]) || review["spoken"] == format(JarvisReviewVerifier::SAFE_SPOKEN, subject: pack.subject)
+    items.count { |item| item["state"] != "verified" }
   end
 end

@@ -19,7 +19,7 @@ module JarvisReviewPack
 
   # subject: the record's words ("Capital call Call 4 of Fund II"); sections: the titles the writer must use, in order
   # A note (kind "note") also carries who it is for (audience), what it is about, and its "Data as of" line, all worked out in Ruby
-  Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, :audience, :about, :data_as_of, keyword_init: true) do
+  Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, :audience, :about, :data_as_of, :used, keyword_init: true) do
     def fact(id) = facts.find { |fact| fact[:id] == id }
   end
 

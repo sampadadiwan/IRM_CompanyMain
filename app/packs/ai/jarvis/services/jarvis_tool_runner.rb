@@ -542,10 +542,12 @@ class JarvisToolRunner
     audience = JarvisReviewPack::Note.audience_of(@args["audience"])
     about = @args["about"].to_s.squish.truncate(120)
     return Result.new(for_model: "Say who the note is for: investors, or internal for the IC or the team.") unless audience
-    return Result.new(for_model: JarvisReviewPack::Note::NONE_YET) if JarvisResultCache.entries(@session).empty?
+
+    unusable = JarvisReviewPack::Note.unusable_reason(@session, audience)
+    return Result.new(for_model: unusable) if unusable
 
     run = JarvisDeepRun.start!(user: @session.user, session: @session, turn_seq: @turn_seq, source: "user", profile: :review,
-                               text: "Note on #{about.presence || 'this sitting'} for #{audience}".truncate(500),
+                               text: "Note on #{about.presence || 'these answers'} for #{audience}".truncate(500),
                                page_ref: { "review" => { "kind" => "note", "about" => about, "audience" => audience } })
     return Result.new(for_model: run.message) if run.is_a?(JarvisDeepRun::Refusal)
 

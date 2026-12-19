@@ -34,14 +34,37 @@ Then("the note is a draft titled {string}") do |title|
   expect(jn_note).to include("title" => title, "draft" => true)
 end
 
-Then("the note's data line is today's date") do
-  expect(jn_note["data_as_of"]).to eq("Data as of #{I18n.l(Date.current, format: :long)}; latest KPI period #{I18n.l(Date.new(2026, 6, 30), format: :long)}")
-end
-
 Then("the note's data line is {string}") { |line| expect(jn_note["data_as_of"]).to eq(line) }
 
 Then("the note has the sections {string}") do |titles|
   expect(jr_review["sections"].pluck("title")).to eq(titles.split(", "))
+end
+
+Given("Gemini Flash adds the next step {string}") do |text|
+  jr_install_writer! unless @jr_chat
+  jr_tweaks << ->(reply) { reply["next_steps"] = [text] }
+end
+
+Then("the note has no next steps") { expect(jr_review["next_steps"]).to be_empty }
+
+Then("the review next step {string} is {string}") do |fragment, state|
+  item = jr_review["next_steps"].find { |step| step["text"].include?(fragment) }
+  expect(item).to be_present
+  expect(item["state"]).to eq(state)
+end
+
+Then("the note used {int} answers") { |count| expect(jn_note["used"].size).to eq(count) }
+
+Then("the note has one flag saying {string}") do |text|
+  expect(jr_review["flags"].count { |f| f["text"].include?(text) }).to eq(1)
+end
+
+Then("the page of the review says {int} paragraph is left out of Copy") do |count|
+  expect(page).to have_css("[data-note-left-out]", text: "#{count} paragraph marked")
+end
+
+Then("the note page lists the answer used {string}") do |text|
+  expect(page).to have_css(".jv-note-used", text: text)
 end
 
 Then("the note has no flag saying {string}") do |text|
@@ -88,7 +111,7 @@ Then("the note writer was not given the word {string}") { |text| expect(@jr_chat
 Then("the note is written from {int} of {int} answers") do |used, held|
   facts = jr_review["facts"].to_h { |fact| [fact["label"], fact["value"]] }
   expect(facts["Answers this note is written from"]).to eq(used)
-  expect(facts["Answers held in this sitting"] || used).to eq(held)
+  expect(facts["Answers held"] || used).to eq(held)
 end
 
 module JarvisReviewSteps

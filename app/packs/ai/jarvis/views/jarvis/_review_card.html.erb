@@ -33,7 +33,11 @@
     <% else %>
       <% if review["as_of"].present? %>
         <% if note.present? %>
-          <p class="small text-muted mb-2">Written on <%= l(Date.iso8601(review["as_of"])) %> from the answers shown in this sitting. A draft: nothing is sent. Figures are checked against the facts listed under each paragraph.</p>
+          <p class="small text-muted mb-2">Written on <%= l(Date.iso8601(review["as_of"])) %> from the answers held in this conversation. A draft: nothing is sent. Figures are checked against the facts listed under each paragraph.</p>
+          <% used = Array(note["used"]) %>
+          <% if used.any? %>
+            <p class="small text-muted mb-2 jv-note-used">Answers used: <%= safe_join(used.map { |u| "#{u['label']} (#{u['rows']} rows#{', only part read, so no figures worked out from it' if u['partial']}, read #{((t = Time.zone.parse(u['fetched_at'].to_s)) ? I18n.l(t, format: :abbr_date_time) : 'earlier')})" }, "; ") %>. Answers expire after 15 minutes, so ask again if one is missing.</p>
+          <% end %>
         <% else %>
           <p class="small text-muted mb-2">Read on <%= l(Date.iso8601(review["as_of"])) %>, as you, with your own access. Figures are checked against the facts listed under each finding.</p>
         <% end %>
@@ -97,6 +101,10 @@
                 </div>
               <% end %>
             <% end %>
+          <% end %>
+          <% left_out = Array(review["sections"]).sum { |section| Array(section["findings"]).count { |f| f["state"] != "verified" && !f["text"].to_s.match?(JarvisReviewVerifier::NOTHING_FLAGGED) } } %>
+          <% if left_out.positive? %>
+            <p class="small text-warning mb-1 jv-note-left-out" data-note-left-out><%= pluralize(left_out, "paragraph") %> marked "Not checked" will be left out of the copied text, so it is shorter than what is on screen.</p>
           <% end %>
           <div class="d-flex flex-wrap gap-2 mb-2 d-print-none">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->clipboard#copy" title="Copy the checked text of the note"><i class="ti ti-copy me-1"></i>Copy</button>
