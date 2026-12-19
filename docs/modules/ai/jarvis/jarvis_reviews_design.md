@@ -345,23 +345,24 @@ budget 118. Bolt: 200, 200, 140, budget 200. Cobalt: 50, 55. Delta: 90 at 2026-0
 **Flow.** "Compare revenue across my portfolio" -> Gemini Live calls `start_review` with `kind: kpi_comparison`, optionally the fund's `id`
 (from `list_funds`; none means every company the user can see) and `kpis` (standard names; default Revenue, EBITDA, Gross margin, and a default
 that nobody reports is not mentioned). The pack reads `list_portfolio_kpis` as the user, one standard KPI at a time
-(`investor_kpi_mapping_standard_kpi_name_eq`), Actuals, the last 3 years, newest first (read limit 500, "N of M" when more exist), and once
-more with the budgets scope. Rows now carry `as_of_date` (ISO) and `portfolio_company_id`, because the formatted `as_of` is locale text.
+(`investor_kpi_mapping_standard_kpi_name_eq`), Actuals, **approved rows only**, from the newest period any company reported (never after
+today) back 13 months, newest first. When the window holds more than the read limit (500) each company is read on its own, so a late company
+and the year-ago comparison are never cut. Budgets are read for exactly the newest date, so full-year plans dated later never use up the read. Rows now carry `as_of_date` (ISO) and `portfolio_company_id`, because the formatted `as_of` is locale text.
 
 | Id | Case | Rule |
 |---|---|---|
-| KPI-H1 | Who is growing and who is shrinking | Latest value per company against the previous period of the same series and the same period last year, worked out in Ruby (percent; percentage points for a percentage KPI). Acme +20.0, Cobalt +10.0, Bolt -30.0. A fall of 20 percent or more is high, any fall medium, growth low. A change is stored as a magnitude and written "up"/"down" (a minus sign is not a figure to the verifier) |
-| KPI-H2 | Who is late | A company whose latest period is before the newest one any company reported: medium, high at 2 or more periods behind. Delta: last reported 2026-03-31, 2 quarters behind |
-| KPI-H3 | Off plan | Budget and actual for the same company and date, same unit: more than 10 percent on the wrong side (direction from `rag_direction`) is medium, 20 percent or more high. Bolt actual 140.0, budget 200.0, 30.0 percent below |
-| KPI-H4 | Below the firm's own RAG threshold | The stored `rag_status` of the newest figure: red is high, amber low. Nothing is computed from thresholds here |
+| KPI-H1 | Who is growing and who is shrinking | One point per company, date and period (duplicates flagged, the latest entered wins); auto-calculated rows are not reported figures. A change across a sign flip has no percent ("turned to a loss/profit"); a base under 1 percent of the median figure is not ranked; a move of 10 times or more inside one company is a possible keying error and is not ranked. Direction comes from `rag_direction`: with none set nothing is judged good or bad (a fall is medium at most) and the flag says so. Converted figures also show the change in the company's own currency (`original_value`), so the exchange-rate share is visible. Latest value per company against the previous period of the same series and the same period last year, worked out in Ruby (percent; percentage points for a percentage KPI). Acme +20.0, Cobalt +10.0, Bolt -30.0. A fall of 20 percent or more is high, any fall medium, growth low. A change is stored as a magnitude and written "up"/"down" (a minus sign is not a figure to the verifier) |
+| KPI-H2 | Who is late | A company whose latest period is more than a third of a period before the newest one any company reported (a 29 Sep report is not late): medium, high at 2 or more periods behind. Delta: last reported 2026-03-31, 2 quarters behind. A company with nothing in the window is looked up on its own: last date, or "never reported an approved figure" (high). If even the newest period ended more than a period plus 45 days ago, a medium "overdue for everyone" flag. Companies whose holdings are all exited, written off or converted are not compared |
+| KPI-H3 | Off plan | Budget and actual for the same company and date, same unit: more than 10 percent (5 points for a percentage KPI, in points) on the wrong side (direction from `rag_direction`; "away from it" when not set, medium) is medium, twice as far high when the direction is known. Budgets that could not be read say so (medium); no budget for the date says so (low), and "all within" says how many have no budget. Bolt actual 140.0, budget 200.0, 30.0 percent below |
+| KPI-H4 | Below the firm's own RAG threshold | The stored `rag_status` of the newest figure: red is high, amber low, each with its red threshold and what it is judged against (the figure itself, its prior period, a tagged report) |
 | KPI-H5 | Percentage KPI | Changes are differences in points, never a percent of a percent |
 | KPI-H6 | Default KPIs | Revenue, EBITDA, Gross margin where reported |
 | KPI-E1 | Left out | One period type (the most common), one data type + denomination + currency (the most common): the rest are listed with the reason (other unit, other period, no figure). Low |
 | KPI-E2 | One figure only | No growth is worked out for a company with no earlier period in the same unit (a zero base has no percent change) |
 | KPI-E3 | A named KPI nobody reports | Medium flag; a default KPI nobody reports is silent unless none of the defaults exist |
 | KPI-E4 | A fund | Companies of the fund's portfolio investments, through the user's Pundit scope |
-| KPI-E5 | More figures than one read | "Only the newest N of M figures were read", low |
-| KPI-X1 | A fund the user cannot see | "I can't find that kpi comparison in your account."; no run |
+| KPI-E5 | More figures than one read | Read company by company; "Only N of M figures were read" (medium) only if companies are still cut |
+| KPI-X1 | A fund the user cannot see | "I can't find that KPI comparison in your account."; no run |
 | KPI-X2 | Another firm's company | Never read (Pundit scope of the tool) |
 | KPI-X3 | A figure the writer changes | Not checked (`number_mismatch`), never spoken |
 

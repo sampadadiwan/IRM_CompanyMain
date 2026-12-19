@@ -14,7 +14,8 @@ module JarvisReviewKpiSteps
 
   # One company's figures of one standard KPI, as its own mapping and reports would hold them.
   # reported: the company's own name for it ("Net sales"); the review matches on the standard name only
-  def jrk_figures(firm_name, company_name, standard, table, reported: nil, period: "quarterly", data_type: "money", denomination: "crores", currency: "INR", rag: nil)
+  def jrk_figures(firm_name, company_name, standard, table, reported: nil, period: "quarterly", data_type: "money", denomination: "crores", currency: "INR", rag: nil,
+                  status: "approved", source: nil)
     firm = jarvis_firm(firm_name)
     company = jrk_company(firm_name, company_name)
     company.update_columns(json_fields: (company.json_fields || {}).merge("kpi_currency" => currency)) if currency
@@ -27,8 +28,10 @@ module JarvisReviewKpiSteps
 
         report = KpiReport.find_or_create_by!(entity: firm, portfolio_company_id: company.id, period: PERIOD_NAMES.fetch(period), as_of: Date.iso8601(row["as of"]),
                                               tag_list: tag) { |r| r.user = user }
-        FactoryBot.create(:kpi, kpi_report: report, entity: firm, portfolio_company_id: company.id, name: reported || standard, value: value.to_d,
-                                investor_kpi_mapping: mapping)
+        kpi = FactoryBot.create(:kpi, kpi_report: report, entity: firm, portfolio_company_id: company.id, name: reported || standard, value: value.to_d,
+                                      investor_kpi_mapping: mapping, status: status, source: source)
+        # The status is worked out after save; make sure it has been, so a RAG scenario never depends on callback order
+        kpi.reload.recompute_rag_status! if rag.present?
       end
     end
   end
@@ -69,6 +72,24 @@ Given("the portfolio company {string} is held by the fund {string}") do |company
   holding = PortfolioInvestment.new(entity: fund.entity, fund: fund, portfolio_company: investor, portfolio_company_name: company, investment_date: 1.year.ago.to_date,
                                     amount_cents: 100_000_00, quantity: 10, aggregate_portfolio_investment: aggregate, excused_folio_ids: [])
   holding.save!(validate: false)
+  aggregate.update_columns(quantity: 10, bought_quantity: 10) # still held: a company with nothing left is not compared
+end
+
+Given("the portfolio company {string} is no longer held by the fund {string}") do |company, fund_name|
+  fund = jarvis_fund(fund_name)
+  investor = Investor.find_by!(investor_name: company)
+  AggregatePortfolioInvestment.new(entity: fund.entity, fund: fund, portfolio_company: investor).tap { |a| a.save!(validate: false) }
+                              .update_columns(quantity: 0, bought_quantity: 10, sold_amount_cents: 500_000)
+end
+
+Given("{string} has the portfolio company {string} reporting {string} {string} in {string} with these {word} figures:") do |firm, company, standard, period, unit, kind, table|
+  denomination, currency = unit.split(" ", 2).then { |a, b| [a, b || "INR"] }
+  options = { "unapproved" => { status: "unapproved" }, "auto-calculated" => { source: Kpi::AUTO_CUMULATION_SOURCE } }.fetch(kind)
+  jrk_figures(firm, company, standard, table, period: period, denomination: denomination, currency: currency, **options)
+end
+
+Given("{string} has the portfolio company {string} reporting {string} {string} in crores with no currency set with these figures:") do |firm, company, standard, period, table|
+  jrk_figures(firm, company, standard, table, period: period, currency: nil)
 end
 
 Given("the other firm {string} has a fund {string}") { |firm, name| jarvis_fund(name, firm) }

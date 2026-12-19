@@ -35,8 +35,9 @@ Feature: Jarvis KPI comparison review
     And the review is a review run
     And the deep run is "done"
     And the review has a "low" flag in "Who is growing and who is shrinking" saying "Revenue: 2 of 3 companies grew on the previous quarter. Fastest: Acme up 20.0 percent (latest 120.0); Cobalt up 10.0 percent (latest 55.0)."
-    And the review has a "high" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 3 companies fell on the previous quarter. Bolt down 30.0 percent (latest 140.0)."
-    And the review has a "high" flag in "Who is growing and who is shrinking" saying "against the same quarter last year: 1 of 2 companies are lower. Bolt down 30.0 percent. Strongest on last year: Acme (up 50.0 percent)."
+    And the review has a "medium" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 3 companies fell on the previous quarter. Bolt down 30.0 percent (latest 140.0)."
+    And the review has a "medium" flag in "Who is growing and who is shrinking" saying "against the same quarter last year: 1 of 2 companies are lower. Bolt down 30.0 percent. Strongest on last year: Acme (up 50.0 percent)."
+    And the review has a "low" flag in "Who is growing and who is shrinking" saying "not judged good or bad"
     And every finding of the review is verified
     And the review has the sections "Who is growing and who is shrinking, Who has not reported, Against plan and thresholds, What could not be compared"
 
@@ -52,7 +53,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Who is off plan?
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "high" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent on the wrong side of it. Bolt actual 140.0 against budget 200.0 (30.0 percent below)."
+    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140.0 against budget 200.0 (30.0 percent below)."
     And the review has a fact "Bolt: Revenue actual below budget" with the value "30.0"
     And the review has a fact "Bolt: Revenue actual (INR crores)" with the value "140.0"
     And every finding of the review is verified
@@ -69,8 +70,8 @@ Feature: Jarvis KPI comparison review
       | 2026-09-30 | 80     |
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "high" flag in "Against plan and thresholds" saying "1 of 5 companies are red on the firm's own threshold for the newest quarter. Hale (55.0)."
-    And the review has a "low" flag in "Against plan and thresholds" saying "1 of 5 companies are amber on the firm's own threshold for the newest quarter. Iris (80.0)."
+    Then the review has a "high" flag in "Against plan and thresholds" saying "1 of 5 companies are red on the firm's own threshold for the newest quarter. Hale (55.0; red below 60.0, judged on the figure itself)."
+    And the review has a "low" flag in "Against plan and thresholds" saying "1 of 5 companies are amber on the firm's own threshold for the newest quarter. Iris (80.0; red below 60.0, judged on the figure itself)."
     And every finding of the review is verified
 
   # KPI-H5 — Is a margin improving? A percentage KPI changes in points, never in percent of a percent
@@ -108,11 +109,11 @@ Feature: Jarvis KPI comparison review
     And "Demo Capital" has a portfolio company "Gamma" that has reported no KPIs
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "low" flag in "What could not be compared" saying "Revenue: 3 of 7 companies were left out of the comparison."
+    Then the review has a "low" flag in "What could not be compared" saying "Revenue: 2 of 7 companies were left out of the comparison."
     And the review has a "low" flag in "What could not be compared" saying "Eon reports Revenue in INR lakhs, not INR crores"
     And the review has a "low" flag in "What could not be compared" saying "Fresh reports Revenue yearly, not quarterly"
-    And the review has a "low" flag in "What could not be compared" saying "Gamma has no Revenue figure in the period read"
-    And the review has a fact "Revenue: companies left out of the comparison" with the value "3"
+    And the review has a "high" flag in "Who has not reported" saying "1 of 7 companies have never reported an approved Revenue figure: Gamma."
+    And the review has a fact "Revenue: companies left out of the comparison" with the value "2"
     And every finding of the review is verified
 
   # KPI-E2 — A company with a single figure is not given a growth rate
@@ -138,18 +139,81 @@ Feature: Jarvis KPI comparison review
     And the review's KPI flags do not mention "Cobalt"
     And the review's KPI flags do not mention "Delta"
 
-  # KPI-E5 — More figures than one read returns: said as "N of M"
-  Scenario: Only part of the history was read
+  # KPI-E5 — A small read limit never hides a late company: the read goes company by company instead
+  Scenario: A late company survives a small read limit
     Given the review reads at most 4 KPI figures
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "low" flag in "What could not be compared" saying "Only the newest 4 of 9 Revenue figures were read"
+    Then the review has a "high" flag in "Who has not reported" saying "Delta last reported 2026-03-31, 2 quarters behind"
+    And the review's KPI flags do not mention "Only the newest"
+
+  # CFO 1 — A figure still waiting for review is not a reported figure
+  Scenario: Unapproved figures are not compared
+    Given "Demo Capital" has the portfolio company "Pending" reporting "Revenue" "quarterly" in "crores INR" with these unapproved figures:
+      | as of      | actual |
+      | 2026-06-30 | 10     |
+      | 2026-09-30 | 90     |
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
+    Then the review's KPI flags do not mention "Pending up"
+    And the review has a "high" flag in "Who has not reported" saying "have never reported an approved Revenue figure: Pending."
+
+  # CFO 7 — A quarter the system built from the months is not a reported quarter
+  Scenario: Auto-calculated quarters are not reported figures
+    Given "Demo Capital" has the portfolio company "Calc" reporting "Revenue" "quarterly" in "crores INR" with these auto-calculated figures:
+      | as of      | actual |
+      | 2026-06-30 | 10     |
+      | 2026-09-30 | 3      |
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
+    Then the review has a "low" flag in "What could not be compared" saying "were calculated by the system"
+    And the review's KPI flags do not mention "Calc down"
+
+  # CFO 5 — A swing from loss to profit has no percent
+  Scenario: A change of sign has no percent
+    Given "Demo Capital" has the portfolio company "Swing" reporting "EBITDA" "quarterly" in "crores INR" with these figures:
+      | as of      | actual |
+      | 2026-06-30 | -10    |
+      | 2026-09-30 | 5      |
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "EBITDA" across her portfolio companies
+    Then the review has a "low" flag in "Who is growing and who is shrinking" saying "Swing turned to a profit"
+    And the review's KPI flags do not mention "150"
+
+  # CFO 7 — A lakhs-for-crores keying error is not growth
+  Scenario: A tenfold jump is a possible keying error
+    Given "Demo Capital" has the portfolio company "Typo" reporting "Revenue" "quarterly" in "crores INR" with these figures:
+      | as of      | actual |
+      | 2026-06-30 | 10     |
+      | 2026-09-30 | 100    |
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
+    Then the review has a "medium" flag in "Who is growing and who is shrinking" saying "more likely a keying error"
+    And the review's KPI flags do not mention "Typo up"
+
+  # CFO 7 — Money of unknown currency is kept apart
+  Scenario: A company with no currency is kept out of the ranking
+    Given "Demo Capital" has the portfolio company "Nocur" reporting "Revenue" "quarterly" in crores with no currency set with these figures:
+      | as of      | actual |
+      | 2026-09-30 | 70     |
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
+    Then the review has a "low" flag in "What could not be compared" saying "Nocur reports Revenue in crores of unknown currency"
+
+  # CFO 10 — A company the fund no longer holds is not "late"
+  Scenario: An exited company is not compared
+    Given the portfolio company "Acme" is held by the fund "Fund II"
+    And the portfolio company "Delta" is no longer held by the fund "Fund II"
+    And Gemini Flash writes a review that follows the flags
+    When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
+    Then the review has a "low" flag in "What could not be compared" saying "no longer held"
+    And the review's KPI flags do not mention "Delta last reported"
 
   # KPI-X1 — A fund of another firm reads as missing
   Scenario: A fund the user cannot see
     Given the other firm "Other Capital" has a fund "Their Fund"
     When Meera asks Jarvis to compare the KPIs "Revenue" across the fund "Their Fund"
-    Then Jarvis is answered "I can't find that kpi comparison in your account."
+    Then Jarvis is answered "I can't find that KPI comparison in your account."
     And the review writer was not asked
 
   # KPI-X2 — Another firm's companies are never in the comparison

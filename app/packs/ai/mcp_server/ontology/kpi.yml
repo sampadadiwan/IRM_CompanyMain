@@ -157,6 +157,12 @@ returned_only:
   rag_direction:
     type: string
     description: higher_is_better or lower_is_better.
+  rag_comparator_tag:
+    type: string
+    description: What the RAG thresholds are judged against - empty (the value itself), PriorPeriod, or a report tag such as Budget (as a ratio).
+  entry_source:
+    type: string
+    description: Who wrote the row - auto_cumulation for a quarter, YTD or year the system built from the months; upload or manual for a person.
   rag_red_threshold:
     type: decimal
     description: The value (or change) at which the status turns red.
