@@ -64,6 +64,24 @@ Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payme
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
 
+### Reviewing an investor (LP)
+
+Say "Review Arora Holdings" or "I'm meeting Arora Holdings, prepare me". Jarvis finds the investor, says the review has started, and a **Review** card appears covering that investor across every fund you can see: where each commitment stands (committed, called, collected, uncalled, distributed, one set per fund currency), which calls they are late on and by how many days, whether they are late on more than one call, payments recorded but not verified, call notices not sent, distributions paid and pending, KYC expired or expiring within 60 days, folios with no KYC, onboarding not finished, and folios held in a different currency from their fund.
+
+Example: Arora Holdings has Call 4 due 40 days ago and Call 5 due 10 days ago unpaid, and paid Call 3 ten days late. The card says "2 of 4 remittances are past their due date with a balance owed; the longest is 40 days late", that the investor is late on 3 calls, that one KYC expired 20 days ago and that one distribution is pending past its payment date, each finding with the figures it rests on.
+
+**Why does the review say "Overdue" for some calls and "Pending" for others when all are past due?**
+A remittance only shows the status Overdue once the fund team has verified it. A call that is past due with money still owed is counted as late in the review whatever its status word says, so unpaid and paid-but-unverified remittances are included.
+
+**Why are the amounts split by currency and never added up?**
+Each fund has its own currency, and a folio can be held in a different one. CapHive quotes every total in the fund's currency, one set per currency, and shows a folio's own currency beside it when it differs, so a total never mixes rupees and dollars.
+
+**What does the investor review not show about KYC?**
+Only statuses and dates: verified or not, expiry, and which folios have no KYC linked. PAN, bank and address details never appear in a review.
+
+**Why did the review say it could not read the remittances?**
+The lookup of the investor's remittances failed, so the review says so instead of reporting the investor as clean. Ask again in a moment.
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
