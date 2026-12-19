@@ -2,12 +2,20 @@
     so this links to it as it was, never runs it again. Locals: run (JarvisDeepRun from the viewer's own policy scope, so a run they may
     not open is never passed in). The run page and its PDF check access again. %>
 <% status_classes = { "done" => "bg-success-subtle text-success", "failed" => "bg-danger-subtle text-danger", "cancelled" => "bg-secondary-subtle text-secondary" } %>
-<div class="d-flex flex-wrap align-items-center gap-2 small" data-jarvis-turn-run="<%= run.id %>">
-  <i class="ti ti-<%= run.review? ? 'clipboard-check' : 'microscope' %> text-primary"></i>
-  <span><%= run.question.to_s.truncate(120) %></span>
+<%# The two buttons are what this page is for when a turn started a review (owner, Dec 19, 2026: "the most meaningful part of
+    this page"), so they are real buttons with icons, not small text links %>
+<div class="d-flex flex-wrap align-items-center gap-2" data-jarvis-turn-run="<%= run.id %>">
+  <i class="ti ti-<%= run.review? ? 'clipboard-check' : 'microscope' %> text-primary fs-5"></i>
+  <span class="fw-medium"><%= run.question.to_s.truncate(120) %></span>
   <span class="badge <%= status_classes.fetch(run.status, 'bg-warning-subtle text-warning') %>"><%= run.status.humanize %></span>
-  <%= link_to (run.review? ? "Open the review ›" : "Open the answer ›"), jarvis_deep_run_path(run), class: "fw-medium", data: { turbo_frame: "_top" } %>
-  <% if run.review? && run.status == "done" %>
-    <%= link_to "PDF ›", jarvis_deep_run_path(run, format: :pdf), class: "fw-medium", data: { turbo: false } %>
-  <% end %>
+  <span class="ms-auto d-flex gap-2">
+    <%= link_to jarvis_deep_run_path(run), class: "btn btn-primary btn-sm", data: { turbo_frame: "_top" } do %>
+      <i class="ti ti-eye me-1"></i><%= run.review? ? "Open the review" : "Open the answer" %>
+    <% end %>
+    <% if run.review? && run.status == "done" %>
+      <%= link_to jarvis_deep_run_path(run, format: :pdf), class: "btn btn-outline-primary btn-sm", data: { turbo: false } do %>
+        <i class="ti ti-file-type-pdf me-1"></i>Download PDF
+      <% end %>
+    <% end %>
+  </span>
 </div>
