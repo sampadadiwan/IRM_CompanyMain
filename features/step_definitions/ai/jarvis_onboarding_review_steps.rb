@@ -22,6 +22,16 @@ module JarvisOnboardingReviewSteps
     kyc
   end
 
+  # The e-sign state lives on Documents: "required" = a request out (sent), "signed" = completed, blank = no document at all
+  def onb_document(commitment, esign, days_ago, status: nil, name: "Commitment agreement")
+    status ||= { "required" => "sent", "signed" => "completed" }[esign]
+    return if status.nil?
+
+    document = Document.new(name: name, entity: commitment.entity, owner: commitment, user: User.first, folder: Folder.first || FactoryBot.create(:folder, entity: commitment.entity))
+    document.save!(validate: false)
+    document.update_columns(sent_for_esign: true, esign_status: status, sent_for_esign_date: days_ago.days.ago)
+  end
+
   def onb_commitment(fund, row)
     firm = fund.entity
     investor_entity = FactoryBot.create(:entity, entity_type: "Investor", name: "#{row['investor']} Family")
@@ -29,8 +39,8 @@ module JarvisOnboardingReviewSteps
     commitment = FactoryBot.create(:capital_commitment, fund: fund, entity: firm, investor: investor, folio_id: "ONB-#{row['investor'].parameterize}")
     kyc = onb_kyc(investor, firm, row) if onb_kyc_state(row["kyc"])
     commitment.update_columns(committed_amount_cents: row["committed"].to_i * 100, commitment_date: row["recorded days ago"].to_i.days.ago.to_date,
-                              onboarding_completed: row["onboarded"] == "yes", esign_required: row["esign"].present?, esign_completed: row["esign"] == "signed",
-                              investor_kyc_id: kyc&.id)
+                              onboarding_completed: row["onboarded"] == "yes", investor_kyc_id: kyc&.id)
+    onb_document(commitment, row["esign"], row["recorded days ago"].to_i)
     commitment
   end
 end
@@ -45,10 +55,21 @@ Given("{string} has the fund {string} with these commitments:") do |firm, fund_n
 end
 
 Given("{string}'s commitment in {string} has a document whose e-signature request {string}") do |investor, _fund, status|
+  onb_document(@onb_commitments.fetch(investor), nil, 30, status: status)
+end
+
+Given("{string}'s commitment in {string} has been called {int} on an approved call and paid {int}") do |investor, _fund, called, paid|
   commitment = @onb_commitments.fetch(investor)
-  document = Document.new(name: "Commitment agreement", entity: commitment.entity, owner: commitment, user: User.first, folder: Folder.first || FactoryBot.create(:folder, entity: commitment.entity))
-  document.save!(validate: false)
-  document.update_columns(sent_for_esign: true, esign_status: status)
+  call = FactoryBot.create(:capital_call, fund: commitment.fund, entity: commitment.entity, call_basis: "Upload")
+  call.update_columns(approved: true)
+  remittance = FactoryBot.build(:capital_remittance, capital_call: call, fund: commitment.fund, entity: commitment.entity, investor: commitment.investor, capital_commitment: commitment)
+  remittance.save!(validate: false)
+  remittance.update_columns(call_amount_cents: called * 100, collected_amount_cents: paid * 100)
+end
+
+Given("the KYC of {string} belongs to another firm") do |investor|
+  other = Entity.where.not(id: @onb_fund.entity_id).first || FactoryBot.create(:entity, entity_type: "Investment Fund")
+  InvestorKyc.find(@onb_commitments.fetch(investor).investor_kyc_id).update_columns(entity_id: other.id)
 end
 
 When("Meera asks Jarvis to review the onboarding of {string}") do |fund_name|
@@ -61,4 +82,8 @@ When("Meera asks Jarvis to review the onboarding of {string} of another firm") d
   @jr_told = @jarvis_json["for_model"]
 end
 
-Given("the onboarding review reads at most {int} commitments") { |count| stub_const("JarvisReviewPack::FundOnboarding::LIST_LIMIT", count) }
+Given("the onboarding review names at most {int} investors per flag") { |count| stub_const("JarvisReviewPack::FundOnboarding::NAMED", count) }
+
+Then("the review has no {string} flag") do |severity|
+  expect(jr_review["flags"].select { |f| f["severity"] == severity }.pluck("text")).to be_empty
+end
