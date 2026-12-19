@@ -85,6 +85,9 @@ returned_only:
       Currency of per_share_value: the valued instrument's currency (a valuation normally belongs to an
       instrument), falling back to the company's, then the firm's currency only when there is no instrument.
       Filter with investment_instrument_currency.
+  investment_instrument_id:
+    type: reference
+    description: Id of the valued instrument. Not filterable.
   view_link:
     type: string
     description: Relative CapHive URL for the valuation.

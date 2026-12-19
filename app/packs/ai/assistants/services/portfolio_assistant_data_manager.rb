@@ -258,6 +258,8 @@ class PortfolioAssistantDataManager
         valuation_date: (I18n.l(v.valuation_date) if v.valuation_date),
         per_share_value: (v.per_share_value_cents / 100.0),
         currency: v.currency,
+        source: v.source,
+        investment_instrument_id: v.investment_instrument_id,
         synthetic: v.synthetic,
         view_link: "/valuations/#{v.id}"
       }
@@ -276,7 +278,7 @@ class PortfolioAssistantDataManager
     ransack_query = query || {}
     ransack_query[:s] ||= sort if sort.present?
 
-    relation = Pundit.policy_scope(@user, PortfolioInvestment).includes(:fund, :portfolio_company, :investment_instrument).where(portfolio_company_id: owner_ids)
+    relation = Pundit.policy_scope(@user, PortfolioInvestment).includes(:fund, :portfolio_company, :investment_instrument, :valuation).where(portfolio_company_id: owner_ids)
 
     # See list_portfolio_companies above for why this must be a declared allowlist, not a raw
     # send. PortfolioInvestmentQuery already existed above but was unused here -- this call
@@ -307,6 +309,14 @@ class PortfolioAssistantDataManager
         net_amount: i.net_amount.format,
         quantity: i.quantity,
         valuation: i.valuation&.to_s,
+        buy: i.buy?,
+        portfolio_company_id: i.portfolio_company_id,
+        valuation_id: i.valuation_id,
+        valuation_date: i.valuation&.valuation_date&.iso8601,
+        valuation_source: i.valuation&.source,
+        fmv_as_of: i.fmv_as_of&.iso8601,
+        fmv_exchange_rate: i.fmv_exchange_rate&.to_f,
+        investment_instrument_id: i.investment_instrument_id,
         sold_quantity: (i.sold_quantity if i.buy?),
         transfer_quantity: (i.transfer_quantity if i.buy?),
         transfer_amount: (i.transfer_amount.format if i.buy?),

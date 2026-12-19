@@ -119,6 +119,27 @@ fields:
     sortable: true
 
 returned_only:
+  buy:
+    type: boolean
+    description: True for a purchase, false for a sale. Not filterable.
+  valuation_id:
+    type: reference
+    description: The valuation that priced this purchase's FMV (nil when no valuation was dated on or before today). Buys only; not filterable.
+  valuation_date:
+    type: date
+    description: Date of the valuation that priced this purchase's FMV (ISO). Buys only; not filterable.
+  valuation_source:
+    type: string
+    description: Source of that valuation - manual, market or cost. Not filterable.
+  fmv_as_of:
+    type: date
+    description: The day the FMV was computed (not the valuation's date). Buys only; not filterable.
+  fmv_exchange_rate:
+    type: number
+    description: The rate used to convert the valuation's currency into the fund's currency (1 when the same). Not filterable.
+  investment_instrument_id:
+    type: reference
+    description: The instrument bought. Not filterable.
   unrealized_gain:
     type: money
     description: Unrealised gain. Returned on everything except sells; not filterable.

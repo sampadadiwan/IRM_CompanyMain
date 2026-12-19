@@ -12,7 +12,7 @@
 # given and cites fact ids, and JarvisReviewVerifier checks each figure it writes against the facts it cites. Names never reach a
 # filter: a builder takes the record's id.
 module JarvisReviewPack
-  KINDS = %w[capital_call capital_distribution investor fund_onboarding fund kpi_comparison].freeze
+  KINDS = %w[capital_call capital_distribution investor fund_onboarding fund kpi_comparison fund_portfolio portfolio_company].freeze
   # The kinds start_review offers (its enum). Every one has a builder today; NOT_YET stays for a kind added to the enum before its
   # builder. A note is not a kind here: write_note builds it from the sitting (builder_for "note").
   BUILT = KINDS
@@ -87,6 +87,8 @@ module JarvisReviewPack
     when "fund" then JarvisReviewPack::Fund
     when "kpi_comparison" then JarvisReviewPack::KpiComparison
     when "note" then JarvisReviewPack::Note
+    when "fund_portfolio" then JarvisReviewPack::FundPortfolio
+    when "portfolio_company" then JarvisReviewPack::PortfolioCompany
     end
   end
 
