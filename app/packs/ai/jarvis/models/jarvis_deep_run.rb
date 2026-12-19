@@ -171,6 +171,9 @@ class JarvisDeepRun < ApplicationRecord
   # @return [Boolean] a Jarvis review (a server-built pack and one Flash call), not a deep answer
   def review? = profile == "review"
 
+  # @return [Boolean] a review run that writes a note or summary from the sitting (not a review of one record)
+  def note? = review? && page_ref.to_h.stringify_keys["review"].to_h.stringify_keys["kind"] == "note"
+
   # @return [Hash, nil] the stored review (facts, flags, sections, questions, next steps, spoken) of a finished review run
   def review = (key_figures if review? && key_figures.is_a?(Hash))
 

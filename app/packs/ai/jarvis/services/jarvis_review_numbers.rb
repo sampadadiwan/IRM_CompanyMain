@@ -61,6 +61,8 @@ module JarvisReviewNumbers
     return [] if fact[:unit] == "date"
 
     base = value.is_a?(Numeric) ? [value.to_s.to_d] : figures(value.to_s).map { |figure| figure_value(figure) }
+    # A figure has no sign in a sentence's number scan ("a loss of 1.0", "-1.0"): a negative fact (EBITDA -1.0) is backed by its magnitude too
+    base += base.map(&:abs)
     base + figures(fact[:label].to_s).map { |figure| figure_value(figure) }
   end
 

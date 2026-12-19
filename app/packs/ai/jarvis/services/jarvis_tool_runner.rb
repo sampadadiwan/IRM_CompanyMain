@@ -40,7 +40,7 @@ class JarvisToolRunner
                    "explain_last_answer" => :explain_last_answer }.freeze
   # add-jarvis-slow-brain: asking for, agreeing to and stopping a deep dive. Not lookups: nothing is counted and no lookup row is written.
   DEEP_TOOLS = { "deep_answer" => :deep_answer, "approve_deep_dive" => :approve_deep_dive, "cancel_deep_dive" => :cancel_deep_dive,
-                 "start_review" => :start_review }.freeze
+                 "start_review" => :start_review, "write_note" => :write_note }.freeze
 
   # add-jarvis-wow phase 5: where the user is, opening a record, ringing a named thing. None is a lookup: nothing is counted or recorded as one.
   GHOST_TOOLS = { "current_page" => :current_page, "navigate_to" => :navigate_to, "highlight" => :highlight }.freeze
@@ -517,6 +517,7 @@ class JarvisToolRunner
   # background (JarvisReviewRunner). The model is told it started, never a figure. Nothing is asked of the user first: a review only reads.
   def start_review
     kind = @args["kind"].to_s
+    return Result.new(for_model: "To write a note or summary, call write_note.") if kind == "note"
     return Result.new(for_model: "I can't review that kind of record.") unless JarvisReviewPack::KINDS.include?(kind)
     return Result.new(for_model: JarvisReviewPack::NOT_YET) unless JarvisReviewPack::BUILT.include?(kind)
 
@@ -532,6 +533,25 @@ class JarvisToolRunner
     run.reload
     JarvisDeepBroadcast.replace(run)
     Result.new(for_model: "Review started. It takes a minute or two and appears on screen as a card. Say only that it started.",
+               screen_html: JarvisDeepBroadcast.html_for(run), slot: "deep")
+  end
+
+  # "Write a note on the KPI performance for investors": a draft written from this sitting's own lookups (JarvisReviewPack::Note). With no lookup in
+  # the sitting the model is told to look things up first. The model is told it started, never a figure; nothing is sent anywhere.
+  def write_note
+    audience = JarvisReviewPack::Note.audience_of(@args["audience"])
+    about = @args["about"].to_s.squish.truncate(120)
+    return Result.new(for_model: "Say who the note is for: investors, or internal for the IC or the team.") unless audience
+    return Result.new(for_model: JarvisReviewPack::Note::NONE_YET) if JarvisResultCache.entries(@session).empty?
+
+    run = JarvisDeepRun.start!(user: @session.user, session: @session, turn_seq: @turn_seq, source: "user", profile: :review,
+                               text: "Note on #{about.presence || 'this sitting'} for #{audience}".truncate(500),
+                               page_ref: { "review" => { "kind" => "note", "about" => about, "audience" => audience } })
+    return Result.new(for_model: run.message) if run.is_a?(JarvisDeepRun::Refusal)
+
+    run.reload
+    JarvisDeepBroadcast.replace(run)
+    Result.new(for_model: "Note started. It takes a minute or two and appears on screen as a card, marked as a draft. Say only that it started.",
                screen_html: JarvisDeepBroadcast.html_for(run), slot: "deep")
   end
 

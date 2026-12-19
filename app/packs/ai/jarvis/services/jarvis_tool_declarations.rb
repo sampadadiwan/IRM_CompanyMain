@@ -234,7 +234,21 @@ class JarvisToolDeclarations
                   required: %w[kind id] }
   }.freeze
 
-  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW].freeze
+  # A note or summary written from this sitting's answers (reviews design, "Note / summary skill"). Not a lookup, and nothing is sent anywhere.
+  WRITE_NOTE = {
+    name: "write_note",
+    description: "Write a short draft note or summary of what was looked up in this sitting, when the user asks for a note, a summary, a write-up or " \
+                 "\"summarise this\" (for investors, or for the investment committee or the team). Look things up first if this sitting has none. " \
+                 "Pass about (the subject in the user's words, such as \"KPI performance\") and audience (investors, or internal for the IC or the team). " \
+                 "The note is written in the background from the figures the application worked out and appears as a card; you are told it started and " \
+                 "never any figures. It is a draft: nothing is sent. Never say what it will say, and never give an investment recommendation.",
+    parameters: { type: "object",
+                  properties: { about: { type: "string", description: "What the note is about, in the user's words" },
+                                audience: { type: "string", enum: JarvisReviewPack::Note::AUDIENCES, description: "investors for an outside reader, internal for the IC or the team" } },
+                  required: %w[about audience] }
+  }.freeze
+
+  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW, WRITE_NOTE].freeze
 
   # add-jarvis-wow phase 5 (D71–D73): what the page shows now, and the two "ghost" tools. The last two are offered on the floating window only
   # (D74); the runner refuses them on any other surface as well, because the browser could forge a call.

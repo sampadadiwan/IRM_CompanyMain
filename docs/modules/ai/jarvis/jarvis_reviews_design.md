@@ -335,3 +335,35 @@ each figure in them must equal a fact of the pack. Not built in phase 1: capital
 (`list_capital_remittance_payments`), Outbox drafts from the next steps, thresholds as a house rule (the 10-unit settled tolerance, the
 7-day "due soon" and the 25% fee spread are constants).
 
+
+
+## Note / summary skill (journey: "write a note on the KPI performance for investors"; rule ids NOTE-*)
+
+**The journey.** After a few lookups ("Revenue by company for the last two quarters"), the user says "write a note on the KPI performance for
+investors" or "summarise this for the IC". Jarvis calls `write_note(about, audience)` with audience `investors` or `internal`. A note is a
+review whose evidence is the sitting, not a record: the pack is built from the session's `JarvisResultCache` lookups (and which of them
+`JarvisDrawnScreens` put on screen), so it reads nothing new and every figure is one the user could already see. The same Flash writer
+(`JarvisReviewWriter::NOTE_BRIEF`, one call, no tools) writes a title and 3 to 6 short paragraphs from the flags; `JarvisReviewVerifier` checks every
+figure against the facts the paragraph cites. It is delivered like a review (card, Ready answers, `/jarvis_deep_runs/:id`) marked "Draft -
+check before sending" with Copy and Print, and is never sent anywhere. With no lookup in the sitting the tool answers "Ask me the questions
+first" and no run, no model call and no daily allowance is used.
+
+| Id | Rule |
+|---|---|
+| NOTE-H1 | KPI rows (columns `as_of`, `value` and a company column) give, per company and metric, the latest value against the previous period: change, percentage (blank when the previous value is zero), both period dates. Fall and rise are separate facts holding the magnitude ("fell 7.1%" cites 7.1, never -7.1). A fall of 10% or more is medium, any other move low. The 6 largest by percentage are described; "6 of N" is a fact and a low flag. |
+| NOTE-H2 | Internal notes name the company whose latest period is older than the newest period any company reported, with the days behind (medium, "Points to chase"), and the metrics with one period only (low). |
+| NOTE-H3 | An investor note has no "Points to chase": late companies are counted ("1 of 5 companies have not yet reported the newest period"), never named; the writer is told no internal jargon, no questions, no next steps, no forward-looking promise. |
+| NOTE-H4 | A money column of a complete lookup (every row read) in one currency gets a total; a numeric column gets its highest and lowest row, named. Only money is added up. |
+| NOTE-H5 | The "Data as of" line is Ruby's: the day the answers were read and the newest KPI period. The writer is told not to write one. |
+| NOTE-E1 | A lookup the cache holds only part of ("N of M", `cut` or `total` above the rows kept) gets a low flag "Only N of M rows were read" and no total and no ranking. |
+| NOTE-E2 | Rows with no value in a numeric column are counted and flagged medium; they are never read as zero. |
+| NOTE-E3 | With a topic, only the lookups whose tool name shares a word with it are used (else all); at most 8, those drawn on screen first; the rest are counted ("1 of 2 answers"). |
+| NOTE-E4 | A paragraph whose figure no cited fact backs is shown "Not checked" and is left out of the text Copy takes. A title holding a figure no fact backs is replaced by "Note on <topic>". A recommendation is never checked. |
+| NOTE-E5 | A negative fact (EBITDA -1.0) is backed by its magnitude too, because a sentence's figure scan reads "-1.0" as 1.0 (`JarvisReviewNumbers.fact_numbers`). |
+| NOTE-X1 | No lookup in the sitting: "Ask me the questions first"; no run. |
+| NOTE-X2 | An audience other than `investors` or `internal`: Jarvis is told to ask who the note is for; no run. |
+| NOTE-X3 | Flash only on the firm's own Gemini key, as every review: no key, no note. `start_review` with kind `note` is told to call `write_note`. |
+| NOTE-I1 | Instruction: a request for a note or summary calls `write_note` and is never answered with only a table; a follow-up keeps the subject the user was on (after KPI questions about companies, "performance" means their KPIs, not fund ratios). |
+
+Scenarios: `features/ai/jarvis/jarvis_review_note.feature`. Not built: a note from a record's page rather than the sitting, a note in a
+firm's own template, sending or saving the note.

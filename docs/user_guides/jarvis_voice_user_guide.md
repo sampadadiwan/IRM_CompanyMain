@@ -64,6 +64,14 @@ Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payme
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
 
+
+### Notes and summaries
+
+After you have asked a few questions, say "Write a note on the KPI performance for investors" or "Summarise this for the IC". Jarvis starts a **Note** card that appears a minute or so later. It is written only from the answers already shown in this sitting, never sent anywhere, and marked **Draft - check before sending**. The card has a title, a few short paragraphs, a "Data as of" line, and **Copy** and **Print** buttons. If you have not asked anything yet, Jarvis says to ask the questions first.
+
+Example: you asked for Revenue by company for 31 Mar and 30 Jun 2026, then "write a note on KPI performance for investors". The note says that Revenue at Aurora Labs fell 25.0% from 20.0 to 15.0 and that 1 of 5 companies has not yet reported the newest period, and ends "Data as of" the day you asked plus the newest KPI period. The same request for "internal" also names the company that has not reported and how many days behind it is.
+
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
@@ -228,6 +236,18 @@ The company's report did not record a unit for that KPI, so Jarvis cannot tell w
 
 **Why did Jarvis not ask which fund I meant when I said "fund one"?**
 A name that matches one fund exactly (Fund 1) is taken as that fund, even if "Showcase Fund I" looks similar. Jarvis asks only when two funds match the name equally, and if you are on one of their pages it picks that one.
+
+**Why does the note say "Not checked" on a paragraph?**
+CapHive compares every figure and date in a paragraph with the facts it cites, exactly as for a review. A paragraph that does not match is still shown, marked **Not checked**, and is left out of what **Copy** takes, so an unchecked figure is not copied into an email by accident.
+
+**Why did Jarvis ask me to ask questions first?**
+A note is written only from what was looked up in this sitting; it never reads anything new. Ask for the figures you want in it (for example the KPIs by company and quarter), then ask for the note.
+
+**What is the difference between a note for investors and an internal one?**
+An investor note is plain and factual and leaves out what is internal: it counts companies that have not reported but never names them, and has no questions or next steps. An internal note adds the points to chase (who has not reported and how many days behind, rows with no value), questions to ask and next steps. Neither recommends an investment decision or promises anything.
+
+**Why is there no total or ranking in my note?**
+Totals and highest / lowest are given only when every row of the answer was read. If the answer had more rows than Jarvis holds, the note says "Only N of M rows were read" instead of adding up part of a list.
 
 ## Related Guides
 
