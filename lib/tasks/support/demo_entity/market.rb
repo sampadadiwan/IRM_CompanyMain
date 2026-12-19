@@ -3,19 +3,21 @@ class DemoEntity
   #
   # Why it is more than a currency code: the story is written in crores of rupees. Rs 60 Cr is a believable commitment; USD 60 Cr
   # ($600 million) next to companies worth a few million is not. So each currency has its own size for one "crore" of the story, worth
-  # about the same money. The fund's ratios and planted problems then come out alike. Example, Bharat Pension Trust's 60:
-  #   INR → Rs 60 Cr;   USD → $7.2 million (60 x 120,000)
+  # roughly the same money. The fund's ratios and planted problems then come out alike. Example, Bharat Pension Trust's 60:
+  #   INR → Rs 60 Cr;   USD → $8.4 million (60 x 140,000)
   #
   # Outside India there is also no GST, SEBI pack or April year, the ledger uses the US chart of accounts, and names are not Indian.
   class Market
-    # unit: what one "crore" of the story is here; per_usd: rough rate; foreign: currency of the one folio and one company held abroad;
+    # unit: what one "crore" of the story is here. A crore is nearer USD 120,000, but companies outside India are priced in June and
+    # December, which makes the purchases dearer: at 120,000 Fund I spent more than it had in the bank.
+    # per_usd: rough rate; foreign: currency of the one folio and one company held abroad;
     # foreign_commitment: what that folio commits, in its own currency
     CURRENCIES = {
       "INR" => { unit: 10_000_000, per_usd: 83, foreign: "USD", foreign_commitment: 600_000 },
-      "USD" => { unit: 120_000, per_usd: 1, foreign: "SGD", foreign_commitment: 800_000 },
-      "SGD" => { unit: 160_000, per_usd: 1.35, foreign: "USD", foreign_commitment: 600_000 },
-      "AED" => { unit: 440_000, per_usd: 3.67, foreign: "USD", foreign_commitment: 600_000 },
-      "THB" => { unit: 4_000_000, per_usd: 34, foreign: "USD", foreign_commitment: 600_000 }
+      "USD" => { unit: 140_000, per_usd: 1, foreign: "SGD", foreign_commitment: 800_000 },
+      "SGD" => { unit: 190_000, per_usd: 1.35, foreign: "USD", foreign_commitment: 600_000 },
+      "AED" => { unit: 515_000, per_usd: 3.67, foreign: "USD", foreign_commitment: 600_000 },
+      "THB" => { unit: 4_800_000, per_usd: 34, foreign: "USD", foreign_commitment: 600_000 }
     }.freeze
     RUPEES_PER_CRORE = 10_000_000
 
@@ -65,7 +67,7 @@ class DemoEntity
     def foreign_units = Units.new(foreign)
     def money(cents) = units.money(cents.to_d / 100)
 
-    # A small fixed amount of the story, given in rupees, in this currency's cents: a bank charge of Rs 12,500 is USD 150
+    # A small fixed amount of the story, given in rupees, in this currency's cents: a bank charge of Rs 12,500 is USD 175
     def cents(rupees) = (rupees.to_d * unit_cents / RUPEES_PER_CRORE).round
     def amount(rupees) = units.amount(cents(rupees) / 100)
 

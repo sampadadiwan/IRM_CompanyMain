@@ -54,7 +54,7 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     When the demo entity task builds the firm in "USD"
     Then every demo entity check passes
     And the demo firm, its closed-ended funds and its ledger are in "USD" on a calendar year
-    And the demo folio "BR1-001" commits 7200000 and "BR1-008" commits in "SGD"
+    And the demo folio "BR1-001" commits 8400000 and "BR1-008" commits in "SGD"
     And the demo firm has no GST and no SEBI rules
     And the written-off demo company is worth nothing and still has a cost
 

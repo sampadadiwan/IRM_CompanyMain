@@ -35,9 +35,9 @@ XIRR service on port 8000.
 
 **Why it changes more than the currency code.** The story is written in crores of rupees. The same numbers in dollars would
 be a fund a hundred times too big for the companies it owns. So each currency has its own size for one "crore" of the story,
-worth about the same money, and the ratios and planted problems come out alike.
+worth roughly the same money, and the ratios and planted problems come out alike.
 
-**Example.** Bharat Pension Trust commits 60. With `INR` that is Rs 60 Cr. With `USD` it is $7.2 million (60 x 120,000), and the
+**Example.** Bharat Pension Trust commits 60. With `INR` that is Rs 60 Cr. With `USD` it is $8.4 million (60 x 140,000), and the
 investor is called Lakeshore Pension Trust.
 
 | | `INR` | Any other currency |
