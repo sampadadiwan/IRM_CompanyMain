@@ -335,3 +335,36 @@ each figure in them must equal a fact of the pack. Not built in phase 1: capital
 (`list_capital_remittance_payments`), Outbox drafts from the next steps, thresholds as a house rule (the 10-unit settled tolerance, the
 7-day "due soon" and the 25% fee spread are constants).
 
+## Distribution review business rules (journey: review a capital distribution; prefix DIST)
+
+Built as `JarvisReviewPack::CapitalDistribution` (kind `capital_distribution`), scenarios in `features/ai/jarvis/jarvis_review_distribution.feature`
+(writer mocked). H = happy, E = edge, X = error. Example: "Distribution 3" of Fund II, dated 10 days ago, approved; Arora (gross 1,000,000, net 900,000,
+10%, not completed, no notice), Bhatt (2,000,000 / 1,800,000, 20%, completed, notified), Chopra (3,000,000 / 2,700,000, 30%, completed, notified),
+Desai (4,000,000 / 3,600,000, 40%, not completed, notified). Stored gross 10,000,000, net 9,000,000.
+
+Sections: Where the distribution stands, Amounts and totals, Payments, Notices and units. Reads, all as the user through `McpToolBridge`:
+`diagnose_capital_distribution`, `list_capital_distribution_payments` (a count and up to 500 rows), `explain_distribution_payment`,
+`why_no_distribution_payment`, `why_no_units_redeemed`; the distribution's own gross, net, carry and fee come from the record found through the
+user's Pundit scope, and the fund's commitments through the same scope.
+
+| Id | Rule | Severity | Scenario |
+|---|---|---|---|
+| DIST-H1 | Payments not marked completed: "N of M", the net still to be marked paid, days past the distribution date, the largest named. High on an approved distribution whose date has passed, medium before the date, low when not approved | high / medium / low | not marked completed |
+| DIST-H2 | Notice not sent to N of M completed payments. Counted only for completed payments of an approved distribution, not imported (`manual_generation`), whose commitment is not `skip_doc_gen`; when `send_notification_on_complete` is off it says so (low) instead of flagging. Names only when some, not all, were missed | high past the date / medium / low when not approved | notices |
+| DIST-H3 | Gross is higher than net: the gap, "taken off between gross and net (tax, expenses, reinvestment)", with the distribution's fee beside it (carry or fee booked as expense/tax-type fees can be inside the gap; `carry_cents` is a legacy field and is not shown). Gross and net are never added. Net above gross is high | low | reconcile |
+| DIST-H4 | The diagnosis "Totals" finding (`payment_totals_drift`: Income, FVR, Reinvestment against the payments, who edited which figure and when) is kept with its figures at medium. Separately, the stored gross/net against the payments added up (both are roll-ups of the payments) is only an "app totals out of sync" note, low. Only over a fully read list | medium / low | gross equals payments |
+| DIST-H5 | Commitments of the fund that existed before the distribution with no payment row, "N of M commitments", the app's reason for the first 3. Not for evergreen settlements or a partly read list | high approved / medium | LPs with no payment |
+| DIST-H6 | A payment whose Income or Face value for redemption (the parts set from the percentage) is more than 0.5% from the median amount per percentage times its percentage: paid, by share, and `explain_distribution_payment` for the first 3 ("3 of N explained"). Gross is not tested (folio fees and unit classes legitimately move it). Not for Upload distributions, not under 3 payments | medium | pro-rata share |
+| DIST-H7 | Nothing wrong: sections say "Nothing flagged." | none | clean |
+| DIST-E1 | Date passed and not approved: high; its notices and unfinished payments drop to low because nothing can go out | high / low | approved |
+| DIST-E7 | An imported distribution (`manual_generation`) is exempt from the not-approved and notice flags | n/a | imported |
+| DIST-E8 | The missing-LP check skips Upload and non-generated distributions and uses the commitment date (not created_at) as cut-off; "net not yet marked paid" is the record's distribution amount less its completed amount | n/a | missing LP |
+| DIST-E2 | More than 500 payments: "Only N of M payments were read" (low); no reconciliation, missing-LP or share check over the partial list | low | capped |
+| DIST-E3 | No payments at all | high if approved, else medium | no payments |
+| DIST-E4 | A finding with a wrong figure is "not checked" (shared verifier) | n/a | wrong number |
+| DIST-E5 | Units: for up to 10 completed payments of a distribution that carries a face value for redemption, `why_no_units_redeemed`; payments with reasons (not "the fund has no unit types") are one finding. Not covered by a scenario (needs unit types, prices and the unit engine) | medium | none |
+| DIST-E6 | Negative net payable; a stated TDS/withholding is only what `explain_distribution_payment` says about gross vs net for the odd payments (no tax column is read) | high | none |
+| DIST-X1 | Another firm's, or an unknown, distribution reads as "I can't find that capital distribution in your account." and nothing starts | n/a | another firm; unknown id (jarvis_review.feature X6) |
+
+Not built: Outbox drafts from the next steps, a per-investor TDS table, a comparison with the previous distribution.
+
