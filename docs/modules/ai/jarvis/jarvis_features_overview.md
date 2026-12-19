@@ -27,6 +27,7 @@ voice runs in the browser against Google Gemini Live, using the firm's own Gemin
 | 9 | Chart reveal | The chart grows as Jarvis speaks | Same as 1 |
 | 10 | Ghost navigation | Jarvis opens a record or rings a part of the page | Same as 1, floating panel only |
 | 11 | Deleted documents | "Who deleted that document?" | Same as 1 |
+| 12 | Reviews | "Review Call 4": a checked review of one capital call | Same as 4 (deep answers) + the firm's Gemini key |
 
 ## Where the settings live
 
@@ -444,6 +445,51 @@ flowchart TD
 ---
 
 
+## 12. Reviews (capital call, phase 1)
+
+**For the fund manager.** "Review Call 4." Jarvis finds the call, says the review has started, and a Review card appears with sections
+(where the call stands, payments, notices, amounts and fees), each finding with the facts it comes from, questions to ask and next
+steps. Example: "1 of 4 investors have paid nothing, and the due date passed 10 days ago" with the amount still due and the investor's
+name. A finding whose figure does not match its facts is marked "Not checked" and never spoken. A review never recommends an
+investment decision. Design and business rules: `docs/modules/ai/jarvis/jarvis_reviews_design.md` (end of the file).
+
+**How it works.** A review is a deep run with profile `review`: it shares the daily limit, the one-at-a-time rule, the card, Ready
+answers and the page with deep answers, but not their engine. The pack is built in Ruby; Gemini 3.8 Flash (the only model, on the
+firm's own key) writes from it with no tools; every finding is checked against the facts it cites.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Fund manager
+    participant G as Gemini Live (voice)
+    participant S as CapHive server
+    participant P as JarvisReviewPack (Ruby, no model)
+    participant F as Gemini 3.8 Flash (firm's key, no tools)
+    participant V as JarvisReviewVerifier
+    U->>G: "Review Call 4"
+    G->>S: list_capital_calls, then start_review(kind: capital_call, id)
+    S->>S: load the call through the user's Pundit scope, check limits and the Gemini key
+    S-->>G: "Review started" (no figures)
+    S->>P: build as the user (diagnose_capital_call, list_capital_remittances, explain_*)
+    P-->>S: facts f1..fn (raw numbers) and flags g1..gn (severity, section, fact ids)
+    S->>F: brief + facts + flags as fenced data
+    F-->>S: JSON: spoken, sections with findings and fact ids, questions, next steps
+    S->>V: every figure and date must equal a fact the finding cites
+    V-->>S: verified findings, or "Not checked" with a reason; spoken line or the safe line
+    S-->>U: Review card (Turbo broadcast), Ready answers, /jarvis_deep_runs/:id
+```
+
+- Flash only: `JarvisSlowBrainModel.for(profile: :review)` ignores the firm's pin and ranking; no Gemini key means no review
+  ("Reviews need the firm's Gemini key."); a refusal or failed reply fails the run with no retry on another model.
+- The review is stored on the run (`key_figures`: facts, flags, sections, questions, next steps, spoken); it is deleted with the
+  other deep runs by `JarvisRetentionJob`. No migration: the record's kind and id sit in `page_ref`.
+- Capital distributions answer "not built yet"; the other seven reviews of the design are later phases.
+- New folder `app/packs/ai/jarvis/services/jarvis_review_pack/` (excluded as a Zeitwerk root in `config/application.rb`, like
+  `jarvis_gold`): restart Puma and Sidekiq.
+
+---
+
+
 ## Operations
 
 Background jobs (all from `config/initializers/sidekiq.rb` unless noted):
@@ -468,6 +514,7 @@ Post-deploy step files (`post_deploy_steps/`): `add-jarvis-voice-spike.md`, `add
 
 - `docs/modules/ai/jarvis/jarvis_voice_design.md`
 - `docs/modules/ai/jarvis/deleted_documents_lookup.md`
+- `docs/modules/ai/jarvis/jarvis_reviews_design.md`
 - `docs/user_guides/jarvis_voice_user_guide.md`
 - `docs/user_guides/agent_outbox_user_guide.md`
 - `openspec/changes/add-jarvis-voice-spike/design.md`

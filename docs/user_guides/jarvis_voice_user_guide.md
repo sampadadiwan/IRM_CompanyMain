@@ -56,6 +56,14 @@ Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is 
 
 The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the three built-in checklists (notice not received, remittance status or amount, fee looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
 
+## Reviews
+
+Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls for now; asking for a distribution answers "Reviews of capital distributions are not built yet."
+
+Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. Under each finding, small text lists the facts it comes from, for example "Investors who have paid nothing: 1". The card also lists **Questions to ask** and **Next steps** (verify a payment, send a notice). Nothing is sent or changed by a review.
+
+How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
@@ -196,6 +204,21 @@ The record was not one it returned in this sitting, or your own access to it has
 
 **Why did the chart appear all at once?**
 Reduced motion is set in your browser, **Speak answers** is off, or no spoken label matched; the timer finishes the reveal by 6 seconds anyway.
+
+**Why did my review say "Reviews need the firm's Gemini key."?**
+A review only ever runs on Gemini 3.8 Flash with the firm's own Gemini key. Add the key in Entity Settings. Other keys (Anthropic, OpenAI) and the model a firm picked for deep answers are not used for reviews, and CapHive's own key is never a fallback.
+
+**Why is a finding marked "Not checked"?**
+CapHive compares every figure and date in a finding with the facts it cites. If a figure does not match, or the finding cites nothing or a fact that does not exist, it is still shown but marked **Not checked**, and it is never spoken. Treat it as a lead, not a result. The facts the review was written from are listed at the bottom of the card.
+
+**Why does a review separate "paid but not verified" from "not paid"?**
+A remittance stays Pending until the fund team verifies it, whatever money was recorded. So "paid nothing" counts remittances with no payment recorded, and "payments recorded but not verified" counts those with money recorded and no verification yet. The fix for the second is Verify on the call, not a reminder to the investor.
+
+**What happens if a call has more than 500 remittances?**
+The review reads the first 500 (by investor name) and says "Only 500 of M remittances were read" as a low flag and a fact. Totals cover only those 500; it never adds up rows it did not read.
+
+**Can a review send reminders or change anything?**
+No. It only reads. The next steps it suggests are for a person to do; the Outbox drafting tools are separate and still need your approval.
 
 ## Related Guides
 

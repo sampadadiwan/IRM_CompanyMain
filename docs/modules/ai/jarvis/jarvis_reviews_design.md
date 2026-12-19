@@ -1,6 +1,6 @@
 # Jarvis reviews — design (Gemini Flash at runtime)
 
-Status: proposal for discussion (Dec 19, 2026). Nothing here is built yet.
+Status: proposal for discussion (Dec 19, 2026). Phase 1 (the capital call review) is built; see "Phase 1 business rules" at the end. The other phases are not.
 
 **Model rule (owner, Dec 19, 2026): Gemini 3.8 Flash is the only model used at runtime** — the voice (Gemini Live), the
 router and the review writer. Claude Fable 5.2 is used only in Claude Code, by the team, to review this design and, later, to review
@@ -257,3 +257,81 @@ against their packs (§4) before the phase is called done.
 2. What should a review never say? (e.g. no investment recommendations, only observations and questions)
 3. Thresholds for the flags (stale valuation age, overdue days, KPI off-trend %, concentration %): firm-wide defaults in house
    rules, or fixed?
+
+## Phase 1 business rules (capital call review, built Dec 19, 2026)
+
+Worked examples for what was built. H = happy path, E = edge case, X = error case. Each row except E10 is a scenario in
+`features/ai/jarvis/jarvis_review.feature` (the writer is mocked; the tool-call endpoint, the pack, the run job, the checks and the
+page are real). Example data: call "Call 4" of Fund II, due 10 days ago, approved; Arora (called 4,500,000, paid 0), Bhatt
+(3,000,000 paid, not verified), Chopra (2,000,000 paid and verified, notice not sent), Desai (1,500,000 called, 500,000 paid, verified).
+
+**What was built, in one flow.** "Review Call 4" → Gemini Live finds the call's id (`list_capital_calls`) and calls `start_review`
+(`kind`, `id`) → the server loads the call through the user's Pundit scope → a `JarvisDeepRun` with profile `review` and model
+`gemini-3.8-flash` is queued (same daily limit, one-at-a-time rule and switches as a deep answer) → `JarvisReviewPack::CapitalCall` reads
+`diagnose_capital_call`, `list_capital_remittances` (a count and up to 500 rows), and `explain_remittance_amount` /
+`explain_remittance_fees` for the few odd rows, all through `McpToolBridge` as the user, and works out every figure in Ruby →
+`JarvisReviewWriter` makes one Flash call with no tools → `JarvisReviewVerifier` checks every finding against the facts it cites →
+the card (Ready answers, Turbo broadcast, `/jarvis_deep_runs/:id`) shows sections, each finding with its cited facts, questions and
+next steps. Why: the model explains and ranks; it never finds, filters or adds up.
+
+**Facts and flags of the capital call pack.** Facts (`f1`…): amount called, collected (verified payments only), approved, due date;
+the step the call waits on; remittances in the call and read; investors who paid nothing, still due from them, days past the due date;
+investors with payments recorded but not verified, and the amount; investors who paid less, or more, than called; investors
+fully paid and verified; remittances with the status Overdue; investors whose notice is not sent; the percentage most investors are
+called and how many differ; fee share outliers; and each named investor's amount. Flags (`g1`…, severity and section):
+
+| Flag | Severity | Section |
+|---|---|---|
+| Paid nothing, due date passed | high (low when not yet due) | Payments |
+| Payment recorded, not verified (status still Pending) | medium | Payments |
+| Paid less than called / paid more than called | medium | Payments |
+| Remittances marked Overdue | medium | Payments |
+| Notice not sent (after due date and approved: high; approved: medium; not approved: low) | high / medium / low | Notices |
+| Due date passed and the call is not approved | high | Where the call stands |
+| The call's own findings (the step it waits on, firm approval rules; a rule that blocks approval) | medium (high when it blocks) | Where the call stands |
+| Investors called a different percentage from most (needs 3+ rows, not for an Upload call) | medium | Amounts and fees |
+| Fee share far from the typical (needs 3+ fee rows); some remittances carry fees and others none | medium / low | Amounts and fees |
+| Only N of M remittances were read | low | Payments |
+| No remittances exist | medium | Payments |
+
+| # | Case | Rule |
+|---|---|---|
+| H1 | Late, unverified, short and unnotified investors | Each gets its own flag; every finding is verified; the model is told only "Review started" and no figure |
+| H2 | Counts and totals | Worked out in Ruby from the rows: paid nothing 1, recorded not verified 1 (3,000,000), days past due 10; "paid but not verified" is never counted as "not paid" |
+| H3 | Spoken line | At most 3 sentences; every figure equals a fact cited by a verified finding |
+| H4 | The page | Sections, flags with severity, each finding with its facts, questions to ask, next steps; dates via `l(...)` |
+| H5 | A clean section | The writer says "Nothing flagged." (the one finding that needs no fact) |
+| E1 | A finding with a wrong number ("2 of 4" for 1 of 4) | Kept, marked "Not checked" (`number_mismatch`), never spoken; the spoken line falls back to "Here's the review of <call>." |
+| E2 | A finding that cites a fact id that does not exist | Marked not checked (`unknown_fact`); the other findings stay verified |
+| E3 | A finding that cites nothing | Marked not checked (`no_citation`) |
+| E4 | A figure that belongs to a fact the finding does not cite | Not accepted (`number_mismatch`): the check is against the cited facts, not any number in the pack |
+| E5 | "45 lakh" or "45,00,000" for 4,500,000 | Equal after normalising grouping and crore / lakh / million words; a scale word allows the rounding it implies (half the last digit written) |
+| E6 | The writer recommends an investment move | Marked not checked (`recommendation`) |
+| E7 | The writer's text contains HTML | Shown as text (ERB escapes it); never marked html_safe |
+| E8 | The reply is not JSON | The run fails with `model_error`; nothing is shown as a review |
+| E9 | More remittances than the review reads | A fact says "N of M" and a low flag says only N were read; no total covers rows that were not read |
+| E10 | Remittances in more than one currency | Totals are left out (no flag claims a sum); per-investor amounts are not added across currencies |
+| E11 | Plain wording on an unapproved call | a check reports "Approval rule: capital_call_notices_not_generated"; the call is not approved and no notice was sent | Meera reviews the call | the flag reads "Approval rule: Call notices have not been generated" (the rule key is dropped); the notice flag names nobody, since the names would only repeat the "paid nothing" list (owner review, Dec 19, 2026) | jarvis_review.feature |
+| E12 | Readable figures and plain words | the first real Flash review showed "USD 5585744.78", "2025-03-30", "stored_only: …" and a message cut mid-word | the pack is handed to the writer | each fact carries a display form ("USD 5,585,744.78", "March 30, 2025") the writer must copy, while the verifier still checks against the raw value; explanation modes are words ("Stored before the working was kept"); a long tool message is cut at a sentence (owner review, Dec 19, 2026) | jarvis_review.feature |
+| X1 | A firm pinned to Claude | Still `gemini-3.8-flash`; the writer is asked once, with no tools |
+| X2 | No Gemini key (even with Claude and GPT keys) | "Reviews need the firm's Gemini key."; no run is created |
+| X3 | The model declines | The run fails with `refused`; no retry on another model |
+| X4 | Another firm's call, or one the user cannot see | "I can't find that capital call in your account."; no run, no model call |
+| X5 | An id that does not exist | The same words |
+| X6 | A capital distribution | "Reviews of capital distributions are not built yet."; no run |
+| X7 | Daily limit or a run already going | The deep answer limit's own words; no model call |
+
+**Where Flash-only is enforced.** `JarvisSlowBrainModel.for(entity, profile: :review)` returns `gemini-3.8-flash` when the firm has a
+Gemini key and `nil` otherwise: no pin, no ranking. It is asked when the run starts, again when the job runs, and
+`JarvisReviewWriter` passes the constant itself to `LlmService.ruby_llm_chat`. `next_after` returns `nil` for a review, and the review
+path never calls it: a declined review fails. The model id is a constant in Ruby, not in `config/jarvis_models.yml`, because it is a
+rule rather than a setting.
+
+**The verification rule.** A finding is verified when it cites at least one fact, every cited id exists, it does not recommend an
+investment move, and every figure and date in it equals one of the cited facts (or a number in a cited fact's label, such as "Investor
+101", or in the review's own subject, such as "Call 4"). Figures are read as people write them: Indian or international grouping,
+crore, lakh, million and billion words, percentages, spelled-out numbers from two to twenty. Questions and next steps cite nothing, so
+each figure in them must equal a fact of the pack. Not built in phase 1: capital distributions, per-remittance payment reads
+(`list_capital_remittance_payments`), Outbox drafts from the next steps, thresholds as a house rule (the 10-unit settled tolerance, the
+7-day "due soon" and the 25% fee spread are constants).
+

@@ -30,7 +30,8 @@ class JarvisToolRunner
   SCREEN_TOOLS = { "show_table" => :show_table, "show_chart" => :show_chart, "show_kpis" => :show_kpis, "build_deck" => :build_deck,
                    "explain_last_answer" => :explain_last_answer }.freeze
   # add-jarvis-slow-brain: asking for, agreeing to and stopping a deep dive. Not lookups: nothing is counted and no lookup row is written.
-  DEEP_TOOLS = { "deep_answer" => :deep_answer, "approve_deep_dive" => :approve_deep_dive, "cancel_deep_dive" => :cancel_deep_dive }.freeze
+  DEEP_TOOLS = { "deep_answer" => :deep_answer, "approve_deep_dive" => :approve_deep_dive, "cancel_deep_dive" => :cancel_deep_dive,
+                 "start_review" => :start_review }.freeze
 
   # add-jarvis-wow phase 5: where the user is, opening a record, ringing a named thing. None is a lookup: nothing is counted or recorded as one.
   GHOST_TOOLS = { "current_page" => :current_page, "navigate_to" => :navigate_to, "highlight" => :highlight }.freeze
@@ -375,6 +376,28 @@ class JarvisToolRunner
     offer = JarvisDeepOffer.open_for!(session: @session, turn_seq: @turn_seq, text: text, route: route)
     Result.new(for_model: "Offer #{offer.id} is on screen. Say: #{JarvisDeepOffer::PROMPT} Wait for the user to agree.",
                screen_html: JarvisDeepBroadcast.html_for(offer), slot: "deep")
+  end
+
+  # Jarvis reviews: "review Call 4". Starts a review run for a record the user can see; the pack, the one Flash call and the checks run in the
+  # background (JarvisReviewRunner). The model is told it started, never a figure. Nothing is asked of the user first: a review only reads.
+  def start_review
+    kind = @args["kind"].to_s
+    return Result.new(for_model: "I can't review that kind of record.") unless JarvisReviewPack::KINDS.include?(kind)
+    return Result.new(for_model: JarvisReviewPack::NOT_YET) unless JarvisReviewPack::BUILT.include?(kind)
+
+    # Found through the user's own Pundit scope: another firm's record, or one they cannot see, reads as missing
+    subject = JarvisReviewPack.subject(kind: kind, id: @args["id"], user: @session.user)
+    return Result.new(for_model: "I can't find that #{kind.humanize.downcase} in your account.") unless subject
+
+    run = JarvisDeepRun.start!(user: @session.user, session: @session, turn_seq: @turn_seq, text: "Review of #{subject}".truncate(500), source: "user",
+                               profile: :review, page_ref: { "review" => { "kind" => kind, "id" => @args["id"].to_i } })
+    return Result.new(for_model: run.message) if run.is_a?(JarvisDeepRun::Refusal)
+
+    # Reloaded: the job may already have moved the run on (the queue is inline in tests, and fast in a quiet minute)
+    run.reload
+    JarvisDeepBroadcast.replace(run)
+    Result.new(for_model: "Review started. It takes a minute or two and appears on screen as a card. Say only that it started.",
+               screen_html: JarvisDeepBroadcast.html_for(run), slot: "deep")
   end
 
   # A spoken yes, checked against the open offer: a stray yes with no offer does nothing

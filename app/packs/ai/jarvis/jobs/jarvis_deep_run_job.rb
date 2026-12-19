@@ -32,6 +32,8 @@ class JarvisDeepRunJob < ApplicationJob
     JarvisDeepBroadcast.replace(@run)
     return fail!("not_available") unless allowed?
 
+    return run_review if @run.profile == "review"
+
     run_engine
   rescue JarvisDeepRun::Cancelled
     cancelled!
@@ -53,6 +55,24 @@ class JarvisDeepRunJob < ApplicationJob
   # X312 — the same gate the window and the offer used, asked again now (a switch may have gone off since)
   def allowed?
     JarvisDeepRun.available_for?(@run.user)
+  end
+
+  # A review has no Support Assistant conversation and no tools: the pack is built in Ruby and one Flash call writes it
+  # (JarvisReviewRunner). A refusal or failure ends it; there is no retry on another model.
+  def run_review
+    failure = watch_for_cancel { Timeout.timeout(timeout) { JarvisReviewRunner.call(@run, on_step: ->(label) { review_step(label) }) } }
+    return fail!(failure) if failure
+
+    @run.reload.transition!("done", finished_at: Time.current, quick: @run.elapsed_seconds <= JarvisDeepRunTimerJob::QUICK_MARK.to_i)
+    JarvisDeepBroadcast.replace(@run)
+  end
+
+  # The card's steps; a cancelled run takes no further step
+  def review_step(label)
+    raise JarvisDeepRun::Cancelled if @run.cancel_requested?
+
+    @run.update_columns(steps: Array(@run.steps) + [label])
+    JarvisDeepBroadcast.replace(@run)
   end
 
   def run_engine

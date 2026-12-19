@@ -28,7 +28,9 @@ module JarvisDeepDelivery
   # @param live [Boolean] true: the card arrived by itself (the panel marks it delivered and has it read); false: the user opened it from Ready answers
   # @return [String] the full card
   def card_html(run, dom_id: nil, live: true)
-    ApplicationController.render(partial: "jarvis/deep_card", locals: { run: run, dom_id: dom_id || JarvisDeepBroadcast.card_id(run), live: live, answer: answer_text(run) })
+    # A review has its own card (sections, cited facts, questions, next steps); the same data-jarvis-* hooks, so the panel treats it alike
+    partial = run.review? ? "jarvis/review_card" : "jarvis/deep_card"
+    ApplicationController.render(partial: partial, locals: { run: run, dom_id: dom_id || JarvisDeepBroadcast.card_id(run), live: live, answer: answer_text(run) })
   end
 
   # @return [String, nil] the saved (filtered) answer, minus the Spoken section (the card shows that as the script, not as prose)

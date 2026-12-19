@@ -221,7 +221,20 @@ class JarvisToolDeclarations
     description: "Call this when the user says stop or cancel while a deep dive is running. It takes no arguments."
   }.freeze
 
-  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE].freeze
+  # Jarvis reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md): starts a review of one record the conversation already resolved. Not a lookup.
+  START_REVIEW = {
+    name: "start_review",
+    description: "Start a review of one capital call or capital distribution when the user asks to review, check over or look over it (\"review Call 4\"). " \
+                 "First find its id: list_capital_calls for a call. Pass kind and that id, never a name. The review is written in the background from " \
+                 "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
+                 "and never give an investment recommendation.",
+    parameters: { type: "object",
+                  properties: { kind: { type: "string", enum: JarvisReviewPack::KINDS, description: "What to review" },
+                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool)" } },
+                  required: %w[kind id] }
+  }.freeze
+
+  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW].freeze
 
   # add-jarvis-wow phase 5 (D71–D73): what the page shows now, and the two "ghost" tools. The last two are offered on the floating window only
   # (D74); the runner refuses them on any other surface as well, because the browser could forge a call.

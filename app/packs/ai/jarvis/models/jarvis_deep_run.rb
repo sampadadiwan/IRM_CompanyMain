@@ -16,8 +16,9 @@ class JarvisDeepRun < ApplicationRecord
     "cancelled" => []
   }.freeze
   # Fixed keys only, never error text (lld Error Mapping)
-  FAILURES = %w[not_available timed_out model_error refused lost crashed no_model].freeze
-  PROFILES = %w[full quick].freeze
+  FAILURES = %w[not_available timed_out model_error refused lost crashed no_model not_found].freeze
+  # REVIEW: a Jarvis review (docs/modules/ai/jarvis/jarvis_reviews_design.md): a server-built evidence pack, one tool-less Gemini Flash call
+  PROFILES = %w[full quick review].freeze
   # A finished run stays in Ready answers this long
   READY_FOR = 7.days
   READY_MAX = 20
@@ -71,7 +72,10 @@ class JarvisDeepRun < ApplicationRecord
   def self.refusal_for(user, profile: :full)
     agent = support_agent_for(user)
     return Refusal.new(:not_available, NOT_AVAILABLE) unless available_for?(user, agent)
-    return Refusal.new(:no_model, NO_MODEL) unless JarvisSlowBrainModel.for(user.entity, profile: profile)
+    unless JarvisSlowBrainModel.for(user.entity, profile: profile)
+      # A review has one model only, so "no model" for it means the firm has no Gemini key, whatever other keys it holds
+      return Refusal.new(:no_model, profile.to_s == "review" ? NO_REVIEW_MODEL : NO_MODEL)
+    end
 
     key = JarvisDeepLimits.check(user, agent)
     key && Refusal.new(key, JarvisDeepLimits.message(key, user.entity))
@@ -79,6 +83,7 @@ class JarvisDeepRun < ApplicationRecord
 
   NOT_AVAILABLE = "Deep answers are not available for your firm."
   NO_MODEL = "Deep answers need an AI key for Anthropic, OpenAI or Google in Entity Settings."
+  NO_REVIEW_MODEL = "Reviews need the firm's Gemini key."
 
   # Creates a queued run and enqueues it, or says why not. Checks, the new row and the question count happen under the user's row
   # lock, so two starts at once cannot both pass at 19 of 20 or both be "the first running". No model call is made here.
@@ -162,6 +167,12 @@ class JarvisDeepRun < ApplicationRecord
     read = -> { self.class.exists?(id: id, cancel_requested: true) }
     defined?(Prosopite) ? Prosopite.pause(&read) : read.call
   end
+
+  # @return [Boolean] a Jarvis review (a server-built pack and one Flash call), not a deep answer
+  def review? = profile == "review"
+
+  # @return [Hash, nil] the stored review (facts, flags, sections, questions, next steps, spoken) of a finished review run
+  def review = (key_figures if review? && key_figures.is_a?(Hash))
 
   # @return [Boolean] true while the run can still be cancelled
   def cancellable? = %w[queued running].include?(status)
