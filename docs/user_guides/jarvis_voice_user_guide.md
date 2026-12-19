@@ -60,9 +60,21 @@ The card shows headline tiles, the **Key points** (each tied to something Jarvis
 
 Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls and capital distributions (see "Reviewing a distribution" below).
 
-Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. Under each finding, small text lists the facts it comes from, for example "Investors who have paid nothing: 1". The card also lists **Questions to ask** and **Next steps** (verify a payment, send a notice). Nothing is sent or changed by a review.
+Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. The card opens with a one-line verdict and key numbers (Called ₹50.00 L, Collected ₹25.00 L, Due date), then **Needs you**: each problem ranked High, Medium or Low, who has to act (the fund team, the investor or the portfolio company) and a button to the screen where it is fixed. Below that come tables with a Comment column (six rows, then **See all** opens the whole review on its own page), trends, **Going well**, **Data issues**, **What changed since your last review**, **Questions to ask** and, folded, **For information** and the **Written review** with the facts under each finding. Nothing is sent or changed by a review.
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
+
+**How do I get a review as a PDF?**
+Press **Download PDF** on the review card. The file has every table row, nothing folded and no buttons, so it can be printed or sent to a colleague as it is.
+
+**Why do some figures on the review show "—" with "Unit looks wrong — not quoted"?**
+The company reported the figure under a unit that makes it implausibly large (for example a rupee amount typed under "crores"), so the review does not quote it. Percentage changes still show, because both periods carry the same slip. Correct the unit on the company's KPI report.
+
+**What does "What changed since your last review" compare?**
+Your own previous review of the same record. It lists problems that are new, problems that are gone and key numbers that moved, for example "Collected: ₹0 → ₹45.00 L". The first review of a record says there is nothing to compare yet.
+
+**Can my firm change what a review flags?**
+Yes, with a review template. In [**Settings → Jarvis house rules**](/jarvis_house_rules/edit), under **Review templates**, pick the kind of review and write your rules in plain words, for example "Flag a KYC 90 days before it expires" or "Leave out the Notices section". **Check template** shows what Jarvis understood: what it will apply, what it will leave out, wording-only lines and what it can't do, with the reason. Nothing changes until a company admin presses **Apply template**, and **Reset to defaults** removes it. A template moves cut-offs and hides parts of the review; it never adds a figure, and Jarvis still never recommends an investment decision. The review's "How I know" names the template version it used.
 
 ### Reviewing a distribution
 

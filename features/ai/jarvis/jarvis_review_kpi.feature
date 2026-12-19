@@ -35,8 +35,8 @@ Feature: Jarvis KPI comparison review
     And Jarvis is not told any figure
     And the review is a review run
     And the deep run is "done"
-    And the review has a "low" flag in "Who is growing and who is shrinking" saying "Revenue: 2 of 3 companies grew on the previous quarter. Fastest: Acme up 20.0 percent (latest 120.0); Cobalt up 10.0 percent (latest 55.0)."
-    And the review has a "medium" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 3 companies fell on the previous quarter. Bolt down 30.0 percent (latest 140.0)."
+    And the review has a "low" flag in "Who is growing and who is shrinking" saying "Revenue: 2 of 3 companies grew on the previous quarter. Fastest: Acme up 20.0 percent (latest 120); Cobalt up 10.0 percent (latest 55)."
+    And the review has a "medium" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 3 companies fell on the previous quarter. Bolt down 30.0 percent (latest 140)."
     And the review has a "medium" flag in "Who is growing and who is shrinking" saying "against the same quarter last year: 1 of 2 companies are lower. Bolt down 30.0 percent. Strongest on last year: Acme (up 50.0 percent)."
     And the review has a "low" flag in "Who is growing and who is shrinking" saying "not judged good or bad"
     And every finding of the review is verified
@@ -46,7 +46,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Which company has not sent its latest figures?
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "high" flag in "Who has not reported" saying "1 of 4 companies have not reported Revenue for the newest quarter (2026-09-30). Delta last reported 2026-03-31, 2 quarters behind."
+    Then the review has a "high" flag in "Who has not reported" saying "1 of 4 companies have not reported Revenue for the newest quarter (Sep 30, 2026). Delta last reported Mar 31, 2026, 2 quarters behind."
     And the review has a fact "Delta: Revenue last reported" with the value "2026-03-31"
     And the review has a fact "Revenue: newest quarter reported" with the value "2026-09-30"
 
@@ -54,7 +54,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Who is off plan?
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140.0 against budget 200.0 (30.0 percent below)."
+    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140 against budget 200 (30.0 percent below)."
     And the review has a fact "Bolt: Revenue actual below budget" with the value "30.0"
     And the review has a fact "Bolt: Revenue actual (INR crores)" with the value "140.0"
     And every finding of the review is verified
@@ -71,8 +71,8 @@ Feature: Jarvis KPI comparison review
       | 2026-09-30 | 80     |
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "high" flag in "Against plan and thresholds" saying "1 of 5 companies are red on the firm's own threshold for the newest quarter. Hale (55.0; red below 60.0, judged on the figure itself)."
-    And the review has a "low" flag in "Against plan and thresholds" saying "1 of 5 companies are amber on the firm's own threshold for the newest quarter. Iris (80.0; red below 60.0, judged on the figure itself)."
+    Then the review has a "high" flag in "Against plan and thresholds" saying "1 of 5 companies are red on the firm's own threshold for the newest quarter. Hale (55; red below 60, judged on the figure itself)."
+    And the review has a "low" flag in "Against plan and thresholds" saying "1 of 5 companies are amber on the firm's own threshold for the newest quarter. Iris (80; red below 60, judged on the figure itself)."
     And every finding of the review is verified
 
   # KPI-H5 — Is a margin improving? A percentage KPI changes in points, never in percent of a percent
@@ -95,7 +95,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Default KPIs
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the default KPIs across her portfolio companies
-    Then the review has a "high" flag in "Who has not reported" saying "Delta last reported 2026-03-31"
+    Then the review has a "high" flag in "Who has not reported" saying "Delta last reported Mar 31, 2026"
     And the review's KPI flags do not mention "EBITDA"
     And the review's KPI flags do not mention "Gross margin"
 
@@ -136,7 +136,7 @@ Feature: Jarvis KPI comparison review
     And the portfolio company "Bolt" is held by the fund "Fund II"
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across the fund "Fund II"
-    Then the review has a "low" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 2 companies grew on the previous quarter. Fastest: Acme up 20.0 percent (latest 120.0)."
+    Then the review has a "low" flag in "Who is growing and who is shrinking" saying "Revenue: 1 of 2 companies grew on the previous quarter. Fastest: Acme up 20.0 percent (latest 120)."
     And the review's KPI flags do not mention "Cobalt"
     And the review's KPI flags do not mention "Delta"
 
@@ -145,7 +145,7 @@ Feature: Jarvis KPI comparison review
     Given the review reads at most 4 KPI figures
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "high" flag in "Who has not reported" saying "Delta last reported 2026-03-31, 2 quarters behind"
+    Then the review has a "high" flag in "Who has not reported" saying "Delta last reported Mar 31, 2026, 2 quarters behind"
     And the review's KPI flags do not mention "Only the newest"
 
   # CFO 1 — A figure still waiting for review is not a reported figure

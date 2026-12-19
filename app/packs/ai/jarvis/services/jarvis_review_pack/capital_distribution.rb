@@ -17,10 +17,12 @@
 #     commitments added after the distribution was made (the generator can only pay what existed), and never for an evergreen settlement.
 # The ::CapitalDistribution model is written with the leading colons: inside this namespace a bare name would be this class.
 class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModuleChildren
+  include JarvisReviewPack::Configurable
+
   SECTIONS = ["Where the distribution stands", "Amounts and totals", "Payments", "Notices and units"].freeze
   # Same idea as the capital call pack: a balance within 10 of zero is rounding
   TOLERANCE = 10
-  NAMED = 6
+  # Now setting(:names_per_line), from the firm's review template; the default is in config/jarvis_review_settings.yml
   LIST_LIMIT = 500
   EXPLAINED = 3
   # Completed payments whose units are looked at (one tool call each)
@@ -78,15 +80,21 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
       notice_flags(rows, total)
       units_flags(rows)
     else
-      @sheet.flag("high", SECTIONS[2], READ_ERROR, [@sheet.fact("Payments read", 0)])
+      @sheet.flag("high", SECTIONS[2], READ_ERROR, [@sheet.fact("Payments read", 0)], kind: "data", key: "read_error", actions: [open_dist])
     end
+    build_layout(rows, total)
     JarvisReviewPack::Pack.new(kind: "capital_distribution", id: @dist.id, subject: "capital distribution #{@dist.title} of #{@dist.fund.name}",
-                               as_of: @today, sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags)
+                               as_of: @today, sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags, layout: @sheet.layout.to_h)
   end
 
   private
 
   def step(label) = @on_step&.call(label)
+
+  # The buttons on the flags: the distribution itself, and its investors' payments (where a payment is marked completed)
+  def open_dist = ["Open the distribution", "/capital_distributions/#{@dist.id}"]
+
+  def open_payments = ["Open the payments", "/capital_distribution_payments?capital_distribution_id=#{@dist.id}"]
 
   # @return [Hash, Array, nil] the tool's JSON; nil when it refused or failed
   def read(name, **args)
@@ -131,6 +139,66 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     sentence && sentence.length > limit / 2 ? sentence : "#{head[/\A.*(?=\s)/m] || head}…"
   end
 
+  # ---- Layout -------------------------------------------------------------------------------------------------------------------
+  # What the card shows beside the findings (owner asked for it on Dec 19, 2026): a verdict, key numbers and the payments still to be
+  # marked paid. All of it comes from what was already read, formatted by JarvisReviewFormat; a failed read leaves just the verdict.
+
+  def build_layout(rows, total)
+    layout = @sheet.layout
+    verdict, tone = verdict_for(rows, total)
+    layout.verdict(verdict, tone: tone)
+    layout_tiles(layout, rows, total)
+    layout_pending_table(layout, rows) if rows
+  end
+
+  def money(value) = JarvisReviewFormat.money(value, @currency)
+
+  def verdict_for(rows, total)
+    return ["The distribution's payments could not be read, so they were not checked.", "warn"] unless rows
+    return ["The distribution is not approved and its date has passed #{days_since} days ago.", "bad"] if past_date? && !@dist.approved && !@dist.manual_generation
+    return ["No investor has a payment in this distribution yet.", "bad"] if total.zero?
+
+    pending = rows.count { |r| !r.completed }
+    return ["Every payment is marked completed.", "good"] if pending.zero?
+
+    ["#{pending} of #{total} payments are not marked completed#{" and the date passed #{days_since} days ago" if past_date?}.", past_date? && @dist.approved ? "bad" : "warn"]
+  end
+
+  def layout_tiles(layout, rows, total)
+    layout.tile("Gross", money(cents(@dist.gross_amount_cents)))
+    layout.tile("Net to investors", money(cents(@dist.distribution_amount_cents)))
+    paid = cents(@dist.completed_distribution_amount_cents)
+    layout.tile("Paid out", money(paid), sub: ("#{JarvisReviewFormat.percent(paid / net_major * 100)} of net" if net_major.positive?))
+    layout.tile("Distribution date", JarvisReviewFormat.date(@dist.distribution_date), sub: date_sub, tone: (past_date? && rows&.any? { |r| !r.completed } ? "bad" : "neutral")) if @dist.distribution_date
+    layout.tile("Payments completed", "#{rows.count(&:completed)} of #{total}") if rows
+  end
+
+  def net_major = cents(@dist.distribution_amount_cents)
+
+  def date_sub
+    days = (@dist.distribution_date - @today).to_i
+    days.negative? ? "#{-days} days ago" : "in #{days} days"
+  end
+
+  # Payments not yet marked completed, the biggest net first; the comment says what holds each one up
+  def layout_pending_table(layout, rows)
+    pending = rows.reject(&:completed).sort_by { |r| -r.net }
+    return if pending.empty?
+
+    table_rows = pending.first(JarvisReviewLayout::ROWS).map do |r|
+      { cells: [r.investor, money(r.gross), money(r.net), payment_comment(r)], link: "/capital_distribution_payments/#{r.id}", tone: (past_date? && @dist.approved ? "bad" : nil) }.compact
+    end
+    layout.table("Payments not completed", ["Investor", { label: "Gross", num: true }, { label: "Net", num: true }, "Comment"], table_rows, total: pending.size)
+  end
+
+  def payment_comment(row)
+    return "Net is negative" if row.net.negative?
+    return "Distribution not approved" unless @dist.approved
+    return "Overdue #{days_since} days" if past_date?
+
+    "Not marked completed"
+  end
+
   # ---- Where the distribution stands ----------------------------------------------------------------------------------------------
 
   def stand_facts
@@ -156,7 +224,8 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
     if (step = diagnosis["current_step"]).present?
       fact = @sheet.fact("Step the distribution is waiting on", clip([step["name"], step["message"]].compact.join(": "), 200), unit: "text")
-      @sheet.flag("medium", SECTIONS[0], "The distribution is waiting on its step \"#{step['name']}\": #{step['message']}", [fact, @approved])
+      @sheet.flag("medium", SECTIONS[0], "The distribution is waiting on its step \"#{step['name']}\": #{step['message']}", [fact, @approved],
+                  key: "waiting_step", actions: [open_dist])
     end
     Array(diagnosis["findings"]).each do |finding|
       next if finding["about"] == diagnosis.dig("current_step", "name")
@@ -164,13 +233,15 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
       fact = @sheet.fact("Check: #{finding['about']}".truncate(80), clip(finding["message"], 600), unit: "text")
       # Totals is payment_totals_drift: the distribution's Income / FVR / Reinvestment against its payments, a figure edited after payments were made
       severity = finding["about"] == "Totals" ? "medium" : DIAGNOSIS_SEVERITY.fetch(finding["severity"].to_s, "low")
-      @sheet.flag(severity, SECTIONS[0], clip("#{finding['about']}: #{finding['message']}", finding["about"] == "Totals" ? 600 : 460), [fact])
+      @sheet.flag(severity, SECTIONS[0], clip("#{finding['about']}: #{finding['message']}", finding["about"] == "Totals" ? 600 : 460), [fact],
+                  kind: (finding["about"] == "Totals" ? "data" : nil), key: "check_#{finding['about'].to_s.parameterize(separator: '_')}", actions: [open_dist])
     end
     # Imported / recorded-only distributions are exempt from approval
     return unless @date && past_date? && !@dist.approved && !@dist.manual_generation
 
     days = days_fact
-    @sheet.flag("high", SECTIONS[0], "The distribution date has passed (#{days_since} days ago) and the distribution is not approved.", [@date, days, @approved])
+    @sheet.flag("high", SECTIONS[0], "The distribution date has passed (#{days_since} days ago) and the distribution is not approved.", [@date, days, @approved],
+                key: "overdue_not_approved", actions: [open_dist])
   end
 
   # ---- Amounts and totals --------------------------------------------------------------------------------------------------
@@ -187,8 +258,9 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     negative = rows.select { |r| r.net.negative? }
     return if negative.empty?
 
-    @sheet.flag("high", SECTIONS[1], "#{people(negative.size)} #{negative.size == 1 ? 'has' : 'have'} a negative net payable. Named: #{negative.first(NAMED).map(&:investor).join(', ')}.",
-                [@sheet.fact("Investors with a negative net payable", negative.size)])
+    @sheet.flag("high", SECTIONS[1], "#{people(negative.size)} #{negative.size == 1 ? 'has' : 'have'} a negative net payable. Named: #{negative.first(named_limit).map(&:investor).join(', ')}.",
+                [@sheet.fact("Investors with a negative net payable", negative.size)],
+                kind: "data", key: "negative_net", actions: [open_payments])
   end
 
   # Gross higher than net is normal (tax, expenses, reinvestment come off); the reader is told how much and where carry and fee stand
@@ -197,9 +269,9 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
       facts = [@gross, @net, money_fact("Taken off between gross and net (tax, expenses, reinvestment)", deductions.round(2))]
       fee = cents(@dist.fee_cents)
       facts << money_fact("Fee of the distribution", fee) if fee.positive?
-      @sheet.flag("low", SECTIONS[1], "Gross is higher than net by the amount taken off between them (tax, expenses and reinvestment). Carry or fee booked as expense or tax-type fees can be inside that difference.", facts)
+      @sheet.flag("low", SECTIONS[1], "Gross is higher than net by the amount taken off between them (tax, expenses and reinvestment). Carry or fee booked as expense or tax-type fees can be inside that difference.", facts, kind: "info", key: "gross_net_gap")
     elsif deductions.negative?
-      @sheet.flag("high", SECTIONS[1], "The net amount is higher than the gross amount, which cannot be right.", [@gross, @net])
+      @sheet.flag("high", SECTIONS[1], "The net amount is higher than the gross amount, which cannot be right.", [@gross, @net], kind: "data", key: "net_above_gross", actions: [open_dist])
     end
   end
 
@@ -209,7 +281,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     return if (stored - payments_sum).abs <= TOLERANCE
 
     facts = [stored_fact, money_fact("#{word} of the payments added up", payments_sum.round(2)), money_fact("#{word}: difference", (stored - payments_sum).abs.round(2))]
-    @sheet.flag("low", SECTIONS[1], "App totals out of sync: the #{word.downcase} stored on the distribution differs from its payments added up (both are roll-ups of the payments, so the app's own totals need recalculating). Edits to Income, FVR or Reinvestment after payments were made are reported under Totals.", facts)
+    @sheet.flag("low", SECTIONS[1], "App totals out of sync: the #{word.downcase} stored on the distribution differs from its payments added up (both are roll-ups of the payments, so the app's own totals need recalculating). Edits to Income, FVR or Reinvestment after payments were made are reported under Totals.", facts, kind: "data", key: "totals_out_of_sync", actions: [open_dist])
   end
 
   # ---- Payments ---------------------------------------------------------------------------------------------------------------------
@@ -217,9 +289,9 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
   def payment_flags(rows, total)
     @count = @sheet.fact("Payments in this distribution", total)
     seen = @sheet.fact("Payments read for this review", rows.size)
-    @sheet.flag("low", SECTIONS[2], "Only #{rows.size} of #{total} payments were read; every figure below covers those #{rows.size}.", [seen, @count]) if rows.size < total
+    @sheet.flag("low", SECTIONS[2], "Only #{rows.size} of #{total} payments were read; every figure below covers those #{rows.size}.", [seen, @count], kind: "info", key: "partial_read") if rows.size < total
     if total.zero?
-      return @sheet.flag(@dist.approved ? "high" : "medium", SECTIONS[2], "No payments exist for this distribution, so no investor has been assigned an amount.", [@count, @approved])
+      return @sheet.flag(@dist.approved ? "high" : "medium", SECTIONS[2], "No payments exist for this distribution, so no investor has been assigned an amount.", [@count, @approved], kind: "data", key: "no_payments", actions: [open_dist])
     end
 
     @sheet.fact("Payments marked completed", rows.count(&:completed))
@@ -234,7 +306,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     end
     text << " The distribution is not approved." unless @dist.approved
     facts += named(pending.sort_by { |r| -r.net }, text, "net not marked paid")
-    @sheet.flag(overdue_severity, SECTIONS[2], text, facts)
+    @sheet.flag(overdue_severity, SECTIONS[2], text, facts, key: "payments_pending", actions: [open_payments])
   end
 
   # The record's own net less what is completed is exact even when the list was capped; the read rows are the fallback
@@ -245,7 +317,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
   # Each of the first NAMED investors' net as a fact; the names (and "and N others") go on the flag's text
   def named(list, text, what)
-    shown = list.first(NAMED)
+    shown = list.first(named_limit)
     ids = shown.map { |r| money_fact("#{r.investor}: #{what}", r.net) }
     text << " Named: #{shown.map(&:investor).join(', ')}"
     if list.size > shown.size
@@ -271,11 +343,11 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
     facts = [@sheet.fact("Commitments with no payment in this distribution", missing.size), @sheet.fact("Commitments that existed when it was made", commitments.size)]
     text = "#{missing.size} of #{commitments.size} commitments have no payment in this distribution. " \
-           "Named: #{missing.first(NAMED).map { |folio, name| "#{name} (#{folio})" }.join(', ')}"
-    text << " and #{missing.size - NAMED} others" if missing.size > NAMED
+           "Named: #{missing.first(named_limit).map { |folio, name| "#{name} (#{folio})" }.join(', ')}"
+    text << " and #{missing.size - named_limit} others" if missing.size > named_limit
     text << "."
     facts += missing_reasons(missing.first(EXPLAINED))
-    @sheet.flag(@dist.approved ? "high" : "medium", SECTIONS[2], text, facts)
+    @sheet.flag(@dist.approved ? "high" : "medium", SECTIONS[2], text, facts, kind: "data", key: "missing_payments", actions: [open_dist])
   end
 
   def missing_reasons(missing)
@@ -308,15 +380,15 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
     people_odd = odd.map(&:first).uniq
     facts = [@sheet.fact("Payments that differ from their percentage share", people_odd.size), @count]
-    odd.first(NAMED).each do |r, label, paid, expected|
+    odd.first(named_limit).each do |r, label, paid, expected|
       facts << money_fact("#{r.investor}: #{label} paid", paid)
       facts << money_fact("#{r.investor}: #{label} by percentage share", expected.round(2))
     end
     facts += explanations(people_odd.first(EXPLAINED))
     text = "#{people_odd.size} of #{total} payments differ from the investor's percentage share of the distribution's income or face value for redemption. " \
-           "Named: #{people_odd.first(NAMED).map(&:investor).join(', ')}#{" and #{people_odd.size - NAMED} others" if people_odd.size > NAMED}."
+           "Named: #{people_odd.first(named_limit).map(&:investor).join(', ')}#{" and #{people_odd.size - named_limit} others" if people_odd.size > named_limit}."
     text << " #{[people_odd.size, EXPLAINED].min} of #{people_odd.size} are explained below." if people_odd.size > EXPLAINED
-    @sheet.flag("medium", SECTIONS[2], text, facts)
+    @sheet.flag("medium", SECTIONS[2], text, facts, kind: "data", key: "share_differs", actions: [open_payments])
   end
 
   # Why those few differ, in the app's own words (explain_distribution_payment)
@@ -341,7 +413,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
     unless @dist.send_notification_on_complete
       return @sheet.flag("low", SECTIONS[3], "Sending the notice when a payment is completed is switched off for this distribution, so no notice goes out automatically.",
-                         [@sheet.fact("Send notification on completion", "Off", unit: "text")])
+                         [@sheet.fact("Send notification on completion", "Off", unit: "text")], kind: "info", key: "notice_switched_off", actions: [open_dist])
     end
     skip = skip_folios
     eligible = rows.select { |r| r.completed && skip.exclude?(r.folio) }
@@ -352,11 +424,11 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     text = "The distribution notice has not been sent to #{unsent.size} of #{eligible.size} completed payments"
     text << (@dist.approved ? "." : ", and the distribution is not approved, so no notice can go out yet.")
     if @dist.approved && unsent.size < eligible.size
-      text << " Named: #{unsent.first(NAMED).map(&:investor).join(', ')}"
-      text << " and #{unsent.size - NAMED} others" if unsent.size > NAMED
+      text << " Named: #{unsent.first(named_limit).map(&:investor).join(', ')}"
+      text << " and #{unsent.size - named_limit} others" if unsent.size > named_limit
       text << "."
     end
-    @sheet.flag(overdue_severity, SECTIONS[3], text, facts)
+    @sheet.flag(overdue_severity, SECTIONS[3], text, facts, key: "notices_unsent", actions: [open_dist, open_payments])
   end
 
   # Folios of commitments marked skip_doc_gen (no notices for them)
@@ -382,6 +454,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
     facts = [@sheet.fact("Completed payments checked for units redeemed", checked.size), @sheet.fact("Of those, with no units redeemed", gaps.size)]
     gaps.first(EXPLAINED).each { |row, why| facts << @sheet.fact("#{row.investor}: why no units were redeemed", clip(why.join("; "), 300), unit: "text") }
-    @sheet.flag("medium", SECTIONS[3], "#{gaps.size} of #{checked.size} completed payments checked have no units redeemed. Named: #{gaps.first(NAMED).map { |row, _| row.investor }.join(', ')}.", facts)
+    @sheet.flag("medium", SECTIONS[3], "#{gaps.size} of #{checked.size} completed payments checked have no units redeemed. Named: #{gaps.first(named_limit).map { |row, _| row.investor }.join(', ')}.", facts,
+                kind: "data", key: "no_units", actions: [open_payments])
   end
 end

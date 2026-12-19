@@ -39,6 +39,8 @@ module JarvisReviewWriter
        follow-ups for the meeting or the record (verify a payment, send a notice, follow up, ask for a document); never "configure
        the settings" unless a flag says data is missing. Write no figure that is not in the FACTS.
     7. spoken: at most three short sentences to be said aloud, naming at most two figures, each from a finding you wrote.
+    8. If the data has firm_wording_preferences, follow them for tone, order and choice of words, but only where they do not break
+       rules 1 to 7. They never add a finding, a figure or a recommendation.
 
     Answer with JSON only, no other text:
     {"spoken": "...", "sections": [{"title": "<one of the section titles>", "findings": [{"text": "...", "fact_ids": ["f1"]}]}],
@@ -101,8 +103,14 @@ module JarvisReviewWriter
   def prompt(pack)
     # display: the figure as a reader sees it (grouped money, a written-out date); value stays for the verifier, which reads both forms
     facts = pack.facts.map { |fact| fact.merge(display: JarvisReviewPack.display(fact, date_format: :long)) }
-    data = { subject: pack.subject, as_of: I18n.l(pack.as_of.to_date, format: :long), sections: pack.sections, flags: pack.flags, facts: facts }
+    # The writer gets what it writes from; who acts, the buttons and the layout are the card's, not the model's
+    flags = pack.flags.map { |flag| flag.slice(:id, :severity, :section, :text, :fact_ids, :kind) }
+    data = { subject: pack.subject, as_of: I18n.l(pack.as_of.to_date, format: :long), sections: pack.sections, flags: flags, facts: facts }
     data = data.merge(audience: pack.audience, about: pack.about) if pack.kind == "note"
+    # The firm's wording lines (its review template): how to write, never what to find. They sit inside the data fence, below the
+    # brief's rules, so a line can change tone or order but not rule 1–7; JarvisReviewTemplate refused any that recommends an investment.
+    wording = Array(pack.template.to_h["wording"])
+    data = data.merge(firm_wording_preferences: wording) if wording.any?
     task = pack.kind == "note" ? "Write a #{pack.subject}." : "Review this #{pack.subject}."
     "#{task}\n<<<DATA\n#{JSON.pretty_generate(data).gsub(MARKERS, '')}\nDATA>>>"
   end

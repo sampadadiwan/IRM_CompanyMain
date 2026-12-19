@@ -160,7 +160,7 @@ Feature: Jarvis portfolio reviews
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
     And Meera opens the page of the review
     Then the review page shows "Concentration"
-    And the review page shows "High: Acme Robotics is 65.2%"
+    And the review page has an issue chip for "Acme Robotics is 65.2%"
 
   # PORT-E1 — A fund with no positions
   Scenario: A fund that holds nothing yet

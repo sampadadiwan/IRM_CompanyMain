@@ -30,6 +30,7 @@ class JarvisDeepRunsController < ApplicationController
     authorize run
     return deep_answer_page(run) if request.format.html?
     return render(json: { error: "Not finished" }, status: :unprocessable_entity) unless JarvisDeepDelivery.finished?(run)
+    return review_pdf(run) if request.format.pdf?
 
     render json: { card_html: JarvisDeepDelivery.card_html(run, dom_id: "jarvis_ready_run_#{run.id}", live: false), spoken: JarvisDeepDelivery.script_for(run) }
   end
@@ -62,11 +63,25 @@ class JarvisDeepRunsController < ApplicationController
     render :index
   end
 
-  # One answer's card on its own page; a run still working says so instead
+  # One answer's card on its own page; a run still working says so instead. The page shows every table row ("See all N" leads here).
   def deep_answer_page(run)
     @bread_crumbs = { 'Deep answers': jarvis_deep_runs_path, "##{run.id}": nil }
     @run = run
-    @card_html = JarvisDeepDelivery.card_html(run, dom_id: "jarvis_deep_run_#{run.id}", live: false) if JarvisDeepDelivery.finished?(run)
+    @card_html = JarvisDeepDelivery.card_html(run, dom_id: "jarvis_deep_run_#{run.id}", live: false, full: true) if JarvisDeepDelivery.finished?(run)
     render :show
+  end
+
+  # Download PDF (owner, Dec 19, 2026: "enable printing it to pdf … or download as pdf"): the same card, every row, nothing folded and no
+  # buttons, rendered by headless Chrome as the other PDFs are (WithTrustedPdfHost). A review only; a deep answer has no PDF yet.
+  def review_pdf(run)
+    raise ActiveRecord::RecordNotFound unless run.review?
+
+    FerrumPdf.browser(timeout: 60)
+    pdf = render_pdf(template: "jarvis_deep_runs/pdf", layout: false,
+                     locals: { run: run, card_html: JarvisDeepDelivery.card_html(run, dom_id: "jarvis_deep_run_#{run.id}", live: false, full: true, print: true) },
+                     pdf_options: { format: :A4, print_background: true, margin_top: 0.5, margin_bottom: 0.6, margin_left: 0.45, margin_right: 0.45,
+                                    display_header_footer: true, header_template: "<div></div>", footer_template: FinancialStatementPdf::FOOTER })
+    name = run.review.to_h["subject"].to_s.parameterize.presence || "review"
+    send_data pdf, filename: "jarvis-review-#{name}-#{Time.zone.today.strftime('%Y%m%d')}.pdf", type: "application/pdf", disposition: "attachment"
   end
 end

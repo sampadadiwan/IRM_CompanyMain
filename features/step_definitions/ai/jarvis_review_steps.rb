@@ -190,12 +190,15 @@ end
 
 Then("the review has no info flags") { expect(jr_review["flags"].pluck("severity")).not_to include("info") }
 
+# The issue chips became the "Needs you" and "Data issues" lists (review layout, Dec 19, 2026); an info flag is in neither, it is
+# under For information
+ISSUE_ROWS = "[data-review-needs] [data-flag-severity], [data-review-data] [data-flag-severity]"
 Then("the review page has no issue chip for {string}") do |text|
-  expect(page).to have_no_css("[data-review-flags] [data-flag-severity]", text: text)
-  expect(page).to have_no_css("[data-review-flags] [data-flag-severity='info']")
+  expect(page).to have_no_css(ISSUE_ROWS, text: text)
+  expect(page).to have_no_css("[data-review-needs] [data-flag-severity='info']")
 end
 
-Then("the review page has an issue chip for {string}") { |text| expect(page).to have_css("[data-review-flags] [data-flag-severity]", text: text) }
+Then("the review page has an issue chip for {string}") { |text| expect(page).to have_css(ISSUE_ROWS, text: text) }
 
 Then("the review has a fact {string} with the value {string}") do |label, value|
   fact = jr_review["facts"].find { |f| f["label"] == label }
@@ -271,16 +274,19 @@ Then("the page shows the review marked {string}") do |text|
   expect(page).to have_content("Not checked")
 end
 
-Then("the review page shows {string}") { |text| expect(page).to have_content(text) }
+# Folded parts count (the written review, For information): they are on the page, one click away
+Then("the review page shows {string}") { |text| expect(page).to have_text(:all, text) }
+
+Then("the review page has a {string} link") { |text| expect(page).to have_link(text) }
 
 Then("the page shows the text {string} and no markup of it") do |text|
-  expect(page).to have_content(text)
+  expect(page).to have_text(:all, text)
   expect(page.html).not_to include(text)
   expect(page).not_to have_css("img[src='x']")
 end
 
 Then("the page lists the fact {string} under the finding") do |label|
-  expect(page).to have_css(".jv-review-cites", text: label)
+  expect(page).to have_css(".jv-review-cites", text: label, visible: :all)
 end
 
 # The list tools cap at 500 rows; a small cap makes "N of M" visible with a handful of investors

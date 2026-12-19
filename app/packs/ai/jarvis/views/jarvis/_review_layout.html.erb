@@ -1,0 +1,154 @@
+<%# The review in the layout the owner chose from the mocks (Dec 19, 2026: "Much better. Build this"), top to bottom:
+    verdict · key numbers · Needs you (problems, ranked, who acts, buttons) · tables with a comment column · trend · Going well · Data issues ·
+    What changed since your last review · Questions to ask · For information (folded).
+    Locals: run, review (the stored hash), full (every table row: the run page and the PDF; the panel shows JarvisReviewLayout::CARD_ROWS),
+    print (the PDF: no buttons, everything unfolded). Everything is escaped by ERB; links are app paths the pack checked (JarvisReviewLayout). %>
+<% layout = review["layout"].to_h %>
+<% flags = Array(review["flags"]) %>
+<% kind_of = ->(flag) { flag["kind"] || (flag["severity"] == "info" ? "info" : "issue") } %>
+<% rank = %w[high medium low info] %>
+<% issues = flags.select { |f| kind_of.(f) == "issue" }.sort_by.with_index { |f, i| [rank.index(f["severity"]) || 3, i] } %>
+<% good = flags.select { |f| kind_of.(f) == "good" } %>
+<% data = flags.select { |f| kind_of.(f) == "data" } %>
+<% info = flags.select { |f| kind_of.(f) == "info" } %>
+<% who_words = { "fund" => "the fund team", "investor" => "the investor", "company" => "the portfolio company" } %>
+<% severity_words = { "high" => "High", "medium" => "Medium", "low" => "Low" } %>
+<div class="jv-rv" data-review-layout>
+  <% if (verdict = layout["verdict"]) %>
+    <div class="jv-rv-verdict jv-rv-tone-<%= verdict['tone'] %>" data-review-verdict><%= verdict["text"] %></div>
+  <% end %>
+
+  <% if Array(layout["tiles"]).any? %>
+    <div class="jv-rv-tiles" data-review-tiles>
+      <% layout["tiles"].each do |tile| %>
+        <div class="jv-rv-tile">
+          <span class="jv-rv-tile-label"><%= tile["label"] %></span>
+          <span class="jv-rv-tile-value"><%= tile["value"] %></span>
+          <% if tile["sub"].present? %><span class="jv-rv-tile-sub jv-rv-text-<%= tile['tone'] %>"><%= tile["sub"] %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="jv-rv-section" data-review-needs>
+    <h6 class="jv-rv-h">Needs you</h6>
+    <% if issues.empty? %>
+      <p class="jv-rv-muted mb-0">Nothing needs you on this review.</p>
+    <% else %>
+      <% issues.each do |flag| %>
+        <div class="jv-rv-need" data-flag-severity="<%= flag['severity'] %>">
+          <span class="jv-rv-sev jv-rv-sev-<%= flag['severity'] %>"><%= severity_words.fetch(flag["severity"], "Low") %></span>
+          <div class="jv-rv-need-body">
+            <span><%= flag["text"] %></span>
+            <span class="jv-rv-muted">Who acts: <%= who_words.fetch(flag["who"].to_s, "the fund team") %></span>
+          </div>
+          <% if !print && Array(flag["actions"]).any? %>
+            <div class="jv-rv-actions">
+              <% flag["actions"].each do |action| %><a class="btn btn-outline-primary btn-sm" href="<%= action['path'] %>" data-turbo-frame="_top"><%= action["label"] %></a><% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% Array(layout["tables"]).each do |table| %>
+    <% shown = full ? table["rows"] : table["rows"].first(JarvisReviewLayout::CARD_ROWS) %>
+    <div class="jv-rv-section" data-review-table="<%= table['title'] %>">
+      <h6 class="jv-rv-h"><%= table["title"] %></h6>
+      <div class="jv-rv-table-wrap">
+        <table class="jv-rv-table">
+          <thead><tr><% table["columns"].each do |column| %><th class="<%= 'jv-rv-num' if column['num'] %>"><%= column["label"] %></th><% end %></tr></thead>
+          <tbody>
+            <% if shown.empty? %>
+              <tr><td colspan="<%= table['columns'].size %>" class="jv-rv-muted">None</td></tr>
+            <% end %>
+            <% shown.each do |row| %>
+              <tr class="<%= "jv-rv-row-#{row['tone']}" if row['tone'] %>">
+                <% row["cells"].each_with_index do |cell, index| %>
+                  <td class="<%= 'jv-rv-num' if table['columns'][index]&.dig('num') %>"><% if index.zero? && row["link"] && !print %><a href="<%= row['link'] %>" data-turbo-frame="_top"><%= cell %></a><% else %><%= cell %><% end %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if table["total"].to_i > shown.size %>
+        <% if full %>
+          <p class="jv-rv-muted mb-0">Showing <%= shown.size %> of <%= table["total"] %>; open the screen for the rest.</p>
+        <% else %>
+          <a class="jv-rv-more" href="<%= jarvis_deep_run_path(run) %>" target="_blank" rel="noopener">See all <%= table["total"] %> ›</a>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if Array(layout["trends"]).any? %>
+    <div class="jv-rv-section" data-review-trends>
+      <h6 class="jv-rv-h">Trend</h6>
+      <div class="jv-rv-trends">
+        <% layout["trends"].each do |trend| %>
+          <% first, last = trend["points"].first, trend["points"].last %>
+          <div class="jv-rv-trend">
+            <span class="jv-rv-trend-label"><%= trend["label"] %></span>
+            <svg role="img" aria-label="<%= trend['label'] %>: <%= first[1] %><%= trend['suffix'] %> to <%= last[1] %><%= trend['suffix'] %>" width="240" height="50" viewBox="0 0 240 50">
+              <polyline points="<%= JarvisReviewLayout.polyline(trend['points'], 240, 50) %>" fill="none" stroke="#3b5bdb" stroke-width="2"></polyline>
+            </svg>
+            <div class="jv-rv-trend-ends"><span><%= first[0] %>: <%= first[1] %><%= trend["suffix"] %></span><span><%= last[0] %>: <strong><%= last[1] %><%= trend["suffix"] %></strong></span></div>
+            <% if trend["note"].present? %><span class="jv-rv-muted"><%= trend["note"] %></span><% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if good.any? %>
+    <div class="jv-rv-strip jv-rv-strip-good" data-review-good>
+      <span class="jv-rv-strip-title">Going well</span>
+      <% good.each do |flag| %><span><%= flag["text"] %></span><% end %>
+    </div>
+  <% end %>
+
+  <% if data.any? %>
+    <div class="jv-rv-section" data-review-data>
+      <h6 class="jv-rv-h">Data issues</h6>
+      <ul class="jv-rv-list">
+        <% data.each do |flag| %><li data-flag-severity="<%= flag['severity'] %>"><%= flag["text"] %><% if !print && Array(flag["actions"]).any? %> <% flag["actions"].each do |action| %><a class="jv-rv-inline-link" href="<%= action['path'] %>" data-turbo-frame="_top"><%= action["label"] %> ›</a><% end %><% end %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% changed = review["changed"] %>
+  <div class="jv-rv-strip jv-rv-strip-neutral" data-review-changed>
+    <span class="jv-rv-strip-title">What changed since your last review</span>
+    <% if changed.blank? %>
+      <span>This is your first review of it; the next one lists new problems, problems gone and figures that moved.</span>
+    <% else %>
+      <span class="jv-rv-muted">Since your review of <%= JarvisReviewFormat.date(changed["since"]) %></span>
+      <% Array(changed["new"]).each do |text| %><span><strong>New:</strong> <%= text %></span><% end %>
+      <% Array(changed["gone"]).each do |text| %><span><strong>Gone:</strong> <%= text %></span><% end %>
+      <% Array(changed["moved"]).each do |move| %><span><strong><%= move["label"] %>:</strong> <%= move["from"] %> → <%= move["to"] %></span><% end %>
+      <% if Array(changed["new"]).empty? && Array(changed["gone"]).empty? && Array(changed["moved"]).empty? %><span>Nothing changed.</span><% end %>
+    <% end %>
+  </div>
+
+  <% questions = Array(review["questions"]) %>
+  <% if questions.any? %>
+    <div class="jv-rv-section" data-review-list="questions">
+      <h6 class="jv-rv-h">Questions to ask</h6>
+      <ul class="jv-rv-list">
+        <% questions.each do |item| %>
+          <li data-item-state="<%= item['state'] %>"><%= item["text"] %><% if item["state"] != "verified" %> <span class="badge bg-secondary-subtle text-secondary">Not checked</span><% end %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if info.any? %>
+    <% if print %>
+      <div class="jv-rv-section"><h6 class="jv-rv-h">For information</h6><ul class="jv-rv-list"><% info.each do |flag| %><li><%= flag["text"] %></li><% end %></ul></div>
+    <% else %>
+      <details class="jv-rv-info" data-review-info><summary>For information (<%= info.size %>)</summary><ul class="jv-rv-list"><% info.each do |flag| %><li><%= flag["text"] %></li><% end %></ul></details>
+    <% end %>
+  <% end %>
+</div>

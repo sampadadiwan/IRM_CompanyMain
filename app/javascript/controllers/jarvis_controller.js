@@ -48,10 +48,11 @@ function isTextEntry(element) {
   return !!element && !!element.closest("input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']), textarea, select, [contenteditable]:not([contenteditable='false'])")
 }
 
-// H7/E14: Space talks only when focus is not somewhere Space already means something
+// H7/E14: Space talks only when focus is not somewhere Space already means something. A link is not one of them: Space on a link
+// only scrolls the page, so with Jarvis on it talks (owner, 2026-12-19: "the page scrolls instead of the Talk now btn being pressed")
 function spaceIsForTyping(element) {
   if (!element || element === document.body || element === document.documentElement) return false
-  return !!element.closest("input, textarea, select, button, a, summary, [contenteditable], [role='button']")
+  return !!element.closest("input, textarea, select, button, summary, [contenteditable], [role='button']")
 }
 
 // CFO review B5 — Gemini's transcript parts arrive without the space between sentences ("...about a minute.That lookup cannot..."). A part
@@ -238,6 +239,11 @@ export default class extends Controller {
     if (this.typedOnlyValue) return this.startTyped()
     this.showMessage("")
     this.setState("connecting")
+    // Space is Jarvis's from the click on: while it connects (microphone, session, voice link: a second or two) a press is held over
+    // instead of scrolling the page, and starts the turn once the link is up (owner, 2026-12-19). Adding the same listener again later is a no-op.
+    this.heldDuringConnect = false
+    document.addEventListener("keydown", this.keyDown)
+    document.addEventListener("keyup", this.keyUp)
     // Must happen inside the click: browsers allow audio and ask for the microphone only after a gesture
     try {
       if (this.clientValue === "fake") {
@@ -279,6 +285,11 @@ export default class extends Controller {
     this.clearCaptions()
     this.setState("listening")
     this.focusQuestion()
+    // Space went down while connecting and is still held: that press starts the first turn now
+    if (this.heldDuringConnect) {
+      this.heldDuringConnect = false
+      this.press()
+    }
     // add-jarvis-wow card ⑧: on stage, Start is the gesture that lets the briefing be read at once
     if (this.surfaceValue === "stage") this.briefOnStart()
   }
@@ -359,7 +370,7 @@ export default class extends Controller {
     if (event.code !== "Space" || event.ctrlKey || event.metaKey || event.altKey) return
     // Holding a key repeats keydown: each repeat must be swallowed too, or the page scrolls while the user talks
     if (event.repeat) {
-      if (this.holding) event.preventDefault()
+      if (this.holding || this.heldDuringConnect) event.preventDefault()
       return
     }
     // Jarvis's own buttons keep focus after a click; Space there still means "talk", not "press the button"
@@ -370,10 +381,20 @@ export default class extends Controller {
     if (isTextEntry(focused) && !emptyQuestionBox) return
     if (!this.element.contains(focused) && spaceIsForTyping(focused)) return
     event.preventDefault()
+    if (this.state === "connecting") {
+      this.heldDuringConnect = true
+      return
+    }
     this.press()
   }
 
   keyUp(event) {
+    // Let go before the link was up: nothing to start, and nothing to scroll either
+    if (event.code === "Space" && this.heldDuringConnect) {
+      event.preventDefault()
+      this.heldDuringConnect = false
+      return
+    }
     if (event.code !== "Space" || !this.holding) return
     event.preventDefault()
     this.release()
@@ -1021,6 +1042,7 @@ export default class extends Controller {
     this.endReveal()
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
+    this.heldDuringConnect = false
     if (this.turn) this.reportTurn()
     if (tellServer && this.session) this.request("DELETE", `${this.sessionsUrlValue}/${this.session.id}`, null, { keepalive: true })
     if (this.client) this.client.close()

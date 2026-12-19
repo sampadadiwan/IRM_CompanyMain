@@ -82,7 +82,7 @@ Feature: Jarvis LP review
     And Meera opens the page of the review
     Then the review page shows "Late payments"
     And the review page shows "KYC and onboarding"
-    And the review page shows "High: 2 of 6 remittances are past their due date"
+    And the review page has an issue chip for "2 of 6 remittances are past their due date"
     And the page lists the fact "Longest wait past a due date" under the finding
 
   # LP-H8 — A tidy LP says so

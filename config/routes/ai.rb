@@ -186,7 +186,13 @@ resources :jarvis_deep_runs, only: %i[index show] do
 end
 
 # Jarvis Console (openspec/changes/add-jarvis-console): the firm's house rules, one record per firm, so no id in the URL (X113).
-resource :jarvis_house_rules, only: %i[edit update]
+resource :jarvis_house_rules, only: %i[edit update] do
+  # Review templates (owner, Dec 19, 2026): Check reads the firm's text with one model call and shows what it understood; Apply and
+  # Reset store or remove one review kind's template. Same firm-only record and policy as the rules (no id in the URL).
+  post :check_review_template
+  patch :apply_review_template
+  patch :reset_review_template
+end
 
 # Jarvis briefing card (add-jarvis-wow card ③): the panel fetches it when it opens; Dismiss marks it heard. No id: always the signed-in user's own.
 get 'jarvis_briefing', to: 'jarvis_briefings#show', as: :jarvis_briefing

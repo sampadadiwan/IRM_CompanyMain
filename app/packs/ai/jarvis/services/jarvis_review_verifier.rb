@@ -36,7 +36,9 @@ module JarvisReviewVerifier
     all_dates = facts.values.flat_map { |fact| JarvisReviewNumbers.fact_dates(fact) }
     review = { "kind" => pack.kind, "id" => pack.id, "subject" => pack.subject, "as_of" => pack.as_of.iso8601, "sections" => sections,
                "questions" => items_of(raw["questions"], all_numbers, all_dates), "next_steps" => items_of(raw["next_steps"], all_numbers, all_dates),
-               "facts" => pack.facts, "flags" => pack.flags }
+               "facts" => pack.facts, "flags" => pack.flags, "layout" => pack.layout,
+               # Which firm template shaped it (version, when applied), for "How I know"; its wording lines stay with the writer
+               "template" => pack.template&.except("wording") }.compact
     findings = sections.flat_map { |section| section["findings"] }
     review["spoken"] = spoken_of(raw["spoken"], findings, facts, pack)
     Result.new(review: review, verified: findings.count { |f| f["state"] == "verified" }, unchecked: findings.count { |f| f["state"] != "verified" })

@@ -1,0 +1,27 @@
+<%# A review as a PDF (JarvisDeepRunsController#review_pdf): the same card as the panel and the run page, with the app's stylesheet so the
+    badges and icons look the same, every table row, nothing folded and no buttons. Headless Chrome loads the stylesheet from the trusted host. %>
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title><%= run.review.to_h["subject"].to_s.upcase_first %></title>
+  <%= stylesheet_link_tag "application", media: "all" %>
+  <style>
+    body { background: #fff; font-size: 12px; padding: 0 4px; }
+    .jv-pdf-head { border-bottom: 1px solid #dee2e6; padding-bottom: 8px; margin-bottom: 10px; }
+    .jv-pdf-head h1 { font-size: 18px; margin: 0 0 2px; }
+    .jv-review.card { box-shadow: none !important; }
+    .jv-review .card-body { padding: 0 !important; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    a { color: inherit; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="jv-pdf-head">
+    <h1><%= run.review.to_h["subject"].to_s.upcase_first %></h1>
+    <div class="text-muted">Jarvis review · read <%= JarvisReviewFormat.date(run.review.to_h["as_of"]) %> as <%= run.user.full_name %>, with their own access · printed <%= I18n.l(Time.zone.now, format: :abbr_date_time) %></div>
+  </div>
+  <%= card_html %>
+</body>
+</html>

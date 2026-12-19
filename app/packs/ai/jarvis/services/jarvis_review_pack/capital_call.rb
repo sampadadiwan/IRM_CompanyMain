@@ -14,17 +14,18 @@
 #     silently, and it never totals a list it only partly read.
 # The ::CapitalCall model is written with the leading colons: inside this namespace a bare CapitalCall would be this class.
 class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildren
+  include JarvisReviewPack::Configurable
+
   SECTIONS = ["Where the call stands", "Payments", "Notices", "Amounts and fees"].freeze
   # Same as CapitalRemittance#set_status: a balance within 10 of zero is settled
   TOLERANCE = 10
   # Investors named in one flag; the rest are counted ("and 4 others") with the count as its own fact
-  NAMED = 6
+  # Now setting(:names_per_line), from the firm's review template; the default is in config/jarvis_review_settings.yml
   LIST_LIMIT = 500
   # How many remittances get their own explain_* read (one tool call each)
   EXPLAINED = 3
   # A fee share this far (relative) from the typical one is an outlier
-  FEE_SPREAD = 0.25
-  DUE_SOON_DAYS = 7
+  # Now setting(:fee_outlier_percent), from the firm's review template; the default is in config/jarvis_review_settings.yml
   # explain_remittance_amount's modes (CallReview::AmountExplanation) in words a fund manager reads
   MODE_WORDS = { "breakdown" => "Worked out by the call", "not_adjusted" => "As the call basis gives it",
                  "uploaded" => "Taken from the uploaded file", "stored_only" => "Stored before the working was kept" }.freeze
@@ -77,15 +78,21 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
       share_flags(rows)
       fee_flags(rows)
     else
-      @sheet.flag("high", "Payments", READ_ERROR, [@sheet.fact("Remittances read", 0)])
+      @sheet.flag("high", "Payments", READ_ERROR, [@sheet.fact("Remittances read", 0)], kind: "data", key: "read_error", actions: [open_call])
     end
+    build_layout(rows, total)
     JarvisReviewPack::Pack.new(kind: "capital_call", id: @call.id, subject: "capital call #{@call.name} of #{@call.fund.name}", as_of: @today,
-                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags)
+                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags, layout: @sheet.layout.to_h)
   end
 
   private
 
   def step(label) = @on_step&.call(label)
+
+  # The buttons on the flags: the call itself, and its investors' remittances (the screen where payments are recorded and verified)
+  def open_call = ["Open the call", "/capital_calls/#{@call.id}"]
+
+  def open_remittances = ["Open the remittances", "/capital_remittances?capital_call_id=#{@call.id}"]
 
   # ---- Reading ------------------------------------------------------------------------------------------------------------------
 
@@ -116,6 +123,67 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
   # "₹1,500,000.00" or "-$5.00" -> a number in major units
   def amount(text) = text.to_s.gsub(/[^\d.-]/, "").then { |digits| digits.match?(/\d/) ? digits.to_d : 0.to_d }
 
+  # ---- Layout -------------------------------------------------------------------------------------------------------------------
+  # What the card shows beside the findings (owner asked for it on Dec 19, 2026): a verdict, key numbers and the investors who still owe.
+  # All of it comes from what was already read above, formatted by JarvisReviewFormat; a failed read leaves just the verdict.
+
+  def build_layout(rows, total)
+    layout = @sheet.layout
+    verdict, tone = verdict_for(rows)
+    layout.verdict(verdict, tone: tone)
+    layout_tiles(layout, rows, total)
+    layout_unpaid_table(layout, rows) if rows
+  end
+
+  def money(value) = JarvisReviewFormat.money(value, @currency)
+
+  def verdict_for(rows)
+    return ["The call's remittances could not be read, so payments were not checked.", "warn"] unless rows
+    return ["The call is not approved and its due date has passed #{days_past_due} days ago.", "bad"] if past_due? && !@call.approved
+    return ["The call is not approved yet, so no notice can go out.", "warn"] unless @call.approved
+
+    unpaid = rows.count { |r| r.due > TOLERANCE }
+    return ["Every investor has paid and been verified.", "good"] if unpaid.zero? && rows.all?(&:verified)
+
+    tone = past_due? ? "bad" : "warn"
+    ["#{unpaid} of #{rows.size} investors still owe money#{" and the due date passed #{days_past_due} days ago" if past_due?}.", tone]
+  end
+
+  def layout_tiles(layout, rows, total)
+    called = cents(@call.call_amount_cents)
+    collected = cents(@call.collected_amount_cents)
+    layout.tile("Called", money(called))
+    layout.tile("Collected", money(collected), sub: ("#{JarvisReviewFormat.percent(collected / called * 100)} of called" if called.positive?))
+    layout.tile("Outstanding", money([called - collected, 0].max), tone: (collected < called ? "warn" : "good"))
+    layout.tile("Due date", JarvisReviewFormat.date(@call.due_date), sub: due_sub, tone: (past_due? ? "bad" : "neutral")) if @call.due_date
+    layout.tile("Investors paid", "#{rows.count { |r| r.due <= TOLERANCE }} of #{total}") if rows
+  end
+
+  def due_sub
+    days = (@call.due_date - @today).to_i
+    days.negative? ? "#{-days} days overdue" : "in #{days} days"
+  end
+
+  # Investors who owe money, the biggest balance first; the comment says why, so the reader knows what to do for each
+  def layout_unpaid_table(layout, rows)
+    owing = rows.select { |r| r.due > TOLERANCE }.sort_by { |r| -r.due }
+    return if owing.empty?
+
+    table_rows = owing.first(JarvisReviewLayout::ROWS).map do |r|
+      { cells: [r.investor, money(r.due), money(r.collected), remittance_comment(r)], link: "/capital_remittances/#{r.id}", tone: (past_due? ? "bad" : nil) }.compact
+    end
+    layout.table("Investors not paid", ["Investor", { label: "Due", num: true }, { label: "Collected", num: true }, "Comment"], table_rows, total: owing.size)
+  end
+
+  def remittance_comment(row)
+    return "Paid, not verified" if row.collected.positive? && !row.verified
+    return "Paid less than called" if row.collected.positive?
+    return "Notice not sent" if !row.notified && @call.approved
+    return "Overdue #{days_past_due} days" if past_due?
+
+    "Not paid yet"
+  end
+
   # ---- Facts and flags: where the call stands -------------------------------------------------------------------------------------
 
   def stand_facts
@@ -138,7 +206,8 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
 
     if (step = diagnosis["current_step"]).present?
       fact = @sheet.fact("Step the call is waiting on", clip([step["name"], step["message"]].compact.join(": "), 200), unit: "text")
-      @sheet.flag("medium", SECTIONS[0], "The call is waiting on its step \"#{step['name']}\": #{step['message']}", [fact, @approved])
+      @sheet.flag("medium", SECTIONS[0], "The call is waiting on its step \"#{step['name']}\": #{step['message']}", [fact, @approved],
+                  key: "waiting_step", actions: [open_call])
     end
     Array(diagnosis["findings"]).each do |finding|
       # The collected-amount note is covered, with the investors, by the paid-but-not-verified flag
@@ -147,7 +216,8 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
       severity = finding["blocks_approval"] ? "high" : DIAGNOSIS_SEVERITY.fetch(finding["severity"].to_s, "low")
       about = plain_about(finding["about"])
       fact = @sheet.fact("Check: #{about}".truncate(80), clip(finding["message"], 400), unit: "text")
-      @sheet.flag(severity, SECTIONS[0], clip("#{about}: #{finding['message']}", 460), [fact])
+      @sheet.flag(severity, SECTIONS[0], clip("#{about}: #{finding['message']}", 460), [fact],
+                  key: "check_#{about.parameterize(separator: '_')}", actions: [open_call])
     end
     due_flags
   end
@@ -174,7 +244,8 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
 
     if past_due? && !@call.approved
       days = @sheet.fact("Days past the due date", days_past_due, unit: "days")
-      @sheet.flag("high", SECTIONS[0], "The due date has passed (#{days_past_due} days ago) and the call is not approved.", [@due, days, @approved])
+      @sheet.flag("high", SECTIONS[0], "The due date has passed (#{days_past_due} days ago) and the call is not approved.", [@due, days, @approved],
+                  key: "overdue_not_approved", actions: [open_call])
     end
   end
 
@@ -183,8 +254,8 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
   def payment_flags(rows, total)
     count = @sheet.fact("Remittances in this call", total)
     seen = @sheet.fact("Remittances read for this review", rows.size)
-    @sheet.flag("low", SECTIONS[1], "Only #{rows.size} of #{total} remittances were read; every figure below covers those #{rows.size}.", [seen, count]) if rows.size < total
-    return @sheet.flag("medium", SECTIONS[1], "No remittances exist for this call yet, so no investor has been asked to pay.", [count]) if total.zero?
+    @sheet.flag("low", SECTIONS[1], "Only #{rows.size} of #{total} remittances were read; every figure below covers those #{rows.size}.", [seen, count], kind: "info", key: "partial_read") if rows.size < total
+    return @sheet.flag("medium", SECTIONS[1], "No remittances exist for this call yet, so no investor has been asked to pay.", [count], kind: "data", key: "no_remittances", actions: [open_call]) if total.zero?
 
     @rows = rows
     @count = count
@@ -211,7 +282,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
                (@due ? "; the call is not yet due." : ".")
              end)
     facts += named(unpaid.sort_by { |r| -r.due }, text, "still due", same_currency, &:due)
-    @sheet.flag(past_due? ? "high" : "low", SECTIONS[1], text, facts)
+    @sheet.flag(past_due? ? "high" : "low", SECTIONS[1], text, facts, who: "investor", key: "unpaid", actions: [open_remittances])
   end
 
   # Paid but not verified: money is recorded against the remittance, the fund team has not verified it, so its status is still Pending
@@ -223,7 +294,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
     facts << @sheet.fact("Recorded but not verified", recorded.sum(&:collected).to_f, unit: "currency", currency: @currency) if same_currency
     text = "Payments are recorded but not verified for #{people(recorded.size)}. Their status stays Pending until verified."
     facts += named(recorded.sort_by { |r| -r.collected }, text, "recorded, not verified", same_currency, &:collected)
-    @sheet.flag("medium", SECTIONS[1], text, facts)
+    @sheet.flag("medium", SECTIONS[1], text, facts, key: "unverified_payments", actions: [open_remittances])
   end
 
   # Paid, but less than called
@@ -234,14 +305,14 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
       facts = [@sheet.fact("Investors who have paid less than called", short.size)]
       text = "#{people(short.size)} #{short.size == 1 ? 'has' : 'have'} paid something but less than called."
       facts += named(short.sort_by { |r| -r.due }, text, "short", same_currency, &:due)
-      @sheet.flag("medium", SECTIONS[1], text, facts)
+      @sheet.flag("medium", SECTIONS[1], text, facts, who: "investor", key: "paid_less", actions: [open_remittances])
     end
     return if over.empty?
 
     facts = [@sheet.fact("Investors who have paid more than called", over.size)]
     text = "#{people(over.size)} #{over.size == 1 ? 'has' : 'have'} paid more than called."
     facts += named(over.sort_by(&:due), text, "overpaid by", same_currency) { |r| -r.due }
-    @sheet.flag("medium", SECTIONS[1], text, facts)
+    @sheet.flag("medium", SECTIONS[1], text, facts, kind: "data", key: "overpaid", actions: [open_remittances])
   end
 
   # The status word as the app shows it; a remittance is only ever "Overdue" once verified
@@ -250,7 +321,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
     return if overdue.zero?
 
     @sheet.flag("medium", SECTIONS[1], "#{overdue} remittances carry the status Overdue (verified and past the due date).",
-                [@sheet.fact("Remittances with the status Overdue", overdue), @count])
+                [@sheet.fact("Remittances with the status Overdue", overdue), @count], who: "investor", key: "overdue_status", actions: [open_remittances])
   end
 
   def people(count) = "#{count} #{'investor'.pluralize(count)}"
@@ -258,7 +329,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
   # Adds each of the first NAMED investors' amounts as facts, and appends their names (and "and N others") to the flag's text
   # @return [Array<String>] fact ids
   def named(list, text, what, same_currency)
-    shown = list.first(NAMED)
+    shown = list.first(named_limit)
     ids = same_currency ? shown.map { |r| @sheet.fact("#{r.investor}: #{what}", yield(r).to_f, unit: "currency", currency: @currency) } : []
     text << " Named: #{shown.map(&:investor).join(', ')}"
     if list.size > shown.size
@@ -281,8 +352,8 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
     # Names only when they tell the reader something: a few investors missed on an approved call. When nobody has been sent one (or
     # the call is not approved, so nobody can be), the list just repeats the "paid nothing" names (owner review, Dec 19, 2026)
     if @call.approved && unsent.size < total
-      text << " Named: #{unsent.first(NAMED).map(&:investor).join(', ')}"
-      text << " and #{unsent.size - NAMED} others" if unsent.size > NAMED
+      text << " Named: #{unsent.first(named_limit).map(&:investor).join(', ')}"
+      text << " and #{unsent.size - named_limit} others" if unsent.size > named_limit
       text << "."
     end
     facts << @due if @due
@@ -292,7 +363,7 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
                else
                  (@call.approved ? "medium" : "low")
                end
-    @sheet.flag(severity, SECTIONS[2], text, facts)
+    @sheet.flag(severity, SECTIONS[2], text, facts, key: "notices_unsent", actions: [open_call, open_remittances])
   end
 
   # ---- Amounts and fees -----------------------------------------------------------------------------------------------------------
@@ -310,10 +381,11 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
     return if odd.empty?
 
     facts = [@sheet.fact("Percentage most investors are called", typical.to_f, unit: "percent"), @sheet.fact("Investors called a different percentage", odd.size)]
-    odd.first(NAMED).each { |r| facts << @sheet.fact("#{r.investor}: percentage called", r.percentage.to_f, unit: "percent") }
+    odd.first(named_limit).each { |r| facts << @sheet.fact("#{r.investor}: percentage called", r.percentage.to_f, unit: "percent") }
     facts += explanations(odd.first(EXPLAINED))
     @sheet.flag("medium", SECTIONS[3], "#{odd.size} of #{rows.size} investors are called a different percentage from the #{typical.to_f}% most are called. " \
-                                       "Named: #{odd.first(NAMED).map(&:investor).join(', ')}#{" and #{odd.size - NAMED} others" if odd.size > NAMED}.", facts)
+                                       "Named: #{odd.first(named_limit).map(&:investor).join(', ')}#{" and #{odd.size - named_limit} others" if odd.size > named_limit}.", facts,
+                kind: "data", key: "share_differs", actions: [open_remittances])
   end
 
   # Why those few differ, in the app's own words (explain_remittance_amount): its mode and its lines as one text fact each
@@ -336,20 +408,22 @@ class JarvisReviewPack::CapitalCall # rubocop:disable Style/ClassAndModuleChildr
 
     if charged.size < rows.size
       @sheet.flag("low", SECTIONS[3], "#{charged.size} of #{rows.size} remittances carry fees and the others carry none.",
-                  [@sheet.fact("Remittances that carry fees", charged.size), @sheet.fact("Remittances read for this review", rows.size)])
+                  [@sheet.fact("Remittances that carry fees", charged.size), @sheet.fact("Remittances read for this review", rows.size)],
+                  kind: "data", key: "fees_some", actions: [open_remittances])
     end
     return if charged.size < 3
 
     shares = charged.index_with { |r| (r.fees / r.call_amount * 100).round(2) }
     typical = shares.values.sort[shares.size / 2]
-    odd = shares.select { |_r, share| typical.positive? && ((share - typical).abs / typical) > FEE_SPREAD }
+    odd = shares.select { |_r, share| typical.positive? && ((share - typical).abs / typical) > (setting(:fee_outlier_percent) / 100.0) }
     return if odd.empty?
 
     facts = [@sheet.fact("Typical fee as a share of the amount called", typical.to_f, unit: "percent")]
-    odd.first(NAMED).each { |r, share| facts << @sheet.fact("#{r.investor}: fee as a share of the amount called", share.to_f, unit: "percent") }
+    odd.first(named_limit).each { |r, share| facts << @sheet.fact("#{r.investor}: fee as a share of the amount called", share.to_f, unit: "percent") }
     facts += fee_lines(odd.keys.first(EXPLAINED))
     @sheet.flag("medium", SECTIONS[3], "#{odd.size} remittances have a fee share far from the typical #{typical.to_f}% of the amount called. " \
-                                       "Named: #{odd.keys.first(NAMED).map(&:investor).join(', ')}.", facts)
+                                       "Named: #{odd.keys.first(named_limit).map(&:investor).join(', ')}.", facts,
+                kind: "data", key: "fee_outlier", actions: [open_remittances])
   end
 
   def fee_lines(rows)

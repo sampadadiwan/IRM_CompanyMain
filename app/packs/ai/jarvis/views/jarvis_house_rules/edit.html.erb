@@ -105,5 +105,23 @@
     <% end %>
   <% end %>
 
+  <%# Review templates (owner, Dec 19, 2026): one free-text template per review kind, read by Jarvis on Check and stored on Apply.
+      Kinds are links (?review_kind=) rather than JS tabs, so each kind's form is its own and a reload keeps the kind. %>
+  <div id="review_templates" class="mt-4">
+    <%= render FormCard.new(title: "Review templates", note: "Shape Jarvis reviews for #{h(@rule.entity.name)} in your own words: the cut-offs, what to leave out and how to write. Jarvis shows what it understood before anything changes.") do %>
+      <ul class="nav nav-pills flex-wrap gap-1 mb-3" data-review-kinds>
+        <% JarvisReviewSettings.catalogue.each do |kind, spec| %>
+          <% applied = @rule.review_template(kind) %>
+          <li class="nav-item">
+            <%= link_to edit_jarvis_house_rules_path(review_kind: kind, anchor: "review_templates"), class: "nav-link py-1 px-2 small #{'active' if kind == @review_kind}" do %>
+              <%= spec["title"] %><% if applied %> <span class="badge bg-success-subtle text-success ms-1">v<%= applied["version"] %></span><% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <%= render "jarvis_house_rules/review_template", rule: @rule, kind: @review_kind, text: nil, check: nil, error: nil %>
+    <% end %>
+  </div>
+
   <%= render "jarvis_house_rules/history", audits: @audits %>
 <% end %>

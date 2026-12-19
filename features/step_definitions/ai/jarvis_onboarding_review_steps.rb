@@ -88,7 +88,10 @@ When("Meera asks Jarvis to review the onboarding of {string} of another firm") d
   @jr_told = @jarvis_json["for_model"]
 end
 
-Given("the onboarding review names at most {int} investors per flag") { |count| stub_const("JarvisReviewPack::FundOnboarding::NAMED", count) }
+# The limit is the firm's names_per_line setting now (review templates, Dec 19, 2026), not a constant
+Given("the onboarding review names at most {int} investors per flag") do |count|
+  allow_any_instance_of(JarvisReviewPack::FundOnboarding).to receive(:named_limit).and_return(count)
+end
 
 Then("the onboarding review has no {string} flag") do |severity|
   expect(jr_review["flags"].select { |f| f["severity"] == severity }.pluck("text")).to be_empty

@@ -9,14 +9,15 @@
 # A fund reports in one currency, so its holdings add up. Shares are shares of the PORTFOLIO's fair market value (what is held), not of
 # NAV: cash, receivables and fees are not in the denominator. Everything the writer will say is worked out here.
 class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChildren
+  include JarvisReviewPack::Configurable
   include JarvisReviewPack::PortfolioReading
 
   SECTIONS = ["Holdings and value", "Concentration", "Losses and exits", "Valuations"].freeze
   # One company this big a share of the portfolio's fair value is a concentration to know about; this big, one to act on
-  TOP_SHARE_MEDIUM = 25
-  TOP_SHARE_HIGH = 40
-  TOP_FIVE_SHARE = 70
-  SECTOR_SHARE = 50
+  # Now setting(:top_share_medium), from the firm's review template; the default is in config/jarvis_review_settings.yml
+  # Now setting(:top_share_high), from the firm's review template; the default is in config/jarvis_review_settings.yml
+  # Now setting(:top_five_share), from the firm's review template; the default is in config/jarvis_review_settings.yml
+  # Now setting(:sector_share), from the firm's review template; the default is in config/jarvis_review_settings.yml
   # Stale marks carrying this share of the portfolio's fair value are a high flag
   STALE_SHARE_HIGH = 25
   # Written-off cost this share of everything invested is a high flag
@@ -56,8 +57,9 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     @currency = @fund.currency
     step("Reading the fund's holdings")
     analyse
+    build_layout
     JarvisReviewPack::Pack.new(kind: "fund_portfolio", id: @fund.id, subject: "portfolio of #{@fund.name}", as_of: @today,
-                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags)
+                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags, layout: @sheet.layout.to_h)
   end
 
   private
@@ -91,16 +93,16 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
 
   def analyse
     positions = holding_count
-    return @sheet.flag("medium", SECTIONS[0], READ_ERROR, [@sheet.fact("Holdings read", 0)]) unless positions
+    return @sheet.flag("medium", SECTIONS[0], READ_ERROR, [@sheet.fact("Holdings read", 0)], kind: "data", key: "holdings_unread") unless positions
 
     count = @sheet.fact("Positions in this fund", positions)
-    return @sheet.flag("medium", SECTIONS[0], "The fund has no portfolio positions yet.", [count]) if positions.zero?
+    return @sheet.flag("medium", SECTIONS[0], "The fund has no portfolio positions yet.", [count], kind: "info", key: "no_positions") if positions.zero?
 
     @held_count = holding_count(scope: "held")
     @held = holding_list(sort: "fmv desc", scope: "held")
     @total_fmv = holding_sum("fmv", scope: "held")
     @total_cost = holding_sum("cost_of_remaining", scope: "held")
-    return @sheet.flag("medium", SECTIONS[0], READ_ERROR, [@sheet.fact("Holdings read", 0)]) unless @held_count && @held && @total_fmv && @total_cost
+    return @sheet.flag("medium", SECTIONS[0], READ_ERROR, [@sheet.fact("Holdings read", 0)], kind: "data", key: "holdings_unread") unless @held_count && @held && @total_fmv && @total_cost
 
     @companies = company_table(@held)
     cap_flag
@@ -128,7 +130,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
 
     @sheet.flag("low", SECTIONS[0], "Only the #{@held.size} largest of #{@held_count} held positions were listed (largest by fair market value). Totals and shares use all #{@held_count}; " \
                                     "the five-largest, sector and per-company checks cover the #{@held.size} listed.",
-                [@sheet.fact("Held positions listed for this review", @held.size), @sheet.fact("Positions still held", @held_count)])
+                [@sheet.fact("Held positions listed for this review", @held.size), @sheet.fact("Positions still held", @held_count)],
+                kind: "data", key: "holdings_capped")
   end
 
   # ---- Holdings and value --------------------------------------------------------------------------------------------------------
@@ -147,7 +150,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     return unless @total_cost.positive? && @total_fmv < @total_cost
 
     @sheet.flag("medium", SECTIONS[0], "What the fund holds is worth #{money_text(@total_fmv, @currency)} against a cost of #{money_text(@total_cost, @currency)}, " \
-                                       "across #{@held_count} positions: below cost in total.", [fmv, cost, held, held_companies])
+                                       "across #{@held_count} positions: below cost in total.", [fmv, cost, held, held_companies],
+                key: "portfolio_below_cost", who: "company", actions: [["Open valuations", "/valuations"]])
   end
 
   # ---- Concentration -------------------------------------------------------------------------------------------------------------
@@ -160,11 +164,12 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     top = ranked.first
     top_share = percent(top[:fmv], @total_fmv)
     share_fact = @sheet.fact("#{top[:name]}: share of the portfolio's fair market value", top_share, unit: "percent")
-    if top_share >= TOP_SHARE_MEDIUM
-      @sheet.flag(top_share >= TOP_SHARE_HIGH ? "high" : "medium", SECTIONS[1],
+    if top_share >= setting(:top_share_medium)
+      @sheet.flag(top_share >= setting(:top_share_high) ? "high" : "medium", SECTIONS[1],
                   "#{top[:name]} is #{top_share}% of the portfolio's fair market value (#{money_text(top[:fmv], @currency)}); " \
                   "that is a share of what the fund holds, not of its net asset value, and no other company is larger.",
-                  [share_fact, @sheet.fact("#{top[:name]}: fair market value", top[:fmv], unit: "currency", currency: @currency)])
+                  [share_fact, @sheet.fact("#{top[:name]}: fair market value", top[:fmv], unit: "currency", currency: @currency)],
+                  key: "concentration_top", who: "company", actions: [["Open #{top[:name]}", company_path(top)]])
     end
     top_five_flag(ranked)
     investee_limit_flag(ranked)
@@ -177,17 +182,18 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     master = @fund.master_fund&.name
     @sheet.flag("low", SECTIONS[1], "This is a feeder fund holding #{@companies.size == 1 ? 'one position' : 'no positions'}#{" through #{master}" if master}, so concentration, " \
                                     "sector and currency shares were not checked; review the master fund's portfolio instead.",
-                [@sheet.fact("Companies the fund still holds", @companies.size)])
+                [@sheet.fact("Companies the fund still holds", @companies.size)], kind: "info", key: "feeder_not_checked")
   end
 
   def top_five_flag(ranked)
     return if ranked.size <= 5
 
     share = percent(ranked.first(5).sum { |c| c[:fmv] }, @total_fmv)
-    return if share < TOP_FIVE_SHARE
+    return if share < setting(:top_five_share)
 
     @sheet.flag("medium", SECTIONS[1], "The five largest companies are #{share}% of the portfolio's fair market value: #{ranked.first(5).pluck(:name).to_sentence}.",
-                [@sheet.fact("Share of the portfolio's fair market value in the five largest companies", share, unit: "percent")])
+                [@sheet.fact("Share of the portfolio's fair market value in the five largest companies", share, unit: "percent")],
+                key: "concentration_top_five", who: "company")
   end
 
   # SEBI AIF Regulations 15(1)(c) caps one investee at a share of INVESTABLE funds, by category. The fund's committed capital is the
@@ -209,26 +215,27 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
              @sheet.fact("#{company[:name]}: cost as a share of committed capital", share, unit: "percent"),
              @sheet.fact("SEBI investee limit for #{@fund.category}", limit, unit: "percent")]
     facts << @sheet.fact("Other companies over the investee limit", more) if more.positive?
-    @sheet.flag("medium", SECTIONS[1], text, facts)
+    @sheet.flag("medium", SECTIONS[1], text, facts, key: "investee_limit", who: "company", actions: [["Open #{company[:name]}", company_path(company)]])
   end
 
   # Sector concentration among the companies that have a sector; positions without one are a data gap, not a sector
   def sector_flags
     tagged, untagged = @held.partition { |r| r["sector"].present? }
     gap = percent(sum(untagged, "fmv"), @total_fmv)
-    if gap >= SECTOR_SHARE
+    if gap >= setting(:sector_share)
       @sheet.flag("low", SECTIONS[1], "#{gap}% of the portfolio's fair market value has no sector recorded, so sector concentration could not be checked.",
-                  [@sheet.fact("Share of the portfolio's fair market value with no sector recorded", gap, unit: "percent")])
+                  [@sheet.fact("Share of the portfolio's fair market value with no sector recorded", gap, unit: "percent")],
+                  kind: "data", key: "sector_missing", who: "company")
     end
     sectors = tagged.group_by { |r| r["sector"] }.transform_values { |list| sum(list, "fmv") }
     name, fmv = sectors.max_by { |_sector, value| value }
     return unless name && sectors.size > 1
 
     share = percent(fmv, @total_fmv)
-    return if share < SECTOR_SHARE
+    return if share < setting(:sector_share)
 
     @sheet.flag("medium", SECTIONS[1], "#{share}% of the portfolio's fair market value is in one sector, #{name}.",
-                [@sheet.fact("#{name}: share of the portfolio's fair market value", share, unit: "percent")])
+                [@sheet.fact("#{name}: share of the portfolio's fair market value", share, unit: "percent")], key: "concentration_sector", who: "company")
   end
 
   # Positions whose instrument is priced in another currency than the fund reports in
@@ -240,7 +247,7 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     currencies = foreign.pluck("instrument_currency").uniq.sort
     @sheet.flag("low", SECTIONS[1], "#{foreign.size} of #{@held.size} listed held positions are priced in #{currencies.to_sentence}, not #{@currency}: #{share}% of the portfolio's fair market value.",
                 [@sheet.fact("Held positions priced in another currency", foreign.size), @sheet.fact("Held positions listed", @held.size),
-                 @sheet.fact("Share of fair market value priced in another currency", share, unit: "percent")])
+                 @sheet.fact("Share of fair market value priced in another currency", share, unit: "percent")], kind: "info", key: "currency_mixed")
   end
 
   # ---- Losses and exits ----------------------------------------------------------------------------------------------------------
@@ -274,7 +281,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     facts << @sheet.fact("Companies with a position written off", companies.size) if count == rows.size
     @sheet.flag(share >= WRITE_OFF_HIGH ? "high" : "medium", SECTIONS[2],
                 "#{count} #{'position'.pluralize(count)} #{count == 1 ? 'is' : 'are'} written off (nothing left, no sale proceeds): #{names}. The cost written off is " \
-                "#{money_text(cost, @currency)}, #{share}% of everything the fund invested.", facts)
+                "#{money_text(cost, @currency)}, #{share}% of everything the fund invested.", facts,
+                key: "written_off", who: "company", actions: [["Open the portfolio", "/portfolio_investments"]])
   end
 
   # Sales below cost: fully exited positions and part-sales of positions still held
@@ -293,7 +301,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     rows = parts.flat_map(&:first).sort_by { |r| r["realized_gain"].to_d }
     names, extra = names_text(rows.pluck("portfolio_company").uniq)
     @sheet.flag("medium", SECTIONS[2], "#{count} #{'position'.pluralize(count)} sold below cost (full exits and part-sales), a realised loss of #{money_text(loss, @currency)}: #{names}.",
-                [@sheet.fact("Positions sold below cost", count), @sheet.fact("Realised loss on sales below cost", loss, unit: "currency", currency: @currency)] + extra)
+                [@sheet.fact("Positions sold below cost", count), @sheet.fact("Realised loss on sales below cost", loss, unit: "currency", currency: @currency)] + extra,
+                key: "sold_below_cost", who: "company", actions: [["Open the portfolio", "/portfolio_investments"]])
   end
 
   # Valued companies worth less than the cost of what is still held (a company with no value at all is the zero-value flag, not this one)
@@ -307,7 +316,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     ranked.first(NAMED).each { |c| facts << @sheet.fact("#{c[:name]}: value as a multiple of the cost of what is held", ratio.call(c)) }
     names, extra = names_text(ranked.map { |c| "#{c[:name]} (#{ratio.call(c)}x)" })
     @sheet.flag("medium", SECTIONS[2], "#{low.size} of #{@companies.size} held companies #{low.size == 1 ? 'is' : 'are'} worth less than the cost of what the fund still holds: #{names}.",
-                facts + extra + [@sheet.fact("Companies the fund still holds", @companies.size)])
+                facts + extra + [@sheet.fact("Companies the fund still holds", @companies.size)],
+                key: "companies_below_cost", who: "company", actions: [["Open valuations", "/valuations"]])
   end
 
   # Held at zero although cost remains. With no valuation on record the company is carried at zero (one flag, ranked by cost);
@@ -326,7 +336,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
 
     names, extra = names_text(valued.sort_by { |r| -r["cost_of_remaining"].to_d }.pluck("portfolio_company").uniq)
     @sheet.flag("medium", SECTIONS[2], "#{valued.size} held #{'position'.pluralize(valued.size)} carry a fair market value of zero although cost remains: #{names}.",
-                [@sheet.fact("Held positions with zero fair market value", valued.size)] + extra)
+                [@sheet.fact("Held positions with zero fair market value", valued.size)] + extra,
+                key: "zero_fmv", who: "company", actions: [["Open valuations", "/valuations"]])
   end
 
   def unvalued_flag(rows)
@@ -339,7 +350,8 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     @sheet.flag("high", SECTIONS[3], "#{by_company.size} held #{'company'.pluralize(by_company.size)} #{by_company.size == 1 ? 'has' : 'have'} no valuation on record, so #{by_company.size == 1 ? 'it is' : 'they are'} carried at zero: #{names}. " \
                                      "Together they cost #{money_text(cost, @currency)}, #{share}% of the cost of what the fund holds.",
                 [@sheet.fact("Held companies carried at zero for want of a valuation", by_company.size), @sheet.fact("Cost of companies with no valuation", cost, unit: "currency", currency: @currency),
-                 @sheet.fact("Share of the cost of what is held with no valuation", share, unit: "percent")] + extra)
+                 @sheet.fact("Share of the cost of what is held with no valuation", share, unit: "percent")] + extra,
+                kind: "data", key: "no_valuation", who: "company", actions: [["Open valuations", "/valuations"]])
   end
 
   def converted_flag
@@ -347,7 +359,7 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     return if converted.zero?
 
     @sheet.flag("low", SECTIONS[2], "#{converted} #{'position'.pluralize(converted)} became another instrument through a conversion; their cost and value now sit on the new instrument, so they are neither exits nor write-offs.",
-                [@sheet.fact("Positions converted into another instrument", converted)])
+                [@sheet.fact("Positions converted into another instrument", converted)], kind: "info", key: "positions_converted")
   end
 
   # ---- Valuations ----------------------------------------------------------------------------------------------------------------
@@ -384,10 +396,16 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
   def valuation_flags
     return if @feeder || @held.empty?
 
-    return @sheet.flag("low", SECTIONS[3], "How recently each holding was valued could not be read, so valuation dates were not checked.", [@sheet.fact("Valuation dates read", 0)]) unless @marks
+    unless @marks
+      return @sheet.flag("low", SECTIONS[3], "How recently each holding was valued could not be read, so valuation dates were not checked.", [@sheet.fact("Valuation dates read", 0)],
+                         kind: "data", key: "valuation_dates_unread")
+    end
 
     listed = @sheet.fact("Purchases still held whose valuation was checked", @marks_listed)
-    @sheet.flag("low", SECTIONS[3], "Valuation dates were checked for #{@marks_listed} of #{@marks_total} purchases still held.", [listed, @sheet.fact("Purchases still held", @marks_total)]) if @marks_listed < @marks_total
+    if @marks_listed < @marks_total
+      @sheet.flag("low", SECTIONS[3], "Valuation dates were checked for #{@marks_listed} of #{@marks_total} purchases still held.", [listed, @sheet.fact("Purchases still held", @marks_total)],
+                  kind: "data", key: "valuation_dates_partial")
+    end
     stale_flag(stale_companies, listed)
   end
 
@@ -415,6 +433,87 @@ class JarvisReviewPack::FundPortfolio # rubocop:disable Style/ClassAndModuleChil
     names, extra = names_text(stale.map { |s| "#{s[:company][:name]} (#{s[:age]} days, #{s[:instrument]})" })
     @sheet.flag(share >= STALE_SHARE_HIGH ? "high" : "medium", SECTIONS[3],
                 "#{stale.size} of #{@companies.size} held companies #{stale.size == 1 ? 'is' : 'are'} priced by a valuation older than #{STALE_MONTHS} months: #{names}. " \
-                "Together they carry #{share}% of the portfolio's fair market value.", facts + extra)
+                "Together they carry #{share}% of the portfolio's fair market value.", facts + extra,
+                kind: "data", key: "valuation_stale", who: "company", actions: [["Open valuations", "/valuations"]])
+  end
+
+  # ---- Layout ----------------------------------------------------------------------------------------------------------------------
+  # What the card shows besides the findings (owner, Dec 19, 2026): worked out from what the pack already read, never by the model.
+  # Only companies still HELD are counted; an exited or written-off company is history, not a current holding.
+
+  def build_layout
+    return unless @companies&.any?
+
+    rows = company_rows
+    layout = @sheet.layout
+    text, tone = verdict_line(rows)
+    layout.verdict(text, tone: tone)
+    portfolio_tiles(layout, rows)
+    layout.table("Companies", ["Company", { label: "Cost", num: true }, { label: "Fair value", num: true }, { label: "MOIC", num: true }, "Last valued", "Comment"],
+                 rows.first(JarvisReviewLayout::ROWS).map { |row| table_row(row) }, total: rows.size)
+  end
+
+  def company_path(company) = "/investors/#{company[:id]}"
+
+  def fmt_money(amount) = JarvisReviewFormat.money(amount, @currency)
+
+  # One entry per held company with what the table and tiles need, the ones needing attention first, then the lowest multiple
+  def company_rows
+    @companies.map { |company| company_view(company) }.sort_by { |row| [-row[:problems].size, row[:moic] || 0] }
+  end
+
+  def company_view(company)
+    marks = (@marks || {}).select { |(company_id, _instrument), _mark| company_id == company[:id] }.values
+    valued_on = marks.select(&:valued).filter_map(&:date).min
+    moic = company[:cost].positive? ? (company[:fmv] / company[:cost]).round(2) : nil
+    { company: company, moic: moic, valued_on: valued_on, problems: problems_of(company, moic, marks, valued_on) }
+  end
+
+  # The plain-word comments for one company; each one is a reason the owner might look at it
+  def problems_of(company, moic, marks, valued_on)
+    list = []
+    list << "No valuation on record" if marks.any? && marks.none?(&:valued)
+    list << "Held at zero" if company[:fmv].zero? && company[:cost].positive?
+    list << "Below cost" if moic && moic < 1 && company[:fmv].positive?
+    list << "Valuation #{months_old(valued_on)} months old" if valued_on && valued_on < stale_cutoff
+    list
+  end
+
+  def months_old(date) = ((@today - date).to_i / 30.4).round
+
+  def table_row(row)
+    company = row[:company]
+    tone = row[:problems].any? { |text| text.start_with?("Valuation") } ? "warn" : "bad" if row[:problems].any?
+    { cells: [company[:name], fmt_money(company[:cost]), fmt_money(company[:fmv]), JarvisReviewFormat.multiple(row[:moic]),
+              JarvisReviewFormat.date(row[:valued_on]), row[:problems].join("; ")], link: company_path(company), tone: tone }.compact
+  end
+
+  def stale_count(rows) = rows.count { |row| row[:valued_on] && row[:valued_on] < stale_cutoff }
+
+  def below_cost_count(rows) = rows.count { |row| row[:problems].any? { |text| text.in?(["Below cost", "Held at zero"]) } }
+
+  def verdict_line(rows)
+    moic = @total_cost.positive? ? JarvisReviewFormat.multiple(@total_fmv / @total_cost) : nil
+    text = "Worth #{fmt_money(@total_fmv)} on #{fmt_money(@total_cost)} still held#{" (#{moic})" if moic}"
+    issues = []
+    issues << "#{below_cost_count(rows)} #{'company'.pluralize(below_cost_count(rows))} below cost or at zero" if below_cost_count(rows).positive?
+    issues << "#{stale_count(rows)} #{'company'.pluralize(stale_count(rows))} last valued over #{STALE_MONTHS} months ago" if stale_count(rows).positive?
+    text += issues.empty? ? "; nothing stands out." : ", with #{issues.to_sentence}."
+    [text, verdict_tone(rows, issues)]
+  end
+
+  def verdict_tone(rows, issues)
+    return "bad" if below_cost_count(rows).positive?
+
+    issues.empty? ? "good" : "warn"
+  end
+
+  def portfolio_tiles(layout, rows)
+    layout.tile("Companies", JarvisReviewFormat.count(rows.size), sub: "still held")
+    layout.tile("Cost", fmt_money(@total_cost))
+    layout.tile("Fair value", fmt_money(@total_fmv))
+    layout.tile("MOIC", JarvisReviewFormat.multiple(@total_fmv / @total_cost), sub: "fair value / cost", tone: @total_fmv >= @total_cost ? "good" : "bad") if @total_cost.positive?
+    layout.tile("Valuations out of date", JarvisReviewFormat.count(stale_count(rows)), sub: "over #{STALE_MONTHS} months", tone: stale_count(rows).zero? ? "good" : "warn")
+    layout.tile("Below cost or at zero", JarvisReviewFormat.count(below_cost_count(rows)), tone: below_cost_count(rows).zero? ? "good" : "bad")
   end
 end

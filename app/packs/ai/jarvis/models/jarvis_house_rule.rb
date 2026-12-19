@@ -29,6 +29,10 @@ class JarvisHouseRule < ApplicationRecord
   attribute :preferences, :json, default: -> { [] }
   # Which kinds of briefing event the firm wants noted (add-jarvis-wow D64); same MySQL JSON-default reason. All off by default.
   attribute :briefing_kinds, :json, default: -> { [] }
+  # The firm's review templates (owner, Dec 19, 2026), one per review kind: { "capital_call" => { "text", "items", "settings", "hidden",
+  # "wording", "version", "applied_at", "applied_by_id" } }. Written only by #apply_review_template from a JarvisReviewTemplate check;
+  # read by JarvisReviewSettings. Same MySQL JSON-default reason as above.
+  attribute :review_templates, :json, default: -> { {} }
 
   validates :amount_style, inclusion: { in: STYLES }
   validate :limits_are_respected
@@ -94,6 +98,34 @@ class JarvisHouseRule < ApplicationRecord
       end
     end
     old.freeze
+  end
+
+  # @return [Hash, nil] the applied template of one review kind
+  def review_template(kind) = review_templates.to_h[kind.to_s].presence
+
+  # Stores a checked template as the kind's applied one, one version up. The check is run again here on the items, so only catalogue
+  # values are ever stored, whatever the page posted. Saving is the caller's (the record's own audit is the history).
+  # @param kind [String] a catalogue kind
+  # @param text [String] the firm's words, kept to show and edit again
+  # @param items [Array<Hash>] the preview's items
+  # @param user [User]
+  # @return [JarvisReviewTemplate::Check]
+  def apply_review_template(kind, text:, items:, user:)
+    check = JarvisReviewTemplate.check(kind, items)
+    previous = review_template(kind).to_h
+    self.review_templates = review_templates.to_h.merge(
+      kind.to_s => { "text" => text.to_s.first(JarvisReviewTemplate::MAX_TEXT), "items" => check.items, "settings" => check.settings,
+                     "hidden" => check.hidden, "wording" => check.wording, "version" => previous["version"].to_i + 1,
+                     "applied_at" => Time.current.iso8601, "applied_by_id" => user.id }
+    )
+    self.updated_by = user
+    check
+  end
+
+  # Back to the defaults for one kind: the template is removed, the next review runs as a firm without one
+  def reset_review_template(kind, user:)
+    self.review_templates = review_templates.to_h.except(kind.to_s)
+    self.updated_by = user
   end
 
   # A form posts a hidden blank next to its checkboxes; it is not a kind

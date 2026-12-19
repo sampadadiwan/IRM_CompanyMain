@@ -42,6 +42,7 @@ module JarvisReviewRunner
     on_step&.call("Checking every figure against the facts")
     result = JarvisReviewVerifier.call(written, pack)
     unchecked = pack.kind == "note" ? note_header(result.review, written, pack) : result.unchecked
+    result.review["changed"] = JarvisReviewChanges.call(run, result.review) unless pack.kind == "note"
     run.update_columns(spoken_text: result.review["spoken"], key_figures: result.review, key_points: [], needs_review: unchecked.positive?)
     nil
   rescue JarvisReviewWriter::Failed => e

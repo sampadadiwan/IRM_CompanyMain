@@ -1,16 +1,20 @@
 <%# The review card (Jarvis reviews, docs/modules/ai/jarvis/jarvis_reviews_design.md §2, §6): one finished review run, drawn like the deep answer
     card (same card, badge, details and data-jarvis-* hooks, so the panel marks it delivered and reads the spoken line the same way).
-    Locals: run (finished), dom_id, live (arrived by itself vs opened from Ready answers), answer (unused, kept so both cards take the same locals).
+    Locals: run (finished), dom_id, live (arrived by itself vs opened from Ready answers), answer (unused, kept so both cards take the same locals),
+    full (optional: every table row, on the run page), print (optional: the PDF, no buttons, everything unfolded).
+    A review (not a note) is drawn in the layout the owner chose from the mocks (Dec 19, 2026): jarvis/_review_layout. The writer's findings
+    stay, folded under "Written review", with the same Not checked marks.
     Everything here is text the model or the pack wrote and is escaped by ERB, never marked html_safe: a finding that contains markup is shown as
     text. A finding the checker could not back is marked "Not checked" and is never in the spoken line (JarvisReviewVerifier). %>
 <% failed = run.status == "failed" %>
 <% review = run.review.to_h %>
 <% note = review["note"].to_h %>
 <% facts = Array(review["facts"]).index_by { |fact| fact["id"] } %>
-<% flags = Array(review["flags"]) %>
-<% issue_flags = flags.reject { |flag| flag["severity"] == "info" } %>
-<% severity_class = { "high" => "bg-danger-subtle text-danger", "medium" => "bg-warning-subtle text-warning", "low" => "bg-secondary-subtle text-secondary" } %>
 <% took = format("%d:%02d", *run.elapsed_seconds.divmod(60)) %>
+<% full = local_assigns.fetch(:full, false) %>
+<% print = local_assigns.fetch(:print, false) %>
+<% laid_out = note.blank? && !failed %>
+<%= render "jarvis/review_layout_styles" if laid_out %>
 <div id="<%= dom_id %>" class="card border-0 shadow-sm mb-2 jv-deep jv-review" data-state="<%= run.status %>"
      data-jarvis-run-id="<%= run.id %>" data-jarvis-deliver-url="<%= delivered_jarvis_deep_run_path(run) %>"
      data-jarvis-spoken="<%= JarvisDeepDelivery.script_for(run) %>" data-jarvis-points="0" <%= 'data-jarvis-live="1"'.html_safe if live %>>
@@ -44,14 +48,15 @@
         <% end %>
       <% end %>
 
-      <% if issue_flags.any? && note.blank? %>
-        <div class="d-flex flex-wrap gap-1 mb-2 jv-review-flags" data-review-flags>
-          <% issue_flags.each do |flag| %>
-            <span class="badge <%= severity_class.fetch(flag['severity'], severity_class['low']) %> text-wrap text-start" title="<%= flag['text'] %>" data-flag-severity="<%= flag['severity'] %>"><%= flag["severity"].to_s.capitalize %>: <%= flag["text"].to_s.truncate(70) %></span>
-          <% end %>
-        </div>
+      <% if laid_out %>
+        <%= render "jarvis/review_layout", run: run, review: review, full: full, print: print %>
       <% end %>
 
+      <% findings_count = Array(review["sections"]).sum { |section| Array(section["findings"]).size } %>
+      <% if laid_out && findings_count.positive? %>
+      <details class="aic-steps mt-3 jv-review-written" <%= "open" if print %>>
+        <summary><i class="ti ti-file-text me-1"></i>Written review · <%= pluralize(findings_count, "finding") %>, each checked against the facts</summary>
+      <% end %>
       <% Array(review["sections"]).each do |section| next if note.present? %>
         <h6 class="mt-2 mb-1"><%= section["title"] %></h6>
         <ul class="list-unstyled small mb-2 jv-review-findings">
@@ -66,13 +71,14 @@
               <% cited = Array(finding["fact_ids"]).filter_map { |id| facts[id] } %>
               <% if cited.any? %>
                 <div class="ms-4 text-muted jv-review-cites" style="font-size: 0.8em">
-                  <% cited.each do |fact| %><span class="me-2 text-nowrap"><%= fact["label"] %>: <strong><%= JarvisReviewPack.display(fact) %></strong></span><% end %>
+                  <%= safe_join(cited.map { |fact| tag.span(class: "text-nowrap") { safe_join([fact["label"], ": ", tag.strong(JarvisReviewPack.display(fact, screen: true))]) } }, " · ") %>
                 </div>
               <% end %>
             </li>
           <% end %>
         </ul>
       <% end %>
+      <% if laid_out && findings_count.positive? %></details><% end %>
 
       <% if note.present? %>
         <%# A note: the paragraphs the checker backed are the text Copy takes (title, "Data as of" line, then those paragraphs); a paragraph it could not
@@ -98,7 +104,7 @@
               <% cited = Array(finding["fact_ids"]).filter_map { |id| facts[id] } %>
               <% if cited.any? %>
                 <div class="ms-3 mb-2 text-muted jv-review-cites" style="font-size: 0.8em">
-                  <% cited.each do |fact| %><span class="me-2 text-nowrap"><%= fact["label"] %>: <strong><%= JarvisReviewPack.display(fact) %></strong></span><% end %>
+                  <%= safe_join(cited.map { |fact| tag.span(class: "text-nowrap") { safe_join([fact["label"], ": ", tag.strong(JarvisReviewPack.display(fact, screen: true))]) } }, " · ") %>
                 </div>
               <% end %>
             <% end %>
@@ -113,8 +119,9 @@
           </div>
         </div>
       <% end %>
+      <%# A review shows its questions in the layout; its next steps are the Needs you buttons. A note keeps both lists. %>
       <% [["Questions to ask", "questions", "ti-message-question"], ["Next steps", "next_steps", "ti-list-check"]].each do |title, key, icon| %>
-        <% items = Array(review[key]) %>
+        <% items = laid_out ? [] : Array(review[key]) %>
         <% next if items.empty? %>
         <h6 class="mt-2 mb-1"><%= title %></h6>
         <ul class="list-unstyled small mb-2" data-review-list="<%= key %>">
@@ -126,25 +133,32 @@
       <% end %>
     <% end %>
 
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-      <button type="button" class="btn btn-outline-primary btn-sm" data-action="click->jarvis#play" title="Play the spoken summary with your browser's voice"><i class="ti ti-player-play me-1"></i>Play</button>
-      <% unless live %><button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="click->jarvis#closeReady">Close</button><% end %>
-    </div>
+    <%# No Play button (owner, Dec 19, 2026: removed from the mocks). Download PDF: the same review, every row, nothing folded
+        (JarvisDeepRunsController#show, format pdf). %>
+    <% unless print %>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1 mt-2">
+        <% unless failed %><a class="btn btn-outline-secondary btn-sm" href="<%= jarvis_deep_run_path(run, format: :pdf) %>" data-turbo="false" data-review-pdf><i class="ti ti-file-download me-1"></i>Download PDF</a><% end %>
+        <% unless live %><button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-action="click->jarvis#closeReady">Close</button><% end %>
+      </div>
+    <% end %>
 
     <% unless failed %>
       <div class="ai-chat">
         <% if facts.any? %>
-          <details class="aic-steps mt-2">
-            <summary><i class="ti ti-database me-1"></i>The facts this review was written from · <%= facts.size %></summary>
+          <details class="aic-steps mt-2" <%= "open" if print %>>
+            <summary><i class="ti ti-database me-1"></i>Source: the facts this review was written from · <%= facts.size %></summary>
             <ul class="aic-sources-body list-unstyled text-muted mb-0 small">
-              <% facts.each_value do |fact| %><li class="mb-1"><%= fact["label"] %>: <strong><%= JarvisReviewPack.display(fact) %></strong></li><% end %>
+              <% facts.each_value do |fact| %><li class="mb-1"><%= fact["label"] %>: <strong><%= JarvisReviewPack.display(fact, screen: true) %></strong></li><% end %>
             </ul>
           </details>
         <% end %>
         <% if Array(run.steps).any? %>
-          <details class="aic-steps mt-2">
+          <details class="aic-steps mt-2" <%= "open" if print %>>
             <summary><i class="ti ti-list-search me-1"></i>How I know · <%= pluralize(Array(run.steps).size, "step") %></summary>
             <ol class="aic-sources-body list-unstyled text-muted mb-0 jv-deep-steps">
+              <% if (template = review["template"]) %>
+                <li class="d-flex gap-2 mb-1" data-review-template-used><i class="ti ti-adjustments mt-1"></i><span class="text-break">Shaped by the firm's review template, version <%= template["version"] %><% if template["applied_at"].present? %>, applied <%= JarvisReviewFormat.date(template["applied_at"].to_s.first(10)) %><% end %>: its cut-offs and what it leaves out.</span></li>
+              <% end %>
               <% Array(run.steps).each do |label| %><li class="d-flex gap-2 mb-1"><i class="ti ti-database mt-1"></i><span class="text-break"><%= label %></span></li><% end %>
             </ol>
           </details>

@@ -16,18 +16,20 @@
 #   - a list the pack read only in part is never totalled: "N of M" is a fact and a flag
 # The ::CapitalCall model is written with leading colons: inside this namespace a bare CapitalCall would be the call review's builder.
 class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
+  include JarvisReviewPack::Configurable
+
   SECTIONS = ["Commitments", "Late payments", "Notices", "Distributions", "KYC and onboarding", "Folio currency and balances"].freeze
   # Same as CapitalRemittance#set_status: a balance within 10 of zero is settled
   TOLERANCE = 10
-  NAMED = 6
+  # Now setting(:names_per_line), from the firm's review template; the default is in config/jarvis_review_settings.yml
   LIST_LIMIT = 500
   COMMITMENT_LIMIT = 1000
   # How many folios get their own explain_commitment_balance read (one tool call each)
   EXPLAINED = 5
-  KYC_WARNING_DAYS = 60
+  # Now setting(:kyc_warning_days), from the firm's review template; the default is in config/jarvis_review_settings.yml
   KYC_LIMIT = 50
   # A call whose notice never went out matters while it is open or this recent (days past its due date)
-  NOTICE_RECENT_DAYS = 90
+  # Now setting(:notice_recent_days), from the firm's review template; the default is in config/jarvis_review_settings.yml
   READ_ERROR = "The investor's remittances could not be read, so nothing about late payments or notices was checked."
 
   Row = Struct.new(:id, :call_id, :call, :fund, :currency, :due_date, :approved, :call_amount, :collected, :due, :status, :verified, :notified,
@@ -65,7 +67,8 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     step("Reading the investor's commitments")
     read_commitments
     if @commitments.empty?
-      @sheet.flag("medium", SECTIONS[0], "#{@investor.investor_name} has no commitments in any fund you can see.", [@sheet.fact("Commitments of this investor", 0)])
+      @sheet.flag("medium", SECTIONS[0], "#{@investor.investor_name} has no commitments in any fund you can see.", [@sheet.fact("Commitments of this investor", 0)],
+                  kind: "data", actions: [investor_action], key: "no_commitments")
     else
       position_flags
       step("Reading each remittance")
@@ -79,13 +82,137 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
       currency_flags
       balance_flags
     end
+    build_layout
     JarvisReviewPack::Pack.new(kind: "investor", id: @investor.id, subject: "investor #{@investor.investor_name}", as_of: @today,
-                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags)
+                               sections: SECTIONS, facts: @sheet.facts, flags: @sheet.ordered_flags, layout: @sheet.layout.to_h)
   end
 
   private
 
   def step(label) = @on_step&.call(label)
+
+  # ---- Buttons on the findings: only paths that exist in config/routes -------------------------------------------------------------
+
+  def investor_action = ["Open investor", "/investors/#{@investor.id}"]
+
+  # The first folio's page; a finding about several folios points at the biggest one and names the rest in its text
+  def commitment_action(list) = list.empty? ? nil : ["Open commitment", "/capital_commitments/#{list.first.id}"]
+
+  def remittance_action(rows) = rows.empty? ? nil : ["Open remittance", "/capital_remittances/#{rows.first.id}"]
+
+  def kyc_action(kycs) = kycs.empty? ? nil : ["Open KYC", "/investor_kycs/#{kycs.first.id}"]
+
+  # ---- The layout: verdict, tiles and tables the card draws --------------------------------------------------------------------------
+  # Why: the owner wants the numbers and the late calls at a glance, formatted in Ruby (never by the model). Money is shown in ONE
+  # currency (the one with the most committed) because amounts are never added across currencies; a second currency is said in a tile's note.
+
+  def build_layout
+    layout = @sheet.layout
+    return layout.verdict("The investor's commitments, calls and payments could not all be read.", tone: "warn") if @commitments.to_a.empty? || @remittance_rows.nil?
+
+    layout_verdict(layout)
+    layout_tiles(layout)
+    commitments_table(layout)
+    open_calls_table(layout)
+  end
+
+  # The currency with the biggest commitment: the one the tiles are in
+  def main_currency
+    @main_currency ||= @commitments.group_by { |c| c.fund.currency }.max_by { |_, list| list.sum(&:committed_amount_cents) }.first
+  end
+
+  def main_folios = @commitments.select { |c| c.fund.currency == main_currency }
+
+  def other_currencies = @commitments.map { |c| c.fund.currency }.uniq - [main_currency]
+
+  def sum_major(list, &) = list.sum { |c| yield(c).to_d } / 100
+
+  # Money still owed on calls past their due date, in the main currency
+  def overdue_total = @owing_rows.to_a.select { |r| r.currency == main_currency }.sum(&:due)
+
+  def layout_verdict(layout)
+    late = @owing_rows.to_a
+    if late.any?
+      worst = late.map { |r| days_late(r) }.max
+      layout.verdict("#{JarvisReviewFormat.money(overdue_total, main_currency)} is overdue on #{late.size} #{'call'.pluralize(late.size)}, the oldest #{worst} days late.", tone: "bad")
+    elsif @no_kyc || @kycs.to_a.any? { |k| !k.verified || (k.expiry_date && k.expiry_date < @today) }
+      layout.verdict("Nothing is overdue, but the KYC needs attention before the next call.", tone: "warn")
+    else
+      layout.verdict("In good standing: nothing overdue across #{@commitments.size} #{'commitment'.pluralize(@commitments.size)}.", tone: "good")
+    end
+  end
+
+  def layout_tiles(layout)
+    folios = main_folios
+    committed = sum_major(folios, &:committed_amount_cents)
+    called = folios.sum { |c| called_with_fees(c) }
+    paid = folios.sum { |c| paid_on_approved(c) }
+    distributed = folios.sum { |c| @net_paid[c.id].to_d } / 100
+    cur = main_currency
+    layout.tile("Committed", JarvisReviewFormat.money(committed, cur), sub: other_currencies.any? ? "also #{other_currencies.join(', ')}" : "#{@commitments.size} #{'folio'.pluralize(@commitments.size)}")
+    layout.tile("Called", JarvisReviewFormat.money(called, cur), sub: "approved calls, with fees")
+    layout.tile("Paid", JarvisReviewFormat.money(paid, cur), sub: paid_sub(paid, called), tone: (paid - called).abs <= TOLERANCE ? "good" : "warn")
+    layout.tile("Outstanding", JarvisReviewFormat.money(overdue_total, cur), sub: overdue_total.positive? ? "past due" : "nothing overdue", tone: overdue_total.positive? ? "bad" : "good")
+    layout.tile("Distributed", JarvisReviewFormat.money(distributed, cur), sub: "net, completed")
+    layout.tile("KYC", kyc_tile_text[0], tone: kyc_tile_text[1])
+  end
+
+  # @return [Array(String, String)] the KYC tile's words and tone, from the KYCs the folios link to
+  def kyc_tile_text
+    kycs = @kycs.to_a
+    return ["None linked", "bad"] if kycs.empty?
+    return %w[Expired bad] if kycs.any? { |k| k.expiry_date && k.expiry_date < @today }
+    return ["Not verified", "warn"] unless kycs.all?(&:verified)
+
+    kycs.all?(&:docs_completed) ? %w[Verified good] : ["Docs missing", "warn"]
+  end
+
+  def commitments_table(layout)
+    rows = @commitments.map { |c| commitment_row(c) }
+    layout.table("Commitments", [{ label: "Fund" }, { label: "Committed", num: true }, { label: "Called", num: true }, { label: "Paid", num: true }, { label: "Comment" }],
+                 rows, total: @commitment_total)
+  end
+
+  def commitment_row(commitment)
+    cur = commitment.fund.currency
+    called = called_with_fees(commitment)
+    paid = paid_on_approved(commitment)
+    note = commitment_note(commitment, called, paid)
+    { cells: [commitment.fund.name, JarvisReviewFormat.money(commitment.committed_amount_cents.to_d / 100, cur), JarvisReviewFormat.money(called, cur),
+              JarvisReviewFormat.money(paid, cur), note], link: "/capital_commitments/#{commitment.id}", tone: note.present? ? "warn" : nil }.compact
+  end
+
+  def commitment_note(commitment, called, paid)
+    notes = []
+    notes << "Onboarding not complete" unless commitment.onboarding_completed
+    notes << "No KYC linked" if commitment.investor_kyc_id.nil?
+    notes << "#{JarvisReviewFormat.money(called - paid, commitment.fund.currency)} called, not paid" if called - paid > TOLERANCE
+    notes.join("; ")
+  end
+
+  # Paid above called is not good news (a refund owed or cash not allocated), so it says so rather than showing a percentage over 100
+  def paid_sub(paid, called)
+    return nil unless called.positive?
+    return "#{JarvisReviewFormat.money(paid - called, main_currency)} more than called" if paid - called > TOLERANCE
+
+    "#{JarvisReviewFormat.percent(paid / called * 100)} of called"
+  end
+
+  # Called and paid on approved calls only, fees included on both sides, in major units
+  def called_with_fees(commitment) = (@approved_calls[:call][commitment.id].to_d + @approved_calls[:fee][commitment.id].to_d) / 100
+
+  def paid_on_approved(commitment) = @approved_calls[:paid][commitment.id].to_d / 100
+
+  # Calls past their due date with a balance owed, longest wait first; the comment says how late
+  def open_calls_table(layout)
+    late = @owing_rows.to_a.sort_by { |r| -days_late(r) }
+    return if late.empty?
+
+    rows = late.map do |r|
+      { cells: [r.call, JarvisReviewFormat.money(owed(r), r.currency), JarvisReviewFormat.date(r.due_date), "Overdue #{days_late(r)} days"], link: "/capital_remittances/#{r.id}", tone: "bad" }
+    end
+    layout.table("Open calls", [{ label: "Call" }, { label: "Due", num: true }, { label: "Due date" }, { label: "Comment" }], rows, total: late.size)
+  end
 
   # ---- Reading --------------------------------------------------------------------------------------------------------------------
 
@@ -119,7 +246,10 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
   # Called and fees on APPROVED calls only, in SQL: the commitment's own call_amount_cents counter also counts remittances of draft calls
   def approved_call_sums
     base = CapitalRemittance.joins(:capital_call).where(capital_commitment_id: @commitments.map(&:id), capital_calls: { approved: true })
-    { call: base.group(:capital_commitment_id).sum(:call_amount_cents), fee: base.group(:capital_commitment_id).sum(:other_fee_cents) }
+    # paid: collected on the same approved calls, so the layout's Called and Paid tiles count the same calls (owner review, Dec 19, 2026:
+    # the commitment's collected counter also holds draft calls' payments and fees, and read as "paid more than called")
+    { call: base.group(:capital_commitment_id).sum(:call_amount_cents), fee: base.group(:capital_commitment_id).sum(:other_fee_cents),
+      paid: base.group(:capital_commitment_id).sum(:collected_amount_cents) }
   end
 
   # Net of completed payments, in SQL (the commitment's distribution_amount_cents counter is GROSS and counts pending payments too)
@@ -132,7 +262,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     @commitments.group_by { |c| c.fund.currency }.values.then { |lists| lists.first.zip(*lists.drop(1)).flatten.compact }.first(EXPLAINED)
   end
 
-  def commitment_names(list) = list.first(NAMED).map { |c| "#{c.fund.name} (folio #{c.folio_id})" }.join(", ")
+  def commitment_names(list) = list.first(named_limit).map { |c| "#{c.fund.name} (folio #{c.folio_id})" }.join(", ")
 
   def fact_value(id) = @sheet.facts.find { |fact| fact[:id] == id }[:value]
 
@@ -144,14 +274,15 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     ids = [@sheet.fact("Commitments of this investor", @commitments.size), @sheet.fact("Funds the investor is committed to", fund_count)]
     if @commitments.size < @commitment_total
       @sheet.flag("low", SECTIONS[0], "Only #{@commitments.size} of #{@commitment_total} commitments were read; every figure covers those #{@commitments.size}.",
-                  [@sheet.fact("Commitments read for this review", @commitments.size), @sheet.fact("Commitments of this investor in all", @commitment_total)])
+                  [@sheet.fact("Commitments read for this review", @commitments.size), @sheet.fact("Commitments of this investor in all", @commitment_total)],
+                  kind: "data", key: "commitments_partly_read")
     end
     @commitments.group_by { |c| c.fund.currency }.each { |currency, list| ids += position_facts(currency, list) }
     currencies = @commitments.map { |c| c.fund.currency }.uniq
     text = "#{@commitments.size} #{'commitment'.pluralize(@commitments.size)} in #{fund_count} #{'fund'.pluralize(fund_count)}. " \
            "Committed, called (approved calls only, fees left out), collected (verified payments, fee payments included, so called minus collected is not what is owed), uncalled and distributed (net, completed payments) amounts are given for each fund currency separately"
     text << (currencies.size > 1 ? ": #{currencies.join(', ')}. They are never added across currencies." : ".")
-    @sheet.flag("low", SECTIONS[0], text, ids)
+    @sheet.flag("low", SECTIONS[0], text, ids, kind: "info", key: "position_summary")
     overcalled_flag
   end
 
@@ -175,7 +306,8 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if over.empty?
 
     @sheet.flag("medium", SECTIONS[0], "#{over.size} #{'folio'.pluralize(over.size)} #{over.size == 1 ? 'has' : 'have'} been called for more than the commitment on approved calls. Named: #{commitment_names(over)}.",
-                [@sheet.fact("Folios called for more than committed", over.size)])
+                [@sheet.fact("Folios called for more than committed", over.size)],
+                kind: "data", actions: [commitment_action(over)].compact, key: "overcalled")
   end
 
   # ---- Late payments and notices --------------------------------------------------------------------------------------------------
@@ -183,15 +315,16 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
   def payment_flags
     rows, total = read_rows
     unless rows
-      @sheet.flag("high", SECTIONS[1], READ_ERROR, [@sheet.fact("Remittances read", 0)])
+      @sheet.flag("high", SECTIONS[1], READ_ERROR, [@sheet.fact("Remittances read", 0)], kind: "data", key: "remittances_unread")
       return
     end
     count = @sheet.fact("Remittances of this investor", total)
     if rows.size < total
       @sheet.flag("medium", SECTIONS[1], "Only the newest #{rows.size} of #{total} remittances were read; every figure below covers those #{rows.size}.",
-                  [@sheet.fact("Remittances read for this review", rows.size), count])
+                  [@sheet.fact("Remittances read for this review", rows.size), count], kind: "data", key: "remittances_partly_read")
     end
     late = rows.select { |r| late?(r) }
+    @remittance_rows = rows
     @owing_rows = late
     overpaid_flag(rows)
     late_flags(late, count)
@@ -272,7 +405,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     facts << @sheet.fact("Of those, remittances with the status Overdue", overdue) if overdue.positive?
     text = "#{late.size} of #{fact_value(count)} remittances are past their due date with a balance owed; the longest is #{days_late(worst)} days late " \
            "(#{label(worst)}). A remittance shows Overdue only once verified, so the others still read Pending."
-    shown = late.sort_by { |r| -days_late(r) }.first(NAMED)
+    shown = late.sort_by { |r| -days_late(r) }.first(named_limit)
     shown.each do |r|
       facts << @sheet.fact("#{label(r)}: days late", days_late(r), unit: "days")
       facts << @sheet.fact("#{label(r)}: still owed", r.due.to_f, unit: "currency", currency: r.currency)
@@ -280,7 +413,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     text << " Named: #{shown.map { |r| label(r) }.join(', ')}"
     text << " and #{late.size - shown.size} others" if late.size > shown.size
     text << "."
-    @sheet.flag("high", SECTIONS[1], text, facts)
+    @sheet.flag("high", SECTIONS[1], text, facts, who: "investor", actions: [remittance_action(shown)].compact, key: "late_payment")
   end
 
   # Late again and again: calls still owed past due plus settled calls paid after their due date
@@ -292,7 +425,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
 
     facts = [@sheet.fact("Calls this investor is late on", owed_calls + paid_calls), @sheet.fact("Calls still owed past the due date", owed_calls),
              @sheet.fact("Calls paid after the due date", paid_calls)]
-    named = (late + paid_late).first(NAMED)
+    named = (late + paid_late).first(named_limit)
     # Each named call is a fact, so the digits in its name ("Call 5") are backed by a fact the finding cites
     named.each do |r|
       facts << if late.include?(r)
@@ -302,7 +435,8 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
                end
     end
     @sheet.flag("high", SECTIONS[1], "This investor is late on #{owed_calls + paid_calls} calls: #{owed_calls} still owed past the due date and #{paid_calls} paid after the due date. " \
-                                     "Named: #{named.map { |r| label(r) }.join(', ')}.", facts)
+                                     "Named: #{named.map { |r| label(r) }.join(', ')}.", facts,
+                who: "investor", actions: [remittance_action(named)].compact, key: "repeated_late")
   end
 
   # Paid above what was called: a refund is owed or cash is unallocated
@@ -314,8 +448,9 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     over.group_by(&:currency).each do |currency, list|
       facts << @sheet.fact("Overpaid (#{currency})", -list.sum { |r| r.due.to_f }, unit: "currency", currency: currency)
     end
-    shown = over.first(NAMED)
-    @sheet.flag("medium", SECTIONS[1], "#{over.size} #{'remittance'.pluralize(over.size)} #{over.size == 1 ? 'is' : 'are'} overpaid, so a refund is owed or cash is unallocated. Named: #{shown.map { |r| label(r) }.join(', ')}.", facts)
+    shown = over.first(named_limit)
+    @sheet.flag("medium", SECTIONS[1], "#{over.size} #{'remittance'.pluralize(over.size)} #{over.size == 1 ? 'is' : 'are'} overpaid, so a refund is owed or cash is unallocated. Named: #{shown.map { |r| label(r) }.join(', ')}.", facts,
+                kind: "data", actions: [remittance_action(shown)].compact, key: "overpaid")
   end
 
   # Money recorded but the fund team has not verified it: status stays Pending and the collected total leaves it out
@@ -327,30 +462,31 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     recorded.group_by(&:currency).each do |currency, list|
       facts << @sheet.fact("Recorded but not verified (#{currency})", list.sum(&:collected).to_f, unit: "currency", currency: currency)
     end
-    shown = recorded.first(NAMED)
+    shown = recorded.first(named_limit)
     shown.each { |r| facts << call_fact(r) }
     @sheet.flag("medium", SECTIONS[1], "Payments are recorded but not verified on #{recorded.size} #{'remittance'.pluralize(recorded.size)}; they stay Pending and are left out of " \
-                                       "collected until verified. Named: #{shown.map { |r| label(r) }.join(', ')}#{" and #{recorded.size - shown.size} others" if recorded.size > shown.size}.", facts)
+                                       "collected until verified. Named: #{shown.map { |r| label(r) }.join(', ')}#{" and #{recorded.size - shown.size} others" if recorded.size > shown.size}.", facts,
+                kind: "data", actions: [remittance_action(shown)].compact, key: "unverified_payments")
   end
 
   # Call notices that never went out on approved calls; sharper when the call is past due and the investor still owes
   def notice_flags(rows, count)
     # Imported or manually generated calls send no notice; old settled calls are history, not an open gap
     unsent = rows.select do |r|
-      r.approved && !r.notified && !r.exempt && (past_due_owing?(r) || (r.due_date && r.due_date >= @today - NOTICE_RECENT_DAYS))
+      r.approved && !r.notified && !r.exempt && (past_due_owing?(r) || (r.due_date && r.due_date >= @today - setting(:notice_recent_days)))
     end
     return if unsent.empty?
 
     owing = unsent.count { |r| past_due_owing?(r) }
     facts = [@sheet.fact("Remittances whose call notice has not been sent (approved calls)", unsent.size), count]
     facts << @sheet.fact("Of those, past the due date with a balance owed", owing) if owing.positive?
-    facts << @sheet.fact("Days a due date counts as recent for an unsent notice", NOTICE_RECENT_DAYS, unit: "days")
-    shown = unsent.first(NAMED)
+    facts << @sheet.fact("Days a due date counts as recent for an unsent notice", setting(:notice_recent_days), unit: "days")
+    shown = unsent.first(named_limit)
     shown.each { |r| facts << call_fact(r) }
-    text = "The call notice has not been sent on #{unsent.size} of #{fact_value(count)} remittances although the call is approved (open, or due within the last #{NOTICE_RECENT_DAYS} days)#{'; the investor cannot be called late on those' if owing.positive?}. Named: #{shown.map { |r| label(r) }.join(', ')}"
+    text = "The call notice has not been sent on #{unsent.size} of #{fact_value(count)} remittances although the call is approved (open, or due within the last #{setting(:notice_recent_days)} days)#{'; the investor cannot be called late on those' if owing.positive?}. Named: #{shown.map { |r| label(r) }.join(', ')}"
     text << " and #{unsent.size - shown.size} others" if unsent.size > shown.size
     text << "."
-    @sheet.flag(owing.positive? ? "high" : "medium", SECTIONS[2], text, facts)
+    @sheet.flag(owing.positive? ? "high" : "medium", SECTIONS[2], text, facts, actions: [remittance_action(shown)].compact, key: "notice_not_sent")
   end
 
   # ---- Distributions --------------------------------------------------------------------------------------------------------------
@@ -360,14 +496,14 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     counted = read("list_capital_distribution_payments", fund_ids: @commitments.map(&:fund_id).uniq, query: { capital_commitment_id_in: ids }, aggregate: "count")
     listed = read("list_capital_distribution_payments", fund_ids: @commitments.map(&:fund_id).uniq, query: { capital_commitment_id_in: ids }, sort: "created_at asc", limit: LIST_LIMIT)
     unless listed.is_a?(Array) && counted.is_a?(Hash)
-      @sheet.flag("medium", SECTIONS[3], "The investor's distribution payments could not be read, so nothing about distributions was checked.", [@sheet.fact("Distribution payments read", 0)])
+      @sheet.flag("medium", SECTIONS[3], "The investor's distribution payments could not be read, so nothing about distributions was checked.", [@sheet.fact("Distribution payments read", 0)], kind: "data", key: "distributions_unread")
       return
     end
     total = counted["count"].to_i
     count = @sheet.fact("Distribution payments to this investor", total)
     if listed.size < total
       @sheet.flag("low", SECTIONS[3], "Only #{listed.size} of #{total} distribution payments were read; every figure below covers those #{listed.size}.",
-                  [@sheet.fact("Distribution payments read for this review", listed.size), count])
+                  [@sheet.fact("Distribution payments read for this review", listed.size), count], kind: "data", key: "distributions_partly_read")
     end
     return if listed.empty?
 
@@ -385,7 +521,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if drafts.empty?
 
     @sheet.flag("low", SECTIONS[3], "#{drafts.size} #{'payment'.pluralize(drafts.size)} to this investor #{drafts.size == 1 ? 'sits' : 'sit'} under a distribution that is not approved yet, so #{drafts.size == 1 ? 'it is' : 'they are'} not counted as pending.",
-                [@sheet.fact("Payments under distributions not yet approved", drafts.size)])
+                [@sheet.fact("Payments under distributions not yet approved", drafts.size)], kind: "data", key: "draft_distribution_payments")
   end
 
   # A payment waiting for an investor who still owes on a call that is past due: the fund may net or hold it
@@ -394,7 +530,8 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if pending.empty? || owing.empty?
 
     @sheet.flag("medium", SECTIONS[3], "#{pending.size} approved distribution #{'payment'.pluralize(pending.size)} #{pending.size == 1 ? 'is' : 'are'} pending while the investor still owes on #{owing.size} past-due #{'remittance'.pluralize(owing.size)}; the two may need to be looked at together.",
-                [@sheet.fact("Approved distribution payments pending, while calls are past due", pending.size), @sheet.fact("Past-due remittances still owed, while distributions are pending", owing.size)])
+                [@sheet.fact("Approved distribution payments pending, while calls are past due", pending.size), @sheet.fact("Past-due remittances still owed, while distributions are pending", owing.size)],
+                key: "netting", actions: [investor_action])
   end
 
   def currency_of(payment) = @by_fund_folio[[payment["fund_name"], payment["folio_id"]]]&.fund&.currency
@@ -409,7 +546,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if paid.empty?
 
     facts = [@sheet.fact("Distribution payments completed", paid.size), count] + net_facts("Distributions paid, net", paid)
-    @sheet.flag("low", SECTIONS[3], "#{paid.size} #{'distribution payment'.pluralize(paid.size)} to this investor #{paid.size == 1 ? 'is' : 'are'} completed; the net amounts are given per currency.", facts)
+    @sheet.flag("low", SECTIONS[3], "#{paid.size} #{'distribution payment'.pluralize(paid.size)} to this investor #{paid.size == 1 ? 'is' : 'are'} completed; the net amounts are given per currency.", facts, kind: "good", key: "distributions_paid")
   end
 
   def pending_flag(pending, count)
@@ -424,7 +561,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     text << "; #{past.size} #{past.size == 1 ? 'is' : 'are'} already past the payment date" if past.any?
     text << ". #{unsent} #{unsent == 1 ? 'has' : 'have'} no notice sent" if unsent.positive?
     text << "."
-    @sheet.flag(past.any? ? "high" : "medium", SECTIONS[3], text, facts)
+    @sheet.flag(past.any? ? "high" : "medium", SECTIONS[3], text, facts, actions: [investor_action], key: "distributions_pending")
   end
 
   # ---- KYC and onboarding ---------------------------------------------------------------------------------------------------------
@@ -435,25 +572,29 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     all_kycs = Pundit.policy_scope(@user, ::InvestorKyc).where(investor_id: @investor.id)
     linked = all_kycs.where(id: @commitments.filter_map(&:investor_kyc_id).uniq)
     linked_total = @linked_total = linked.count
+    @kyc_total = linked_total
     kycs = linked
            .select(:id, :full_name, :kyc_type, :verified, :expiry_date, :docs_completed, :submission_status).order(:id).limit(KYC_LIMIT).to_a
     missing = @commitments.select { |c| c.investor_kyc_id.nil? }
     if missing.any?
       @sheet.flag("medium", SECTIONS[4], "#{missing.size} of #{@commitments.size} #{'folio'.pluralize(@commitments.size)} #{missing.size == 1 ? 'has' : 'have'} no KYC linked. Named: #{commitment_names(missing)}.",
-                  [@sheet.fact("Folios with no KYC linked", missing.size), @sheet.fact("Folios of this investor", @commitments.size)])
+                  [@sheet.fact("Folios with no KYC linked", missing.size), @sheet.fact("Folios of this investor", @commitments.size)],
+                  kind: "data", who: "investor", actions: [commitment_action(missing)].compact, key: "no_kyc_linked")
     end
+    @kycs = kycs
+    @no_kyc = missing.any?
     return if kycs.empty?
 
     base = [@sheet.fact("KYCs linked to folios", linked_total), @sheet.fact("KYCs of this investor in all", all_kycs.count)]
-    @sheet.flag("low", SECTIONS[4], "Only #{kycs.size} of #{linked_total} linked KYCs were read.", [@sheet.fact("Linked KYCs read", kycs.size), base.first]) if kycs.size < linked_total
+    @sheet.flag("low", SECTIONS[4], "Only #{kycs.size} of #{linked_total} linked KYCs were read.", [@sheet.fact("Linked KYCs read", kycs.size), base.first], kind: "data", key: "kyc_partly_read") if kycs.size < linked_total
     expired_flag(kycs.select { |k| k.expiry_date && k.expiry_date < @today }, base)
-    expiring_flag(kycs.select { |k| k.expiry_date && k.expiry_date >= @today && k.expiry_date <= @today + KYC_WARNING_DAYS }, base)
+    expiring_flag(kycs.select { |k| k.expiry_date && k.expiry_date >= @today && k.expiry_date <= @today + setting(:kyc_warning_days) }, base)
     unverified_kyc_flag(kycs.reject(&:verified), base)
   end
 
   def kyc_name(kyc) = kyc.full_name.presence || "KYC #{kyc.id}"
 
-  def kyc_names(list) = list.first(NAMED).map { |k| kyc_name(k) }.join(", ")
+  def kyc_names(list) = list.first(named_limit).map { |k| kyc_name(k) }.join(", ")
 
   def expired_flag(expired, base)
     return if expired.empty?
@@ -462,7 +603,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     days = (@today - oldest.expiry_date).to_i
     facts = base + [@sheet.fact("KYCs expired", expired.size), @sheet.fact("Oldest KYC expiry date", oldest.expiry_date.iso8601, unit: "date"),
                     @sheet.fact("Days since the oldest KYC expiry", days, unit: "days")]
-    @sheet.flag("high", SECTIONS[4], "#{expired.size} of #{@linked_total} linked #{'KYC'.pluralize(expired.size)} #{expired.size == 1 ? 'has' : 'have'} expired; the oldest expired #{days} days ago. Named: #{kyc_names(expired)}.", facts)
+    @sheet.flag("high", SECTIONS[4], "#{expired.size} of #{@linked_total} linked #{'KYC'.pluralize(expired.size)} #{expired.size == 1 ? 'has' : 'have'} expired; the oldest expired #{days} days ago. Named: #{kyc_names(expired)}.", facts, who: "investor", actions: [kyc_action(expired)].compact, key: "kyc_expired")
   end
 
   def expiring_flag(soon, base)
@@ -470,16 +611,16 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
 
     next_up = soon.min_by(&:expiry_date)
     days = (next_up.expiry_date - @today).to_i
-    facts = base + [@sheet.fact("KYC expiry warning window", KYC_WARNING_DAYS, unit: "days"), @sheet.fact("KYCs expiring within the warning window", soon.size), @sheet.fact("Next KYC expiry date", next_up.expiry_date.iso8601, unit: "date"),
+    facts = base + [@sheet.fact("KYC expiry warning window", setting(:kyc_warning_days), unit: "days"), @sheet.fact("KYCs expiring within the warning window", soon.size), @sheet.fact("Next KYC expiry date", next_up.expiry_date.iso8601, unit: "date"),
                     @sheet.fact("Days until the next KYC expiry", days, unit: "days")]
-    @sheet.flag("medium", SECTIONS[4], "#{soon.size} of #{@linked_total} linked #{'KYC'.pluralize(soon.size)} #{soon.size == 1 ? 'expires' : 'expire'} within #{KYC_WARNING_DAYS} days; the next in #{days} days. Named: #{kyc_names(soon)}.", facts)
+    @sheet.flag("medium", SECTIONS[4], "#{soon.size} of #{@linked_total} linked #{'KYC'.pluralize(soon.size)} #{soon.size == 1 ? 'expires' : 'expire'} within #{setting(:kyc_warning_days)} days; the next in #{days} days. Named: #{kyc_names(soon)}.", facts, who: "investor", actions: [kyc_action(soon)].compact, key: "kyc_expiring")
   end
 
   def unverified_kyc_flag(unverified, base)
     return if unverified.empty?
 
     @sheet.flag("medium", SECTIONS[4], "#{unverified.size} of #{@linked_total} linked #{'KYC'.pluralize(unverified.size)} not verified yet. Named: #{kyc_names(unverified)}.",
-                base + [@sheet.fact("KYCs not verified", unverified.size)])
+                base + [@sheet.fact("KYCs not verified", unverified.size)], actions: [kyc_action(unverified)].compact, key: "kyc_unverified")
   end
 
   def onboarding_flags
@@ -487,7 +628,8 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if pending.empty?
 
     @sheet.flag("medium", SECTIONS[4], "Onboarding is not complete for #{pending.size} of #{@commitments.size} #{'folio'.pluralize(@commitments.size)}. Named: #{commitment_names(pending)}.",
-                [@sheet.fact("Folios with onboarding incomplete", pending.size), @sheet.fact("Folios of this investor", @commitments.size)])
+                [@sheet.fact("Folios with onboarding incomplete", pending.size), @sheet.fact("Folios of this investor", @commitments.size)],
+                actions: [commitment_action(pending)].compact, key: "onboarding_incomplete")
   end
 
   # ---- Folio currency and balances ------------------------------------------------------------------------------------------------
@@ -498,12 +640,13 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
     return if foreign.empty?
 
     facts = [@sheet.fact("Folios held in a different currency from their fund", foreign.size)]
-    foreign.first(NAMED).each do |c|
+    foreign.first(named_limit).each do |c|
       facts << @sheet.fact("#{c.fund.name} (folio #{c.folio_id}): committed in the folio currency", cents(c.folio_committed_amount_cents), unit: "currency", currency: c.folio_currency)
       facts << @sheet.fact("#{c.fund.name} (folio #{c.folio_id}): committed in the fund currency", cents(c.committed_amount_cents), unit: "currency", currency: c.fund.currency)
     end
     @sheet.flag("low", SECTIONS[5], "#{foreign.size} #{'folio'.pluralize(foreign.size)} #{foreign.size == 1 ? 'is' : 'are'} held in a different currency from the fund; " \
-                                    "this review quotes the fund's currency and never adds across currencies. Named: #{commitment_names(foreign)}.", facts)
+                                    "this review quotes the fund's currency and never adds across currencies. Named: #{commitment_names(foreign)}.", facts,
+                kind: "info", key: "folio_currency")
   end
 
   # The folio's stored totals against what its remittances add up to (explain_commitment_balance). Only the largest folios are read,
@@ -520,6 +663,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
 
     @sheet.flag("medium", SECTIONS[5], "#{differing.size} of #{checked.size} checked #{'folio'.pluralize(checked.size)} #{differing.size == 1 ? 'has' : 'have'} stored called or collected totals " \
                                        "that differ from what the remittances add up to. Named: #{commitment_names(differing)}.",
-                [@sheet.fact("Folios checked against their remittances", checked.size), @sheet.fact("Folios whose stored totals differ from their remittances", differing.size)])
+                [@sheet.fact("Folios checked against their remittances", checked.size), @sheet.fact("Folios whose stored totals differ from their remittances", differing.size)],
+                kind: "data", actions: [commitment_action(differing)].compact, key: "balance_mismatch")
   end
 end

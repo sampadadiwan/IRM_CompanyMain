@@ -49,15 +49,17 @@ Feature: Jarvis capital call review
     When Meera asks Jarvis to review the capital call "Call 4"
     Then the review's spoken line contains "1 of 4 investors have paid nothing"
 
-  # H4 — Happy path: the review's own page shows sections, each finding with the facts it cites, and the severity of every flag
+  # H4 — Happy path: the review's own page in the layout chosen from the mocks (Dec 19, 2026): verdict, key numbers, Needs you with each
+  # flag's severity, Questions to ask, and the written review (folded) with each finding and the facts it cites
   Scenario: The review page
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the capital call "Call 4"
     And Meera opens the page of the review
-    Then the review page shows "Where the call stands"
+    Then the review page shows "Needs you"
     And the review page shows "Questions to ask"
-    And the review page shows "Next steps"
-    And the review page shows "High: 1 of 4 investors have paid nothing"
+    And the review page has an issue chip for "1 of 4 investors have paid nothing"
+    And the review page has a "Download PDF" link
+    And the review page shows "Where the call stands"
     And the page lists the fact "Investors who have paid nothing" under the finding
 
   # H5 — Happy path: a call with nothing wrong says "Nothing flagged" in a clean section

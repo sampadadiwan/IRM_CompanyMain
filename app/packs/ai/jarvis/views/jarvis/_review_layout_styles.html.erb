@@ -1,0 +1,46 @@
+<%# The review layout's styles: one <style> block shared by the card (panel and run page) and the PDF, so the two look the same and
+    neither depends on a compiled stylesheet. Classes are prefixed jv-rv- so nothing else on the page is touched. %>
+<style>
+  .jv-rv { display: flex; flex-direction: column; gap: 14px; font-size: 0.875rem; }
+  .jv-rv-verdict { border-radius: 8px; padding: 10px 12px; font-weight: 600; line-height: 1.45; }
+  .jv-rv-tone-warn { background: #fff8e1; color: #5c4400; }
+  .jv-rv-tone-bad { background: #fdecee; color: #7a1d26; }
+  .jv-rv-tone-good { background: #e8f5ee; color: #0f5132; }
+  .jv-rv-tone-neutral { background: #f1f3f5; color: #343a40; }
+  .jv-rv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .jv-rv-tile { background: #f8f9fb; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .jv-rv-tile-label { font-size: 0.75rem; color: #6b7280; }
+  .jv-rv-tile-value { font-size: 1.25rem; font-weight: 700; color: #111827; line-height: 1.3; overflow-wrap: anywhere; }
+  .jv-rv-tile-sub { font-size: 0.75rem; }
+  .jv-rv-text-good { color: #0f5132; } .jv-rv-text-bad { color: #842029; } .jv-rv-text-warn { color: #664d03; } .jv-rv-text-neutral { color: #6b7280; }
+  .jv-rv-section { display: flex; flex-direction: column; gap: 6px; }
+  .jv-rv-h { margin: 0; font-size: 0.9rem; font-weight: 600; color: #111827; }
+  .jv-rv-muted { color: #6b7280; font-size: 0.8rem; }
+  .jv-rv-need { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #f1f3f5; flex-wrap: wrap; }
+  .jv-rv-need-body { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .jv-rv-sev { flex: none; min-width: 62px; text-align: center; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 5px; margin-top: 1px; }
+  .jv-rv-sev-high { background: #f8d7da; color: #842029; } .jv-rv-sev-medium { background: #fff3cd; color: #664d03; } .jv-rv-sev-low { background: #e2e3e5; color: #41464b; }
+  .jv-rv-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .jv-rv-table-wrap { overflow-x: auto; }
+  .jv-rv-table { width: 100%; border-collapse: collapse; }
+  .jv-rv-table th { font-weight: 600; font-size: 0.7rem; color: #6b7280; text-align: left; padding: 5px 6px; border-bottom: 1px solid #e5e7eb; text-transform: uppercase; letter-spacing: .03em; }
+  .jv-rv-table td { font-size: 0.8rem; color: #1f2937; padding: 6px; border-bottom: 1px solid #f1f3f5; vertical-align: top; }
+  .jv-rv-table .jv-rv-num { text-align: right; white-space: nowrap; }
+  .jv-rv-row-bad td { background: #fff5f5; } .jv-rv-row-warn td { background: #fffbeb; }
+  .jv-rv-more { font-size: 0.8rem; }
+  .jv-rv-trends { display: flex; gap: 10px; flex-wrap: wrap; }
+  .jv-rv-trend { background: #f8f9fb; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+  .jv-rv-trend-label { font-size: 0.8rem; font-weight: 600; color: #374151; }
+  .jv-rv-trend-ends { display: flex; justify-content: space-between; gap: 12px; font-size: 0.72rem; color: #6b7280; }
+  .jv-rv-strip { border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .jv-rv-strip-good { background: #e8f5ee; } .jv-rv-strip-good .jv-rv-strip-title { color: #0f5132; }
+  .jv-rv-strip-neutral { background: #f1f3f5; } .jv-rv-strip-neutral .jv-rv-strip-title { color: #374151; }
+  .jv-rv-strip-title { font-size: 0.8rem; font-weight: 600; }
+  .jv-rv-list { margin: 0; padding-left: 18px; }
+  .jv-rv-list li { margin-bottom: 3px; }
+  .jv-rv-inline-link { font-size: 0.8rem; margin-left: 4px; }
+  .jv-rv-info summary { cursor: pointer; font-weight: 600; color: #4b5563; font-size: 0.85rem; }
+  @media print {
+    .jv-rv-need, .jv-rv-tile, .jv-rv-table tr, .jv-rv-trend { break-inside: avoid; }
+  }
+</style>
