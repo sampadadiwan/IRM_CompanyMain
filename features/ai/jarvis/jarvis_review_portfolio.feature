@@ -18,6 +18,7 @@ Feature: Jarvis portfolio reviews
     And "Acme Robotics" was valued at 150 per share 20 days ago by "Demo Capital"
     And "Bolt Foods" was valued at 80 per share 200 days ago by "Demo Capital"
     And "Bolt Foods" was valued at 120 per share 400 days ago by "Demo Capital"
+    And "Cirrus Pay" was valued at 40 per share 30 days ago by "Demo Capital"
     And Gemini Flash writes a review that follows the flags
 
   # PORT-H1 — Which company is too big a share of the fund?
@@ -27,7 +28,7 @@ Feature: Jarvis portfolio reviews
     And Jarvis is not told any figure
     And the review is a review run
     And the deep run is "done"
-    And the review has a "high" flag saying "Acme Robotics is 65.2% of the fund's fair market value"
+    And the review has a "high" flag saying "Acme Robotics is 65.2% of the portfolio's fair market value"
     And the review has the sections "Holdings and value, Concentration, Losses and exits, Valuations"
     And every finding of the review is verified
 
@@ -35,34 +36,103 @@ Feature: Jarvis portfolio reviews
   Scenario: What is the fund worth against what it paid?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
     Then the review has a fact "Fair market value of what is held" with the value "92000000.0"
-    And the review has a fact "Cost of what is held" with the value "85000000.0"
-    And the review has a fact "Companies the fund still holds" with the value "3"
-    And the review has a fact "Acme Robotics: share of the fund's fair market value" with the value "65.2"
+    And the review has a fact "Cost of what is held" with the value "93000000.0"
+    And the review has a fact "Companies the fund still holds" with the value "4"
+    And the review has a fact "Acme Robotics: share of the portfolio's fair market value" with the value "65.2"
 
   # PORT-H3 — Which companies have been written off, and how much of what we invested is gone?
   Scenario: Which companies have been written off?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "medium" flag saying "1 company is written off"
-    And the review has a fact "Share of everything invested that is written off" with the value "9.3"
+    Then the review has a "medium" flag saying "1 position is written off"
+    And the review has a fact "Share of everything invested that is written off" with the value "8.7"
     And the review has a fact "Cost written off" with the value "10000000.0"
 
   # PORT-H4 — Which exits lost money?
   Scenario: Which exits lost money?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "medium" flag saying "1 fully exited position sold below cost, a realised loss of INR 4,000,000.00: Echo Mobility"
+    Then the review has a "medium" flag saying "1 position sold below cost (full exits and part-sales), a realised loss of INR 4,000,000.00: Echo Mobility"
 
   # PORT-H5 — Which holdings are worth less than we put in?
   Scenario: Which holdings are worth less than we put in?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "medium" flag saying "1 of 3 held companies is worth less than was invested: Cirrus Pay (0.4x)"
-    And the review has a fact "Cirrus Pay: multiple on invested capital (MOIC)" with the value "0.4"
+    Then the review has a "medium" flag saying "1 of 4 held companies is worth less than the cost of what the fund still holds: Cirrus Pay (0.4x)"
+    And the review has a fact "Cirrus Pay: value as a multiple of the cost of what is held" with the value "0.4"
+    And the review has no flag saying "Fern Labs (0.0x)"
 
-  # PORT-H6 — Which holdings have no valuation in the last two quarters?
+  # PORT-H6 — Which companies carry no valuation, and which marks are old?
   Scenario: Which holdings have no valuation in the last two quarters?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "high" flag saying "1 held company has no valuation on record"
-    And the review has a "medium" flag saying "1 of 3 held companies has not been valued in the last 6 months: Bolt Foods (200 days). Together they carry 21.7% of the fund's fair market value."
-    And the review has a fact "Bolt Foods: days since the last valuation" with the value "200"
+    Then the review has a "high" flag saying "1 held company has no valuation on record, so it is carried at zero: Fern Labs. Together they cost INR 8,000,000.00, 8.6% of the cost of what the fund holds."
+    And the review has a "medium" flag saying "1 of 4 held companies is priced by a valuation older than 6 months: Bolt Foods (200 days, Bolt Foods Equity). Together they carry 21.7% of the portfolio's fair market value."
+    And the review has a fact "Bolt Foods: days since the valuation that prices the holding" with the value "200"
+    And the review has no flag saying "Fern Labs is 0.0"
+
+  # PORT-H9 — An unvalued company is one flag, "carried at zero", not three
+  Scenario: Is a company with no valuation reported once?
+    When Meera asks Jarvis to review the portfolio of the fund "Fund II"
+    Then the review has a "high" flag saying "carried at zero: Fern Labs"
+    And the review has no flag saying "carry a fair market value of zero although cost remains"
+
+  # PORT-H10 — A failed read is not a missing valuation
+  Scenario: Does a failed valuation read look like a missing valuation?
+    Given the purchases behind the holdings cannot be read
+    When Meera asks Jarvis to review the portfolio of the fund "Fund II"
+    Then the review has a "low" flag saying "could not be read, so valuation dates were not checked"
+    And the review has no flag saying "no valuation on record"
+
+  # PORT-H11 — The age of a mark is the mark that prices the holding, instrument by instrument
+  Scenario: Does a fresh mark on another instrument hide a stale one?
+    Given "Demo Capital" has the fund "Fund Mix" reporting in INR with these positions:
+      | company | instrument  | status      | invested | cost    | fmv     | proceeds | sector |
+      | Gem Co  | Gem Co Equity | held      | 5000000  | 5000000 | 6000000 | 0        | Tech   |
+      | Gem Co  | Gem Co CCPS | held        | 5000000  | 5000000 | 5000000 | 0        | Tech   |
+      | Gem Co  | Gem Co Warrants | written_off | 2000000 | 0     | 0       | 0        | Tech   |
+    And "Demo Capital" instrument "Gem Co Equity" of "Gem Co" was valued at 90 per share 10 days ago from source manual
+    And "Demo Capital" instrument "Gem Co CCPS" of "Gem Co" was valued at 70 per share 300 days ago from source manual
+    And "Demo Capital" instrument "Gem Co CCPS" of "Gem Co" was valued at 75 per share 5 days ago from source cost
+    When Meera asks Jarvis to review the portfolio of the fund "Fund Mix"
+    Then the review has a "medium" flag saying "priced by a valuation older than 6 months: Gem Co (300 days, Gem Co CCPS)"
+    And the review has a fact "Gem Co: source of that valuation" with the value "manual"
+
+  # PORT-H12 — A written-off instrument counts although the company's equity is still held
+  Scenario: Is a written-off instrument missed when the equity is still held?
+    Given "Demo Capital" has the fund "Fund Warrants" reporting in INR with these positions:
+      | company | instrument      | status      | invested | cost    | fmv     | proceeds | sector |
+      | Gem Co  | Gem Co Equity   | held        | 5000000  | 5000000 | 6000000 | 0        | Tech   |
+      | Gem Co  | Gem Co Warrants | written_off | 2000000  | 0       | 0       | 0        | Tech   |
+    When Meera asks Jarvis to review the portfolio of the fund "Fund Warrants"
+    Then the review has a "high" flag saying "1 position is written off (nothing left, no sale proceeds): Gem Co."
+
+  # PORT-H13 — The SEBI investee limit by the fund's category
+  Scenario: Is one company over the SEBI investee limit?
+    Given the fund "Fund II" is a "Category II" fund committed to 100000000
+    When Meera asks Jarvis to review the portfolio of the fund "Fund II"
+    Then the review has a "medium" flag saying "Acme Robotics cost INR 40,000,000.00, 40.0% of the fund's committed capital; Category II funds may put at most 25% of investable funds in one investee"
+    And the review has a fact "SEBI investee limit for Category II" with the value "25"
+
+  Scenario: A fund with no stored category gets no SEBI screen
+    When Meera asks Jarvis to review the portfolio of the fund "Fund II"
+    Then the review has no flag saying "investable funds"
+
+  # PORT-H14 — Companies with no sector are a data gap, not a sector
+  Scenario: Is a fund with untagged sectors flagged as concentrated?
+    Given "Demo Capital" has the fund "Fund Untagged" reporting in INR with these positions:
+      | company | status | invested | cost    | fmv     | proceeds | sector |
+      | Ant Co  | held   | 1000000  | 1000000 | 1200000 | 0        | none   |
+      | Bee Co  | held   | 1000000  | 1000000 | 1100000 | 0        | none   |
+    When Meera asks Jarvis to review the portfolio of the fund "Fund Untagged"
+    Then the review has a "low" flag saying "has no sector recorded, so sector concentration could not be checked"
+    And the review has no flag saying "in one sector"
+
+  # PORT-H15 — A feeder holding only its master is not "100% in one company"
+  Scenario: Is a feeder fund flagged as concentrated?
+    Given "Demo Capital" has the fund "Fund Feeder" reporting in USD with these positions:
+      | company   | status | invested | cost   | fmv    | proceeds | sector |
+      | Master II | held   | 100000   | 100000 | 120000 | 0        | Tech   |
+    And the fund "Fund Feeder" is a feeder of the fund "Fund II"
+    When Meera asks Jarvis to review the portfolio of the fund "Fund Feeder"
+    Then the review has a "low" flag saying "This is a feeder fund"
+    And the review has no flag saying "is 100"
 
   # PORT-H7 — A fund with nothing wrong says so, section by section
   Scenario: A fund with nothing to chase
@@ -114,15 +184,30 @@ Feature: Jarvis portfolio reviews
   # PORT-C1 — Has the mark moved sharply, and is it old?
   Scenario: Has the valuation of Bolt Foods moved, and is it old?
     When Meera asks Jarvis to review the portfolio company "Bolt Foods"
-    Then the review has a "medium" flag saying "The latest valuation is 200 days old, older than 6 months"
+    Then the review has a "medium" flag saying "The valuation that prices Bolt Foods Equity in Fund II is 200 days old, older than 6 months"
     And the review has a "medium" flag saying "The value per share of Bolt Foods Equity is down 33.3% since the previous valuation, from INR 120.00 to INR 80.00."
     And every finding of the review is verified
 
-  # PORT-C2 — A company with no valuation at all
-  Scenario: Does Cirrus Pay have a valuation?
-    When Meera asks Jarvis to review the portfolio company "Cirrus Pay"
-    Then the review has a "high" flag saying "No valuation is on record for this company"
-    And the review has a "medium" flag saying "In Fund II the holding is worth INR 12,000,000.00 against a cost of INR 30,000,000.00"
+  # PORT-C2 — A company with no valuation at all is carried at zero, said once
+  Scenario: Does Fern Labs have a valuation?
+    When Meera asks Jarvis to review the portfolio company "Fern Labs"
+    Then the review has a "high" flag saying "No valuation is on record for Fern Labs Equity in Fund II, so that holding is carried at zero."
+    And the review has no flag saying "In Fund II the holding is worth"
+    And the review has no flag saying "carries a fair market value of zero"
+
+  # PORT-C11 — A market row is not "the previous valuation"
+  Scenario: Does a market price make a false valuation move?
+    Given "Demo Capital" instrument "Bolt Foods Equity" of "Bolt Foods" was valued at 300 per share 1 days ago from source market
+    When Meera asks Jarvis to review the portfolio company "Bolt Foods"
+    Then the review has no flag saying "up 275"
+    And the review has a "medium" flag saying "down 33.3% since the previous valuation"
+
+  # PORT-C12 — KPIs switched off are not "no KPIs"
+  Scenario: Are KPIs missing, or just switched off for Meera?
+    Given Meera's KPI access is off
+    When Meera asks Jarvis to review the portfolio company "Acme Robotics"
+    Then the review has a "low" flag saying "KPIs are switched off or not open to you"
+    And the review has no flag saying "No KPI report is on record"
 
   # PORT-C3 — Which fund wrote the company off?
   Scenario: Which fund wrote Delta Labs off?
@@ -135,7 +220,7 @@ Feature: Jarvis portfolio reviews
       | company      | status | invested | cost    | fmv     | proceeds | sector  | category |
       | Gamma Credit | held   | 5000000  | 5000000 | 5000000 | 0        | Finance | Debt     |
     When Meera asks Jarvis to review the portfolio company "Gamma Credit"
-    Then the review has a "medium" flag saying "1 held debt position but no interest or dividend has been received in the last 12 months"
+    Then the review has a "medium" flag saying "1 held non-convertible debt position but no interest or dividend has been received in the last 12 months"
 
   # PORT-C5 — Is KPI reporting overdue, and which KPIs are red?
   Scenario: Is KPI reporting overdue at Acme Robotics?
@@ -147,7 +232,16 @@ Feature: Jarvis portfolio reviews
     Then the review has a "medium" flag saying "KPI reporting is overdue: the latest report is 200 days old."
     And the review has a "medium" flag saying "1 of 2 KPIs in the latest report are rated red: Revenue"
     And the review has a "medium" flag saying "Revenue moved the wrong way: down 30.0% on the previous period."
-    And the review has a fact "Revenue (Quarter, latest report)" with the value "900 lakhs"
+    And the review has a fact "Revenue (Quarter, latest report)" with the value "900 lakhs, currency not recorded"
+
+  # PORT-C13 — A change across zero has no percent
+  Scenario: Does a KPI that turned to a loss get a percent?
+    Given "Demo Capital" reported KPIs 100 days ago for "Bolt Foods":
+      | kpi    | type    | value | denomination | direction        | change | rag |
+      | Profit | money   | -5    | lakhs        | higher_is_better | -150.0 |     |
+    When Meera asks Jarvis to review the portfolio company "Bolt Foods"
+    Then the review has a "medium" flag saying "Profit turned negative on the previous period"
+    And the review has no flag saying "Profit is down"
 
   # PORT-X1 — A wrong figure from the writer is not accepted
   Scenario: A wrong share

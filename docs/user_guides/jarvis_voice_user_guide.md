@@ -68,13 +68,25 @@ How it stays honest: CapHive reads the call and every investor's remittance as y
 
 Say "Review the portfolio of Fund II" or "Review Acme Robotics". The card lists what to look at, not a table: a company that is too large a share of the fund, written-off and exited-at-a-loss companies, holdings worth less than was invested, and companies with no valuation or none in the last six months. For one company it also shows each fund's position in that fund's own currency, how old the latest valuation is and whether it moved sharply, interest not received on debt, and overdue or red KPI reports.
 
-Example: "Review the portfolio of Fund II" where Acme Robotics is 60,000,000 of 92,000,000 held. The card says Acme Robotics is 65.2% of the fund's fair market value (high), that Bolt Foods has not been valued for 200 days and carries 21.7% of the value, and that Cirrus Pay has no valuation at all.
+Example: "Review the portfolio of Fund II" where Acme Robotics is 60,000,000 of 92,000,000 held. The card says Acme Robotics is 65.2% of the portfolio's fair market value (high), that Bolt Foods is priced by a valuation 200 days old and carries 21.7% of the value, and that Fern Labs (cost 8,000,000) has no valuation and is carried at zero, said once.
+
+**Is "65.2%" a share of the fund's NAV?**
+No. Every concentration share is a share of the portfolio's fair market value, that is of what the fund holds. Cash, receivables and fees are not in it, so a share of NAV is smaller. The card says so.
+
+**How does Jarvis know a valuation is "old"?**
+It uses the valuation the holding itself was priced from, per instrument, not the company's newest mark on anything. A fresh market price, a purchase-cost row or a mark on another instrument (you hold the CCPS, the equity was revalued) does not make a stale CCPS mark look current. If that read fails, the card says the dates "could not be read"; it does not say there is no valuation.
+
+**Is this the SEBI 25% investee limit?**
+Only a screen. If the fund's category is stored as Category I, II or III, Jarvis shows a company whose cost is at or over 25% (10% for Category III) of the fund's committed capital. The rule itself is measured on investable funds, so the card says it is a screen. A fund with no stored category gets no such check.
+
+**Why does a feeder fund get no concentration flags?**
+A feeder whose only holding is its master would always read "100% in one company". Jarvis says so and points you to the master fund's review.
 
 **Why does the review show amounts per fund for a company?**
 A company can be held by funds that report in different currencies. Jarvis never adds them together or converts them; each fund's cost and fair market value is shown in that fund's own currency.
 
 **What counts as "not valued recently"?**
-No valuation dated in the last six months (two quarters). A company with no valuation at all is flagged separately and higher, because its value then rests on what was paid.
+No valuation dated in the last six months (two quarters). A company with no valuation at all is flagged separately and higher: its fair market value is zero (not what was paid), so it is called "carried at zero", ranked by cost, and not repeated as a below-cost or zero-value flag.
 
 **Does the review tell me to buy, sell or hold?**
 No. It lists what is unusual, who or what it concerns, and questions to ask; any sentence that recommends an investment decision is marked "Not checked" and never spoken.

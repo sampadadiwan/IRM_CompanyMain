@@ -3,7 +3,8 @@
 # The pack for "review Acme Robotics" (reviews design §3.2, rules PORT-C*). Reads, as the user and by the company's id:
 #
 #   list_portfolio_holdings   what each fund holds in the company, in each fund's own currency (never added across funds)
-#   list_valuations           the valuation history, newest first: how old the latest is, and the last move of each instrument
+#   list_portfolio_investments the purchases still held and the valuation (valuation_id, date, source) that priced each one
+#   list_valuations           the valuation history, newest first: the last move of each instrument within one source
 #   list_stock_conversions    conversions of its instruments (a merger shows as a conversion into another company)
 #   list_portfolio_cashflows  dividends and interest received (tag Actual) in the last 12 months, totals per currency
 #   list_portfolio_kpis       the latest report: how old it is, the KPIs the firm's own rule rates red, big moves
@@ -19,6 +20,10 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
   MOVE_PERCENT = 20
   # A report older than this (days) is overdue for a company that reports quarterly or monthly; older than a year is high
   KPI_OVERDUE_DAYS = 120
+  # A report overdue by how often the company reports (the latest report's period); a monthly reporter 100 days late is not on time
+  KPI_OVERDUE_BY_PERIOD = { "Month" => 45, "Quarter" => 120, "Half Year" => 210, "Year" => 400, "YTD" => 120 }.freeze
+  # Convertible paper pays nothing in cash until it converts or matures, so "no income" is not a finding for it
+  NO_CURRENT_COUPON = /convertible|ccd|ocd|ccps|ocps/i
   KPI_VERY_OVERDUE_DAYS = 365
   KPI_NAMED = 8
   INCOME_MONTHS = 12
@@ -78,6 +83,7 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
   def position_flags(rows, total)
     @rows = rows
     @held = rows.select { |r| r["status"] == "held" }
+    load_marks
     count = @sheet.fact("Positions in this company", total)
     if rows.size < total
       @sheet.flag("low", SECTIONS[0], "Only #{rows.size} of #{total} positions were read; every figure below covers those #{rows.size}.",
@@ -107,6 +113,9 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     moic_fact = moic && @sheet.fact("#{fund}: multiple on invested capital (MOIC)", moic)
     return fund_gone(list, fund, currency) if held.empty?
 
+    # No valuation at all is one finding (carried at zero, Valuation section), not a second and third here
+    return if sum(held, "fmv").zero? && @marks&.any? { |m| m[:fund] == fund && !m[:valued] }
+
     if moic && moic < 1
       @sheet.flag("medium", SECTIONS[0], "In #{fund} the holding is worth #{money_text(sum(held, 'fmv'), currency)} against a cost of #{money_text(sum(held, 'cost_of_remaining'), currency)}: " \
                                          "a multiple of #{moic}x, below what was invested.", [fmv, cost, moic_fact])
@@ -135,35 +144,66 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
   # ---- Valuation -----------------------------------------------------------------------------------------------------------------
 
   def valuation_flags
+    held_marks_flags
     rows = read("list_valuations", portfolio_company_id: @company.id, sort: "valuation_date desc", limit: VALUATION_ROWS)
-    return @sheet.flag("low", SECTIONS[1], "The valuations could not be read, so the age of the latest mark was not checked.", [@sheet.fact("Valuations read", 0)]) unless rows.is_a?(Array)
+    return @sheet.flag("low", SECTIONS[1], "The valuation history could not be read, so moves in the value were not checked.", [@sheet.fact("Valuations read", 0)]) unless rows.is_a?(Array)
 
     dated = rows.filter_map { |r| (date = day(r["valuation_date"])) && [date, r] }.sort_by { |date, _| -date.to_time.to_i }
-    return no_valuation_flag if dated.empty?
-
-    latest_date, = dated.first
-    age = (@today - latest_date).to_i
-    date_fact = @sheet.fact("Date of the latest valuation", latest_date.iso8601, unit: "date")
-    age_fact = @sheet.fact("Days since the latest valuation", age, unit: "days")
-    if latest_date < stale_cutoff && @held.any?
-      @sheet.flag("medium", SECTIONS[1], "The latest valuation is #{age} days old, older than #{STALE_MONTHS} months, while funds still hold the company.",
-                  [age_fact, date_fact, @sheet.fact("Months after which a valuation counts as stale", STALE_MONTHS)])
-    end
     move_flags(dated)
   end
 
-  def no_valuation_flag
-    return unless @held.any?
+  # What priced each position still held: the valuation the holding itself recorded, per fund and instrument. A newer mark on another
+  # instrument, or a cost or market row the fund's price policy did not use, does not age or refresh it.
+  # @return [Array<Hash>, nil] one entry per fund and instrument still held; nil when the purchases could not be read
+  def load_marks
+    @marks = nil
+    return if @held.empty?
 
-    @sheet.flag("high", SECTIONS[1], "No valuation is on record for this company, so what the funds hold rests on the purchase price.",
-                [@sheet.fact("Valuations on record", 0), @sheet.fact("Positions still held", @held.size)])
+    rows = @tools["list_portfolio_investments"] && read("list_portfolio_investments", portfolio_company_id: @company.id, query: { net_quantity_gt: 0 }, limit: LIST_LIMIT)
+    return unless rows.is_a?(Array)
+
+    groups = rows.select { |r| r["buy"] && r["net_quantity"].to_d.positive? }.group_by { |r| [r["fund"], r["instrument"]] }
+    @marks = groups.map do |(fund, instrument), list|
+      dated = list.filter_map { |r| (date = day(r["valuation_date"])) && [date, r["valuation_source"]] }.max_by(&:first)
+      { fund: fund, instrument: instrument, date: dated&.first, source: dated&.last, valued: list.any? { |r| r["valuation_id"].present? } }
+    end
   end
 
-  # The last move of each instrument's mark: the newest value against the one before it (same instrument, so the same currency)
+  def held_marks_flags
+    return if @held.empty?
+    return @sheet.flag("low", SECTIONS[1], "The valuations that price the holdings could not be read, so their age was not checked.", [@sheet.fact("Valuations read", 0)]) unless @marks
+
+    unvalued_flag(@marks.reject { |m| m[:valued] })
+    stale_flag(@marks.select { |m| m[:date] })
+  end
+
+  def unvalued_flag(marks)
+    return if marks.empty?
+
+    where = marks.map { |m| "#{m[:instrument]} in #{m[:fund]}" }
+    names, extra = names_text(where)
+    @sheet.flag("high", SECTIONS[1], "No valuation is on record for #{names}, so #{marks.size == 1 ? 'that holding is' : 'those holdings are'} carried at zero.",
+                [@sheet.fact("Held positions with no valuation on record", marks.size)] + extra)
+  end
+
+  def stale_flag(marks)
+    oldest = marks.min_by { |m| m[:date] }
+    return unless oldest && oldest[:date] < stale_cutoff
+
+    age = (@today - oldest[:date]).to_i
+    @sheet.flag("medium", SECTIONS[1], "The valuation that prices #{oldest[:instrument]} in #{oldest[:fund]} is #{age} days old, older than #{STALE_MONTHS} months, while the fund still holds it" \
+                                       "#{" (source: #{oldest[:source]})" if oldest[:source].present?}.",
+                [@sheet.fact("Days since the valuation that prices the oldest holding", age, unit: "days"),
+                 @sheet.fact("Date of the valuation that prices the oldest holding", oldest[:date].iso8601, unit: "date"),
+                 @sheet.fact("Months after which a valuation counts as stale", STALE_MONTHS)])
+  end
+
+  # The last move of each instrument's own manual mark: the newest value against the one before it, same instrument and same source.
+  # Market prices change daily and cost rows are purchase prices, so neither is "the previous valuation".
   def move_flags(dated)
-    dated.group_by { |_, r| r["instrument"] }.each do |instrument, list|
+    dated.select { |_, r| r["source"].blank? || r["source"] == "manual" }.group_by { |_, r| r["instrument"] }.each do |instrument, list|
       (date, now), (before_date, before) = list.first(2)
-      next unless before && before["per_share_value"].to_d.positive?
+      next unless before && before["per_share_value"].to_d.positive? && now["currency"] == before["currency"]
 
       change = ((now["per_share_value"].to_d - before["per_share_value"].to_d) / before["per_share_value"].to_d * 100).round(1).to_f
       next if change.abs < MOVE_PERCENT
@@ -194,10 +234,10 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
 
     totals = Array(cash["totals"]).select { |t| t["tag"] == "Actual" }
     totals.each { |t| @sheet.fact("Income received in the last #{INCOME_MONTHS} months (#{t['currency']})", t["total"].to_f, unit: "currency", currency: t["currency"]) }
-    debt = @held.select { |r| r["instrument_category"].to_s.casecmp?("Debt") }
+    debt = @held.select { |r| r["instrument_category"].to_s.casecmp?("Debt") && r["instrument_sub_category"].to_s !~ NO_CURRENT_COUPON && r["instrument"].to_s !~ NO_CURRENT_COUPON }
     return unless debt.any? && totals.sum { |t| t["total"].to_d }.zero?
 
-    @sheet.flag("medium", SECTIONS[2], "#{debt.size} held debt #{'position'.pluralize(debt.size)} but no interest or dividend has been received in the last #{INCOME_MONTHS} months.",
+    @sheet.flag("medium", SECTIONS[2], "#{debt.size} held non-convertible debt #{'position'.pluralize(debt.size)} but no interest or dividend has been received in the last #{INCOME_MONTHS} months.",
                 [@sheet.fact("Held debt positions", debt.size), @sheet.fact("Months looked back for income", INCOME_MONTHS)])
   end
 
@@ -225,9 +265,12 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
   # ---- KPIs ----------------------------------------------------------------------------------------------------------------------
 
   def kpi_flags
+    # The tool answers [] both when KPIs are switched off or closed to this user and when there are none: tell them apart first
+    return @sheet.flag("low", SECTIONS[3], "KPIs are switched off or not open to you, so reporting was not checked.", [@sheet.fact("KPIs read", 0)]) unless Pundit.policy(@user, Kpi).index?
+
     rows = read("list_portfolio_kpis", portfolio_company_ids: [@company.id], sort: "kpi_report_as_of desc", limit: KPI_ROWS)
     return @sheet.flag("low", SECTIONS[3], "The KPIs could not be read, so reporting was not checked.", [@sheet.fact("KPIs read", 0)]) unless rows.is_a?(Array)
-    return @sheet.flag("medium", SECTIONS[3], "No KPIs are on record for this company.", [@sheet.fact("KPIs on record", 0)]) if rows.empty?
+    return @sheet.flag("medium", SECTIONS[3], "No KPI report is on record for this company in the last 12 months.", [@sheet.fact("KPIs on record in the last 12 months", 0)]) if rows.empty?
 
     dated = rows.filter_map { |r| (as_of = day(r["as_of"])) && [as_of, r] }
     return if dated.empty?
@@ -237,23 +280,28 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     age = (@today - latest_date).to_i
     date_fact = @sheet.fact("As-of date of the latest KPI report", latest_date.iso8601, unit: "date")
     age_fact = @sheet.fact("Days since the latest KPI report", age, unit: "days")
-    overdue_flag(age, age_fact, date_fact)
+    overdue_flag(age, age_fact, date_fact, latest.first["period"])
     latest_facts(latest)
     red_flag(latest)
     move_kpi_flags(latest)
   end
 
-  def overdue_flag(age, age_fact, date_fact)
-    return if age <= KPI_OVERDUE_DAYS
+  # Overdue by how often the company reports: a monthly reporter is late after 45 days, a quarterly one after 120
+  def overdue_flag(age, age_fact, date_fact, period)
+    limit = KPI_OVERDUE_BY_PERIOD.fetch(period.to_s, KPI_OVERDUE_DAYS)
+    return if age <= limit
 
     @sheet.flag(age > KPI_VERY_OVERDUE_DAYS ? "high" : "medium", SECTIONS[3],
-                "KPI reporting is overdue: the latest report is #{age} days old.", [age_fact, date_fact, @sheet.fact("Days after which a report counts as overdue", KPI_OVERDUE_DAYS, unit: "days")])
+                "KPI reporting is overdue: the latest report is #{age} days old.",
+                [age_fact, date_fact, @sheet.fact("Days after which a #{period.to_s.presence || 'periodic'} report counts as overdue", limit, unit: "days")])
   end
 
-  # The latest figures as the company reported them, with their units, for the writer to quote
+  # The latest figures as the company reported them, with their units and (for money) currency, for the writer to quote
   def latest_facts(latest)
     latest.first(KPI_NAMED).each do |r|
       value = [r["display_value"].presence || r["value"], r["unit"].presence].compact.join(" ")
+      value += r["currency"].present? ? " #{r['currency']}" : ", currency not recorded" if r["data_type"] == "money"
+      value += " (reported in #{r['original_currency']}, converted)" if r["original_currency"].present?
       @sheet.fact("#{r['name']} (#{r['period']}, latest report)", value, unit: "text")
     end
   end
@@ -267,15 +315,51 @@ class JarvisReviewPack::PortfolioCompany # rubocop:disable Style/ClassAndModuleC
     @sheet.flag("medium", SECTIONS[3], "#{red.size} of #{latest.size} KPIs in the latest report are rated red: #{names}.", facts + extra)
   end
 
-  # A move against the metric's own direction (the firm's rule says which way is better), by a fifth or more
+  # A KPI that moved a fifth or more on the previous period. The firm's rule says which direction is better; without it the move is
+  # reported with "direction not set", never assumed good or bad. A change across zero has no percent; a percentage KPI moves in points.
   def move_kpi_flags(latest)
     latest.each do |r|
       change = r["percentage_change"].to_s.delete("%").to_d
-      worse = (r["rag_direction"] == "higher_is_better" && change <= -MOVE_PERCENT) || (r["rag_direction"] == "lower_is_better" && change >= MOVE_PERCENT)
-      next unless worse
+      value = r["value"].to_d
+      prior = change == -100 ? nil : value / (1 + (change / 100))
+      flip = prior && !prior.zero? && !value.zero? && (prior.negative? != value.negative?)
+      next unless flip || change.abs >= MOVE_PERCENT
 
-      @sheet.flag("medium", SECTIONS[3], "#{r['name']} moved the wrong way: #{change.negative? ? 'down' : 'up'} #{change.abs.to_f}% on the previous period.",
-                  [@sheet.fact("#{r['name']}: change on the previous period", change.abs.to_f, unit: "percent")])
+      if flip
+        kpi_flip_flag(r, value, prior)
+      elsif r["data_type"] == "percentage" && prior
+        kpi_points_flag(r, change, (value - prior).to_f.round(1))
+      else
+        kpi_percent_flag(r, change)
+      end
     end
+  end
+
+  def worse?(direction, delta)
+    (direction == "higher_is_better" && delta.negative?) || (direction == "lower_is_better" && delta.positive?)
+  end
+
+  def kpi_severity(direction, delta) = worse?(direction, delta) ? "medium" : "low"
+
+  def kpi_flip_flag(row, value, prior)
+    sign = value.negative? ? "negative" : "positive"
+    direction = row["rag_direction"]
+    @sheet.flag(kpi_severity(direction, value - prior), SECTIONS[3], "#{row['name']} turned #{sign} on the previous period" \
+                                                                     "#{' (direction of better not set)' if direction.blank?}.",
+                [@sheet.fact("#{row['name']}: value in the latest report", value.to_f)])
+  end
+
+  def kpi_points_flag(row, change, points)
+    direction = row["rag_direction"]
+    word = points.negative? ? "down" : "up"
+    @sheet.flag(kpi_severity(direction, change), SECTIONS[3], "#{row['name']} is #{word} #{points.abs} percentage points on the previous period#{' (direction of better not set)' if direction.blank?}.",
+                [@sheet.fact("#{row['name']}: change on the previous period in percentage points", points.abs)])
+  end
+
+  def kpi_percent_flag(row, change)
+    direction = row["rag_direction"]
+    word = change.negative? ? "down" : "up"
+    @sheet.flag(kpi_severity(direction, change), SECTIONS[3], "#{row['name']} is #{word} #{change.abs.to_f}% on the previous period#{' (direction of better not set)' if direction.blank?}.",
+                [@sheet.fact("#{row['name']}: change on the previous period", change.abs.to_f, unit: "percent")])
   end
 end

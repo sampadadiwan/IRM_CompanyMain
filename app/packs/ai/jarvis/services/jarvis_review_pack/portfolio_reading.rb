@@ -8,8 +8,6 @@ module JarvisReviewPack::PortfolioReading # rubocop:disable Style/ClassAndModule
   NAMED = 6
   # "No valuation in the last 2 quarters"
   STALE_MONTHS = 6
-  # Fund-level reads are one tool call per company; the largest holdings by FMV are checked first
-  VALUATION_CHECKS = 25
 
   private
 
