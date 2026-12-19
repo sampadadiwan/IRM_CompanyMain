@@ -104,6 +104,13 @@ Then('the demo {string} notice uses the wording of the {string}') do |call, owne
   expect(capital_call.custom_notification("notify_capital_remittance").owner_type).to eq(owner_type)
 end
 
+Then('the demo firm is in sandbox mode with WhatsApp off for every investor access and user') do
+  accesses = InvestorAccess.where(entity: @demo.entity)
+  expect(@demo.entity.entity_setting.reload.sandbox).to be(true)
+  expect(accesses.pluck(:whatsapp_enabled).uniq).to eq([false])
+  expect(User.where(id: accesses.select(:user_id)).or(User.where(entity: @demo.entity)).pluck(:whatsapp_enabled).uniq).to eq([false])
+end
+
 Given('a new firm without support agents') do
   @new_firm = FactoryBot.create(:entity, entity_type: "Investment Fund", name: "Fresh Firm")
   expect(SupportAgent.where(entity_id: @new_firm.id)).to be_empty

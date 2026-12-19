@@ -37,6 +37,8 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     And the demo "Call 6" notice uses the wording of the "CapitalCall"
     And the demo "Call 5" notice uses the wording of the "Fund"
     And the demo "Call 4" notice uses the wording of the "Fund"
+    # Nobody can be messaged: emails stay in the sandbox, WhatsApp is off for everyone
+    And the demo firm is in sandbox mode with WhatsApp off for every investor access and user
     # E — building it again under the same name is refused
     When the demo entity task builds the firm again
     Then the demo entity task fails with "already exists"
