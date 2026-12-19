@@ -12,10 +12,11 @@
 # given and cites fact ids, and JarvisReviewVerifier checks each figure it writes against the facts it cites. Names never reach a
 # filter: a builder takes the record's id.
 module JarvisReviewPack
-  KINDS = %w[capital_call capital_distribution investor fund_onboarding].freeze
+  KINDS = %w[capital_call capital_distribution investor fund_onboarding fund].freeze
   # Kinds that have a builder today (phase 1). The rest are named in the tool's enum so the voice can say "not yet" in one place.
   BUILT = KINDS
   NOT_YET = "I can't review that kind of record yet."
+  BUILT = KINDS
 
   # subject: the record's words ("Capital call Call 4 of Fund II"); sections: the titles the writer must use, in order
   Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, keyword_init: true) do
@@ -80,6 +81,7 @@ module JarvisReviewPack
     when "capital_distribution" then JarvisReviewPack::CapitalDistribution
     when "investor" then JarvisReviewPack::Investor
     when "fund_onboarding" then JarvisReviewPack::FundOnboarding
+    when "fund" then JarvisReviewPack::Fund
     end
   end
 

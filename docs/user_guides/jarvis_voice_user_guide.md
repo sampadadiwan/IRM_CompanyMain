@@ -107,6 +107,25 @@ A KYC the investor has submitted is waiting for someone on your team to verify i
 A KYC link sent, or a form saved but not submitted, more than 14 days ago. The card says how many of those investors have already had a reminder; if all of them have, a call is likely needed.
 **Why is a commitment listed when its KYC is verified?**
 Onboarding is complete only when the commitment is marked onboarding completed; if your fund never ticks that field, the card says so instead of listing every investor as late, and judges readiness from KYC, AML and signatures. A commitment can still be waiting for documents to be e-signed or have a KYC that has expired.
+### Reviewing a fund
+Say "Review Fund II". The **Review** card has five sections: Capital position, Performance, Calls and collections, Portfolio and Deadlines. It shows what a table would not: what is committed, called, collected and still uncalled; which of TVPI, DPI, RVPI, XIRR and MOIC moved since the previous quarter-end and what moved them (tracking-currency and gross or net variants are listed apart, never as the main figure); which are missing and why; which LPs are past the due date on approved calls and what each still owes, apart from payments waiting to be verified, and which calls are past it without approval; positions written off, held at zero value or valued below cost; and the deadlines that are overdue or close.
+Example: "Review Fund II" (committed 10 crore, called 6 crore, collected 5.5 crore). The card says that TVPI moved down 0.15x since the previous quarter-end, with the main cause named; that DPI, RVPI and MOIC are not stored, with the reason; that 1 LP, Arora Holdings, is 10 days past the due date on an approved call and still owes 45 lakh; that distributions are shown as gross declared, net paid and declared but unpaid; and that 1 position is written off. Each finding lists the facts it comes from. Nothing is sent or changed.
+**Why does the review of a feeder fund say not to add it to its master?**
+A feeder invests through its master fund, so the same capital shows in both. The review names the other fund so the two are never added together. Ratios are never averaged across funds either: a review covers one fund.
+**Why does "called" in the review differ from the fund's called figure?**
+The review counts only approved calls. The fund's own counter also includes the remittances of calls still in draft. A fund called above its commitment is flagged high, but recallable or recycled distributions that are called again can explain it, so the flag asks you to check rather than concludes.
+**Why is "distributed" shown three ways?**
+The fund's counter is gross and includes payments not yet made. The review shows it as gross declared, next to the net paid (completed payments of approved distributions) and what is declared but not yet paid.
+**Why is a payment waiting to be verified not a default?**
+The fund has recorded the money but not yet verified it. The review lists that apart and lower than LPs who have not paid.
+**Why does a feeder fund's review say its exposure is through the master?**
+A feeder holds units of its master fund, not the companies, so its own portfolio is empty and the review points to the master.
+**Why does the review say "Only 2 of 3 positions were read"?**
+The review reads a fixed number of positions. When the fund has more, it says how many it read and gives no holding totals, because a total of part of the portfolio would look like the whole.
+**Why can't Jarvis review a snapshot fund?**
+A snapshot is a point-in-time copy of a fund, not the live fund. Ask for the live fund by name; Jarvis answers "I can't find that fund in your account." for a snapshot.
+**Why does the review say an IRR "is not defined" and not zero?**
+The fund's cash flows all run one way, so no rate exists. It is not a 0% return. Missing ratios come with the reason CapHive gives on the Ratios tab.
 
 ## Ready answers
 
