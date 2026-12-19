@@ -16,7 +16,19 @@
 module WithTrustedPdfHost
   extend ActiveSupport::Concern
 
+  included do
+    # Chrome missing, crashed or too slow. A download link is a full page load, so this was a bare 500 page.
+    rescue_from Ferrum::Error, with: :pdf_not_made
+  end
+
   private
+
+  # Back to the page the download was on, with a message. The developers still get the error email they got with the 500.
+  def pdf_not_made(error)
+    Rails.logger.error("[pdf] #{error.class}: #{error.message}")
+    ErrorReport.notify(error, source: "#{self.class.name}##{action_name}", entity_id: current_user&.entity_id)
+    redirect_back_or_to(root_path, allow_other_host: false, alert: "The PDF could not be made. Please try again in a few minutes.")
+  end
 
   # Same signature and body as FerrumPdf::Controller#render_pdf (ferrum_pdf 0.3.0), with the host checked.
   # Included into ApplicationController, so it is found before the gem's module on ActionController::Base.

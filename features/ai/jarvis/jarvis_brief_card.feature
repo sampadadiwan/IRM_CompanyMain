@@ -66,6 +66,14 @@ Feature: Jarvis brief card
     And the PDF asked for the window "last_brief"
     And the PDF did not move Meera's marker
 
+  # Regression (staging, Dec 19, 2026): the server had no Chrome, and the download was a bare 500 page
+  Scenario: The PDF cannot be made, so the user is told and the developers get the error
+    Given the brief of Demo Capital is busy
+    And the server has no Chrome
+    When Meera downloads the brief PDF
+    Then the user is sent back with "The PDF could not be made. Please try again in a few minutes."
+    And the developers are told about the missing browser
+
   Scenario: An unknown window on the PDF falls back to this week
     Given the brief of Demo Capital is busy
     When Meera downloads the brief PDF of another window

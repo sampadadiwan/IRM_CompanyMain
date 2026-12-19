@@ -937,6 +937,8 @@ namespace :IRM do
   # just installed and enabled.
   after 'IRM:setup', 'monit:retire'
   after 'IRM:setup', 'sidekiq:install_service'
+  # PDFs are printed by headless Chrome (lib/capistrano/tasks/chrome.rake)
+  after 'IRM:setup', 'chrome:install'
 
   task :reboot do
     on roles(:app) do

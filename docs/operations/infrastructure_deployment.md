@@ -350,6 +350,10 @@ bundle exec cap production_in IRM:apt_update
 # Reboot only
 bundle exec cap production_in IRM:reboot
 
+# Google Chrome, which prints the app's PDFs: see it, or install it where it is missing
+bundle exec cap production_in chrome:status
+bundle exec cap production_in chrome:install
+
 # Grow disk partition when full
 rake aws:grow_disk
 # Runs: growpart /dev/nvme0n1 1 → resize2fs /dev/nvme0n1p1

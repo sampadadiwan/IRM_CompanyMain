@@ -131,6 +131,14 @@ build {
       "echo INSTALLING- Pandoc",
       "sudo apt-get install --yes pandoc",
 
+      // Google Chrome: prints every PDF made from a page (FerrumPdf). Without it those downloads are a 500.
+      // Google's package, not Ubuntu's chromium (a snap). Servers already running: cap <env> chrome:install
+      "echo INSTALLING- Google Chrome",
+      "wget -q -O /tmp/google-chrome-stable.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb",
+      "sudo apt-get install --yes /tmp/google-chrome-stable.deb",
+      "rm -f /tmp/google-chrome-stable.deb",
+      "google-chrome --version",
+
       // RVM
       "echo INSTALLING- RVM and Ruby 4.0.10",
       // rustc must be present when rvm compiles Ruby, or Ruby is built without YJIT

@@ -69,6 +69,20 @@ When("Meera downloads the brief PDF") do
   @jbm_response = page.driver.response
 end
 
+Given("the server has no Chrome") do
+  allow(FerrumPdf).to receive(:browser).and_raise(Ferrum::BinaryNotFoundError, "Could not find an executable for the browser")
+  allow(ErrorReport).to receive(:notify)
+end
+
+Then("the user is sent back with {string}") do |message|
+  expect(@jbm_response.status).to eq(302)
+  expect(page.driver.request.env["rack.session"]["flash"]["flashes"]["alert"]).to eq(message)
+end
+
+Then("the developers are told about the missing browser") do
+  expect(ErrorReport).to have_received(:notify).with(an_instance_of(Ferrum::BinaryNotFoundError), hash_including(source: "JarvisBriefingsController#show"))
+end
+
 When("Meera downloads the brief PDF of another window") do
   page.driver.browser.process(:get, "/jarvis_briefing.pdf?window=bogus", {})
   @jbm_response = page.driver.response

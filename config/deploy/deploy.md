@@ -45,6 +45,14 @@
     3. Copy the AWS LB public DNS name (E.x appLb-production-82f2e1d-1367284319.ap-south-1.elb.amazonaws.com) and make the changes for the CNAME for
         a. caphive.com or (*.altconnects.com)
         b. *.caphive.com
+# Google Chrome on the app servers
+PDFs made from a page (Jarvis brief and reviews, fund dashboard, commitment, financial statements, Support Assistant
+transcript) are printed by headless Chrome. Without it each download fails with `Ferrum::BinaryNotFoundError`.
+
+- New servers: in the packer app server image, and installed by `cap <env> IRM:setup` if the image is older.
+- Servers already running: `bundle exec cap <env> chrome:install` (once; safe to repeat, no restart).
+- See what is installed: `bundle exec cap <env> chrome:status`.
+
 # After every deploy: post-deploy steps
 
 The last thing `cap <env> deploy` does is `post_deploy:checklist`. It lists the deployed release's
