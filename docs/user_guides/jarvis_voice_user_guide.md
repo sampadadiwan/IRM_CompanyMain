@@ -64,6 +64,22 @@ Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payme
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
 
+
+### Who is blocking the close? (investor onboarding review)
+
+Say "Who is blocking the close of Fund II?" or "Review the onboarding of Fund II". The card lists, for the fund's investors: commitments whose onboarding is not finished and for how many days, commitments with no KYC linked, KYCs waiting for the investor and KYCs waiting for you, AML results that are not cleared, KYCs that have expired or expire within 60 days, commitment documents not yet e-signed (or whose e-signature request failed), investors who have not submitted their KYC 14 days after the link was sent, and the investors with more than one of these open.
+
+Example: Fund II has six investors. The card says 3 of 6 commitments have not completed onboarding, the longest for 45 days; 1 commitment has no KYC linked; 1 KYC is submitted and waiting for the fund to verify; 1 KYC has an AML result that is not cleared; and 3 investors have more than one thing outstanding, with their names. Nothing is verified, sent or changed by the review.
+
+**Why does it say "the fund has to act" for one KYC and "the investor has to act" for another?**
+A KYC the investor has submitted is waiting for someone on your team to verify it. A KYC whose link was sent but never submitted is waiting for the investor.
+
+**What counts as stuck?**
+A KYC link sent, or a form saved but not submitted, more than 14 days ago. The card says how many of those investors have already had a reminder; if all of them have, a call is likely needed.
+
+**Why is a commitment listed when its KYC is verified?**
+Onboarding is complete only when the commitment is marked onboarding completed. A commitment can still be waiting for documents to be e-signed or have a KYC that has expired.
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
