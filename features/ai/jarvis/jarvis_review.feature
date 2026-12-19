@@ -215,10 +215,10 @@ Feature: Jarvis capital call review
     Then Jarvis is answered "I can't find that capital call in your account."
     And no deep run exists
 
-  # X6 — Error case: distributions are not built yet in phase 1
-  Scenario: A distribution
-    When Meera asks Jarvis to review the capital distribution with the id 1
-    Then Jarvis is answered "Reviews of capital distributions are not built yet."
+  # X6 — Error case: a distribution that does not exist reads as missing (distributions are built: features/ai/jarvis/jarvis_review_distribution.feature)
+  Scenario: A distribution that is not there
+    When Meera asks Jarvis to review the capital distribution with the id 999999
+    Then Jarvis is answered "I can't find that capital distribution in your account."
     And no deep run exists
 
   # X7 — Error case: a review counts against the day's deep answer limit and the one-at-a-time rule like any deep run
