@@ -20,7 +20,7 @@ class JarvisHouseRulesController < ApplicationController
   def update
     authorize @rule
     @rule.assign_attributes(rule_params.merge(updated_by: current_user))
-    if save_rule
+    if save_rule_and_model
       redirect_to edit_jarvis_house_rules_path, notice: SAVED
     else
       @bread_crumbs = { Settings: nil, 'Jarvis house rules': nil }
@@ -30,6 +30,32 @@ class JarvisHouseRulesController < ApplicationController
   end
 
   private
+
+  # The deep-answer model (owner, 2026-12-19: "can be switched by the firm") is the firm's pin on its settings, the same column
+  # CapHive's Admin › Entities sets. Saved with the rules or not at all: a model the firm has no key for (a crafted post) refuses both.
+  def save_rule_and_model
+    saved = false
+    JarvisHouseRule.transaction do
+      raise ActiveRecord::Rollback unless save_rule
+      raise ActiveRecord::Rollback unless save_deep_model
+
+      saved = true
+    end
+    saved
+  end
+
+  # Only when the form sent the field: a save without it (an older form) leaves the pin alone
+  def save_deep_model
+    return true unless params.fetch(:jarvis_house_rule, {}).key?(:deep_model)
+
+    setting = current_user.entity.entity_setting
+    setting.jarvis_slow_brain_model = params[:jarvis_house_rule][:deep_model]
+    return true if !setting.jarvis_slow_brain_model_changed? || setting.save
+
+    # The setting's own check ("The firm has no key for that model.") is what the admin sees
+    setting.errors.full_messages.each { |message| @rule.errors.add(:base, message) }
+    false
+  end
 
   def set_rule
     @rule = JarvisHouseRule.for(current_user.entity)

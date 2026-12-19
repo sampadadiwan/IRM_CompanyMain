@@ -10,14 +10,15 @@ Feature: Jarvis deep run
     Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
     And Meera has started Jarvis
 
-  # H308 — Happy path: the firm's Gemini key runs the deep answer on the strongest Gemini model (owner decision 2026-12-18: Gemini first)
-  Scenario: Strongest model chosen
+  # H308 — Happy path: the firm's Gemini key runs the deep answer on Gemini Flash (owner decisions 2026-12-18: Gemini first;
+  # 2026-12-19: Flash for deep dives too, the firm may pick a stronger model)
+  Scenario: Gemini Flash by default
     Given Demo Capital also has an Anthropic key
     When Meera routes "Why is Kotak's Q3 management fee different from the others?"
     And Meera clicks Dig deeper on the offer
     Then the deep run is "done"
-    And the deep run used the model "gemini-4-carbon"
-    And the engine was asked for the model "gemini-4-carbon"
+    And the deep run used the model "gemini-3.8-flash"
+    And the engine was asked for the model "gemini-3.8-flash"
 
   # H330 — Happy path (task 3.2): a firm that pins Claude gets adaptive thinking and high effort in the request body, and no temperature;
   # the request is caught by WebMock and goes out with Demo Capital's own Anthropic key
@@ -203,7 +204,7 @@ Feature: Jarvis deep run
   Scenario: Gemini-only firm
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
-    Then the deep run used the model "gemini-4-carbon"
+    Then the deep run used the model "gemini-3.8-flash"
 
   # E331 — Edge case: a pin whose key was removed falls back to the ranking
   Scenario: Pin whose key was removed
@@ -212,7 +213,7 @@ Feature: Jarvis deep run
     And Demo Capital's OpenAI key is removed
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
-    Then the deep run used the model "gemini-4-carbon"
+    Then the deep run used the model "gemini-3.8-flash"
 
   # E332 — Edge case: a model that declines is replaced once by the next model the firm has a key for
   Scenario: Model declines, next model
@@ -222,7 +223,7 @@ Feature: Jarvis deep run
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
     Then the deep run is "done"
-    And the deep run used the model "gemini-4-carbon"
+    And the deep run used the model "gemini-3.8-flash"
     And the conversation holds one question from the run
 
   # E341 — Edge case: a run that finishes within 30 seconds is quick and its card is broadcast

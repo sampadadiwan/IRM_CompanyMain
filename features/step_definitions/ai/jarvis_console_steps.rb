@@ -840,3 +840,39 @@ Then("Demo Capital has one house rules row, not deleted") do
   expect(rows.count).to eq(1)
   expect(rows.first.deleted_at).to be_nil
 end
+
+# H122, X133 — the deep-answer model on the house rules page (owner, 2026-12-19): the firm's pin on its settings
+Given("Demo Capital has a Gemini key and an Anthropic key") do
+  jarvis_setting("Demo Capital").update!(gemini_api_key: "test-gemini-key-123", anthropic_api_key: "test-anthropic-key", openai_api_key: nil)
+end
+
+When("Arjun opens the house rules") { jarvis_open_house_rules_as("Arjun") }
+
+Then("the deep answer model reads {string}") do |label|
+  expect(page).to have_select("Model for deep answers", selected: label)
+end
+
+When("Arjun picks the deep answer model {string} and saves") do |label|
+  jarvis_open_house_rules_as("Arjun")
+  select(label, from: "Model for deep answers")
+  click_button("Save")
+end
+
+# A crafted post: the form never offers a model the firm has no key for
+When("Arjun posts the house rules with decimals {int} and the deep answer model {string}") do |decimals, model|
+  jarvis_open_house_rules_as("Arjun")
+  page.driver.submit(:patch, jarvis_house_rules_path,
+                     { jarvis_house_rule: { amount_style: "by_currency", spoken_decimals: decimals, deep_model: model } })
+end
+
+Then("Demo Capital's deep answer model is {string}") do |model|
+  expect(jarvis_setting("Demo Capital").reload.jarvis_slow_brain_model).to eq(model)
+end
+
+Then("Demo Capital's deep answer model is the default") do
+  expect(jarvis_setting("Demo Capital").reload.jarvis_slow_brain_model).to be_nil
+end
+
+Then("Demo Capital's house rules have not been saved") do
+  expect(jarvis_rule).to be_nil
+end

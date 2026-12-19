@@ -106,3 +106,23 @@ Feature: Jarvis house rules
       """
     Then the page says "House rules saved. They apply from the next Jarvis session."
     And Demo Capital has one house rules row, not deleted
+
+  # H122 — Happy path: a firm admin picks the deep-answer model on the house rules page; the next deep run uses it (owner, 2026-12-19:
+  # Flash by default, "can be switched by the firm")
+  Scenario: Firm picks the deep answer model
+    Given Demo Capital has a Gemini key and an Anthropic key
+    When Arjun opens the house rules
+    Then the deep answer model reads "Default (Gemini 3.8 Flash)"
+    When Arjun picks the deep answer model "Claude Opus 5.5" and saves
+    Then the page says "House rules saved. They apply from the next Jarvis session."
+    And Demo Capital's deep answer model is "claude-opus-5-5"
+    When Arjun picks the deep answer model "Default (Gemini 3.8 Flash)" and saves
+    Then Demo Capital's deep answer model is the default
+
+  # X133 — Error case: a model the firm has no key for (a crafted post) is refused, and the rules in the same save are not saved either
+  Scenario: Deep answer model without a key
+    Given Demo Capital has a Gemini key and an Anthropic key
+    When Arjun posts the house rules with decimals 2 and the deep answer model "gpt-5.5"
+    Then the page says "The firm has no key for that model."
+    And Demo Capital's deep answer model is the default
+    And Demo Capital's house rules have not been saved

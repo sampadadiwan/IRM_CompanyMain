@@ -166,7 +166,7 @@ The console's shared setup ([console business rules](../add-jarvis-console/busin
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H308 | Strongest model chosen | Demo Capital (Gemini + Anthropic), no pin | H305's run performs | `model: claude-opus-5-5`; request body has adaptive thinking, `effort: high`, no `temperature` | SB: Strongest model chosen | jarvis_deep_run.feature |
+| H308 | Gemini Flash by default | Demo Capital (Gemini + Anthropic), no pin | H305's run performs | `model: gemini-3.8-flash` (owner 2026-12-18: Gemini first; 2026-12-19: Flash for deep dives too, the firm may pick another model); the Claude request body (adaptive thinking, `effort: high`, no `temperature`) is H330's, under a Claude pin | SB: Gemini Flash by default | jarvis_deep_run.feature |
 | H309 | Run in the Support Assistant conversation | H308 | Run done | Question + answer saved in Meera's Support Assistant web conversation with `via: jarvis`, `jarvis_deep_run_id`; run links `agent_chat_message_id` | SB: Finished within 30 seconds | jarvis_deep_run.feature |
 | H310 | Reads logged with call refs | H308, canned script of 3 lookups | Run done | 3 `SupportAssistantRead` rows with the run's `request_id`, call refs c1–c3, linked to the answer message | SB: Progress in plain words | jarvis_deep_run.feature |
 | H311 | Progress labels | Canned script: `load_skill allocation_runs`, `search_code`, `list_side_letters` | Run | Progress card shows "Reading the troubleshooting guide", "Reading how the app works this out", "Looking up side letters" in order | SB: Progress in plain words | jarvis_deep_run.feature |
@@ -176,9 +176,9 @@ The console's shared setup ([console business rules](../add-jarvis-console/busin
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E329 | Pinned model | Demo Capital pinned `gpt-5.5`, OpenAI key added | Run | `model: gpt-5.5` | SB: Pinned model | jarvis_deep_run.feature |
-| E330 | Gemini-only firm | Pia at Plain Capital | Run | `model: gemini-4-carbon` | SB: Strongest model chosen | jarvis_deep_run.feature |
-| E331 | Pin whose key was removed | Pinned `gpt-5.5`, OpenAI key removed | Run | Falls back to ranking: `claude-opus-5-5` | SB: Pinned model | jarvis_deep_run.feature |
-| E332 | Model declines, next model | Anthropic stub returns `stop_reason: refusal`; Gemini key present | Run | Retried once on `gemini-4-carbon`; run done; `model: gemini-4-carbon` | SB: Model declines | jarvis_deep_run.feature |
+| E330 | Gemini-only firm | Pia at Plain Capital | Run | `model: gemini-3.8-flash` | SB: Strongest model chosen | jarvis_deep_run.feature |
+| E331 | Pin whose key was removed | Pinned `gpt-5.5`, OpenAI key removed | Run | Falls back to ranking: `gemini-3.8-flash` | SB: Pinned model | jarvis_deep_run.feature |
+| E332 | Model declines, next model | Anthropic stub returns `stop_reason: refusal`; Gemini key present | Run | Retried once on `gemini-3.8-flash`; run done; `model: gemini-3.8-flash` | SB: Model declines | jarvis_deep_run.feature |
 | E333 | Daily deep limit | Meera has 20 runs today | Route a why question | No run; card "You've reached today's limit of 20 deep answers. Ask again tomorrow." | SB: Daily deep-answer limit | jarvis_deep_limits.feature |
 | E334 | 20th allowed | Meera has 19 runs today | Route a why question | Run created (20th) | SB: Daily deep-answer limit | jarvis_deep_limits.feature |
 | E335 | Firm override | Demo Capital deep runs a day = 40; Meera has 20 today | Route | Run created | SB: Firm override | jarvis_deep_limits.feature |

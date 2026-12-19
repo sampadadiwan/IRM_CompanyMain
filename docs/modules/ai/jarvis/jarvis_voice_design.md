@@ -425,7 +425,7 @@ Phase 2b (OpenSpec change `add-jarvis-slow-brain`) is built and ships switched o
 
 **What changed from the plan** (full list in the change's design.md, "Changed during the build"):
 - **A why question offers, it does not start** (owner, 2026-12-18): `JarvisDeepOffer` (2-minute life) is created by the route and the run only starts on Dig deeper or a spoken yes. Cancel is on the progress card.
-- **Model order is Gemini first** (`gemini-4-carbon`, then `claude-opus-5-5`, then `gpt-5.5`) unless the firm pins one; RubyLLM sends adaptive thinking and effort itself, so no `LlmService` passthrough was added.
+- **Model order is Gemini first** (`gemini-3.8-flash` since 2026-12-19, then `gemini-4-carbon`, `claude-opus-5-5`, `gpt-5.5`) unless the firm picks one in Settings › Jarvis house rules; RubyLLM sends adaptive thinking and effort itself, so no `LlmService` passthrough was added.
 - **Lit points follow the share of the Spoken text read**, not sentence n for point n, and the read-back match is a word match in the browser.
 - **The six settings sit on the existing Entity settings form**, not a separate tab; the text limit is 2,000 characters.
 - **Checklist cues stay in `jarvis_router.yml`**; the pack and checklist go in the system context, not a separate message.

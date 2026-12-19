@@ -219,6 +219,8 @@ Phase 0's shared setup ([spike business rules](../add-jarvis-voice-spike/busines
 |---|---|---|---|---|---|---|
 | E133 | Two close matches | #401 | `resolve_investor("Arora")` | several: Arora Family Trust, Arora Holdings | JV: Two close matches | jarvis_name_resolution.feature |
 | E183 | House rules after a soft delete | The firm's house rules row was soft-deleted | An admin saves house rules | Saved: the deleted row is restored from the defaults and updated (it holds the unique firm slot; a new row failed on save — owner's dev firm, 2026-12-18) | Admin › Jarvis house rules | jarvis_house_rules.feature |
+| H122 | Firm picks the deep answer model | Demo Capital (Gemini + Anthropic keys), no pin | Arjun (admin) opens Settings › Jarvis house rules, picks Claude Opus 5.5, saves; later picks Default | Select reads "Default (Gemini 3.8 Flash)"; saved as the firm's pin `claude-opus-5-5` (the same pin Admin › Entities sets); Default clears it (owner, 2026-12-19) | Settings › Jarvis house rules | jarvis_house_rules.feature |
+| X133 | Deep answer model without a key | No OpenAI key | A crafted PATCH with `deep_model: gpt-5.5` and decimals 2 | "The firm has no key for that model."; no pin, and the house rules in the same save are not saved | Settings › Jarvis house rules | jarvis_house_rules.feature |
 | E134 | Hindi script | #401 | `resolve_investor("अनिल कुलकर्णी")` | one: Anil Kulkarni | JV: Hindi script | jarvis_name_resolution.feature |
 | E135 | "and" for "&" | #401 | `resolve_investor("Mehta and Sons")` | one: Mehta & Sons | JV: Spelling variant | jarvis_name_resolution.feature |
 | E136 | Title and doubled letter | #401 | `resolve_investor("Mr Iyyer")` | one: Iyer Ventures | JV: Spelling variant | jarvis_name_resolution.feature |

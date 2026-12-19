@@ -77,6 +77,24 @@
         </div>
       </div>
 
+      <%# add-jarvis-slow-brain, owner 2026-12-19: Flash answers deep dives by default; the firm may pick another model it has a key for.
+          Stored as the firm's pin (entity_settings.jarvis_slow_brain_model), the same one CapHive's Admin › Entities sets. %>
+      <% setting = @rule.entity.entity_setting %>
+      <% if setting %>
+        <% models = setting.available_llm_models %>
+        <% default_id = JarvisSlowBrainModel.ranking(:full).find { |id| JarvisSlowBrainModel.usable?(@rule.entity, id) } %>
+        <% default_name = models.flat_map(&:last).find { |(_name, id)| id == default_id }&.first %>
+        <div class="form-group mb-3">
+          <h6 class="mb-1 fw-bold">Deep answers</h6>
+          <label for="jarvis_house_rule_deep_model" class="form-label">Model for deep answers</label>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Only models your firm has its own AI key for. A stronger model gives deeper answers but takes longer and costs more on your key."></i>
+          <%= select_tag "jarvis_house_rule[deep_model]",
+                         options_for_select([["Default#{" (#{default_name})" if default_name}", ""]], setting.jarvis_slow_brain_model.to_s) +
+                           grouped_options_for_select(models, setting.jarvis_slow_brain_model),
+                         id: "jarvis_house_rule_deep_model", class: "form-select" %>
+        </div>
+      <% end %>
+
       <div class="mt-3">
         <%= form.submit "Save", class: "btn btn-primary" %>
         <%= link_to "Cancel", root_path, class: "btn btn-outline-secondary" %>

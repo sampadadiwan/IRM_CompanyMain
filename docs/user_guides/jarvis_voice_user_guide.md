@@ -51,7 +51,7 @@ Jarvis must be switched on for the firm first ("Jarvis must be switched on for t
 Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is late on Call 4?"), a **how-to** ("how do I reissue a call notice?") or a **why / looks wrong** ("why is Kotak's fee different?"). A lookup is answered at once. A how-to shows a **guide card** with the matching steps and an **Open the guide ›** link. A why question shows an **offer card**: Jarvis says it is worth checking properly and waits.
 
 1. Click **Dig deeper** (or say yes). Nothing starts before that, and the offer lapses after 2 minutes. **Not now** dismisses it.
-2. A progress card follows the work, one label at a time, with elapsed time and **Cancel**. Jarvis reads only: records as you, the guides, and CapHive's own logic. It uses the strongest model the firm has a key for (the firm can pin one).
+2. A progress card follows the work, one label at a time, with elapsed time and **Cancel**. Jarvis reads only: records as you, the guides, and CapHive's own logic. It uses Gemini 3.8 Flash on the firm's own Gemini key unless a company admin picks another model in **Settings › Jarvis house rules › Model for deep answers**.
 3. If it finishes within 30 seconds, the **answer card** appears and a short Spoken summary (at most 3 sentences, at most 2 figures) is read out. Otherwise Jarvis says "This needs longer" and the answer waits under **Ready answers**.
 
 The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the three built-in checklists (notice not received, remittance status or amount, fee looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
@@ -151,6 +151,9 @@ A session keeps the rules it started with so its answers stay consistent. Start 
 
 **Why did Jarvis offer to dig deeper instead of answering a "why" question straight away?**
 Looking into why a figure is what it is can mean reading code, records and guides for a minute or more and costs the firm money on its own AI key, so Jarvis asks first. Click **Dig deeper** within 2 minutes to start; **Not now** or letting it lapse starts nothing. A simple lookup or how-to is answered without an offer.
+
+**Which AI model answers a deep answer, and how do we change it?**
+Gemini 3.8 Flash, on your firm's own Gemini key, so deep answers come back quickly and cost little. A company admin can pick a stronger model in **Settings › Jarvis house rules › Model for deep answers**: the list shows only models your firm has its own key for (Gemini 4 Carbon, Claude, GPT and so on, from Entity Settings). The choice applies from the next deep answer. Pick **Default** to go back to Flash. If the key for the chosen model is later removed, Jarvis falls back to Flash (or the next model you have a key for) rather than failing.
 
 **What happens when I click Cancel on a deep answer?**
 The card changes to "Cancelled — nothing was saved". The run stops between steps (or while the model is thinking). If no model call had started yet, the run is not counted against the day's allowance; if one had, it stays counted.
