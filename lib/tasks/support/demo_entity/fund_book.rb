@@ -7,7 +7,6 @@ class DemoEntity
   #   app     — each folio's share of cost / expenses / fees / cash / FMV (allocation run), then XIRR, MOIC, DPI, RVPI and
   #             TVPI (FundRatiosJob). Nothing in this file types a ratio or an FMV in.
   class FundBook
-    CRORE_CENTS = 10_000_000 * 100
     NOTE = "Demo data (irm:seed_demo_entity)".freeze
     # Money owed to the fund for a unit: calls issue and distributions redeem at this price
     UNIT_PRICE = "100".freeze
@@ -66,18 +65,19 @@ class DemoEntity
         + capital_commitment.capital_remittances.where(remittance_date: ..@end_date).sum(:call_amount_cents)
         - capital_commitment.capital_remittance_payments.where(payment_date: ..@end_date).sum(:amount_cents)
       FORMULA
-      #   Fees to date — the engine marks every fund total as a running total, so the ledger needs one that really is
+      #   Fees to date (renamed and without GST outside India, see #formulas) — the engine marks every fund total as a running total, so the ledger needs one that really is
       ["Management Fee and GST to Date", "GenerateAccountEntry", "Running Total", false, <<~FORMULA.squish]
         capital_commitment.since_inception('Management Fee', 'Expense', @start_date, @end_date)
         + capital_commitment.since_inception('GST on Management Fee', 'Expense', @start_date, @end_date)
       FORMULA
     ].freeze
 
-    attr_reader :fund, :folios
+    attr_reader :fund, :folios, :market
 
     # maker prepares, approver approves: the two people a real fund needs
-    def initialize(entity:, maker:, approver:, say:)
+    def initialize(entity:, market:, maker:, approver:, say:)
       @entity = entity
+      @market = market
       @maker = maker
       @approver = approver
       @say = say
@@ -87,14 +87,14 @@ class DemoEntity
 
     # The fund, its two unit classes (LP units pay fee and carry, GP units pay neither) and the quarter-close formulas
     def open(name:, start:, details:, management_fee: 2, carry: 20)
-      @fund = Fund.create!(entity: @entity, name:, currency: "INR", unit_types: "Class A,Class B", category: "Category II",
+      @fund = Fund.create!(entity: @entity, name:, currency: @market.currency, unit_types: "Class A,Class B", category: @market.fund_category,
                            start_date: start, first_close_date: start, details: "#{details} — #{NOTE}")
       [["Class A", management_fee, carry, false], ["Class B", 0, 0, true]].each do |unit, fee, carry_pct, gp|
         FundUnitSetting.create!(entity: @entity, fund: @fund, name: unit, management_fee: fee, carry: carry_pct, gp_units: gp,
                                 # A fraction, as compute_hurdle reads it: 0.08 is 8% a year
                                 json_fields: { "hurdle_rate" => 0.08 })
       end
-      FORMULAS.each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
+      formulas.each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
         FundFormula.create!(fund: @fund, entity: @entity, name: formula_name, rule_type:, entry_type:, roll_up:, formula:,
                             rule_for: "Accounting", sequence: i * 10, enabled: true, description: formula_name)
       end
@@ -104,7 +104,7 @@ class DemoEntity
 
     # One folio through CapitalCommitmentCreate. On a fund that already called money the app raises the catch-up
     # remittances for a later-close LP itself (CapitalCommitmentRemittanceJob).
-    def commit(folio_id, investor:, kyc:, amount_cents:, date:, close: "First Close", unit: "Class A", currency: "INR", onboarded: true)
+    def commit(folio_id, investor:, kyc:, amount_cents:, date:, close: "First Close", unit: "Class A", currency: @market.currency, onboarded: true)
       cc = CapitalCommitment.new(entity: @entity, fund: @fund, investor:, investor_kyc: kyc, folio_id:, unit_type: unit, fund_close: close,
                                  folio_currency: currency, commitment_date: date, orig_folio_committed_amount_cents: amount_cents,
                                  onboarding_completed: onboarded, notes: NOTE)
@@ -225,12 +225,12 @@ class DemoEntity
 
       FundRatiosJob.perform_now(@fund.id, nil, quarter_end, @maker.id, true)
       @last_close = quarter_end
-      @say.call("  #{@fund.name} · close #{quarter_end}: FMV #{crores(value('Portfolio FMV'))}, cash #{crores(value('Cash In Hand'))}, #{headline}")
+      @say.call("  #{@fund.name} · close #{quarter_end}: FMV #{money(value('Portfolio FMV'))}, cash #{money(value('Cash In Hand'))}, #{headline}")
     end
 
     # ---------- Reading back ----------
 
-    # A fund-level total the last close worked out, in paise
+    # A fund-level total the last close worked out, in cents (paise)
     def value(name, date = @last_close)
       @fund.fund_account_entries.where(name:, reporting_date: date).sum(:amount_cents)
     end
@@ -258,10 +258,10 @@ class DemoEntity
       fmv = fund.aggregate_portfolio_investments.sum { |api| api.as_of(@last_close).fmv_cents }
       folio_ratios = FundRatio.where(fund:, end_date: @last_close, name: "TVPI").where.not(capital_commitment_id: nil)
       [["folio shares add up to 100%", (fund.capital_commitments.sum(:percentage) - 100).abs < 0.001],
-       ["cash from the formulas equals the bank position worked out from raw records (#{crores(bank)})", close?(value("Cash In Hand"), bank)],
-       ["net current assets equal the quarter's unpaid expenses (#{crores(-owed)})", close?(value("Net Current Assets"), -owed)],
+       ["cash from the formulas equals the bank position worked out from raw records (#{money(bank)})", close?(value("Cash In Hand"), bank)],
+       ["net current assets equal the quarter's unpaid expenses (#{money(-owed)})", close?(value("Net Current Assets"), -owed)],
        ["cash is never negative at a quarter end", negative_cash_quarters.empty?],
-       ["folio FMVs add up to the portfolio's FMV (#{crores(fmv)})", close?(value("Portfolio FMV"), fmv)],
+       ["folio FMVs add up to the portfolio's FMV (#{money(fmv)})", close?(value("Portfolio FMV"), fmv)],
        ["collected total equals the verified receipts", close?(fund.collected_amount_cents, verified_receipts)],
        ["every folio holds the units its receipts and payouts give it", fund.capital_commitments.all? { |folio| units_right?(folio) }],
        ["every folio has a TVPI", folio_ratios.distinct.count(:capital_commitment_id) == fund.capital_commitments.count]]
@@ -278,9 +278,20 @@ class DemoEntity
 
     def expenses_to(date) = raw(RAW_EXPENSE, date) + fees_to(date)
 
-    def crores(cents) = "Rs #{format('%.2f', cents.to_f / CRORE_CENTS)} Cr"
+    def money(cents) = @market.money(cents)
 
     private
+
+    # FORMULAS as they are in India. Elsewhere no GST is charged on the fee, and the running total of fees is named without it.
+    def formulas
+      return FORMULAS if @market.india?
+
+      FORMULAS.reject { |name, *| name == "GST on Management Fee" }.map do |name, *rest, formula|
+        next [name, *rest, formula] unless name == "Management Fee and GST to Date"
+
+        [@market.fees_to_date, *rest, "capital_commitment.since_inception('Management Fee', 'Expense', @start_date, @end_date)"]
+      end
+    end
 
     # 100 paise of rounding per folio line is fine; anything more is a real difference
     def close?(one, other) = (one.to_d - other.to_d).abs < 100 * 100

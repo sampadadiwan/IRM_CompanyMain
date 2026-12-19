@@ -1016,6 +1016,7 @@ namespace :irm do
   #
   #   bin/rails irm:seed_demo_entity                               # dry run: print the plan
   #   bin/rails irm:seed_demo_entity EXECUTE=1
+  #   bin/rails irm:seed_demo_entity CURR=USD EXECUTE=1            # main currency: INR (default), USD, SGD, AED or THB
   #   bin/rails irm:seed_demo_entity ENTITY_NAME="Acme Capital" GEMINI_API_KEY=... OPEN_FUND=0 PASSKEY_SUDO=1 EXECUTE=1
   desc "Create one complete demo fund manager (funds, KPIs, edge cases, Jarvis and AI on); dry run unless EXECUTE=1"
   task seed_demo_entity: :environment do
@@ -1025,6 +1026,8 @@ namespace :irm do
 
     Chewy.strategy(:atomic) do
       DemoEntity.new(name: ENV["ENTITY_NAME"].presence || DemoEntity::DEFAULT_NAME, execute: ENV["EXECUTE"] == "1",
+                     # Not CURRENCY: that is the app's own setting, the list of currencies it offers
+                     currency: ENV["CURR"].presence || "INR",
                      gemini_key: ENV["GEMINI_API_KEY"], open_fund: ENV["OPEN_FUND"] != "0", passkey_sudo: ENV["PASSKEY_SUDO"] == "1").run
     end
   end

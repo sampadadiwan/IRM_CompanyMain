@@ -5,13 +5,13 @@ module DemoEntityWorld
   DEMO_NAME = "Cucumber Demo Capital".freeze
 
   # Runs the builder and keeps what it printed and why it stopped, if it did. The open-ended fund has its own rake task.
-  def run_demo_entity(execute:, gemini_key: "test-gemini-key")
+  def run_demo_entity(execute:, gemini_key: "test-gemini-key", currency: "INR")
     @demo_out = StringIO.new
     @demo_error = nil
-    builder = DemoEntity.new(name: DEMO_NAME, execute:, gemini_key:, open_fund: false, out: @demo_out)
+    builder = DemoEntity.new(name: DEMO_NAME, currency:, execute:, gemini_key:, open_fund: false, out: @demo_out)
     builder.run
     builder
-  rescue RuntimeError => e
+  rescue RuntimeError, ArgumentError => e
     @demo_error = e
     nil
   end
@@ -40,6 +40,29 @@ end
 When('the demo entity task builds the firm') do
   @demo = run_demo_entity(execute: true)
   expect(@demo_error).to be_nil, "#{@demo_error&.message}\n#{@demo_out.string}"
+end
+
+When('the demo entity task runs in {string}') { |currency| run_demo_entity(execute: true, currency:) }
+
+When('the demo entity task builds the firm in {string}') do |currency|
+  @demo = run_demo_entity(execute: true, currency:)
+  expect(@demo_error).to be_nil, "#{@demo_error&.message}\n#{@demo_out.string}"
+end
+
+Then('the demo firm, its closed-ended funds and its ledger are in {string} on a calendar year') do |currency|
+  funds = [@demo.fund_one.fund, @demo.fund_two.fund]
+  expect([@demo.entity.currency, *funds.map(&:currency)].uniq).to eq([currency])
+  expect(funds.map { |fund| fund.financial_statement_setting.fiscal_year_start_month }.uniq).to eq([1])
+end
+
+Then('the demo folio {string} commits {int} and {string} commits in {string}') do |folio_id, amount, foreign_folio, currency|
+  expect(demo_folio(folio_id).committed_amount_cents).to eq(amount * 100)
+  expect(demo_folio(foreign_folio).folio_currency).to eq(currency)
+end
+
+Then('the demo firm has no GST and no SEBI rules') do
+  expect(AccountEntry.where(entity_id: @demo.entity.id).where("name LIKE ?", "%GST%")).to be_none
+  expect(FundCompliancePack.where(entity: @demo.entity).map { |attached| attached.compliance_pack.name }).to all(include("LPA"))
 end
 
 When('the demo entity task builds the firm again') { run_demo_entity(execute: true) }
@@ -71,7 +94,7 @@ Then("the demo fund's TVPI is above 1 and the successor fund's is below 1") do
 end
 
 Then('the written-off demo company is worth nothing and still has a cost') do
-  holding = @demo.fund_one.fund.aggregate_portfolio_investments.detect { |api| api.portfolio_company_name.start_with?("SkillSprout") }
+  holding = @demo.fund_one.fund.aggregate_portfolio_investments.detect { |api| api.portfolio_company_name.start_with?(@demo.local("SkillSprout")) }
   expect(holding.fmv_cents).to eq(0)
   expect(holding.cost_of_remaining_cents).to be_positive
 end

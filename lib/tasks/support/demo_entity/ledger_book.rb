@@ -14,9 +14,9 @@ class DemoEntity
     NOTE = FundBook::NOTE
     BANK_STATEMENT = ["Bank Statement", "Bank Statement Balance"].freeze
     CAPITAL = ["Capital Account", "Closing Capital"].freeze
-    FEES = ["Running Total", "Management Fee and GST to Date"].freeze
 
-    # Which account each entry the fund books goes to. Entry names are FundBook#book's; account names the Indian AIF chart's.
+    # Which account each entry the fund books goes to. Entry names are FundBook#book's; account names the Indian AIF chart's
+    # (Market#account_name gives the US chart's).
     ACCOUNTS = {
       "Legal and Professional Fees" => "Professional fees", "Audit Fees" => "Professional fees", "Trustee Fees" => "Trustee and administration fees",
       "Custody and Fund Accounting" => "Bank and custody charges", "Fund Set-up Costs" => "Other expenses", "Broken Deal Costs" => "Other expenses",
@@ -24,8 +24,8 @@ class DemoEntity
     }.freeze
     INCOME = ["Interest on Fixed Deposits", "Equalisation Interest (Second Close)"].freeze
 
-    # What is planted on the newest quarter: a bank charge nobody booked, and an invoice nobody mapped
-    BANK_CHARGE_CENTS = 12_500 * 100
+    # What is planted on the newest quarter: a bank charge nobody booked (in rupees, see Market#cents), and an invoice nobody mapped
+    BANK_CHARGE = 12_500
     UNMAPPED = ["Non Deal Expense", "Director Sitting Fees"].freeze
 
     attr_reader :statements, :fund
@@ -34,6 +34,7 @@ class DemoEntity
     def initialize(book:, maker:, approver:, say:, entries: ACCOUNTS.keys)
       @book = book
       @fund = book.fund
+      @market = book.market
       @entity = @fund.entity
       @maker = maker
       @approver = approver
@@ -42,9 +43,9 @@ class DemoEntity
       @statements = []
     end
 
-    # First day of the Indian financial year (April) that holds a date
-    def self.year_start(date)
-      start = Date.new(date.year, 4, 1)
+    # First day of the financial year that holds a date: April in India, January elsewhere
+    def self.year_start(date, first_month)
+      start = Date.new(date.year, first_month, 1)
       start > date ? start.prev_year : start
     end
 
@@ -67,7 +68,7 @@ class DemoEntity
       pay_last_quarter(from)
       plant_issues(from, quarter_end) if issues
       @planted = issues
-      bank = @book.value("Cash In Hand", quarter_end) - (issues ? BANK_CHARGE_CENTS : 0)
+      bank = @book.value("Cash In Hand", quarter_end) - (issues ? bank_charge : 0)
       AccountEntry.create!(entity: @entity, fund: @fund, entry_type: BANK_STATEMENT[0], name: BANK_STATEMENT[1], reporting_date: quarter_end,
                            amount_cents: bank, cumulative: true, notes: NOTE)
       # One job run after another in this process (see DemoEntity#quietly), so the set is finished when this returns
@@ -79,10 +80,10 @@ class DemoEntity
       @say.call("  #{@fund.name} · statements to #{quarter_end}: #{statement.locked? ? 'locked' : 'draft'}, #{summary(statement)}")
     end
 
-    # This financial year's running costs without the management fee, as the newest statements show them, in rupees
+    # This financial year's running costs without the management fee, as the newest statements show them, in whole units of the currency
     def costs_this_year
       statement = @statements.last
-      accounts = FinancialStatementAccount.where(fund: @fund, account_type: "expense").where.not(name: "Management fee (incl. GST)")
+      accounts = FinancialStatementAccount.where(fund: @fund, account_type: "expense").where.not(id: account("Management fee (incl. GST)").id)
       accounts.sum { |account| statement.figures.dig(account.id, "ytd").to_d } / 100
     end
 
@@ -100,33 +101,36 @@ class DemoEntity
        ["ledger agrees with the quarter close: balance, NAV, partners' capital#{" (fails: #{wrong.join(', ')})" if wrong.any?}", sets.any? && wrong.empty?],
        ["each quarter opens where the last one closed#{" (fails: #{broken.map(&:end_date).join(', ')})" if broken.any?}", broken.empty?],
        ["bank agrees with the ledger in every locked quarter", locked.all? { |set| status(set, "cash") == "passed" }],
-       ["newest quarter's bank difference is #{@planted ? 'only the unbooked charge' : 'nil'}", gap == (@planted ? BANK_CHARGE_CENTS : 0)]]
+       ["newest quarter's bank difference is #{@planted ? 'only the unbooked charge' : 'nil'}", gap == (@planted ? bank_charge : 0)]]
     end
 
     private
 
+    def bank_charge = @market.cents(BANK_CHARGE)
     def status(set, key) = set.checks_list.find { |c| c["key"] == key }&.dig("status")
     def cash_gap(set) = set.checks_list.find { |c| c["key"] == "cash" }&.dig("diff").to_d.round
     def summary(set) = set.checks_list.reject { |c| c["status"] == "skipped" }.group_by { |c| c["status"] }.map { |s, list| "#{list.size} #{s}" }.join(", ")
 
     # ---------- Setup ----------
 
-    def account(name) = FinancialStatementAccount.find_by!(fund: @fund, name:)
+    # By its name in the Indian chart
+    def account(name) = FinancialStatementAccount.find_by!(fund: @fund, name: @market.account_name(name))
     def system(kind) = FundLedgerSystemAccount.find_by!(fund: @fund, kind:).account
 
     def set_up_accounts
-      FundLedgerChartBuilder.apply_template(fund: @fund, key: "indian_aif")
-      @fund.reload.financial_statement_setting.update!(fiscal_year_start_month: 4, nav_entry_type: CAPITAL[0], nav_entry_name: CAPITAL[1],
+      FundLedgerChartBuilder.apply_template(fund: @fund, key: @market.chart)
+      @fund.reload.financial_statement_setting.update!(fiscal_year_start_month: @market.year_start_month, nav_entry_type: CAPITAL[0], nav_entry_name: CAPITAL[1],
                                                        capital_entry_type: CAPITAL[0], capital_entry_name: CAPITAL[1])
       @entries.each do |name|
-        rule(INCOME.include?(name) ? FundBook::RAW_INCOME : FundBook::RAW_EXPENSE, name, account(ACCOUNTS.fetch(name)))
+        rule(INCOME.include?(name) ? FundBook::RAW_INCOME : FundBook::RAW_EXPENSE, name,
+             account(name == "Fund Set-up Costs" ? @market.set_up_costs_account : ACCOUNTS.fetch(name)))
       end
-      rule(*FEES, account("Management fee (incl. GST)"))
+      rule("Running Total", @market.fees_to_date, account("Management fee (incl. GST)"))
       # The close's working figures: compared with the statements, never added to them
       [["Expense", nil], ["NAV", nil], CAPITAL, BANK_STATEMENT].each { |type, name| rule(type, name, nil) }
       # This fund pays an invoice in the quarter after it arrives, so it is owed first; the chart's default is paid at once
       FundLedgerAccountSetting.joins(:account).where(fund: @fund, financial_statement_accounts: { account_type: "expense" })
-                              .where.not(financial_statement_accounts: { name: "Management fee (incl. GST)" })
+                              .where.not(financial_statement_accounts: { id: account("Management fee (incl. GST)").id })
                               .find_each { |setting| setting.update!(settles_against: account("Accrued expenses")) }
       remove_unused_accounts
     end
@@ -181,7 +185,7 @@ class DemoEntity
       before = last.beginning_of_quarter - 1.day
       fees = @book.fees_to(last) - @book.fees_to(before)
       bills = @book.raw(FundBook::RAW_EXPENSE, last) - @book.raw(FundBook::RAW_EXPENSE, before)
-      pay("Management fee and GST paid to the manager", from + 9.days, system("fee_payable"), fees)
+      pay("Management fee#{' and GST' if @market.india?} paid to the manager", from + 9.days, system("fee_payable"), fees)
       pay("Last quarter's invoices paid", from + 14.days, account("Accrued expenses"), bills)
     end
 
@@ -199,13 +203,14 @@ class DemoEntity
 
     # The newest quarter's loose ends: what keeps a real set of statements from being locked
     def plant_issues(from, quarter_end)
-      AccountEntry.create!(entity: @entity, fund: @fund, entry_type: UNMAPPED[0], name: UNMAPPED[1], reporting_date: quarter_end, amount_cents: 75_000 * 100, notes: NOTE)
+      AccountEntry.create!(entity: @entity, fund: @fund, entry_type: UNMAPPED[0], name: UNMAPPED[1], reporting_date: quarter_end, amount_cents: @market.cents(75_000), notes: NOTE)
       bank = system("bank")
       accrued = account("Accrued expenses")
-      submit(journal("payment", from + 40.days, "Valuer's fee paid", [[accrued, -180_000 * 100], [bank, -180_000 * 100]]))
+      valuer, adjustment, courier = [180_000, 2_500_000, 4_500].map { |rupees| @market.cents(rupees) }
+      submit(journal("payment", from + 40.days, "Valuer's fee paid", [[accrued, -valuer], [bank, -valuer]]))
       journal("journal", quarter_end, "Auditor's valuation adjustment, figures awaited",
-              [[system("fv_adjustment"), -2_500_000 * 100], [system("unrealised_gain"), -2_500_000 * 100]])
-      refused = submit(journal("payment", from + 30.days, "Courier charges", [[accrued, -4_500 * 100], [bank, -4_500 * 100]]))
+              [[system("fv_adjustment"), -adjustment], [system("unrealised_gain"), -adjustment]])
+      refused = submit(journal("payment", from + 30.days, "Courier charges", [[accrued, -courier], [bank, -courier]]))
       done!(FundLedgerJournalAction.reject(refused, user: @approver, reason: "Paid from the manager's account, not the fund's"))
     end
 

@@ -43,6 +43,21 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     When the demo entity task builds the firm again
     Then the demo entity task fails with "already exists"
 
+  # DE5 — Error case: a currency the story has no amounts for is refused before anything is built
+  Scenario: DE5 Unknown currency
+    When the demo entity task runs in "EUR"
+    Then the demo entity task fails with "CURR must be one of INR, USD, SGD, AED, THB"
+    And no demo entity was created
+
+  # DE6 — Happy path: a dollar firm. Amounts shrink with the currency, and India's rules (GST, SEBI, April year) are left out
+  Scenario: DE6 Full build in US dollars
+    When the demo entity task builds the firm in "USD"
+    Then every demo entity check passes
+    And the demo firm, its closed-ended funds and its ledger are in "USD" on a calendar year
+    And the demo folio "BR1-001" commits 7200000 and "BR1-008" commits in "SGD"
+    And the demo firm has no GST and no SEBI rules
+    And the written-off demo company is worth nothing and still has a cost
+
   # DE4 — Regression: agent setup stopped for every new firm on the Presentation Analyst's "llm_model" field
   Scenario: DE4 Support agents can be set up for a new firm
     Given a new firm without support agents

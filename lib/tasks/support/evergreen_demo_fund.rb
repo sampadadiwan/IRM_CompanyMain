@@ -62,10 +62,11 @@ class EvergreenDemoFund
   HISTORY_MONTHS = 6
   NOTE = "Demo data (evergreen:seed_demo_fund)".freeze
 
-  def initialize(entity:, currency:, execute:, out: $stdout)
+  # profile: amounts for a currency PROFILES does not have (DemoEntity::Market)
+  def initialize(entity:, currency:, execute:, out: $stdout, profile: nil)
     @entity = entity
     @currency = currency
-    @profile = PROFILES.fetch(currency) { raise ArgumentError, "CURR must be one of #{PROFILES.keys.join(', ')}" }
+    @profile = profile || PROFILES.fetch(currency) { raise ArgumentError, "CURR must be one of #{PROFILES.keys.join(', ')}" }
     @execute = execute
     @out = out
     @today = Time.zone.today
@@ -226,7 +227,7 @@ class EvergreenDemoFund
     # Short and stable: the investor-entity email lock name (MySQL GET_LOCK) is capped at 64 characters
     email = "demo+#{Digest::MD5.hexdigest(name).first(10)}@example.com"
     investor_entity = Entity.find_by(primary_email: email) || Entity.create!(name:, entity_type: "Investor", primary_email: email)
-    @entity.investors.create!(investor_name: name, investor_entity:, category: "LP", primary_email: email, city: @currency == "USD" ? "New York" : "Mumbai")
+    @entity.investors.create!(investor_name: name, investor_entity:, category: "LP", primary_email: email, city: @currency == "INR" ? "Mumbai" : "New York")
   end
 
   def approved_kyc(inv, individual)

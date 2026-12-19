@@ -1,6 +1,6 @@
 class DemoEntity
-  # Fund compliance as the firm's compliance officer keeps it: the SEBI rules and the fund's own agreement (LPA) attached to both
-  # funds, the signed investment committee (IC) notes, the app's nightly runs, and what a person has done about the findings.
+  # Fund compliance as the firm's compliance officer keeps it: the SEBI rules (India only) and the fund's own agreement (LPA)
+  # attached to both funds, the signed investment committee (IC) notes, the app's nightly runs, and what a person has done about the findings.
   #
   # Nothing here writes a result: ComplianceRunOperation (the real nightly run) tests each rule against the calls, commitments,
   # purchases and documents the story created. Example: the LPA caps one company at 13% of investable funds. The follow-on in Kirana
@@ -13,7 +13,6 @@ class DemoEntity
     SEBI_PACK = "SEBI — AIF".freeze
     SEBI_FILES = %w[sebi_aif_v1 sebi_aif_v1_1].freeze
     SINGLE_COMPANY_PCT = 13
-    RUPEES_PER_CRORE = 10_000_000
     # Figures the LPA rules take from the SEBI pack's own definitions
     SHARED_MEASURES = %w[corpus est_expenses investable_funds cost_per_investee].freeze
 
@@ -26,9 +25,10 @@ class DemoEntity
     # Signed, but nobody has entered what the note says yet
     UNREAD = "CareFirst Clinics Pvt Ltd Equity".freeze
 
-    # costs: { fund => this year's running costs in rupees }; a fund left out has not entered the figure, so its check cannot run
-    def initialize(entity:, owner:, approver:, funds:, since:, today:, costs:, say:)
+    # costs: { fund => this year's running costs, in whole units of the currency }; a fund left out has not entered the figure, so its check cannot run
+    def initialize(entity:, market:, owner:, approver:, funds:, since:, today:, costs:, say:)
       @entity = entity
+      @market = market
       @owner = owner
       @approver = approver
       @funds = funds
@@ -39,11 +39,11 @@ class DemoEntity
     end
 
     def run
-      sebi = sebi_pack
+      sebi = sebi_pack if @market.india?
       lpa = lpa_pack
       # Packs apply from the version's own date, so a SEBI pack loaded earlier with a later date moves the start
-      @attached_on = [@since, sebi.versions.select(&:published?).filter_map(&:effective_from).min].max
-      @attached = @funds.index_with { |fund| { sebi: attach(sebi, fund, "Category II"), lpa: attach(lpa, fund, "All funds") } }
+      @attached_on = [@since, sebi&.versions&.select(&:published?)&.filter_map(&:effective_from)&.min].compact.max
+      @attached = @funds.index_with { |fund| { sebi: sebi && attach(sebi, fund, "Category II"), lpa: attach(lpa, fund, "All funds") }.compact }
       set_up
       # One run before the IC notes were filed and one just after, then the last two nights: the history shows findings being cleared
       dates = run_dates
@@ -60,7 +60,7 @@ class DemoEntity
     def checks
       fund_one, fund_two = @funds
       [["every nightly run finished", ComplianceRun.where(entity: @entity).group(:status).count.keys == ["succeeded"]],
-       ["SEBI rules pass for Fund I", latest(fund_one, :sebi).values.uniq == ["pass"]],
+       *([["SEBI rules pass for Fund I", latest(fund_one, :sebi).values.uniq == ["pass"]]] if @market.india?),
        ["the run found the planted breaches", latest(fund_one, :lpa).values_at("lpa_single_company", "lpa_ic_note", "lpa_ic_amount").uniq == ["breach"]],
        ["exactly one IC note is late, one unsigned and one missing", note_problems(fund_one) == %w[missing not_signed signed_late]],
        ["the expense cap passes on the ledger's own costs, and cannot be checked for Fund II",
@@ -120,7 +120,7 @@ class DemoEntity
       limit = { "kind" => "limit", "applies_to" => "all", "compare" => "lte", "tested" => "continuous", "override" => "any", "severity" => "breach" }
       notes = { "applies_to" => "all", "source" => "portfolio_investments", "document_input" => "ic_note", "filters" => [%w[transaction eq buy]],
                 "checks_from" => @funds.map(&:start_date).min.iso8601 }
-      { "currency" => "INR", "period_basis" => "fy_apr", "classifications" => ["All funds"],
+      { "currency" => @market.currency, "period_basis" => @market.period_basis, "classifications" => ["All funds"],
         "inputs" => [{ "key" => "est_expenses", "type" => "fund_figure", "label" => "estimated expenses" },
                      { "key" => "fund_expenses", "type" => "fund_figure", "label" => "running costs (year to date)" },
                      { "key" => "ic_note", "type" => "document", "label" => "IC note",
@@ -130,7 +130,7 @@ class DemoEntity
         "checks" => [
           limit.merge("key" => "lpa_single_company", "name" => "Single-company limit", "figure" => ["/", "cost_per_investee", "investable_funds"],
                       "limit" => { "value" => SINGLE_COMPANY_PCT, "unit" => "pct" }, "time_to_fix_days" => 60, "citation" => "LPA cl. 8.1",
-                      "description" => "The most invested in any one company, as a share of investable funds. Stricter than SEBI's 25%. Usually broken by a follow-on."),
+                      "description" => "The most invested in any one company, as a share of investable funds. #{"Stricter than SEBI's 25%. " if @market.india?}Usually broken by a follow-on."),
           limit.merge("key" => "lpa_expense_cap", "name" => "Running costs within 0.5% of corpus", "figure" => ["/", "fund_expenses", "corpus"],
                       "limit" => { "value" => 0.5, "unit" => "pct" }, "time_to_fix_days" => 30, "citation" => "LPA cl. 9.2",
                       "description" => "This year's running costs without the management fee, against the corpus. Cannot be checked until the figure is entered in Setup."),
@@ -157,8 +157,8 @@ class DemoEntity
       setup = ComplianceEntitySetup.for(@entity)
       setup.set_mapping("sponsor", { "categories" => ["GP"] })
       setup.set_mapping("ic_note", { "tag" => "IC Note" })
-      @funds.each_with_index { |fund, i| setup.set_fund_figure("est_expenses", fund, (i.zero? ? 15 : 12) * RUPEES_PER_CRORE) }
-      @costs.each { |fund, rupees| setup.set_fund_figure("fund_expenses", fund, rupees) }
+      @funds.each_with_index { |fund, i| setup.set_fund_figure("est_expenses", fund, (i.zero? ? 15 : 12) * @market.unit) }
+      @costs.each { |fund, amount| setup.set_fund_figure("fund_expenses", fund, amount) }
       setup.owner = @owner
       setup.monitoring_enabled = true
       # AI help is on for what comes next. "Swept now" means the notes filed below are not sent to it by tonight's job.
@@ -200,28 +200,33 @@ class DemoEntity
 
     def file_note(purchase)
       instrument = purchase.investment_instrument.name
-      rupees = purchase.amount_cents.to_d / 100
-      approved = (rupees * (instrument.start_with?(OVER_APPROVAL) ? 0.9.to_d : 1.1.to_d)).round(-5).to_d
+      invested = purchase.amount_cents.to_d / 100
+      approved = invested * (about?(instrument, OVER_APPROVAL) ? 0.9.to_d : 1.1.to_d)
+      # A committee approves a round figure: three digits that count, so it stays on the right side of the amount in any currency
+      approved = approved.round(3 - approved.to_i.to_s.length).to_d
       document = note_document(purchase, instrument, approved)
-      signed_on = purchase.investment_date + (instrument.start_with?(LATE) ? 10.days : -3.days)
-      return if instrument == UNSIGNED
+      signed_on = purchase.investment_date + (about?(instrument, LATE) ? 10.days : -3.days)
+      return if instrument == @market.local(UNSIGNED)
 
-      if instrument.start_with?(LATE)
+      if about?(instrument, LATE)
         # Signed on paper, scanned and marked as signed
         DocumentSignoff.create!(entity: @entity, document:, signed_on:, marked_by: @owner)
       else
         document.update_columns(esign_status: "completed", last_status_updated_at: signed_on.to_time)
       end
-      return if instrument == UNREAD
+      return if instrument == @market.local(UNREAD)
 
       result = DocumentFactConfirm.manual(document:, input_key: "ic_note", user: @owner,
                                           values: { "company" => purchase.portfolio_company_name, "amount_approved" => approved.to_s("F") })
       raise "IC note #{instrument}: #{result.error}" if result.error
     end
 
+    # Is this the company the story calls `short_name`? (It has another name outside India)
+    def about?(instrument, short_name) = instrument.start_with?(@market.local(short_name))
+
     def note_document(purchase, instrument, approved)
       lines = ["Fund: #{purchase.fund.name}", "Company: #{purchase.portfolio_company_name}", "Instrument: #{instrument}",
-               "Amount approved: up to INR #{approved.to_i.to_fs(:delimited)}", "Meeting date: #{(purchase.investment_date - 7.days).strftime('%d %b %Y')}",
+               "Amount approved: up to #{@market.currency} #{approved.to_i.to_fs(:delimited)}", "Meeting date: #{(purchase.investment_date - 7.days).strftime('%d %b %Y')}",
                "Decision: approved, subject to final documents."]
       with_pdf("Investment Committee Note", lines) do |file|
         Document.create!(entity: @entity, owner: purchase, user: @owner, name: "IC Note — #{instrument}", tag_list: "IC Note", orignal: true, send_email: false, file:)
@@ -256,7 +261,7 @@ class DemoEntity
     # Last quarter's filings for Fund I are done: SEBI's on time with proof, the investors' report late. Fund II's are still open.
     def complete_duties
       packs = @attached.fetch(@funds.first)
-      filed = due_by_now(packs[:sebi], "sebi_quarterly_report")
+      filed = due_by_now(packs[:sebi], "sebi_quarterly_report") if packs[:sebi]
       if filed
         with_pdf("Filing Acknowledgement (demo)", ["Fund: #{@funds.first.name}", "Report: quarterly AIF report, #{filed.period_key}", "Filed on: #{filed.due_on - 2.days}"]) do |proof|
           done!(ComplianceDutyComplete.call(duty: filed, user: @approver, note: "Filed on the SEBI portal", evidence: proof), "SEBI report")

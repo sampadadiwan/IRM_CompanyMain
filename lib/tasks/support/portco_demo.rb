@@ -426,9 +426,9 @@ module PortcoDemo
         first = raw.first[1]
         raw = raw.map { |date, _value| [date, first * (1 + @rng.rand(-0.02..0.02))] }
       end
-      # Aster Labs: scale so the latest price is the SPA's $2.50 a share (in INR at the rough rate)
+      # Aster Labs: scale so the latest price is the SPA's $2.50 a share (at the rough rate in other currencies)
       if @calibrate_to_spa
-        target = SPA[:price] * profile[:shares] * (units.inr? ? INR_PER_USD : 1)
+        target = SPA[:price] * profile[:shares] * units.scale / MILLION
         factor = target / raw.last[1]
         raw = raw.map { |date, value| [date, value * factor] }
       end

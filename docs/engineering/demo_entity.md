@@ -13,12 +13,14 @@ through the app's own services.
 bin/rails irm:seed_demo_entity                     # dry run: print the plan and the planted issues
 bin/rails irm:seed_demo_entity EXECUTE=1           # build it (several minutes)
 bin/rails irm:seed_demo_entity ENTITY_NAME="Acme Capital" EXECUTE=1
+bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 ```
 
 | Variable | Meaning |
 |---|---|
 | `EXECUTE=1` | Write. Without it nothing is created. |
 | `ENTITY_NAME` | Another name. An existing name is refused; delete that entity first. |
+| `CURR` | Main currency of the firm and its funds: `INR` (default), `USD`, `SGD`, `AED` or `THB`. See below. |
 | `GEMINI_API_KEY` | The firm's Gemini key. Default: `GOOGLE_GEMINI_API_KEY` from the Rails credentials. |
 | `OPEN_FUND=0` | Skip the open-ended fund. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
@@ -28,6 +30,31 @@ Kabir is an analyst.
 
 It refuses to run in production and on the copy of production data (port 33066). It needs Redis, Elasticsearch and the
 XIRR service on port 8000.
+
+## Another currency: `CURR=USD`
+
+**Why it changes more than the currency code.** The story is written in crores of rupees. The same numbers in dollars would
+be a fund a hundred times too big for the companies it owns. So each currency has its own size for one "crore" of the story,
+worth about the same money, and the ratios and planted problems come out alike.
+
+**Example.** Bharat Pension Trust commits 60. With `INR` that is Rs 60 Cr. With `USD` it is $7.2 million (60 x 120,000), and the
+investor is called Lakeshore Pension Trust.
+
+| | `INR` | Any other currency |
+|---|---|---|
+| Amounts shown in | Crores | Millions |
+| One folio and one company in another currency | USD | SGD for a USD firm, otherwise USD |
+| Management fee | Plus 18% GST | No GST |
+| Financial year | April to March | Calendar year |
+| Ledger chart | Indian AIF | VC / PE (US GAAP) |
+| Compliance | SEBI pack and LPA pack | LPA pack only |
+| Company valuations | March and September | June and December |
+| Names, cities, tax numbers | Indian | American |
+
+The flag is `CURR`, not `CURRENCY`: that one is the app's own setting, the list of currencies it offers. To add a currency,
+add a row to `Market::CURRENCIES` in `lib/tasks/support/demo_entity/market.rb`.
+
+The rest of this page describes the INR firm.
 
 ## What is typed in and what the app works out
 
@@ -168,6 +195,6 @@ The task prints the full list. In short:
   so the units job issues them a second time.
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
-Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/fund_book.rb` (fund operations, formulas,
+Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
 checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

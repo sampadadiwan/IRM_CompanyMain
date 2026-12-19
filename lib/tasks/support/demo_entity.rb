@@ -1,6 +1,7 @@
 require_relative "evergreen_demo_portfolio"
 require_relative "evergreen_demo_fund"
 require_relative "portco_demo"
+require_relative "demo_entity/market"
 require_relative "demo_entity/fund_book"
 require_relative "demo_entity/portfolio_company"
 require_relative "demo_entity/ledger_book"
@@ -21,7 +22,6 @@ class DemoEntity
   DEFAULT_NAME = "Banyan Ridge Capital".freeze
   MODEL = "gemini-3.8-flash".freeze
   NOTE = FundBook::NOTE
-  CR = FundBook::CRORE_CENTS
   PROD_COPY_PORT = 33_066
 
   # Switched off on purpose, with the reason printed at the end:
@@ -31,7 +31,7 @@ class DemoEntity
   LEFT_OFF = { enable_ckyc: "needs a tested live CKYC connection", enable_unused: "retired flag",
                enable_passkey_sudo: "blocks approvals and deletes until the user enrols a passkey (PASSKEY_SUDO=1 switches it on)" }.freeze
 
-  # folio => investor, crores (USD folio: US dollars), close, KYC state. The KYC states cover what compliance deals with:
+  # folio => investor, crores (see Market for other currencies; foreign: commits in another currency), close, KYC state. The KYC states cover what compliance deals with:
   #   verified / expired / aml (name match to clear) / draft (half-filled) / not_sent
   LPS = {
     "BR1-001" => { name: "Bharat Pension Trust", crores: 60, kyc: :verified, city: "New Delhi" },
@@ -41,7 +41,7 @@ class DemoEntity
     "BR1-005" => { name: "Malhotra Holdings Pvt Ltd", crores: 15, kyc: :verified, city: "Gurugram" },
     "BR1-006" => { name: "Priya Raman", crores: 5, kyc: :verified, city: "Bengaluru", individual: true },
     "BR1-007" => { name: "Coromandel Capital LLP", crores: 10, kyc: :aml, city: "Hyderabad" },
-    "BR1-008" => { name: "Vikram Bose", usd: 600_000, kyc: :verified, city: "Singapore", individual: true, residency: "foreign" },
+    "BR1-008" => { name: "Vikram Bose", foreign: true, kyc: :verified, city: "Singapore", individual: true, residency: "foreign" },
     "BR1-009" => { name: "Seshadri Family Trust", crores: 10, kyc: :verified, city: "Coimbatore" },
     "BR1-GP" => { name: "Banyan Ridge Sponsor LLP", crores: 5, kyc: :verified, city: "Mumbai", unit: "Class B", category: "GP" },
     "BR1-010" => { name: "Silverline Fund of Funds", crores: 35, kyc: :draft, city: "Mumbai", close: "Second Close" }
@@ -52,11 +52,16 @@ class DemoEntity
   FUND_TWO = { "BR2-001" => ["Bharat Pension Trust", 80], "BR2-002" => ["Vridhi Insurance Co Ltd", 60],
                "BR2-003" => ["Silverline Fund of Funds", 50], "BR2-GP" => ["Banyan Ridge Sponsor LLP", 10] }.freeze
 
-  attr_reader :entity, :fund_one, :fund_two
+  attr_reader :entity, :fund_one, :fund_two, :market
 
+  delegate :local, to: :market
+
+  # currency: the firm's and its funds' main currency (Market::CURRENCIES).
   # gemini_key: overrides the app's own key (Rails credentials). open_fund: also build the open-ended fund.
-  def initialize(name: DEFAULT_NAME, execute: false, gemini_key: nil, open_fund: true, passkey_sudo: false, password: "password", out: $stdout)
+  def initialize(name: DEFAULT_NAME, currency: "INR", execute: false, gemini_key: nil, open_fund: true, passkey_sudo: false, password: "password", out: $stdout)
     @name = name
+    @market = Market.new(currency)
+    @cr = @market.unit_cents
     @execute = execute
     # CapHive's own Gemini key is where LlmService falls back to; it is copied to the firm because Jarvis reads the FIRM's key only
     @gemini_key = gemini_key.presence || Rails.application.credentials["GOOGLE_GEMINI_API_KEY"]
@@ -115,24 +120,24 @@ class DemoEntity
      ["BR1-002 Vridhi Insurance", "Call 5 notice was never sent, so it has not paid"],
      ["BR1-003 Ganga Endowment", "excused from Call 4 (policy exclusion); the others covered its share"],
      ["BR1-006 Priya Raman", "topped up the commitment after three calls; payout from Distribution 2 bounced"],
-     ["BR1-008 Vikram Bose", "commits and pays in US dollars; rupee value moves with the rate"],
+     ["BR1-008 Vikram Bose", "commits and pays in #{market.foreign}; its #{market.currency} value moves with the rate"],
      ["BR1-010 Silverline", "joined at the second close, so Call 1 was caught up late; KYC still a half-filled draft"],
      ["BR1-011 Nilgiri Holdings", "secondary buyer, onboarding incomplete, KYC form not sent"],
      ["Call 6 (Fund I)", "drafted, waiting for approval"], ["Distribution 3 (Fund I)", "drafted, waiting for approval"],
      ["SkillSprout EdTech", "marked down, then written off to zero; stopped reporting KPIs (last request unanswered)"],
-     ["Urban Loom D2C", "valuation stale since #{q[7]}; one quarterly KPI report missing"],
+     ["Urban Loom D2C", "no valuation after #{q[7]}; one quarterly KPI report missing"],
      ["Tandoor Express Foods", "down round; misses its budget by a fifth (red KPIs)"],
      ["SwiftRoute Logistics", "fully sold"], ["Sahaay Finserv", "40% sold; just short of budget (amber KPIs); latest KPIs wait for approval"],
      ["CareFirst Clinics", "bridge note converted into equity at a discount; one EBITDA figure restated"],
-     ["Aster Labs", "held and valued in US dollars"], ["Kirana Fresh Retail", "follow-on round, 1:5 split, held by both funds (conflict of interest)"],
+     ["Aster Labs", "held and valued in #{market.foreign}"], ["Kirana Fresh Retail", "follow-on round, 1:5 split, held by both funds (conflict of interest)"],
      ["Fund II", "young fund: fees before gains, so TVPI is below 1 (J-curve)"],
-     ["Fund I statements, newest quarter", "still a draft: bank is Rs 12,500 short (unbooked charge), directors' sitting fees not mapped, " \
+     ["Fund I statements, newest quarter", "still a draft: bank is #{market.amount(LedgerBook::BANK_CHARGE)} short (unbooked charge), directors' sitting fees not mapped, " \
                                            "journals waiting, half-written and sent back"],
      ["Compliance, Fund I", "Kirana above the LPA's single-company limit (explanation waiting for approval); IC notes late, unsigned and missing; " \
                             "Tandoor bought for more than the committee approved"],
      ["Compliance, Fund II", "this year's costs never entered, so the expense cap cannot be checked; quarterly filings overdue"],
      ["Custom notifications, Fund I", "Call 5's own notice is switched off, so the fund's is used; the side letter email skips investors without one"],
-     ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]]
+     ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]].map { |row| row.map { |text| local(text) } }
   end
 
   # Everything that must tie after the build, as [what, ok?]
@@ -185,13 +190,13 @@ class DemoEntity
   end
 
   def build_open_fund
-    EvergreenDemoFund.new(entity: @entity, currency: "INR", execute: true, out: @out).run
+    EvergreenDemoFund.new(entity: @entity, currency: market.currency, profile: market.open_fund_profile, execute: true, out: @out).run
     @evergreen = @entity.funds.order(:id).last
     @evergreen.update!(name: "#{@name} Open-ended Fund")
   end
 
   def custom_notifications
-    @notifications = NotificationDesk.new(entity: @entity, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
+    @notifications = NotificationDesk.new(entity: @entity, market:, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
   end
 
   def build
@@ -210,7 +215,7 @@ class DemoEntity
   # ---------- The firm ----------
 
   def create_entity
-    @entity = Entity.create!(name: @name, entity_type: "Investment Fund", primary_email: "ops@#{domain}", currency: "INR", units: "Crores")
+    @entity = Entity.create!(name: @name, entity_type: "Investment Fund", primary_email: "ops@#{domain}", currency: market.currency, units: market.entity_units)
     (Entity.permissions.keys - @left_off.keys).each { |p| @entity.permissions.set(p) }
     Entity.support_agents.keys.map { |agent| @entity.support_agents.set(agent) }
     Entity.enabled_integrations.keys.map { |key| @entity.enabled_integrations.set(key) }
@@ -256,15 +261,15 @@ class DemoEntity
     user
   end
 
-  # A rate on the first of every month, the rupee sliding from 83 to about 88: the USD folio and Aster Labs need one on or before
+  # A rate on the first of every month, the main currency sliding a little (INR: 83 to about 88 a dollar): the foreign folio and Aster Labs need one on or before
   # each commitment, receipt, payout and valuation date
   def create_exchange_rates
     month = @quarters.first.beginning_of_month
     step = 0
     while month <= @today
-      rate = (83 + (step * 0.14)).round(2)
-      ExchangeRate.create!(entity: @entity, from: "USD", to: "INR", rate:, as_of: month)
-      ExchangeRate.create!(entity: @entity, from: "INR", to: "USD", rate: (1 / rate).round(8), as_of: month)
+      rate = market.foreign_rate(step)
+      ExchangeRate.create!(entity: @entity, from: market.foreign, to: market.currency, rate:, as_of: month)
+      ExchangeRate.create!(entity: @entity, from: market.currency, to: market.foreign, rate: (1 / rate).round(8), as_of: month)
       month += 1.month
       step += 1
     end
@@ -272,8 +277,13 @@ class DemoEntity
 
   # ---------- Investors and KYCs ----------
 
+  # The constants above with the names and cities of the firm's market
+  def lps = @lps ||= LPS.transform_values { |lp| localised(lp) }
+  def secondary_buyer = localised(SECONDARY_BUYER)
+  def localised(lp) = lp.merge(name: local(lp[:name]), city: local(lp[:city]))
+
   def create_investors
-    [*LPS.values, SECONDARY_BUYER].each do |lp|
+    [*lps.values, secondary_buyer].each do |lp|
       # Short and stable: the investor-entity email lock name (MySQL GET_LOCK) is capped at 64 characters
       email = "demo+#{Digest::MD5.hexdigest(lp[:name]).first(10)}@example.com"
       firm = Entity.find_by(primary_email: email) || Entity.create!(name: lp[:name], entity_type: "Investor", primary_email: email)
@@ -292,16 +302,14 @@ class DemoEntity
 
   def create_kyc(investor, lp)
     digest = Digest::MD5.hexdigest(lp[:name])
+    tax_number, bank_code = market.tax_and_bank_code(digest)
     kyc = InvestorKyc.new(entity: @entity, investor:, full_name: lp[:name], kyc_type: lp[:individual] ? "individual" : "non_individual",
                           residency: lp[:residency] || "domestic", submission_status: "not_sent", birth_date: Date.new(1980, 4, 12))
     # A form never sent has nothing filled in; a draft has the tax id and address but no bank details
-    unless lp[:kyc] == :not_sent
-      pan = "#{digest.tr('0-9', 'A-J').upcase.first(5)}#{digest.to_i(16).to_s.first(4)}#{digest.tr('0-9', 'K-T').upcase[5]}"
-      kyc.assign_attributes(PAN: pan, address: "1 Demo Street, #{lp[:city]}", corr_address: "1 Demo Street, #{lp[:city]}", submission_status: "draft_saved")
-    end
+    kyc.assign_attributes(PAN: tax_number, address: "1 Demo Street, #{lp[:city]}", corr_address: "1 Demo Street, #{lp[:city]}", submission_status: "draft_saved") unless lp[:kyc] == :not_sent
     if %i[verified expired aml].include?(lp[:kyc])
       kyc.assign_attributes(bank_name: "Demo Bank", bank_branch: lp[:city], bank_account_type: "Current", bank_account_number: digest.to_i(16).to_s.last(12),
-                            ifsc_code: "DEMO0000001", submission_status: lp[:kyc] == :aml ? "completed" : "verified",
+                            ifsc_code: bank_code, submission_status: lp[:kyc] == :aml ? "completed" : "verified",
                             expiry_date: lp[:kyc] == :expired ? @today - 20.days : @today + 2.years)
     end
     kyc.skip_cf_before_save = true
@@ -314,18 +322,18 @@ class DemoEntity
 
   # ---------- The story ----------
 
-  def book_for = FundBook.new(entity: @entity, maker: @maker, approver: @approver, say: method(:say))
+  def book_for = FundBook.new(entity: @entity, market:, maker: @maker, approver: @approver, say: method(:say))
 
   def open_fund_one
     @opened = @quarters.first + 10.days
-    @fund_one = book_for.open(name: "#{@name} Fund I", start: @opened, details: "Growth equity in Indian mid-market companies")
-    LPS.each { |folio_id, lp| commit_lp(folio_id, lp) unless lp[:close] }
+    @fund_one = book_for.open(name: "#{@name} Fund I", start: @opened, details: local("Growth equity in Indian mid-market companies"))
+    lps.each { |folio_id, lp| commit_lp(folio_id, lp) unless lp[:close] }
   end
 
   def commit_lp(folio_id, lp, date: @opened)
     @fund_one.commit(folio_id, investor: @investors[lp[:name]], kyc: @kycs[lp[:name]], date:, close: lp[:close] || "First Close",
-                               unit: lp[:unit] || "Class A", currency: lp[:usd] ? "USD" : "INR", onboarded: lp[:kyc] != :draft,
-                               amount_cents: lp[:usd] ? lp[:usd] * 100 : lp[:crores] * CR)
+                               unit: lp[:unit] || "Class A", currency: lp[:foreign] ? market.foreign : market.currency, onboarded: lp[:kyc] != :draft,
+                               amount_cents: lp[:foreign] ? market.foreign_commitment_cents : lp[:crores] * @cr)
   end
 
   # [date, what happens], in any order; #build plays them by date
@@ -355,12 +363,12 @@ class DemoEntity
     @ledger_one ||= ledger_for(@fund_one).start(quarter_end + 1.day) if quarter_end == ledger_eve
     return unless @fund_two
 
-    @ledger_two ||= ledger_for(@fund_two, entries: ["Legal and Professional Fees"]).start(LedgerBook.year_start(@fund_two.fund.start_date))
+    @ledger_two ||= ledger_for(@fund_two, entries: ["Legal and Professional Fees"]).start(LedgerBook.year_start(@fund_two.fund.start_date, market.year_start_month))
     @ledger_two.close_quarter(quarter_end, latest: newest)
   end
 
-  # The 31 March with four to seven finished quarters after it: at least a full year of statements, and a year of history before
-  def ledger_eve = @quarters[-8..-5].find { |quarter_end| quarter_end.month == 3 }
+  # The last day of the financial year (31 March in India) with four to seven finished quarters after it: at least a full year of statements, and a year of history before
+  def ledger_eve = @quarters[-8..-5].find { |quarter_end| quarter_end.next_day.month == market.year_start_month }
 
   def ledger_for(book, **) = LedgerBook.new(book:, maker: @maker, approver: @approver, say: method(:say), **)
 
@@ -373,20 +381,20 @@ class DemoEntity
     }],
      # Second close: the app raises Silverline's catch-up on Call 1, paid 50 days after everyone else
      [q[1] + 5.days, lambda {
-       commit_lp("BR1-010", LPS["BR1-010"], date: q[1] + 5.days)
+       commit_lp("BR1-010", lps["BR1-010"], date: q[1] + 5.days)
        @fund_one.settle(call_one, "BR1-010" => { days: (q[1] + 25.days - call_one.due_date).to_i })
      }],
      [q[1] + 8.days, -> { call(2, "Retail and lending deals", 18, q[1] + 8.days, closes) }],
      [q[3] + 2.days, -> { call(3, "Tandoor and Aster Labs", 12, q[3] + 2.days, closes, { "BR1-009" => { pay: 1.02 } }) }],
      [q[4] + 30.days, lambda {
-       @fund_one.adjust("BR1-006", amount_cents: 2 * CR, as_of: q[4] + 30.days, type: "Top Up", reason: "Investor raised commitment after the first-year results")
+       @fund_one.adjust("BR1-006", amount_cents: 2 * @cr, as_of: q[4] + 30.days, type: "Top Up", reason: "Investor raised commitment after the first-year results")
      }],
      [q[5] + 2.days, lambda {
        call(4, "CareFirst and follow-ons", 11, q[5] + 2.days, closes, { "BR1-005" => { pay: 0 }, "BR1-007" => { pay: 0.6 } }, excluded: ["BR1-003"])
      }],
      # The secondary. The buyer's folio opens at zero with its own close, so no call touches it before the units move across.
      [q[7] + 12.days, lambda {
-       @fund_one.commit("BR1-011", investor: @investors[SECONDARY_BUYER[:name]], kyc: @kycs[SECONDARY_BUYER[:name]], amount_cents: 0, date: @opened,
+       @fund_one.commit("BR1-011", investor: @investors[secondary_buyer[:name]], kyc: @kycs[secondary_buyer[:name]], amount_cents: 0, date: @opened,
                                    close: "Secondary", onboarded: false)
        @fund_one.issue_units
        @fund_one.transfer("BR1-009", "BR1-011", ratio: 50, date: q[7] + 12.days)
@@ -394,31 +402,33 @@ class DemoEntity
   end
 
   def call(number, purpose, pct, date, closes, outcomes = {}, excluded: [])
-    made = @fund_one.call("Call #{number} — #{purpose}", pct:, call_date: date, due_date: date + 15.days, closes:, excluded:)
+    made = @fund_one.call("Call #{number} — #{local(purpose)}", pct:, call_date: date, due_date: date + 15.days, closes:, excluded:)
     @fund_one.settle(made, outcomes)
   end
 
   def purchases(quarters)
     q = quarters
-    inr = PortcoDemo::Units.new("INR")
-    usd = PortcoDemo::Units.new("USD")
+    home = market.units
+    abroad = market.foreign_units
     # A winner re-rates: its price runs ahead of the profile's by this much a year since the purchase
     re_rating = ->(bought_on, a_year) { ->(date, price) { price * (1 + (a_year * (date - bought_on).to_f / 365)) } }
-    # SkillSprout: cut hard two quarters before the end, then worthless
+    # SkillSprout: cut hard at the valuation before the last one, then worthless. By valuation date, not by quarter: companies are
+    # valued in March and September in India, June and December elsewhere, so the last one is not always in the newest quarter.
+    marked_down, worthless = PortcoDemo.half_year_ends(@today, home).last(2)
     write_off = lambda do |date, price|
-      next 0 if date > q[10]
+      next 0 if date >= worthless
 
-      date > q[8] ? price * 0.35 : price
+      date >= marked_down ? price * 0.35 : price
     end
     # profile (PortcoDemo::PROFILES), bought on, stake, currency, options that bend the story
-    [[1, q[0] + 40.days, 0.08, inr, { reprice: re_rating.call(q[0] + 40.days, 0.25) }],
-     [5, q[0] + 65.days, 0.07, inr, {}],
-     [4, q[1] + 30.days, 0.08, inr, {}],
-     [7, q[1] + 45.days, 0.06, inr, { reprice: write_off }],
-     [3, q[1] + 75.days, 0.05, inr, { last_priced: q[7] }],
-     [2, q[3] + 25.days, 0.07, inr, {}],
-     [0, q[3] + 50.days, 0.12, usd, { reprice: re_rating.call(q[3] + 50.days, 0.2) }],
-     [6, q[5] + 25.days, 0.07, inr, { reprice: re_rating.call(q[5] + 25.days, 0.2) }]].map do |index, date, stake, units, options|
+    [[1, q[0] + 40.days, 0.08, home, { reprice: re_rating.call(q[0] + 40.days, 0.25) }],
+     [5, q[0] + 65.days, 0.07, home, {}],
+     [4, q[1] + 30.days, 0.08, home, {}],
+     [7, q[1] + 45.days, 0.06, home, { reprice: write_off }],
+     [3, q[1] + 75.days, 0.05, home, { last_priced: q[7] }],
+     [2, q[3] + 25.days, 0.07, home, {}],
+     [0, q[3] + 50.days, 0.12, abroad, { reprice: re_rating.call(q[3] + 50.days, 0.2) }],
+     [6, q[5] + 25.days, 0.07, home, { reprice: re_rating.call(q[5] + 25.days, 0.2) }]].map do |index, date, stake, units, options|
       [date, -> { buy_company(PortfolioCompany.new(profile_index: index, units:, today: @today, bought_on: date, stake:, **options)) }]
     end + [
       [q[5] + 30.days, -> { follow_on(q[5] + 30.days) }],
@@ -430,19 +440,19 @@ class DemoEntity
   end
 
   # The company, its whole KPI history, prices and PDFs, and the fund's purchase. The instrument is made first because a purchase
-  # would otherwise create it in the fund's currency, and Aster Labs is priced in dollars.
+  # would otherwise create it in the fund's currency, and Aster Labs is priced in another one.
   def buy_company(company)
     pc = EvergreenDemoPortfolio.portfolio_company(@entity, company.name)
     InvestmentInstrument.find_or_create_by!(entity: @entity, portfolio_company: pc, name: "#{company.name} Equity") do |i|
       i.assign_attributes(category: "Unlisted", sub_category: "Equity", sector: company.industry, currency: company.units.currency,
-                          investment_domicile: company.units.inr? ? "Domestic" : "Overseas")
+                          investment_domicile: company.units.currency == market.currency ? "Domestic" : "Overseas")
     end
     PortcoDemo::Seeder.new(entity: @entity, user: @maker, fund: @fund_one.fund, execute: true, out: StringIO.new).seed_company(company)
     @companies[company.profile[:name][:inr]] = [pc, company]
     say("  Bought #{company.name} on #{company.investment_date}")
   end
 
-  # Company record by the start of its name ("Kirana")
+  # Company record by the start of its Indian name ("Kirana"), whatever it is called in this market
   def pc(short_name) = @companies.find { |name, _| name.start_with?(short_name) }.last.first
   def equity(short_name) = InvestmentInstrument.find_by!(entity: @entity, portfolio_company: pc(short_name), name: "#{pc(short_name).investor_name} Equity")
 
@@ -458,15 +468,15 @@ class DemoEntity
 
   def follow_on(date) = buy_more(@fund_one.fund, "Kirana", 150_000, date, 1.04, "Follow-on round at a 4% step-up")
 
-  # Rs 3 Cr of convertible notes at Rs 100 each
+  # 3 crores of convertible notes (Rs 100 each)
   def bridge_note(date)
-    EvergreenDemoPortfolio.buy(@fund_one.fund, name: pc("CareFirst").investor_name, shares: 300_000, bought_on: date, cost_cents: 3 * CR,
-                                               sector: pc("CareFirst").sector, instrument_name: "CareFirst Bridge Note", notes: "Bridge to the next round — #{NOTE}")
+    EvergreenDemoPortfolio.buy(@fund_one.fund, name: pc("CareFirst").investor_name, shares: 300_000, bought_on: date, cost_cents: 3 * @cr,
+                                               sector: pc("CareFirst").sector, instrument_name: local("CareFirst Bridge Note"), notes: "Bridge to the next round — #{NOTE}")
   end
 
   # The note becomes equity at a 20% discount to the current price, its usual reward for the early money
   def convert_bridge(date)
-    note = @fund_one.fund.portfolio_investments.joins(:investment_instrument).find_by!(investment_instruments: { name: "CareFirst Bridge Note" })
+    note = @fund_one.fund.portfolio_investments.joins(:investment_instrument).find_by!(investment_instruments: { name: local("CareFirst Bridge Note") })
     to_quantity = (note.amount_cents / (price_on("CareFirst", date) * 0.8)).floor
     conversion = StockConversion.new(entity: @entity, fund: @fund_one.fund, from_portfolio_investment: note, from_instrument: note.investment_instrument,
                                      from_quantity: note.quantity, to_instrument: equity("CareFirst"), to_quantity:, conversion_date: date,
@@ -484,6 +494,7 @@ class DemoEntity
   # Sells part or all of a holding, then pays the proceeds out 20 days later, keeping 10% of the gain back for claims by the buyer.
   # The cost of what was sold is the app's own attribution (first in, first out), read back from the sale.
   def exit_company(short_name, share, date, premium, title, unpaid: [])
+    title = local(title)
     held = @fund_one.fund.portfolio_investments.where(investment_instrument: equity(short_name)).sum(:quantity)
     shares = (held * share).round
     sale = PortfolioInvestment.new(entity: @entity, fund: @fund_one.fund, portfolio_company: pc(short_name), investment_instrument: equity(short_name),
@@ -509,11 +520,11 @@ class DemoEntity
       costs["Fund Set-up Costs"] = 0.6 if i.zero?
       costs["Broken Deal Costs"] = 0.18 if i == 5
       [[date, lambda {
-        costs.each { |name, crores| @fund_one.book(name, (crores * CR).round, date:) }
-        @fund_one.book("Interest on Fixed Deposits", (0.12 * CR).round, date:, type: FundBook::RAW_INCOME)
+        costs.each { |name, crores| @fund_one.book(name, (crores * @cr).round, date:) }
+        @fund_one.book("Interest on Fixed Deposits", (0.12 * @cr).round, date:, type: FundBook::RAW_INCOME)
         # What the late second-close investor owed for the time value of Call 1
-        @fund_one.book("Equalisation Interest (Second Close)", (0.2 * CR).round, date:, type: FundBook::RAW_INCOME) if i == 1
-        @fund_two&.book("Legal and Professional Fees", (0.05 * CR).round, date:)
+        @fund_one.book("Equalisation Interest (Second Close)", (0.2 * @cr).round, date:, type: FundBook::RAW_INCOME) if i == 1
+        @fund_two&.book("Legal and Professional Fees", (0.05 * @cr).round, date:)
       }]]
     end
   end
@@ -522,11 +533,11 @@ class DemoEntity
   def open_fund_two(date)
     @fund_two = book_for.open(name: "#{@name} Fund II", start: date, details: "Successor fund, first close")
     FUND_TWO.each do |folio_id, (name, crores)|
-      @fund_two.commit(folio_id, investor: @investors[name], kyc: @kycs[name], amount_cents: crores * CR, date:, unit: folio_id.end_with?("GP") ? "Class B" : "Class A")
+      @fund_two.commit(folio_id, investor: @investors[local(name)], kyc: @kycs[local(name)], amount_cents: crores * @cr, date:, unit: folio_id.end_with?("GP") ? "Class B" : "Class A")
     end
     @fund_two.settle(@fund_two.call("Call 1 — First close", pct: 8, call_date: date, due_date: date + 15.days, closes: ["First Close"]))
     buy_more(@fund_two.fund, "Kirana", 120_000, date + 30.days, 1.02, "Cross-fund round; advisory committee consent obtained")
-    EvergreenDemoPortfolio.buy(@fund_two.fund, name: "Meridian Robotics Pvt Ltd", shares: 40_000, bought_on: date + 45.days, cost_cents: 6 * CR,
+    EvergreenDemoPortfolio.buy(@fund_two.fund, name: local("Meridian Robotics Pvt Ltd"), shares: 40_000, bought_on: date + 45.days, cost_cents: 6 * @cr,
                                                sector: "Deep Tech", notes: "Pre-revenue company — #{NOTE}")
   end
 
@@ -537,7 +548,7 @@ class DemoEntity
     @fund_one.settle(call_five, "BR1-005" => { pay: 0 }, "BR1-004" => { verify: false }, "BR1-002" => { pay: 0, notice: false, verify: false })
     @fund_one.issue_units
     @fund_one.call("Call 6 — New platform deal", pct: 5, call_date: @today + 7.days, due_date: @today + 22.days, closes:, approve: false)
-    @fund_one.distribute("Distribution 3 — Escrow release", date: @today + 10.days, income_cents: CR, cost_cents: 0, approve: false)
+    @fund_one.distribute("Distribution 3 — Escrow release", date: @today + 10.days, income_cents: @cr, cost_cents: 0, approve: false)
   end
 
   # ---------- Around the funds ----------
@@ -553,7 +564,7 @@ class DemoEntity
 
   # From the start of the newest finished quarter. Fund II has not entered its costs, so its expense check says what is missing.
   def compliance
-    @compliance = ComplianceDesk.new(entity: @entity, owner: @analyst, approver: @approver, funds: [@fund_one.fund, @fund_two.fund],
+    @compliance = ComplianceDesk.new(entity: @entity, market:, owner: @analyst, approver: @approver, funds: [@fund_one.fund, @fund_two.fund],
                                      since: @quarters.last.beginning_of_quarter, today: @today, costs: { @fund_one.fund => @ledger_one.costs_this_year },
                                      say: method(:say)).run
   end
@@ -603,12 +614,13 @@ class DemoEntity
 
   # Meridian has no revenue yet: cash, burn and headcount instead of a profit and loss account
   def pre_revenue_kpis
-    robotics = @entity.investors.find_by!(investor_name: "Meridian Robotics Pvt Ltd")
-    rows = { "Revenue" => ["money", [0, 0]], "EBITDA" => ["money", [-6_500_000, -8_200_000]], "Cash Balance" => ["money", [61_000_000, 52_800_000]],
+    robotics = @entity.investors.find_by!(investor_name: local("Meridian Robotics Pvt Ltd"))
+    here = ->(rupees) { market.cents(rupees) / 100 }
+    rows = { "Revenue" => ["money", [0, 0]], "EBITDA" => ["money", [-6_500_000, -8_200_000].map(&here)], "Cash Balance" => ["money", [61_000_000, 52_800_000].map(&here)],
              "Employees" => ["numeric", [22, 27]] }
     mappings = rows.to_h do |name, (data_type, _)|
       [name, InvestorKpiMapping.create!(entity: @entity, investor: robotics, reported_kpi_name: name, standard_kpi_name: name, data_type:, category: "Early Stage",
-                                        show_in_report: true, denomination: data_type == "money" ? "crores" : nil)]
+                                        show_in_report: true, denomination: data_type == "money" ? market.units.denomination : nil)]
     end
     @quarters.last(2).each_with_index do |as_of, i|
       report = KpiReport.create!(entity: @entity, user: @maker, portfolio_company: robotics, as_of:, period: "Quarter", tag_list: "Actual", status: "reviewed")
@@ -651,32 +663,32 @@ class DemoEntity
      ["Clear the AML name match for Coromandel Capital", @today + 2.days, "Compliance", false],
      ["Get an independent valuation of Urban Loom", @today - 30.days, "Portfolio Company", false],
      ["File the quarterly regulatory report", @quarters.last + 15.days, "Compliance", true]].each do |details, due_date, category, completed|
-      Task.create!(entity: @entity, user: @maker, assigned_to: @analyst, owner: fund, details:, due_date:, category:, completed:, tags: "demo")
+      Task.create!(entity: @entity, user: @maker, assigned_to: @analyst, owner: fund, details: local(details), due_date:, category:, completed:, tags: "demo")
     end
     [["BR1-005", "Spoke to the finance head: liquidity problem, asked for 60 more days. We have not agreed."],
      ["BR1-001", "Annual review went well. Wants more detail on the SkillSprout write-off."]].each do |folio_id, details|
-      Note.create!(entity: @entity, user: @analyst, owner: @fund_one.folios.fetch(folio_id).investor, details:, on: @today - 6.days, tags: "demo")
+      Note.create!(entity: @entity, user: @analyst, owner: @fund_one.folios.fetch(folio_id).investor, details: local(details), on: @today - 6.days, tags: "demo")
     end
     starts = (@today + 21.days).in_time_zone.change(hour: 11)
-    Event.create!(entity: @entity, user: @maker, owner: fund, title: "Advisory committee: cross-fund Kirana round", start_time: starts, end_time: starts + 1.hour, source: "calendar")
+    Event.create!(entity: @entity, user: @maker, owner: fund, title: local("Advisory committee: cross-fund Kirana round"), start_time: starts, end_time: starts + 1.hour, source: "calendar")
   end
 
   # Next deal, with three investors at different stages
   def deal_pipeline
-    deal = Deal.new(entity: @entity, name: "Project Monsoon — cold chain platform", amount_cents: 40 * CR, currency: "INR", units: "Crores", status: "Open",
+    deal = Deal.new(entity: @entity, name: "Project Monsoon — cold chain platform", amount_cents: 40 * @cr, currency: market.currency, units: market.entity_units, status: "Open",
                     start_date: @today - 40.days, tags: "demo")
     result = CreateDeal.call(deal:, current_user: @maker)
     raise "Deal: #{deal.errors.full_messages.to_sentence.presence || result[:errors]}" unless result.success?
 
     { "Bharat Pension Trust" => ["Active", 15], "Silverline Fund of Funds" => ["Pending", 10], "Vridhi Insurance Co Ltd" => ["Declined", 0] }.each do |name, (status, crores)|
-      DealInvestor.create!(entity: @entity, deal:, investor: @investors[name], status:, primary_amount_cents: crores * CR, pre_money_valuation_cents: 160 * CR)
+      DealInvestor.create!(entity: @entity, deal:, investor: @investors[local(name)], status:, primary_amount_cents: crores * @cr, pre_money_valuation_cents: 160 * @cr)
     end
   end
 
   # ---------- Output ----------
 
   def print_plan
-    say("#{@execute ? 'EXECUTE' : 'DRY RUN'}: #{@name} (Investment Fund, INR)")
+    say("#{@execute ? 'EXECUTE' : 'DRY RUN'}: #{@name} (Investment Fund, #{market.currency}; one folio and one company in #{market.foreign})")
     say("  Every module on except: #{@left_off.map { |flag, why| "#{flag} (#{why})" }.join('; ')}")
     say("  AI on #{MODEL}: Jarvis, Support Assistant, all agents; Gemini key #{@gemini_key.present? ? 'found' : 'MISSING'}")
     say("  Fund I: #{LPS.size + 1} folios, #{@quarters.size - 1} quarters closed (#{@quarters[1]} .. #{@quarters.last}), 8 companies; Fund II: first close")

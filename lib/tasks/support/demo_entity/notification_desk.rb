@@ -95,8 +95,9 @@ class DemoEntity
     }.freeze
 
     # funds: the closed-ended funds, oldest first; open_fund: nil when it was not built
-    def initialize(entity:, funds:, user:, say:, open_fund: nil)
+    def initialize(entity:, market:, funds:, user:, say:, open_fund: nil)
       @entity = entity
+      @market = market
       @funds = funds
       @open_fund = open_fund
       @user = user
@@ -137,7 +138,7 @@ class DemoEntity
       rows_by_type.each do |for_type, rows|
         rows.each do |email_method, subject, paragraphs, settings|
           greeting = "Dear {{user_full_name}}," unless email_method == GREETED_BY_THE_APP
-          body = [greeting, *paragraphs, "Regards,<br>{{entity_name}}"].compact.map { |text| "<div>#{text}</div>" }.join("<div><br></div>")
+          body = [greeting, *paragraphs.map { |text| @market.local(text) }, "Regards,<br>{{entity_name}}"].compact.map { |text| "<div>#{text}</div>" }.join("<div><br></div>")
           CustomNotification.create!(entity: @entity, owner:, for_type:, email_method:, subject: format(subject, names), body:, **settings.to_h)
         end
       end
