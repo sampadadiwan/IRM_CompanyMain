@@ -4,6 +4,8 @@
     Not a deep-run card: it carries no data-jarvis-run-id / data-jarvis-live, so the panel's deep-slot watcher neither marks it "delivered"
     nor reads it aloud a second time (Jarvis already said the short spoken version). Everything is escaped by ERB. %>
 <% print = local_assigns.fetch(:print, false) %>
+<%# history: drawn again in Jarvis activity from the turn's snapshot; chips and the PDF would build today's brief, so they go %>
+<% history = local_assigns.fetch(:history, false) %>
 <%= render "jarvis/review_layout_styles" %>
 <div class="card border-0 shadow-sm mb-2 jv-brief" data-jarvis-brief data-window="<%= brief['window'] %>">
   <div class="card-body">
@@ -17,11 +19,11 @@
       <p class="mb-2" data-brief-empty><i class="ti ti-circle-check text-success me-1"></i>All clear. Nothing needs you <%= brief["window_words"] %>.</p>
     <% else %>
       <%# On screen a table shows JarvisReviewLayout::CARD_ROWS and "See all" opens the PDF; the PDF itself has every row %>
-      <%= render "jarvis/review_layout", run: nil, review: brief, full: print, print: print, more_path: jarvis_briefing_path(format: :pdf, window: brief["window"]) %>
+      <%= render "jarvis/review_layout", run: nil, review: brief, full: print || history, print: print, more_path: jarvis_briefing_path(format: :pdf, window: brief["window"]) %>
     <% end %>
 
     <% questions = Array(brief["ask_next"]) %>
-    <% if !print && questions.any? %>
+    <% if !print && !history && questions.any? %>
       <div class="jv-rv jv-rv-section mt-4" data-brief-ask-next>
         <h6 class="jv-rv-h">Ask next</h6>
         <div class="d-flex flex-wrap gap-2">
@@ -32,7 +34,7 @@
       </div>
     <% end %>
 
-    <% unless print %>
+    <% unless print || history %>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
         <a class="btn btn-outline-secondary btn-sm" href="<%= jarvis_briefing_path(format: :pdf, window: brief['window']) %>" data-turbo="false" data-brief-pdf><i class="ti ti-file-download me-1"></i>Download PDF</a>
       </div>

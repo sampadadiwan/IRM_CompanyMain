@@ -40,7 +40,8 @@ module JarvisBrief
       { "since" => since, "through" => ctx.now.iso8601, "firm" => ctx.user.entity&.name.to_s, "window" => ctx.window,
         "window_words" => ctx.week? ? "this week" : "since your last brief, #{since}",
         "layout" => layout.to_h, "flags" => flags, "ask_next" => ctx.asks.uniq.first(ASKS),
-        "spoken" => spoken(ctx, ranked, money_in), "empty" => empty?(ctx), "brief" => true }
+        "spoken" => spoken(ctx, ranked, money_in), "empty" => empty?(ctx), "brief" => true,
+        "amounts" => ctx.amounts.map { |text, (amount, currency)| { "text" => text, "amount" => amount.to_s, "currency" => currency } } }
     end
 
     def layout_of(ctx, needs, money_in)

@@ -5,7 +5,7 @@
 # record the user cannot open is never listed or counted. Read only.
 module JarvisBrief
   class Context
-    attr_reader :user, :today, :now, :marker, :window_start, :window, :flags, :shorts, :tiles, :tables, :asks
+    attr_reader :user, :today, :now, :marker, :window_start, :window, :flags, :shorts, :tiles, :tables, :asks, :amounts
 
     def initialize(user, window)
       @user = user
@@ -20,6 +20,7 @@ module JarvisBrief
       @tiles = {}
       @tables = {}
       @asks = []
+      @amounts = {}
     end
 
     def week? = window == "week"
@@ -34,7 +35,14 @@ module JarvisBrief
     # After the user's marker: the one thing the week window marks as new
     def new_since_marker?(time) = week? && time.present? && time > marker
 
-    def money(cents, currency) = JarvisReviewFormat.money(cents.to_d / 100, currency)
+    # Every amount the brief shows is also kept with its exact value: read_briefing swaps the shown text for the firm's spoken words, and the
+    # turn's figure check finds what Jarvis said among them (owner, Dec 19, 2026: "205 crore" read as "two hundred five point zero eight")
+    def money(cents, currency)
+      amount = cents.to_d / 100
+      text = JarvisReviewFormat.money(amount, currency)
+      amounts[text] ||= [amount, currency.presence || "INR"]
+      text
+    end
 
     delegate :date, to: :JarvisReviewFormat
 

@@ -14,10 +14,10 @@
 module JarvisScreenSnapshot
   MAX_BYTES = 64 * 1024
   PARTIALS = { "table" => JarvisAnswerTable::PARTIAL, "pivot" => JarvisPivot::PARTIAL, "chart" => JarvisAnswerChart::PARTIAL,
-               "tiles" => JarvisKpiTiles::PARTIAL }.freeze
+               "tiles" => JarvisKpiTiles::PARTIAL, "brief" => "jarvis/brief_card" }.freeze
   # Words for the toggle in Jarvis activity
   TABLE_KINDS = %w[table pivot].freeze
-  LABELS = { "table" => "table", "pivot" => "comparison", "chart" => "chart", "tiles" => "figures" }.freeze
+  LABELS = { "table" => "table", "pivot" => "comparison", "chart" => "chart", "tiles" => "figures", "brief" => "brief" }.freeze
 
   module_function
 
@@ -62,6 +62,8 @@ module JarvisScreenSnapshot
     locals[:tiles] = locals[:tiles].map(&:symbolize_keys) if locals[:tiles]
     # The chart partial names its collapse by turn_seq; many charts share one page here, so each gets its own id
     locals[:turn_seq] = dom_id if item["kind"] == "chart"
+    # The brief as it was then: no Ask next or PDF link, which would build today's brief, not the one Jarvis gave
+    locals[:history] = true if item["kind"] == "brief"
     [PARTIALS.fetch(item["kind"]), locals]
   end
 

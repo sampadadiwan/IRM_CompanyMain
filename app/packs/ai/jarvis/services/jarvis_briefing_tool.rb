@@ -40,10 +40,32 @@ module JarvisBriefingTool
       brief = JarvisBrief.for(@user, session: @session, window: args["window"].presence || "week")
       JarvisBriefingInbox.mark_heard(@session, Time.zone.iso8601(brief["through"])) if @session.persisted?
       words = "All clear #{brief['window_words']}. Nothing needs the user." if brief["empty"]
-      { "data" => brief["spoken"], "rows" => [], "words" => words,
+      { "data" => spoken(brief), "rows" => [], "words" => words, "figures" => figures(brief),
         "screen_html" => ApplicationController.render(partial: "jarvis/brief_card", locals: { brief: brief, print: false }),
-        "slot" => "deep" }.compact
+        "slot" => "deep", "snapshot" => { kind: "brief", locals: { brief: brief.except("amounts") } } }.compact
     end
+
+    private
+
+    # The spoken part with every shown amount ("₹205.08 cr") replaced by the firm's spoken words ("205.1 crore rupees"), the same words
+    # every other lookup hands the model (JarvisSpokenMoney, house rules): left as text, Gemini improvised "two hundred five point zero eight"
+    def spoken(brief)
+      rules = JarvisHouseRule.for_session(@session)
+      said = Array(brief["amounts"]).sort_by { |entry| -entry["text"].length }.map do |entry|
+        [entry["text"], JarvisSpokenMoney.say(entry["amount"], entry["currency"], style: rules.amount_style, decimals: rules.spoken_decimals)]
+      end
+      swap = ->(text) { said.reduce(text) { |out, (shown, words)| out.gsub(shown, words) } }
+      brief["spoken"].to_h.transform_values do |value|
+        case value
+        when String then swap.call(value)
+        when Array then value.map { |item| item.is_a?(String) ? swap.call(item) : item }
+        else value
+        end
+      end
+    end
+
+    # What the turn's figure check compares Jarvis's words with: every amount the brief showed, exact (within 1% of what was said)
+    def figures(brief) = Array(brief["amounts"]).map { |entry| entry["amount"].to_f }.uniq
   end
 
   # @return [Hash{String => Tool}]

@@ -179,10 +179,12 @@ class JarvisToolRunner
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
     rows = raw["rows"]
     store_rows(rows, Time.current) if rows.any?
+    # read_briefing draws a card that is not rows: it hands its own figures and the snapshot Jarvis activity shows later
+    JarvisScreenSnapshot.add(@session, @turn_seq, raw["snapshot"]) if raw["snapshot"]
     for_model = raw["words"] || for_model_of(raw["data"])
     # read_briefing (D65, E412): the model hears the first few lines and that the rest are on screen
     for_model = for_model.merge("more" => raw["more"]) if raw["more"] && for_model.is_a?(Hash)
-    record(outcome: "ok", row_count: rows.size, figures: figures_of(rows), duration_ms: duration, for_model:)
+    record(outcome: "ok", row_count: rows.size, figures: raw["figures"] || figures_of(rows), duration_ms: duration, for_model:)
     Result.new(for_model: for_model, screen_html: raw["screen_html"], slot: raw["slot"])
   end
 
