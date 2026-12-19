@@ -99,6 +99,11 @@ Then("the demo fund's compliance breaches are {string}") do |check_keys|
   expect(ComplianceResult.where(compliance_run: run, outcome: "breach").pluck(:check_key).sort.join(", ")).to eq(check_keys)
 end
 
+Then('the demo {string} notice uses the wording of the {string}') do |call, owner_type|
+  capital_call = @demo.fund_one.fund.capital_calls.find_by!("name LIKE ?", "#{call} %")
+  expect(capital_call.custom_notification("notify_capital_remittance").owner_type).to eq(owner_type)
+end
+
 Given('a new firm without support agents') do
   @new_firm = FactoryBot.create(:entity, entity_type: "Investment Fund", name: "Fresh Firm")
   expect(SupportAgent.where(entity_id: @new_firm.id)).to be_empty

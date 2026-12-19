@@ -87,11 +87,38 @@ register item. Kabir has sent an explanation, which waits for Arjun's approval.
 The SEBI pack is shared by every firm in a database. If it is missing, the task loads it, marked **"DEMO ONLY — not counsel
 reviewed"**. No AI is called: the facts in the IC notes are entered as if by hand.
 
+## Custom notifications
+
+The firm has its own wording for every email the company and its funds can send. **Why:** without templates each email has
+CapHive's standard text, and nobody can see which level wins.
+
+| Level | Templates |
+|---|---|
+| Company | KYC (with a "First" and a "Final" reminder), documents, investment opportunities |
+| Each closed-ended fund | Call notice, reminder, payment received, distribution, and two ad-hoc emails |
+| Open-ended fund | All 13 dealing emails, and the two ad-hoc emails |
+| One call or distribution | Calls 4, 5 and 6 and Distribution 3 of Fund I |
+
+**Example: three call notices in Fund I.**
+
+1. Call 6 has its own notice, so investors get the text about the new platform deal.
+2. Call 5 has its own notice too, but it is a draft and switched off. The app uses the fund's notice.
+3. Call 4 has only its own *reminder*. Its notice comes from the fund, its reminder is the firmer one.
+
+The side letter email in Fund I must have the side letter attached. Only two investors have one, so the app skips the others
+and tells the sender.
+
+- **No template has a WhatsApp text.** The sandbox setting redirects emails only, so a WhatsApp message would go to a real
+  phone number.
+- **The open-ended fund's investor emails that have an on/off switch are still off** (`EvergreenDemoFund` sets them so). Switch
+  them on in the fund's settings to use their templates.
+
 ## Checks at the end
 
 The task compares the app's figures with the raw records by another route: cash against the bank position, folio FMVs
 against the portfolio, collected against verified receipts, units against receipts and payouts, shares against 100%, and
-that Jarvis and the Support Assistant are really offered. **It ends with an error if any check fails**, so nobody presents
+that Jarvis and the Support Assistant are really offered. It also builds sample emails with the app's own mailers and looks for
+placeholders left unfilled. **It ends with an error if any check fails**, so nobody presents
 numbers that do not tie.
 
 ## AI and modules
@@ -133,4 +160,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
+`demo_entity/notification_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

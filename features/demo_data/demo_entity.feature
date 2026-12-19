@@ -1,7 +1,7 @@
 @funds
 Feature: Demo fund manager rake task (irm:seed_demo_entity)
   Builds one complete fund manager from scratch — people, investors, KYCs, two closed-ended funds with a ledger and quarterly
-  statements, compliance rules, a portfolio with KPIs, side letters, every module and AI feature on — and lets the app work out units, fees, FMV, cash and ratios. The trouble real funds
+  statements, compliance rules, a portfolio with KPIs, side letters, custom notifications, every module and AI feature on — and lets the app work out units, fees, FMV, cash and ratios. The trouble real funds
   meet is planted on purpose. Dry run unless EXECUTE=1. Logic: lib/tasks/support/demo_entity.rb, docs/engineering/demo_entity.md
 
   # DE1 — Edge case: the dry run only prints the plan
@@ -33,6 +33,10 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     And the demo fund has several quarters of statements, all locked but the newest
     And the demo fund's newest statements show the bank difference and one unmapped entry
     And the demo fund's compliance breaches are "lpa_ic_amount, lpa_ic_note, lpa_single_company"
+    # Custom notifications: a call's own wording, then the fund's; Call 5's own one is switched off
+    And the demo "Call 6" notice uses the wording of the "CapitalCall"
+    And the demo "Call 5" notice uses the wording of the "Fund"
+    And the demo "Call 4" notice uses the wording of the "Fund"
     # E — building it again under the same name is refused
     When the demo entity task builds the firm again
     Then the demo entity task fails with "already exists"
