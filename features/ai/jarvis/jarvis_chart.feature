@@ -95,15 +95,30 @@ Feature: Jarvis charts
     Then the answer has no screen
     And the answer for the model says "portfolio_company has no numbers to plot"
 
-  # X106 — Error case: amounts in two currencies are not drawn on one axis
+  # X106 — Edge case: amounts in two currencies are never drawn on one axis: one chart per currency in the same card (changed Dec 19,
+  # 2026; it was refused, and "plot them separately for Rs and dollars" could not work because a second chart replaces the first)
   Scenario: Mixed currencies
     Given Meera's lookup "fc_m1" of "list_capital_commitments" holds:
       | investor       | committed_amount |
       | Kotak Family   | ₹1,00,00,000.00  |
       | Nair Trust     | $1,100,000.00    |
+      | Rao Holdings   | $250,000.00      |
     When Jarvis draws a "bar" chart of "fc_m1" with x "investor" and y "committed_amount"
+    Then Jarvis answers 200
+    And the answer for the model says "drawn as 2 charts, one per currency (INR and USD)"
+    And the card holds 2 charts: "INR" labelled "Kotak Family" and "USD" labelled "Nair Trust, Rao Holdings"
+
+  # E434 — Edge case: Jarvis asks for one currency: only that currency's rows are drawn; a currency the lookup lacks is said
+  Scenario: One currency of a mixed lookup
+    Given Meera's lookup "fc_m2" of "list_capital_commitments" holds:
+      | investor       | committed_amount |
+      | Kotak Family   | ₹1,00,00,000.00  |
+      | Nair Trust     | $1,100,000.00    |
+    When Jarvis draws a "bar" chart of "fc_m2" with x "investor" and y "committed_amount" in "USD"
+    Then the card holds 1 chart: "USD" labelled "Nair Trust"
+    When Jarvis draws a "bar" chart of "fc_m2" with x "investor" and y "committed_amount" in "EUR"
     Then the answer has no screen
-    And the answer for the model says "the amounts are in different currencies"
+    And the answer for the model says "no EUR amounts to chart; the lookup has INR and USD"
 
   # X107 — Error case: a lookup that never ran draws nothing
   Scenario: Chart on an unknown reference
@@ -117,3 +132,61 @@ Feature: Jarvis charts
     When Jarvis draws a "line" chart of "fc_k2" with x "as_of" and y "irr"
     Then the answer has no screen
     And the answer for the model says "no chart shown: irr not available"
+
+  # H170 — Happy path: realized and unrealized gains plotted together, one dataset per column, named after the column
+  Scenario: Two columns in one chart
+    Given Meera's lookup "fc_g1" of "list_capital_commitments" holds:
+      | investor     | realized_gain | unrealized_gain |
+      | Kotak Family | ₹10,00,000.00 | ₹4,00,000.00    |
+      | Nair Trust   | ₹6,00,000.00  | ₹9,00,000.00    |
+    When Jarvis draws a "bar" chart of "fc_g1" with x "investor" and y columns "realized_gain, unrealized_gain"
+    Then the chart is a "bar" chart with 2 datasets
+    And the chart dataset names are "Realized gain, Unrealized gain"
+    And the chart dataset "Unrealized gain" has the data "400000, 900000"
+    And the chart y axis is titled "INR"
+    And the answer for the model says "chart shown"
+
+  # H171 — Happy path: the snapshot kept for Jarvis activity holds every dataset
+  Scenario: Snapshot keeps both datasets
+    Given Meera's lookup "fc_g1" of "list_capital_commitments" holds:
+      | investor     | realized_gain | unrealized_gain |
+      | Kotak Family | ₹10,00,000.00 | ₹4,00,000.00    |
+    When Jarvis draws a "line" chart of "fc_g1" with x "investor" and y columns "realized_gain, unrealized_gain"
+    Then the turn's snapshot holds a chart with 2 datasets
+
+  # E290 — Edge case: several y columns together with series are refused in words
+  Scenario: Several columns and series
+    Given Meera's lookup "fc_g1" of "list_capital_commitments" holds:
+      | investor     | fund   | realized_gain | unrealized_gain |
+      | Kotak Family | Fund I | ₹10,00,000.00 | ₹4,00,000.00    |
+    When Jarvis draws a "bar" chart of "fc_g1" with x "investor" and y columns "realized_gain, unrealized_gain" by "fund"
+    Then the answer has no screen
+    And the answer for the model says "Chart several columns, or one column split by series, not both"
+
+  # E291 — Edge case: columns in different currencies are not drawn on one axis
+  Scenario: Several columns in different currencies
+    Given Meera's lookup "fc_g2" of "list_capital_commitments" holds:
+      | investor     | realized_gain | unrealized_gain |
+      | Kotak Family | ₹10,00,000.00 | $4,000.00       |
+    When Jarvis draws a "bar" chart of "fc_g2" with x "investor" and y columns "realized_gain, unrealized_gain"
+    Then the answer has no screen
+    And the answer for the model says "are in different currencies; chart them separately"
+
+  # E292 — Edge case: at most four columns
+  Scenario: Five columns
+    Given Meera's lookup "fc_g3" of "list_capital_commitments" holds:
+      | investor | a    | b    | c    | d    | e    |
+      | Kotak    | 1.00 | 2.00 | 3.00 | 4.00 | 5.00 |
+    When Jarvis draws a "bar" chart of "fc_g3" with x "investor" and y columns "a, b, c, d, e"
+    Then the answer has no screen
+    And the answer for the model says "Chart at most 4 columns at once"
+
+  # E293 — Edge case: a duplicate point in one of several columns is still left empty and named, never summed
+  Scenario: Duplicate point with several columns
+    Given Meera's lookup "fc_g4" of "list_capital_commitments" holds:
+      | investor | realized_gain | unrealized_gain |
+      | Kotak    | ₹1,00.00      | ₹2,00.00        |
+      | Kotak    | ₹3,00.00      | ₹4,00.00        |
+    When Jarvis draws a "bar" chart of "fc_g4" with x "investor" and y columns "realized_gain, unrealized_gain"
+    Then the chart dataset "Realized gain" has the data "null"
+    And the answer for the model says "had more than one value and is left empty"

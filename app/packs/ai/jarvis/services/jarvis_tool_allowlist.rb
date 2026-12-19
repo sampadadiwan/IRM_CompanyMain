@@ -13,12 +13,17 @@ module JarvisToolAllowlist
 
   # @return [Array<String>] the names on the read list
   def names
-    @names ||= (config.fetch("tools") + jarvis_names).freeze
+    @names ||= (config.fetch("tools") + jarvis_names + outbox_names).freeze
   end
 
   # The lookups Jarvis answers itself (JarvisLookupTools), listed in the same file
   def jarvis_names
     config.fetch("jarvis_tools")
+  end
+
+  # Outbox tools (`category: outbox`): listed here so they are on the read list, but only offered to a firm with the outbox on (tools_for)
+  def outbox_names
+    config.fetch("outbox_tools", []).select { |entry| entry["category"] == "outbox" }.pluck("name")
   end
 
   def config
@@ -29,12 +34,15 @@ module JarvisToolAllowlist
   # @param entity [Entity]
   # @param recorder [#call, nil] called by the bridge after each call (tool:, summary:, outcome:, reason:)
   # @param session [JarvisSession, nil] the sitting (the briefing needs the user's earlier ones)
-  # @return [Hash{String => McpToolBridge::Tool, JarvisLookupTools::Tool}]
+  # @return [Hash{String => McpToolBridge::Tool, JarvisLookupTools::Tool, JarvisOutboxTools::Tool}]
   def tools_for(user:, entity:, recorder: nil, session: nil)
     mcp = McpToolBridge.tools_for(user: user, entity: entity, recorder: recorder)
                        .select { |tool| names.include?(tool.name) }
                        .index_by(&:name)
     own = JarvisLookupTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)).slice(*jarvis_names)
-    mcp.merge(own)
+    # The firm's switch: with the outbox off the four tools are simply absent, so they are neither declared nor run (E250, X226)
+    outbox = entity&.permissions&.enable_agent_outbox? ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
+    mcp.merge(own).merge(briefing).merge(outbox)
   end
 end

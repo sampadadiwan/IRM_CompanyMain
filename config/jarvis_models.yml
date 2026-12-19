@@ -8,7 +8,10 @@
 # deep_ranking : the deep-answer model is the first of these whose provider key the FIRM has (never CapHive's own credentials).
 #                A firm pin (entity_settings.jarvis_slow_brain_model) wins if its key is present.
 # fast_ranking : the router's classifier and the typed quick profile, same rule.
+# Owner decision 2026-12-19: Flash answers deep dives too for now (fast and cheap); a firm that wants the strongest model picks
+# Gemini 4 Carbon, Claude or GPT in Settings › Jarvis house rules (the pin), or CapHive does it in Admin › Entities.
 deep_ranking:
+  - gemini-3.8-flash
   - gemini-4-carbon
   - claude-opus-5-5
   - gpt-5.5

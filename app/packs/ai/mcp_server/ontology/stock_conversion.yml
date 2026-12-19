@@ -1,0 +1,45 @@
+# Ontology for StockConversion as exposed over MCP (CFO review §2: "Conversions (CCD -> equity)").
+---
+entity: stock_conversion
+label: Stock Conversion
+model: StockConversion
+area: funds
+description: >-
+  A fund converting a holding of one instrument into another — compulsorily convertible debentures into equity, preference
+  shares into ordinary shares, or a merger into another company. The cost of the units converted moves to the new
+  instrument, which is why a converted position is neither an exit nor a write-off.
+
+tools:
+  list_stock_conversions:
+    kind: detail
+    summary: >-
+      Use it to explain a holding that went to zero without a sale (status converted on list_portfolio_holdings), and for
+      "what converted into what, when, at what ratio".
+    params:
+      fund_ids:
+      portfolio_company_id:
+      from_date:
+        type: string
+        format: date
+        description: First conversion date, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Last conversion date, YYYY-MM-DD.
+      limit:
+        type: integer
+        description: At most this many conversions (default 50, at most 100).
+    returns:
+      fund: The converting fund.
+      conversion_date: When the conversion took effect.
+      from_instrument: What was converted.
+      from_quantity: Units converted away.
+      to_instrument: What it became.
+      to_quantity: Units received.
+      ratio: to_quantity per from_quantity.
+      portfolio_company: Company of the converted instrument.
+      to_portfolio_company: Company of the new instrument, only when it differs (a merger).
+
+caveats:
+  - >-
+    A conversion moves cost and quantity; it realises no gain and brings in no cash.

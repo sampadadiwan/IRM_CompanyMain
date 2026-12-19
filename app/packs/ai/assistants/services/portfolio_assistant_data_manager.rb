@@ -74,6 +74,35 @@ class PortfolioAssistantDataManager
     end
   end
 
+  # Query object for filtering holdings (AggregatePortfolioInvestment, one row per fund x company x instrument).
+  # The status scopes are mutually exclusive and, together, cover every holding with nothing left to hold, so
+  # "written off" can never be confused with "sold" or "converted into another instrument":
+  #   held         quantity still held
+  #   exited       nothing left, and the sale brought in proceeds
+  #   written_off  nothing left, never sold for anything and never converted (the cost is simply gone)
+  #   converted    nothing left because it became another instrument (CCD -> equity); the cost moved with it
+  # HOLDING_STATUS_SQL is the single definition, shared with the row-level status in #holding_status.
+  class HoldingQuery
+    include HasScope
+
+    T = "aggregate_portfolio_investments"
+
+    has_scope(:held, type: :boolean) { |_c, scope, _v| scope.where("#{T}.quantity > 0") }
+    has_scope(:exited, type: :boolean) do |_c, scope, _v|
+      scope.where("#{T}.quantity <= 0 AND #{T}.bought_quantity > 0 AND #{T}.sold_amount_cents <> 0")
+    end
+    has_scope(:written_off, type: :boolean) do |_c, scope, _v|
+      scope.where("#{T}.quantity <= 0 AND #{T}.bought_quantity > 0 AND #{T}.sold_amount_cents = 0 AND #{T}.transfer_quantity = 0")
+    end
+    has_scope(:converted, type: :boolean) do |_c, scope, _v|
+      scope.where("#{T}.quantity <= 0 AND #{T}.bought_quantity > 0 AND #{T}.sold_amount_cents = 0 AND #{T}.transfer_quantity > 0")
+    end
+
+    def perform(collection:, params:)
+      apply_scopes(collection, params)
+    end
+  end
+
   # Query object for filtering KPIs.
   class KpiQuery
     include HasScope
@@ -229,6 +258,8 @@ class PortfolioAssistantDataManager
         valuation_date: (I18n.l(v.valuation_date) if v.valuation_date),
         per_share_value: (v.per_share_value_cents / 100.0),
         currency: v.currency,
+        source: v.source,
+        investment_instrument_id: v.investment_instrument_id,
         synthetic: v.synthetic,
         view_link: "/valuations/#{v.id}"
       }
@@ -247,7 +278,7 @@ class PortfolioAssistantDataManager
     ransack_query = query || {}
     ransack_query[:s] ||= sort if sort.present?
 
-    relation = Pundit.policy_scope(@user, PortfolioInvestment).includes(:fund, :portfolio_company, :investment_instrument).where(portfolio_company_id: owner_ids)
+    relation = Pundit.policy_scope(@user, PortfolioInvestment).includes(:fund, :portfolio_company, :investment_instrument, :valuation).where(portfolio_company_id: owner_ids)
 
     # See list_portfolio_companies above for why this must be a declared allowlist, not a raw
     # send. PortfolioInvestmentQuery already existed above but was unused here -- this call
@@ -278,6 +309,14 @@ class PortfolioAssistantDataManager
         net_amount: i.net_amount.format,
         quantity: i.quantity,
         valuation: i.valuation&.to_s,
+        buy: i.buy?,
+        portfolio_company_id: i.portfolio_company_id,
+        valuation_id: i.valuation_id,
+        valuation_date: i.valuation&.valuation_date&.iso8601,
+        valuation_source: i.valuation&.source,
+        fmv_as_of: i.fmv_as_of&.iso8601,
+        fmv_exchange_rate: i.fmv_exchange_rate&.to_f,
+        investment_instrument_id: i.investment_instrument_id,
         sold_quantity: (i.sold_quantity if i.buy?),
         transfer_quantity: (i.transfer_quantity if i.buy?),
         transfer_amount: (i.transfer_amount.format if i.buy?),
@@ -296,6 +335,161 @@ class PortfolioAssistantDataManager
       }
     end
   end
+
+  # Money fields of a holding returned (and summable) in major units of the FUND's currency.
+  HOLDING_MONEY_FIELDS = %w[fmv cost_of_remaining unrealized_gain gain portfolio_income bought_amount sold_amount
+                            cost_of_sold transfer_amount].freeze
+  HOLDING_QUANTITY_FIELDS = %w[quantity bought_quantity sold_quantity transfer_quantity].freeze
+  HOLDING_FUND_CURRENCY_SQL = "(SELECT hf.currency FROM funds hf WHERE hf.id = aggregate_portfolio_investments.fund_id)"
+
+  # Lists positions: one row per fund x portfolio company x instrument (AggregatePortfolioInvestment), with cost, FMV,
+  # realised and unrealised gain, income and MOIC. Rows come from AggregatePortfolioInvestmentPolicy's scope, so a fund
+  # the user cannot see never contributes a row or a total; snapshot rows are excluded by the model's default scope.
+  # Money is in the FUND's currency (the instrument's own currency is a separate field), and totals are split by
+  # currency rather than added across funds that report in different ones.
+  def list_portfolio_holdings(portfolio_company_id: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+    ransack_query = (query || {}).with_indifferent_access
+    aggregate_field = ransack_query.delete(:aggregate_field)
+    group_by = ransack_query.delete(:group_by)
+    ransack_query[:s] ||= sort if sort.present?
+
+    relation = Pundit.policy_scope(@user, AggregatePortfolioInvestment)
+    relation = relation.where(portfolio_company_id: resolve_owner_ids(portfolio_company_id)) if portfolio_company_id.present?
+
+    scope_error = unrecognized_scope_error(HoldingQuery, scope)
+    return scope_error if scope_error
+
+    relation = HoldingQuery.new.perform(collection: relation, params: scope.present? ? { scope.to_sym => true } : {})
+    results = relation.ransack(ransack_query).result
+
+    return holdings_aggregation(results, aggregate, field: aggregate_field, group_by: group_by) if aggregate.present?
+
+    results = results.includes(:fund, :investment_instrument)
+    results = results.order(:fund_id, :portfolio_company_name, :id) if ransack_query[:s].blank?
+    bounded_limit(results, limit).map { |h| holding_row(h) }
+  end
+
+  # One holding as the CFO reads it. Amounts are plain numbers in major units of `currency` (the fund's);
+  # *_in_instrument_currency are the same figures in the instrument's own currency.
+  def holding_row(holding)
+    fund = holding.fund
+    instrument = holding.investment_instrument
+    {
+      id: holding.id,
+      fund: fund&.name,
+      fund_id: holding.fund_id,
+      currency: fund&.currency,
+      portfolio_company: holding.portfolio_company_name,
+      portfolio_company_id: holding.portfolio_company_id,
+      instrument: instrument&.name,
+      instrument_category: instrument&.category,
+      instrument_sub_category: instrument&.sub_category,
+      sector: instrument&.sector,
+      instrument_currency: instrument&.currency,
+      status: holding_status(holding),
+      quantity: holding.quantity.to_f,
+      invested: holding_invested(holding),
+      cost_of_remaining: holding_major(holding.cost_of_remaining_cents),
+      fmv: holding_major(holding.fmv_cents),
+      unrealized_gain: holding_major(holding.unrealized_gain_cents),
+      realized_gain: holding_major(holding.gain_cents),
+      sale_proceeds: holding_major(holding.sold_amount_cents.abs),
+      portfolio_income: holding_major(holding.portfolio_income_cents),
+      moic: holding_moic(holding),
+      fmv_in_instrument_currency: holding_major(holding.instrument_currency_fmv_cents),
+      cost_of_remaining_in_instrument_currency: holding_major(holding.instrument_currency_cost_of_remaining_cents),
+      unrealized_gain_in_instrument_currency: holding_major(holding.instrument_currency_unrealized_gain_cents),
+      view_link: "/aggregate_portfolio_investments/#{holding.id}"
+    }
+  end
+  private :holding_row
+
+  # Cents as a plain Float in major units. A BigDecimal would reach the client as a string ("2500.0").
+  def holding_major(cents)
+    (cents.to_d / 100).to_f
+  end
+  private :holding_major
+
+  # Same rules as HoldingQuery's scopes (and the same order of tests), evaluated on a loaded row.
+  def holding_status(holding)
+    return "held" if holding.quantity.positive?
+    return "no_purchases" unless holding.bought_quantity.positive?
+    return "exited" unless holding.sold_amount_cents.zero?
+
+    holding.transfer_quantity.positive? ? "converted" : "written_off"
+  end
+  private :holding_status
+
+  # What was paid for the holding, less the cost that moved to another instrument on conversion
+  # (transfer_amount is stored negative). Major units.
+  def holding_invested(holding)
+    holding_major(holding.bought_amount_cents + holding.transfer_amount_cents)
+  end
+  private :holding_invested
+
+  # (FMV + sale proceeds) / invested, rounded to 2 places; nil when nothing was invested (e.g. everything converted
+  # out) so a missing multiple is never read as 0.00x. Income is not in it. The SQL twin is the :moic ransacker on
+  # AggregatePortfolioInvestment, kept in step so filter, sort and displayed value agree.
+  def holding_moic(holding)
+    invested = holding.bought_amount_cents + holding.transfer_amount_cents
+    return nil unless invested.positive?
+
+    ((holding.fmv_cents + holding.sold_amount_cents.abs) / invested).to_f.round(2)
+  end
+  private :holding_moic
+
+  # count / sum / group_by over holdings, in SQL. Money is returned in MAJOR units and always split by the fund's
+  # currency (never one number across INR and USD funds); quantities are plain sums. A group_by dimension is taken only
+  # from the ontology's groupable fields, so nothing the client typed reaches the SQL.
+  def holdings_aggregation(results, aggregate, field:, group_by:)
+    entity = McpOntology["portfolio_holding"]
+    results = results.unscope(:order)
+    table = "aggregate_portfolio_investments"
+
+    case aggregate.to_s
+    when "count"
+      { count: results.count }
+    when "sum"
+      column, money = holding_sum_column(field)
+      return { error: "aggregate_field must be one of #{(HOLDING_MONEY_FIELDS + HOLDING_QUANTITY_FIELDS).join(', ')}" } unless column
+      return { total: results.sum(Arel.sql(column)).to_f } unless money
+
+      by_currency = results.group(Arel.sql(HOLDING_FUND_CURRENCY_SQL)).sum(Arel.sql(column))
+      return { total: 0 } if by_currency.empty?
+      return { total: holding_major(by_currency.values.first), currency: by_currency.keys.first } if by_currency.size == 1
+
+      { totals_by_currency: by_currency.map { |currency, cents| { currency: currency, total: holding_major(cents) } },
+        warning: "Funds in different currencies: returned per currency, not added together." }
+    when "group_by"
+      spec = entity.fields[group_by.to_s]
+      return { error: "Unknown group_by field '#{group_by}'." } unless spec && entity.groupable_fields.include?(group_by.to_s)
+
+      expression = spec["group_via"] || "#{table}.#{group_by}"
+      return { groups: results.group(Arel.sql(expression)).count.map { |key, n| { group: key, count: n } } } if field.to_s == "id"
+
+      column, money = holding_sum_column(field)
+      return { error: "aggregate_field must be one of #{(HOLDING_MONEY_FIELDS + HOLDING_QUANTITY_FIELDS).join(', ')} or id" } unless column
+      return { groups: results.group(Arel.sql(expression)).sum(Arel.sql(column)).map { |key, v| { group: key, total: v.to_f } } } unless money
+
+      grouped = results.group(Arel.sql(expression), Arel.sql(HOLDING_FUND_CURRENCY_SQL)).sum(Arel.sql(column))
+      { groups: grouped.map { |(key, currency), cents| { group: key, currency: currency, total: holding_major(cents) } },
+        note: "Each group is split by the fund's currency." }
+    else
+      { error: "Unsupported aggregation type: #{aggregate}" }
+    end
+  end
+  private :holdings_aggregation
+
+  # @return [Array(String, Boolean), nil] the SQL column and whether it is money (cents), nil when not summable
+  def holding_sum_column(field)
+    name = field.to_s
+    if HOLDING_MONEY_FIELDS.include?(name)
+      ["aggregate_portfolio_investments.#{name}_cents", true]
+    elsif HOLDING_QUANTITY_FIELDS.include?(name)
+      ["aggregate_portfolio_investments.#{name}", false]
+    end
+  end
+  private :holding_sum_column
 
   # Lists KPIs for portfolio companies.
   def list_portfolio_kpis(portfolio_company_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
@@ -383,24 +577,91 @@ class PortfolioAssistantDataManager
     results = bounded_limit(results, limit)
 
     Rails.logger.debug { "[KpiQuery Debug] SQL after ransack: #{results.to_sql}" }
-    results.map do |k|
-      {
-        id: k.id,
-        portfolio_company: k.portfolio_company&.investor_name,
-        as_of: (I18n.l(k.kpi_report.as_of) if k.kpi_report&.as_of),
-        name: k.name,
-        period: k.kpi_report&.period,
-        value: k.value,
-        # display_value: k.display_value,
-        # Guard against a bare "%" cell when there's no prior period to compare against.
-        percentage_change: (k.percentage_change.nil? ? nil : "#{k.percentage_change}%"),
-        # notes: k.notes,
-        # source: k.source,
-        tag_list: k.kpi_report&.tag_list,
-        view_link: "/kpis/#{k.id}"
-      }
+    results.includes(:investor_kpi_mapping, :entity).map { |k| kpi_row(k) }
+  end
+
+  # One KPI with the unit it is reported in. `value` alone is not comparable between companies: Revenue can be in
+  # lakhs for one and crores or millions of USD for another, so the row carries the mapping's standard name, data type
+  # and denomination, the currency the figure is in, and the RAG status the firm's own rule gave it.
+  #
+  # currency: a converted KPI (original_value present, see KpiFxConverter) is stored in the firm's currency, with the
+  # company's own reporting currency in original_currency; an unconverted money KPI is in the company's kpi_currency
+  # (from its json_fields), which is unknown when the company has not set one.
+  def kpi_row(kpi)
+    mapping = kpi.investor_kpi_mapping
+    company = kpi.portfolio_company
+    converted = kpi.original_value.present? && kpi.fx_rate_used.present?
+    company_currency = company&.json_fields&.dig("kpi_currency").presence
+    money = mapping&.data_type == "money"
+    {
+      id: kpi.id,
+      portfolio_company: company&.investor_name,
+      portfolio_company_id: kpi.portfolio_company_id,
+      as_of: (I18n.l(kpi.kpi_report.as_of) if kpi.kpi_report&.as_of),
+      as_of_date: kpi.kpi_report&.as_of&.to_date&.iso8601,
+      name: kpi.name,
+      standard_kpi_name: mapping&.standard_kpi_name,
+      category: mapping&.category,
+      period: kpi.kpi_report&.period,
+      value: kpi.value,
+      display_value: kpi.display_value,
+      data_type: mapping&.data_type,
+      denomination: (mapping.denomination if money),
+      unit: kpi_unit(mapping),
+      currency: (if money
+                   converted ? kpi.entity&.currency : company_currency
+                 end),
+      original_value: (kpi.original_value if converted),
+      original_currency: (company_currency if converted),
+      status: kpi.status,
+      entry_source: kpi.source,
+      rag_status: kpi.rag_status,
+      rag_comparator_tag: mapping&.rag_comparator_tag,
+      rag_direction: mapping&.rag_direction,
+      rag_red_threshold: mapping&.rag_red_threshold,
+      rag_green_threshold: mapping&.rag_green_threshold,
+      # Guard against a bare "%" cell when there's no prior period to compare against.
+      percentage_change: (kpi.percentage_change.nil? ? nil : "#{kpi.percentage_change}%"),
+      tag_list: kpi.kpi_report&.tag_list,
+      unit_doubtful: kpi_unit_doubtful?(kpi.value, mapping),
+      view_link: "/kpis/#{kpi.id}"
+    }
+  end
+  private :kpi_row
+
+  DENOMINATION_SCALE = { "crores" => 10**7, "crore" => 10**7, "lakhs" => 10**5, "lakh" => 10**5, "millions" => 10**6, "million" => 10**6,
+                         "billions" => 10**9, "billion" => 10**9, "thousands" => 10**3, "thousand" => 10**3, "units" => 1 }.freeze
+  # Above this many major units a fund's portfolio company KPI is far likelier a unit slip than real: ₹10,000 crore for the Indian scales
+  # (crores, lakhs, plain units), $10 billion for the international ones (millions, billions, thousands). The value is never changed;
+  # the row only says to check its unit, so a rare real giant costs one look, never a wrong figure.
+  IMPLAUSIBLE_AMOUNT = 10**11
+  IMPLAUSIBLE_INTERNATIONAL = 10**10
+
+  # A money KPI whose value, read in its own denomination, is impossible for a portfolio company: the figure was entered in rupees (or
+  # dollars) under a KPI set to crores (or millions). Owner's data, Dec 19, 2026: Kirana's Revenue 96,62,76,277 under "crores" read as
+  # ₹96.6 lakh crore, and Jarvis said it aloud ten times too big. The value is never rescaled here (which unit was meant is a guess);
+  # every consumer says the unit is wrong instead of quoting it.
+  def kpi_unit_doubtful?(value, mapping)
+    return false unless value && mapping&.data_type == "money"
+
+    denomination = mapping.denomination.to_s.strip.downcase
+    scale = DENOMINATION_SCALE[denomination] || 1
+    limit = denomination.start_with?("million", "billion", "thousand") ? IMPLAUSIBLE_INTERNATIONAL : IMPLAUSIBLE_AMOUNT
+    value.to_d.abs * scale > limit
+  end
+  private :kpi_unit_doubtful?
+
+  # "crores", "%", "number" or nil when the KPI has no mapping (its unit is then unknown, not assumed)
+  def kpi_unit(mapping)
+    return nil unless mapping
+
+    case mapping.data_type
+    when "money" then mapping.denomination.presence || "units"
+    when "percentage" then "%"
+    else "number"
     end
   end
+  private :kpi_unit
 
   # Lists fund ratios.
   #

@@ -1,7 +1,7 @@
 # Jarvis — voice-first assistant for GP users (design note)
 
 - **Date:** 2026-12-17
-- **Status:** Design note. Phase 0 (`add-jarvis-voice-spike`) and Phase 1 (`add-jarvis-console`) are built; later phases each need their own change.
+- **Status:** Design note. Phase 0 (`add-jarvis-voice-spike`), Phase 1 (`add-jarvis-console`), Phase 2b (`add-jarvis-slow-brain`) and Phase 3 (`add-jarvis-wow`) are built; later phases each need their own change.
 - **Audience:** GP staff only. LP portal is out of scope.
 - **Demo targets:** stage demos and one-to-one demos at a laptop, from the same build.
 - **Mocks:** design canvas "Jarvis for CapHive — voice concept" (screens 0–5 + Demo moments). The mocks show the concept, not the look: the build **reuses the app's styles** and extends them only where the app has no equivalent (talk button states, live captions, speaking indicator). Decided 2026-12-17.
@@ -409,6 +409,49 @@ Phase 1 (OpenSpec change `add-jarvis-console`) is built and uncommitted; it ship
 | Console question set | 12 questions (demo steps, comparisons, names, three read-only) scored from stored rows; a read-only question is wrong when Jarvis offers an action | `jarvis_console_questions.yml`, `rake jarvis:score SET=console` |
 
 What changed from the plan is in the change's design.md under "Changed during the build". Still manual: the QA checklist (`openspec/changes/add-jarvis-console/qa-checklist.md`) on staging and the console score run. Post-deploy steps: `post_deploy_steps/add-jarvis-console.md`. Guide: [Jarvis user guide](../../../user_guides/jarvis_voice_user_guide.md).
+
+## Phase 2b — Slow brain (built)
+
+Phase 2b (OpenSpec change `add-jarvis-slow-brain`) is built and ships switched off: every firm keeps the Support Assistant front door. One flow: Meera types "Why is Kotak's fee different?" The server routes it type C (why) by rules, the panel offers **Dig deeper**, she clicks, a `JarvisDeepRun` starts on the strongest model her firm has a key for, reads a context pack and the fee checklist through the same MCP bridge as her, rebuilds the fee from its stored rate, then the checks keep only the points and figures it can tie to a read, and the short Spoken text is read out word for word; a run that outlasts 30 seconds waits under Ready answers.
+
+| Piece | Where |
+|---|---|
+| Gold question set (G01–G50) and scorer, `rake jarvis:gold:*`, `rake jarvis:support_topics` | `JarvisGold::*`, `config/jarvis/gold` |
+| Router A/B/C by rules, `search_user_guides` guide card | `JarvisRouter`, `jarvis_router.yml`, `JarvisGuideSearch` |
+| Deep run engine on the Support Assistant stack, model ranking, per-firm limits | `JarvisDeepRun`, `JarvisDeepRunJob`, `JarvisSlowBrainProvider`, `JarvisSlowBrainModel`, `JarvisDeepLimits` |
+| Context pack, three checklists, rebuild tools | `JarvisContextPack`, `jarvis_playbooks.yml`, `recompute_account_entry`, `explain_commitment_balance` (ontology YAML) |
+| Answer checks and delivery | `JarvisDeepAnswer`, `JarvisFigureVerifier`, `JarvisEvidenceCheck`, `JarvisSpokenCheck`, `JarvisDeepDelivery`, `jarvis/_deep_card`, `_ready_answers` |
+| Typed mode, front door, quick profile | `SupportAssistantWindowHelper`, `JarvisSessionPolicy#typed_only?`, six `entity_settings` columns |
+
+**What changed from the plan** (full list in the change's design.md, "Changed during the build"):
+- **A why question offers, it does not start** (owner, 2026-12-18): `JarvisDeepOffer` (2-minute life) is created by the route and the run only starts on Dig deeper or a spoken yes. Cancel is on the progress card.
+- **Model order is Gemini first** (`gemini-3.8-flash` since 2026-12-19, then `gemini-4-carbon`, `claude-opus-5-5`, `gpt-5.5`) unless the firm picks one in Settings › Jarvis house rules; RubyLLM sends adaptive thinking and effort itself, so no `LlmService` passthrough was added.
+- **Lit points follow the share of the Spoken text read**, not sentence n for point n, and the read-back match is a word match in the browser.
+- **The six settings sit on the existing Entity settings form**, not a separate tab; the text limit is 2,000 characters.
+- **Checklist cues stay in `jarvis_router.yml`**; the pack and checklist go in the system context, not a separate message.
+- Open for people: task 3.8 (a real model call on dev), 4.1 (production topic counts) and 7.3 (live score on staging).
+
+Guide: [Jarvis user guide](../../../user_guides/jarvis_voice_user_guide.md). Post-deploy steps: `post_deploy_steps/add-jarvis-slow-brain.md`.
+
+## Phase 3 — Wow (built)
+
+Phase 3 (OpenSpec change `add-jarvis-wow`) is built and ships switched off (briefing kinds and stage mode are per-firm switches). One flow: at 08:15 the sweep notes Anil Kulkarni's ₹1.1 crore payment; Meera opens the dashboard, sees the briefing card, clicks **Brief me**, hears "1.1 crore rupees ..." and later says "three slides for IC": a draft deck of three slides appears, she renames one, marks it reviewed and downloads the PowerPoint.
+
+| Piece | Where |
+|---|---|
+| Briefing events, sweep every 15 minutes, card, `read_briefing`, Briefings switches | `JarvisBriefingKinds`, `JarvisBriefingSweep(Job)`, `JarvisBriefingInbox`, `JarvisBriefingTool`, `jarvis/_briefing_card` |
+| IC deck | `JarvisDeck`, `JarvisDeckBuilder`, `build_deck`, `jarvis_decks/*`, `ppt_export_controller.js` |
+| Stage mode | `JarvisStageController`, `entity_settings.jarvis_stage_allowed` (security event) |
+| Chart reveal in step with speech | `jarvis_controller.js#revealChart`, `data-jarvis-reveal` |
+| Ghost navigation | `JarvisNavigation`, `navigate_to`, `highlight`, `config/jarvis_highlights.yml` |
+
+**What changed from the plan:**
+- **§4.1's ActionCable push is replaced by D63**: no push audio; the card plus Brief me, and only stage mode speaks at Start.
+- **The sweep is a Sidekiq-cron job** in `config/initializers/sidekiq.rb` (not `config/schedule.rb`); `briefing_kinds` is nullable JSON; the 2-day backdate test is applied in Ruby because the test database is sqlite.
+- **Decks store the builders' snapshots**, not HTML; only slide titles are editable; `JarvisDeck` is `audited`, not paranoid.
+- **Staying connected across pages moved to Phase 4** (owner, 2026-12-18): navigation ends the sitting and the user presses Alt+J again; stage mode does not mask names.
+
+Guide: [Jarvis user guide](../../../user_guides/jarvis_voice_user_guide.md). Post-deploy steps: `post_deploy_steps/add-jarvis-wow.md`.
 
 ---
 

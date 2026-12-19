@@ -50,6 +50,13 @@ module JarvisResultCache
     nil
   end
 
+  # @return [Array<Array(String, Hash)>] every lookup still held for the session, oldest first, as [call_ref, entry] (a note is written from these)
+  def entries(session)
+    JarvisLimits.redis.lrange(list_key(session), 0, -1).filter_map { |ref| (entry = read(session, ref)) && [ref, entry] }
+  rescue Redis::BaseError
+    []
+  end
+
   # The key carries the session id, so one session can never read another's entry (X14)
   def key(session, call_ref)
     "jarvis:result:#{session.id}:#{call_ref}"

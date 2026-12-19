@@ -82,3 +82,5 @@ UserPolicy#welcome?: 'Baseline 2026-11-05: present when this guard was added; no
 UserPolicy#whatsapp_webhook?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ValidationRulePolicy#evaluate?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ValuationPolicy#index?: index? only opens the list page; the rows come from the policy Scope.
+PasskeySudoPolicy#destroy?: 'Ends the signed-in user''s own passkey sudo window (session state only); ending it can only reduce what they may do (reviewed Dec 19, 2026).'
+WebauthnCredentialPolicy#index?: 'Lists only the signed-in user''s own passkeys: PasskeysController#index reads policy_scope(WebauthnCredential), whose Scope is where(user_id: user.id) (reviewed Dec 19, 2026).'

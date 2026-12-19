@@ -54,20 +54,19 @@ Feature: Jarvis on any page
     Then Jarvis is closed
     And Meera has 0 open Jarvis session
 
-  # E26 — Edge case: Alt+J again, or Esc, ends the session and closes the panel
+  # E26 — Edge case: Alt+J again ends the session and closes the panel. Escape does not (owner, Dec 19, 2026: "Escape should not close the
+  # jarvis window" — Esc closes a modal or dropdown on the page, and it ended the sitting with it)
   @javascript
-  Scenario Outline: Ending from the keyboard
+  Scenario: Ending from the keyboard
     Given Meera visits the page of the capital call "Call 4"
     And Meera presses Alt+J
     And Jarvis is open and listening
-    When Meera <ends it>
+    When Meera presses Escape
+    Then Jarvis is open and listening
+    And Meera has 1 open Jarvis session
+    When Meera presses Alt+J
     Then Jarvis is closed
     And Meera has 0 open Jarvis session
-
-    Examples:
-      | ends it         |
-      | presses Alt+J   |
-      | presses Escape  |
 
   # E27 — Edge case: a list has no record, so Jarvis is told only the screen's name
   @javascript

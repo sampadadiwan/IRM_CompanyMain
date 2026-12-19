@@ -235,6 +235,19 @@ When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y "([^"]
   jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args, turn: (turn || 1).to_i)
 end
 
+# Part A: several y columns, e.g. Jarvis draws a "bar" chart of "fc_g1" with x "company" and y columns "realized, unrealized" by "fund"
+When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y columns "([^"]*)"(?: by "([^"]*)")?$/) do |kind, call_ref, x, ys, series|
+  args = { "call_ref" => call_ref, "x" => x, "y" => ys.split(", "), "kind" => kind, "series" => series }.compact
+  jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args)
+end
+
+Then("the turn's snapshot holds a chart with {int} datasets") do |count|
+  session = jarvis_session_of(@user)
+  item = JarvisScreenSnapshot.pending(session, 1).detect { |i| i["kind"] == "chart" }
+  expect(item).to be_present
+  expect(item.dig("locals", "spec", "data", "datasets").size).to eq(count)
+end
+
 When("Jarvis shows tiles:") do |table|
   items = table.hashes.map do |row|
     item = { "label" => row["label"], "call_ref" => row["call_ref"], "pick" => row["pick"] }
@@ -811,5 +824,71 @@ def jarvis_documents(firm, count)
     doc = FactoryBot.build(:document, entity: firm, folder:, user: User.find_by(entity_id: firm.id), name: "Doc #{format('%02d', i)} #{SecureRandom.hex(2)}")
     doc.save!(validate: false)
     doc.update_columns(created_at: Time.current - i.minutes)
+  end
+end
+
+# E183 — a soft-deleted row (Trackable is paranoid) still holds the unique entity_id
+Given("Demo Capital's house rules were saved and then deleted") do
+  firm = Entity.find_by!(name: "Demo Capital")
+  JarvisHouseRule.create!(JarvisHouseRule::DEFAULTS.merge(entity: firm, preferences: ["Old rule"])).destroy
+  expect(JarvisHouseRule.only_deleted.where(entity_id: firm.id).count).to eq(1)
+end
+
+Then("Demo Capital has one house rules row, not deleted") do
+  firm = Entity.find_by!(name: "Demo Capital")
+  rows = JarvisHouseRule.with_deleted.where(entity_id: firm.id)
+  expect(rows.count).to eq(1)
+  expect(rows.first.deleted_at).to be_nil
+end
+
+# H122, X133 — the deep-answer model on the house rules page (owner, 2026-12-19): the firm's pin on its settings
+Given("Demo Capital has a Gemini key and an Anthropic key") do
+  jarvis_setting("Demo Capital").update!(gemini_api_key: "test-gemini-key-123", anthropic_api_key: "test-anthropic-key", openai_api_key: nil)
+end
+
+When("Arjun opens the house rules") { jarvis_open_house_rules_as("Arjun") }
+
+Then("the deep answer model reads {string}") do |label|
+  expect(page).to have_select("Model for deep answers", selected: label)
+end
+
+When("Arjun picks the deep answer model {string} and saves") do |label|
+  jarvis_open_house_rules_as("Arjun")
+  select(label, from: "Model for deep answers")
+  click_button("Save")
+end
+
+# A crafted post: the form never offers a model the firm has no key for
+When("Arjun posts the house rules with decimals {int} and the deep answer model {string}") do |decimals, model|
+  jarvis_open_house_rules_as("Arjun")
+  page.driver.submit(:patch, jarvis_house_rules_path,
+                     { jarvis_house_rule: { amount_style: "by_currency", spoken_decimals: decimals, deep_model: model } })
+end
+
+Then("Demo Capital's deep answer model is {string}") do |model|
+  expect(jarvis_setting("Demo Capital").reload.jarvis_slow_brain_model).to eq(model)
+end
+
+Then("Demo Capital's deep answer model is the default") do
+  expect(jarvis_setting("Demo Capital").reload.jarvis_slow_brain_model).to be_nil
+end
+
+Then("Demo Capital's house rules have not been saved") do
+  expect(jarvis_rule).to be_nil
+end
+
+# X106 / E434 — one chart per currency in the same card (JarvisAnswerChart#build_by_currency)
+When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y "([^"]*)" in "([A-Z]{3})"$/) do |kind, call_ref, x, y, currency|
+  args = { "call_ref" => call_ref, "x" => x, "y" => y, "kind" => kind, "currency" => currency }
+  jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args)
+end
+
+Then(/^the card holds (\d+) charts?: (.+)$/) do |count, list|
+  nodes = jarvis_screen.css("[data-chart-renderer-spec-value]")
+  expect(nodes.size).to eq(count.to_i), @jarvis_json.inspect
+  headings = [jarvis_screen.at_css(".card-header .fw-semibold").text.squish] + jarvis_screen.css(".card-body p.fw-semibold").map { |node| node.text.squish }
+  list.scan(/"([^"]+)" labelled "([^"]+)"/).each_with_index do |(code, labels), index|
+    expect(headings[index]).to end_with(code)
+    expect(JSON.parse(nodes[index]["data-chart-renderer-spec-value"]).dig("data", "labels")).to eq(labels.split(", "))
   end
 end

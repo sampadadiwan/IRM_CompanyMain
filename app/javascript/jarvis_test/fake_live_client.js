@@ -22,10 +22,14 @@ export class FakeLiveClient {
     if (window.__jarvisFakeConnectFails) throw new Error("fake connect failure")
   }
 
-  activityStart() {}
-  sendAudio() {}
+  // B1 — the order of what reached "Gemini" (start, audio, end), so a test can prove a word spoken after release was sent before the end
+  log(kind) { window.__jarvisFakeEvents = (window.__jarvisFakeEvents || []).concat([kind]) }
+
+  activityStart() { this.log("start") }
+  sendAudio() { this.log("audio") }
 
   activityEnd() {
+    this.log("end")
     const script = window.__jarvisFakeScript || []
     window.__jarvisFakeScript = null
     this.run(script)
@@ -40,6 +44,25 @@ export class FakeLiveClient {
   // A note for the model that asks for no reply: remembered for the test
   sendNote(text) {
     window.__jarvisFakeNotes = (window.__jarvisFakeNotes || []).concat([text])
+  }
+
+  // The read-only turn of a deep answer (add-jarvis-slow-brain D45): remembered for the test, then "Gemini" reads it back in small pieces,
+  // each transcribed and with audio, and completes the turn. A test may set window.__jarvisFakeReadSilent to have it say nothing.
+  readVerbatim(text) {
+    window.__jarvisFakeReads = (window.__jarvisFakeReads || []).concat([text])
+    if (window.__jarvisFakeReadSilent) return
+    const words = text.split(/(?<=\s)/)
+    const pieces = []
+    for (let i = 0; i < words.length; i += 4) pieces.push(words.slice(i, i + 4).join(""))
+    const pause = () => new Promise(resolve => setTimeout(resolve, 25))
+    ;(async () => {
+      for (const piece of pieces) {
+        this.handlers.onSpoken(piece)
+        this.handlers.onAudio(new Int16Array(240))
+        await pause()
+      }
+      this.handlers.onTurnComplete()
+    })()
   }
 
   async run(steps) {
@@ -75,7 +98,9 @@ export class FakeLiveClient {
 export class FakeAudio {
   play() { window.__jarvisPlayedChunks = (window.__jarvisPlayedChunks || 0) + 1 }
   flush() {}
-  startCapture() {}
-  stopCapture() {}
+  // The page's capture callback is kept like the real microphone's: a test pushes a chunk in with window.__jarvisFakeCapture(chunk), and
+  // once capture has stopped there is no callback (a chunk after that is lost, as with the real worklet)
+  startCapture(onChunk) { window.__jarvisFakeCapture = onChunk }
+  stopCapture() { window.__jarvisFakeCapture = null }
   close() {}
 }

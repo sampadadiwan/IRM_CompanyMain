@@ -78,20 +78,20 @@
 
 ## 6. Jarvis drafts, proposes and is told (≈ 5 days)
 
-- [ ] 6.1 `jarvis_tools.yml` `category: outbox` entries; `JarvisToolAllowlist` drops them when the flag is off; `JarvisToolDeclarations` for the four tools (design D40; card ①). Verify: rails runner — declarations for a flag-off firm contain no `draft_` tool.
-- [ ] 6.2 `JarvisOutboxTools`: drafts via `AgentOutboxDraft` (records via `policy_scope` as the session user; KYC ids only from the cached lookup rows), `list_outbox` with batch re-check, `propose_outbox_decision` with in-batch name matching (`JarvisNameFold`) and `said_count`; `JarvisLookup` rows; replay on repeated `call_ref`. Verify: text harness in rails runner — draft then propose returns the H219 `for_model`.
-- [ ] 6.3 Panel: `_outbox_batch`, `_outbox_approval_card` (slot `outbox`), Approve opens the same popup; `relayOutboxUpdate` sends the confirm `for_model` as text while a session is open (design D39). Verify: on the dev panel, a typed "draft reminders for Call 4" shows the batch card.
-- [ ] 6.4 Instruction: outbox-on and outbox-off variants replacing console's read-only line (spec JV › Jarvis says it only reads); outbox question set `jarvis_outbox_questions.yml` and the "claimed sent" check in `JarvisSpikeScore`. Verify: rails runner renders both instruction variants.
-- [ ] 6.5 Write `features/ai/jarvis/jarvis_outbox.feature` (H218–H222, E250–E262, X228, X229) and add X226, X227, X230 to the security feature.
-- [ ] 6.6 UI review: batch and approval cards beside console's answer table card; floating panel at 390 px.
-- [ ] 6.7 N+1 check under Prosopite for the phase's features.
-- [ ] 6.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/ features/security/agent_outbox_isolation.feature features/security/jarvis_isolation.feature` green before starting phase 7.
+- [x] 6.1 `jarvis_tools.yml` `category: outbox` entries; `JarvisToolAllowlist` drops them when the flag is off; `JarvisToolDeclarations` for the four tools (design D40; card ①). Verify: rails runner — declarations for a flag-off firm contain no `draft_` tool.
+- [x] 6.2 `JarvisOutboxTools`: drafts via `AgentOutboxDraft` (records via `policy_scope` as the session user; KYC ids only from the cached lookup rows), `list_outbox` with batch re-check, `propose_outbox_decision` with in-batch name matching (`JarvisNameFold`) and `said_count`; `JarvisLookup` rows; replay on repeated `call_ref`. Verify: text harness in rails runner — draft then propose returns the H219 `for_model`.
+- [x] 6.3 Panel: `_outbox_batch`, `_outbox_approval_card` (slot `outbox`), Approve opens the same popup; `relayOutboxUpdate` sends the confirm `for_model` as text while a session is open (design D39). Verify: on the dev panel, a typed "draft reminders for Call 4" shows the batch card.
+- [x] 6.4 Instruction: outbox-on and outbox-off variants replacing console's read-only line (spec JV › Jarvis says it only reads); outbox question set `jarvis_outbox_questions.yml` and the "claimed sent" check in `JarvisSpikeScore`. Verify: rails runner renders both instruction variants.
+- [x] 6.5 Write `features/ai/jarvis/jarvis_outbox.feature` (H218–H222, E250–E262, X228, X229) and add X226, X227, X230 to the security feature.
+- [x] 6.6 UI review: batch and approval cards beside console's answer table card; floating panel at 390 px.
+- [x] 6.7 N+1 check under Prosopite for the phase's features.
+- [x] 6.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/ features/security/agent_outbox_isolation.feature features/security/jarvis_isolation.feature` green before starting phase 7.
 
 ## 7. Whole-change checks (≈ 2 days)
 
 - [x] 7.1 Docs: `docs/user_guides/agent_outbox_user_guide.md` (via the user-guide-faqs skill: Where to find it, flow with the Call 4 example, FAQ in `**Q?**` + next-line answer, Related Guides); update `jarvis_voice_user_guide.md`, `two_factor_authentication_user_guide.md` (passkeys), and `docs/modules/ai/jarvis/jarvis_voice_design.md` (Phase 2a built section). Verify: `features/core/user_guide_lint.feature` green.
-- [ ] 7.2 Coverage: every H/E/X ID in business-rules.md has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
-- [ ] 7.3 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the change (docs/security/feature_security_checklist.md).
+- [x] 7.2 Coverage: every H/E/X ID in business-rules.md has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
+- [x] 7.3 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (results in design.md, Phase 7) (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the change (docs/security/feature_security_checklist.md).
 - [x] 7.4 Post-deploy steps: write `post_deploy_steps/add-jarvis-outbox.md` from design.md's *Post-deploy steps*; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
-- [ ] 7.5 `bundle exec rubocop` clean for changed files (incl. `IRM/RelationBlankPresent`, `IRM/AgentDirectInvestorSend`); design.md "Changed during the build" table filled for anything that differed.
+- [x] 7.5 `bundle exec rubocop` clean for changed files (incl. `IRM/RelationBlankPresent`, `IRM/AgentDirectInvestorSend`); design.md "Changed during the build" table filled for anything that differed.
 - [ ] 7.6 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build — including "Send five, hold Bluepeak" end to end with nothing sent without a tap — and record the sign-off.

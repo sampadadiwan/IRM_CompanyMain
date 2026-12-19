@@ -18,6 +18,8 @@ class JarvisDeepRunJob < ApplicationJob
   discard_on ActiveRecord::RecordNotFound
 
   TIMEOUT = 300.seconds
+  # The quick profile (typed A / B without voice, D48) is held to a minute
+  QUICK_TIMEOUT = 60.seconds
   # How often the watcher looks at the Cancel flag while a model call is in flight (not in tests: the flag is read between steps there)
   CANCEL_POLL = 1.second
 
@@ -30,11 +32,13 @@ class JarvisDeepRunJob < ApplicationJob
     JarvisDeepBroadcast.replace(@run)
     return fail!("not_available") unless allowed?
 
+    return run_review if @run.profile == "review"
+
     run_engine
   rescue JarvisDeepRun::Cancelled
     cancelled!
   rescue Timeout::Error
-    Rails.logger.error("[JarvisDeepRunJob] run #{@run&.id} timed out after #{TIMEOUT.inspect}")
+    Rails.logger.error("[JarvisDeepRunJob] run #{@run&.id} timed out after #{timeout.inspect}")
     fail!("timed_out")
   rescue StandardError => e
     # X316 — closed now, not by the sweep; reported, and raised again
@@ -51,6 +55,24 @@ class JarvisDeepRunJob < ApplicationJob
   # X312 — the same gate the window and the offer used, asked again now (a switch may have gone off since)
   def allowed?
     JarvisDeepRun.available_for?(@run.user)
+  end
+
+  # A review has no Support Assistant conversation and no tools: the pack is built in Ruby and one Flash call writes it
+  # (JarvisReviewRunner). A refusal or failure ends it; there is no retry on another model.
+  def run_review
+    failure = watch_for_cancel { Timeout.timeout(timeout) { JarvisReviewRunner.call(@run, on_step: ->(label) { review_step(label) }) } }
+    return fail!(failure) if failure
+
+    @run.reload.transition!("done", finished_at: Time.current, quick: @run.elapsed_seconds <= JarvisDeepRunTimerJob::QUICK_MARK.to_i)
+    JarvisDeepBroadcast.replace(@run)
+  end
+
+  # The card's steps; a cancelled run takes no further step
+  def review_step(label)
+    raise JarvisDeepRun::Cancelled if @run.cancel_requested?
+
+    @run.update_columns(steps: Array(@run.steps) + [label])
+    JarvisDeepBroadcast.replace(@run)
   end
 
   def run_engine
@@ -79,11 +101,13 @@ class JarvisDeepRunJob < ApplicationJob
     @question = chat_session.agent_chat_messages.create!(role: "user", content: @run.question, channel: "web", metadata: metadata.merge("page_ref" => @run.page_ref).compact)
     @placeholder = chat_session.agent_chat_messages.create!(role: "assistant", content: AiChatItem::PLACEHOLDERS.first, channel: "web",
                                                             metadata: metadata.merge("turn_status" => "running"))
-    result = watch_for_cancel { Timeout.timeout(TIMEOUT) { call_engine(agent, model) } }
+    result = watch_for_cancel { Timeout.timeout(timeout) { call_engine(agent, model) } }
     raise JarvisDeepRun::Cancelled if @run.cancel_requested?
 
     result
   end
+
+  def timeout = @run.profile == "quick" ? QUICK_TIMEOUT : TIMEOUT
 
   def call_engine(agent, model)
     GenericChatAgent.call(
@@ -111,6 +135,8 @@ class JarvisDeepRunJob < ApplicationJob
     return fail!("model_error") if @placeholder.metadata.to_h["turn_status"] == "failed"
 
     SupportAssistantRead.attach_to_message!(@run.request_id, @placeholder.id)
+    # Design ⑦ — figures, evidence and the spoken script are checked while the lookups' results are still in Redis (the ensure block clears them)
+    JarvisDeepChecks.call(@run, @placeholder.content)
     check_verdict(result[:provider])
     @run.transition!("done", finished_at: Time.current, agent_chat_message_id: @placeholder.id, quick: @run.elapsed_seconds <= JarvisDeepRunTimerJob::QUICK_MARK.to_i)
     JarvisDeepBroadcast.replace(@run)

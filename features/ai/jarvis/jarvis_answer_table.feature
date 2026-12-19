@@ -36,6 +36,18 @@ Feature: Jarvis answer table
     And the screen has no heading "Irr"
     And the answer for the model says "irr not available"
 
+  # E443 — Edge case (owner, Dec 19, 2026): the model asked for "due_amount_spoken", the words it is given to SAY an amount, and the table
+  # showed investors with no amounts. A `_spoken` column is shown as its money column
+  Scenario: The spoken form of an amount asks for the amount
+    When Meera forwards tool call "show_table" as "fc_3" for turn 1 with:
+      """
+      {"call_ref": "fc_2", "columns": ["investor", "due_amount_spoken"]}
+      """
+    Then the screen shows "Anil Kulkarni"
+    And the screen shows "Total (7)"
+    And the answer for the model says "table shown"
+    And the answer for the model does not say "not available"
+
   # E8 — Edge case: more than 50 rows show 50 and say how many more
   Scenario: More than 50 rows
     Given Demo Capital's capital call "Call 5" has 62 investors late

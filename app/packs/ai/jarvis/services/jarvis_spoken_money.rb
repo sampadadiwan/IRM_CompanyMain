@@ -45,8 +45,15 @@ module JarvisSpokenMoney
     # A thousand that is not a whole number of thousands is said in full, never rounded ("75,250", not "75 thousand")
     return plain(number) if unit == 1_000
 
-    "#{(number / unit).round(decimals, half: :up).to_s('F').then { |text| fixed(text, decimals) }} #{name}"
+    scaled = number / unit
+    # A thousand crore (or million...) and above is said whole and grouped: "2,160 crore", never "2160.0 crore" (a CFO reads the decimal of a
+    # four-digit crore figure as noise, and an ungrouped "2160" as a typo). Dec 19, 2026, jarvis_cfo_review.md B2.
+    return "#{grouped(scaled.round(0, half: :up).to_i)} #{name}" if scaled >= 1_000
+
+    "#{scaled.round(decimals, half: :up).to_s('F').then { |text| fixed(text, decimals) }} #{name}"
   end
+
+  def grouped(integer) = integer.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
 
   # "4.2" at 1 decimal, "4.20" at 2, "4" at 0
   def fixed(text, decimals)
@@ -56,6 +63,6 @@ module JarvisSpokenMoney
 
   # Below a thousand, or a thousand-and-something: whole rupees with the usual grouping
   def plain(number)
-    number.round(0, half: :up).to_i.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
+    grouped(number.round(0, half: :up).to_i)
   end
 end

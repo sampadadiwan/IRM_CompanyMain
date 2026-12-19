@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-# Approve selected drafts: ask (a PROPOSAL, changes nothing), prove it (a passkey or a code), apply (add-jarvis-outbox card ⑤ ⑥ ⑦).
+# Approve selected drafts: ask (a PROPOSAL, changes nothing), prove it (a passkey — only a passkey since 2026-12-18), apply (add-jarvis-outbox card ⑤ ⑥ ⑦).
 #
 #   POST create       the ticked drafts -> a proposal and the popup that spells out what approving does
 #   GET  show         the popup of an existing proposal (opened from a Jarvis card)
 #   GET  options      the WebAuthn request options for this proposal's own challenge (JSON)
-#   POST send_code    "Use a code instead": starts the person's two-factor challenge
-#   POST confirm      the assertion or the code -> ApprovalConfirmation -> AgentOutboxConfirm -> the result
+#   POST confirm      the passkey assertion -> ApprovalConfirmation -> AgentOutboxConfirm -> the result
 #
 # A proposal is fetched through the user's own scope, so another person's approval is "not found" (X217). Every refusal says in
 # words that nothing was sent.
@@ -20,7 +19,7 @@ class AgentOutboxApprovalsController < ApplicationController
     end
   end
 
-  before_action :set_approval, only: %i[show options send_code confirm]
+  before_action :set_approval, only: %i[show options confirm]
 
   # POST /agent_outbox_approvals — H212, E237, E241-E243, X216
   def create
@@ -48,25 +47,10 @@ class AgentOutboxApprovalsController < ApplicationController
     render json: PasskeyAssertion.options(user: current_user, challenge_bytes: @approval.challenge_bytes)
   end
 
-  # POST /agent_outbox_approvals/:id/send_code — E244, E245
-  def send_code
-    authorize @approval, :send_code?
-    return refuse_in_modal(ApprovalConfirmation::USED) unless @approval.proposed? && !@approval.expired?
-
-    @code_hint =
-      case TwoFactorVerifier.start(current_user)
-      when :whatsapp_sent then "We sent a code to #{current_user.masked_phone_with_call_code}. Enter it below."
-      when :sms_sent then "We texted a code to #{current_user.masked_phone_with_call_code}. Enter it below."
-      when :authenticator then "Enter the code from your authenticator app."
-      else return refuse_in_modal(ApprovalConfirmation::NOT_FOUND_METHOD)
-      end
-    render turbo_stream: turbo_stream.update("outbox_approval_code", partial: "agent_outbox_approvals/code_form", locals: { approval: @approval, hint: @code_hint })
-  end
-
-  # POST /agent_outbox_approvals/:id/confirm — H212, H213, E238-E240, E244, E247, X215, X218, X219, X221
+  # POST /agent_outbox_approvals/:id/confirm — H212, H213, E238-E240, E247, X215, X218, X219
   def confirm
     authorize @approval, :confirm?
-    verified = ApprovalConfirmation.call(approval: @approval, user: current_user, assertion: params[:assertion].presence, code: params[:code])
+    verified = ApprovalConfirmation.call(approval: @approval, user: current_user, assertion: params[:assertion].presence)
     return refuse_in_modal(verified.refusal) unless verified.confirmed?
 
     result = AgentOutboxConfirm.call(approval: @approval, user: current_user, confirmation: verified, ip: request.remote_ip, user_agent: request.user_agent)
@@ -94,8 +78,11 @@ class AgentOutboxApprovalsController < ApplicationController
     messages = AgentOutboxMessage.where(entity_id: current_user.entity_id, id: @approval.all_ids).includes(:investor, :fund).order(:id).to_a
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.update("outbox_approval_host", partial: "agent_outbox_approvals/modal",
-                                                                         locals: { approval: @approval, messages:, withdrawn:, ways: ApprovalConfirmation.methods_for(current_user) })
+        # Appended to <body> on any page (the Outbox list, a draft's page, the Jarvis panel anywhere): no host element is needed. A host
+        # div in the Jarvis panel broke the Support Assistant's Escape-then-S reopen (anywhere.feature E53, 2026-12-18); the popup's
+        # controller removes an older copy itself.
+        render turbo_stream: turbo_stream.append_all("body", partial: "agent_outbox_approvals/modal",
+                                                             locals: { approval: @approval, messages:, withdrawn:, ways: ApprovalConfirmation.methods_for(current_user) })
       end
       format.html { redirect_to agent_outbox_messages_path }
     end
@@ -108,7 +95,24 @@ class AgentOutboxApprovalsController < ApplicationController
     streams << turbo_stream.replace("outbox_cards", partial: "agent_outbox_messages/cards", locals: { cards: @cards })
     streams << turbo_stream.update("outbox_approval_body", partial: "agent_outbox_approvals/result", locals: { result: })
     streams << turbo_stream.update("outbox_approval_footer", partial: "agent_outbox_approvals/done_footer")
+    # Jarvis' own Approve card (a no-op anywhere else: Turbo ignores a missing target) turns into the outcome
+    streams << turbo_stream.replace("jarvis_outbox_approval_#{@approval.id}", partial: "jarvis/outbox_approval_done", locals: { approval: @approval, sentence: result.sentence })
+    # Phase 6 (D39): the browser hands this to an open Jarvis session so it is TOLD what happened. A header, not markup: it must reach the
+    # panel's script whichever page the popup was on. URL-encoded (names may not be ASCII); only Jarvis's speech depends on it, never a record.
+    response.set_header("X-Outbox-Outcome", ERB::Util.url_encode(outcome_text(result, gone)))
     render turbo_stream: streams
+  end
+
+  # What a Jarvis session is told after a confirmation: plain facts and names, no ids, no email content (D39)
+  def outcome_text(result, ids)
+    names = AgentOutboxMessage.where(entity_id: current_user.entity_id, id: ids).includes(:investor).to_h { |m| [m.id, m.investor.investor_name] }
+    list = ->(group) { group.filter_map { |id| names[id] }.to_sentence }
+    parts = ["#{result.sent_ids.size} approved and now being sent#{" (#{list.call(result.sent_ids)})" if result.sent_ids.any?}",
+             "#{result.held_ids.size} held#{" (#{list.call(result.held_ids)})" if result.held_ids.any?}",
+             "#{result.discarded_ids.size} discarded", "#{result.skipped.to_a.size} not sent"]
+    text = "Outbox: #{parts.join(', ')}."
+    text += " Not sent: #{result.skipped.map { |s| "#{s[:name]} (#{s[:reason]})" }.to_sentence}." if result.skipped.to_a.any?
+    "#{text} Say it was approved and queued; it is only sent once the Outbox shows sent.".truncate(1500)
   end
 
   # The same counts the list's cards show (AgentOutboxMessagesController#card_counts), recounted after the change

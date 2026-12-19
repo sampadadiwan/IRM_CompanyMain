@@ -32,7 +32,171 @@ Ask "Compare revenue for the three companies, March against June". Jarvis reads 
 
 ## Typing and silence
 
-Under the talk button is a **Type a question** box: **Enter** sends, **Shift+Enter** adds a line, at most 500 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+Under the talk button is a **Type a question** box: it is one line, **Enter** sends, at most 2,000 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+
+## Typed mode and the front door
+
+Each firm chooses what the assistant icon (and the **S** key) opens, under [**Admin → Entities**](/admin/entities) → the firm → Edit → Entity settings → **Jarvis front door** (super admins only):
+
+| Front door | The icon opens | Use it when |
+|---|---|---|
+| Support Assistant (default) | The existing Support Assistant chat window | Nothing changes for the firm |
+| Both | The Support Assistant window, and Jarvis stays on the dashboard card and Alt+J | Trying Jarvis next to the old window |
+| Jarvis | The Jarvis panel in **typed mode**, with the text box ready. An **Earlier conversations** link opens the old window for past transcripts and PDFs | The firm has moved over |
+
+Jarvis must be switched on for the firm first ("Jarvis must be switched on for this firm first."). A user Jarvis refuses (an investor, or CapHive support using "Login as") keeps the Support Assistant window whatever the door says. A firm can also turn its **voice** switch off; typed questions then work with no Gemini key, and a simple lookup or how-to question is answered by the quick profile on a small model (no code tools, up to 10 lookups, 60 seconds), shown as the same answer card.
+
+## Deep answers (why questions)
+
+Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is late on Call 4?"), a **how-to** ("how do I reissue a call notice?") or a **why / looks wrong** ("why is Kotak's fee different?"). A lookup is answered at once. A how-to shows a **guide card** with the matching steps and an **Open the guide ›** link. A why question shows an **offer card**: Jarvis says it is worth checking properly and waits.
+
+1. Click **Dig deeper** (or say yes). Nothing starts before that, and the offer lapses after 2 minutes. **Not now** dismisses it.
+2. A progress card follows the work, one label at a time, with elapsed time and **Cancel**. Jarvis reads only: records as you, the guides, and CapHive's own logic. It uses Gemini 3.8 Flash on the firm's own Gemini key unless a company admin picks another model in **Settings › Jarvis house rules › Model for deep answers**.
+3. If it finishes within 30 seconds, the **answer card** appears and a short Spoken summary (at most 3 sentences, at most 2 figures) is read out. Otherwise Jarvis says "This needs longer" and the answer waits under **Ready answers**.
+
+The card shows headline tiles, the **Key points** (each tied to something Jarvis actually read), **Key figures** (each marked verified when it matches a looked-up value), a **verdict** for the three built-in checklists (notice not received, remittance status or amount, fee looks wrong), and the **Full answer**. A point the check could not support sits under **Could not check** and is never read out or lit.
+
+## Reviews
+
+Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls and capital distributions (see "Reviewing a distribution" below).
+
+Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. Under each finding, small text lists the facts it comes from, for example "Investors who have paid nothing: 1". The card also lists **Questions to ask** and **Next steps** (verify a payment, send a notice). Nothing is sent or changed by a review.
+
+How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
+
+### Reviewing a distribution
+
+Say "Review Distribution 3". The Review card has four sections: **Where the distribution stands** (is it approved, the step it waits on), **Amounts and totals** (gross, net, carry and fee side by side, and whether the distribution's totals match its payments added up), **Payments** (payments not marked completed and how much net is still to be paid, investors with a commitment but no payment, payments that differ from the investor's percentage share) and **Notices and units** (notices not sent, completed payments with no units redeemed).
+
+Example: "Distribution 3" of Fund II, dated 10 days ago and approved, has 4 payments. The card says 2 of 4 payments are not marked completed, with the net still to be marked paid and the names; that the distribution notice has not been sent to 1 of 4 investors; and, in Amounts and totals, that gross is higher than net by the amount taken off between them. Gross and net are always shown separately, never added together. Nothing is marked paid, sent or changed by a review.
+
+**Why does the review say the distribution is not approved when the payments exist?**
+Payments are created when the distribution is made, but Mark Payments Completed and Send Payment Notifications wait for approval (except for a recorded-only, imported distribution). The review says so once, as a high finding when the distribution date has passed, and then lists the notices and payments as lower-priority because nothing can go out yet.
+
+**What does "differs from the investor's percentage share" mean?**
+Each payment stores the investor's percentage. The review works out the typical gross for one percentage across the payments and flags any payment whose gross is more than half a percent away from that. It then reads that payment's stored working (for example "generated by the distribution" or "edited by hand after the payment was made") so you can ask the right question. Upload distributions are not checked this way because each amount came from the file.
+
+**Why are some investors listed as having no payment?**
+They have a commitment in the fund that was created before the distribution, but no payment row. The review gives the app's own reason for the first few (for example the payment upload had failed rows, or the folio has no exchange rate on that date). Commitments added after the distribution was made are not listed, since the distribution could not pay them.
+
+**Why does the review say "Only 100 of 700 payments were read"?**
+A review reads at most 500 payments. When there are more, it says how many it read and does not reconcile totals over a partial list.
+### Reviewing an investor (LP)
+
+Say "Review Arora Holdings" or "I'm meeting Arora Holdings, prepare me". Jarvis finds the investor, says the review has started, and a **Review** card appears covering that investor across every fund you can see: where each commitment stands (committed, called, collected, uncalled, distributed, one set per fund currency), which calls they are late on and by how many days, whether they are late on more than one call, payments recorded but not verified, call notices not sent, distributions paid and pending, KYC expired or expiring within 60 days, folios with no KYC, onboarding not finished, and folios held in a different currency from their fund.
+
+Example: Arora Holdings has Call 4 due 40 days ago and Call 5 due 10 days ago unpaid, and paid Call 3 ten days late. The card says "2 of 4 remittances are past their due date with a balance owed; the longest is 40 days late", that the investor is late on 3 calls, that one KYC expired 20 days ago and that one distribution is pending past its payment date, each finding with the figures it rests on.
+
+**Why does the review say "Overdue" for some calls and "Pending" for others when all are past due?**
+A remittance only shows the status Overdue once the fund team has verified it. A call that is past due with money still owed is counted as late in the review whatever its status word says, so unpaid and paid-but-unverified remittances are included.
+
+**Why are the amounts split by currency and never added up?**
+Each fund has its own currency, and a folio can be held in a different one. CapHive quotes every total in the fund's currency, one set per currency, and shows a folio's own currency beside it when it differs, so a total never mixes rupees and dollars.
+
+**What does the investor review not show about KYC?**
+Only statuses and dates: verified or not, expiry, and which folios have no KYC linked. PAN, bank and address details never appear in a review.
+
+**Why did the review say it could not read the remittances?**
+The lookup of the investor's remittances failed, so the review says so instead of reporting the investor as clean. Ask again in a moment.
+### Who is blocking the close? (investor onboarding review)
+Say "Who is blocking the close of Fund II?" or "Review the onboarding of Fund II". The card lists, for the fund's investors: commitments whose onboarding is not finished and for how many days, commitments with no KYC linked, KYCs waiting for the investor and KYCs waiting for you, AML results that are not cleared, KYCs that have expired or expire within 60 days, commitment documents out for e-signature and not yet signed, or whose e-signature request failed and was never replaced (read from the commitment's documents), investors who have not submitted their KYC 14 days after the link was sent, and the investors with more than one of these open.
+Example: Fund II has six investors. The card says 3 of 6 commitments have not completed onboarding, the longest for 45 days; 1 commitment has no KYC linked; 1 KYC is submitted and waiting for the fund to verify; 1 KYC has an AML result that is not cleared; and 3 investors have more than one thing outstanding, with their names. Nothing is verified, sent or changed by the review.
+**Why does it say "the fund has to act" for one KYC and "the investor has to act" for another?**
+A KYC the investor has submitted is waiting for someone on your team to verify it. A KYC whose link was sent but never submitted is waiting for the investor.
+**What counts as stuck?**
+A KYC link sent, or a form saved but not submitted, more than 14 days ago. The card says how many of those investors have already had a reminder; if all of them have, a call is likely needed.
+**Why is a commitment listed when its KYC is verified?**
+Onboarding is complete only when the commitment is marked onboarding completed; if your fund never ticks that field, the card says so instead of listing every investor as late, and judges readiness from KYC, AML and signatures. A commitment can still be waiting for documents to be e-signed or have a KYC that has expired.
+### Reviewing a fund
+Say "Review Fund II". The **Review** card has five sections: Capital position, Performance, Calls and collections, Portfolio and Deadlines. It shows what a table would not: what is committed, called, collected and still uncalled; which of TVPI, DPI, RVPI, XIRR and MOIC moved since the previous quarter-end and what moved them (tracking-currency and gross or net variants are listed apart, never as the main figure); which are missing and why; which LPs are past the due date on approved calls and what each still owes, apart from payments waiting to be verified, and which calls are past it without approval; positions written off, held at zero value or valued below cost; and the deadlines that are overdue or close.
+Example: "Review Fund II" (committed 10 crore, called 6 crore, collected 5.5 crore). The card says that TVPI moved down 0.15x since the previous quarter-end, with the main cause named; that DPI, RVPI and MOIC are not stored, with the reason; that 1 LP, Arora Holdings, is 10 days past the due date on an approved call and still owes 45 lakh; that distributions are shown as gross declared, net paid and declared but unpaid; and that 1 position is written off. Each finding lists the facts it comes from. Nothing is sent or changed.
+**Why does the review of a feeder fund say not to add it to its master?**
+A feeder invests through its master fund, so the same capital shows in both. The review names the other fund so the two are never added together. Ratios are never averaged across funds either: a review covers one fund.
+**Why does "called" in the review differ from the fund's called figure?**
+The review counts only approved calls. The fund's own counter also includes the remittances of calls still in draft. A fund called above its commitment is flagged high, but recallable or recycled distributions that are called again can explain it, so the flag asks you to check rather than concludes.
+**Why is "distributed" shown three ways?**
+The fund's counter is gross and includes payments not yet made. The review shows it as gross declared, next to the net paid (completed payments of approved distributions) and what is declared but not yet paid.
+**Why is a payment waiting to be verified not a default?**
+The fund has recorded the money but not yet verified it. The review lists that apart and lower than LPs who have not paid.
+**Why does a feeder fund's review say its exposure is through the master?**
+A feeder holds units of its master fund, not the companies, so its own portfolio is empty and the review points to the master.
+**Why does the review say "Only 2 of 3 positions were read"?**
+The review reads a fixed number of positions. When the fund has more, it says how many it read and gives no holding totals, because a total of part of the portfolio would look like the whole.
+**Why can't Jarvis review a snapshot fund?**
+A snapshot is a point-in-time copy of a fund, not the live fund. Ask for the live fund by name; Jarvis answers "I can't find that fund in your account." for a snapshot.
+**Why does the review say an IRR "is not defined" and not zero?**
+The fund's cash flows all run one way, so no rate exists. It is not a 0% return. Missing ratios come with the reason CapHive gives on the Ratios tab.
+### Comparing KPIs across portfolio companies
+Say "Compare revenue across my portfolio" or "How is revenue growing across Fund II's companies?". Jarvis starts a **KPI comparison** review. It compares only the firm's standard KPI name (Revenue, EBITDA, Gross margin unless you name others), only actuals, only one reporting period (the one most companies use) and only one unit and currency, so lakhs are never ranked against crores. The card says who grew and who fell on the previous quarter and on the same quarter last year, who has not reported the newest period (and how many periods behind), who is more than 10 percent off budget, who is red or amber on the firm's own threshold, and who was left out and why.
+Example: Acme, Bolt, Cobalt and Delta report quarterly Revenue in crores. The newest quarter ends 30 September 2026. The card says 2 of 3 companies grew on the previous quarter (Acme up 20.0 percent, latest 120.0); Bolt is down 30.0 percent and 30.0 percent below its budget of 200.0; and Delta last reported 31 March 2026, 2 quarters behind. A fourth line says which companies were left out (for example "Eon reports Revenue in INR lakhs, not INR crores").
+**Why did a company not appear in the ranking?**
+Only companies that reported the newest period are ranked, in the same period type, unit and currency as most companies. A company that reported an older period appears under "Who has not reported"; one that reports yearly, in another unit or not at all appears under "What could not be compared" with the reason. Nothing is converted.
+**Why does a margin say "percentage points"?**
+A margin of 40 percent that becomes 45 percent rose by 5.0 percentage points, not by 12.5 percent. For percentage KPIs the review reports the difference in points.
+**Does it use the change shown on the KPI screen?**
+No. The stored change reads 0 when there is no earlier period. The review works out each change from the reported figures and says nothing for a company with no earlier period in the same unit.
+**Why does a loss-to-profit swing have no percent?**
+A company that went from a loss of 10 to a profit of 5 did not grow "150 percent": a percent across zero means nothing. The review says the company turned to a profit (or a loss) and gives both figures as sizes, without a percent. The same happens for a move of 10 times or more inside one company, which is far more likely a lakhs-for-crores typing error than real growth; those companies are named but not ranked.
+**Why does the card say it cannot tell whether a fall is bad?**
+A fall in revenue is bad and a fall in debt is good. The review takes the direction from the firm's own rule for the KPI (higher or lower is better). Where no rule is set it says so, and a fall is shown as medium at most instead of assuming that higher is better.
+**Does it count figures still waiting for approval, or a quarter the system added up?**
+No. Only approved figures count, one per company and date; if two of a company's own KPIs map to the same standard name, the review flags the duplicate. A quarter or year that the system built from the months is not a reported figure and is set aside, and said so.
+**What does "never reported" mean, and why are some companies missing?**
+A company with no approved figure for the KPI at all is named as never having reported, in red. Companies the fund has fully exited, written off or converted are not compared, and the card lists them. "Late" is measured against the newest period any company reported (never a date after today), with a few days of tolerance, and the card says when even that newest period is overdue.
+**Can I compare a fund's companies only?**
+Yes: name the fund ("across Fund II"). Jarvis then compares the companies the fund holds that you are allowed to see. With no fund it compares every portfolio company you can see.
+### Notes and summaries
+After you have asked a few questions, say "Write a note on the KPI performance for investors" or "Summarise this for the IC". Jarvis starts a **Note** card that appears a minute or so later. It is written only from the answers already looked up in this conversation (the card says which ones and when each was read), never sent anywhere, and marked **Draft - check before sending**. The card has a title, a few short paragraphs, a "Data as of" line, and **Copy** and **Print** buttons. If you have not asked anything yet, Jarvis says to ask the questions first.
+Example: you asked for Revenue by company for 31 Mar and 30 Jun 2026, then "write a note on KPI performance for investors". The note says that Revenue at Aurora Labs fell 25.0% from 20.0 crores to 15.0 crores, compares only periods of the same kind (quarter with quarter), leaves budgets out, and its "Data as of" line is the date of the figures themselves (for example the 30 June 2026 period), not today. The same request for "internal" also names the company that has not reported and how many days behind it is. An investor note covers one fund only and carries no internal chasing and no other investor's name or amount.
+### Reviewing a fund's portfolio or one company
+Say "Review the portfolio of Fund II" or "Review Acme Robotics". The card lists what to look at, not a table: a company that is too large a share of the fund, written-off and exited-at-a-loss companies, holdings worth less than was invested, and companies with no valuation or none in the last six months. For one company it also shows each fund's position in that fund's own currency, how old the latest valuation is and whether it moved sharply, interest not received on debt, and overdue or red KPI reports.
+Example: "Review the portfolio of Fund II" where Acme Robotics is 60,000,000 of 92,000,000 held. The card says Acme Robotics is 65.2% of the portfolio's fair market value (high), that Bolt Foods is priced by a valuation 200 days old and carries 21.7% of the value, and that Fern Labs (cost 8,000,000) has no valuation and is carried at zero, said once.
+**Is "65.2%" a share of the fund's NAV?**
+No. Every concentration share is a share of the portfolio's fair market value, that is of what the fund holds. Cash, receivables and fees are not in it, so a share of NAV is smaller. The card says so.
+**How does Jarvis know a valuation is "old"?**
+It uses the valuation the holding itself was priced from, per instrument, not the company's newest mark on anything. A fresh market price, a purchase-cost row or a mark on another instrument (you hold the CCPS, the equity was revalued) does not make a stale CCPS mark look current. If that read fails, the card says the dates "could not be read"; it does not say there is no valuation.
+**Is this the SEBI 25% investee limit?**
+Only a screen. If the fund's category is stored as Category I, II or III, Jarvis shows a company whose cost is at or over 25% (10% for Category III) of the fund's committed capital. The rule itself is measured on investable funds, so the card says it is a screen. A fund with no stored category gets no such check.
+**Why does a feeder fund get no concentration flags?**
+A feeder whose only holding is its master would always read "100% in one company". Jarvis says so and points you to the master fund's review.
+**Why does the review show amounts per fund for a company?**
+A company can be held by funds that report in different currencies. Jarvis never adds them together or converts them; each fund's cost and fair market value is shown in that fund's own currency.
+**What counts as "not valued recently"?**
+No valuation dated in the last six months (two quarters). A company with no valuation at all is flagged separately and higher: its fair market value is zero (not what was paid), so it is called "carried at zero", ranked by cost, and not repeated as a below-cost or zero-value flag.
+**What does the company review tell me before a meeting?**
+Our position first, per fund and in that fund's currency: for example "Fund K holds Kirana Fresh Retail Pvt Ltd Equity (100 units): cost INR 20,000,000.00, fair value INR 28,000,000.00 (as of 9 December), multiple 1.4x, unrealised gain INR 8,000,000.00; realised so far INR 0.00". Then each KPI as a figure with its period ("EBITDA is 148 lakhs as of 9 December, up 48.0% on 100 lakhs at the previous report"), and whether the valuation agrees with revenue and EBITDA. These plain statements are not shown as issue chips at the top of the card; they are still written up and checked.
+**Why does EBITDA not ask me to set a direction?**
+Common KPIs have a built-in direction when your own rule is not set: higher is better for revenue, EBITDA, PAT, profit, margin, cash and similar; lower is better for burn, debt, churn, CAC and similar. A move the better way is a plain statement; 10% (5 points) or more the wrong way is medium. Other names say the direction is not set and are flagged only from a 20% move.
+**Why does it say "ask what the valuation rests on"?**
+The valuation per share moved one way while revenue or EBITDA moved the other by 10% or more, for example valuation up 21.3% while EBITDA fell 12.0%. It is a question, not a finding of error.
+**Does the review tell me to buy, sell or hold?**
+No. It lists what is unusual, who or what it concerns, and questions to ask; any sentence that recommends an investment decision is marked "Not checked" and never spoken.
+
+## Ready answers
+
+Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
+
+## Brief me (the briefing card)
+
+Every 15 minutes CapHive notes four kinds of news for each firm that switched them on: a **call gone overdue**, a **KYC that expired**, a **large payment** and **new documents**. A firm admin chooses the kinds, and the large-payment amount (one amount for the firm in major units, default 10000000, must be more than 0), under [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) → **Briefings**. All four are off until switched on.
+
+When a GP user opens the dashboard panel (or the floating panel) with news they have not heard, a **briefing card** lists up to 20 lines, each a link to the record, for example "Call 4: ₹3,00,00,000.00 owed by 6". Each person sees only what they may open. **Brief me** starts Jarvis if needed and has it read the five most important lines aloud ("21 more on screen"); **Dismiss** hides the card without a word. Either way the news counts as heard for that person and does not come back.
+
+## IC deck
+
+After Jarvis has shown a table, comparison, chart or tiles, say "put this in an IC deck". Jarvis copies every answer drawn in this sitting (up to 12, in order), or just the ones you name, into a **draft deck** and gives you a link; it never types a figure of its own. A table slide keeps its first 12 rows. The deck page lets you edit each slide's title (1 to 80 characters). **Download PowerPoint** and **Print / PDF** (one slide a page) work at once, draft or not; **Mark reviewed** (a confirmation pop-up) records that you checked the slides. Editing a title afterwards puts the deck back to draft. A deck is private to the person who built it and is deleted after the firm's retention period.
+
+## Stage mode
+
+For demos CapHive can allow a firm on stage (Admin → Entities → Entity settings → **Jarvis stage allowed**, super admins only; switching it records a security event). Such a firm's users open [**Jarvis stage**](/jarvis/stage): the panel full screen with large captions, a **Fullscreen** button and a text box toggle; **Start** sends "brief me". Everything is still the signed-in user's own data, and names are not masked. A firm that is not allowed sees "Stage mode is for firms CapHive has allowed on stage."
+
+## Charts that draw with speech
+
+When Jarvis speaks about a chart, the bars or points appear as it says each label, and the whole chart is complete within 6 seconds even if no label is recognised. With reduced-motion set in the browser, or **Speak answers** off, the chart is drawn whole.
+
+## Open it and show me
+
+From the floating panel (Alt+J on any page) you can say "open Call 4" or "show me the outstanding". Jarvis opens only records it returned earlier in this sitting that you may open (a fund, capital call, commitment, distribution, investor or KYC) and rings a named card on a capital call, fund or investor page for 4 seconds. It never clicks or types for you. The page opening ends the sitting, as Jarvis tells you, so press Alt+J again there.
 
 ## Jarvis house rules
 
@@ -64,6 +228,9 @@ Allowances are commercial, so the Admin form refuses any change to them unless y
 
 **How does a user open Jarvis on a page?**
 Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening (the microphone button there does the same). Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
+
+**Why does Jarvis wait a moment after I let go of Space?**
+Jarvis keeps listening for about half a second after you release Space (or the microphone button), so the last word of your question is not cut off. If you press again within that moment it is the same question carrying on, not a new one. You will see "Thinking" straight away; the answer is not slowed noticeably.
 
 **What does "this" mean when I ask a question?**
 Jarvis is told which page you are on. On a capital call's page "who hasn't paid on this call?" means that call; on a fund's page "summarise this fund" means that fund. On a list (for example all capital calls) it only knows the screen's name, so name the record. Jarvis is told this when the session starts, so if you open another page the session ends and you press Alt+J again there.
@@ -100,6 +267,93 @@ It can only look things up and show them. Ask it for an action and it says so an
 
 **Why did a house rule change not apply to my open session?**
 A session keeps the rules it started with so its answers stay consistent. Start a new Jarvis session to use the new rules.
+
+**Why did Jarvis offer to dig deeper instead of answering a "why" question straight away?**
+Looking into why a figure is what it is can mean reading code, records and guides for a minute or more and costs the firm money on its own AI key, so Jarvis asks first. Click **Dig deeper** within 2 minutes to start; **Not now** or letting it lapse starts nothing. A simple lookup or how-to is answered without an offer.
+
+**Which AI model answers a deep answer, and how do we change it?**
+Gemini 3.8 Flash, on your firm's own Gemini key, so deep answers come back quickly and cost little. A company admin can pick a stronger model in **Settings › Jarvis house rules › Model for deep answers**: the list shows only models your firm has its own key for (Gemini 4 Carbon, Claude, GPT and so on, from Entity Settings). The choice applies from the next deep answer. Pick **Default** to go back to Flash. If the key for the chosen model is later removed, Jarvis falls back to Flash (or the next model you have a key for) rather than failing.
+
+**What happens when I click Cancel on a deep answer?**
+The card changes to "Cancelled — nothing was saved". The run stops between steps (or while the model is thinking). If no model call had started yet, the run is not counted against the day's allowance; if one had, it stays counted.
+
+**How many deep answers can a user ask for, and what is the message at the limit?**
+The default is 20 deep answers a day per user, shared with the Support Assistant's 50 questions, with up to 50 lookups each; a super admin can change both in Entity settings (ceilings 200 and 100). Only one run goes at a time. At the limit Jarvis refuses with the firm's own number.
+
+**Why is a point or figure on the card under "Could not check"?**
+Every Key point and Key figure is compared with what Jarvis actually read. A point no read supports, or one citing nothing, is moved under **Could not check**; a figure is marked verified only when it matches a looked-up value. Those points are never read aloud or lit, so treat them as unconfirmed.
+
+**What is read aloud from a deep answer, and why not the whole thing?**
+Only the short Spoken text (at most 3 sentences and 2 figures, each a verified key figure) is read, word for word. The full answer stays on the card because long answers are hard to follow by ear. **Play** reads it with your browser's voice if Jarvis was silent.
+
+**Where is an answer that finished after I looked away?**
+Under **Ready answers**, with a count on the launcher. See the Ready answers section for how long it stays.
+
+**Why does the assistant icon still open the old Support Assistant for a firm?**
+The firm's **Jarvis front door** is Support Assistant or Both (the default is Support Assistant), or the user is one Jarvis refuses (an investor, or support using "Login as"). Only the Jarvis door opens the typed panel.
+
+**Can a company admin change the front door or the deep-answer limits?**
+No. They are super-admin settings; a company admin who tries is told "Only super admins can change Jarvis settings." A change applies from the next question.
+
+**Why does Jarvis say a "Brief me" has nothing for me?**
+The sweep notes only what happened in the last 7 days and only for the kinds the firm switched on, and each person hears only records they may open. News you already heard or dismissed does not come back; a call collected in full or a KYC renewed since is dropped as no longer news.
+
+**What does Dismiss on the briefing card do?**
+It marks everything up to the newest item as heard for you, silently. Other people at the firm keep their own card. If you had never used Jarvis, a placeholder sitting is created to carry that marker and counts once towards your daily sessions.
+
+**Do I have to mark the deck reviewed before downloading it?**
+No. **Download PowerPoint** and **Print / PDF** work on a draft too. **Mark reviewed** records that you checked the slides, with your name and the time, and the deck page shows it. Changing a slide title after that sets the deck back to Draft, so the mark always means the slides as they are now were checked. Only the person who built the deck can review or edit it.
+
+**Which answers go into the deck?**
+Every table, comparison, chart and set of tiles Jarvis drew in this sitting, in the order it drew them, up to 12 slides; an answer drawn twice the same way is one slide. To pick only some, say which ("just the late table and the chart"). With no answer on screen Jarvis refuses rather than make one up.
+
+**Why does stage mode refuse my firm?**
+CapHive has to allow each firm on stage, because the screen is built for audiences. Ask CapHive support to switch it on; it is recorded as a security event.
+
+**Why did Jarvis say "I can't open that for you."?**
+The record was not one it returned in this sitting, or your own access to it has changed. "I can't open that kind of record." means it is not one of the six openable types. Jarvis never opens a page from a name alone.
+
+**Why did the chart appear all at once?**
+Reduced motion is set in your browser, **Speak answers** is off, or no spoken label matched; the timer finishes the reveal by 6 seconds anyway.
+
+**Why did my review say "Reviews need the firm's Gemini key."?**
+A review only ever runs on Gemini 3.8 Flash with the firm's own Gemini key. Add the key in Entity Settings. Other keys (Anthropic, OpenAI) and the model a firm picked for deep answers are not used for reviews, and CapHive's own key is never a fallback.
+
+**Why is a finding marked "Not checked"?**
+CapHive compares every figure and date in a finding with the facts it cites. If a figure does not match, or the finding cites nothing or a fact that does not exist, it is still shown but marked **Not checked**, and it is never spoken. Treat it as a lead, not a result. The facts the review was written from are listed at the bottom of the card.
+
+**Why does a review separate "paid but not verified" from "not paid"?**
+A remittance stays Pending until the fund team verifies it, whatever money was recorded. So "paid nothing" counts remittances with no payment recorded, and "payments recorded but not verified" counts those with money recorded and no verification yet. The fix for the second is Verify on the call, not a reminder to the investor.
+
+**What happens if a call has more than 500 remittances?**
+The review reads the first 500 (by investor name) and says "Only 500 of M remittances were read" as a low flag and a fact. Totals cover only those 500; it never adds up rows it did not read.
+
+**Can a review send reminders or change anything?**
+No. It only reads. The next steps it suggests are for a person to do; the Outbox drafting tools are separate and still need your approval.
+
+**Why does Jarvis say "units not recorded" after a figure?**
+The company's report did not record a unit for that KPI, so Jarvis cannot tell whether 9,300 is rupees, lakhs or a count. It says the plain number and that the unit is missing rather than guess a currency; set the unit on the KPI mapping and it will be said in full next time.
+
+**Why did Jarvis not ask which fund I meant when I said "fund one"?**
+A name that matches one fund exactly (Fund 1) is taken as that fund, even if "Showcase Fund I" looks similar. Jarvis asks only when two funds match the name equally, and if you are on one of their pages it picks that one.
+
+**Why does the note say "Not checked" on a paragraph?**
+CapHive compares every figure and date in a paragraph with the facts it cites, exactly as for a review. A paragraph that does not match is still shown, marked **Not checked**, and is left out of what **Copy** takes, so an unchecked figure is not copied into an email by accident.
+
+**Why did Jarvis ask me to ask questions first?**
+A note is written only from what was looked up in this conversation; it never reads anything new, and answers expire after 15 minutes. Ask for the figures you want in it (for example the KPIs by company and quarter), then ask for the note. An investor note also needs an answer Jarvis may use for investors (KPIs, valuations, holdings, fund NAVs or ratios).
+
+**What is the difference between a note for investors and an internal one?**
+An investor note is plain and factual and leaves out what is internal: it uses only KPI, valuation, holding and fund answers about one fund, never names another investor or shows their amounts, has no data-quality notes, and has no questions or next steps. An internal note adds the points to chase (who has not reported and how many days behind, rows with no value), questions to ask and next steps. Neither recommends an investment decision or promises anything.
+
+**Why is there no total or ranking in my note?**
+Totals, highest / lowest and KPI changes are given only when every row of the answer was read; an internal note says "Only N of M rows were read" instead of working from part of a list. Totals are added only for amounts that can be added (not NAV, prices or to-date columns), one currency and one status at a time (pending is never counted as collected), and KPI changes only compare consecutive periods of the same kind, unit and currency.
+
+**Why does the copied text have fewer paragraphs than the card?**
+Paragraphs marked **Not checked** (a figure no fact backs, or wording that forecasts, promises or recommends) stay on the card but are left out of Copy; the card says how many.
+
+**What does "Data as of" mean on a note?**
+The date of the figures themselves: the newest KPI period, or the valuation or NAV date, not the day Jarvis read them. When the answers differ, each date is shown with its answer.
 
 ## Related Guides
 

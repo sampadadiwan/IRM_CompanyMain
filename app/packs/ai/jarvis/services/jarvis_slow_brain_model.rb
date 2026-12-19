@@ -11,6 +11,8 @@
 module JarvisSlowBrainModel
   CONFIG = Rails.root.join("config/jarvis_models.yml")
   PROFILES = { full: "deep_ranking", quick: "fast_ranking" }.freeze
+  # The one model of Jarvis reviews. Kept in Ruby on purpose: it is a rule, not a preference, so config/jarvis_models.yml cannot change it.
+  REVIEW_MODEL = "gemini-3.8-flash"
 
   module_function
 
@@ -18,6 +20,10 @@ module JarvisSlowBrainModel
   # @param profile [Symbol] :full (deep) or :quick (the typed quick profile and the router's classifier)
   # @return [String, nil] a model id
   def for(entity, profile: :full)
+    # Owner rule 2026-12-19: a review runs on Gemini 3.8 Flash and nothing else. No firm pin, no ranking, no other provider: the
+    # firm's Gemini key or no review.
+    return (REVIEW_MODEL if usable?(entity, REVIEW_MODEL)) if profile.to_s == "review"
+
     pin = entity.entity_setting&.jarvis_slow_brain_model.presence
     return pin if profile == :full && pin && usable?(entity, pin)
 
@@ -27,6 +33,9 @@ module JarvisSlowBrainModel
   # @return [String, nil] the first other model of the ranking that the firm has a key for (the refusal retry, E332). Any other model,
   #   not only a later one: a pinned Claude that declines is retried on the firm's Gemini, which ranks first.
   def next_after(entity, model, profile: :full)
+    # A declined review is never retried on another model (owner rule: Flash only)
+    return nil if profile.to_s == "review"
+
     ranking(profile).find { |candidate| candidate != model && usable?(entity, candidate) }
   end
 

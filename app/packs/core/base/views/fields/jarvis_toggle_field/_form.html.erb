@@ -1,0 +1,13 @@
+<%# The shared .ios-toggle switch (custom/ios_toggle.scss) for a firm's Jarvis on/off setting %>
+<% input_id = "#{f.object_name}_#{field.attribute}".gsub(/[\[\]]+/, "_").chomp("_") %>
+<div class="field-unit__label">
+  <%= f.label field.attribute %>
+</div>
+<div class="field-unit__field">
+  <label class="ios-toggle" for="<%= input_id %>" title="<%= field.hint %>">
+    <%= f.check_box field.attribute, id: input_id, role: "switch" %>
+    <span class="ios-toggle__track" aria-hidden="true"></span>
+    <span class="ios-toggle__label"><%= field.data ? "On" : "Off" %></span>
+  </label>
+  <small class="text-muted d-block mt-1"><%= field.hint %></small>
+</div>

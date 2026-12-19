@@ -14,7 +14,6 @@ require "digest"
 class AgentOutboxApproval < ApplicationRecord
   STATUSES = %w[proposed confirmed refused expired superseded].freeze
   TTL = 5.minutes
-  MAX_CODE_ATTEMPTS = 3
   PREFIX = "caphive.outbox.v1|"
 
   belongs_to :entity

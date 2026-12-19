@@ -97,7 +97,7 @@
 | ☐ | E327 | Guide link in-app | After H307 | Check the link | Opens inside CapHive | | |
 | ☐ | E328 | Synonym | Meera | "How do I add an investor contact?" | Stakeholder Users section | | |
 | ☐ | E329 | Pinned model | Sam Super pins GPT-5.5 (OpenAI key added) | Ask a why | Developer sees GPT-5.5 | | |
-| ☐ | E330 | Gemini-only firm | Pia | Ask a why | Developer sees Gemini 4 Carbon | | |
+| ☐ | E330 | Gemini-only firm | Pia | Ask a why | Developer sees Gemini 3.8 Flash | | |
 | ☐ | E331 | Pin without key | Developer removes the OpenAI key | Ask a why | Claude Opus 5.5 | | |
 | ☐ | E332 | Declined, next model | Developer stubs a refusal | Ask a why | Answer arrives; developer sees the second model | | |
 | ☐ | E333 | Deep limit | Developer sets Meera's count to 20 | Ask a why | "You've reached today's limit of 20 deep answers. Ask again tomorrow." | | |

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { Chart } from "chart.js"
 
 // Jarvis voice panel on the dashboard (add-jarvis-voice-spike, design card ① Panel; business-rules § 6).
 //
@@ -9,12 +10,18 @@ import { Controller } from "@hotwired/stimulus"
 // Untrusted text (what the user said, what Jarvis said) goes into the page with textContent only. The one piece of HTML ever
 // inserted is `screen_html` from POST tool_calls, which the server rendered with every value escaped.
 
+// D66: a label that starts with one of these is also revealed when the month is said alone
+const MONTHS = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*$/i
 const SESSION_ENDED = "Jarvis session ended — click Start Jarvis to continue."
 const LOST = "Jarvis lost the connection — reconnecting…"
 const OFF = "Jarvis is off"
 const COULD_NOT_CONNECT = "Jarvis couldn't connect — try again"
 const NO_ANSWER = "Jarvis didn't answer — hold Space and ask again."
 const HISTORY_KEPT = 3
+// phase 5 (D73, R33) — a full page load ends the sitting in this tab but not on the server; for this long the next page offers Resume Jarvis
+const RESUME_KEY = "jarvis:resume"
+const RESUME_MS = 120000
+const RING_MS = 4000
 // D23, E177 — a typed question is at most this long. The text box has no maxlength: a box that silently stops accepting letters hides why; the panel says so instead
 // add-jarvis-slow-brain D49 — 2,000 everywhere, the Support Assistant's limit and words (SupportAssistantLimits::TOO_LONG)
 const QUESTION_MAX = 2000
@@ -47,13 +54,40 @@ function spaceIsForTyping(element) {
   return !!element.closest("input, textarea, select, button, a, summary, [contenteditable], [role='button']")
 }
 
+// CFO review B5 — Gemini's transcript parts arrive without the space between sentences ("...about a minute.That lookup cannot..."). A part
+// that starts a new sentence straight after sentence-ending punctuation gets the space; a digit is left alone so "3." + "5" is not cut.
+// CFO review B1 — people let go of the talk key while the last word is still leaving their mouth. The microphone stays open this long
+// after release, then activityEnd goes (the fake client in tests reads it from window.__jarvisTailMs).
+export const RELEASE_TAIL_MS = 400
+
+export function joinSpoken(previous, next) {
+  if (previous && /[.!?]["')\]]?$/.test(previous) && /^[\p{L}"'(]/u.test(next)) return `${previous} ${next}`
+  return previous + next
+}
+
 export default class extends Controller {
-  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait"]
+  static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
-                    floating: Boolean, client: { type: String, default: "gemini" } }
+                    floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
   connect() {
+    // Links Jarvis shows open in a new tab, so the sitting here keeps going (owner, Dec 19, 2026). Added on every connect and removed on
+    // every disconnect: the floating panel's element survives Turbo visits and must not collect a second listener.
+    this.boundLinkClicked = this.boundLinkClicked || this.linkClicked.bind(this)
+    this.element.addEventListener("click", this.boundLinkClicked)
+    // phase 5 (D73, R32): Turbo moved this same element into the next page, so disconnect() just ran. The session is still ours: cancel the
+    // deferred teardown and carry on (socket, microphone and audio were never touched).
+    if (this.teardownTimer) {
+      clearTimeout(this.teardownTimer)
+      this.teardownTimer = null
+      this.bindPageEvents()
+      document.addEventListener("keydown", this.shortcut)
+      window.addEventListener("outbox:outcome", this.outboxOutcome)
+      if (this.hasDeepTarget) this.deepObserver.observe(this.deepTarget, { childList: true, subtree: true })
+      this.render()
+      return
+    }
     this.state = "off"
     this.session = null
     this.holding = false
@@ -66,13 +100,36 @@ export default class extends Controller {
     this.shortcut = this.shortcut.bind(this)
     // Alt+J works from the moment the page is up, whether or not a session is running
     document.addEventListener("keydown", this.shortcut)
+    // Phase 6 (D39): an approval confirmed in the popup tells an open session what happened
+    this.outboxOutcome = this.outboxOutcome.bind(this)
+    window.addEventListener("outbox:outcome", this.outboxOutcome)
+    // add-jarvis-slow-brain ⑧: a deep answer card that lands in the deep slot (route response or Turbo stream) is noticed here, once per run
+    this.deepSeen = new Set()
+    this.deepObserver = new MutationObserver(() => this.deepChanged())
+    if (this.hasDeepTarget) this.deepObserver.observe(this.deepTarget, { childList: true, subtree: true })
+    this.bindPageEvents()
     this.render()
+    this.offerResume()
+    // add-jarvis-wow card ③: the dashboard panel is always showing, so its briefing card is fetched now; the floating one when it opens
+    if (!this.floatingValue) this.loadBriefing()
   }
 
   disconnect() {
+    this.element.removeEventListener("click", this.boundLinkClicked)
     document.removeEventListener("keydown", this.shortcut)
-    // Leaving the page (Turbo visit) ends the session: no microphone or socket is left behind
-    if (this.session) this.teardown({ tellServer: true })
+    this.unbindPageEvents()
+    window.removeEventListener("outbox:outcome", this.outboxOutcome)
+    if (this.deepObserver) this.deepObserver.disconnect()
+    if (!this.session) return this.stopPlay()
+    // Leaving the page ends the session: no microphone or socket is left behind. A floating panel is data-turbo-permanent, so a Turbo
+    // visit disconnects and reconnects the SAME element in one task: the teardown waits one macrotask and connect() cancels it (D73).
+    this.teardownTimer = setTimeout(() => {
+      this.teardownTimer = null
+      if (this.session) {
+        this.stopPlay()
+        this.teardown({ tellServer: true })
+      }
+    }, 0)
   }
 
   // ── Alt+J ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -86,11 +143,9 @@ export default class extends Controller {
       event.preventDefault()
       return this.toggle()
     }
-    // E26 — Esc ends a running session and closes the floating panel
-    if (event.key === "Escape") {
-      if (this.state !== "off") this.end()
-      else this.close()
-    }
+    // Escape does nothing to Jarvis (owner, Dec 19, 2026: "Escape should not close the jarvis window"). Esc is pressed all the time to
+    // close a modal, a dropdown or a date picker on the page, and it ended the sitting with it. Alt+J and the panel's own close button
+    // end Jarvis.
   }
 
   // Launcher click and Alt+J: off opens and starts, anything else ends
@@ -105,7 +160,53 @@ export default class extends Controller {
 
   // The floating panel is hidden until opened; the dashboard card is always showing
   open() {
-    if (this.floatingValue) this.element.classList.add("is-open")
+    if (this.floatingValue) {
+      this.element.classList.add("is-open")
+      this.loadBriefing()
+    }
+  }
+
+  // ── Briefing card (add-jarvis-wow card ③ ④, D63) ──────────────────────────────────────────────────────────────────
+
+  // GET the card as the server rendered it (204 = nothing new, no card). Silent: no session starts and nothing is played.
+  async loadBriefing() {
+    if (!this.hasBriefingTarget || this.briefingLoading) return
+    this.briefingLoading = true
+    try {
+      const response = await fetch(this.briefingTarget.dataset.url, { credentials: "same-origin", headers: { Accept: "text/html" } })
+      if (response.status === 200) this.fill(this.briefingTarget, await response.text())
+      else this.briefingTarget.replaceChildren()
+    } catch (error) {
+      this.briefingTarget.replaceChildren()
+    } finally {
+      this.briefingLoading = false
+    }
+  }
+
+  // Dismiss: tell the server how far this card went (it checks the time), then remove the card. Nothing is spoken.
+  async dismissBriefing() {
+    const card = this.briefingTarget.querySelector("[data-jarvis-briefing]")
+    if (!card) return
+    const response = await this.post(this.briefingTarget.dataset.dismissUrl, { through: card.dataset.through, session_id: this.session ? this.session.id : null })
+    if (response.ok) this.briefingTarget.replaceChildren()
+  }
+
+  // Brief me: the click is the gesture that may start the session; then the same text turn as a typed "brief me". The server marks
+  // it heard when read_briefing runs, so the card goes now.
+  async briefMe() {
+    this.briefingTarget.replaceChildren()
+    this.open()
+    if (this.state === "off") await this.start()
+    if (this.state === "off" || !this.hasQuestionTarget) return
+    this.questionTarget.value = "Brief me"
+    this.sendTyped()
+  }
+
+  // The floating window's × (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
+  // ended (microphone, socket and Gemini stop; the turns stay in My activity), so nothing keeps listening behind a closed window.
+  closeWindow() {
+    if (this.state === "off") return this.close()
+    this.end()
   }
 
   close() {
@@ -133,6 +234,8 @@ export default class extends Controller {
 
   async start() {
     if (this.state !== "off") return
+    // add-jarvis-slow-brain D48 — voice switched off: no microphone, no Gemini; a session that only routes and shows cards
+    if (this.typedOnlyValue) return this.startTyped()
     this.showMessage("")
     this.setState("connecting")
     // Must happen inside the click: browsers allow audio and ask for the microphone only after a gesture
@@ -150,12 +253,13 @@ export default class extends Controller {
       return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
     }
 
-    const response = await this.post(this.sessionsUrlValue, this.pageParams())
+    const response = await this.post(this.sessionsUrlValue, { ...this.pageParams(), surface: this.surfaceValue })
     if (!response.ok) {
       this.teardown({ tellServer: false })
       return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
     }
     this.session = response.json
+    this.newSittingScreen(this.session.chip)
     this.turnSeq = 0
     this.turn = null
     this.speakAnswers = true
@@ -174,11 +278,40 @@ export default class extends Controller {
     document.addEventListener("keyup", this.keyUp)
     this.clearCaptions()
     this.setState("listening")
+    this.focusQuestion()
+    // add-jarvis-wow card ⑧: on stage, Start is the gesture that lets the briefing be read at once
+    if (this.surfaceValue === "stage") this.briefOnStart()
+  }
+
+  // D48 — a typed-only session: the server opens it without a token; every question goes to the router (quick-profile run for A / B)
+  async startTyped() {
+    this.showMessage("")
+    this.setState("connecting")
+    const response = await this.post(this.sessionsUrlValue, this.pageParams())
+    if (!response.ok) {
+      this.teardown({ tellServer: false })
+      return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
+    }
+    this.session = response.json
+    this.newSittingScreen(this.session.chip)
+    this.turnSeq = 0
+    this.turn = null
+    this.showPageScope(this.session.page_scope)
+    const left = new Date(this.session.expires_at).getTime() - Date.now()
+    if (left > 0) this.expiryTimer = setTimeout(() => this.sessionEnded(), left)
+    this.clearCaptions()
+    this.setState("listening")
+    this.focusQuestion()
+  }
+
+  // H320 — typed mode: the cursor is in the text box as soon as the panel is up (Space then types, it does not talk)
+  focusQuestion() {
+    if (this.typedValue && this.hasQuestionTarget) this.questionTarget.focus()
   }
 
   // The page the panel is on, sent as the Support Assistant window sends it. The server re-checks all of it as the user
   pageParams() {
-    const params = { page_path: this.pagePathValue, page_label: this.pageLabelValue }
+    const params = { page_path: this.pagePathValue, page_label: this.pageLabelValue, surface: this.surfaceValue }
     if (this.pageTypeValue && this.pageIdValue) Object.assign(params, { page_type: this.pageTypeValue, page_id: this.pageIdValue })
     return params
   }
@@ -249,6 +382,16 @@ export default class extends Controller {
   press(event) {
     if (event && event.cancelable) event.preventDefault()
     if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup", "hearing"].includes(this.state)) return
+    // B1 — pressed again inside the tail: the same turn goes on. The pending end is cancelled; capture never stopped and activityStart
+    // was already sent, so nothing is started twice.
+    if (this.tailTimer) {
+      clearTimeout(this.tailTimer)
+      this.tailTimer = null
+      this.holding = true
+      this.turn.releasedAt = null
+      this.setState("hearing")
+      return
+    }
     this.holding = true
     clearTimeout(this.answerTimer)
     this.showMessage("")
@@ -266,25 +409,49 @@ export default class extends Controller {
   release() {
     if (!this.holding) return
     this.holding = false
+    // B1 — keep capturing for the tail, then stop and send activityEnd. The state already reads "thinking" so the key feels released.
+    this.setState("thinking")
+    clearTimeout(this.tailTimer)
+    this.tailTimer = setTimeout(() => this.finishRelease(), window.__jarvisTailMs ?? RELEASE_TAIL_MS)
+  }
+
+  finishRelease() {
+    this.tailTimer = null
+    if (!this.client || this.holding) return
     if (this.audio) this.audio.stopCapture()
     this.turn.releasedAt = performance.now()
     this.client.activityEnd()
-    this.setState("thinking")
     this.awaitAnswer()
+  }
+
+  // A plain link in the panel (a record in an answer table, "Deleted records with Restore ›", the deck, a briefing line, a citation)
+  // opens in a new tab and leaves the sitting running. Left alone: links that act here (the Approve card fetches its popup as a Turbo
+  // stream, modal and dropdown toggles, Stimulus actions), in-page anchors, downloads, and Ctrl/Shift/middle clicks, which the browser
+  // already sends elsewhere. Jarvis's own navigate_to opens a new tab the same way (openRecord).
+  linkClicked(event) {
+    const link = event.target.closest("a[href]")
+    if (!link || !this.element.contains(link) || event.defaultPrevented) return
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const href = link.getAttribute("href")
+    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href) || link.hasAttribute("download")) return
+    if (link.dataset.turboStream !== undefined || link.dataset.bsToggle || link.dataset.action || link.dataset.turboMethod) return
+    if (link.target === "_blank") return
+    event.preventDefault()
+    window.open(link.href, "_blank", "noopener")
   }
 
   // ── Typed questions (D23) ────────────────────────────────────────────────────────────────────────────────────────
 
-  // Enter sends, Shift+Enter is a new line; a key press while an input method is composing is not Enter
+  // Enter sends (the box is one line); a key press while an input method is composing is not Enter
   questionKey(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return
+    if (event.key !== "Enter" || event.isComposing) return
     event.preventDefault()
     this.sendTyped()
   }
 
   // Sends the text box as a question over the same Live socket: the same session, tools, limits and record, marked as typed
   sendTyped() {
-    if (!this.client || this.holding || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    if ((!this.client && !this.typedOnlyValue) || !this.session || this.holding || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
     const text = this.questionTarget.value.trim()
     if (!text) return
     // E177 — too long: said, nothing sent, the text stays so it can be shortened
@@ -305,8 +472,37 @@ export default class extends Controller {
     this.questionTarget.value = ""
     // Hand the cursor back to the page: the next Space talks instead of typing into the emptied box (owner, 2026-12-18)
     this.questionTarget.blur()
+    if (this.typedOnlyValue) return this.askWithoutVoice(text)
     this.client.sendText(text)
     this.routeQuestion(text)
+    this.setState("thinking")
+    this.awaitAnswer()
+  }
+
+  // D48 — no Gemini: the route is the whole question. The server answers A / B with a quick-profile run and C with the offer; the card
+  // (progress, then the answer) comes back in the response and over the Turbo stream.
+  async askWithoutVoice(text) {
+    this.setState("thinking")
+    await this.routeQuestion(text)
+    if (this.state === "thinking") this.setState("listening")
+  }
+
+  // D39, E262 — after a confirmation Jarvis is told, as text, what the server did. Only while a session is open: with none, the result stays on
+  // screen only. It is the server's own sentence (X-Outbox-Outcome); the model is told never to say "sent" without it.
+  outboxOutcome(event) {
+    const text = event.detail && event.detail.text
+    if (!text || !this.client || !this.session || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    clearTimeout(this.answerTimer)
+    if (this.audio) this.audio.flush()
+    this.beginTurn()
+    this.clearCaptions()
+    this.turn.inputMode = "text"
+    this.turn.heard = `Outbox update: ${text}`
+    this.turn.content = true
+    this.turn.releasedAt = performance.now()
+    this.heardLabelTarget.textContent = "App update:"
+    this.heardTarget.textContent = text
+    this.client.sendText(`Outbox update: ${text}`)
     this.setState("thinking")
     this.awaitAnswer()
   }
@@ -345,6 +541,7 @@ export default class extends Controller {
     this.speakAnswers = this.speakTarget.checked
     // Switching off while Jarvis is talking stops what is queued
     if (!this.speakAnswers && this.audio) this.audio.flush()
+    if (!this.speakAnswers) this.endReveal()
   }
 
   // Never sit in Thinking forever: if Gemini says nothing at all, say so and go back to Listening
@@ -373,6 +570,7 @@ export default class extends Controller {
   // ── What Gemini sends ────────────────────────────────────────────────────────────────────────────────────────────
 
   heard(text) {
+    if (this.reading) return // the read-aloud of a deep answer is not something the user said
     this.ensureTurn()
     this.turn.heard += text
     this.turn.content = true
@@ -380,11 +578,13 @@ export default class extends Controller {
   }
 
   spoken(text) {
+    if (this.reading) return this.readSpoken(text)
     this.ensureTurn()
     this.answerStarted()
-    this.turn.spoken += text
+    this.turn.spoken = joinSpoken(this.turn.spoken, text)
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
+    this.revealSpoken(text)
     // Words that follow an already reported turn with no new question (no press, no typing) are the tail of that answer, not a new
     // turn: report the turn again with the full text once it goes quiet (the server keeps the longer text)
     if (this.turn.reported) {
@@ -394,6 +594,7 @@ export default class extends Controller {
   }
 
   audioIn(pcm) {
+    if (this.reading) return this.readAudio(pcm)
     this.ensureTurn()
     this.answerStarted()
     this.turn.content = true
@@ -408,11 +609,13 @@ export default class extends Controller {
   // a turn starts when the user presses Space or sends a typed question (beginTurn), so any words still arriving belong to this turn.
   interrupted() {
     if (this.audio) this.audio.flush()
+    if (this.reading) return this.endReading()
     this.reportTurn()
     this.setState("hearing")
   }
 
   turnComplete() {
+    if (this.reading) return this.endReading()
     // Gemini closes the model turn that made a tool call, then opens a new one for the answer once the lookup is back
     // (seen on the first real run). That first "complete" is not the end of the question: keep the turn open so the answer
     // is recorded with it, and keep showing Looking up / Thinking.
@@ -464,6 +667,9 @@ export default class extends Controller {
     }
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
     if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
+    // phase 5: the server's own answer to navigate_to (a path it built from a record it checked) and highlight (a key from its list)
+    if (response.json.navigate) this.openRecord(response.json.navigate, response.json.navigate_label)
+    if (response.json.highlight) this.ring(response.json.highlight)
     return { id: call.id, name: call.name, output: response.json.for_model }
   }
 
@@ -473,8 +679,13 @@ export default class extends Controller {
   // JarvisAnswerChart, JarvisKpiTiles). `slot` says where it goes: tiles above, table and chart side by side below.
   showScreen(slot, html) {
     if (slot === "deep") return this.showDeep(html)
+    if (this.surfaceValue === "stage" && slot !== "outbox") this.stageLatestOnly()
+    // a new chart replaces the last: the chart-renderer controller connects as it is inserted
+    if (slot === "chart") { this.endReveal(); this.fill(this.chartTarget, html); return this.startReveal() }
     if (slot === "tiles") return this.fill(this.tilesTarget, html)
-    if (slot === "chart") return this.fill(this.chartTarget, html) // a new chart replaces the last: the chart-renderer controller connects as it is inserted
+    // The Outbox cards (drafted batch, Approve card) stay until the next Outbox card replaces them: a new question must not remove an approval the
+    // person is about to use
+    if (slot === "outbox") return this.hasOutboxTarget ? this.fill(this.outboxTarget, html) : null
     this.showTable(html)
   }
 
@@ -532,7 +743,7 @@ export default class extends Controller {
     turn.lastQuestion = text
     this.showDig(true)
     const response = await this.post(`${this.sessionsUrlValue}/${this.session.id}/routes`, { ...this.pageParams(), text, turn_seq: turn.seq, dig })
-    if (!response.ok || !response.json) return
+    if (!response.ok || !response.json) return this.typedOnlyValue ? this.showMessage((response.json && response.json.error) || "") : undefined
     // The card is HTML the server built from the offer or the run, with every value escaped
     if (response.json.card_html) this.showDeep(response.json.card_html)
     // Gemini is told the offer's id as a note, so a spoken yes can name it; no reply is asked for
@@ -568,6 +779,152 @@ export default class extends Controller {
     if (response.json && response.json.card_html) this.showDeep(response.json.card_html)
   }
 
+  // ── Delivering a deep answer (add-jarvis-slow-brain ⑧, D45, D46) ───────────────────────────────────────────────────
+
+  // The deep slot changed: a card that arrived by itself (data-jarvis-live) counts as delivered, and Jarvis reads its Spoken text once.
+  // Cards opened from Ready answers carry no data-jarvis-live: opening is the user's own act, ▶ Play is how they hear it.
+  deepChanged() {
+    const card = this.deepTarget.querySelector("[data-jarvis-run-id][data-jarvis-live]")
+    if (!card || this.deepSeen.has(card.dataset.jarvisRunId)) return
+    this.deepSeen.add(card.dataset.jarvisRunId)
+    this.markDelivered(card.dataset.jarvisDeliverUrl)
+    this.readCard(card)
+  }
+
+  // A live session with Speak answers on: the Live model is asked to read the checked script word for word (a read-only text turn, never
+  // anything else from the run: X323). Otherwise the card is only shown.
+  readCard(card) {
+    const script = card.dataset.jarvisSpoken
+    if (!script || !this.speakAnswers || !this.session || !this.client || !this.client.readVerbatim) return
+    this.reading = { card, script, heard: "", points: Array.from(card.querySelectorAll("[data-jarvis-point]")), seen: [] }
+    this.client.readVerbatim(script)
+  }
+
+  // The transcript of what Jarvis reads: shown as the caption, and each supported key point is lit as the read passes its share of the script
+  readSpoken(text) {
+    const reading = this.reading
+    reading.heard += text
+    this.spokenTarget.textContent = reading.heard
+    this.light(reading.card, reading.points, reading.heard.length / reading.script.length, reading.seen)
+  }
+
+  readAudio(pcm) {
+    if (this.audio && this.speakAnswers) this.audio.play(pcm)
+    if (!this.holding) this.setState("speaking")
+  }
+
+  // The read is over (turn complete, interrupted, or the user speaks again): points go dark, and the card says whether what was said matched
+  endReading() {
+    const reading = this.reading
+    if (!reading) return
+    this.reading = null
+    const norm = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    if (reading.heard) reading.card.dataset.jarvisReadMatch = String(norm(reading.heard) === norm(reading.script))
+    this.light(reading.card, reading.points, 0, reading.seen)
+    if (this.state === "speaking" && !this.holding) this.setState("listening")
+  }
+
+  // Lights point n of N when `fraction` of the script has been spoken (the first point from the first word, the last when the script ends);
+  // 0 puts them all out. `seen` keeps the order lit, in the card's data-jarvis-lit-seen, so the read can be checked afterwards.
+  light(card, points, fraction, seen) {
+    const lit = fraction > 0 && points.length ? Math.min(points.length, Math.max(1, Math.ceil(fraction * points.length - 1e-9))) : 0
+    points.forEach((point, i) => point.classList.toggle("is-lit", i + 1 === lit))
+    if (lit && !seen.includes(lit)) {
+      seen.push(lit)
+      card.dataset.jarvisLitSeen = seen.join(",")
+    }
+  }
+
+  // ▶ Play: the browser's own voice reads the Spoken text, with or without a Jarvis session (E368). Points are lit as it passes them.
+  play(event) {
+    const card = event.currentTarget.closest("[data-jarvis-spoken]")
+    const text = card && card.dataset.jarvisSpoken
+    if (!text || !window.speechSynthesis) return
+    this.stopPlay()
+    const points = Array.from(card.querySelectorAll("[data-jarvis-point]"))
+    const seen = []
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.onboundary = boundary => this.light(card, points, (boundary.charIndex + 1) / text.length, seen)
+    utterance.onend = () => this.light(card, points, 0, seen)
+    this.playing = { card, points, seen }
+    window.speechSynthesis.speak(utterance)
+  }
+
+  stopPlay() {
+    if (this.playing) this.light(this.playing.card, this.playing.points, 0, this.playing.seen)
+    this.playing = null
+    if (window.speechSynthesis) window.speechSynthesis.cancel()
+  }
+
+  // The answer has been shown to the user: the server stamps delivered_at and the badge falls
+  async markDelivered(url) {
+    if (!url) return
+    const response = await this.request("PATCH", url, null)
+    if (response.ok && response.json) this.setReadyCount(response.json.count)
+  }
+
+  // Every "N answers ready" badge on the panel (the launcher and the Ready answers button) says the same number
+  setReadyCount(count) {
+    this.element.querySelectorAll(".jv-ready-count").forEach(badge => {
+      badge.dataset.count = String(count)
+      badge.classList.toggle("d-none", count === 0)
+      badge.title = `${count} ${count === 1 ? "answer" : "answers"} ready`
+      badge.firstChild.nodeValue = String(count)
+      badge.lastElementChild.textContent = ` ${count === 1 ? "answer" : "answers"} ready`
+    })
+  }
+
+  // The Ready answers button: the list of answers that finished while the user was away (the server renders it); again closes it
+  async toggleReady() {
+    if (!this.hasReadyTarget) return
+    if (this.readyTarget.firstElementChild) return this.closeReady()
+    const response = await this.request("GET", this.readyButtonTarget.dataset.jarvisUrl, null)
+    if (!response.ok || !response.json) return
+    this.fill(this.readyTarget, response.json.html)
+    this.readyButtonTarget.setAttribute("aria-expanded", "true")
+    this.open()
+  }
+
+  // Close on an answer opened in place takes that card away (it stays under Ready answers and in My activity); anywhere else it closes
+  // the Ready answers area as before
+  closeReady(event) {
+    const card = event && event.currentTarget ? this.conversationCard(event.currentTarget) : null
+    if (card) {
+      this.stopPlay()
+      return card.remove()
+    }
+    this.stopPlay()
+    this.readyTarget.replaceChildren()
+    if (this.hasReadyButtonTarget) this.readyButtonTarget.setAttribute("aria-expanded", "false")
+  }
+
+  // One answer from the list (or the "Open answer" line on the progress card): its card replaces the list, and opening it marks it delivered
+  // "Open answer" on a progress card in this conversation opens the answer IN PLACE of that card, where the user clicked (owner, Dec 19,
+  // 2026: it used to open at the top of the panel, away from its card and above the questions asked since). Picked from the Ready
+  // answers list, it opens in the list's place as before.
+  async openReady(event) {
+    const { jarvisUrl, jarvisDeliveredUrl } = event.currentTarget.dataset
+    const card = this.conversationCard(event.currentTarget)
+    const response = await this.request("GET", jarvisUrl, null)
+    if (!response.ok || !response.json) return
+    if (card && card.isConnected) {
+      const holder = document.createElement("div")
+      holder.innerHTML = response.json.card_html
+      card.replaceWith(...holder.childNodes)
+    } else {
+      this.fill(this.readyTarget, response.json.card_html)
+    }
+    this.markDelivered(jarvisDeliveredUrl)
+    this.open()
+  }
+
+  // The card in this conversation's card area that holds the element, or null when the element is in the Ready answers area
+  conversationCard(element) {
+    if (!this.hasDeepTarget) return null
+    const card = element.closest(".jv-deep")
+    return card && this.deepTarget.contains(card) ? card : null
+  }
+
   // ── Turns ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   ensureTurn() {
@@ -577,6 +934,7 @@ export default class extends Controller {
   // A turn starts when the user starts to talk (or Gemini reports an interruption). A turn that has said or done something is
   // reported and replaced; one that is still untouched is reused, so a press followed by Gemini's own "interrupted" is one turn.
   beginTurn() {
+    this.endReading() // the user is asking again: the read-aloud stops
     if (this.turn && !this.turn.content) return
     // The user is asking again before Jarvis said anything: the earlier question was cut off, not "answered with nothing"
     if (this.turn && !this.turn.spoken && !this.turn.answered) this.turn.outcome = "interrupted"
@@ -621,6 +979,8 @@ export default class extends Controller {
     if (!this.session || this.reconnecting || this.ending) return
     this.reconnecting = true
     this.holding = false
+    clearTimeout(this.tailTimer)
+    this.tailTimer = null
     if (this.audio) { this.audio.stopCapture(); this.audio.flush() }
     this.setState("connecting")
     this.showMessage(LOST)
@@ -655,6 +1015,10 @@ export default class extends Controller {
     clearTimeout(this.expiryTimer)
     clearTimeout(this.answerTimer)
     clearTimeout(this.finishTimer)
+    clearTimeout(this.tailTimer)
+    this.tailTimer = null
+    this.endReading()
+    this.endReveal()
     document.removeEventListener("keydown", this.keyDown)
     document.removeEventListener("keyup", this.keyUp)
     if (this.turn) this.reportTurn()
@@ -668,9 +1032,116 @@ export default class extends Controller {
     this.holding = false
     this.reconnecting = false
     this.ending = false
+    // Ending on purpose forgets a pending resume; a full page load (pageHide) keeps the one it just stored
+    if (!this.keepResume) this.clearResume()
     this.setState("off")
     // A plain end closes a floating panel; a message set afterwards by the caller (microphone refused...) reopens it
     this.close()
+  }
+
+  // ── Stage (add-jarvis-wow card ⑧) ────────────────────────────────────────────────────────────────────────────────────
+
+  // Stage shows the latest screen only, no history: the room reads one thing at a time
+  stageLatestOnly() {
+    this.tilesTarget.replaceChildren()
+    this.answerTarget.replaceChildren()
+    this.chartTarget.replaceChildren()
+    this.historyTarget.replaceChildren()
+  }
+
+  // Start's click is the gesture for the first spoken words: "Brief me" goes in as the same typed turn as the card's button
+  briefOnStart() {
+    if (!this.hasQuestionTarget || this.state !== "listening") return
+    this.questionTarget.value = "Brief me"
+    this.sendTyped()
+  }
+
+  fullscreen() {
+    const stage = this.element.closest(".jarvis-stage")
+    if (document.fullscreenElement) document.exitFullscreen()
+    else if (stage && stage.requestFullscreen) stage.requestFullscreen()
+  }
+
+  // The typed-question box is hidden on stage until asked for
+  toggleTyping() {
+    const stage = this.element.closest(".jarvis-stage")
+    if (!stage) return
+    const typing = stage.classList.toggle("is-typing")
+    if (this.hasTypingTarget) this.typingTarget.setAttribute("aria-pressed", String(typing))
+    if (typing && this.hasQuestionTarget) this.questionTarget.focus()
+  }
+
+  // ── Chart reveal (add-jarvis-wow D66) ──────────────────────────────────────────────────────────────────────────────
+
+  // A chart that lands is masked after its first point, then grows as Jarvis names its labels (output transcript chunks); a timer
+  // reveals one more point every 6 s / n, so it is complete by 6 s even if nothing matches. Reduced motion or Speak answers off: drawn whole.
+  async startReveal() {
+    const card = this.chartTarget.querySelector("[data-jarvis-reveal]")
+    if (!card) return
+    let labels = []
+    try { labels = JSON.parse(card.dataset.jarvisReveal) } catch (error) { return }
+    if (!this.speakAnswers || window.matchMedia("(prefers-reduced-motion: reduce)").matches || labels.length < 2) {
+      card.dataset.jarvisRevealed = String(labels.length) // drawn whole
+      return
+    }
+    // Set at once so words spoken while the canvas is still being built are not lost
+    const reveal = { card, labels, chart: null, original: [], shown: 0, said: "" }
+    this.reveal = reveal
+    // the chart-renderer controller connects as the markup is inserted: wait for its canvas
+    let chart = null
+    for (let i = 0; i < 20 && !chart; i++) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      if (this.reveal !== reveal || !card.isConnected) return
+      const canvas = card.querySelector("canvas")
+      chart = canvas && Chart.getChart(canvas)
+    }
+    if (!chart) return this.endReveal()
+    reveal.chart = chart
+    reveal.original = chart.data.datasets.map(set => set.data.slice())
+    this.showPoints(reveal, 1)
+    this.matchSaid(reveal)
+    reveal.timer = setInterval(() => this.showPoints(reveal, reveal.shown + 1), 6000 / labels.length)
+  }
+
+  // Show the first `count` points (never fewer than before): the rest are null, which Chart.js does not draw
+  showPoints(reveal, count) {
+    if (this.reveal !== reveal || !reveal.chart || count <= reveal.shown) return
+    reveal.shown = Math.min(count, reveal.labels.length)
+    reveal.chart.data.datasets.forEach((set, i) => { set.data = reveal.original[i].map((value, j) => (j < reveal.shown ? value : null)) })
+    reveal.chart.update(reveal.shown === 1 ? "none" : undefined)
+    reveal.card.dataset.jarvisRevealed = String(reveal.shown)
+    if (reveal.shown >= reveal.labels.length) this.endReveal()
+  }
+
+  revealSpoken(text) {
+    if (!this.reveal) return
+    this.reveal.said += ` ${text}`
+    this.matchSaid(this.reveal)
+  }
+
+  // Whole words, any case: "Call 3" in "call 3 is the largest" reveals up to point 3. A label that starts with a month name ("Mar 2026")
+  // also matches the month said alone.
+  matchSaid(reveal) {
+    if (!reveal.chart) return
+    let highest = -1
+    reveal.labels.forEach((label, i) => {
+      const month = (label.match(/^[A-Za-z]{3,9}(?=\b)/) || [])[0]
+      const names = [label, ...(month && MONTHS.test(month) && label.length > month.length ? [month] : [])]
+      if (names.some(name => new RegExp(`(^|\\W)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\W|$)`, "i").test(reveal.said))) highest = i
+    })
+    if (highest >= 0) this.showPoints(reveal, highest + 1)
+  }
+
+  // Done, replaced, or the session ended: stop the timer and put every point back
+  endReveal() {
+    const reveal = this.reveal
+    if (!reveal) return
+    this.reveal = null
+    clearInterval(reveal.timer)
+    if (!reveal.chart || !reveal.card.isConnected) return
+    reveal.chart.data.datasets.forEach((set, i) => { set.data = reveal.original[i] })
+    reveal.chart.update()
+    reveal.card.dataset.jarvisRevealed = String(reveal.labels.length)
   }
 
   // ── Screen ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -685,6 +1156,7 @@ export default class extends Controller {
     const off = this.state === "off"
     this.startTarget.classList.toggle("d-none", !off)
     this.endTarget.classList.toggle("d-none", off)
+    if (this.hasFreshTarget) this.freshTarget.classList.toggle("d-none", off)
     this.emptyTarget.classList.toggle("d-none", !off)
     this.liveTarget.classList.toggle("d-none", off)
     this.stateTarget.classList.toggle("d-none", off)
@@ -697,6 +1169,28 @@ export default class extends Controller {
     this.element.dataset.jarvisState = this.state
   }
 
+  // A new sitting starts on a clean screen: the floating window is kept across page changes, so without this the last sitting's answers,
+  // charts and review cards stay up and a new conversation looks like the old one (owner, Dec 19, 2026). Finished deep answers and reviews
+  // are still under Ready answers and My activity; the outbox (drafts waiting for approval) is left alone.
+  newSittingScreen(chip) {
+    this.clearCaptions()
+    this.tilesTarget.replaceChildren()
+    this.answerTarget.replaceChildren()
+    this.chartTarget.replaceChildren()
+    this.historyTarget.replaceChildren()
+    if (this.hasDeepTarget) this.deepTarget.replaceChildren()
+    this.showMessage("")
+    if (this.hasPageRefTextTarget && chip) this.pageRefTextTarget.textContent = chip
+  }
+
+  // The header's "New conversation": the running sitting ends and a fresh one starts on this page, in the same click (the click is the
+  // gesture the microphone needs)
+  async newConversation() {
+    if (this.state !== "off") await this.end()
+    this.open()
+    await this.start()
+  }
+
   clearCaptions() {
     this.heardLabelTarget.textContent = "You said:"
     this.heardTarget.textContent = ""
@@ -707,6 +1201,154 @@ export default class extends Controller {
     this.messageTarget.textContent = text
     this.messageTarget.classList.toggle("d-none", !text)
     if (text) this.open() // a floating panel that is showing a message (microphone refused...) must be visible
+  }
+
+  // ── Phase 5: ghost navigation and carry-over (design D71–D73) ─────────────────────────────────────────────────────
+
+  bindPageEvents() {
+    if (!this.floatingValue) return
+    this.onTurboLoad ||= () => this.pageChanged()
+    this.onPageHide ||= () => this.pageHide()
+    document.addEventListener("turbo:load", this.onTurboLoad)
+    window.addEventListener("pagehide", this.onPageHide)
+  }
+
+  unbindPageEvents() {
+    if (this.onTurboLoad) document.removeEventListener("turbo:load", this.onTurboLoad)
+    if (this.onPageHide) window.removeEventListener("pagehide", this.onPageHide)
+  }
+
+  // A Turbo visit landed: the window did not redraw, so the new page's reference is in the sibling element. The server re-checks it as the user.
+  // The page is followed even with no sitting running: the next Start must be about THIS page, not the one the window was first drawn on
+  // (owner, Dec 19, 2026: Jarvis reopened on a distribution started a sitting still limited to the investor page visited before).
+  pageChanged() {
+    const ref = document.querySelector("[data-jarvis-page-ref]")
+    if (!ref) return
+    this.pagePathValue = ref.dataset.pagePath || ""
+    this.pageLabelValue = ref.dataset.pageLabel || ""
+    this.pageTypeValue = ref.dataset.pageType || ""
+    this.pageIdValue = ref.dataset.pageId || ""
+    if (this.session) this.reportPage()
+  }
+
+  // The server re-points the "This page" limit at the new page's record (or drops it); the pill and the model follow
+  async reportPage() {
+    const response = await this.request("PATCH", `${this.sessionsUrlValue}/${this.session.id}/page`, this.pageParams())
+    if (!response.ok || !this.session) return
+    const scope = response.json.page_scope
+    if (this.hasPageRefTextTarget && response.json.chip) this.pageRefTextTarget.textContent = response.json.chip
+    this.showPageScope(scope)
+    if (this.client) this.client.sendNote(scope ? `[Scope] The user moved to ${scope.label}. Lookups are ${scope.on ? "now limited to it" : "not limited to a record"}.` : "[Scope] The user moved to a page with no record; lookups are not limited to a record.")
+  }
+
+  // navigate_to: only a path that starts with a single "/" is opened, whatever the server said (design D71, card 5). It opens in a new
+  // tab on every surface, so the sitting carries on here (owner, Dec 19, 2026: "All jarvis should work the same"). A voice answer can
+  // arrive after the browser's click allowance has run out and the new tab is blocked: the panel then shows a link to it instead.
+  openRecord(path, label) {
+    if (typeof path !== "string" || !/^\/(?!\/)/.test(path)) return
+    const tab = window.open(path, "_blank")
+    if (tab) {
+      tab.opener = null
+      return
+    }
+    const link = document.createElement("a")
+    link.href = path
+    link.target = "_blank"
+    link.rel = "noopener"
+    link.dataset.jarvisOpenLink = ""
+    link.textContent = `Open ${label || "the record"} ›`
+    this.messageTarget.replaceChildren("The browser blocked the new tab: ", link)
+    this.messageTarget.classList.remove("d-none")
+  }
+
+  // highlight: the server sent a key from its list; the selector is built here from that key only, never from model text. The page may still
+  // be arriving after a navigate, so it looks for the element for a few seconds.
+  ring(key) {
+    const find = () => document.querySelector(`[data-jarvis-key="${CSS.escape(String(key))}"]`)
+    let tries = 0
+    const attempt = () => {
+      const target = find()
+      if (!target) return ++tries < 15 ? setTimeout(attempt, 200) : null
+      target.classList.add("jv-ring")
+      if (target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" })
+      setTimeout(() => target.classList.remove("jv-ring"), RING_MS)
+    }
+    attempt()
+  }
+
+  // A full page load: keep the session on the server, let go of the microphone and socket, and remember the handle for the next page
+  pageHide() {
+    if (!this.session || this.reconnecting) return
+    try {
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ id: this.session.id, model: this.session.model, expires_at: this.session.expires_at,
+                                                          handle: this.client && this.client.resumeHandle, at: Date.now() }))
+    } catch (error) { /* storage refused: no resume offered */ }
+    this.keepResume = true
+    this.teardown({ tellServer: false })
+    this.keepResume = false
+  }
+
+  offerResume() {
+    if (!this.floatingValue || !this.hasResumeTarget) return
+    let saved = null
+    try { saved = JSON.parse(sessionStorage.getItem(RESUME_KEY)) } catch (error) { saved = null }
+    const left = saved ? RESUME_MS - (Date.now() - saved.at) : 0
+    if (!saved || left <= 0) return this.clearResume()
+    this.saved = saved
+    this.resumeTarget.classList.remove("d-none")
+    this.resumeTimer = setTimeout(() => this.clearResume(), left)
+    this.open()
+  }
+
+  clearResume() {
+    clearTimeout(this.resumeTimer)
+    this.saved = null
+    try { sessionStorage.removeItem(RESUME_KEY) } catch (error) { /* nothing stored */ }
+    if (this.hasResumeTarget) this.resumeTarget.classList.add("d-none")
+  }
+
+  // Resume Jarvis: the click is the gesture the microphone needs. Same server session, a fresh token (counted against the reconnect cap)
+  async resume() {
+    const saved = this.saved
+    if (!saved || this.state !== "off") return
+    this.resumeTarget.classList.add("d-none")
+    this.showMessage("")
+    this.setState("connecting")
+    try {
+      if (this.clientValue === "fake") {
+        const { FakeAudio } = await import("jarvis_test/fake_live_client")
+        this.audio = new FakeAudio()
+      } else {
+        const { JarvisAudio } = await import("custom/jarvis_audio")
+        this.audio = await JarvisAudio.open()
+      }
+    } catch (error) {
+      this.teardown({ tellServer: false })
+      return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
+    }
+    const response = await this.post(`${this.sessionsUrlValue}/${saved.id}/reconnect`, { ...this.pageParams(), resume: 1 })
+    if (response.status === 410) return this.sessionEnded()
+    if (!response.ok) {
+      this.teardown({ tellServer: false })
+      return this.showMessage((response.json && response.json.error) || COULD_NOT_CONNECT)
+    }
+    const json = response.json
+    this.session = { id: saved.id, model: json.model, system_instruction: json.system_instruction, tools: json.tools, expires_at: json.expires_at }
+    this.turnSeq = 0
+    this.turn = null
+    try {
+      await this.openClient(json.token, saved.handle)
+    } catch (error) {
+      this.teardown({ tellServer: true })
+      return this.showMessage(COULD_NOT_CONNECT)
+    }
+    this.clearResume()
+    const left = new Date(saved.expires_at).getTime() - Date.now()
+    if (left > 0) this.expiryTimer = setTimeout(() => this.sessionEnded(), left)
+    document.addEventListener("keydown", this.keyDown)
+    document.addEventListener("keyup", this.keyUp)
+    this.clearCaptions()
+    this.setState("listening")
   }
 
   // ── Requests ─────────────────────────────────────────────────────────────────────────────────────────────────────

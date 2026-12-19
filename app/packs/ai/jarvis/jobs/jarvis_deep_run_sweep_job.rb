@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Fails the runs a dead worker left "running" (add-jarvis-slow-brain ④, X315): older than 6 minutes (the job's own limit is 5), so the user
-# sees the failure card instead of a progress bar for ever. Every ten minutes (config/schedule.rb).
+# sees the failure card instead of a progress bar for ever. Every ten minutes (sidekiq-cron, config/initializers/sidekiq.rb).
 class JarvisDeepRunSweepJob < ApplicationJob
   queue_as :low
   sidekiq_options retry: 0

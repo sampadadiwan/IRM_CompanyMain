@@ -83,7 +83,7 @@ Feature: Jarvis "This page" limit
   @rack_test
   Scenario: Lookup that cannot be limited
     When Meera starts Jarvis from the page of the fund "Fund 1"
-    And Meera forwards tool call "list_investors" as "fc_1" for turn 1 with:
+    And Meera forwards tool call "list_deals" as "fc_1" for turn 1 with:
       """
       {}
       """
@@ -91,6 +91,34 @@ Feature: Jarvis "This page" limit
     And the answer for the model says "That lookup can't be limited to Fund 1. Ask the user to switch off 'This page' to look across records."
     And the lookup "fc_1" is recorded as "refused"
     And the session counts 0 lookups
+
+  # E196 — Edge case (owner, Dec 19, 2026): a company belongs to a fund through its investments. On Fund 1's page the companies lookup
+  # runs, limited to the companies Fund 1 holds; asking by name for one Fund 1 holds and one it does not returns only Fund 1's
+  @rack_test
+  Scenario: The fund's companies, through its investments
+    When Meera starts Jarvis from the page of the fund "Fund 1"
+    And Meera forwards tool call "list_portfolio_companies" as "fc_1" for turn 1 with:
+      """
+      {}
+      """
+    Then Jarvis answers 200
+    And the answer's companies are "Acme Robotics"
+    When Meera forwards tool call "list_portfolio_companies" as "fc_2" for turn 1 with:
+      """
+      {"query": {"investor_name_in": ["Acme Robotics", "Zeta Labs"]}}
+      """
+    Then the answer's companies are "Acme Robotics"
+
+  # E197 — Edge case: a company's own page tools run for a company the fund holds, and are refused for one it does not
+  @rack_test
+  Scenario: A company's snapshot from the fund's page
+    When Meera starts Jarvis from the page of the fund "Fund 1"
+    And Meera asks for the snapshot of the company "Acme Robotics" as "fc_1"
+    Then Jarvis answers 200
+    And the lookup "fc_1" is recorded as "ok"
+    When Meera asks for the snapshot of the company "Zeta Labs" as "fc_2"
+    Then the answer for the model says "a record other than Fund 1"
+    And the lookup "fc_2" is recorded as "refused"
 
   # E192 — Edge case: a name resolver is not limited; resolving "One" while on Fund 1 still works
   @rack_test

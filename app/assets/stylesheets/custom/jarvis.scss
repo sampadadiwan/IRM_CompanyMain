@@ -88,6 +88,8 @@
 
   .jv-launch { width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; }
   .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
+  // The header stays in view while a long review or table scrolls, so Close and Expand are always at the top right
+  .jv-header { position: sticky; top: 0; z-index: 2; background: var(--bs-card-bg, #fff); padding-top: .25rem; padding-bottom: .25rem; }
   &.is-open .jv-window { display: block; }
   &.is-open .jv-launch { display: none; }
 
@@ -125,4 +127,57 @@
   .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
   .btn-check:checked ~ .aic-page-ref-off,
   .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
+}
+
+// IC deck page (add-jarvis-wow D68): print = PDF, one slide a page, none of the page chrome. The title inputs and buttons carry
+// d-print-none; the slide title is printed as a heading (d-print-block) instead.
+@media print {
+  .jarvis-deck {
+    .jarvis-deck__slide { break-inside: avoid; page-break-after: always; box-shadow: none !important; border: 0 !important; }
+    .jarvis-deck__slide:last-child { page-break-after: auto; }
+  }
+}
+
+// Stage mode (add-jarvis-wow card ⑧): the panel fills the screen; the sidebar and top bar are hidden so the room sees only Jarvis.
+// Captions are three times the normal size, the typed-question box is off until the keyboard button asks for it.
+body:has(.jarvis-stage) {
+  .left-sidebar, .topbar, .app-header, .breadcrumbs, .sidebartoggler { display: none !important; }
+  .page-wrapper { margin-left: 0 !important; padding-top: 0 !important; width: 100% !important; }
+  .body-wrapper { padding-top: 1rem !important; }
+}
+.jarvis-stage {
+  min-height: calc(100vh - 3rem);
+
+  .jv-panel { font-size: 1.25rem; }
+  .jv-captions { min-height: 8rem; }
+  .jv-caption { font-size: clamp(1.75rem, 3vw, 2.8125rem); line-height: 1.25; }
+  .jv-typed { display: none !important; }
+  &.is-typing .jv-typed { display: flex !important; }
+}
+:fullscreen .jarvis-stage { background: var(--bs-body-bg); padding: 1.5rem; overflow: auto; }
+
+// Deep answer card (add-jarvis-slow-brain ⑧): the key point whose sentence Jarvis is reading is tinted with the theme's primary; the
+// others show a dim marker. The Ready answers count rides the launcher's corner. Theme variables only.
+.jv-panel {
+  .jv-point { transition: background-color 0.15s; }
+  .jv-point .jv-point-mark { opacity: 0.25; }
+  .jv-point.is-lit { background: var(--bs-primary-bg-subtle); font-weight: 600; }
+  .jv-point.is-lit .jv-point-mark { opacity: 1; }
+  .jv-figures .number-stats-icon { font-size: 1.5rem; }
+  @media (max-width: 575.98px) {
+    .jv-figures .number-stats-icon { display: none; }
+  }
+  .jv-launch { position: relative; }
+  .jv-launch .jv-ready-count { position: absolute; top: -0.35rem; right: -0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-point { transition: none; }
+}
+
+// add-jarvis-wow D72: the ring Jarvis draws round a named thing on the page (4 s, then the controller removes the class). Theme primary colour.
+.jv-ring {
+  outline: 3px solid var(--bs-primary);
+  outline-offset: 3px;
+  border-radius: var(--bs-border-radius);
+  transition: outline-color .2s;
 }

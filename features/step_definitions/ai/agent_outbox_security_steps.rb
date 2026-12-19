@@ -71,9 +71,9 @@ When("{string} asks directly to approve {string}") do |full_name, names|
   outbox_request(:post, agent_outbox_approvals_path, { ids: outbox_ids_of(names) }, stream: true)
 end
 
-When("{string} confirms Meera's approval with a code") do |full_name|
+When("{string} confirms Meera's approval") do |full_name|
   outbox_sign_in(outbox_person(full_name))
-  outbox_request(:post, confirm_agent_outbox_approval_path(@approval), { code: "123456" }, stream: true)
+  outbox_request(:post, confirm_agent_outbox_approval_path(@approval), { assertion: "{}" }, stream: true)
 end
 
 When("{string} fetches the options of Meera's approval") do |full_name|
@@ -160,3 +160,20 @@ Then("the outbox menu entry is shown") do
 end
 
 Then("the outbox response status is {int}") { |status| expect(@outbox_status).to eq(status) }
+
+# Security row 10: drives the full middleware stack (Rack::Attack runs before routing). 127.0.0.1 is safelisted, so a forwarded IP is sent.
+class OutboxFloodClient
+  include Rack::Test::Methods
+
+  def app = Rails.application
+end
+
+When("{int} confirmations are posted to the Outbox from IP {string}") do |count, ip|
+  client = OutboxFloodClient.new
+  @outbox_flood = Array.new(count) { client.post("/agent_outbox_approvals/1/confirm", {}, "HTTP_X_FORWARDED_FOR" => ip, "HTTP_ACCEPT" => "text/html").status }
+end
+
+Then("the last of those confirmations was throttled") do
+  expect(@outbox_flood.last).to eq(429), "expected 429 on the last, got #{@outbox_flood.inspect}"
+  expect(@outbox_flood.first).not_to eq(429)
+end

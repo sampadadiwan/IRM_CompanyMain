@@ -1083,6 +1083,9 @@ No open questions; decisions the owner may revisit are listed in tasks.md's head
 
 ## Changed during the build
 
+- **A deck is the whole sitting (owner, Dec 19, 2026: "it creates the IC note only for the last chart, not for the entire session").** `build_deck` with no slides copies every table, chart and set of tiles drawn in the sitting, in order (JarvisDrawnScreens keeps a Redis list of screen call_refs beside its hash); naming slides is for "just these". MAX_SLIDES rose from 3 to 12. The instruction now tells Gemini to send no slides unless the user picks. E433, E418 updated.
+- **Downloads no longer wait for the review (owner, Dec 19, 2026: "Download and Print should be enabled even if not approved").** D69's gate is gone: Download PowerPoint and Print / PDF are enabled on a draft. Mark reviewed stays as a record (who, when) shown on the deck page, and a title change after it returns the deck to Draft. jarvis_deck.feature / jarvis_deck_browser.feature now assert the downloads are available in both states.
+
 ### Phase 1 — noticing briefing events
 - **Cron lives in `config/initializers/sidekiq.rb`, not `config/schedule.rb`.** That is where this app registers its Jarvis and outbox jobs (`Sidekiq::Cron::Job.create`, as `JarvisDeepRunSweepJob`); `schedule.rb` (whenever) only holds the server-side shell jobs. `JarvisBriefingSweepJob` is `*/15 * * * *` there. Task 1.4's `bundle exec whenever | grep jarvis_briefing_sweep` check does not apply.
 - **`jarvis_house_rules.briefing_kinds` is nullable JSON** (model default `[]`, like `preferences`), not `null: false default []`: MySQL has no literal JSON default. `JarvisBriefingSweepJob` therefore filters "any kind on" in Ruby (a handful of rows), because the JSON length function differs between MySQL and the sqlite test database.
@@ -1092,3 +1095,105 @@ No open questions; decisions the owner may revisit are listed in tasks.md's head
 - **`insert_all` without `unique_by`**: MySQL refuses the option (found on the dev run, which sqlite hid) and already skips duplicate keys.
 - **One migration creates `jarvis_decks` too** (phase 3 uses it) so the schema changes once; `jarvis_decks.reviewed_by_id` and the FKs follow the lld.
 - **Documents' fund id** is stored only for a Fund owner; calls, distributions and KYCs give `fund_id` nil (the inbox resolves it through the record), to keep the sweep to one document query.
+
+### Phase 2 — briefing card, Brief me and switches
+- **`read_briefing` is its own small tool class (`JarvisBriefingTool`), not a branch of `JarvisLookupTools`**, so it does not share a file with the other lookups; the allowlist merges it, the runner treats it as an own tool (counted, cached, recorded, repeated by call_ref). Its declaration is the plain `READ_BRIEFING` constant (no `parameters` key, as `explain_last_answer`).
+- **Money speaks "3.0 crore rupees", not "3 crore rupees"** (business-rules H406): the firm's default is one fixed decimal (`JarvisSpokenMoney`), so Call 4's outstanding is read "3.0 crore rupees" and Anil's payment "1.1 crore rupees". The scenario asserts the real words.
+- **`for_model` holds 5 lines plus `"more": "N more on screen"`**; the result cache holds every listed line (20) so `show_table` can draw them. Table columns are uniform (`kind, item, outstanding, owed_by, paid, when`) because the cache takes its columns from the first row.
+- **`through` of Brief me is the newest event of the whole set (not only the listed 20):** hearing "21 more on screen" marks the rest heard, the same as Dismiss on the card. The panel offers them on screen in the same turn.
+- **A call collected in full since the sweep, or a KYC renewed since, is dropped** (no longer news), in addition to the E413/E414 drops.
+- **"Owed by N"** counts the call's remittances whose status is not Paid/Overpaid, read through the user's own `policy_scope(CapitalRemittance)`.
+- **Documents:** the card shows one line per owning record (not per hour) with the count of the user's visible documents since the marker; `documents_added` lines cost one scope query per owner type plus one count.
+- **Dismiss with no session** (the card was fetched before Jarvis ever started and the user has never used Jarvis) writes one ended placeholder sitting (`live_model: "briefing-marker"`) to carry the marker; later dismisses use the user's latest session. It counts once towards the daily session limit.
+- **Soft-deleted house rules row:** `JarvisHouseRule` is paranoid; a deleted row still holds the unique `entity_id`, so `JarvisHouseRule.for` + save would collide. Not changed here (seen only on the dev DB for entity 157).
+- **The card is fetched by the panel (`jarvis#loadBriefing`)** when the dashboard card connects or the floating panel opens, into a `briefing` target outside the live area; Brief me removes the card, starts the session if needed and sends a typed "Brief me" turn.
+- **Business-rules X403/X404** are in `features/security/jarvis_wow_isolation.feature`; the "≤ 10 queries" budget is counted around `JarvisBriefingInbox.for` (26 events), not the whole request.
+- **UI review (2.6):** card beside the headline area of the dashboard panel at 1280 px and 390 px, and the Briefings section at 1280 px and 390 px, were taken and read. Fixed after review: the "Briefings" heading is bold like the other labels and the amount shows as `10000000.00`.
+- **N+1 (2.7):** Prosopite run of the card feature wrote nothing to `log/prosopite.log`.
+
+### Phase 3 — IC deck
+- **Decks store the Phase 1 builders' `snapshot` (kind + locals), not HTML.** `JarvisDeckBuilder` re-runs `JarvisAnswerTable` / `JarvisPivot` / `JarvisAnswerChart` / `JarvisKpiTiles` on the cache entry and keeps the `snapshot` each already returns for Jarvis activity; the deck page draws it with `JarvisScreenSnapshot.partial_for`, the same partials the panel used. `slides` = `[{kind, locals, title, call_ref, source_tool, built_at}]`. The model's own small title becomes the slide's editable `title` (default: the chart heading, "Headline figures", or the first part of the lookup header) and the partial's `title` local is emptied so it is not shown twice.
+- **A table slide keeps its first 12 rows;** its Total row (computed from the up-to-50 rows the panel showed) is kept as drawn ("Total (50)") and the header gains "· first 12 of N". `more` grows by the dropped rows.
+- **`JarvisDeck` uses `audited`, not `Trackable`:** `Trackable` adds `acts_as_paranoid` and `jarvis_decks` has no `deleted_at`. Decks are really deleted (owner, retention, `Entity has_many … dependent: :delete_all`).
+- **Refusal wording:** the app's standard refusal for another user's deck is the redirect to the dashboard with the alert "Access Denied" (`WithAuthentication#deny_access`), not the sentence in business-rules X407 ("You are not authorized to perform this action."). The scenarios assert the standard one.
+- **Deck title vs slide titles.** Only slide titles are editable (`slide_titles[index]`, X408); the deck title is the default "<fund or firm> IC notes · <date>" (or the model's caption ≤ 80). The fund comes from the first lookup's `fund_ids` / `fund_id_eq` read as the user (`McpRecordLookup`); else the firm name. File name: `<deck title with "/" → "-" and only [\w .-]> <yyyy-mm-dd>.pptx`.
+- **`ppt_export_controller.js` got two small options, no fork:** `filename` value, a per-slide `data-ppt-export-title`, and a `compact` value (a chart shares its slide with the text above it when ≥ 2.5 in is left) so one deck slide is one PowerPoint slide. Without `compact` the Assistants export is unchanged.
+- **Review modal's form is a plain (non-Turbo) POST that redirects,** so the modal needs no close handling; title edits answer `turbo_stream` (header + every slide frame) and `html` (redirect, used by rack_test).
+- **Title field has `maxlength=80`;** X406's 81-character case is therefore posted directly in the scenario (the browser would cut it).
+- **H410 lives in `features/ai/jarvis/jarvis_deck_browser.feature`** (`@javascript`), not in `jarvis_deck.feature`: the feature-level `@rack_test` tag and a scenario-level `@javascript` conflict. X403/X404 (phase 2) are not in `jarvis_wow_isolation.feature` yet; X407/X408 are.
+- **`JarvisRetentionJob`** purges decks per firm before sessions, and a session that still has a deck is never purged as "empty". **`DevPiiScrubber`** gains a `:blank_text` kind (empty string for a NOT NULL text column) for `jarvis_decks.title`; `slides` uses `:empty_json` (`{}`).
+- **UI review (3.7):** screenshots of the draft page (1280 px), the review modal, the reviewed page, a print-media render and 390 px were taken and read; nothing fixed after review. The "Hide chart" button of the panel's chart card also shows on the deck (harmless; it only collapses the chart).
+- **N+1 (3.8):** Prosopite run of the deck and isolation features wrote nothing to `log/prosopite.log`.
+
+### Wiring of the spoken `build_deck` (done 2026-12-18, after Outbox phase 6 freed the files)
+Done as written below: declaration, dispatch and the instruction line; `jarvis_deck.feature` "Three slides from the spoken tool call" drives it through `/jarvis_sessions/:id/tool_calls`. The browser scenario (H410) no longer moves the clock: a real browser keeps the session cookie by the real clock, so a server clock set back to 10:00 sent the first save to the sign-in page; the file name is checked against the deck's own title instead.
+
+#### As planned
+`JarvisDeckBuilder` and the deck page are built and tested directly. The spoken `build_deck` tool needs these four additions once the files are free. `jarvis_tools.yml` needs NO entry: it lists MCP read tools; `build_deck` is a screen tool like `show_table`, declared in `JarvisToolDeclarations` and dispatched through `JarvisToolRunner::SCREEN_TOOLS`. Scenarios that need the spoken call (deck from a real `build_deck` tool call through `/jarvis_sessions/:id/tool_calls`) are therefore still to be added to `jarvis_deck.feature` after the wiring; everything else is covered.
+
+1. **Declaration** (`JarvisToolDeclarations`, add to the screen-tool array next to `SHOW_KPIS`):
+```ruby
+BUILD_DECK = {
+  name: "build_deck",
+  description: "Turn up to three of the answers already shown in this sitting into an IC deck the person can review and download. " \
+               "Each slide copies a table, comparison, chart or tiles you already drew, from the same lookup with the same arguments; " \
+               "you never type a figure or slide text. Say 'three slides at most' if asked for more.",
+  parameters: {
+    type: "object",
+    properties: {
+      slides: {
+        type: "array", description: "At most three slides",
+        items: {
+          type: "object",
+          properties: {
+            call_ref: { type: "string", description: "The call_ref of the lookup the slide is drawn from" },
+            show: { type: "string", enum: %w[table chart tiles], description: "What to draw from it" },
+            args: { type: "object", description: "The same arguments you gave show_table (columns, pivot, title), show_chart (x, y, series, kind, title) or show_kpis (items)" }
+          },
+          required: %w[call_ref show]
+        }
+      },
+      caption: { type: "string", description: "A short title for the deck, at most 80 characters (optional)" }
+    },
+    required: %w[slides]
+  }
+}.freeze
+```
+and `... + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]` in `.for`.
+2. **Dispatch** (`JarvisToolRunner`): `SCREEN_TOOLS` gains `"build_deck" => :build_deck`, plus
+```ruby
+# add-jarvis-wow H409, E418, E419, X405 — copies up to three shown answers into a deck (JarvisDeckBuilder); the panel gets a link
+def build_deck
+  built = JarvisDeckBuilder.call(session: @session, slides: @args["slides"], caption: @args["caption"])
+  return Result.new(for_model: built[:refusal]) if built[:refusal]
+
+  deck = built[:deck]
+  html = ApplicationController.render(partial: "jarvis_decks/ready_link", formats: [:html], locals: { deck: })
+  Result.new(for_model: ["deck ready: #{deck.slides.size} slides, a draft for review", *built[:notes]].join("; "), screen_html: html, slot: "table")
+end
+```
+(The `jarvis_decks/_ready_link` partial exists; the `screen` wrapper already reports a builder error to the developers. `slot: "table"` puts the link where an answer table goes.)
+3. **Allowlist:** `JarvisToolAllowlist` needs no change for a screen tool (it only filters MCP tools); confirm that `JarvisToolDeclarations.for` is what decides what the model sees. D74's `surface:` rule: `build_deck` is offered on every surface.
+4. **Instruction** (`jarvis_instruction.md.erb`, after the `show_kpis` sentence): "When the user asks for slides, a deck or notes for the investment committee, call build_deck with up to three of the answers you have already shown (call_ref, whether it is a table, chart or tiles, and the same arguments you used); then say the deck is ready for them to review on the page I link. Never read figures from a deck: say they are on the slides."
+
+### Phase 5 — ghost navigation and carry-over
+- **R32 spike (5.1): PASSED** (H415 in headless Chromium, fake client: the same `FakeLiveClient` object, the same session and state Listening after a Turbo visit; `PATCH page` stored Fund II). `data-turbo-permanent` on the floating window; `disconnect()` defers teardown one macrotask and `connect()` cancels it. The scenario "Link clicked mid-session" (H415) asserts the same fake client object, the same session id and state Listening after a Turbo visit. Fallback if it fails: resume-by-click on every visit (D73).
+- **The panel keeps `id="jarvis-panel"`, not `jarvis-floating`.** Every existing step and scenario finds it by that id; Turbo only needs a stable id on the permanent element. The inline card is unchanged (`data-turbo-temporary`, never permanent). Turbo never connects the cached copy of a permanent element, so the floating one no longer needs `data-turbo-temporary`.
+- **New page reference for a permanent element.** The window is not redrawn by a visit, so the layout also draws a hidden `[data-jarvis-page-ref]` sibling; on `turbo:load` the controller reads it and PATCHes `/jarvis_sessions/:id/page`.
+- **`current_page` falls back to the page the session started on** (its `page_scope`) when no PATCH has arrived; the record is re-checked as the user at read time. `navigate_to` also stores its destination as the current page, so a `highlight` that follows at once is checked against the new page.
+- **Highlight keys differ from D72 where a tab is not a good target.** Fund tabs sit in a shared dropdown, so the Fund keys are `fund-commitments-tab`, `fund-called` (the Called card) and `fund-stats`; the Investor keys are the Committed and KYC Verified cards (`investor-commitments`, `investor-kycs-tab`). Call 4: `call-outstanding` is the Due card, plus `call-remittances-tab`, `call-stats`. The ring is looked for up to 3 s so it can follow a navigation.
+- **Resume stores `{id, model, expires_at, handle, at}` in `sessionStorage`; the instruction and tools are not stored.** `POST reconnect` with `resume: 1` returns them (it mints a fresh token with the new page, counted against the reconnect cap).
+- **Provenance of ids (D71)** reads the session's result-cache entries: `<type>_id` in any row, and plain `id` only in rows of a lookup that lists that type (plus `resolve_fund`/`resolve_investor`).
+- **The "This page" limit follows the user (E430).** `JarvisPageContext.remember` (called by `PATCH page` and by `navigate_to`) re-points `session.page_scope` at the new page record, keeping the pill's on/off choice, and clears it on a list page. `PATCH page` answers `{page_scope, chip}`; the controller redraws the pill text and sends a `[Scope]` note to the model. The pill is now always drawn in the floating window (hidden until a scope exists). Resuming after a full reload then reloading again legitimately offers Resume again (the session is still open).
+- **Review.** Ring checked on Call 4, Fund and Investor in light and dark theme, and the Resume button at desktop and 390 px; Prosopite (PROSOPITE=1) reported nothing for the phase features.
+### Phase 4 — stage mode and chart reveal (browser side)
+- **Every panel posts its surface** (`inline` / `floating` / `stage`) in the session create; the server still falls back to `inline` for anything else (D74). A session's tools follow its stored surface (`JarvisTokenService.setup_for` passes `session.surface`, so a reconnect gets the same list).
+- **`JarvisToolDeclarations.for(surface:)`** drops `navigate_to` / `highlight` for any surface but `floating` (nothing else differs yet; the tools arrive with phase 5). The stage keeps the outbox and deck tools; only the runner-side refusal "opening records is off on stage" is left to phase 5, so X411 is written but pending.
+- **Stage Start sends "Brief me" as the typed turn** (`briefOnStart`), the same path as the card's Brief me button. The typed-question box is hidden on stage (`.jv-typed`) behind the keyboard button; the fullscreen button asks the `.jarvis-stage` element for fullscreen.
+- **Latest screen only** (E423): any screen but the Outbox card empties tiles, table, chart and history first.
+- **Chart reveal:** points past the first are set to `null` (not removed), so Chart.js grows the bars as they are filled back in; the reveal object is created before the canvas exists so words spoken in the meantime are not lost. The card carries `data-jarvis-revealed` (points drawn) so tests and the UI review can see the state; reduced motion or Speak answers off sets it to the total at once. Label matching: whole phrase, case-insensitive, plus a month name alone for labels that start with a real month ("Mar 2026"), never an arbitrary first word ("Call").
+
+### Whole-change checks (phase 6, wave 3)
+
+- **Coverage (6.1):** all 61 rows (H401–H415, E401–E430, X401–X416; E430 is a later addition) have exactly one `# <ID> —` comment across the change's feature files (`jarvis_deck_browser.feature` counts for H410); no comment lacks a row. Rows with two scenarios (H407, E412, E417, H409, E424) keep the ID on the first and say "(same rule as the scenario above)" on the second. Combined comments such as `# H401, H403` count for each ID listed.
+- **Security checklist (6.2):** each of the 24 rows was read against the code: `authorize` or `policy_scope` on every deck, briefing and stage action (the stage page asks `JarvisSessionPolicy#stage?` directly and renders the refusal page, hence `skip_authorization`); `constantize` only over `JarvisBriefingKinds::DOC_OWNERS` and `JarvisNavigation::TYPES` (never input); `jarvis_stage_allowed` records a security event from `EntitySetting` and the form field sits in the super-admin block; `text` is in `filter_parameters`. Brakeman: one new warning of an existing class (`DevPiiScrubber` `:blank_text`, constant table and column, integer ids), none in the briefing, deck, stage or navigation code. bundler-audit not re-run (no Gemfile change).

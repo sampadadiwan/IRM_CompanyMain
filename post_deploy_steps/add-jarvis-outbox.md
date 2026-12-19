@@ -1,6 +1,6 @@
 # Post-deploy steps — add-jarvis-outbox
 
-The Agent Outbox (drafts AI agents make for investors, approved by a person with a passkey or two-factor code) ships switched
+The Agent Outbox (drafts AI agents make for investors, approved by a person with a passkey) ships switched
 off for every firm. These steps check passkey configuration and the hourly upkeep, then run the phase exit test on the made-up
 Demo Capital firm on staging. Design: `openspec/changes/add-jarvis-outbox/design.md`.
 

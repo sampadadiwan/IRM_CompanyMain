@@ -200,9 +200,9 @@ Run through `AgentOutboxDraft` directly (Jarvis wiring is section 5).
 | E241 | Held draft approved | Bluepeak held | tick in Held tab, approve | sent | AO: Approve selected on screen | ao/approval |
 | E242 | Popup counts | 5 selected, Bhavna has WhatsApp | open popup | "5 reminder emails go to 9 investor contacts", "1 contact also gets the firm's WhatsApp reminder (no note)", sum ₹2,60,00,000.00 | AO: WhatsApp follows the firm's settings | ao/approval |
 | E243 | Mixed selection permission | Kiran-like: Meera may send 4 of 5 | Approve selected | proposal refused naming the one: "You can't send reminders for Iyer Ventures." | AO: Read-only user | ao/approval |
-| E244 | Code fallback (WhatsApp) | Arjun no passkey, authenticator | Use a code instead, correct TOTP | confirmed, method two_factor | AO: Code fallback | ao/approval |
-| E245 | WhatsApp code sent | Meera removes passkey; WhatsApp mode | Use a code instead | "We sent a code to +91 xxxxxxx805"; `SendOtpToWhatsappJob` enqueued (not delivered) | AO: Code fallback | ao/approval |
-| E246 | No method | Neha | open popup | Approve disabled: "Add a passkey or switch on two-factor in My profile to approve outbox messages." | AO: No confirmation method | ao/approval |
+| E244 | A two-factor code does not approve | Meera has a passkey and two-factor | Post a correct two-factor code to confirm | Refused "You need a passkey to approve outbox messages."; nothing sent; the popup never mentions a code (passkey only, owner 2026-12-18 — replaces the code fallback) | OB: Approve | agent_outbox_approval.feature |
+| E245 | (retired 2026-12-18) | — | — | The WhatsApp code fallback was removed with passkey-only approvals; no scenario | — | — |
+| E246 | No passkey | Meera has two-factor but no passkey | Open the popup | Approve disabled: "You need a passkey to approve outbox messages." with an **Add a passkey** link to My profile › Passkeys; two-factor is not offered | OB: Approve | agent_outbox_approval.feature |
 | E247 | Cancelled prompt | virtual authenticator rejects | Approve | "Approval cancelled. Nothing was sent."; proposal still `proposed` | AO: Cancelled confirmation | ao/approval |
 | E248 | Last used updated | H212 | open Passkeys | "last used Dec 18, 2026" | PK: Valid confirmation | auth/passkeys |
 | E249 | Dev scrubber | restored dev copy | run `DevPiiScrubber` | outbox `note` blanked; credentials table emptied | AO: Every outbox action is recorded | auth/passkeys |
@@ -218,7 +218,7 @@ Run through `AgentOutboxDraft` directly (Jarvis wiring is section 5).
 | X218 | Assertion for another approval | assertion signed for approval A | submit to B | refused "This passkey response doesn't match this approval."; nothing sent | AO: Confirmation made for a different proposal; PK: Replayed or foreign response | sec |
 | X219 | Wrong origin / removed passkey / counter back | three variants | submit | each refused; nothing sent | PK: Replayed or foreign response | sec |
 | X220 | No user verification | FakeClient UV false | add passkey; confirm | add: "This device couldn't verify you. Try another passkey."; confirm refused | PK: Device without user verification | auth/passkeys |
-| X221 | Wrong codes | Arjun | 3 wrong codes | "Invalid code. 2 attempt(s) remaining." then "Too many wrong codes. Nothing was sent. Start the approval again."; approval `refused`; `two_factor.code_failed` events; miss counted | AO: Wrong codes | ao/approval |
+| X221 | (retired 2026-12-18) | — | — | Wrong-code limits went with the code fallback; a code is refused outright (E244) | — | — |
 | X222 | Impersonation | Sam as Meera | approve; add passkey | "Outbox messages can't be approved while signed in as another user."; "Passkeys can't be changed while signed in as another user." | AO: Signed in as a client; PK: Signed in as a client | sec |
 | X232 | Duplicate authenticator | Meera's authenticator already registered | add again | "This passkey is already added." | PK: Same authenticator twice | auth/passkeys |
 | X233 | Another user's passkey | Arjun | DELETE Meera's passkey id | not found | PK: Another user's passkey | sec |
@@ -262,6 +262,9 @@ Run through `AgentOutboxDraft` directly (Jarvis wiring is section 5).
 | E284 | Preview that cannot be built | A draft whose email attaches a file missing from storage | Open its preview | The frame shows "Unable to preview this email: a document it attaches is missing from storage…" as plain text, not inside the app page (whose loading cover a sandboxed frame never lifts) (owner, 2026-12-18) | OB: Preview | agent_outbox_screens.feature |
 | E285 | Approve from the draft page | A pending draft, its own page open | Click Approve | The "Approve these reminders" popup opens for that draft; after Close the page reloads with the new status (owner, 2026-12-18: nothing happened, the popup had no host on this page) | OB: Approve | agent_outbox_draft_page_browser.feature |
 | E286 | Hold and Release from the draft page | A pending draft, its own page open | Click Hold, then Release | The page reloads showing Held, then Pending (owner, 2026-12-18: the stream answer only updated the list) | OB: Hold | agent_outbox_draft_page_browser.feature |
+| E287 | Passkey handle fits | — | First passkey set-up on MySQL | users.webauthn_id is varchar(128); the 86-character handle WebAuthn generates fits (owner on dev, 2026-12-18: "Data too long for column 'webauthn_id'"; sqlite in tests ignores the limit, so a scenario compares lengths) | OB: Passkeys | features/auth/passkeys.feature |
+| E288 | Passkey options URL in a browser | A person opens the passkey options URL directly | GET the options URL as a page | The Passkeys page shows, not raw JSON (owner, 2026-12-18) | OB: Passkeys | features/auth/passkeys.feature |
+| E289 | Discard from the draft page | A pending or held draft, its own page open | Discard, then Discard draft in the popup | The page reloads showing Discarded (owner, 2026-12-18: the stream answer only updated the list, and a second click said "This draft is closed") | OB: Discard | agent_outbox_draft_page_browser.feature |
 
 ### Error cases
 

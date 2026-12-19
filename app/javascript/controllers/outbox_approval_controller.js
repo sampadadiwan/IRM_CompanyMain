@@ -2,11 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 import { requestOptions, credentialToJson, csrfToken } from "custom/webauthn_json"
 
 // The "Approve these reminders" popup (add-jarvis-outbox card ⑤ ⑥). The server already holds the proposal and its challenge; this
-// controller only (1) shows the modal, (2) asks the authenticator to sign THAT challenge and posts the answer, (3) starts the code
-// fallback, (4) asks for a fresh proposal when a decision changes. It never decides anything itself.
+// controller only (1) shows the modal, (2) asks the authenticator to sign THAT challenge and posts the answer, (3) asks for a fresh
+// proposal when a decision changes. It never decides anything itself. Passkey only: the two-factor code fallback was removed
+// (owner, 2026-12-18), so there is no "Use a code instead".
 export default class extends Controller {
   static targets = ["passkeyButton"]
-  static values = { optionsUrl: String, confirmUrl: String, codeUrl: String }
+  static values = { optionsUrl: String, confirmUrl: String }
 
   connect() {
     // A modal inside a card is clipped by the card's stacking context: it lives in <body>. Moving it reconnects the controller,
@@ -31,7 +32,7 @@ export default class extends Controller {
   async approveWithPasskey(event) {
     event.preventDefault()
     this.clearMessage()
-    if (!window.PublicKeyCredential) return this.showMessage("This browser can't use passkeys. Use a code instead.")
+    if (!window.PublicKeyCredential) return this.showMessage("This browser can't use passkeys. Approve from a browser that can (Chrome, Safari, Edge or Firefox).")
     this.passkeyButtonTarget.disabled = true
     try {
       const optionsResponse = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
@@ -45,13 +46,6 @@ export default class extends Controller {
     }
   }
 
-  async sendCode(event) {
-    event.preventDefault()
-    this.clearMessage()
-    const response = await fetch(this.codeUrlValue, { method: "POST", headers: this.headers(), credentials: "same-origin" })
-    window.Turbo.renderStreamMessage(await response.text())
-  }
-
   // A changed decision means a different approval: ask the server for a fresh proposal (the old one is superseded)
   reconsider() {
     document.getElementById("outbox_approval_form").requestSubmit()
@@ -60,7 +54,11 @@ export default class extends Controller {
   async post(params) {
     const response = await fetch(this.confirmUrlValue, { method: "POST", headers: { ...this.headers(), "Content-Type": "application/x-www-form-urlencoded" },
                                                          body: new URLSearchParams(params), credentials: "same-origin" })
+    // Phase 6 (D39): the server's plain-words outcome rides in a header. An open Jarvis panel listens for this and tells the model; the
+    // Outbox screens ignore it. Only sent for a confirmation that went through.
+    const outcome = response.ok ? response.headers.get("X-Outbox-Outcome") : null
     window.Turbo.renderStreamMessage(await response.text())
+    if (outcome) window.dispatchEvent(new CustomEvent("outbox:outcome", { detail: { text: decodeURIComponent(outcome) } }))
   }
 
   headers() {

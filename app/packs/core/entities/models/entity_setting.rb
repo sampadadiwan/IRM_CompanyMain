@@ -45,6 +45,11 @@ class EntitySetting < ApplicationRecord
   validates :jarvis_front_door, inclusion: { in: JARVIS_FRONT_DOORS }
   validate :jarvis_deep_allowances_within_ceilings
   validate :jarvis_slow_brain_settings_consistent
+  # The admin select's "Automatic" posts a blank: stored as nil (no pin)
+  before_validation { self.jarvis_slow_brain_model = nil if jarvis_slow_brain_model.blank? }
+
+  # add-jarvis-wow D70, E424: allowing or stopping stage mode is a security event, whoever saves it (the admin form is super-admin only)
+  after_commit :record_jarvis_stage_allowed, on: :update
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -79,6 +84,13 @@ class EntitySetting < ApplicationRecord
   # Add new flags to the end of this list
   flag :custom_flags, %i[no_password_login]
 
+  def record_jarvis_stage_allowed
+    change = saved_change_to_jarvis_stage_allowed
+    return unless change
+
+    SecurityEvents.record("jarvis_stage_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
+  end
+
   # X19 — the messages are exact: "Jarvis lookups per minute must be at most 120", "Jarvis retention must be between 30
   # and 3650 days", "Jarvis sessions per day must be at least 1"
   def jarvis_allowances_within_ceilings
@@ -103,9 +115,7 @@ class EntitySetting < ApplicationRecord
 
   # A pinned model must be one the firm has a key for; the Jarvis front door needs Jarvis switched on for the firm first
   def jarvis_slow_brain_settings_consistent
-    if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
-      errors.add(:base, "The firm has no key for that model.")
-    end
+    errors.add(:base, "The firm has no key for that model.") if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
     return unless jarvis_front_door != "support_assistant" && !entity&.permissions&.enable_jarvis?
 
     errors.add(:base, "Jarvis must be switched on for this firm first.")

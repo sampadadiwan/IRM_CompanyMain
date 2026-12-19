@@ -23,14 +23,25 @@ module JarvisInstruction
   # @param house_rule [JarvisHouseRule, nil] the firm's rules to put after the fixed rules, nil for none (a firm that never saved any)
   # @param house_rules_version [Integer, nil] the version those rules are
   # @return [String]
-  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil)
+  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil, surface: nil)
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: I18n.l(Time.zone.today),
+      # Phase 6: the firm's Outbox switch picks the rule about reminders; with it off Jarvis only reads (E251)
+      outbox: entity.permissions&.enable_agent_outbox? || false,
+      # D46 — "N answers ready" is said at the start only when there are some (the badge's own count: one COUNT)
+      ready_count: ready_count(user),
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),
       scope_label: page_scope && line(JarvisPageScope.label(page_scope)),
       house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []
     )
+  end
+
+  # @return [Integer] deep answers waiting for the user; 0 for a firm whose front door is still the Support Assistant (no deep answers there)
+  def ready_count(user)
+    return 0 unless %w[both jarvis].include?(user.entity&.entity_setting&.jarvis_front_door)
+
+    JarvisDeepRun.ready_count_for(user)
   end
 
   # The block's lines: the amount style, the decimals, the English switch, then each preference flattened to one line (E129)

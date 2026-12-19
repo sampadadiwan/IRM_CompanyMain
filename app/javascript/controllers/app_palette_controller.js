@@ -132,7 +132,8 @@ export default class extends Controller {
     // H36 — S opens the Support Assistant on any page that has it (the layout draws it only for users who
     // may use it). After the pending-g branch, so "g s" still goes to Investors (E49); after the typing
     // guard, so an "s" typed in a box stays an "s" (E50).
-    if (event.key.toLowerCase() === "s" && document.querySelector("[data-support-assistant-window]")) {
+    // The Jarvis front door (add-jarvis-slow-brain H320) moves the icon to Jarvis: S is not offered then
+    if (event.key.toLowerCase() === "s" && document.querySelector("[data-support-assistant-window]") && !document.querySelector("[data-jarvis-front-door]")) {
       event.preventDefault()
       window.dispatchEvent(new CustomEvent("support-assistant:open"))
       return

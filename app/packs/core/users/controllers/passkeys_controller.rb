@@ -21,6 +21,10 @@ class PasskeysController < ApplicationController
   # JSON creation options. The challenge stays in the session for 5 minutes (#create reads it back, once).
   def new
     authorize WebauthnCredential
+    # Opened in the browser (a typed or linked URL) this is the Passkeys page, not raw options (owner, 2026-12-18: a link here
+    # showed JSON). The page's "Add a passkey" fetches this as JSON.
+    return redirect_to(passkeys_path) unless request.format.json?
+
     options, challenge = PasskeyRegistration.options(user: current_user)
     session[CHALLENGE_SESSION_KEY] = { "challenge" => challenge, "at" => Time.current.to_i }
     render json: options

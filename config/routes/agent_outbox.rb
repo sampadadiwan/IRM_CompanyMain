@@ -15,7 +15,6 @@ end
 resources :agent_outbox_approvals, only: %i[create show] do
   member do
     get :options
-    post :send_code
     post :confirm
   end
 end

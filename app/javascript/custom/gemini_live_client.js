@@ -106,6 +106,11 @@ export class GeminiLiveClient {
     this.send({ realtimeInput: { text } })
     this.activityEnd()
   }
+  // add-jarvis-slow-brain D45: the checked Spoken text of a deep answer, read word for word. A text turn with no tools asked for: the model
+  // gets the script and nothing else from the deep run (X323). The panel compares the transcript it hears with the script afterwards.
+  readVerbatim(text) {
+    this.sendText(`Read the following aloud exactly, word for word, and say nothing else. Do not add, remove or reorder any word, and do not call any tool: «${text}»`)
+  }
   // Context for the model that does not ask for a reply (add-jarvis-slow-brain: the deep dive offer's id). turnComplete false: nothing is answered.
   sendNote(text) {
     this.send({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } })

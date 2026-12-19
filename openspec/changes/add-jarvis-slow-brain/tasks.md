@@ -50,7 +50,7 @@
 - [x] 3.5 `JarvisDeepRunJob` (claim, re-check policy + front door, conversation message with `via: jarvis`, engine call, refusal → next model once, failure keys, Redis cleanup), `JarvisDeepRunTimerJob`, `JarvisDeepRunSweepJob` in `config/schedule.rb`; routes controller starts runs for type C (design D37). Verify: runner `perform_now` on a stubbed run reaches `done`.
 - [x] 3.6 Progress card partial + Turbo stream on `[user, :jarvis]`; checklist-free labels reuse `FmCsChatProvider#progress_label`. Verify: on :3001 a stubbed run shows labels in order.
 - [x] 3.7 Write `features/ai/jarvis/jarvis_deep_run.feature` (H308–H311, E329–E332, E341–E344, X309–X316) and `features/ai/jarvis/jarvis_deep_limits.feature` (E333–E340, E345 with the query-budget step).
-- [ ] 3.8 Verify the real job path on dev (memory note): with Demo Capital's real Anthropic key on dev, `JarvisDeepRunJob.perform_now(run_id)` (no Chewy strategy) answers one why question; record model, time and the `LlmUsage` cost in design.md › *Changed during the build*. Developer task, not mocked.
+- [ ] 3.8 Verify the real job path on dev (memory note): with the firm's real Gemini key on dev (Gemini first since 2026-12-18; deep model gemini-4-carbon from config/jarvis_models.yml), `JarvisDeepRunJob.perform_now(run_id)` (no Chewy strategy) answers one why question; record model, time and the `LlmUsage` cost in design.md › *Changed during the build*. Developer task, not mocked.
 - [x] 3.9 UI review: progress card beside the Support Assistant window's progress list.
 - [x] 3.10 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
 - [x] 3.11 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deep_run.feature features/ai/jarvis/jarvis_deep_limits.feature features/ai/support_assistant` green before starting phase 4.
@@ -68,34 +68,34 @@
 
 ## 5. Deep answer checks and delivery
 
-- [ ] 5.1 `JarvisDeepAnswer.parse` (Spoken, Key points, Key figures with refs, verdict, body) after `SupportAssistantAnswerFilter` (design ⑦). Verify: runner on canned draft K1 prints 4 figures, 4 points, the verdict.
-- [ ] 5.2 `JarvisFigureVerifier` (lld.md › Algorithms "Figure normalise"); writes cited values to `support_assistant_reads.figures` once. Verify: runner — "₹31.50 lakh" vs `amount_cents: 315000000` verified; 3150500.01 not verified.
-- [ ] 5.3 `JarvisEvidenceCheck` (one no-tools call, effort low, 20 s, strict JSON) and `JarvisSpokenCheck` (≤ 3 sentences, ≤ 2 figures, each a verified key figure); checklist verdict check (design D43, D44). Verify: runner with stubs — unsupported point moves to "Could not check"; a 4-sentence Spoken becomes "Here's what I found."
-- [ ] 5.4 `JarvisDeepDelivery`, `_deep_card` (tiles copied from `_grid_stats`, layout from `ai_chat/_answer`), `_ready_answers`, launcher badge, `JarvisDeepRunsController#index/#show/#delivered`; `jarvis_controller.js` lit points, `gemini_live_client.js#readVerbatim`, ▶ Play via `speechSynthesis`; fake Live client records read-only turns (design D45, D46). Verify: on :3001 with the fake client, a stubbed run shows the card and the client logs one read-only turn holding the Spoken text.
-- [ ] 5.5 Write `features/ai/jarvis/jarvis_deep_answer.feature` (H316, H317, E357–E366, X322, X324) and `features/ai/jarvis/jarvis_deep_panel.feature` (@javascript; H318, H319, E367–E369, X325); add X323, X331 to the security feature.
-- [ ] 5.6 UI review: deep card beside the Support Assistant answer card and Security Events tiles; Ready answers in the panel; 1280 px and 390 px.
-- [ ] 5.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
-- [ ] 5.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deep_answer.feature features/ai/jarvis/jarvis_deep_panel.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 6.
+- [x] 5.1 `JarvisDeepAnswer.parse` (Spoken, Key points, Key figures with refs, verdict, body) after `SupportAssistantAnswerFilter` (design ⑦). Verify: runner on canned draft K1 prints 4 figures, 4 points, the verdict.
+- [x] 5.2 `JarvisFigureVerifier` (lld.md › Algorithms "Figure normalise"); writes cited values to `support_assistant_reads.figures` once. Verify: runner — "₹31.50 lakh" vs `amount_cents: 315000000` verified; 3150500.01 not verified.
+- [x] 5.3 `JarvisEvidenceCheck` (one no-tools call, effort low, 20 s, strict JSON) and `JarvisSpokenCheck` (≤ 3 sentences, ≤ 2 figures, each a verified key figure); checklist verdict check (design D43, D44). Verify: runner with stubs — unsupported point moves to "Could not check"; a 4-sentence Spoken becomes "Here's what I found."
+- [x] 5.4 `JarvisDeepDelivery`, `_deep_card` (tiles copied from `_grid_stats`, layout from `ai_chat/_answer`), `_ready_answers`, launcher badge, `JarvisDeepRunsController#index/#show/#delivered`; `jarvis_controller.js` lit points, `gemini_live_client.js#readVerbatim`, ▶ Play via `speechSynthesis`; fake Live client records read-only turns (design D45, D46). Verify: on :3001 with the fake client, a stubbed run shows the card and the client logs one read-only turn holding the Spoken text.
+- [x] 5.5 Write `features/ai/jarvis/jarvis_deep_answer.feature` (H316, H317, E357–E366, X322, X324) and `features/ai/jarvis/jarvis_deep_panel.feature` (@javascript; H318, H319, E367–E369, X325); add X323, X331 to the security feature.
+- [x] 5.6 UI review: deep card beside the Support Assistant answer card and Security Events tiles; Ready answers in the panel; 1280 px and 390 px.
+- [x] 5.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
+- [x] 5.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_deep_answer.feature features/ai/jarvis/jarvis_deep_panel.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 6.
 
 ## 6. Typed mode and the front door
 
-- [ ] 6.1 Admin › Entities › Jarvis tab: six settings, tooltips with defaults and ceilings, super admin only, validations ("Jarvis must be switched on for this firm first.", "The firm has no key for that model.") (design D36, D47). Verify: on :3001 as a super admin the tab saves; as a company admin the action is refused.
-- [ ] 6.2 `SupportAssistantWindowHelper` follows the front door; panel `mode: :typed`; "Earlier conversations" link to the existing transcripts (design ① card). Verify: on :3001 with a firm set to Jarvis the icon opens the panel.
-- [ ] 6.3 Voice off: `JarvisSessionPolicy` skips the Gemini key requirement when `jarvis_voice_enabled` is false and the front door is Both/Jarvis; typed A/B start quick-profile runs (no code tools, ≤ 10 lookups, 60 s) (design D48). Verify: runner — Quiet Capital typed lookup runs on `claude-haiku-5-5` with no code tools.
-- [ ] 6.4 Retention job and `DevPiiScrubber` cover `jarvis_deep_runs` and `support_assistant_reads.figures`. Verify: runner on a 91-day-old run deletes it.
-- [ ] 6.5 Write `features/ai/jarvis/jarvis_front_door.feature` (H320, H323, E370–E372, E378, E380, E381, X329) and `features/ai/jarvis/jarvis_typed_mode.feature` (H321, H322, E373–E377); add E379 to `jarvis_deep_run.feature`; add X326–X328, X330 to the security feature.
-- [ ] 6.6 UI review: admin tab beside Phase 0's allowances form; typed-mode panel at 1280 px and 390 px.
-- [ ] 6.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
-- [ ] 6.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_front_door.feature features/ai/jarvis/jarvis_typed_mode.feature features/ai/jarvis/jarvis_deep_run.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 7.
+- [x] 6.1 Admin › Entities › Jarvis tab: six settings, tooltips with defaults and ceilings, super admin only, validations ("Jarvis must be switched on for this firm first.", "The firm has no key for that model.") (design D36, D47). Verify: on :3001 as a super admin the tab saves; as a company admin the action is refused.
+- [x] 6.2 `SupportAssistantWindowHelper` follows the front door; panel `mode: :typed`; "Earlier conversations" link to the existing transcripts (design ① card). Verify: on :3001 with a firm set to Jarvis the icon opens the panel.
+- [x] 6.3 Voice off: `JarvisSessionPolicy` skips the Gemini key requirement when `jarvis_voice_enabled` is false and the front door is Both/Jarvis; typed A/B start quick-profile runs (no code tools, ≤ 10 lookups, 60 s) (design D48). Verify: runner — Quiet Capital typed lookup runs on `claude-haiku-5-5` with no code tools.
+- [x] 6.4 Retention job and `DevPiiScrubber` cover `jarvis_deep_runs` and `support_assistant_reads.figures`. Verify: runner on a 91-day-old run deletes it.
+- [x] 6.5 Write `features/ai/jarvis/jarvis_front_door.feature` (H320, H323, E370–E372, E378, E380, E381, X329) and `features/ai/jarvis/jarvis_typed_mode.feature` (H321, H322, E373–E377); add E379 to `jarvis_deep_run.feature`; add X326–X328, X330 to the security feature.
+- [x] 6.6 UI review: admin tab beside Phase 0's allowances form; typed-mode panel at 1280 px and 390 px.
+- [x] 6.7 N+1 check under Prosopite for the phase's features; fix N+1s in this change's code.
+- [x] 6.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis/jarvis_front_door.feature features/ai/jarvis/jarvis_typed_mode.feature features/ai/jarvis/jarvis_deep_run.feature features/security/jarvis_slow_brain_isolation.feature` green before starting phase 7.
 
 ## 7. Whole-change checks
 
-- [ ] 7.1 Coverage: every H/E/X ID in business-rules.md (H301–H323, E301–E381, X301–X331) has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
-- [ ] 7.2 Offline gold score with all phases' stubs: `TEST_ENV_NUMBER=$RANDOM bundle exec rake jarvis:gold:score ENGINE=both MODE=offline` routes 30/30 as expected and fails no item outright.
+- [x] 7.1 Coverage: every H/E/X ID in business-rules.md (H301–H323, E301–E381, X301–X331) has exactly one `# <ID> —` scenario in features/, and every such comment has an ID row.
+- [x] 7.2 Offline gold score with all phases' stubs: `TEST_ENV_NUMBER=$RANDOM bundle exec rake jarvis:gold:score ENGINE=both MODE=offline` routes 30/30 as expected and fails no item outright.
 - [ ] 7.3 (Developer, staging_in with the demo firm's own keys) Live score `ENGINE=both MODE=live`; record per-engine scores and the measured cost per deep run in design.md › *Changed during the build*. Exit test: Jarvis ≥ Support Assistant + 10 on ≥ 30 ready items (real tickets once supplied), zero outright failures.
-- [ ] 7.4 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` holds); Brakeman and bundler-audit clean (docs/security/feature_security_checklist.md).
-- [ ] 7.5 `bundle exec rubocop` clean on the change's files, including `IRM/RelationBlankPresent`. Verify: zero offences.
-- [ ] 7.6 Post-deploy steps: write `post_deploy_steps/add-jarvis-slow-brain.md` from design.md's *Post-deploy steps*; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
-- [ ] 7.7 Docs: `docs/modules/ai/jarvis/jarvis_voice_design.md` marks Phase 2b built (with what changed from this plan); `docs/user_guides/jarvis_voice_user_guide.md` gains deep answers, how-tos, Ready answers, typed mode and the front door, with FAQs to the user-guide FAQ standard (why / how / what happens, `**Q?**` + answer). Verify: `UserGuideLint` passes on the guide.
-- [ ] 7.8 Run all Jarvis and Support Assistant features together: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis features/ai/support_assistant features/security/jarvis_isolation.feature features/security/jarvis_console_isolation.feature features/security/jarvis_slow_brain_isolation.feature` green.
+- [x] 7.4 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` holds); Brakeman and bundler-audit clean (docs/security/feature_security_checklist.md).
+- [x] 7.5 `bundle exec rubocop` clean on the change's files, including `IRM/RelationBlankPresent`. Verify: zero offences.
+- [x] 7.6 Post-deploy steps: write `post_deploy_steps/add-jarvis-slow-brain.md` from design.md's *Post-deploy steps*; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
+- [x] 7.7 Docs: `docs/modules/ai/jarvis/jarvis_voice_design.md` marks Phase 2b built (with what changed from this plan); `docs/user_guides/jarvis_voice_user_guide.md` gains deep answers, how-tos, Ready answers, typed mode and the front door, with FAQs to the user-guide FAQ standard (why / how / what happens, `**Q?**` + answer). Verify: `UserGuideLint` passes on the guide.
+- [x] 7.8 Run all Jarvis and Support Assistant features together: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/jarvis features/ai/support_assistant features/security/jarvis_isolation.feature features/security/jarvis_console_isolation.feature features/security/jarvis_slow_brain_isolation.feature` green.
 - [ ] 7.9 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.

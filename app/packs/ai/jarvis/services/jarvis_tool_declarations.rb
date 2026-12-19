@@ -40,19 +40,49 @@ class JarvisToolDeclarations
   SHOW_CHART = {
     name: "show_chart",
     description: "Draw a chart of an earlier lookup on screen: a line or bar chart. Pass the call_ref of that lookup, the column for the " \
-                 "x axis, the numeric column for the y axis and, to draw several lines or bars, the column that names them (series). " \
-                 "A second chart in the same answer replaces the first.",
+                 "x axis, the numeric column for the y axis (or up to four numeric columns to plot together, e.g. realized and unrealized gains) " \
+                 "and, to split one column into several lines or bars, the column that names them (series); several y columns and series cannot be combined. " \
+                 "Amounts in several currencies are drawn as one chart per currency in the same card, automatically; pass currency only " \
+                 "to show one. A second chart in the same answer replaces the first, so never call it twice for two currencies.",
     parameters: {
       type: "object",
       properties: {
         call_ref: { type: "string", description: "The call_ref of the lookup to draw" },
         x: { type: "string", description: "The column on the x axis, e.g. as_of or investor" },
-        y: { type: "string", description: "The numeric or money column on the y axis, e.g. value" },
+        y: { type: "array", items: { type: "string" }, description: "The numeric or money column on the y axis, e.g. [\"value\"]; up to four columns in the same currency to plot together" },
         series: { type: "string", description: "Optional column whose values become separate lines or bars, e.g. portfolio_company" },
         kind: { type: "string", enum: %w[line bar stacked_bar], description: "line for a trend, bar to compare, stacked_bar to stack series" },
-        title: { type: "string", description: "A short title, a few words" }
+        title: { type: "string", description: "A short title, a few words" },
+        currency: { type: "string", description: "Optional ISO code (e.g. INR, USD) to chart only that currency's rows" }
       },
       required: %w[call_ref x y kind]
+    }
+  }.freeze
+
+  # add-jarvis-wow H409 — the IC deck: copies answers already shown (their lookups, same arguments), never figures the model types
+  BUILD_DECK = {
+    name: "build_deck",
+    description: "Turn the answers already shown in this sitting into an IC deck the person can review and download. " \
+                 "Leave slides out to include every table, comparison, chart and tiles drawn in this sitting, in order: do that unless the " \
+                 "user picks particular answers. Each slide copies what you already drew; you never type a figure or slide text. " \
+                 "At most twelve slides.",
+    parameters: {
+      type: "object",
+      properties: {
+        slides: {
+          type: "array", description: "Only when the user picks particular answers (at most twelve); leave out for the whole sitting",
+          items: {
+            type: "object",
+            properties: {
+              call_ref: { type: "string", description: "The call_ref of the lookup the slide is drawn from" },
+              show: { type: "string", enum: %w[table chart tiles], description: "What to draw from it" },
+              args: { type: "object", description: "The same arguments you gave show_table (columns, pivot, title), show_chart (x, y, series, kind, title) or show_kpis (items)" }
+            },
+            required: %w[call_ref show]
+          }
+        },
+        caption: { type: "string", description: "A short title for the deck, at most 80 characters (optional)" }
+      }
     }
   }.freeze
 
@@ -101,13 +131,17 @@ class JarvisToolDeclarations
 
   LOOKUPS = {
     "resolve_investor" => { description: "Find the investor the user means from a spoken name (any spelling, English or Hindi script). " \
-                                         "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs an investor.",
+                                         "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs an investor. " \
+                                         "Then filter by that id (investor_id_eq), never by a name or part of one: name_cont \"A\" matches every name with an A " \
+                                         "(owner, Dec 19, 2026: \"Investor A\" listed 128 commitments of other investors).",
                             parameters: RESOLVE_PARAMETERS },
     "resolve_fund" => { description: "Find the fund the user means from a spoken name (\"fund two\" finds Fund II). " \
-                                     "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs a fund.",
+                                     "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs a fund. " \
+                                     "Then filter by that id (fund_id_eq), never by a name or part of one.",
                         parameters: RESOLVE_PARAMETERS },
     "resolve_portfolio_company" => { description: "Find the portfolio company the user means from a spoken name. " \
-                                                  "Answers status one, several or none with the matching names and ids.",
+                                                  "Answers status one, several or none with the matching names and ids. " \
+                                                  "Then pass that id (a portfolio_company_id parameter, or portfolio_company_id_eq), never a name or part of one.",
                                      parameters: RESOLVE_PARAMETERS },
     "search_user_guides" => { description: "Find how to do something in CapHive in the user guides (\"how do I reissue a call notice\"). Pass a few keywords. " \
                                            "Answers up to three passages; the steps appear on screen with a link to the guide. Use it for how-to questions, not for data.",
@@ -116,6 +150,55 @@ class JarvisToolDeclarations
     "what_changed" => { description: "What is new since the user last looked: new capital calls, payments received, KYCs changed and documents added, " \
                                      "counted and named. Pass since (YYYY-MM-DD) only when the user names a day.",
                         parameters: { type: "object", properties: { since: { type: "string", description: "A past day, YYYY-MM-DD" } } } }
+  }.freeze
+
+  # add-jarvis-outbox D40 (phase 6): the four Outbox tools. They only DRAFT and PROPOSE; there is no tool that confirms or sends (D32). Ids come
+  # from the server: a capital call the user may see, or the call_ref of a lookup Jarvis already made. Declared only for firms with the outbox
+  # on (JarvisToolAllowlist drops them otherwise).
+  OUTBOX = {
+    "draft_capital_call_reminders" => {
+      description: "Draft payment reminders for the investors who have not paid a capital call in full, into the Outbox. NOTHING is sent: the drafts wait " \
+                   "for the user to approve them on screen. Pass the capital call's id (from list_capital_calls). Optionally investor_ids to remind only some, " \
+                   "and a short note (no figures, links or contact details).",
+      parameters: { type: "object",
+                    properties: { capital_call_id: { type: "integer", description: "The id of the capital call, from a list_capital_calls lookup" },
+                                  investor_ids: { type: "array", items: { type: "integer" }, description: "Only these investors (ids from a lookup); omit for everyone who owes" },
+                                  note: { type: "string", description: "An optional short note added to the email, plain words only" } },
+                    required: %w[capital_call_id] }
+    },
+    "draft_kyc_reminders" => {
+      description: "Draft KYC reminders into the Outbox for the investors in an earlier list_investor_kycs lookup whose KYC is not complete. NOTHING is sent: " \
+                   "the drafts wait for the user to approve them on screen. Pass the call_ref of that lookup.",
+      parameters: { type: "object",
+                    properties: { call_ref: { type: "string", description: "The call_ref of the list_investor_kycs lookup" },
+                                  note: { type: "string", description: "An optional short note added to the email, plain words only" } },
+                    required: %w[call_ref] }
+    },
+    "list_outbox" => {
+      description: "Read the Outbox: the drafts of a batch (or the newest drafts) with each one's status, re-checked now. Use it to know what is waiting, " \
+                   "approved or sent. Pass batch_ref (like OB-7K2Q) to look at one batch.",
+      parameters: { type: "object", properties: { batch_ref: { type: "string", description: "A batch reference such as OB-7K2Q; omit for the newest drafts" } } }
+    },
+    "propose_outbox_decision" => {
+      description: "Propose what to do with the drafts of a batch, using the names as the user said them. It shows an Approve card on screen; YOU CANNOT approve or " \
+                   "send: the user taps Approve and confirms with their passkey. send is the names to send, or [\"all\"] for every draft not named in hold or " \
+                   "discard. said_count is how many the user said would be sent.",
+      parameters: { type: "object",
+                    properties: { batch_ref: { type: "string", description: "The batch reference you were told, such as OB-7K2Q" },
+                                  send: { type: "array", items: { type: "string" }, description: "Investor names to send, or [\"all\"]" },
+                                  hold: { type: "array", items: { type: "string" }, description: "Investor names to hold back for now" },
+                                  discard: { type: "array", items: { type: "string" }, description: "Investor names to drop" },
+                                  said_count: { type: "integer", description: "How many reminders the user said would be sent" } },
+                    required: %w[batch_ref] }
+    }
+  }.freeze
+
+  # add-jarvis-wow D65: the briefing, read aloud. No arguments.
+  READ_BRIEFING = {
+    name: "read_briefing",
+    description: "Read the user's briefing: what CapHive noticed since they last heard it (overdue capital calls, expired KYCs, large payments, " \
+                 "documents added), only what they may open. Call it when the user asks to be briefed (\"brief me\"). It takes no arguments. " \
+                 "Say the lines briefly, read each amount from its _spoken field, and say how many more are on screen."
   }.freeze
 
   # add-jarvis-slow-brain: asking for a deep dive, and answering the offer of one. Not lookups: nothing is counted or recorded as one.
@@ -138,14 +221,76 @@ class JarvisToolDeclarations
     description: "Call this when the user says stop or cancel while a deep dive is running. It takes no arguments."
   }.freeze
 
-  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE].freeze
+  # Jarvis reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md): starts a review of one record the conversation already resolved. Not a lookup.
+  START_REVIEW = {
+    name: "start_review",
+    description: "Start a review when the user asks to review, check over, look over or prepare for one record (\"review Call 4\", \"I am meeting Arora Holdings\"). " \
+                 "First find its id, then pass kind and that id, never a name: capital_call = a capital call (list_capital_calls), capital_distribution = a capital distribution (list_capital_distributions), investor = an LP / investor (list_investors), fund = a fund (with its ratios) (list_funds), fund_onboarding = a fund's investor onboarding (list_funds), fund_portfolio = a fund's portfolio (list_funds), portfolio_company = one portfolio company (list_portfolio_companies), kpi_comparison = KPIs compared across portfolio companies (id = a fund, or no id for every company) (list_funds). The review is written in the background from " \
+                 "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
+                 "and never give an investment recommendation.",
+    parameters: { type: "object",
+                  properties: { kind: { type: "string", enum: JarvisReviewPack::KINDS, description: "What to review" },
+                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool). Optional for kpi_comparison: a fund's id, or none for every company" },
+                                kpis: { type: "array", items: { type: "string" }, description: "kpi_comparison only: standard KPI names to compare, e.g. Revenue, EBITDA. Default Revenue, EBITDA, Gross margin" } },
+                  required: %w[kind] }
+  }.freeze
+
+  # A note or summary written from this sitting's answers (reviews design, "Note / summary skill"). Not a lookup, and nothing is sent anywhere.
+  WRITE_NOTE = {
+    name: "write_note",
+    description: "Write a short draft note or summary of what was looked up in this sitting, when the user asks for a note, a summary, a write-up or " \
+                 "\"summarise this\" (for investors, or for the investment committee or the team). Look things up first if this sitting has none. " \
+                 "Pass about (the subject in the user's words, such as \"KPI performance\") and audience (investors, or internal for the IC or the team). " \
+                 "The note is written in the background from the figures the application worked out and appears as a card; you are told it started and " \
+                 "never any figures. It is a draft: nothing is sent. Never say what it will say, and never give an investment recommendation.",
+    parameters: { type: "object",
+                  properties: { about: { type: "string", description: "What the note is about, in the user's words" },
+                                audience: { type: "string", enum: JarvisReviewPack::Note::AUDIENCES, description: "investors for an outside reader, internal for the IC or the team" } },
+                  required: %w[about audience] }
+  }.freeze
+
+  DEEP_TOOLS = [DEEP_ANSWER, APPROVE_DEEP_DIVE, CANCEL_DEEP_DIVE, START_REVIEW, WRITE_NOTE].freeze
+
+  # add-jarvis-wow phase 5 (D71–D73): what the page shows now, and the two "ghost" tools. The last two are offered on the floating window only
+  # (D74); the runner refuses them on any other surface as well, because the browser could forge a call.
+  CURRENT_PAGE = {
+    name: "current_page",
+    description: "Ask which screen the user is on right now and which record it shows. Call it when they say this, here or it after they have clicked " \
+                 "to another page. It takes no arguments."
+  }.freeze
+
+  NAVIGATE_TO = {
+    name: "navigate_to",
+    description: "Open a record in a new browser tab. Only a record a lookup in this conversation returned: pass its type and the id from that lookup. " \
+                 "This is the only way to open a record: never say a record is open unless this tool said it is opening it. " \
+                 "Say what you are opening; never say you clicked or typed anything.",
+    parameters: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: JarvisNavigation::TYPES.keys, description: "The kind of record" },
+        id: { type: "integer", description: "The record's id, from an earlier lookup" }
+      },
+      required: %w[type id]
+    }
+  }.freeze
+
+  # Built when read (it lists config/jarvis_highlights.yml)
+  def self.highlight_declaration
+    { name: "highlight",
+      description: "Draw a ring for a few seconds around one named thing on the page the user is on. Use only a key listed here for that kind of page " \
+                   "(#{JarvisHighlights.description_lines.join(' | ')}). Say what you are pointing at; never say you clicked or typed anything.",
+      parameters: { type: "object", properties: { key: { type: "string", description: "One key from the list for the page type" } }, required: %w[key] } }
+  end
 
   # @param user [User]
   # @param entity [Entity]
+  # @param surface [String] inline, floating or stage (D74)
   # @return [Array<Hash>]
-  def self.for(user:, entity:)
+  def self.for(user:, entity:, surface: nil)
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
-    tools.map { |tool| { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS]
+    # The same tools on every surface (owner, Dec 19, 2026: "All jarvis should work the same"); surface is kept for callers
+    ghost = [NAVIGATE_TO, highlight_declaration]
+    tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]
   end
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -6458,7 +6458,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
     t.datetime "two_factor_reset_at"
     t.integer "two_factor_reset_by_id"
     t.string "calendar_feed_token", limit: 40
-    t.string "webauthn_id", limit: 64
+    t.string "webauthn_id", limit: 128
     t.index ["calendar_feed_token"], name: "index_users_on_calendar_feed_token", unique: true
     t.index ["call_code", "phone"], name: "index_users_on_call_code_and_phone"
     t.index ["deleted_at"], name: "index_users_on_deleted_at"

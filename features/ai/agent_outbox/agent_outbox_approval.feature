@@ -1,9 +1,10 @@
 # add-jarvis-outbox — Phase 4: the proposal, the confirmation and what it applies (design cards ⑤ ⑥ ⑦).
 # Business rules: openspec/changes/add-jarvis-outbox/business-rules.md § 3. Passkeys are the webauthn gem's FakeClient (the real
-# ceremony is verified server side); no email leaves the machine. E247 (the browser cancelling the prompt) happens in the
-# browser, so it is covered by the @javascript scenario in agent_outbox_approval_browser.feature, not here.
+# ceremony is verified server side); no email leaves the machine. Passkey only since 2026-12-18 (owner): the two-factor code
+# fallback was removed (E245, X221 retired), so Meera has two-factor too and E244 proves a code is not accepted. E247 (the browser cancelling the prompt) happens in the
+# browser, so it is the @javascript scenario in agent_outbox_approval_browser.feature, not here.
 @outbox @ai @rack_test
-Feature: Approving drafts with a passkey or a code
+Feature: Approving drafts with a passkey
 
   Background:
     Given Demo Capital has the outbox on
@@ -24,6 +25,22 @@ Feature: Approving drafts with a passkey or a code
     And the approval was confirmed by passkey with the passkey "MacBook Touch ID"
     And the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons" are sent
     And the drafts of "Iyer Ventures" are held
+
+  # E242 — the popup counts the emails and contacts, and says which contacts also get the firm's WhatsApp reminder (never with the note)
+  Scenario: E242 The popup counts the emails, the contacts and the WhatsApp reminders
+    Given Bhavna Shah's contact has WhatsApp
+    When Meera selects the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons" to approve
+    Then the popup shows 5 reminder emails going to 9 investor contacts
+    And the popup says "1 contact also gets the firm's WhatsApp reminder"
+    And the popup says "The note is not included."
+
+  # E262 — approving from the Outbox screen with no Jarvis session open: the outcome is on screen and in the header only; nothing is relayed
+  Scenario: E262 Approving with no Jarvis session open relays nothing
+    When Meera selects the drafts of "Arora Holdings" to approve
+    And Meera approves with the passkey
+    Then the outcome sentence is "1 reminder sent."
+    And the response carries the outcome "1 approved and now being sent (Arora Holdings)" for a Jarvis panel to read, if one is open
+    And no Jarvis session exists
 
   Scenario: H213 The requester approves their own Jarvis drafts when the firm does not require a second person
     When Meera selects the drafts of "Arora Holdings" to approve
@@ -73,26 +90,21 @@ Feature: Approving drafts with a passkey or a code
     And Kiran selects the drafts of "Iyer Ventures" to approve
     Then the proposal for "Iyer Ventures" is refused with "You can't send reminders for Iyer Ventures."
 
-  Scenario: E244 The code fallback with the authenticator app
+  # E244 — two-factor is not a way to approve: a correct code is refused and nothing is sent (owner, 2026-12-18)
+  Scenario: E244 A two-factor code does not approve
     When Meera selects the drafts of "Arora Holdings" to approve
-    And Meera asks for a code instead
-    Then the popup says "Enter the code from your authenticator app."
-    When Meera confirms with the correct code
-    Then the approval was confirmed by two-factor code
-    And the drafts of "Arora Holdings" are sent
+    Then the popup does not say "code"
+    When Meera posts her correct two-factor code to confirm
+    Then the confirm was refused with "You need a passkey to approve outbox messages."
+    And the drafts of "Arora Holdings" are pending
+    And no email was sent
 
-  Scenario: E245 A WhatsApp code is sent but not delivered
-    Given Meera has WhatsApp two-factor
-    And the WhatsApp sender is a spy
+  # E246 — two-factor but no passkey: refused, and the popup links to adding a passkey (two-factor is not offered)
+  Scenario: E246 No passkey means no approving, even with two-factor
+    Given Meera has no passkey
     When Meera selects the drafts of "Arora Holdings" to approve
-    And Meera asks for a code instead
-    Then the popup says "We sent a code to +91 xxxxxxx805"
-    And a WhatsApp code was sent to Meera
-
-  Scenario: E246 No confirmation method means no approving
-    Given Meera has neither a passkey nor two-factor
-    When Meera selects the drafts of "Arora Holdings" to approve
-    Then the popup says "You need a passkey (or two-factor) to approve outbox messages."
+    Then the popup says "You need a passkey to approve outbox messages."
+    And the popup does not say "two-factor"
     And the popup offers no way to approve
     And the popup links to adding a passkey
 
@@ -103,20 +115,6 @@ Feature: Approving drafts with a passkey or a code
     Then the confirm was refused with "This approval has already been used."
     And 2 reminder emails were sent in total
 
-  Scenario: X221 Three wrong codes end the approval
-    When Meera selects the drafts of "Arora Holdings" to approve
-    And Meera confirms with the wrong code "000001"
-    Then the confirm was refused with "Invalid code. 2 attempt(s) remaining."
-    When Meera confirms with the wrong code "000002"
-    Then the confirm was refused with "Invalid code. 1 attempt(s) remaining."
-    When Meera confirms with the wrong code "000003"
-    Then the confirm was refused with "Too many wrong codes. Nothing was sent. Start the approval again."
-    And the approval is refused
-    And 3 wrong-code security events were recorded for Meera
-    And the drafts of "Arora Holdings" are pending
-    And no email was sent
-
-  # Owner decision (design.md > Decided after review): with maker-checker on, a draft Jarvis made for you needs someone else
   Scenario: H223 Maker-checker on: a second approver confirms the requester's draft
     Given the firm requires a second person to approve
     And "Arjun Rao" is a second company admin of "Demo Capital"

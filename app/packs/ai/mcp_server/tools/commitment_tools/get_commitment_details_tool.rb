@@ -24,6 +24,7 @@ class GetCommitmentDetailsTool < ApplicationMcpTool
       commitment_date: commitment.commitment_date,
       committed_amount: commitment.committed_amount.format,
       call_amount: commitment.call_amount.format,
+      uncalled: (commitment.committed_amount - commitment.call_amount).format,
       collected_amount: commitment.collected_amount.format,
       distribution_amount: commitment.distribution_amount.format,
       onboarding_completed: commitment.onboarding_completed,

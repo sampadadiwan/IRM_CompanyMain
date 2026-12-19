@@ -107,7 +107,11 @@ class ApplicationController < ActionController::Base
     return head(:not_found) unless model_class.respond_to?(:only_deleted)
 
     @q = model_class.only_deleted.ransack(params[:q])
-    @pagy, @records = pagy(policy_scope(@q.result))
+    deleted = policy_scope(@q.result)
+    # The filters the list_deleted_documents tool links with (folder incl. subfolders, owner, deleted by/between):
+    # only for the models that tool covers, so every other deleted-records screen is unchanged
+    deleted = DeletedRecordFilters.apply(deleted, params.slice(*DeletedRecordFilters::PARAMS).permit(*DeletedRecordFilters::PARAMS)) if [Document, Folder].include?(model_class)
+    @pagy, @records = pagy(deleted)
     @deletion_users = deletion_users_for(model_class, @records)
     @referenced_folders = referenced_folders_for(@records)
 
@@ -147,36 +151,11 @@ class ApplicationController < ActionController::Base
     {}
   end
 
-  # Who deleted each row on the current page, for the "Deleted By" column.
-  # `audits` is one of the large tables, so this is a single query bounded to the
-  # ids actually on screen, hitting the (auditable_type, auditable_id, version)
-  # index rather than doing a per-row lookup in the view.
-  #
-  # Paranoia's #destroy runs the :destroy callbacks, so audited's
-  # `before_destroy :audit_destroy` does record a soft delete as action "destroy".
-  # But `Audited.current_user_method` only resolves inside a request: a delete from
-  # a background job, an import, or a cascading `dependent: :destroy` child writes an
-  # audit with no user (roughly two thirds of them in practice), so the view falls
-  # back to "System". A record can also be deleted, restored and deleted again —
-  # ordering by version/id and indexing last keeps the most recent deletion.
+  # Who deleted each row on the current page, for the "Deleted By" column: DeletionAudit, the same
+  # one bounded `audits` query the list_deleted_documents tool (MCP + Jarvis) answers from.
+  # Rows with no recorded user are absent, and the view prints "System" for them.
   def deletion_users_for(model_class, records)
-    ids = records.map(&:id)
-    return {} if ids.empty?
-
-    audits = Audit.where(auditable_type: model_class.base_class.name, auditable_id: ids, action: "destroy")
-                  .order(:version, :id)
-                  .index_by(&:auditable_id)
-
-    # Resolved by hand rather than with `includes(:user)`: User is acts_as_paranoid
-    # too (see Trackable), so the association's default scope hides a since-deleted
-    # user and the column would print "System" for what was a real person.
-    user_ids = audits.each_value.filter_map { |a| a.user_id if a.user_type == "User" }.uniq
-    users = user_ids.empty? ? {} : User.with_deleted.where(id: user_ids).index_by(&:id)
-
-    audits.transform_values { |a| users[a.user_id] }.compact
-  rescue StandardError => e
-    Rails.logger.warn("[show_deleted] could not load deletion audits for #{model_class}: #{e.message}")
-    {}
+    DeletionAudit.user_map(model_class, records.map(&:id))
   end
 
   # counter_culture's before_restore hook already applies a +1 delta to each
@@ -252,7 +231,7 @@ class ApplicationController < ActionController::Base
     [ordered, name]
   end
 
-  # rubocop:disable Rails/DynamicFindBy
+  # rubocop:disable-next Rails/DynamicFindBy
   def find_by_signed_id_for_user(signed_id)
     return if signed_id.blank?
 
@@ -274,7 +253,6 @@ class ApplicationController < ActionController::Base
     instance_variable_set("@#{record.class.base_class.name.underscore}", record)
     @signed_id_user = user
   end
-  # rubocop:enable Rails/DynamicFindBy
 
   # A KYC link for investor B, opened by an advisor who is switched into another client (or is at home):
   # switch them into B, exactly as picking B in the persona dropdown does (their own firm's KYC: back to

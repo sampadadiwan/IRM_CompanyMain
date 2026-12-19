@@ -44,6 +44,19 @@ Feature: The Outbox screens
     When Meera holds the drafts of "Anil Kulkarni, Bhavna Shah"
     Then the response is a stream that removes the row and recounts the cards
 
+  Scenario: E224 Bulk discard
+    When Meera discards the drafts of "Anil Kulkarni, Bhavna Shah"
+    Then the response is a stream that removes the row and recounts the cards
+    And the draft of "Anil Kulkarni" is discarded
+    And the draft of "Bhavna Shah" is discarded
+    And the draft of "Arora Holdings" is still pending
+
+  # E234 — with nothing waiting the Pending tab says what to do next
+  Scenario: E234 An empty Outbox says to ask Jarvis
+    When Meera discards the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Iyer Ventures, Mehta & Sons, Nair Family Trust"
+    And Meera opens the Outbox
+    Then the outbox page shows "No drafts waiting. Ask Jarvis to draft reminders."
+
   Scenario: E225 Bulk over fifty is refused
     When Meera sends a bulk hold of 51 ids
     Then the outbox request is refused with "Select 50 or fewer."

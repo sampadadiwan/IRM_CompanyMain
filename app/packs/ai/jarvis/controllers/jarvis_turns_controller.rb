@@ -40,7 +40,7 @@ class JarvisTurnsController < ApplicationController
     @cards = cards_for(rows)
     @pagy, @turns = pagy(rows.includes(:user).order(created_at: :desc, id: :desc), limit: ROWS_PER_PAGE)
     # The lookups of the page's turns, counted in one grouped query (never one per row)
-    @lookup_counts = JarvisLookup.where(jarvis_session_id: @turns.map(&:jarvis_session_id).uniq).group(:jarvis_session_id, :turn_seq).count
+    @lookup_counts = JarvisLookup.reads.where(jarvis_session_id: @turns.map(&:jarvis_session_id).uniq).group(:jarvis_session_id, :turn_seq).count
     @people = admin? ? User.where(id: policy_scope(JarvisTurn).select(:user_id)).order(:first_name, :last_name) : nil
   end
 
@@ -120,6 +120,7 @@ class JarvisTurnsController < ApplicationController
   # [turns, flagged figures, lookups refused or failed, median first word in ms or nil]
   def cards_for(rows)
     flagged = "SUM(CASE WHEN jarvis_turns.figure_check = 'mismatch' THEN 1 ELSE 0 END)"
+    # Brakeman flags this interpolation; it is safe: refused_or_failed_condition is the .to_sql of a fixed relation, no request input
     refused = "SUM(CASE WHEN #{JarvisTurnFilter.refused_or_failed_condition} THEN 1 ELSE 0 END)"
     turns, flagged, refused, timed = rows.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql(flagged), Arel.sql(refused),
                                                                Arel.sql("COUNT(jarvis_turns.first_word_ms)"))

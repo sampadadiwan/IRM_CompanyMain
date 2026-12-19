@@ -4,6 +4,12 @@
 
 def jarvis_question_box = find("#{JARVIS_PANEL} [data-jarvis-target='question']")
 
+# Owner, Dec 19, 2026: a text field with Enter as submit (it was a resizable textarea)
+Then("the question box is a one-line text field") do
+  expect(jarvis_question_box.tag_name).to eq("input")
+  expect(jarvis_question_box[:type]).to eq("text")
+end
+
 When("Meera types {string} and presses Enter") do |text|
   box = jarvis_question_box
   box.set(text)

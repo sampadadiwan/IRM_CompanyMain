@@ -16,6 +16,7 @@ class JarvisNameResolver
   MAX_MATCHES = 5
   # A name that differs in its number ("Fund Q" against "Fund II") looks very close to the string metric, but is a different record
   NUMBER_PENALTY = 0.7
+  LEGAL_WORDS = { "private" => "pvt", "limited" => "ltd" }.freeze
   KINDS = { "investor" => [Investor, :investor_name, :not_portfolio_companies],
             "fund" => [Fund, :name, nil],
             "portfolio_company" => [Investor, :investor_name, :portfolio_companies] }.freeze
@@ -25,28 +26,87 @@ class JarvisNameResolver
   # @param name [String]
   # @return [Hash] { status: "one"|"several"|"none", matches: [{id:, name:, score:}], nearest: [...] }
   # @raise [ArgumentError] a blank or over-long name, with words the model can act on
-  def self.call(user:, kind:, name:)
-    new(user, kind, name.to_s.strip).call
+  def self.call(user:, kind:, name:, page: nil)
+    new(user, kind, name.to_s.strip, page).call
   end
 
-  def initialize(user, kind, name)
+  # @param page [Hash, nil] the session's active page scope ({ "type" => "Fund", "id" => 7 }): breaks a tie in its own favour
+  def initialize(user, kind, name, page = nil)
     @user = user
     @kind = kind
     @name = name
+    @page = page
     raise ArgumentError, "name is required" if name.empty?
     raise ArgumentError, "name is too long (at most #{NAME_MAX} characters)" if name.length > NAME_MAX
   end
 
   def call
     query = JarvisNameFold.fold(@name)
-    scored = candidates(query).filter_map { |id, label| (score = score(query, label)) >= NEAREST ? { id:, name: label, score: score.round(2) } : nil }
-    scored.sort_by! { |row| [-row[:score], row[:name].downcase] }
-    answer(scored)
+    rows = candidates(query)
+    exact = exact_match(rows)
+    return exact if exact
+
+    qtokens = strict_tokens(@name)
+    all = rows.filter_map do |id, label|
+      (score = score(query, label)) >= NEAREST ? { id:, name: label, score: score.round(2), tier: tier(qtokens, label), whole: short_words_present?(qtokens, label) } : nil
+    end
+    all.sort_by! { |row| [row[:tier], -row[:score], row[:name].downcase] }
+    # A name missing the query's one-letter word is never a match, but may still be offered as "did you mean" when nothing matches
+    scored = all.select { |row| row[:whole] }
+    result = answer(scored.map { |row| row.except(:tier, :whole) }, scored)
+    return result unless result[:status] == "none"
+
+    result.merge(nearest: all.map { |row| row.except(:tier, :whole) }.sort_by { |row| [-row[:score], row[:name].downcase] }.first(3))
   end
 
   private
 
-  def answer(scored)
+  # CFO review B3 — one name that is, once case, punctuation, spaces, "Private Limited"/"Pvt Ltd", "and"/"&", spoken numbers and Roman
+  # numerals are folded, exactly the visible record's name is THAT record, however many look-alikes the fuzzy score would also list
+  # ("fund one" is Fund 1, not Fund 1 and Showcase Fund I). Two exact twins still ask; the page the user is on picks between them.
+  # Not the fuzzy fold: that drops "Pvt Ltd" and squeezes letters, so "S Pvt Ltd" and "SS" would be equal there.
+  def exact_match(rows)
+    key = strict_tokens(@name)
+    same = rows.select { |_id, label| strict_tokens(label) == key }.map { |id, label| { id:, name: label, score: 1.0 } }
+    return nil if same.empty?
+
+    same = [same.find { |row| on_page?(row[:id]) }] if same.size > 1 && same.one? { |row| on_page?(row[:id]) }
+    same.size == 1 ? { status: "one", matches: same, nearest: [] } : { status: "several", matches: same.first(MAX_MATCHES), nearest: [] }
+  end
+
+  def on_page?(id)
+    @page.is_a?(Hash) && @page["type"].to_s == KINDS.fetch(@kind).first.name && @page["id"].to_i == id.to_i
+  end
+
+  def strict_tokens(text)
+    text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").gsub("&", " and ").split(/[^[:alnum:]]+/).compact_blank.map do |word|
+      lower = word.downcase
+      # A Roman numeral is a numeral only as a whole word, and a lone lower-case letter ("i", "x") is just a letter
+      number = JarvisNameFold::ROMAN[word.upcase] if word == word.upcase || word.length > 1
+      LEGAL_WORDS.fetch(lower) { JarvisNameFold::WORDS[lower]&.to_s || number&.to_s || lower }
+    end
+  end
+
+  # A one- or two-letter word of the query ("A", "S") is a whole word of the name, never a piece of another word
+  def short_words_present?(qtokens, label)
+    shorts = qtokens.select { |token| token.length <= 2 && !token.match?(/\d/) && JarvisNameFold::TITLES.exclude?(token) }
+    shorts.empty? || (shorts - strict_tokens(label)).empty?
+  end
+
+  # 0 the name starts with the query's words, 1 it holds them as whole words, 2 only a look-alike
+  def tier(qtokens, label)
+    tokens = strict_tokens(label)
+    return 0 if tokens.first(qtokens.size) == qtokens
+    return 1 if (qtokens - tokens).empty?
+
+    2
+  end
+
+  def answer(scored, tiered = nil)
+    # ranking: starts-with whole word > contains whole word; one such name and no other that is as good is the answer
+    good = (tiered || []).select { |row| row[:tier] < 2 && row[:score] >= SEVERAL }
+    return { status: "one", matches: [scored.first], nearest: [] } if good.one? && tiered.first.equal?(good.first)
+
     top, second = scored.first(2)
     return { status: "one", matches: [top], nearest: [] } if top && top[:score] >= ONE && (second.nil? || top[:score] - second[:score] >= GAP)
 

@@ -55,7 +55,7 @@
         <% end %>
         <%# H36 — S opens the Support Assistant (only listed for users who have it) %>
         <%# The admin layout has no Support Assistant window (nor this helper): no help line there %>
-        <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent %>
+        <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent && !jarvis_front_door? %>
           <h6 class="shortcut-heading"><%= t('support_assistant.help.heading') %></h6>
           <dl class="shortcut-list">
             <div><dt><kbd>s</kbd></dt><dd><%= t('support_assistant.help.open') %></dd></div>

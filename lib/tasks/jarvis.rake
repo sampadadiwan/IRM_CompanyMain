@@ -7,14 +7,14 @@ namespace :jarvis do
     abort e.message
   end
 
-  desc "Score recorded Jarvis sessions against a question set: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console] (reads stored rows only)"
+  desc "Score recorded Jarvis sessions against a question set: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console|outbox] (reads stored rows only)"
   task score: :environment do
     set = ENV.fetch("SET", "spike")
     # X132 — an unknown set is refused before anything is read
     abort "unknown question set #{set} (known: #{JarvisSpikeScore::QUESTIONS_FILES.keys.join(', ')})" unless JarvisSpikeScore::QUESTIONS_FILES.key?(set)
 
     ids = ENV["SESSION_IDS"].to_s.split(",").map(&:strip).compact_blank
-    abort "usage: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console]" if ids.empty?
+    abort "usage: rake jarvis:score SESSION_IDS=1,2,3 [SET=spike|console|outbox]" if ids.empty?
 
     puts JarvisSpikeScore.call(session_ids: ids, set: set).report
   end

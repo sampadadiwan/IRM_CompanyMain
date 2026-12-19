@@ -64,7 +64,10 @@ module AgentOutboxApprovalWorld
   end
 
   def outbox_confirm_by_service(approval, user)
-    @confirm_result = AgentOutboxConfirm.call(approval:, user: User.find(user.id), confirmation: ApprovalConfirmation::Result.new(confirmed: true, how: "two_factor"))
+    # Passkey only (owner, 2026-12-18): the service path stands in for a verified passkey, so the history reads "with passkey"
+    credential = WebauthnCredential.find_by(user_id: user.id)
+    @confirm_result = AgentOutboxConfirm.call(approval:, user: User.find(user.id),
+                                              confirmation: ApprovalConfirmation::Result.new(confirmed: true, how: "passkey", credential:))
   end
 
   def outbox_text = [CGI.unescapeHTML(@outbox_body.to_s.gsub(/<[^>]+>/, " ")), @confirm_result&.sentence, @confirm_result&.refusal].compact.join(" ").squish
@@ -79,15 +82,8 @@ end
 
 Given("Meera has two-factor with an authenticator app") { @outbox_meera = outbox_authenticator(@outbox_meera) }
 
-Given("Meera has WhatsApp two-factor") do
-  @outbox_meera.update_columns(two_factor_enabled: true, two_factor_mode: "whatsapp", otp_secret: User.generate_otp_secret, whatsapp_enabled: true,
-                               phone: "9876543805", call_code: "91")
-  @outbox_meera = User.find(@outbox_meera.id)
-end
-
-Given("Meera has neither a passkey nor two-factor") do
+Given("Meera has no passkey") do
   WebauthnCredential.where(user_id: @outbox_meera.id).delete_all
-  @outbox_meera.update_columns(two_factor_enabled: false, two_factor_mode: nil)
 end
 
 Given("Bhavna Shah's contact has WhatsApp") do
@@ -127,14 +123,9 @@ When("Meera has signed the approval with the passkey") { @prepared_assertion = o
 
 When("Meera submits the signed approval") { outbox_confirm(assertion: @prepared_assertion) }
 
-When("Meera confirms with the correct code") do
+# E244 — a correct two-factor code posted to confirm is refused: approving takes a passkey only (owner, 2026-12-18)
+When("Meera posts her correct two-factor code to confirm") do
   outbox_confirm(code: User.find(@outbox_meera.id).current_otp)
-end
-
-When("Meera confirms with the wrong code {string}") { |code| outbox_confirm(code:) }
-
-When("Meera asks for a code instead") do
-  outbox_request(:post, send_code_agent_outbox_approval_path(@approval), {}, stream: true)
 end
 
 When("the approval clock moves on {int} minutes and {int} seconds") { |m, s| travel(m.minutes + s.seconds) }
@@ -160,8 +151,6 @@ When("Meera approves with the passkey and keeps the response") do
   outbox_confirm(assertion: @used_assertion)
 end
 
-When("the approval is made for {string} and sent by code") { |names| outbox_approve!(names) }
-
 When("Meera approves {string} through the service") { |names| outbox_approve!(names) }
 
 When("{string} approves {string} through the service") do |full_name, names|
@@ -181,11 +170,6 @@ Then("the approval is {word}") { |status| expect(AgentOutboxApproval.find(@appro
 Then("the approval was confirmed by {word} with the passkey {string}") do |method, nickname|
   approval = AgentOutboxApproval.find(@approval.id)
   expect([approval.status, approval.confirmation_method, approval.webauthn_credential&.nickname]).to eq(["confirmed", method == "passkey" ? "passkey" : "two_factor", nickname])
-end
-
-Then("the approval was confirmed by two-factor code") do
-  approval = AgentOutboxApproval.find(@approval.id)
-  expect([approval.status, approval.confirmation_method]).to eq(%w[confirmed two_factor])
 end
 
 Then("the outcome sentence is {string}") do |sentence|
@@ -211,14 +195,6 @@ end
 
 Then("the first proposal is superseded") { expect(AgentOutboxApproval.find(@first_approval.id).status).to eq("superseded") }
 
-Then("{int} wrong-code security events were recorded for Meera") do |count|
-  expect(SecurityEvent.where(kind: "two_factor.code_failed", user_id: @outbox_meera.id).count).to eq(count)
-end
-
-Then("a WhatsApp code was sent to Meera") do
-  expect(SendOtpToWhatsappJob).to have_received(:perform_later).at_least(:once)
-end
-
 Then("the confirm was refused with {string}") do |sentence|
   expect(@outbox_status).to eq(422)
   expect(outbox_text).to include(sentence)
@@ -226,7 +202,8 @@ end
 
 Then("the popup offers no way to approve") do
   ways = ApprovalConfirmation.methods_for(User.find(@outbox_meera.id))
-  expect(ways.values).to eq([false, false])
+  expect(ways).to eq(passkey: false) # passkey is the only way; two-factor is never offered (owner, 2026-12-18)
+  expect(@outbox_body.to_s).not_to include("outbox_approve_passkey")
   expect(outbox_text).to include(ApprovalConfirmation::NOT_FOUND_METHOD)
 end
 
@@ -438,5 +415,15 @@ Then("the popup links to adding a passkey") do
   html = Nokogiri::HTML5.fragment(@outbox_body.to_s)
   link = html.at_css("#outbox_add_passkey_link")
   expect(link).to be_present
-  expect(link["href"]).to eq(new_passkey_path)
+  expect(link["href"]).to eq(passkeys_path)
+end
+
+Then("the response carries the outcome {string} for a Jarvis panel to read, if one is open") do |sentence|
+  expect(CGI.unescape(page.driver.response.headers["X-Outbox-Outcome"].to_s)).to include(sentence)
+end
+
+Then("no notification parameter holds the note {string}") do |note|
+  events = Noticed::Event.all.to_a
+  expect(events).not_to be_empty
+  events.each { |e| expect(e.params.to_h.except(:agent_outbox_message_id).to_s).not_to include(note) }
 end

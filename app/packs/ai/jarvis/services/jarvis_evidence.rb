@@ -16,7 +16,7 @@ module JarvisEvidence
   # @return [Hash] { html: } or { refusal: } when the previous answer read nothing
   def render(session:, turn_seq:)
     previous = turn_seq.to_i - 1
-    lookups = previous.positive? ? JarvisLookup.where(jarvis_session_id: session.id, turn_seq: previous).order(:id).to_a : []
+    lookups = previous.positive? ? JarvisLookup.reads.where(jarvis_session_id: session.id, turn_seq: previous).order(:id).to_a : []
     return { refusal: NONE } if lookups.empty?
 
     reported = JarvisTurn.where(jarvis_session_id: session.id, turn_seq: previous).pick(:id)

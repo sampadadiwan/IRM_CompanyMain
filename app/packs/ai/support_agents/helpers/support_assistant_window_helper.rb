@@ -25,6 +25,17 @@ module SupportAssistantWindowHelper
     end
   end
 
+  # add-jarvis-slow-brain D47, H320 — the firm's front door is Jarvis (and this user may use Jarvis): the assistant icon opens the Jarvis panel
+  # in typed mode instead of the Support Assistant window. The window stays on the page (for "Earlier conversations" and its PDFs), but
+  # its own launchers (S, the "+" menu entry, the bubble) are not offered. A user Jarvis refuses keeps the Support Assistant (never none).
+  #
+  # @return [Boolean]
+  def jarvis_front_door?
+    return @jarvis_front_door if defined?(@jarvis_front_door)
+
+    @jarvis_front_door = current_user&.entity&.entity_setting&.jarvis_front_door == "jarvis" && policy(JarvisSession).new?
+  end
+
   # H36 — this page for the window's chip: the record it is about (when the assistant can look that type
   # up) or the screen's name. The server checks it again when the window opens (SupportAssistantPageRef).
   #
@@ -44,7 +55,7 @@ module SupportAssistantWindowHelper
   # Whether the "Need help?" bubble shows: only on the fund manager's own dashboard, where it always was
   # (fm_dashboard2; not another dashboard picked with ?dashboard=). Other pages: S and the "+" menu.
   def support_assistant_bubble?
-    controller_name == "entities" && action_name == "dashboard" && params[:dashboard].blank? && current_user.entity&.is_fund?
+    controller_name == "entities" && action_name == "dashboard" && params[:dashboard].blank? && current_user.entity&.is_fund? && !jarvis_front_door?
   end
 
   private

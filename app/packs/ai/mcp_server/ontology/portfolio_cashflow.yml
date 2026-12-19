@@ -1,0 +1,54 @@
+# Ontology for PortfolioCashflow as exposed over MCP (CFO review §2: "Portfolio income (dividends, interest)").
+---
+entity: portfolio_cashflow
+label: Portfolio Cashflow
+model: PortfolioCashflow
+area: funds
+description: >-
+  Cash a fund received from a portfolio company outside a sale — dividends, interest, coupons — tagged by kind. Rows are
+  per fund, company and instrument. "Portfolio income" on a holding is the sum of its cashflows tagged Actual.
+
+tools:
+  list_portfolio_cashflows:
+    kind: detail
+    summary: >-
+      Use it for dividend and interest income: what a fund (or the whole firm) received from its portfolio companies in a
+      period, by company, instrument and tag. Each answer carries totals over EVERY matching cashflow, split by currency
+      and tag, not just the rows shown.
+    notes:
+      - >-
+        Totals are not cut by the row limit. Only cashflows tagged Actual count as portfolio income on a holding
+        (list_portfolio_holdings); other tags are projections or other flows — say which tag you are adding up.
+    params:
+      fund_ids:
+      portfolio_company_id:
+      from_date:
+        type: string
+        format: date
+        description: First payment date, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Last payment date, YYYY-MM-DD.
+      tag:
+        type: string
+        description: Only this tag, e.g. Actual.
+      limit:
+        type: integer
+        description: At most this many rows (default 50, at most 100). Totals still cover everything matching.
+    returns:
+      fund: The receiving fund.
+      portfolio_company: The paying company.
+      instrument: The instrument the cash came from.
+      payment_date: When it was received.
+      amount: Amount in major units of `currency`.
+      currency: The FUND's currency.
+      tag: What kind of cashflow (Actual counts as portfolio income).
+      totals: All matching cashflows added up, per currency and tag, in major units.
+
+caveats:
+  - >-
+    Amounts are in the FUND's currency. Totals are split by currency, so funds that report in different currencies are
+    never added together.
+  - >-
+    Only the tag Actual feeds a holding's portfolio_income; a total over every tag is not "income received".

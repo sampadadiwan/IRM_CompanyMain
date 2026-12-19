@@ -64,7 +64,7 @@ Feature: Jarvis spoken money
     Then the row of "Small" says "committed_spoken" as "8.5 lakh rupees"
     And the row of "Tiny" says "committed_spoken" as "75 thousand rupees"
 
-  # E127 — Edge case: a large result has no spoken fields in its rows, only the totals
+  # E127 — Edge case: a large result (CFO review B2) carries each amount as words in place of the raw figure, plus the totals
   Scenario: Large result
     Given Demo Capital's capital call "Call 5" has 62 investors late
     And Meera has started Jarvis
@@ -72,5 +72,6 @@ Feature: Jarvis spoken money
       """
       {"query": {"capital_call_id_eq": {call5}}, "limit": 100}
       """
-    Then the lookup answer for the model has no "_spoken" keys in its rows
+    Then the lookup answer for the model has no "due_amount" keys in its rows
+    And the answer for the model has no raw money in its rows
     And the spoken total of "due_amount" is "62.0 lakh rupees"

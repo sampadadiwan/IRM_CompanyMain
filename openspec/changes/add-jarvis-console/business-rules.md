@@ -218,6 +218,9 @@ Phase 0's shared setup ([spike business rules](../add-jarvis-voice-spike/busines
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E133 | Two close matches | #401 | `resolve_investor("Arora")` | several: Arora Family Trust, Arora Holdings | JV: Two close matches | jarvis_name_resolution.feature |
+| E183 | House rules after a soft delete | The firm's house rules row was soft-deleted | An admin saves house rules | Saved: the deleted row is restored from the defaults and updated (it holds the unique firm slot; a new row failed on save — owner's dev firm, 2026-12-18) | Admin › Jarvis house rules | jarvis_house_rules.feature |
+| H122 | Firm picks the deep answer model | Demo Capital (Gemini + Anthropic keys), no pin | Arjun (admin) opens Settings › Jarvis house rules, picks Claude Opus 5.5, saves; later picks Default | Select reads "Default (Gemini 3.8 Flash)"; saved as the firm's pin `claude-opus-5-5` (the same pin Admin › Entities sets); Default clears it (owner, 2026-12-19) | Settings › Jarvis house rules | jarvis_house_rules.feature |
+| X133 | Deep answer model without a key | No OpenAI key | A crafted PATCH with `deep_model: gpt-5.5` and decimals 2 | "The firm has no key for that model."; no pin, and the house rules in the same save are not saved | Settings › Jarvis house rules | jarvis_house_rules.feature |
 | E134 | Hindi script | #401 | `resolve_investor("अनिल कुलकर्णी")` | one: Anil Kulkarni | JV: Hindi script | jarvis_name_resolution.feature |
 | E135 | "and" for "&" | #401 | `resolve_investor("Mehta and Sons")` | one: Mehta & Sons | JV: Spelling variant | jarvis_name_resolution.feature |
 | E136 | Title and doubled letter | #401 | `resolve_investor("Mr Iyyer")` | one: Iyer Ventures | JV: Spelling variant | jarvis_name_resolution.feature |
@@ -446,6 +449,8 @@ Owner, 2026-12-18: Jarvis activity must show what Jarvis actually put on screen 
 | H160 | Table and chart kept with the turn | Lookup `fc_1` (2 rows); turn 2 shows a table and a bar chart | Turn 2 is reported; the lookup's data then changes; an admin opens the turn | Snapshot holds `table, chart`; the page shows the table with the old rows and the chart as it was, not the new data | JV: Screen snapshots | jarvis_screen_snapshots.feature |
 | H161 | Under the turn that drew it | Turn 1 drew nothing, turn 2 a table | Admin opens the sitting | Turn 2 has a "Show table" toggle in the Conversation card; turn 1 has none | JV: Screen snapshots | jarvis_screen_snapshots.feature |
 | H162 | Comparison and tiles | A comparison and a tile in one turn | Reported, opened | Snapshot `pivot, tiles`; each drawn by its own partial | JV: Screen snapshots | jarvis_screen_snapshots.feature |
+| H170 | Two columns in one chart | Lookup `fc_g1` with `realized_gain` and `unrealized_gain` in ₹ | `show_chart` with `y: ["realized_gain","unrealized_gain"]` | One dataset per column, named "Realized gain" and "Unrealized gain"; axis titled INR | JV: Charts of several columns | jarvis_chart.feature |
+| H171 | Snapshot keeps every dataset | H170 in a turn | Turn reported | The turn's screen snapshot holds the chart with both datasets | JV: Charts of several columns | jarvis_chart.feature |
 
 #### Edge cases
 
@@ -462,6 +467,10 @@ Owner, 2026-12-18: Jarvis activity must show what Jarvis actually put on screen 
 | E208 | Answer split by an early turnComplete | Browser: spoken text, turnComplete, more spoken text, turnComplete | The panel reports | One turn with the whole text (a turn is reported after 1.5 s of quiet, not at the first turnComplete) | JV: Split answers | jarvis_panel.feature |
 | E209 | Tail after the report | The turn was reported, 2 s later Gemini says more with no new question | The panel reports again | The same turn holds the longer text; still one turn | JV: Split answers | jarvis_panel.feature |
 | E210 | Interrupted before an answer | Question asked, nothing said, the user holds Space again | Second question answered | Turn 1 stored with `outcome` interrupted and its question; turn 2 is its own | JV: Split answers | jarvis_panel.feature |
+| E290 | Several columns and series | `y` has two columns and `series` is given | `show_chart` | Refused: "Chart several columns, or one column split by series, not both"; no screen | JV: Charts of several columns | jarvis_chart.feature |
+| E291 | Columns in different currencies | `realized_gain` in ₹, `unrealized_gain` in $ | `show_chart` with both | Refused: "… are in different currencies; chart them separately"; no screen | JV: Charts of several columns | jarvis_chart.feature |
+| E292 | More than four columns | Five numeric columns | `show_chart` with all five | Refused: "Chart at most 4 columns at once" | JV: Charts of several columns | jarvis_chart.feature |
+| E293 | Duplicate point with several columns | Two rows for one x | `show_chart` with two columns | The point is left empty in each dataset and named, never summed | JV: Charts of several columns | jarvis_chart.feature |
 
 #### Error cases
 
@@ -555,6 +564,7 @@ flowchart LR
 | Page limit isolation | X140, X141, X142 |
 | Screen snapshots | H160, H161, H162, E200, E201, E202, E203, E204, E205, E206, E207, X150, X151 |
 | Split answers and interrupted turns | E208, E209, E210 |
+| Charts of several columns | H170, H171, E290, E291, E292, E293 |
 | (modified) Unknown lookup reference | X102, X107 |
 | (modified) More than 50 rows | E113 |
 | (modified) Comparison source rows | E110, E112 |

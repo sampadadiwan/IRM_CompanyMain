@@ -1,0 +1,14 @@
+# What Jarvis may point at (add-jarvis-wow D72). One list per page type (the record type the page shows); each key is the value of a
+# `data-jarvis-key` attribute in that page's markup, with the words Jarvis is told it points at. The model names a key, never a selector:
+# a key not listed here for the page the user is on rings nothing. Adding a key means adding the attribute to the view as well.
+CapitalCall:
+  call-outstanding: the Due card, the amount still outstanding
+  call-remittances-tab: the Remittances tab
+  call-stats: the row of totals at the top
+Fund:
+  fund-commitments-tab: the Commitments tab
+  fund-called: the Called card, the capital called so far
+  fund-stats: the row of totals at the top
+Investor:
+  investor-commitments: the Committed card
+  investor-kycs-tab: the KYC Verified card

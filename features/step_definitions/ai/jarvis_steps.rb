@@ -749,3 +749,19 @@ Then("Demo Capital's 45-day-old turn is gone and Other Capital's is kept") do
   expect(JarvisTurn.where(entity_id: jarvis_firm("Demo Capital").id, turn_seq: 45)).to be_none
   expect(JarvisTurn.where(entity_id: jarvis_firm("Other Capital").id, turn_seq: 45).count).to eq(1)
 end
+
+# CFO review B4 / B7 — screen actions are recorded without costing a slot; argument problems name the fix
+Then("the lookup {string} is recorded as {string} with the reason {string}") do |call_ref, outcome, reason|
+  lookup = JarvisLookup.find_by!(call_ref:)
+  expect([lookup.outcome, lookup.reason]).to eq([outcome, reason])
+end
+
+Then("the lookup {string} is recorded as the screen action {string}") do |call_ref, tool|
+  lookup = JarvisLookup.find_by!(call_ref:)
+  expect(lookup.tool_name).to eq(tool)
+  expect(lookup).to be_screen_action
+end
+
+Then("the answer for the model does not say {string}") do |text|
+  expect(jarvis_for_model.to_s).not_to include(text)
+end

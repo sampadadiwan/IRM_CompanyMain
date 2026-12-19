@@ -59,7 +59,9 @@ module CapHive
         # ratio_review/ is the RatioReview:: namespace (RatioReview::RatioFinder) in the funds pack
         path_str.match?(%r{/ratio_review(/|$)}) ||
         # jarvis_gold/ is the JarvisGold:: namespace (JarvisGold::Item, ::Scorer) in the jarvis pack - openspec/changes/add-jarvis-slow-brain
-        path_str.match?(%r{/jarvis_gold(/|$)})
+        path_str.match?(%r{/jarvis_gold(/|$)}) ||
+        # jarvis_review_pack/ is the JarvisReviewPack:: namespace (JarvisReviewPack::CapitalCall) in the jarvis pack - docs/modules/ai/jarvis/jarvis_reviews_design.md
+        path_str.match?(%r{/jarvis_review_pack(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

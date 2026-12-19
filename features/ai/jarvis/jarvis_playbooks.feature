@@ -66,7 +66,7 @@ Feature: Jarvis checklists
     And the run's verdict is "Can't tell"
     And the run is marked for review
 
-  # H313 — a verdict on the list that cites no check of the checklist does not stand either
+  # (same rule as the scenario above) — a verdict on the list that cites no check of the checklist does not stand either
   Scenario: Verdict that cites nothing
     Given the model will answer with the verdict "Matches — fund rate" citing no check
     When Meera routes "Why is Kotak's fee different?" on Kotak's commitment page

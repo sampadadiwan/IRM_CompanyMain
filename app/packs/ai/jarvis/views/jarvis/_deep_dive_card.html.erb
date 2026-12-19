@@ -14,7 +14,7 @@
   <div class="card-body py-2">
     <div class="d-flex align-items-center gap-2 mb-1">
       <i class="ti ti-zoom-scan text-primary"></i>
-      <strong>Deep dive</strong>
+      <strong><%= run&.note? ? "Note" : (run&.review? ? "Review" : "Deep dive") %></strong>
       <span class="badge <%= badge.last %>"><%= badge.first %></span>
     </div>
     <p class="mb-1 small"><%= record.question %></p>
@@ -47,8 +47,10 @@
     <% elsif state == "failed" %>
       <p class="mb-0 small text-danger">I couldn't finish looking into this. Please try again, or pass it to CapHive support.</p>
     <% elsif state == "done" %>
+      <%# A run that finished after the 30 second mark (phase 5): a short line here, the answer under Ready answers (D46). One that finished by the mark is the full _deep_card instead. %>
       <ol class="small mb-1 ps-3 jv-deep-steps"><% steps.each do |label| %><li><%= label %></li><% end %></ol>
-      <p class="mb-0 small text-success">Finished in <%= format("%d:%02d", *run.elapsed_seconds.divmod(60)) %>. The answer is in your Support Assistant conversation.</p>
+      <p class="mb-1 small text-success">Finished in <%= format("%d:%02d", *run.elapsed_seconds.divmod(60)) %>. Your answer is ready.</p>
+      <button type="button" class="btn btn-primary btn-sm" data-action="click->jarvis#openReady" data-jarvis-url="<%= jarvis_deep_run_path(run) %>" data-jarvis-delivered-url="<%= delivered_jarvis_deep_run_path(run) %>">Open answer</button>
     <% end %>
   </div>
 </div>

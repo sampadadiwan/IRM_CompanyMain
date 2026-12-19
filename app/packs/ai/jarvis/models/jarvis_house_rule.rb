@@ -37,7 +37,15 @@ class JarvisHouseRule < ApplicationRecord
   # @param entity [Entity]
   # @return [JarvisHouseRule] the firm's record, or an unsaved one holding the defaults (E132)
   def self.for(entity)
-    find_by(entity_id: entity.id) || new(DEFAULTS.merge(entity: entity))
+    rule = with_deleted.find_by(entity_id: entity.id)
+    return new(DEFAULTS.merge(entity: entity)) unless rule
+    return rule unless rule.deleted?
+
+    # A soft-deleted row (Trackable is paranoid) still holds the unique entity_id, so building a new one failed on save (found on dev
+    # for entity 157, 2026-12-18). Hand back that row from the defaults, as if it were new, with deleted_at cleared in memory only:
+    # the form is a GET (read-only database role), and the row comes back when the admin saves. Its history stays in the audits.
+    rule.assign_attributes(DEFAULTS.merge(deleted_at: nil))
+    rule
   end
 
   # The textarea's text: one preference a line

@@ -1,0 +1,7 @@
+<%# "Deck ready" line Jarvis puts on the panel after build_deck (add-jarvis-wow card ⑦): a link to the deck page, the only way in.
+    The link goes through the route helper for the server's own deck id, never through anything the model said. %>
+<div class="alert alert-light border small mb-2" data-jarvis-deck-ready>
+  <i class="ti ti-presentation text-primary me-1"></i>
+  Your IC deck is ready (<%= pluralize(deck.slides.size, "slide") %>, draft):
+  <%= link_to deck.title, jarvis_deck_path(deck), id: "jarvis_deck_ready_link", class: "fw-semibold" %>
+</div>

@@ -1,0 +1,76 @@
+# Deleted documents and folders, and who deleted them (Jarvis + MCP). Read-only: restoring is done on the
+# show_deleted screen, whose link every answer carries.
+---
+entity: deleted_document
+label: Deleted documents
+model: Document
+area: documents
+description: >-
+  Documents (or folders) that were deleted, with who deleted them, when and from where. A deleted
+  document is soft-deleted: it still exists and can be restored on the screen the answer links to.
+
+tools:
+  list_deleted_documents:
+    kind: detail
+    summary: >-
+      Use it for "were any documents deleted?", "who deleted the remittance notice?" and "was anything
+      removed from the Fund 1 data room last month?". It lists, newest deletion first, what was deleted
+      and by whom; only documents the user could open before they were deleted are included.
+    notes:
+      - kind "documents" (the default) lists deleted files; kind "folders" lists deleted folders (deleting a folder deletes the files in it too).
+      - A folder filter covers that folder AND all folders below it. Give folder_id, or folder_name for an exact folder name (several matches come back as a list to ask the user about).
+      - deleted_by is a person's name, or part of it. Documents deleted by a background job, an import or a cascade have no person and read "System".
+      - Dates are YYYY-MM-DD and inclusive.
+      - Every answer carries `deleted_list_link`, the screen that lists the same deleted records with a Restore button. Show it to the user; never read it out. This tool cannot restore anything.
+      - At most 50 rows are returned; `total_matching` is how many there are.
+    params:
+      kind:
+        type: string
+        enum: [documents, folders]
+        description: documents (default) or folders.
+      folder_id:
+        type: integer
+        description: A folder, from a previous answer. Includes every folder below it.
+      folder_name:
+        type: string
+        description: Exact name of a folder (e.g. a data room folder), when its ID is not known.
+      name_contains:
+        type: string
+        description: Part of the document or folder name.
+      owner_type:
+        type: string
+        description: "What the document was filed on: CapitalRemittance, CapitalCommitment, CapitalDistributionPayment, CapitalCall, CapitalDistribution, Fund, InvestorKyc, Investor..."
+      owner_id:
+        type: integer
+        description: That record's ID (with owner_type).
+      fund_id:
+        type: integer
+        description: Documents filed on this fund or on its calls, distributions, commitments, remittances or payments.
+      capital_call_id:
+        type: integer
+        description: Documents filed on this capital call's remittances.
+      investor_id:
+        type: integer
+        description: Documents filed on this investor's commitments, remittances or distribution payments.
+      deleted_by:
+        type: string
+        description: Name, or part of the name, of the person who deleted it.
+      deleted_from:
+        type: string
+        description: "First day deleted, YYYY-MM-DD."
+      deleted_to:
+        type: string
+        description: "Last day deleted, YYYY-MM-DD."
+      limit:
+        type: integer
+        description: Rows to return, 1 to 50 (default 25).
+    returns:
+      name: File or folder name.
+      folder: Full folder path (documents).
+      belongs_to: What it was filed on, e.g. "CapitalRemittance".
+      owner: That record's name.
+      deleted_at: When it was deleted.
+      deleted_by: The person, or "System" when no person was recorded.
+      ip_address: Where the deletion came from, when recorded.
+      total_matching: How many records match the filters.
+      deleted_list_link: The CapHive screen listing these deleted records, with Restore. Not to be read aloud.

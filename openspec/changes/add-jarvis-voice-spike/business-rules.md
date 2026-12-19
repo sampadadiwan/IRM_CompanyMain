@@ -291,9 +291,10 @@ Alt+J opens Jarvis on any page a GP opens; the page's record is sent the way the
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E25 | Alt+J in a text field | Cursor in a text field | Presses Alt+J | Nothing happens: panel stays closed, no session | JV: Alt+J in a text field | jarvis_any_page.feature |
-| E26 | Ending from the keyboard | Jarvis listening on Call 4's page | Alt+J again, or Esc (outline, 2 examples) | Session ended, floating panel closed, 0 open sessions | JV: Ending from the keyboard | jarvis_any_page.feature |
+| E26 | Ending from the keyboard | Jarvis listening on Call 4's page | Escape, then Alt+J | Escape leaves Jarvis open and the session running (owner, Dec 19, 2026: Esc closes modals and dropdowns on the page and must not end the sitting); Alt+J ends the session and closes the panel | jarvis_any_page.feature |
 | E27 | A list page | Meera on the capital calls list | Alt+J | Instruction names the screen only: no record type, no id | JV: A list page | jarvis_any_page.feature |
 | E28 | Record without a lookup tool | Meera on a deal's page; no allowlisted tool narrows to a deal | Starts Jarvis from that page | Instruction names the deal and says "No lookup is available for deal records", so the model does not guess a filter | JV: Record without a lookup tool | jarvis_any_page.feature |
+| E156 | Links open in a new tab | Jarvis has drawn an answer with a record link | Meera clicks the link | The record opens in a new tab; this page and its sitting carry on (Listening). The Approve card, modal toggles, actions, in-page, mailto and Ctrl/Shift clicks are left to the browser; navigate_to still moves the page (the floating panel survives it). Owner, Dec 19, 2026 | Jarvis panel | jarvis_panel.feature |
 
 #### Error cases
 

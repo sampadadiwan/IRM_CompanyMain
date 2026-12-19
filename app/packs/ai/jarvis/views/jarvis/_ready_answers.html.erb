@@ -1,0 +1,25 @@
+<%# Ready answers (add-jarvis-slow-brain D46): deep answers that finished after the 30 second mark (or failed) and have not been opened, newest
+    first, at most 20 from the last 7 days. Rows look like the Jarvis activity list (question, when, state). Clicking one asks for its card
+    (jarvis#openReady); opening marks it delivered. Everything here is escaped by ERB. Locals: runs (columns id, question, finished_at, status only). %>
+<div class="card border-0 shadow-sm mt-2 mb-2 jv-ready" data-count="<%= runs.size %>">
+  <div class="card-body py-2">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <i class="ti ti-inbox text-primary"></i><strong>Ready answers</strong>
+      <button type="button" class="btn-close ms-auto" aria-label="Close Ready answers" data-action="click->jarvis#closeReady"></button>
+    </div>
+    <% if runs.empty? %>
+      <p class="mb-0 small text-muted">No answers waiting.</p>
+    <% else %>
+      <ul class="list-group list-group-flush">
+        <% runs.each do |run| %>
+          <li class="list-group-item px-0 py-1 d-flex align-items-center gap-2" data-jarvis-ready-run="<%= run.id %>">
+            <button type="button" class="btn btn-link btn-sm text-start text-decoration-none p-0 flex-grow-1 text-truncate" data-action="click->jarvis#openReady"
+                    data-jarvis-url="<%= jarvis_deep_run_path(run) %>" data-jarvis-delivered-url="<%= delivered_jarvis_deep_run_path(run) %>"><%= run.question.truncate(90) %></button>
+            <% if run.status == "failed" %><span class="badge bg-danger-subtle text-danger">Not finished</span><% end %>
+            <span class="small text-muted text-nowrap"><%= l(run.finished_at, format: :abbr_date_time) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

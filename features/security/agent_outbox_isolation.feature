@@ -62,7 +62,7 @@ Feature: Outbox isolation
   Scenario: X217 Someone else's proposal is not found
     Given "Arjun Rao" is a second company admin of "Demo Capital"
     And Meera has proposed approving "Arora Holdings"
-    When "Arjun Rao" confirms Meera's approval with a code
+    When "Arjun Rao" confirms Meera's approval
     Then the outbox response is not found
     When "Arjun Rao" fetches the options of Meera's approval
     Then the outbox response is not found
@@ -76,6 +76,7 @@ Feature: Outbox isolation
     And the draft of "Arora Holdings" is unchanged and still pending
     And no email was sent
 
+  # X219 — a wrong site address, a removed passkey and a counter that went backwards (a, b, c)
   Scenario: X219a An assertion made for another site address is refused
     Given Meera has proposed approving "Arora Holdings"
     And "Meera Iyer" is signed in to the outbox
@@ -118,3 +119,36 @@ Feature: Outbox isolation
     When Arjun deletes Meera's passkey
     Then the outbox response is not found
     And the passkey still exists
+
+  # add-jarvis-outbox phase 6 — the Jarvis tools reach only what the person may reach; they never send.
+  @jarvis
+  Scenario: X226 With the outbox off a crafted Jarvis outbox call is refused
+    Given Meera starts Jarvis at Demo Capital
+    And Demo Capital switches the outbox off
+    When Jarvis calls the tool "propose_outbox_decision"
+    Then the answer for the model says "That lookup is not allowed."
+    When Jarvis calls the tool "draft_capital_call_reminders"
+    Then the answer for the model says "That lookup is not allowed."
+    And every outbox draft is pending
+    And no proposal exists
+
+  # (X227 is the scenario in jarvis_outbox.feature; this is the same rule seen from the isolation suite)
+  @jarvis
+  Scenario: A capital call of another firm cannot be drafted
+    Given Meera starts Jarvis at Demo Capital
+    When Jarvis drafts the reminders for the call of another firm
+    Then the answer for the model says "not found or no access"
+    And no outbox draft exists for "Other Investor"
+
+  @jarvis
+  Scenario: X230 Another firm's batch reads as not found to Jarvis
+    Given "Olivia Park" is a company admin of "Other Capital" with the outbox on
+    And Olivia uses Jarvis at Other Capital and has started it
+    When Olivia asks Jarvis to list and propose on Meera's batch
+    Then Jarvis told Olivia "not found or no access" both times
+
+  # Security row 10 — rate limiting: the confirm and passkey paths are throttled per IP (20 a minute) before any controller runs
+  @rack_attack @rack_test
+  Scenario: A client posting confirmations in a flood from one IP is throttled
+    When 21 confirmations are posted to the Outbox from IP "203.0.113.9"
+    Then the last of those confirmations was throttled

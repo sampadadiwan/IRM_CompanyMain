@@ -20,6 +20,12 @@ class JarvisRetentionJob < ApplicationJob
       cutoff = retention.days.ago.beginning_of_day
       purge(JarvisLookup.where(entity_id:, created_at: ...cutoff))
       purge(JarvisTurn.where(entity_id:, created_at: ...cutoff))
+      # add-jarvis-wow E422 — IC decks follow the firm's retention too (before the sessions they point at)
+      purge(JarvisDeck.where(entity_id:, created_at: ...cutoff))
+      # add-jarvis-slow-brain E379 — deep runs (question, spoken script, key points, figures) and their offers follow the firm's retention too;
+      # the cited figures on support_assistant_reads live and die with that table's own 90 days
+      purge(JarvisDeepOffer.where(entity_id:, created_at: ...cutoff))
+      purge(JarvisDeepRun.where(entity_id:, created_at: ...cutoff))
       purge(empty_old_sessions(entity_id, cutoff))
     end
   end
@@ -44,6 +50,9 @@ class JarvisRetentionJob < ApplicationJob
     JarvisSession.where(entity_id:, created_at: ...cutoff)
                  .where.not(id: JarvisTurn.select(:jarvis_session_id))
                  .where.not(id: JarvisLookup.select(:jarvis_session_id))
+                 .where.not(id: JarvisDeck.select(:jarvis_session_id))
+                 .where.not(id: JarvisDeepRun.select(:jarvis_session_id))
+                 .where.not(id: JarvisDeepOffer.select(:jarvis_session_id))
   end
 
   def purge(relation)

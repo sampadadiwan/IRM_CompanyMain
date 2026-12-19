@@ -1,0 +1,46 @@
+<%# Deep answers (owner, 2026-12-19: /jarvis_deep_runs showed the panel's raw JSON in a browser): the signed-in user's own deep answers,
+    newest 50, laid out like Jarvis activity. Read-only; a finished answer opens its card. %>
+<div class="container-fluid" id="jarvis_deep_runs_page">
+  <div class="d-sm-flex align-items-center justify-content-between mb-2">
+    <h1 class="h3 mb-0 text-gray-800">Deep answers
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Your own deep answers (the Dig deeper runs), newest first, the last <%= JarvisDeepRunsController::PAGE_SIZE %>. The model is the one that answered."></i>
+    </h1>
+  </div>
+
+  <% if @runs.empty? %>
+    <div class="card shadow-sm border-0" id="jarvis_deep_runs_empty">
+      <div class="card-body text-center text-muted py-5">
+        <i class="ti ti-zoom-scan fs-8 d-block mb-2"></i>
+        No deep answers yet. Ask Jarvis a "why" question and click Dig deeper.
+      </div>
+    </div>
+  <% else %>
+    <div class="table-responsive">
+      <table id="jarvis_deep_runs" class="table table-bordered dataTable action_table hover">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Question</th>
+            <th>Status</th>
+            <th>Model</th>
+            <th class="text-end">Took</th>
+            <th>Opened</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @runs.each do |run| %>
+            <tr id="jarvis_deep_run_row_<%= run.id %>">
+              <td class="text-nowrap"><%= l(run.created_at, format: :abbr_date_time) %></td>
+              <td><%= JarvisDeepDelivery.finished?(run) ? link_to(run.question.to_s.truncate(120), jarvis_deep_run_path(run)) : run.question.to_s.truncate(120) %></td>
+              <td><%= run.status.humanize %></td>
+              <td class="text-nowrap"><%= run.model %></td>
+              <td class="text-end text-nowrap"><%= run.started_at && run.finished_at ? "#{(run.finished_at - run.started_at).round} s" : "" %></td>
+              <td><%= run.delivered_at ? "Yes" : "" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

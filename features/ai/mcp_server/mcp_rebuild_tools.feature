@@ -16,6 +16,13 @@ Feature: MCP rebuild tools
     Then the MCP reply should list the "recompute_account_entry" tool
     And the MCP reply should list the "explain_commitment_balance" tool
 
+  # E356 — Ontology drift guard: the two new ontologies are loaded and every filter, sort and aggregate they advertise works
+  # (the full ~1400-condition sweep lives in mcp_ontology.feature; running the same steps here fails this file when a rebuild YAML drifts)
+  Scenario: The rebuild ontologies pass the drift guard
+    Then the ontology includes "account_entry_recompute" and "commitment_balance"
+    And every filter the ontology advertises works against its model
+    And every sort option the ontology advertises is honoured by Ransack
+
   # H314 — Happy path: the fee is worked out again from its stored rate, base and days, less the adjustment
   Scenario: Ledger entry rebuilt
     Given Kotak's Q3 fee entry of 3150000 rupees was recorded from 2.25% of 56,00,00,000 rupees for 92 days less an adjustment
@@ -64,7 +71,7 @@ Feature: MCP rebuild tools
     And the balance lists 2 remittances
     And the tool result names "Call 4"
 
-  # X319 — Error case: another firm's commitment reads as not found
+  # (same rule as the scenario above) — Error case: another firm's commitment reads as not found
   Scenario: Balance of a commitment the user cannot see
     Given Blue Peak has a commitment of 10000000 rupees
     When the MCP client explains Blue Peak's commitment balance

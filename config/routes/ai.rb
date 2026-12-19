@@ -159,9 +159,13 @@ delete 'support_console/:entity_id/turns/current', to: 'support_console#stop_tur
 
 # Jarvis voice spike (openspec/changes/add-jarvis-voice-spike): start, reconnect and end a voice session. Tool calls
 # (phase 2) and turn reports (phase 3) go under it.
+# add-jarvis-wow card ⑧: full-screen Jarvis for firms CapHive has allowed on stage
+get 'jarvis/stage', to: 'jarvis_stage#show', as: :jarvis_stage
+
 resources :jarvis_sessions, only: %i[create destroy] do
   post :reconnect, on: :member
   patch :page_scope, on: :member
+  patch :page, on: :member
   resources :tool_calls, only: :create, controller: "jarvis_tool_calls"
   resources :turns, only: :create, controller: "jarvis_turns"
   # add-jarvis-slow-brain: the server sorts each question into A / B / C and, for C, offers a deep dive
@@ -175,12 +179,23 @@ resources :jarvis_deep_offers, only: [] do
     post :decline
   end
 end
-resources :jarvis_deep_runs, only: [] do
+# index = Ready answers, show = one answer's card, delivered (PATCH, never a GET) = the user has seen it (add-jarvis-slow-brain ⑧)
+resources :jarvis_deep_runs, only: %i[index show] do
   post :cancel, on: :member
+  patch :delivered, on: :member
 end
 
 # Jarvis Console (openspec/changes/add-jarvis-console): the firm's house rules, one record per firm, so no id in the URL (X113).
 resource :jarvis_house_rules, only: %i[edit update]
+
+# Jarvis briefing card (add-jarvis-wow card ③): the panel fetches it when it opens; Dismiss marks it heard. No id: always the signed-in user's own.
+get 'jarvis_briefing', to: 'jarvis_briefings#show', as: :jarvis_briefing
+post 'jarvis_briefing/dismiss', to: 'jarvis_briefings#dismiss', as: :dismiss_jarvis_briefing
+
+# Jarvis IC decks (add-jarvis-wow, card ⑦): the owner's slides, title edits, review. Only the builder may open one (JarvisDeckPolicy).
+resources :jarvis_decks, only: %i[show update destroy] do
+  post :review, on: :member
+end
 
 # Jarvis activity (add-jarvis-console, card ⑧): the turns Jarvis recorded, read by a company admin (the firm's) or a GP user (their own)
 resources :jarvis_turns, only: %i[index show]

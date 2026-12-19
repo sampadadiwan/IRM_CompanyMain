@@ -29,12 +29,19 @@ tools:
   - get_portfolio_company_details
   - get_portfolio_company_snapshot
   - list_portfolio_investments
+  # CFO review §2/§4: positions (cost, FMV, MOIC, written off / exited), dividend and interest income, conversions, FX rates
+  - list_portfolio_holdings
+  - list_portfolio_cashflows
+  - list_stock_conversions
+  - list_exchange_rates
   - list_portfolio_kpis
   - list_valuations
   - get_cap_table
   - get_investments_in_cap_table
   - list_deals
   - list_tasks
+  # Deleted documents / folders and who deleted them (read-only; the answer links the screen that has Restore)
+  - list_deleted_documents
 
 # Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
 # and they are counted against the session's limits like any lookup.
@@ -45,3 +52,13 @@ jarvis_tools:
   - what_changed
   # add-jarvis-slow-brain D33: "how do I..." over the user guides, the Support Assistant's own search
   - search_user_guides
+  # add-jarvis-wow D65: reads the user's briefing (JarvisBriefingTool); counted, cached and recorded like any lookup
+  - read_briefing
+
+# add-jarvis-outbox D40: Jarvis drafts reminders into the Outbox and proposes decisions; it never sends or approves. `category: outbox`
+# entries are declared and run only for firms that have the outbox switched on (JarvisToolAllowlist drops them otherwise).
+outbox_tools:
+  - { name: draft_capital_call_reminders, category: outbox }
+  - { name: draft_kyc_reminders, category: outbox }
+  - { name: list_outbox, category: outbox }
+  - { name: propose_outbox_decision, category: outbox }
