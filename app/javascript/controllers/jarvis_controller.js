@@ -61,6 +61,10 @@ export default class extends Controller {
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
   connect() {
+    // Links Jarvis shows open in a new tab, so the sitting here keeps going (owner, Dec 19, 2026). Added on every connect and removed on
+    // every disconnect: the floating panel's element survives Turbo visits and must not collect a second listener.
+    this.boundLinkClicked = this.boundLinkClicked || this.linkClicked.bind(this)
+    this.element.addEventListener("click", this.boundLinkClicked)
     // phase 5 (D73, R32): Turbo moved this same element into the next page, so disconnect() just ran. The session is still ours: cancel the
     // deferred teardown and carry on (socket, microphone and audio were never touched).
     if (this.teardownTimer) {
@@ -100,6 +104,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.element.removeEventListener("click", this.boundLinkClicked)
     document.removeEventListener("keydown", this.shortcut)
     this.unbindPageEvents()
     window.removeEventListener("outbox:outcome", this.outboxOutcome)
@@ -383,11 +388,27 @@ export default class extends Controller {
     this.awaitAnswer()
   }
 
+  // A plain link in the panel (a record in an answer table, "Deleted records with Restore ›", the deck, a briefing line, a citation)
+  // opens in a new tab and leaves the sitting running. Left alone: links that act here (the Approve card fetches its popup as a Turbo
+  // stream, modal and dropdown toggles, Stimulus actions), in-page anchors, downloads, and Ctrl/Shift/middle clicks, which the browser
+  // already sends elsewhere. Jarvis's own navigate_to still moves this page: the floating panel survives that visit (D73).
+  linkClicked(event) {
+    const link = event.target.closest("a[href]")
+    if (!link || !this.element.contains(link) || event.defaultPrevented) return
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const href = link.getAttribute("href")
+    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href) || link.hasAttribute("download")) return
+    if (link.dataset.turboStream !== undefined || link.dataset.bsToggle || link.dataset.action || link.dataset.turboMethod) return
+    if (link.target === "_blank") return
+    event.preventDefault()
+    window.open(link.href, "_blank", "noopener")
+  }
+
   // ── Typed questions (D23) ────────────────────────────────────────────────────────────────────────────────────────
 
-  // Enter sends, Shift+Enter is a new line; a key press while an input method is composing is not Enter
+  // Enter sends (the box is one line); a key press while an input method is composing is not Enter
   questionKey(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return
+    if (event.key !== "Enter" || event.isComposing) return
     event.preventDefault()
     this.sendTyped()
   }

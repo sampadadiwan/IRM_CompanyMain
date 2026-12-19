@@ -876,3 +876,19 @@ end
 Then("Demo Capital's house rules have not been saved") do
   expect(jarvis_rule).to be_nil
 end
+
+# X106 / E434 — one chart per currency in the same card (JarvisAnswerChart#build_by_currency)
+When(/^Jarvis draws a "([^"]*)" chart of "([^"]*)" with x "([^"]*)" and y "([^"]*)" in "([A-Z]{3})"$/) do |kind, call_ref, x, y, currency|
+  args = { "call_ref" => call_ref, "x" => x, "y" => y, "kind" => kind, "currency" => currency }
+  jarvis_tool_call(jarvis_session_of(@user), "ch_#{call_ref}_#{SecureRandom.hex(3)}", "show_chart", args)
+end
+
+Then(/^the card holds (\d+) charts?: (.+)$/) do |count, list|
+  nodes = jarvis_screen.css("[data-chart-renderer-spec-value]")
+  expect(nodes.size).to eq(count.to_i), @jarvis_json.inspect
+  headings = [jarvis_screen.at_css(".card-header .fw-semibold").text.squish] + jarvis_screen.css(".card-body p.fw-semibold").map { |node| node.text.squish }
+  list.scan(/"([^"]+)" labelled "([^"]+)"/).each_with_index do |(code, labels), index|
+    expect(headings[index]).to end_with(code)
+    expect(JSON.parse(nodes[index]["data-chart-renderer-spec-value"]).dig("data", "labels")).to eq(labels.split(", "))
+  end
+end

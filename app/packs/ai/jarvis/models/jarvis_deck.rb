@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# An IC deck Jarvis built for one person (add-jarvis-wow D67, D69): up to three slides copied, as DATA, from the answers Jarvis
+# An IC deck Jarvis built for one person (add-jarvis-wow D67, D69): up to MAX_SLIDES slides copied, as DATA, from the answers Jarvis
 # showed in a sitting (JarvisDeckBuilder). The figures are fixed at build time: the deck is never re-queried and no number in it
 # came from the model. It outlives the sitting's 15-minute cache and is deleted with the firm's Jarvis retention.
 #
@@ -14,7 +14,8 @@
 # @see openspec/changes/add-jarvis-wow/design.md (D67, D69, card ⑦), lld.md (Method Contracts)
 class JarvisDeck < ApplicationRecord
   STATUSES = %w[draft reviewed].freeze
-  MAX_SLIDES = 3
+  # Was 3 (D67); a deck of the whole sitting needs room (owner, Dec 19, 2026)
+  MAX_SLIDES = 12
   TITLE_MAX = 80
   ROWS_PER_SLIDE = 12
   MAX_BYTES = 65_536

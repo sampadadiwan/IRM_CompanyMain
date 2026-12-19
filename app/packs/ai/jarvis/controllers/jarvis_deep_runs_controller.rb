@@ -10,10 +10,16 @@ class JarvisDeepRunsController < ApplicationController
     render json: { error: "Not found" }, status: :not_found
   end
 
+  # Every deep answer of the signed-in user, newest first (the policy scope is the user's own runs in their firm); 50 at most
+  PAGE_SIZE = 50
+
   # Ready answers: the newest 20 within 7 days that the user has not opened (D46). One query for the list; the badge's count is the
   # panel's own.
   def index
     authorize JarvisDeepRun
+    # Opened in a browser (owner, 2026-12-19: the URL showed raw JSON): the user's own deep answers as a page. The panel asks for JSON.
+    return deep_answers_page if request.format.html?
+
     runs = policy_scope(JarvisDeepDelivery.ready_list(current_user)).to_a
     render json: { count: runs.size, html: render_to_string(partial: "jarvis/ready_answers", formats: [:html], locals: { runs: runs }) }
   end
@@ -22,6 +28,7 @@ class JarvisDeepRunsController < ApplicationController
   def show
     run = policy_scope(JarvisDeepRun).find(params[:id])
     authorize run
+    return deep_answer_page(run) if request.format.html?
     return render(json: { error: "Not finished" }, status: :unprocessable_entity) unless JarvisDeepDelivery.finished?(run)
 
     render json: { card_html: JarvisDeepDelivery.card_html(run, dom_id: "jarvis_ready_run_#{run.id}", live: false), spoken: JarvisDeepDelivery.script_for(run) }
@@ -43,5 +50,23 @@ class JarvisDeepRunsController < ApplicationController
     outcome = JarvisDeepDive.cancel(user: current_user, run: run)
     run.reload
     render json: { kind: outcome.kind, message: outcome.message, card_html: JarvisDeepBroadcast.html_for(run) }
+  end
+
+  private
+
+  # The page: the newest 50, whatever their status, with the model and how long each took
+  def deep_answers_page
+    @bread_crumbs = { 'Deep answers': nil }
+    @runs = policy_scope(JarvisDeepRun).reorder(id: :desc).limit(PAGE_SIZE)
+                                       .select(:id, :question, :status, :model, :started_at, :finished_at, :created_at, :delivered_at).to_a
+    render :index
+  end
+
+  # One answer's card on its own page; a run still working says so instead
+  def deep_answer_page(run)
+    @bread_crumbs = { 'Deep answers': jarvis_deep_runs_path, "##{run.id}": nil }
+    @run = run
+    @card_html = JarvisDeepDelivery.card_html(run, dom_id: "jarvis_deep_run_#{run.id}", live: false) if JarvisDeepDelivery.finished?(run)
+    render :show
   end
 end

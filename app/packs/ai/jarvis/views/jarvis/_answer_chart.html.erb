@@ -20,6 +20,14 @@
       <div data-controller="chart-renderer" data-chart-renderer-spec-value="<%= spec.to_json %>" data-chart-renderer-height-value="280">
         <canvas data-chart-renderer-target="canvas"></canvas>
       </div>
+      <%# Money in several currencies: one chart per currency, each with its own axis (JarvisAnswerChart#build_by_currency). The first
+          is the one above (its currency is in the heading); the reveal grows only that one, the others are drawn whole. %>
+      <% Array(local_assigns[:extra_charts]).each do |extra| %>
+        <p class="fw-semibold small mt-3 mb-1"><i class="ti ti-chart-bar me-1"></i><%= extra["heading"] || extra[:heading] %></p>
+        <div data-controller="chart-renderer" data-chart-renderer-spec-value="<%= (extra["spec"] || extra[:spec]).to_json %>" data-chart-renderer-height-value="280">
+          <canvas data-chart-renderer-target="canvas"></canvas>
+        </div>
+      <% end %>
     </div>
   </div>
 </div>

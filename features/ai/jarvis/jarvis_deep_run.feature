@@ -335,3 +335,23 @@ Feature: Jarvis deep run
     Then Meera has 1 deep run
     When the development scrubber runs on the deep run tables
     Then Meera's remaining deep run holds no question, spoken script, points or figures
+
+  # H331 — Happy path: opened in a browser, /jarvis_deep_runs is a page of the user's own deep answers (it showed the panel's raw JSON;
+  # owner, 2026-12-19); a finished answer opens its card on its own page
+  Scenario: Deep answers page
+    Given Meera has a finished deep answer "Why is Showcase Call 13 not collected?" on "gemini-3.8-flash"
+    And Meera has a deep answer "Why is the fee higher?" still running
+    When Meera opens the deep answers page
+    Then the deep answers page lists "Why is Showcase Call 13 not collected?" as "Done" on "gemini-3.8-flash"
+    And the deep answers page lists "Why is the fee higher?" as "Running" on "gemini-3.8-flash"
+    When Meera opens the deep answer "Why is Showcase Call 13 not collected?" from the page
+    Then the page shows the deep answer's card
+    And the deep answer's card is drawn as HTML
+    And the panel still asks for the ready answers as JSON
+
+  # X335 — Error case: another person's deep answer is neither listed nor opened, even in the same firm
+  Scenario: Someone else's deep answer
+    Given "Arjun Mehta" of Demo Capital has a finished deep answer "Why did Arjun's call slip?"
+    When Meera opens the deep answers page
+    Then the deep answers page does not list "Why did Arjun's call slip?"
+    And Meera cannot open Arjun's deep answer page

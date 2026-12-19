@@ -95,15 +95,30 @@ Feature: Jarvis charts
     Then the answer has no screen
     And the answer for the model says "portfolio_company has no numbers to plot"
 
-  # X106 — Error case: amounts in two currencies are not drawn on one axis
+  # X106 — Edge case: amounts in two currencies are never drawn on one axis: one chart per currency in the same card (changed Dec 19,
+  # 2026; it was refused, and "plot them separately for Rs and dollars" could not work because a second chart replaces the first)
   Scenario: Mixed currencies
     Given Meera's lookup "fc_m1" of "list_capital_commitments" holds:
       | investor       | committed_amount |
       | Kotak Family   | ₹1,00,00,000.00  |
       | Nair Trust     | $1,100,000.00    |
+      | Rao Holdings   | $250,000.00      |
     When Jarvis draws a "bar" chart of "fc_m1" with x "investor" and y "committed_amount"
+    Then Jarvis answers 200
+    And the answer for the model says "drawn as 2 charts, one per currency (INR and USD)"
+    And the card holds 2 charts: "INR" labelled "Kotak Family" and "USD" labelled "Nair Trust, Rao Holdings"
+
+  # E434 — Edge case: Jarvis asks for one currency: only that currency's rows are drawn; a currency the lookup lacks is said
+  Scenario: One currency of a mixed lookup
+    Given Meera's lookup "fc_m2" of "list_capital_commitments" holds:
+      | investor       | committed_amount |
+      | Kotak Family   | ₹1,00,00,000.00  |
+      | Nair Trust     | $1,100,000.00    |
+    When Jarvis draws a "bar" chart of "fc_m2" with x "investor" and y "committed_amount" in "USD"
+    Then the card holds 1 chart: "USD" labelled "Nair Trust"
+    When Jarvis draws a "bar" chart of "fc_m2" with x "investor" and y "committed_amount" in "EUR"
     Then the answer has no screen
-    And the answer for the model says "the amounts are in different currencies"
+    And the answer for the model says "no EUR amounts to chart; the lookup has INR and USD"
 
   # X107 — Error case: a lookup that never ran draws nothing
   Scenario: Chart on an unknown reference

@@ -303,17 +303,19 @@ class JarvisToolRunner
     return Result.new(for_model: "no table shown: #{note.join('; ')}") if table[:html].nil?
 
     JarvisScreenSnapshot.add(@session, @turn_seq, table[:snapshot])
+    JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "table", lookup_refs: [reference], args: @args)
     Result.new(for_model: note.empty? ? "table shown" : "table shown; #{note.join('; ')}", screen_html: table[:html], slot: "table")
   end
 
   # H103, H104, E114–E118, X104–X107 — a chart of an earlier lookup; a second one in the same turn replaces the first
   def show_chart
     chart = JarvisAnswerChart.render(session: @session, call_ref: @args["call_ref"].to_s, x: @args["x"], y: @args["y"], series: @args["series"],
-                                     kind: @args["kind"], title: @args["title"], turn_seq: @turn_seq)
+                                     kind: @args["kind"], title: @args["title"], turn_seq: @turn_seq, currency: @args["currency"])
     return Result.new(for_model: UNKNOWN_REFERENCE) unless chart
     return Result.new(for_model: chart[:refusal]) if chart[:refusal]
 
     JarvisScreenSnapshot.add(@session, @turn_seq, chart[:snapshot], replace_chart: chart[:replace])
+    JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "chart", lookup_refs: [@args["call_ref"].to_s], args: @args)
     word = chart[:replace] ? "chart replaced" : "chart shown"
     Result.new(for_model: [word, *chart[:notes]].join("; "), screen_html: chart[:html], slot: "chart", replace_chart: chart[:replace])
   end
@@ -324,10 +326,12 @@ class JarvisToolRunner
     return Result.new(for_model: "no tiles shown: #{tiles[:notes].join('; ')}") if tiles[:html].nil?
 
     JarvisScreenSnapshot.add(@session, @turn_seq, tiles[:snapshot])
+    tile_refs = Array(@args["items"]).grep(Hash).map { |item| item.stringify_keys["call_ref"].to_s }
+    JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "tiles", lookup_refs: tile_refs, args: @args)
     Result.new(for_model: ["tiles shown", *tiles[:notes]].join("; "), screen_html: tiles[:html], slot: "tiles")
   end
 
-  # add-jarvis-wow H409, E418, E419, X405 — copies up to three shown answers into a deck (JarvisDeckBuilder); the panel gets a link to
+  # add-jarvis-wow H409, E418, E419, X405 — copies the sitting's shown answers (or the ones named) into a deck (JarvisDeckBuilder); the panel gets a link to
   # the deck page, where the person reviews it before any download. The model is told counts, never slide figures.
   def build_deck
     built = JarvisDeckBuilder.call(session: @session, slides: @args["slides"], caption: @args["caption"])

@@ -147,9 +147,9 @@ Phase 0's and Phase 1's shared setup apply ([spike](../add-jarvis-voice-spike/bu
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E418 | Five asked, three built | five answers shown | `build_deck` with five slides | three built from the first three; Jarvis told "three slides at most" | JV: Three slides | jarvis_deck |
+| E418 | Thirteen asked, twelve built | answers shown | `build_deck` naming 13 slides | twelve built from the first twelve; Jarvis told "12 slides at most" (cap raised from 3 to 12, owner, Dec 19, 2026) | JV: Thirteen asked, twelve built | jarvis_deck |
 | E419 | Lookup no longer held | fc_1 evicted from the session cache | `build_deck` naming fc_1, fc_2 | 1-slide deck from fc_2; Jarvis told "fc_1 is no longer held — left out" | JV: Lookup no longer held | jarvis_deck |
-| E420 | Edit after review | H410 reviewed | Meera changes slide 1's title | Draft again; downloads locked | JV: Edit after review | jarvis_deck |
+| E420 | Edit after review | H410 reviewed | Meera changes slide 1's title | Draft again; downloads stay available (owner, Dec 19, 2026) | JV: Edit after review | jarvis_deck |
 | E421 | Figures fixed at build time | H409 | Bhavna Shah pays ₹85,00,000 after the deck was built | slide 1 still shows Bhavna ₹0.85 Cr and the header "as of 18/12/2026 10:02" | JV: Three slides | jarvis_deck |
 | E422 | Deck deleted with retention | deck built 19/09/2026; retention 90 days | retention job 18/12/2026 | the deck is gone | JV: Review unlocks downloads | jarvis_deck |
 
@@ -211,6 +211,10 @@ Phase 0's and Phase 1's shared setup apply ([spike](../add-jarvis-voice-spike/bu
 | E428 | Inline dashboard card | session started from the dashboard card | `navigate_to` Call 4 | nothing opens; "Opening records works from the Alt+J panel." | JV: Open Call 4 | jarvis_ghost_navigation |
 | E429 | Key from another page | on Fund II's page | `highlight("call-outstanding")` | nothing ringed; "There's nothing called that I can point to on this page." | JV: Unknown key | jarvis_ghost_navigation |
 | E430 | Pill follows the page | floating session started on a list | Meera clicks through to Fund II | the "This page" pill reads Fund II and the session's page limit is Fund II (the on/off choice is kept) | JV: Link clicked mid-session | jarvis_ghost_navigation (@javascript) |
+| E431 | Overdue call with no remittances | An overdue call whose remittances are not issued yet (owner's dev firm, 2026-12-19) | Meera opens the panel | The line reads "… overdue · ₹… outstanding" with no "owed by"; with unpaid remittances it ends "owed by 6 investors" (H405) | Jarvis briefing card | jarvis_briefing_card.feature |
+| E432 | Slides without their arguments | Three answers drawn on the panel (a table, a chart, a comparison) | Gemini calls build_deck with `args: {}` for each slide, naming the lookups, or naming the screens | Deck of 3 slides: each copies the arguments that answer was drawn with (JarvisDrawnScreens, Redis jarvis:drawn:<sid>); a slide naming a screen keeps that screen's kind. Seen on the owner's dev firm, Dec 19, 2026 | Jarvis panel | jarvis_deck.feature |
+| E433 | Deck of the whole sitting | a table, a chart and a comparison drawn on the panel, in that order | Meera says "put this in an IC deck"; Gemini calls `build_deck` with no slides | one slide per answer drawn, in the order drawn (a lookup drawn again the same way is one slide, newest arguments); "deck ready: 3 slides" (owner, Dec 19, 2026: the deck held only the last chart) | JV: Deck of the whole sitting | jarvis_deck |
+| E434 | Chart in several currencies | a lookup of Ace Limited's investments, some in INR and some in USD | Jarvis charts gains and FMV (show_chart once) | one chart per currency in the same card, each on its own axis, headed "· INR" / "· USD"; with currency "USD" only the dollar rows; a currency the lookup lacks is named ("no EUR amounts to chart; the lookup has INR and USD"). Replaces X106's refusal (owner, Dec 19, 2026) | JV: Mixed currencies, One currency of a mixed lookup | jarvis_chart |
 
 ### Error cases
 

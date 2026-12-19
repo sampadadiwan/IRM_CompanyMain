@@ -42,7 +42,8 @@ class JarvisToolDeclarations
     description: "Draw a chart of an earlier lookup on screen: a line or bar chart. Pass the call_ref of that lookup, the column for the " \
                  "x axis, the numeric column for the y axis (or up to four numeric columns to plot together, e.g. realized and unrealized gains) " \
                  "and, to split one column into several lines or bars, the column that names them (series); several y columns and series cannot be combined. " \
-                 "A second chart in the same answer replaces the first.",
+                 "Amounts in several currencies are drawn as one chart per currency in the same card, automatically; pass currency only " \
+                 "to show one. A second chart in the same answer replaces the first, so never call it twice for two currencies.",
     parameters: {
       type: "object",
       properties: {
@@ -51,7 +52,8 @@ class JarvisToolDeclarations
         y: { type: "array", items: { type: "string" }, description: "The numeric or money column on the y axis, e.g. [\"value\"]; up to four columns in the same currency to plot together" },
         series: { type: "string", description: "Optional column whose values become separate lines or bars, e.g. portfolio_company" },
         kind: { type: "string", enum: %w[line bar stacked_bar], description: "line for a trend, bar to compare, stacked_bar to stack series" },
-        title: { type: "string", description: "A short title, a few words" }
+        title: { type: "string", description: "A short title, a few words" },
+        currency: { type: "string", description: "Optional ISO code (e.g. INR, USD) to chart only that currency's rows" }
       },
       required: %w[call_ref x y kind]
     }
@@ -60,14 +62,15 @@ class JarvisToolDeclarations
   # add-jarvis-wow H409 — the IC deck: copies answers already shown (their lookups, same arguments), never figures the model types
   BUILD_DECK = {
     name: "build_deck",
-    description: "Turn up to three of the answers already shown in this sitting into an IC deck the person can review and download. " \
-                 "Each slide copies a table, comparison, chart or tiles you already drew, from the same lookup with the same arguments; " \
-                 "you never type a figure or slide text. Say 'three slides at most' if asked for more.",
+    description: "Turn the answers already shown in this sitting into an IC deck the person can review and download. " \
+                 "Leave slides out to include every table, comparison, chart and tiles drawn in this sitting, in order: do that unless the " \
+                 "user picks particular answers. Each slide copies what you already drew; you never type a figure or slide text. " \
+                 "At most twelve slides.",
     parameters: {
       type: "object",
       properties: {
         slides: {
-          type: "array", description: "At most three slides",
+          type: "array", description: "Only when the user picks particular answers (at most twelve); leave out for the whole sitting",
           items: {
             type: "object",
             properties: {
@@ -79,8 +82,7 @@ class JarvisToolDeclarations
           }
         },
         caption: { type: "string", description: "A short title for the deck, at most 80 characters (optional)" }
-      },
-      required: %w[slides]
+      }
     }
   }.freeze
 
@@ -129,13 +131,17 @@ class JarvisToolDeclarations
 
   LOOKUPS = {
     "resolve_investor" => { description: "Find the investor the user means from a spoken name (any spelling, English or Hindi script). " \
-                                         "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs an investor.",
+                                         "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs an investor. " \
+                                         "Then filter by that id (investor_id_eq), never by a name or part of one: name_cont \"A\" matches every name with an A " \
+                                         "(owner, Dec 19, 2026: \"Investor A\" listed 128 commitments of other investors).",
                             parameters: RESOLVE_PARAMETERS },
     "resolve_fund" => { description: "Find the fund the user means from a spoken name (\"fund two\" finds Fund II). " \
-                                     "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs a fund.",
+                                     "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs a fund. " \
+                                     "Then filter by that id (fund_id_eq), never by a name or part of one.",
                         parameters: RESOLVE_PARAMETERS },
     "resolve_portfolio_company" => { description: "Find the portfolio company the user means from a spoken name. " \
-                                                  "Answers status one, several or none with the matching names and ids.",
+                                                  "Answers status one, several or none with the matching names and ids. " \
+                                                  "Then pass that id (a portfolio_company_id parameter, or portfolio_company_id_eq), never a name or part of one.",
                                      parameters: RESOLVE_PARAMETERS },
     "search_user_guides" => { description: "Find how to do something in CapHive in the user guides (\"how do I reissue a call notice\"). Pass a few keywords. " \
                                            "Answers up to three passages; the steps appear on screen with a link to the guide. Use it for how-to questions, not for data.",

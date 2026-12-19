@@ -32,7 +32,7 @@ Ask "Compare revenue for the three companies, March against June". Jarvis reads 
 
 ## Typing and silence
 
-Under the talk button is a **Type a question** box: **Enter** sends, **Shift+Enter** adds a line, at most 2,000 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
+Under the talk button is a **Type a question** box: it is one line, **Enter** sends, at most 2,000 characters. Space typed there is a space; it does not open the microphone. The **Speak answers** switch turns Jarvis's voice off for the sitting: it still answers in captions and on screen. Typed turns are recorded as typed.
 
 ## Typed mode and the front door
 
@@ -68,7 +68,7 @@ When a GP user opens the dashboard panel (or the floating panel) with news they 
 
 ## IC deck
 
-After Jarvis has shown a table, comparison, chart or tiles, say "three slides for IC". Jarvis copies up to three of the answers already on screen into a **draft deck** and gives you a link; it never types a figure of its own. A table slide keeps its first 12 rows. The deck page lets you edit each slide's title (1 to 80 characters). **Mark reviewed** (a confirmation pop-up) unlocks **Download PowerPoint** and **Print / PDF** (one slide a page). Editing a title afterwards puts the deck back to draft. A deck is private to the person who built it and is deleted after the firm's retention period.
+After Jarvis has shown a table, comparison, chart or tiles, say "put this in an IC deck". Jarvis copies every answer drawn in this sitting (up to 12, in order), or just the ones you name, into a **draft deck** and gives you a link; it never types a figure of its own. A table slide keeps its first 12 rows. The deck page lets you edit each slide's title (1 to 80 characters). **Download PowerPoint** and **Print / PDF** (one slide a page) work at once, draft or not; **Mark reviewed** (a confirmation pop-up) records that you checked the slides. Editing a title afterwards puts the deck back to draft. A deck is private to the person who built it and is deleted after the firm's retention period.
 
 ## Stage mode
 
@@ -182,11 +182,11 @@ The sweep notes only what happened in the last 7 days and only for the kinds the
 **What does Dismiss on the briefing card do?**
 It marks everything up to the newest item as heard for you, silently. Other people at the firm keep their own card. If you had never used Jarvis, a placeholder sitting is created to carry that marker and counts once towards your daily sessions.
 
-**Why can't I download the deck yet?**
-The downloads unlock only after someone confirms **Mark reviewed**, so nothing leaves the building unchecked. Changing a slide title after that sets the deck back to draft and locks the downloads again. Only the person who built the deck can review or edit it.
+**Do I have to mark the deck reviewed before downloading it?**
+No. **Download PowerPoint** and **Print / PDF** work on a draft too. **Mark reviewed** records that you checked the slides, with your name and the time, and the deck page shows it. Changing a slide title after that sets the deck back to Draft, so the mark always means the slides as they are now were checked. Only the person who built the deck can review or edit it.
 
-**Why did Jarvis build only three slides?**
-A deck holds at most three slides, copied from answers already shown in this sitting, and Jarvis says so when asked for more. With no answer on screen it refuses rather than make one up.
+**Which answers go into the deck?**
+Every table, comparison, chart and set of tiles Jarvis drew in this sitting, in the order it drew them, up to 12 slides; an answer drawn twice the same way is one slide. To pick only some, say which ("just the late table and the chart"). With no answer on screen Jarvis refuses rather than make one up.
 
 **Why does stage mode refuse my firm?**
 CapHive has to allow each firm on stage, because the screen is built for audiences. Ask CapHive support to switch it on; it is recorded as a security event.

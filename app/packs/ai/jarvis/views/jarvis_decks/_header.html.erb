@@ -8,7 +8,7 @@
         <span class="text-muted small" id="jarvis_deck_reviewed_by">Reviewed by <%= deck.reviewed_by&.full_name %> · <%= l(deck.reviewed_at, format: :abbr_date_time) %></span>
       <% else %>
         <span class="badge bg-warning text-dark" id="jarvis_deck_status">Draft</span>
-        <span class="text-muted small">Check the slides, then mark the deck reviewed to unlock the downloads.</span>
+        <span class="text-muted small">Not reviewed yet. You can download or print it now; Mark reviewed records that you checked it.</span>
       <% end %>
     </div>
 
@@ -18,13 +18,14 @@
           <i class="ti ti-circle-check"></i> Mark reviewed
         </button>
       <% end %>
-      <%# Locked until reviewed (D69): disabled here, and the browser export is also only wired for a reviewed deck %>
-      <button type="button" class="btn btn-outline-success" id="jarvis_deck_download_btn" <%= "disabled" unless deck.reviewed? %>
-              data-action="click->ppt-export#export" title="<%= deck.reviewed? ? 'Download the slides as a PowerPoint file' : 'Mark the deck reviewed to unlock the download' %>">
+      <%# Always enabled (owner, Dec 19, 2026: "Download and Print should be enabled even if not approved"); the review is a record of
+          who checked the deck, no longer a lock (D69 changed) %>
+      <button type="button" class="btn btn-outline-success" id="jarvis_deck_download_btn"
+              data-action="click->ppt-export#export" title="Download the slides as a PowerPoint file">
         <i class="ti ti-download"></i> Download PowerPoint
       </button>
-      <button type="button" class="btn btn-outline-secondary" id="jarvis_deck_print_btn" <%= "disabled" unless deck.reviewed? %>
-              data-action="click->jarvis-deck#print" title="<%= deck.reviewed? ? 'Print or save as PDF, one slide a page' : 'Mark the deck reviewed to unlock printing' %>">
+      <button type="button" class="btn btn-outline-secondary" id="jarvis_deck_print_btn"
+              data-action="click->jarvis-deck#print" title="Print or save as PDF, one slide a page">
         <i class="ti ti-printer"></i> Print / PDF
       </button>
       <div class="dropdown">

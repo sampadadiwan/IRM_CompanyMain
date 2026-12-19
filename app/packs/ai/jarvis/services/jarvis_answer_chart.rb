@@ -11,6 +11,10 @@
 #             to MAX_Y columns drawn together, each its own dataset named after the column. Several columns cannot be combined with
 #             series (one dataset per column OR per series value, never a grid of both), and their money must share one currency
 #   duplicate (x, series) points are left empty and named to the model, never summed or picked
+#   currency  money in several currencies (Ace's investments in INR and USD) is drawn as one chart per currency in the same card,
+#             up to MAX_CURRENCIES; `currency` (an ISO code) draws only that currency's rows. Each row belongs to the currency of its
+#             y amounts; a row whose y columns are in two currencies is left out and named. Before Dec 19, 2026 any mix was refused,
+#             and a second chart in the same answer replaced the first, so "plot them separately for Rs and dollars" could not work.
 #
 # Labels go into a canvas, and the spec is a JSON attribute escaped by ERB, so a name with HTML in it is only ever text.
 # Column names are matched against the entry's column list with Array#-, never sent to a record (Security item 13).
@@ -23,6 +27,7 @@ module JarvisAnswerChart
   MAX_Y = 4
   MAX_X = 24
   TITLE_MAX = 80
+  MAX_CURRENCIES = 3
   # The Modernize theme's own colours: a canvas cannot read CSS variables, and Chart.js gives every dataset one colour otherwise
   COLORS = %w[#5D87FF #13DEB9 #FFAE1F #FA896B #539BFF #8763DA #49BEFF #7C8FAC].freeze
 
@@ -31,7 +36,7 @@ module JarvisAnswerChart
   # @param session [JarvisSession]
   # @param turn_seq [Integer]
   # @return [Hash, nil] { html:, notes:, replace: } for a chart, { refusal: } in words for the model, nil when the lookup is unknown (X107)
-  def render(session:, call_ref:, x:, y:, kind:, turn_seq:, series: nil, title: nil)
+  def render(session:, call_ref:, x:, y:, kind:, turn_seq:, series: nil, title: nil, currency: nil)
     entry = JarvisResultCache.read(session, call_ref)
     return nil unless entry
 
@@ -48,12 +53,16 @@ module JarvisAnswerChart
     missing = ([x, *ys, series].compact - entry["columns"]).uniq
     return { refusal: "no chart shown: #{missing.map { |column| "#{column} not available" }.join('; ')}" } if missing.any?
 
-    built = build(entry, x:, ys:, series:, kind:)
+    built = build_by_currency(entry, x:, ys:, series:, kind:, currency:)
     return { refusal: built[:refusal] } if built[:refusal]
 
+    heading = chart_heading(ys, x, series)
+    charts = built[:charts] || [[nil, built[:spec]]]
+    first_code, first_spec = charts.first
     locals = {
       header: JarvisAnswerTable.header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence,
-      heading: chart_heading(ys, x, series), spec: built[:spec], turn_seq: turn_seq.to_i
+      heading: [heading, first_code].compact.join(" · "), spec: first_spec, turn_seq: turn_seq.to_i,
+      extra_charts: charts.drop(1).map { |code, spec| { "heading" => "#{heading} · #{code}", "spec" => spec } }
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     { html: html, notes: built[:notes], replace: replace?(session, turn_seq), snapshot: { kind: "chart", locals: locals } }
@@ -70,6 +79,50 @@ module JarvisAnswerChart
 
   def chart_heading(ys, x, series)
     ["#{ys.map(&:humanize).to_sentence} by #{x.humanize.downcase}", (series ? "per #{series.humanize.downcase}" : nil)].compact.join(" ")
+  end
+
+  # @return [Hash] { spec:, notes: }, { charts: [[ISO code, spec], ...], notes: } or { refusal: }
+  def build_by_currency(entry, x:, ys:, series:, kind:, currency:)
+    groups = entry["rows"].group_by { |row| row_currency(row, ys) }
+    notes = []
+    notes << "#{groups[:mixed].size} rows with amounts in two currencies left out" if groups.key?(:mixed)
+    codes = groups.keys.grep(String).index_with { |prefix| JarvisAnswerTable.currency_for(prefix) || prefix }
+
+    if currency.present?
+      wanted = currency.to_s.strip.upcase
+      prefix = codes.key(wanted)
+      return { refusal: "no #{wanted} amounts to chart#{"; the lookup has #{codes.values.sort.to_sentence}" if codes.any?}" } unless prefix
+
+      built = build(entry.merge("rows" => groups[prefix] + groups.fetch(nil, [])), x:, ys:, series:, kind:)
+      return built if built[:refusal]
+
+      return built.merge(charts: [[wanted, built[:spec]]], notes: notes + built[:notes])
+    end
+    # Every row mixes currencies across the y columns: nothing can be split out
+    return { refusal: "#{ys.map(&:humanize).to_sentence} are in different currencies; chart them separately" } if codes.empty? && groups.key?(:mixed)
+
+    if codes.size <= 1
+      built = build(entry.merge("rows" => entry["rows"] - groups.fetch(:mixed, [])), x:, ys:, series:, kind:)
+      return built[:refusal] ? built : built.merge(notes: notes + built[:notes])
+    end
+    return { refusal: "the amounts are in #{codes.size} currencies (#{codes.values.sort.to_sentence}); pass currency to chart one" } if codes.size > MAX_CURRENCIES
+
+    charts = codes.sort_by { |_prefix, code| code }.map do |prefix, code|
+      built = build(entry.merge("rows" => groups[prefix]), x:, ys:, series:, kind:)
+      return { refusal: "#{code}: #{built[:refusal]}" } if built[:refusal]
+
+      notes.concat(built[:notes].map { |note| "#{code}: #{note}" })
+      [code, built[:spec]]
+    end
+    { charts: charts, notes: ["drawn as #{charts.size} charts, one per currency (#{charts.map(&:first).to_sentence})", *notes] }
+  end
+
+  # The currency prefix of the row's y amounts; nil when none is money, :mixed when they are in two currencies
+  def row_currency(row, ys)
+    prefixes = ys.filter_map { |y| JarvisAnswerTable.amount_of(row[y])&.fetch(:prefix) }.uniq
+    return nil if prefixes.empty?
+
+    prefixes.one? ? prefixes.first : :mixed
   end
 
   # @return [Hash] { spec:, notes: } or { refusal: }

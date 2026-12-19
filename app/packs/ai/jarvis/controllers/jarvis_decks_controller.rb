@@ -40,7 +40,7 @@ class JarvisDecksController < ApplicationController
     @deck.review!(current_user)
     respond_to do |format|
       format.turbo_stream { render :update }
-      format.html { redirect_to jarvis_deck_path(@deck), notice: "Deck reviewed. Downloads are unlocked." }
+      format.html { redirect_to jarvis_deck_path(@deck), notice: "Deck marked reviewed." }
     end
   end
 

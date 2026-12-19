@@ -95,7 +95,9 @@ class JarvisBriefingInbox
         next unless left.positive? # collected since the sweep: no longer news
 
         money = money(left, call.fund&.currency)
-        label = "#{call.name} · #{call.fund&.name} overdue · #{money} owed by #{owed.fetch(call.id, 0)}"
+        # A call with no unpaid remittances yet (none issued) still has money outstanding: "owed by 0" read as nonsense (owner, 2026-12-19)
+        debtors = owed.fetch(call.id, 0)
+        label = "#{call.name} · #{call.fund&.name} overdue · #{money} outstanding#{" · owed by #{debtors} #{'investor'.pluralize(debtors)}" if debtors.positive?}"
         { kind: "call_overdue", label:, path: paths.capital_call_path(call), at: event.occurred_at, figures: { "outstanding" => money },
           row: row("call_overdue", item: "#{call.name} on #{call.fund&.name} is overdue", at: event.occurred_at, outstanding: money, owed_by: owed.fetch(call.id, 0)) }
       end

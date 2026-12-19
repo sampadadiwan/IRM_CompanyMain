@@ -34,8 +34,9 @@ Meera asks Jarvis: "Were any documents deleted from the Fund 1 data room last mo
 ## Not covered
 
 Restore (by design), and the `show_deleted` screen itself still shows every deleted row the firm scope allows
-(the narrower access rule applies to the tool). Under a Jarvis "This page" limit the lookup is refused as
-unlimitable (JarvisPageScope has no rule for it).
+(the narrower access rule applies to the tool). Under a Jarvis "This page" limit the lookup is narrowed to the
+page's record: `fund_id`, `capital_call_id` or `investor_id` on those pages, and `owner_type` + `owner_id` on any other record
+page (a remittance, a commitment), so it lists what was filed on that record. A folder page has no page record, so no limit applies there.
 
 Tests: `features/ai/jarvis/deleted_documents.feature`; drift guard `features/ai/mcp_server/mcp_ontology.feature`.
 

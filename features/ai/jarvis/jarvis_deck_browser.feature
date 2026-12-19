@@ -12,12 +12,12 @@ Feature: Jarvis IC deck in the browser
     And Meera has an IC deck built from those answers
 
   # H410 — Happy path
-  Scenario: Review unlocks the download
+  Scenario: Edit, review, download
     When Meera opens her deck
-    Then the deck's downloads are locked
+    Then the deck's downloads are available
     When Meera retitles slide 2 to "Fund II drawdowns" in the browser
     And Meera clicks Mark reviewed and confirms
     Then the deck page shows "Reviewed" reviewed by Meera
-    And the deck's downloads are unlocked
+    And the deck's downloads are available
     When Meera downloads the PowerPoint
     Then the downloaded file is named after the deck's title and holds 3 slides

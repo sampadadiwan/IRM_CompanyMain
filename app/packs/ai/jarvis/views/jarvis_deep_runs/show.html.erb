@@ -1,0 +1,15 @@
+<%# One deep answer on its own page (the same card the panel shows). Opening it here does not mark it read: the panel's Ready answers
+    count still goes down only when the panel shows it. %>
+<%= render NewCard.new(col_md: "col-md-10") do %>
+  <div id="jarvis_deep_run_page">
+    <p class="text-muted small mb-2">
+      <strong><%= @run.question %></strong><br>
+      <%= l(@run.created_at, format: :abbr_date_time) %> · <%= @run.model %> · <%= @run.status.humanize %>
+    </p>
+    <% if @card_html %>
+      <%= @card_html %>
+    <% else %>
+      <div class="alert alert-info mb-0" id="jarvis_deep_run_working">This deep answer is still working. It will appear here, and under Ready answers in Jarvis, when it finishes.</div>
+    <% end %>
+  </div>
+<% end %>

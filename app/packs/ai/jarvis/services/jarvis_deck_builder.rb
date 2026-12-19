@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Turns up to three answers Jarvis showed in this sitting into an IC deck (add-jarvis-wow D67, card ⑦). Each slide is the DATA the
+# Turns the answers Jarvis showed (the whole sitting, or the ones named; at most JarvisDeck::MAX_SLIDES) in this sitting into an IC deck (add-jarvis-wow D67, card ⑦). Each slide is the DATA the
 # Phase 1 builders drew (JarvisAnswerTable / JarvisPivot, JarvisAnswerChart, JarvisKpiTiles), re-run on the same result-cache entry
 # with the same arguments, so layout rules, caps, money format and the header ("Capital remittances · Fund II · … · 17 Dec 2026
 # 09:11", from JarvisFilterLabel) are the ones the panel used. Nothing is typed by the model and nothing is queried: the cache is
@@ -23,10 +23,13 @@ module JarvisDeckBuilder
   # @return [Hash] { deck:, notes: } or { refusal: } in words for the model
   def call(session:, slides:, caption: nil)
     specs = Array(slides).grep(Hash).map(&:stringify_keys)
+    # No picks: the whole sitting, every table, chart and set of tiles in the order it was drawn (owner, Dec 19, 2026: the deck held
+    # only the last chart because Gemini named only that one)
+    specs = JarvisDrawnScreens.in_order(session) if specs.empty?
     return { refusal: NONE_YET } if specs.empty?
 
     notes = []
-    notes << "three slides at most; the first three are built" if specs.size > JarvisDeck::MAX_SLIDES
+    notes << "#{JarvisDeck::MAX_SLIDES} slides at most; the first #{JarvisDeck::MAX_SLIDES} are built" if specs.size > JarvisDeck::MAX_SLIDES
     built = specs.first(JarvisDeck::MAX_SLIDES).filter_map { |spec| slide_for(session, spec, notes) }
     return { refusal: [NONE_YET, *notes].join(" ") } if built.empty?
 
@@ -41,9 +44,17 @@ module JarvisDeckBuilder
   def slide_for(session, spec, notes)
     call_ref = spec["call_ref"].to_s
     show = spec["show"].to_s
+    args = spec["args"].is_a?(Hash) ? spec["args"].stringify_keys : {}
+    # A slide may name the screen (the show_table / show_chart / show_kpis call) rather than its lookup: use what that screen drew from
+    if (drawn_screen = JarvisDrawnScreens.screen(session, call_ref))
+      call_ref = drawn_screen["call_ref"].to_s
+      show = drawn_screen["show"] # the screen is what it was: a chart stays a chart whatever the slide says
+      args = drawn_screen["args"] if bare?(show, args)
+    end
     return skip(notes, call_ref, "show must be table, chart or tiles") unless SHOWS.include?(show)
 
-    args = spec["args"].is_a?(Hash) ? spec["args"].stringify_keys : {}
+    # The model often sends no arguments ("these last few"): copy the ones the screen was drawn with (owner, 2026-12-19)
+    args = JarvisDrawnScreens.args_for(session, call_ref, show) || args if bare?(show, args)
     # A tiles slide names its lookups in its items; the others name theirs in call_ref
     entry_refs = show == "tiles" ? Array(args["items"]).grep(Hash).map { |item| item.stringify_keys["call_ref"].to_s } : [call_ref]
     held = entry_refs.map { |ref| [ref, JarvisResultCache.read(session, ref)] }
@@ -64,6 +75,16 @@ module JarvisDeckBuilder
       "built_at" => entry["fetched_at"] }
   end
 
+  # Arguments that cannot draw anything on their own: no columns for a table, no x or y for a chart, no items for tiles
+  def bare?(show, args)
+    case show
+    when "table" then Array(args["columns"]).empty? && !args["pivot"].is_a?(Hash)
+    when "chart" then args["x"].blank? || Array(args["y"]).empty?
+    when "tiles" then Array(args["items"]).empty?
+    else false
+    end
+  end
+
   def draw(session, show, call_ref, args)
     case show
     when "table"
@@ -71,7 +92,7 @@ module JarvisDeckBuilder
       table.to_h.slice(:snapshot, :refusal).presence || { refusal: "no table to draw" }
     when "chart"
       chart = JarvisAnswerChart.render(session: session, call_ref: call_ref, x: args["x"], y: args["y"], series: args["series"], kind: args["kind"],
-                                       title: args["title"], turn_seq: 0)
+                                       title: args["title"], turn_seq: 0, currency: args["currency"])
       chart.to_h.slice(:snapshot, :refusal)
     else
       tiles = JarvisKpiTiles.render(session: session, items: args["items"])

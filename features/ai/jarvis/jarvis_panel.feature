@@ -43,6 +43,13 @@ Feature: Jarvis panel
     Then the panel state is "Thinking…"
     And the app's loader shows beside the badge
 
+  # E156 — Edge case: a link Jarvis shows opens in a new tab and the sitting on this page goes on; a link that acts in place (the
+  # Approve card's Turbo stream) does not (owner, Dec 19, 2026: "all links from Jarvis should open in a new window")
+  Scenario: Links open in a new tab
+    When Meera clicks a record link in the Jarvis answer
+    Then the record opens in a new tab
+    And the dashboard is still showing with the panel state "Listening"
+
   # E15 — Edge case: Jarvis is speaking and Gemini reports an interruption: the speaker is flushed, the panel hears again, and the
   # next question is a new turn
   Scenario: Interruption

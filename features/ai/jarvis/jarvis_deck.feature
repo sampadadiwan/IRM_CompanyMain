@@ -1,4 +1,4 @@
-# add-jarvis-wow (Phase 3) — IC deck: up to three of this sitting's answers copied as data into a deck the person can retitle,
+# add-jarvis-wow (Phase 3) — IC deck: this sitting's answers (all, or the ones named; at most 12) copied as data into a deck the person can retitle,
 # review and download. Business rules: openspec/changes/add-jarvis-wow/business-rules.md § 3 (H409, E418–E422, X405, X406;
 # H410 is in jarvis_deck_browser.feature, X407/X408 in features/security/jarvis_wow_isolation.feature).
 # Gemini is never called: lookups are written to the result cache as the tools wrote them, and the builder behind `build_deck` is
@@ -22,7 +22,7 @@ Feature: Jarvis IC deck
     And slide 1 reads "Bhavna Shah"
     And slide 1 reads "Late on Call 4"
     And slide 3 of the deck has the columns "Portfolio company, Change"
-    And the deck's downloads are locked
+    And the deck's downloads are available
 
   # (same rule as the scenario above) — the same, as Jarvis's spoken build_deck call through the tool-call endpoint: the model hears counts, the panel gets the link
   Scenario: Three slides from the spoken tool call
@@ -31,11 +31,30 @@ Feature: Jarvis IC deck
     And the deck is built with 3 slides
     And the tool call's screen links to the deck
 
-  # E418 — Edge case: five asked, three built, Jarvis told
-  Scenario: Five asked, three built
-    When Jarvis builds a deck from 5 slides naming the answers
+  # E432 — Edge case: Jarvis sends the slides with no arguments ("these last few"; Gemini did this on the owner's dev firm, 2026-12-19):
+  # each slide copies what that answer was drawn with, whether the slide names the lookup or the screen
+  Scenario: Slides without their arguments
+    Given Jarvis drew the three answers on the panel
+    When Jarvis calls build_deck naming the lookups with no arguments
+    Then the answer for the model says "deck ready: 3 slides, a draft for review"
+    And the deck is built with 3 slides
+    When Jarvis calls build_deck naming the screens with no arguments
     Then the deck is built with 3 slides
-    And the deck notes say "three slides at most"
+
+  # E433 — Edge case: "an IC deck" with no picks copies the whole sitting, in the order drawn (owner, Dec 19, 2026: the deck held only
+  # the last chart because Gemini named only that one). A lookup never drawn is not a slide.
+  Scenario: Deck of the whole sitting
+    Given Jarvis drew the three answers on the panel
+    When Jarvis calls build_deck with no slides
+    Then the answer for the model says "deck ready: 3 slides, a draft for review"
+    And the deck is built with 3 slides
+    And the deck's slides are "table, chart, pivot", the first titled "Late on Call 4"
+
+  # E418 — Edge case: more than twelve asked, twelve built, Jarvis told (was three, raised Dec 19, 2026)
+  Scenario: Thirteen asked, twelve built
+    When Jarvis builds a deck from 13 slides naming the answers
+    Then the deck is built with 12 slides
+    And the deck notes say "12 slides at most"
 
   # E419 — Edge case: a lookup that left the cache is left out and named
   Scenario: Lookup no longer held
@@ -50,10 +69,10 @@ Feature: Jarvis IC deck
     And Meera's deck was reviewed
     When Meera opens her deck
     Then the deck page shows "Reviewed" reviewed by Meera
-    And the deck's downloads are unlocked
+    And the deck's downloads are available
     When Meera saves slide 1's title as "Who is late on Call 4"
     Then the deck page shows the status "Draft"
-    And the deck's downloads are locked
+    And the deck's downloads are available
 
   # E421 — Edge case: the figures are fixed when the deck is built
   Scenario: Figures fixed at build time

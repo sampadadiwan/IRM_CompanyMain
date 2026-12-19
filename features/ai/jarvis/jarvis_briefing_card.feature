@@ -16,7 +16,7 @@ Feature: Jarvis briefing card
     Given Meera last heard a briefing at "17/12/2026 18:05"
     When Meera opens the Jarvis panel at "18/12/2026 08:30"
     Then the briefing card says "2 things since 17/12/2026 18:05"
-    And the briefing card lists "Call 4 · Fund II overdue · ₹3,00,00,000.00 owed by 6"
+    And the briefing card lists "Call 4 · Fund II overdue · ₹3,00,00,000.00 outstanding · owed by 6 investors"
     And the briefing card lists "Anil Kulkarni paid ₹1,10,00,000.00 · 08:12"
     And the briefing card does not list "Gita Nair"
     And the briefing card has the buttons Dismiss and Brief me
@@ -90,6 +90,14 @@ Feature: Jarvis briefing card
     And Demo Capital has 24 more overdue calls on "Fund II" noted by the sweep
     When Meera opens the Jarvis panel counting queries
     Then the inbox took at most 10 queries
+
+  # E431 — Edge case: an overdue call with no unpaid remittances (none issued yet) says only what is outstanding, never "owed by 0"
+  # (owner, dev firm, 2026-12-19)
+  Scenario: Overdue call with no remittances
+    Given Meera last heard a briefing at "17/12/2026 18:05"
+    And Demo Capital has 1 more overdue calls on "Fund II" noted by the sweep
+    When Meera opens the Jarvis panel at "18/12/2026 08:30"
+    Then the briefing line for "Late call 1" says it is outstanding and names no debtors
 
   # E413 — Edge case: Fund IX is not Meera's; its call is not listed and not counted
   Scenario: Record the user cannot open

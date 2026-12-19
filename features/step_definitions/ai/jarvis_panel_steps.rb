@@ -287,3 +287,24 @@ Then("Jarvis recorded turn {int} as interrupted with the question {string}") do 
   eventually { turn = JarvisTurn.find_by!(turn_seq: seq) }
   expect([turn.outcome, turn.heard_text, turn.spoken_text.to_s]).to eq(["interrupted", heard, ""])
 end
+
+# For E156: a link drawn in the answer slot, as an answer table draws its record links
+When("Meera clicks a record link in the Jarvis answer") do
+  path = fund_path(Fund.find_by!(name: "Fund II"))
+  page.execute_script(<<~JS, path)
+    const slot = document.querySelector("#{JARVIS_PANEL} [data-jarvis-target='answer']")
+    slot.insertAdjacentHTML("beforeend", `<a id="jarvis_test_record_link" href="${arguments[0]}">Fund II</a>`)
+  JS
+  @jarvis_new_window = window_opened_by { find("#jarvis_test_record_link").click }
+end
+
+Then("the record opens in a new tab") do
+  within_window(@jarvis_new_window) { expect(page).to have_current_path(fund_path(Fund.find_by!(name: "Fund II"))) }
+end
+
+Then("the dashboard is still showing with the panel state {string}") do |label|
+  expect(page).to have_current_path(root_path)
+  expect(find("#{JARVIS_PANEL} [data-jarvis-target='state']")).to have_text(label)
+ensure
+  @jarvis_new_window&.close
+end

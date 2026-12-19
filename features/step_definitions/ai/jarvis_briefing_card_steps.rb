@@ -208,3 +208,10 @@ Then("the answer for the model lists {int} lines and says nothing more") do |cou
   expect(jarvis_for_model["data"].size).to eq(count)
   expect(jarvis_for_model).not_to have_key("more")
 end
+
+# For E431: the line of one call, as the card shows it
+Then("the briefing line for {string} says it is outstanding and names no debtors") do |name|
+  line = Nokogiri::HTML(@jbc_body).css("li").map { |li| li.text.squish }.find { |text| text.include?(name) }
+  expect(line).to include("outstanding")
+  expect(line).not_to include("owed by")
+end

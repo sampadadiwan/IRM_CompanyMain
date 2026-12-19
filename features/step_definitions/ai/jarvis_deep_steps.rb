@@ -690,3 +690,69 @@ Then("the model is told what the guide card shows") do
   card_has_steps = Nokogiri::HTML5.fragment(@jarvis_json["screen_html"].to_s).css("ol li").any?
   expect(on_screen).to eq(card_has_steps ? "numbered steps from the first passage" : "a paragraph from the first passage, no steps")
 end
+
+# ── The deep answers page (H331, X335) ──
+
+Given("Meera has a finished deep answer {string} on {string}") do |question, model|
+  @dp_page_run = jv_make_run(status: "done", question: question, model: model, started_at: 40.seconds.ago)
+  @dp_page_run.update!(spoken_text: "The call is not collected because no remittances were issued.",
+                       key_points: [{ "text" => "No remittances were issued for the call.", "calls" => [] }])
+end
+
+Given("Meera has a deep answer {string} still running") do |question|
+  jv_make_run(status: "running", question: question, model: "gemini-3.8-flash", started_at: 5.seconds.ago)
+end
+
+Given("{string} of Demo Capital has a finished deep answer {string}") do |full_name, question|
+  other = jarvis_user(full_name, "Demo Capital")
+  session = begin
+    JarvisSession.create!(user: other, entity_id: other.entity_id, status: "ended", expires_at: 1.minute.ago)
+  rescue StandardError
+    jv_session
+  end
+  @dp_other_run = JarvisDeepRun.create!(entity_id: other.entity_id, user_id: other.id, jarvis_session: session, turn_seq: 1, question: question,
+                                        question_type: "C", route_source: "rules", model: "gemini-3.8-flash", request_id: SecureRandom.uuid,
+                                        status: "done", finished_at: Time.current)
+end
+
+# A browser visit: earlier steps leave the driver asking for JSON (jarvis_request)
+When("Meera opens the deep answers page") do
+  page.driver.header("Accept", "text/html")
+  visit(jarvis_deep_runs_path)
+end
+
+Then("the deep answers page lists {string} as {string} on {string}") do |question, status, model|
+  row = find("#jarvis_deep_runs tr", text: question)
+  expect(row).to have_text(status)
+  expect(row).to have_text(model)
+end
+
+Then("the deep answers page does not list {string}") { |question| expect(page).to have_no_text(question) }
+
+When("Meera opens the deep answer {string} from the page") { |question| click_link(question) }
+
+Then("the page shows the deep answer's card") do
+  expect(page).to have_css("#jarvis_deep_run_page")
+  expect(page).to have_text("No remittances were issued for the call.")
+end
+
+Then("the panel still asks for the ready answers as JSON") do
+  page.driver.header("Accept", "application/json")
+  visit(jarvis_deep_runs_path)
+  expect(JSON.parse(page.body)).to include("count", "html")
+ensure
+  page.driver.header("Accept", "text/html")
+end
+
+Then("Meera cannot open Arjun's deep answer page") do
+  page.driver.header("Accept", "text/html")
+  visit(jarvis_deep_run_path(@dp_other_run))
+  expect(page).to have_no_text("Why did Arjun's call slip?")
+  expect(page.status_code).to eq(404)
+end
+
+# For H331: the card is drawn, not printed as escaped markup
+Then("the deep answer's card is drawn as HTML") do
+  expect(page).to have_css("#jarvis_deep_run_page .card")
+  expect(page.body).not_to include("&lt;div")
+end

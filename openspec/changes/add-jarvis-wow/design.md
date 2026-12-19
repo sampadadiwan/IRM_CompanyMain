@@ -1083,6 +1083,9 @@ No open questions; decisions the owner may revisit are listed in tasks.md's head
 
 ## Changed during the build
 
+- **A deck is the whole sitting (owner, Dec 19, 2026: "it creates the IC note only for the last chart, not for the entire session").** `build_deck` with no slides copies every table, chart and set of tiles drawn in the sitting, in order (JarvisDrawnScreens keeps a Redis list of screen call_refs beside its hash); naming slides is for "just these". MAX_SLIDES rose from 3 to 12. The instruction now tells Gemini to send no slides unless the user picks. E433, E418 updated.
+- **Downloads no longer wait for the review (owner, Dec 19, 2026: "Download and Print should be enabled even if not approved").** D69's gate is gone: Download PowerPoint and Print / PDF are enabled on a draft. Mark reviewed stays as a record (who, when) shown on the deck page, and a title change after it returns the deck to Draft. jarvis_deck.feature / jarvis_deck_browser.feature now assert the downloads are available in both states.
+
 ### Phase 1 — noticing briefing events
 - **Cron lives in `config/initializers/sidekiq.rb`, not `config/schedule.rb`.** That is where this app registers its Jarvis and outbox jobs (`Sidekiq::Cron::Job.create`, as `JarvisDeepRunSweepJob`); `schedule.rb` (whenever) only holds the server-side shell jobs. `JarvisBriefingSweepJob` is `*/15 * * * *` there. Task 1.4's `bundle exec whenever | grep jarvis_briefing_sweep` check does not apply.
 - **`jarvis_house_rules.briefing_kinds` is nullable JSON** (model default `[]`, like `preferences`), not `null: false default []`: MySQL has no literal JSON default. `JarvisBriefingSweepJob` therefore filters "any kind on" in Ruby (a handful of rows), because the JSON length function differs between MySQL and the sqlite test database.

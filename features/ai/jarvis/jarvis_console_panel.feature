@@ -20,6 +20,7 @@ Feature: Jarvis console panel
        {"turnComplete": true},
        {"spoken": "Seven investors are late on Call 4."}, {"audio": true}, {"turnComplete": true}]
       """
+    Then the question box is a one-line text field
     When Meera types "who is late on call 4" and presses Enter
     Then the fake Gemini received the text "who is late on call 4"
     And the caption "You typed" reads "who is late on call 4"

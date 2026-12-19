@@ -158,14 +158,10 @@ Then("the deck page shows {string} reviewed by Meera") do |_status|
   expect(page).to have_css("#jarvis_deck_reviewed_by", text: /Reviewed by Meera Iyer · /)
 end
 
-Then("the deck's downloads are locked") do
-  expect(page).to have_css("#jarvis_deck_download_btn[disabled]")
-  expect(page).to have_css("#jarvis_deck_print_btn[disabled]")
-end
-
-Then("the deck's downloads are unlocked") do
-  expect(page).to have_no_css("#jarvis_deck_download_btn[disabled]")
-  expect(page).to have_no_css("#jarvis_deck_print_btn[disabled]")
+# Owner, Dec 19, 2026: downloads never wait for the review
+Then("the deck's downloads are available") do
+  expect(page).to have_css("#jarvis_deck_download_btn:not([disabled])")
+  expect(page).to have_css("#jarvis_deck_print_btn:not([disabled])")
 end
 
 Then("the deck still has the title {string} on slide {int}") do |title, number|
@@ -278,4 +274,40 @@ end
 
 Then("the tool call's screen links to the deck") do
   expect(@jarvis_json["screen_html"]).to include(jarvis_deck_path(@jdk_deck))
+end
+
+# For E432: the panel drew each answer through the real screen tools, as Gemini's calls arrive
+Given("Jarvis drew the three answers on the panel") do
+  JarvisDeckSteps::JDK_SPECS.each_with_index do |spec, index|
+    tool = spec["show"] == "chart" ? "show_chart" : "show_table"
+    jarvis_tool_call(jdk_session, "screen_#{index + 1}", tool, spec["args"].merge("call_ref" => spec["call_ref"]))
+    expect(@jarvis_status).to eq(200), @jarvis_json.inspect
+  end
+end
+
+When("Jarvis calls build_deck naming the lookups with no arguments") do
+  slides = JarvisDeckSteps::JDK_SPECS.map { |spec| { "call_ref" => spec["call_ref"], "show" => spec["show"], "args" => {} } }
+  jarvis_tool_call(jdk_session, "deck_bare_1", "build_deck", { slides: })
+  jarvis_response
+  @jdk_deck = JarvisDeck.where(jarvis_session_id: jdk_session.id).order(:id).last
+end
+
+When("Jarvis calls build_deck naming the screens with no arguments") do
+  slides = %w[screen_1 screen_2 screen_3].map { |ref| { "call_ref" => ref, "show" => "table", "args" => {} } }
+  jarvis_tool_call(jdk_session, "deck_bare_2", "build_deck", { slides: })
+  jarvis_response
+  @jdk_deck = JarvisDeck.where(jarvis_session_id: jdk_session.id).order(:id).last
+end
+
+# E433 — "an IC deck": Gemini sends no slides, the builder copies every answer drawn in the sitting
+When("Jarvis calls build_deck with no slides") do
+  jarvis_tool_call(jdk_session, "deck_whole", "build_deck", {})
+  jarvis_response
+  @jdk_deck = JarvisDeck.where(jarvis_session_id: jdk_session.id).order(:id).last
+end
+
+Then("the deck's slides are {string}, the first titled {string}") do |kinds, title|
+  slides = @jdk_deck.reload.slides
+  expect(slides.map { |slide| slide["show"] || slide["kind"] }.join(", ")).to eq(kinds)
+  expect(slides.first["title"]).to eq(title)
 end
