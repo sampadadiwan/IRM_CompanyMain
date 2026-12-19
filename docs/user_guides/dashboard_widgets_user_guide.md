@@ -313,7 +313,10 @@ Giving a fund both an operational and a board-presentation dashboard:
 ### Navigation and getting there
 
 **Where do I find Dashboard Widgets in CapHive?**
-Company menu (house icon, top right) → [**Dashboard Widgets**](/dashboard_widgets). The page lists every widget configured for your company with its Dashboard Name, Name, Widget Name, Tags, Size, Position and Enabled flag, plus **New Dashboard Widget**, **Filter**, **Download** and **Upload** buttons.
+Company menu (house icon, top right) → [**Dashboard Widgets**](/dashboard_widgets). The page has one tab per dashboard, each with the number of widgets you have saved for it. A tab says what that dashboard is and lists its widgets layout by layout, Default first. The **All** tab lists every widget in one table, for searching across dashboards. **Download** works on the open tab, and **Filter** opens with the tab's dashboard already chosen; pick another dashboard there and the page moves to its tab.
+
+**Why does a tab show 0 when the dashboard has widgets on it?**
+The number counts only widgets you have saved. Until the Default layout has an enabled widget of its own, the dashboard shows its built-in widgets, and the tab lists them by name. Once you add one, the layout shows only what you have added. For example, adding just **Fund Ratios** to the Fund tab leaves only Fund Ratios on every fund's dashboard, so add each widget you want to keep. Hover over a built-in widget's name to read what it shows and where its data comes from; click it to open the new widget form with that widget, its usual size and its label already filled in.
 
 **Where do I see the dashboards these widgets build?**
 **Fund Dashboard**: open the fund → **Actions → Dashboard**. **Investor Dashboard** and **Portfolio Company Dashboard**: open the stakeholder → **Misc → Dashboard**. **Ops Dashboard**: Sidebar → [**Stakeholders → IR Dashboard**](/dashboard_widgets/dashboard). **Portfolio Dashboard**: the fund page's **Portfolio** tab.

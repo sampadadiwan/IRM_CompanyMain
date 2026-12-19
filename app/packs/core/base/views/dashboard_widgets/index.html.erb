@@ -1,8 +1,10 @@
-<%= render "dashboard_widgets/stats" %>
-<%= render "dashboard_widgets/lp_layout_notice" %>
-<%= render "/layouts/filter", associations: [] %>
+<%= render "dashboard_widgets/tabs", tab: @tab %>
+<%# LP layouts exist only on the Portfolio Company Dashboard %>
+<%= render "dashboard_widgets/lp_layout_notice" if @tab == DashboardWidget::PORTFOLIO_COMPANY_DASHBOARD %>
+<%# Filtering inside a tab stays in that tab %>
+<%= render "/layouts/filter", associations: [], hidden_fields: { tab: params[:tab].presence }.compact %>
 
-<turbo-frame id="dashboard_widgets_frame"target="_top">
+<turbo-frame id="dashboard_widgets_frame" target="_top">
 
   <%= render "/dashboard_widgets/index" %>
 

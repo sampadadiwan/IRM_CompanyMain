@@ -502,7 +502,7 @@ When('I hide the company from LPs and confirm') do
 end
 
 When('I set up the LP layout') do
-  visit(dashboard_widgets_path)
+  visit(dashboard_widgets_path(tab: DashboardWidget::PORTFOLIO_COMPANY_DASHBOARD))
   click_on("Set up LP layout")
 end
 
@@ -566,7 +566,9 @@ end
 Then('the LP layout {string} should hold {string}') do |layout, widgets|
   # Follows a click on "Set up LP layout": re-read until the request has created the widgets
   eventually do
-    names = DashboardWidget.where(entity_id: @user.entity_id, name: layout).order(:position).pluck(:widget_name)
+    # Only this dashboard: a new fund company also has saved FM Landing Page widgets in a layout named "Default"
+    names = DashboardWidget.where(entity_id: @user.entity_id, dashboard_name: DashboardWidget::PORTFOLIO_COMPANY_DASHBOARD, name: layout)
+                           .order(:position).pluck(:widget_name)
     expect(names).to eq(widgets.split(",").map(&:strip))
   end
 end
@@ -587,7 +589,7 @@ Then('the element {string} should have the tooltip {string}') do |text, tooltip|
 end
 
 When('I visit the widget settings') do
-  visit(dashboard_widgets_path)
+  visit(dashboard_widgets_path(tab: DashboardWidget::PORTFOLIO_COMPANY_DASHBOARD))
 end
 
 Given('there is a read-only employee {string} in the entity') do |first_name|

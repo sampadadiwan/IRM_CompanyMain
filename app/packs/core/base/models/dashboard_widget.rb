@@ -37,6 +37,10 @@ class DashboardWidget < ApplicationRecord
   scope :disabled, -> { where(enabled: false) }
   scope :for_dashboard, ->(dashboard_name) { where(dashboard_name: dashboard_name) }
   scope :widget_name, ->(widget_name) { where(widget_name: widget_name) }
+  # Layout by layout, "Default" first, keeping the order already asked for within each layout (the Dashboard Widgets page)
+  scope :layout_first, lambda {
+    reorder(Arel.sql("CASE WHEN dashboard_widgets.name = 'Default' THEN 0 ELSE 1 END"), :name, *order_values)
+  }
   scope :with_size, ->(size) { where(size: size) }
 
   # The path to the widget partial to be rendered

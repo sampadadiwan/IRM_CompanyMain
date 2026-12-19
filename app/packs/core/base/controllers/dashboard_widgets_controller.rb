@@ -9,6 +9,10 @@ class DashboardWidgetsController < ApplicationController
     @q = DashboardWidget.ransack(params[:q])
     @dashboard_widgets = policy_scope(@q.result).includes(:owner)
     @dashboard_widgets = @dashboard_widgets.order(:position) if @dashboard_widgets.arel.orders.blank? && params.dig(:q, :s).blank?
+    # The open tab (a dashboard), or nil for All. A dashboard picked in the filter wins, so changing it there moves to that
+    # tab instead of finding nothing.
+    @tab = filtered_dashboard_name || DashboardWidget.dashboard_names.find { |name| name == params[:tab] }
+    @dashboard_widgets = @dashboard_widgets.where(dashboard_name: @tab).layout_first if @tab
     @dashboard_widgets = @dashboard_widgets.where(import_upload_id: params[:import_upload_id]) if params[:import_upload_id].present?
     @pagy, @dashboard_widgets = pagy(@dashboard_widgets) unless request.format == "xlsx"
   end
@@ -58,6 +62,7 @@ class DashboardWidgetsController < ApplicationController
     @bread_crumbs = { Widgets: dashboard_widgets_path, New: nil }
     @dashboard_widget = DashboardWidget.new(params.fetch(:dashboard_widget, {}).permit(:dashboard_name, :name))
     @dashboard_widget.entity_id = current_user.entity_id
+    preselect_built_in_widget
     authorize @dashboard_widget
   end
 
@@ -116,10 +121,29 @@ class DashboardWidgetsController < ApplicationController
   # DELETE /dashboard_widgets/1
   def destroy
     @dashboard_widget.destroy!
-    redirect_to dashboard_widgets_url, notice: "Dashboard widget was successfully destroyed.", status: :see_other
+    redirect_to dashboard_widgets_url(tab: @dashboard_widget.dashboard_name), notice: "Dashboard widget was successfully destroyed.", status: :see_other
   end
 
   private
+
+  # The dashboard the filter asks for (dashboard_name = X): set by the Filter button, and by links from before the tabs
+  def filtered_dashboard_name
+    named = params.dig(:q, :dashboard_name_eq)
+    conditions = @q.conditions.select { |c| c.attributes.map(&:name) == ["dashboard_name"] && c.predicate_name == "eq" }
+    named ||= conditions.first.values.first&.value if conditions.one? && @q.base.combinator == "and"
+    DashboardWidget.dashboard_names.find { |name| name == named }
+  end
+
+  # A built-in widget's badge was clicked: open the form on that widget with its built-in size, position and settings, so
+  # saving it as is keeps it looking the same on the dashboard. An unknown name leaves the type unselected.
+  def preselect_built_in_widget
+    built_in = DashboardWidget::WIDGETS.fetch(@dashboard_widget.dashboard_name, [])
+                                       .find { |widget| widget.widget_name == params.dig(:dashboard_widget, :widget_name) }
+    return unless built_in
+
+    @dashboard_widget.assign_attributes(built_in.slice(:widget_name, :size, :position, :metadata).compact)
+    @dashboard_widget.tags = built_in.widget_name # required: the widget's label
+  end
 
   # Is there already an LP layout with these tokens (ignoring case and spaces)?
   def lp_layout_exists?(name)
@@ -149,7 +173,7 @@ class DashboardWidgetsController < ApplicationController
     @dashboard_widget = DashboardWidget.find(params[:id])
     authorize @dashboard_widget
     @bread_crumbs = { Widgets: dashboard_widgets_path }
-    @bread_crumbs[@dashboard_widget.dashboard_name.to_s] = dashboard_widgets_path(q: RansackQueryBuilder.single("dashboard_name", :eq, @dashboard_widget.dashboard_name)) if @dashboard_widget.dashboard_name.present?
+    @bread_crumbs[@dashboard_widget.dashboard_name.to_s] = dashboard_widgets_path(tab: @dashboard_widget.dashboard_name) if @dashboard_widget.dashboard_name.present?
 
     @bread_crumbs[@dashboard_widget.widget_name.to_s] = dashboard_widget_path(@dashboard_widget)
   end
