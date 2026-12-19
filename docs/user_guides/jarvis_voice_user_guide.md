@@ -58,11 +58,26 @@ The card shows headline tiles, the **Key points** (each tied to something Jarvis
 
 ## Reviews
 
-Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews are for capital calls for now; asking for a distribution answers "Reviews of capital distributions are not built yet."
+Say "Review Call 4" (or type it). Jarvis finds the call, says the review has started, and a few seconds later a **Review** card appears with what the call looks like today: who has paid nothing, whose payment is recorded but not yet verified, who paid less than called, whose call notice has not been sent, and anything odd in a percentage or a fee. Reviews cover capital calls, a fund's portfolio and a portfolio company (below); asking for a distribution answers "Reviews of capital distributions are not built yet."
 
 Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payments section that 1 of 4 investors has paid nothing, with the amount still due and the investor's name; that payment is recorded but not verified for 1 investor; and, in Notices, that the call notice has not been sent to 1 of 4 investors. Under each finding, small text lists the facts it comes from, for example "Investors who have paid nothing: 1". The card also lists **Questions to ask** and **Next steps** (verify a payment, send a notice). Nothing is sent or changed by a review.
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
+
+### Reviewing a fund's portfolio or one company
+
+Say "Review the portfolio of Fund II" or "Review Acme Robotics". The card lists what to look at, not a table: a company that is too large a share of the fund, written-off and exited-at-a-loss companies, holdings worth less than was invested, and companies with no valuation or none in the last six months. For one company it also shows each fund's position in that fund's own currency, how old the latest valuation is and whether it moved sharply, interest not received on debt, and overdue or red KPI reports.
+
+Example: "Review the portfolio of Fund II" where Acme Robotics is 60,000,000 of 92,000,000 held. The card says Acme Robotics is 65.2% of the fund's fair market value (high), that Bolt Foods has not been valued for 200 days and carries 21.7% of the value, and that Cirrus Pay has no valuation at all.
+
+**Why does the review show amounts per fund for a company?**
+A company can be held by funds that report in different currencies. Jarvis never adds them together or converts them; each fund's cost and fair market value is shown in that fund's own currency.
+
+**What counts as "not valued recently"?**
+No valuation dated in the last six months (two quarters). A company with no valuation at all is flagged separately and higher, because its value then rests on what was paid.
+
+**Does the review tell me to buy, sell or hold?**
+No. It lists what is unusual, who or what it concerns, and questions to ask; any sentence that recommends an investment decision is marked "Not checked" and never spoken.
 
 ## Ready answers
 

@@ -335,3 +335,65 @@ each figure in them must equal a fact of the pack. Not built in phase 1: capital
 (`list_capital_remittance_payments`), Outbox drafts from the next steps, thresholds as a house rule (the 10-unit settled tolerance, the
 7-day "due soon" and the 25% fee spread are constants).
 
+
+## Portfolio review business rules (fund portfolio and portfolio company, built Dec 19, 2026)
+
+Prefix PORT. H = happy path, E = edge, X = error. Every row is a scenario in `features/ai/jarvis/jarvis_review_portfolio.feature`
+(writer mocked; tool-call endpoint, pack, run job and checks are real). Example data: Fund II (INR) holds Acme Robotics (FMV 60,000,000 of
+92,000,000 held), Bolt Foods (cost 15,000,000, FMV 20,000,000, last valued 200 days ago), Cirrus Pay (cost 30,000,000, FMV 12,000,000, never
+valued), Delta Labs (written off, 10,000,000 invested) and Echo Mobility (exited at 8,000,000 on 12,000,000 invested).
+
+**Flow.** "Review the portfolio of Fund II" → `list_funds` gives the id → `start_review` kind `fund_portfolio`. "Review Acme Robotics" →
+`list_portfolio_companies` → kind `portfolio_company`. The pack (`JarvisReviewPack::FundPortfolio`, `::PortfolioCompany`) reads
+`list_portfolio_holdings` (count plus up to 500 rows), `list_valuations`, and for a company also `list_stock_conversions`,
+`list_portfolio_cashflows` (tag Actual, 12 months) and `list_portfolio_kpis`, as the user through `McpToolBridge`. Why: a fund's
+holdings are in one currency so they add up in Ruby; a company's positions are in each fund's own currency and are never added.
+
+**Fund portfolio flags** (sections: Holdings and value, Concentration, Losses and exits, Valuations).
+
+| Id | Rule | Severity |
+|---|---|---|
+| PORT-F1 | One company is 25% or more of the fund's FMV (40% or more: high) | medium / high |
+| PORT-F2 | The five largest are 70% or more of FMV (more than five held) | medium |
+| PORT-F3 | One sector holds 50% or more of FMV (needs two sectors) | medium |
+| PORT-F4 | Held positions priced in a currency other than the fund's: count and FMV share | low |
+| PORT-F5 | Companies written off (nothing left, no proceeds, not converted): count, cost, share of everything invested (10% or more: high) | medium / high |
+| PORT-F6 | Fully exited positions sold below cost: count, realised loss | medium |
+| PORT-F7 | Held companies with MOIC below 1, named with their multiple | medium |
+| PORT-F8 | Held positions at zero FMV although cost remains | medium |
+| PORT-F9 | Positions converted into another instrument (explains why they are neither exit nor write-off) | low |
+| PORT-F10 | Held companies with no valuation on record, and the FMV share they carry | high |
+| PORT-F11 | Held companies not valued in the last 6 months (two quarters), days since, share of FMV (25% or more: high) | medium / high |
+| PORT-F12 | Total FMV below total cost | medium |
+| PORT-F13 | More than 500 positions, or more than 25 held companies: "N of M" is said, valuation ages cover the 25 largest | low |
+
+**Portfolio company flags** (sections: Our position, Valuation, Income and conversions, Reporting (KPIs)).
+
+| Id | Rule | Severity |
+|---|---|---|
+| PORT-C1 | Several funds in several currencies: amounts shown per fund, never added | low |
+| PORT-C2 | A fund's holding is worth less than invested (per fund, own currency) or at zero FMV | medium |
+| PORT-C3 | A fund wrote the company off / fully exited at a loss | high / medium |
+| PORT-C4 | Latest valuation older than 6 months while funds still hold it; none on record | medium / high |
+| PORT-C5 | An instrument's mark moved 20% or more since the previous one (down: medium, up: low), with both values in the instrument's currency | medium / low |
+| PORT-C6 | Debt held but no Actual income in 12 months | medium |
+| PORT-C7 | Conversions: count, latest; a conversion into another company (merger) | low / medium |
+| PORT-C8 | Latest KPI report older than 120 days (over a year: high), or no KPIs | medium / high |
+| PORT-C9 | KPIs the firm's own RAG rule rates red in the latest report | medium |
+| PORT-C10 | A KPI moved 20% or more against its own better-direction | medium |
+
+| # | Case | Rule |
+|---|---|---|
+| PORT-H1 | Which company is too big a share of the fund? | Acme 60,000,000 / 92,000,000 = 65.2%: high; every finding verified |
+| PORT-H2 | Totals | FMV and cost of held positions, companies held, share per top company are Ruby numbers |
+| PORT-H3 to H6 | Written off, exits at a loss, held below cost, valuations missing or stale | one flag each, named, with counts and shares as facts |
+| PORT-H7 | A fund with nothing wrong | the sections say "Nothing flagged." |
+| PORT-E1 | A fund with no positions | one medium flag, no totals |
+| PORT-E2 | One company, an INR and a USD fund | facts per fund in its own currency; a low flag says they are never added |
+| PORT-C-scenarios | valuation age and move, no valuation, written off, debt without income, KPI overdue and red | as the table |
+| PORT-X1 | The writer changes 65.2% to 56.2% | the finding is "not checked" (number_mismatch) |
+| PORT-X2 | Another firm's fund or company | "I can't find that fund portfolio / portfolio company in your account.", no run, writer not asked |
+
+Not built: KPI overdue per company for the fund review (one KPI read per company; the company review has it), budget against actual and
+valuation against KPI trend (the design's new reads), exits and partial exits beyond full exits. Rule numbers above are fixed so they can
+be cited; thresholds are constants in the packs, not house rules yet (design §8, question 3).
