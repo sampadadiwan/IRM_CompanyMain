@@ -64,6 +64,24 @@ Example: "Review Call 4 of Fund II", due 10 days ago. The card says in the Payme
 
 How it stays honest: CapHive reads the call and every investor's remittance as you, works out all the totals and counts itself, and only then asks the firm's Gemini 3.8 Flash model to write the review from those facts. A finding whose figure does not match the facts it cites is shown with **Not checked** and is never read out. A review reports observations, issues, questions and operational next steps; it never recommends an investment decision. A review uses one of the firm's daily deep answers and needs the firm's Gemini key (no other model is used, even if the firm picked one for deep answers).
 
+### Reviewing a fund
+
+Say "Review Fund II". The **Review** card has five sections: Capital position, Performance, Calls and collections, Portfolio and Deadlines. It shows what a table would not: what is committed, called, collected and still uncalled; which of TVPI, DPI, RVPI, IRR and MOIC moved since the previous date they were worked out and what moved them; which are missing and why; which calls are past their due date with money still owed, or past it without approval; positions written off, held at zero value or valued below cost; and the deadlines that are overdue or close.
+
+Example: "Review Fund II" (committed 10 crore, called 6 crore, collected 5.5 crore). The card says that 5 lakh of the capital called is not yet collected; that TVPI moved down 0.15x since the previous date, with the main cause named; that DPI, RVPI and MOIC are not stored, with the reason; that 1 approved call past its due date still has money due, with its amount and its days late; and that 1 position is written off. Each finding lists the facts it comes from. Nothing is sent or changed.
+
+**Why does the review of a feeder fund say not to add it to its master?**
+A feeder invests through its master fund, so the same capital shows in both. The review names the other fund so the two are never added together. Ratios are never averaged across funds either: a review covers one fund.
+
+**Why does the review say "Only 2 of 3 positions were read"?**
+The review reads a fixed number of positions. When the fund has more, it says how many it read and gives no holding totals, because a total of part of the portfolio would look like the whole.
+
+**Why can't Jarvis review a snapshot fund?**
+A snapshot is a point-in-time copy of a fund, not the live fund. Ask for the live fund by name; Jarvis answers "I can't find that fund in your account." for a snapshot.
+
+**Why does the review say an IRR "is not defined" and not zero?**
+The fund's cash flows all run one way, so no rate exists. It is not a 0% return. Missing ratios come with the reason CapHive gives on the Ratios tab.
+
 ## Ready answers
 
 Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.

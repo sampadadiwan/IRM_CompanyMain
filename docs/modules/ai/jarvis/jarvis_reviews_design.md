@@ -335,3 +335,35 @@ each figure in them must equal a fact of the pack. Not built in phase 1: capital
 (`list_capital_remittance_payments`), Outbox drafts from the next steps, thresholds as a house rule (the 10-unit settled tolerance, the
 7-day "due soon" and the 25% fee spread are constants).
 
+
+## Fund review (journey FUND, built Dec 19, 2026)
+
+`JarvisReviewPack::Fund` (kind `fund`, sections: Capital position, Performance, Calls and collections, Portfolio, Deadlines). Reads as the
+user and by id: the fund's own totals (committed, called, collected, distributed; uncalled = committed less called, in Ruby),
+`list_fund_ratios` (latest, then the one before each ratio), `explain_ratio_change` (at most 3 moved ratios), `why_no_fund_ratio` (at most 4
+missing), `list_capital_calls` (due date before today, count + up to 100), `list_portfolio_holdings` (count + up to 500),
+`list_fund_deadlines` (default window). IRR is stored as XIRR and shown as IRR; scenario rows are ignored.
+
+Example: Fund II, committed 100,000,000, called 60,000,000, collected 55,000,000; TVPI 1.45x (was 1.60x), no MOIC; Call 4 due 10 days ago with
+4,500,000 still due; one position written off.
+
+| # | Case | Rule |
+|---|---|---|
+| FUND-H1 | Capital position | committed, called, collected (verified only), uncalled, distributed, share called/collected are facts; "called but not yet collected" is a low flag |
+| FUND-H2 | A ratio moved since the previous end date | change worked out in Ruby (2 dp); down is medium, up is low; the main cause (explain_ratio_change) is named in words; an out-of-date stored ratio is a separate medium flag |
+| FUND-H3 | A standard ratio (TVPI, DPI, RVPI, IRR, MOIC) is not stored | medium, with the reason from why_no_fund_ratio as a fact; no ratios at all is high (FUND-E1) |
+| FUND-E2 | IRR with no defined rate | medium, "not defined", never 0 |
+| FUND-E3 | Latest ratio date older than 100 days | medium, the age is a fact |
+| FUND-H4 | Approved calls past due with money still due | high; count, total (fund currency), days the oldest is late, up to 6 named with their amounts |
+| FUND-H5 | Calls past due and not approved | high; named with days late |
+| FUND-H6 | Positions | held / exited / written off counted; cost, FMV, unrealised gain of the held ones; below cost is medium; each written-off position named with what was invested (medium) |
+| FUND-E4 | Held at zero FMV with a cost | medium, named |
+| FUND-E5 | More positions than read | low flag "N of M"; no holding totals at all |
+| FUND-H7 | Deadlines | overdue (not capital calls, those are above) high; due in 30 days low; named with dates |
+| FUND-H8 | Feeder / master | low flag naming the other fund(s): do not add them; ratios are never averaged across funds |
+| FUND-X1 | Snapshot fund | reads as missing: "I can't find that fund in your account." |
+| FUND-X2 | Another firm's fund | the same words; no run, no model call |
+| FUND-X3 | Model | Gemini 3.8 Flash only, one call, no tools |
+
+Not built: NAV trend, top-10 holdings concentration, stale valuations (needs a policy threshold, §8), expiring KYCs, `compare_folio_with_fund`.
+Thresholds (100 days stale ratios, 30 days ahead, 10-unit settled tolerance, 6 named) are constants.

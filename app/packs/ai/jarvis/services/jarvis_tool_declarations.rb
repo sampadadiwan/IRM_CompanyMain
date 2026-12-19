@@ -225,7 +225,7 @@ class JarvisToolDeclarations
   START_REVIEW = {
     name: "start_review",
     description: "Start a review of one capital call or capital distribution when the user asks to review, check over or look over it (\"review Call 4\"). " \
-                 "First find its id: list_capital_calls for a call. Pass kind and that id, never a name. The review is written in the background from " \
+                 "First find its id: list_capital_calls for a call, list_funds for a fund. Pass kind and that id, never a name. The review is written in the background from " \
                  "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
                  "and never give an investment recommendation.",
     parameters: { type: "object",
