@@ -88,6 +88,10 @@ module JarvisReviewWriter
   def call(pack, run)
     chat = LlmService.ruby_llm_chat(entity: run.entity, model: JarvisSlowBrainModel::REVIEW_MODEL)
     chat.with_instructions(pack.kind == "note" ? NOTE_BRIEF : BRIEF)
+    # Low thinking: the facts and flags are already worked out and checked (JarvisReviewPack), so the model only has to write them up.
+    # On fund 366 (Dec 19, 2026) its default thinking spent 9.1k output tokens and ~50 s on one review; low wrote it with 2k (the owner judges the wording on a real run).
+    # The verifier still checks every figure the review states, so less thinking cannot let a wrong number through.
+    chat = chat.with_thinking(effort: :low) if chat.respond_to?(:with_thinking)
     reply = Timeout.timeout(TIMEOUT) { chat.ask(prompt(pack)) }
     raise Failed, "refused" if declined?(chat, reply)
 
@@ -112,7 +116,9 @@ module JarvisReviewWriter
     wording = Array(pack.template.to_h["wording"])
     data = data.merge(firm_wording_preferences: wording) if wording.any?
     task = pack.kind == "note" ? "Write a #{pack.subject}." : "Review this #{pack.subject}."
-    "#{task}\n<<<DATA\n#{JSON.pretty_generate(data).gsub(MARKERS, '')}\nDATA>>>"
+    # Compact, not pretty-printed: the indentation was about a quarter of the input tokens of a fund review (Dec 19, 2026) and the
+    # model reads either the same
+    "#{task}\n<<<DATA\n#{JSON.generate(data).gsub(MARKERS, '')}\nDATA>>>"
   end
 
   # The model ended on a refusal or a content filter (same signal the deep run reads)

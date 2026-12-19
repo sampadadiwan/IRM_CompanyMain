@@ -5,16 +5,21 @@
 <head>
   <meta charset="utf-8">
   <title><%= run.review.to_h["subject"].to_s.upcase_first %></title>
+  <%# The theme first, then the app's, as the modernize layout loads them: the theme is what draws .card, .row and .col-*, so the
+      key-number stat cards (NumberStatsComponent) printed as bare stacked text without it (owner, Dec 19, 2026) %>
+  <link rel="stylesheet" href="/modernize/css/styles.css" />
   <%= stylesheet_link_tag "application", media: "all" %>
   <style>
     body { background: #fff; font-size: 12px; padding: 0 4px; }
     .jv-pdf-head { border-bottom: 1px solid #dee2e6; padding-bottom: 8px; margin-bottom: 10px; }
     .jv-pdf-head h1 { font-size: 18px; margin: 0 0 2px; }
     .jv-review.card { box-shadow: none !important; }
-    .jv-review .card-body { padding: 0 !important; }
+    .jv-review.card > .card-body { padding: 0 !important; }  /* the outer card only: the stat cards inside keep theirs */
     details > summary { list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
     a { color: inherit; text-decoration: none; }
+    /* An A4 page is narrower than the md breakpoint, so the key-number cards fell to two a row: three, as on a laptop screen */
+    .jv-rv-tile { flex: 0 0 33.333%; max-width: 33.333%; }
   </style>
 </head>
 <body>

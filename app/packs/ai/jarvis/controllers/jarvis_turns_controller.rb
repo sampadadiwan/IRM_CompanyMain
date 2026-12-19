@@ -58,6 +58,9 @@ class JarvisTurnsController < ApplicationController
     session_lookups = JarvisLookup.where(jarvis_session_id: @turn.jarvis_session_id).order(:id).to_a.group_by(&:turn_seq)
     @lookups = session_lookups.fetch(@turn.turn_seq, [])
     @conversation_lookups = session_lookups.transform_values { |rows| rows.map(&:tool_name) }
+    # The reviews and deep answers the sitting's turns started, in one query and through the viewer's own scope (a run they may not open is
+    # simply not linked): the turn page shows what the review was and opens it as written
+    @deep_runs = policy_scope(JarvisDeepRun).where(id: @conversation.filter_map(&:jarvis_deep_run_id)).index_by(&:id)
   end
 
   def create

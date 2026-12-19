@@ -1,0 +1,13 @@
+<%# The review or deep answer a turn started (owner, Dec 19, 2026: "still can't see the review historical"): the run keeps what it wrote,
+    so this links to it as it was, never runs it again. Locals: run (JarvisDeepRun from the viewer's own policy scope, so a run they may
+    not open is never passed in). The run page and its PDF check access again. %>
+<% status_classes = { "done" => "bg-success-subtle text-success", "failed" => "bg-danger-subtle text-danger", "cancelled" => "bg-secondary-subtle text-secondary" } %>
+<div class="d-flex flex-wrap align-items-center gap-2 small" data-jarvis-turn-run="<%= run.id %>">
+  <i class="ti ti-<%= run.review? ? 'clipboard-check' : 'microscope' %> text-primary"></i>
+  <span><%= run.question.to_s.truncate(120) %></span>
+  <span class="badge <%= status_classes.fetch(run.status, 'bg-warning-subtle text-warning') %>"><%= run.status.humanize %></span>
+  <%= link_to (run.review? ? "Open the review ›" : "Open the answer ›"), jarvis_deep_run_path(run), class: "fw-medium", data: { turbo_frame: "_top" } %>
+  <% if run.review? && run.status == "done" %>
+    <%= link_to "PDF ›", jarvis_deep_run_path(run, format: :pdf), class: "fw-medium", data: { turbo: false } %>
+  <% end %>
+</div>

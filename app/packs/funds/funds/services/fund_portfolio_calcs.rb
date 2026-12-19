@@ -429,7 +429,9 @@ class FundPortfolioCalcs < FundRatioCalcs
 
   def fmv_on_date(aggregate_portfolio_investment = nil, scenarios: nil)
     total_fmv_on_end_date_cents = 0
-    apis = aggregate_portfolio_investment ? [aggregate_portfolio_investment] : @fund.aggregate_portfolio_investments.includes(:fund)
+    # Each holding's valuation is looked up by its instrument and company (AggregatePortfolioInvestment#accepted_valuation_on): loaded
+    # with the holdings, not two queries per holding (a Jarvis fund review of fund 366 ran 86 of them computing XIRR, Dec 19, 2026)
+    apis = aggregate_portfolio_investment ? [aggregate_portfolio_investment] : @fund.aggregate_portfolio_investments.includes(:fund, :investment_instrument, :portfolio_company)
     apis.each do |api|
       fmv_on_end_date_cents = holding_fmv_cents(api)
       fmv_on_end_date_cents = (fmv_on_end_date_cents * (1 + (scenarios[api.id.to_s]["percentage_change"].to_f / 100))).round(4) if api && scenarios && scenarios[api.id.to_s].present? && scenarios[api.id.to_s]["percentage_change"].present?

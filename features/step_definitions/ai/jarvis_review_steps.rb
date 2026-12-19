@@ -22,6 +22,14 @@ module JarvisReviewSteps
       self
     end
 
+    # The writer asks for low thinking (JarvisReviewWriter#call); recorded so a scenario can see it
+    attr_reader :thinking
+
+    def with_thinking(**options)
+      @thinking = options
+      self
+    end
+
     def ask(prompt)
       @asked += 1
       @prompt = prompt
