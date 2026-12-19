@@ -522,3 +522,33 @@ and the year-ago comparison are never cut. Budgets are read for exactly the newe
 | KPI-X3 | A figure the writer changes | Not checked (`number_mismatch`), never spoken |
 Not built: the chart spec (one chart per currency), a margin from two KPIs, a different "stale" or off-plan threshold as a house rule
 (`STALE_PERIODS`, `SHARP_FALL`, `OFF_PLAN` are constants in `JarvisReviewPack::KpiComparison`).
+## Note / summary skill (journey: "write a note on the KPI performance for investors"; rule ids NOTE-*)
+**The journey.** After a few lookups ("Revenue by company for the last two quarters"), the user says "write a note on the KPI performance for
+investors" or "summarise this for the IC". Jarvis calls `write_note(about, audience)` with audience `investors` or `internal`. A note is a
+review whose evidence is the sitting, not a record: the pack is built from the session's `JarvisResultCache` lookups (and which of them
+`JarvisDrawnScreens` put on screen), so it reads nothing new and every figure is one the user could already see. The same Flash writer
+(`JarvisReviewWriter::NOTE_BRIEF`, one call, no tools) writes a title and 3 to 6 short paragraphs from the flags; `JarvisReviewVerifier` checks every
+figure against the facts the paragraph cites. It is delivered like a review (card, Ready answers, `/jarvis_deep_runs/:id`) marked "Draft -
+check before sending" with Copy and Print, and is never sent anywhere. With no lookup in the sitting the tool answers "Ask me the questions
+first" and no run, no model call and no daily allowance is used.
+| Id | Rule |
+|---|---|
+| NOTE-H1 | KPI rows (columns `as_of`, `value` and a company column) are grouped by company, metric, period type, unit and currency; budget rows (report tag Budget, or a budgets scope) are dropped. Per group the latest value against the period just before it, only when the two are consecutive for the period type (monthly 1, quarterly 3, yearly 12 months). The row's own `display_value` and `percentage_change` are used when present. Values read as the row shows them (with unit and currency), negatives as "minus" with a magnitude fact. |
+| NOTE-H2 | Severity follows the metric's own `rag_direction`: a move the wrong way and large (10% or more, 5 percentage points for a "%" metric, or a sign flip) is medium; every other move is low; a metric with no direction is never called bad and the flag says so. A percentage metric's change is in percentage points; a change across a sign flip has no percentage ("turned negative"). Moves are ranked wrong-way first, tiny bases last, then by size; 6 are described, "6 of N" is stated. |
+| NOTE-H3 | Internal notes name companies whose latest period is older than the newest period in the data of the SAME period type (medium, "Points to chase"), the metrics with one period only, and the metrics not compared (not consecutive, or period type missing). |
+| NOTE-H4 | Totals only for additive money columns (not cumulative, snapshot, per-unit, rate or committed columns), only in one currency each, split by the lookup's status column (a pending row is never "collected"), never across funds. A highest and lowest row only inside one currency, only in an internal note, and never named by a status, fund, currency or date column. |
+| NOTE-H5 | The "Data as of" line is Ruby's and is the figures' own dates (newest KPI period, valuation / NAV / report dates), per answer when they differ; never the day an answer was fetched. When the answers carry no date it says so. |
+| NOTE-E1 | A lookup the cache holds only part of is used for nothing: no total, ranking, change or reporting date is worked out from it; an internal note says "Only N of M rows were read". |
+| NOTE-E2 | Rows with no value in a numeric column are counted and flagged medium, internal notes only; never read as zero. |
+| NOTE-E3 | The same query asked twice counts once (newest). With a topic, only lookups whose tool name shares a word with it (else all); at most the newest 8, those drawn on screen first. Two lookups of one tool get "(a)" and "(b)" in their fact labels. KPI rows from overlapping lookups are merged before comparing. The card lists the answers used and when each was read. |
+| NOTE-E4 | A paragraph whose figure no cited fact backs, or that forecasts, promises or recommends (will, expect, on track, exit, trim, double down, consider selling, ...), is "Not checked" and left out of Copy; the card says how many are left out. The same words replace a title and mark a question or next step not checked. |
+| NOTE-E5 | `JarvisReviewNumbers` is not loosened: a negative value is never backed by its magnitude; the pack states it as "minus" with a "below zero by" fact. |
+| NOTE-E6 | An investor note uses only investor-safe lookups (KPIs, valuations, holdings, fund NAVs and ratios), about ONE fund (the newest lookup's), has no Notes on the data, no per-investor or per-row names and amounts, no questions or next steps, and never says "sitting". |
+| NOTE-X1 | Nothing looked up: "Ask me the questions first"; no run. For investors with no investor-safe lookup, a different message. |
+| NOTE-X2 | An audience other than `investors` or `internal`: Jarvis is told to ask who the note is for; no run. |
+| NOTE-X3 | Flash only on the firm's own Gemini key, as every review: no key, no note. `start_review` with kind `note` is told to call `write_note`. |
+| NOTE-I1 | Instruction: a request for a note or summary calls `write_note` and is never answered with only a table; a follow-up keeps the subject the user was on (after KPI questions about companies, "performance" means their KPIs, not fund ratios). |
+Deferred (need data the app does not hold in the lookups): a due date and grace period for "has not reported"; reports submitted but not approved; companies
+with no KPI rows at all; a per-company confidentiality marker for KPIs under NDA; a CFO-set materiality floor per metric.
+Scenarios: `features/ai/jarvis/jarvis_review_note.feature`. Not built: a note from a record's page rather than the sitting, a note in a
+firm's own template, sending or saving the note.

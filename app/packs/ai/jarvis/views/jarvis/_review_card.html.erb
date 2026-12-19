@@ -5,6 +5,7 @@
     text. A finding the checker could not back is marked "Not checked" and is never in the spoken line (JarvisReviewVerifier). %>
 <% failed = run.status == "failed" %>
 <% review = run.review.to_h %>
+<% note = review["note"].to_h %>
 <% facts = Array(review["facts"]).index_by { |fact| fact["id"] } %>
 <% flags = Array(review["flags"]) %>
 <% severity_class = { "high" => "bg-danger-subtle text-danger", "medium" => "bg-warning-subtle text-warning", "low" => "bg-secondary-subtle text-secondary" } %>
@@ -15,12 +16,13 @@
   <div class="card-body py-2">
     <div class="d-flex align-items-center gap-2 mb-1">
       <i class="ti ti-clipboard-check text-primary"></i>
-      <strong>Review</strong>
+      <strong><%= note.present? ? "Note" : "Review" %></strong>
       <% if failed %>
         <span class="badge bg-danger-subtle text-danger">Not finished</span>
       <% else %>
         <span class="badge bg-success-subtle text-success">Done</span>
       <% end %>
+      <% if note.present? && !failed %><span class="badge bg-warning-subtle text-warning" data-note-draft>Draft — check before sending</span><% end %>
       <span class="small text-muted ms-auto text-nowrap">Finished in <%= took %></span>
     </div>
     <p class="mb-2 small text-muted"><%= run.question %></p>
@@ -30,10 +32,18 @@
       <%= link_to "Pass to CapHive support", JarvisDeepDelivery::SUPPORT_LINK, class: "btn btn-outline-secondary btn-sm" %>
     <% else %>
       <% if review["as_of"].present? %>
-        <p class="small text-muted mb-2">Read on <%= l(Date.iso8601(review["as_of"])) %>, as you, with your own access. Figures are checked against the facts listed under each finding.</p>
+        <% if note.present? %>
+          <p class="small text-muted mb-2">Written on <%= l(Date.iso8601(review["as_of"])) %> from the answers held in this conversation. A draft: nothing is sent. Figures are checked against the facts listed under each paragraph.</p>
+          <% used = Array(note["used"]) %>
+          <% if used.any? %>
+            <p class="small text-muted mb-2 jv-note-used">Answers used: <%= safe_join(used.map { |u| "#{u['label']} (#{u['rows']} rows#{', only part read, so no figures worked out from it' if u['partial']}, read #{((t = Time.zone.parse(u['fetched_at'].to_s)) ? I18n.l(t, format: :abbr_date_time) : 'earlier')})" }, "; ") %>. Answers expire after 15 minutes, so ask again if one is missing.</p>
+          <% end %>
+        <% else %>
+          <p class="small text-muted mb-2">Read on <%= l(Date.iso8601(review["as_of"])) %>, as you, with your own access. Figures are checked against the facts listed under each finding.</p>
+        <% end %>
       <% end %>
 
-      <% if flags.any? %>
+      <% if flags.any? && note.blank? %>
         <div class="d-flex flex-wrap gap-1 mb-2 jv-review-flags" data-review-flags>
           <% flags.each do |flag| %>
             <span class="badge <%= severity_class.fetch(flag['severity'], severity_class['low']) %> text-wrap text-start" title="<%= flag['text'] %>" data-flag-severity="<%= flag['severity'] %>"><%= flag["severity"].to_s.capitalize %>: <%= flag["text"].to_s.truncate(70) %></span>
@@ -41,7 +51,7 @@
         </div>
       <% end %>
 
-      <% Array(review["sections"]).each do |section| %>
+      <% Array(review["sections"]).each do |section| next if note.present? %>
         <h6 class="mt-2 mb-1"><%= section["title"] %></h6>
         <ul class="list-unstyled small mb-2 jv-review-findings">
           <% Array(section["findings"]).each do |finding| %>
@@ -63,6 +73,45 @@
         </ul>
       <% end %>
 
+      <% if note.present? %>
+        <%# A note: the paragraphs the checker backed are the text Copy takes (title, "Data as of" line, then those paragraphs); a paragraph it could not
+            back stays on screen marked "Not checked" and is left out of Copy, so nothing unchecked is sent by accident. Nothing here is sent anywhere. %>
+        <div data-controller="clipboard" class="jv-note">
+          <div data-clipboard-target="source" class="visually-hidden"><%= note["title"] %>
+
+<%= note["data_as_of"] %>
+
+<% Array(review["sections"]).each do |section| %><% Array(section["findings"]).select { |f| f["state"] == "verified" && f["fact_ids"].present? }.each do |finding| %><%= finding["text"] %>
+
+<% end %><% end %></div>
+          <h5 class="mt-2 mb-0 jv-note-title"><%= note["title"] %></h5>
+          <p class="small text-muted mb-2 jv-note-asof"><%= note["data_as_of"] %></p>
+          <% Array(review["sections"]).each do |section| %>
+            <% findings = Array(section["findings"]).reject { |f| f["text"].to_s.match?(JarvisReviewVerifier::NOTHING_FLAGGED) } %>
+            <% next if findings.empty? %>
+            <h6 class="mt-2 mb-1"><%= section["title"] %></h6>
+            <% findings.each do |finding| %>
+              <% checked = finding["state"] == "verified" %>
+              <p class="small mb-2 text-break jv-review-finding" data-finding-state="<%= finding['state'] %>"><%= finding["text"] %>
+                <% unless checked %><span class="badge bg-secondary-subtle text-secondary ms-1">Not checked</span><% end %></p>
+              <% cited = Array(finding["fact_ids"]).filter_map { |id| facts[id] } %>
+              <% if cited.any? %>
+                <div class="ms-3 mb-2 text-muted jv-review-cites" style="font-size: 0.8em">
+                  <% cited.each do |fact| %><span class="me-2 text-nowrap"><%= fact["label"] %>: <strong><%= JarvisReviewPack.display(fact) %></strong></span><% end %>
+                </div>
+              <% end %>
+            <% end %>
+          <% end %>
+          <% left_out = Array(review["sections"]).sum { |section| Array(section["findings"]).count { |f| f["state"] != "verified" && !f["text"].to_s.match?(JarvisReviewVerifier::NOTHING_FLAGGED) } } %>
+          <% if left_out.positive? %>
+            <p class="small text-warning mb-1 jv-note-left-out" data-note-left-out><%= pluralize(left_out, "paragraph") %> marked "Not checked" will be left out of the copied text, so it is shorter than what is on screen.</p>
+          <% end %>
+          <div class="d-flex flex-wrap gap-2 mb-2 d-print-none">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->clipboard#copy" title="Copy the checked text of the note"><i class="ti ti-copy me-1"></i>Copy</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->page-print#print" title="Print or save as PDF"><i class="ti ti-printer me-1"></i>Print</button>
+          </div>
+        </div>
+      <% end %>
       <% [["Questions to ask", "questions", "ti-message-question"], ["Next steps", "next_steps", "ti-list-check"]].each do |title, key, icon| %>
         <% items = Array(review[key]) %>
         <% next if items.empty? %>

@@ -145,6 +145,9 @@ No. Only approved figures count, one per company and date; if two of a company's
 A company with no approved figure for the KPI at all is named as never having reported, in red. Companies the fund has fully exited, written off or converted are not compared, and the card lists them. "Late" is measured against the newest period any company reported (never a date after today), with a few days of tolerance, and the card says when even that newest period is overdue.
 **Can I compare a fund's companies only?**
 Yes: name the fund ("across Fund II"). Jarvis then compares the companies the fund holds that you are allowed to see. With no fund it compares every portfolio company you can see.
+### Notes and summaries
+After you have asked a few questions, say "Write a note on the KPI performance for investors" or "Summarise this for the IC". Jarvis starts a **Note** card that appears a minute or so later. It is written only from the answers already looked up in this conversation (the card says which ones and when each was read), never sent anywhere, and marked **Draft - check before sending**. The card has a title, a few short paragraphs, a "Data as of" line, and **Copy** and **Print** buttons. If you have not asked anything yet, Jarvis says to ask the questions first.
+Example: you asked for Revenue by company for 31 Mar and 30 Jun 2026, then "write a note on KPI performance for investors". The note says that Revenue at Aurora Labs fell 25.0% from 20.0 crores to 15.0 crores, compares only periods of the same kind (quarter with quarter), leaves budgets out, and its "Data as of" line is the date of the figures themselves (for example the 30 June 2026 period), not today. The same request for "internal" also names the company that has not reported and how many days behind it is. An investor note covers one fund only and carries no internal chasing and no other investor's name or amount.
 
 ## Ready answers
 
@@ -310,6 +313,24 @@ The company's report did not record a unit for that KPI, so Jarvis cannot tell w
 
 **Why did Jarvis not ask which fund I meant when I said "fund one"?**
 A name that matches one fund exactly (Fund 1) is taken as that fund, even if "Showcase Fund I" looks similar. Jarvis asks only when two funds match the name equally, and if you are on one of their pages it picks that one.
+
+**Why does the note say "Not checked" on a paragraph?**
+CapHive compares every figure and date in a paragraph with the facts it cites, exactly as for a review. A paragraph that does not match is still shown, marked **Not checked**, and is left out of what **Copy** takes, so an unchecked figure is not copied into an email by accident.
+
+**Why did Jarvis ask me to ask questions first?**
+A note is written only from what was looked up in this conversation; it never reads anything new, and answers expire after 15 minutes. Ask for the figures you want in it (for example the KPIs by company and quarter), then ask for the note. An investor note also needs an answer Jarvis may use for investors (KPIs, valuations, holdings, fund NAVs or ratios).
+
+**What is the difference between a note for investors and an internal one?**
+An investor note is plain and factual and leaves out what is internal: it uses only KPI, valuation, holding and fund answers about one fund, never names another investor or shows their amounts, has no data-quality notes, and has no questions or next steps. An internal note adds the points to chase (who has not reported and how many days behind, rows with no value), questions to ask and next steps. Neither recommends an investment decision or promises anything.
+
+**Why is there no total or ranking in my note?**
+Totals, highest / lowest and KPI changes are given only when every row of the answer was read; an internal note says "Only N of M rows were read" instead of working from part of a list. Totals are added only for amounts that can be added (not NAV, prices or to-date columns), one currency and one status at a time (pending is never counted as collected), and KPI changes only compare consecutive periods of the same kind, unit and currency.
+
+**Why does the copied text have fewer paragraphs than the card?**
+Paragraphs marked **Not checked** (a figure no fact backs, or wording that forecasts, promises or recommends) stay on the card but are left out of Copy; the card says how many.
+
+**What does "Data as of" mean on a note?**
+The date of the figures themselves: the newest KPI period, or the valuation or NAV date, not the day Jarvis read them. When the answers differ, each date is shown with its answer.
 
 ## Related Guides
 

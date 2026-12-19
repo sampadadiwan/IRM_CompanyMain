@@ -13,14 +13,14 @@
 # filter: a builder takes the record's id.
 module JarvisReviewPack
   KINDS = %w[capital_call capital_distribution investor fund_onboarding fund kpi_comparison].freeze
-  # Kinds that have a builder today (phase 1). The rest are named in the tool's enum so the voice can say "not yet" in one place.
+  # The kinds start_review offers (its enum). Every one has a builder today; NOT_YET stays for a kind added to the enum before its
+  # builder. A note is not a kind here: write_note builds it from the sitting (builder_for "note").
   BUILT = KINDS
   NOT_YET = "I can't review that kind of record yet."
-  BUILT = KINDS
-  BUILT = KINDS
 
   # subject: the record's words ("Capital call Call 4 of Fund II"); sections: the titles the writer must use, in order
-  Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, keyword_init: true) do
+  # A note (kind "note") also carries who it is for (audience), what it is about, and its "Data as of" line, all worked out in Ruby
+  Pack = Struct.new(:kind, :id, :subject, :as_of, :sections, :facts, :flags, :audience, :about, :data_as_of, :used, keyword_init: true) do
     def fact(id) = facts.find { |fact| fact[:id] == id }
   end
 
@@ -63,11 +63,13 @@ module JarvisReviewPack
   # @param user [User] the signed-in user: the record is found through their Pundit scope, so one they cannot see reads as missing
   # @param on_step [#call, nil] gets a plain-words label before each read (progress card, cancel check)
   # @return [Pack, nil] nil when there is no such record for this user (or no builder yet)
-  def build(kind:, id:, user:, on_step: nil, options: {})
+  # @param extra [Hash] only what the kind needs: kpis: for kpi_comparison; session:, about:, audience: for a note (built from the
+  #   sitting, not read by id). The runner passes nothing else, so every other builder keeps its plain (user:, id:, on_step:) signature.
+  def build(kind:, id:, user:, on_step: nil, **extra)
     builder = builder_for(kind)
     return nil unless builder
 
-    builder.new(user: user, id: id, on_step: on_step, options: options).build
+    builder.new(user: user, id: id, on_step: on_step, **extra).build
   end
 
   # @return [String, nil] the record's name for the question and the progress card, or nil when the user cannot see it
@@ -84,6 +86,7 @@ module JarvisReviewPack
     when "fund_onboarding" then JarvisReviewPack::FundOnboarding
     when "fund" then JarvisReviewPack::Fund
     when "kpi_comparison" then JarvisReviewPack::KpiComparison
+    when "note" then JarvisReviewPack::Note
     end
   end
 

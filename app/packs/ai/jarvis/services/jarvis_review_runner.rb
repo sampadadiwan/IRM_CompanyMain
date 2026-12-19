@@ -21,7 +21,14 @@ module JarvisReviewRunner
     return "no_model" unless JarvisSlowBrainModel.for(run.entity, profile: :review)
 
     ref = run.page_ref.to_h.stringify_keys["review"].to_h.stringify_keys
-    pack = JarvisReviewPack.build(kind: ref["kind"], id: ref["id"], user: run.user, on_step: on_step, options: ref.slice("kpis"))
+    # Only the kinds that take more than an id get extra arguments: a note is built from this sitting's lookups, a KPI comparison
+    # takes the standard KPI names asked for
+    extra = case ref["kind"]
+            when "note" then { session: run.jarvis_session, about: ref["about"], audience: ref["audience"] }
+            when "kpi_comparison" then { options: ref.slice("kpis") }
+            else {}
+            end
+    pack = JarvisReviewPack.build(kind: ref["kind"], id: ref["id"], user: run.user, on_step: on_step, **extra)
     return "not_found" unless pack
 
     on_step&.call("Writing the review")
@@ -34,9 +41,31 @@ module JarvisReviewRunner
 
     on_step&.call("Checking every figure against the facts")
     result = JarvisReviewVerifier.call(written, pack)
-    run.update_columns(spoken_text: result.review["spoken"], key_figures: result.review, key_points: [], needs_review: result.unchecked.positive?)
+    unchecked = pack.kind == "note" ? note_header(result.review, written, pack) : result.unchecked
+    run.update_columns(spoken_text: result.review["spoken"], key_figures: result.review, key_points: [], needs_review: unchecked.positive?)
     nil
   rescue JarvisReviewWriter::Failed => e
     e.key
+  end
+
+  # A note's title (the writer's, only when it holds no figure the facts do not back and no promise or recommendation), its "Data as of" line
+  # (Ruby's, never the writer's) and the draft mark. A note also never forecasts, promises or recommends anywhere: a paragraph, question or next
+  # step that does is marked not checked (the verifier's check is narrower). An investor note has no questions or next steps.
+  # @return [Integer] how many paragraphs, questions and next steps are not checked
+  def note_header(review, written, pack)
+    numbers = pack.facts.flat_map { |fact| JarvisReviewNumbers.fact_numbers(fact) }
+    dates = pack.facts.flat_map { |fact| JarvisReviewNumbers.fact_dates(fact) }
+    title = written["title"].to_s.squish.truncate(80)
+    title = "Note on #{pack.about.presence || 'these answers'}".truncate(80) if title.blank? || JarvisReviewVerifier.unbacked(title, numbers, dates) || JarvisReviewPack::Note.forbidden?(title)
+    review["note"] = { "title" => title, "audience" => pack.audience, "about" => pack.about, "data_as_of" => pack.data_as_of, "draft" => true, "used" => pack.used }
+    review["questions"] = review["next_steps"] = [] if pack.audience == "investors"
+    items = review["sections"].flat_map { |section| section["findings"] } + review["questions"] + review["next_steps"]
+    items.each do |item|
+      next unless JarvisReviewPack::Note.forbidden?(item["text"])
+
+      item.merge!("state" => "not_checked", "reason" => "recommendation")
+    end
+    review["spoken"] = "The draft note is ready. Check it before sending." if JarvisReviewPack::Note.forbidden?(review["spoken"]) || review["spoken"] == format(JarvisReviewVerifier::SAFE_SPOKEN, subject: pack.subject)
+    items.count { |item| item["state"] != "verified" }
   end
 end
