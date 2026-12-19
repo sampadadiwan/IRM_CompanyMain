@@ -78,9 +78,20 @@ Feature: Widget settings in place
   # E4 — Edge case: the home page shows the first 4 defaults; the first save saves exactly those 4
   @rack_test
   Scenario: The home page saves only the widgets it shows
+    Given my firm has no saved widgets for the "FM Landing Page"
     When I save the settings "" with size "XL" for the default "Funds" widget on the "FM Landing Page"
     Then the "FM Landing Page" should have 4 saved widgets: "FM Menus, FM Stats, Funds, Investment Opportunities"
     And the saved size of the "Funds" widget on the "FM Landing Page" should be "XL"
+
+  # A new fund company starts with the card5 home page; setting the company up again adds nothing
+  @rack_test
+  Scenario: A new fund company's home page starts with card5 widgets
+    Then the "FM Landing Page" should have 4 saved widgets: "FM Menus, FM Stats, Funds, Investment Opportunities"
+    And the saved settings of the "FM Menus" widget on the "FM Landing Page" should be "{card_type: 'card5'}"
+    And the saved settings of the "FM Stats" widget on the "FM Landing Page" should be "{card_type: 'card5'}"
+    And the saved settings of the "Funds" widget on the "FM Landing Page" should be "{card_type: 'card5'}"
+    When the company setup runs again for my firm
+    Then the "FM Landing Page" should have 4 saved widgets: "FM Menus, FM Stats, Funds, Investment Opportunities"
 
   # E5 — Edge case: once the defaults are saved, a later save adds no rows
   @rack_test

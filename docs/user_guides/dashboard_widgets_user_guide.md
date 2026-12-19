@@ -177,7 +177,7 @@ For the Actual vs Budget table add a **Kpis Budget vs Actual** widget (its `cate
 
 ### Landing Pages
 
-- **FM Landing Page** (home dashboard for fund-entity employees) — FM Menus, FM Stats, Funds, Investment Opportunities.
+- **FM Landing Page** (home dashboard for fund-entity employees) — FM Menus, FM Stats, Funds, Investment Opportunities. New fund companies start with these four already saved, with **card_type** set to `card5`. Companies created earlier keep the look they had; to switch, set **card_type** to `card5` on FM Menus, FM Stats and Funds.
 - **LP Landing Page** (home dashboard for investor logins) — Advisor KYC Status, Funds, Offers, Interests, Deals, Investment Opportunities, Entities. *Advisor KYC Status* shows only to investor advisors: their clients' KYCs in the fund company picked on the dashboard.
 - **Ops Landing Page** — no built-in widgets today.
 

@@ -12,3 +12,8 @@
     <%= render "dashboard_widgets/metadata_fields", dashboard_widget: @dashboard_widget %>
   <% end %>
 <% end %>
+
+<%# Blank when no type is picked %>
+<%= turbo_stream.update "widget_explanation" do %>
+  <%= render "dashboard_widgets/explanation", dashboard_widget: @dashboard_widget %>
+<% end %>

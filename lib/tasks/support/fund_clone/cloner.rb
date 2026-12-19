@@ -256,6 +256,9 @@ module FundClone
     def create_entity
       entity = Entity.create!(name: @entity_name, entity_type: "Investment Fund", primary_email: @user_email,
                               currency: @source_entity.currency, units: @source_entity.units)
+      # Company setup saved the starter home page widgets. Remove them, or copy_dashboard_widgets would see a
+      # layout already there and skip the source firm's own home page
+      DashboardWidget.where(entity_id: entity.id, dashboard_name: DashboardWidget::FM_LANDING_PAGE).delete_all
       # Every module the source has
       switch_on_source_modules(entity)
       # Always reload: company setup fills in the root folder after create, whether or not a module was missing

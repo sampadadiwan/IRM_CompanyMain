@@ -35,6 +35,8 @@
               data-dashboard-widgets-param-value="widget_name">
           <%= form.label :widget_name, "Widget Type", class: "form-label fw-bold" %>
           <%= form.select :widget_name, {}, {prompt: 'Select Widget Type'}, class: "form-select", id: :widget_name  %>
+          <%# Replaced by metadata_help.turbo_stream when another type is picked %>
+          <div id="widget_explanation" aria-live="polite"><%= render "dashboard_widgets/explanation", dashboard_widget: %></div>
           <% if dashboard_widget.lp_layout? %>
             <%# E77 — how Embed Document picks the company's document on LP pages %>
             <small class="form-text text-muted d-block" id="lp_embed_document_help">Embed Document: shows the company's latest document with this exact name, e.g. "Founder Video". Upload it to each company you share.</small>
