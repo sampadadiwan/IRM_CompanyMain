@@ -31,7 +31,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
   NO_UNIT_TYPES = "The fund has no unit types"
   READ_ERROR = "The distribution's investor payments could not be read, so nothing about payments or notices was checked."
 
-  Row = Struct.new(:id, :investor, :folio, :gross, :net, :percentage, :completed, :notified, keyword_init: true)
+  Row = Struct.new(:id, :investor, :folio, :gross, :net, :percentage, :completed, :notified, :income, :fvr, keyword_init: true)
 
   # @return [::CapitalDistribution, nil] only when the user's scope and policy both let them see it (one of another firm reads as missing)
   def self.find(user, id)
@@ -109,7 +109,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
   def row_from(row)
     Row.new(id: row["id"], investor: row["investor"].to_s, folio: row["folio_id"].to_s, gross: amount(row["gross_payable"]), net: amount(row["net_payable"]),
-            percentage: row["percentage"].to_s.to_d, completed: row["completed"] == true, notified: row["notification_sent"] == true)
+            percentage: row["percentage"].to_s.to_d, income: amount(row["income"]), fvr: amount(row["cost_of_investment"]), completed: row["completed"] == true, notified: row["notification_sent"] == true)
   end
 
   # "₹1,500,000.00" or "-$5.00" -> a number in major units
@@ -147,6 +147,8 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     past_date? ? "high" : "medium"
   end
 
+  def days_fact = @days_fact ||= @sheet.fact("Days past the distribution date", days_since, unit: "days")
+
   def days_since = (@today - @dist.distribution_date).to_i
 
   def diagnosis_flags(diagnosis)
@@ -157,15 +159,17 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
       @sheet.flag("medium", SECTIONS[0], "The distribution is waiting on its step \"#{step['name']}\": #{step['message']}", [fact, @approved])
     end
     Array(diagnosis["findings"]).each do |finding|
-      # The step is the flag above; the totals note is covered, with the figures, by the reconciliation flags
-      next if finding["about"] == diagnosis.dig("current_step", "name") || finding["about"] == "Totals"
+      next if finding["about"] == diagnosis.dig("current_step", "name")
 
-      fact = @sheet.fact("Check: #{finding['about']}".truncate(80), clip(finding["message"], 400), unit: "text")
-      @sheet.flag(DIAGNOSIS_SEVERITY.fetch(finding["severity"].to_s, "low"), SECTIONS[0], clip("#{finding['about']}: #{finding['message']}", 460), [fact])
+      fact = @sheet.fact("Check: #{finding['about']}".truncate(80), clip(finding["message"], 600), unit: "text")
+      # Totals is payment_totals_drift: the distribution's Income / FVR / Reinvestment against its payments, a figure edited after payments were made
+      severity = finding["about"] == "Totals" ? "medium" : DIAGNOSIS_SEVERITY.fetch(finding["severity"].to_s, "low")
+      @sheet.flag(severity, SECTIONS[0], clip("#{finding['about']}: #{finding['message']}", finding["about"] == "Totals" ? 600 : 460), [fact])
     end
-    return unless @date && past_date? && !@dist.approved
+    # Imported / recorded-only distributions are exempt from approval
+    return unless @date && past_date? && !@dist.approved && !@dist.manual_generation
 
-    days = @sheet.fact("Days past the distribution date", days_since, unit: "days")
+    days = days_fact
     @sheet.flag("high", SECTIONS[0], "The distribution date has passed (#{days_since} days ago) and the distribution is not approved.", [@date, days, @approved])
   end
 
@@ -191,11 +195,9 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
   def deductions_flag(deductions)
     if deductions.positive?
       facts = [@gross, @net, money_fact("Taken off between gross and net (tax, expenses, reinvestment)", deductions.round(2))]
-      carry = cents(@dist.carry_cents)
       fee = cents(@dist.fee_cents)
-      facts << money_fact("Carried interest of the distribution", carry) if carry.positive?
       facts << money_fact("Fee of the distribution", fee) if fee.positive?
-      @sheet.flag("low", SECTIONS[1], "Gross is higher than net by the amount taken off between them (tax, expenses and reinvestment). Carry and fee are shown beside that difference, not inside it.", facts)
+      @sheet.flag("low", SECTIONS[1], "Gross is higher than net by the amount taken off between them (tax, expenses and reinvestment). Carry or fee booked as expense or tax-type fees can be inside that difference.", facts)
     elsif deductions.negative?
       @sheet.flag("high", SECTIONS[1], "The net amount is higher than the gross amount, which cannot be right.", [@gross, @net])
     end
@@ -207,7 +209,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     return if (stored - payments_sum).abs <= TOLERANCE
 
     facts = [stored_fact, money_fact("#{word} of the payments added up", payments_sum.round(2)), money_fact("#{word}: difference", (stored - payments_sum).abs.round(2))]
-    @sheet.flag("medium", SECTIONS[1], "The #{word.downcase} on the distribution differs from the #{word.downcase} of its payments added up. Payments keep the amounts they were made with.", facts)
+    @sheet.flag("low", SECTIONS[1], "App totals out of sync: the #{word.downcase} stored on the distribution differs from its payments added up (both are roll-ups of the payments, so the app's own totals need recalculating). Edits to Income, FVR or Reinvestment after payments were made are reported under Totals.", facts)
   end
 
   # ---- Payments ---------------------------------------------------------------------------------------------------------------------
@@ -224,15 +226,21 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     pending = rows.reject(&:completed)
     return if pending.empty?
 
-    facts = [@sheet.fact("Payments not marked completed", pending.size), @count, money_fact("Net not yet marked paid", pending.sum(&:net).round(2))]
+    facts = [@sheet.fact("Payments not marked completed", pending.size), @count, money_fact("Net not yet marked paid", outstanding(pending))]
     text = "#{pending.size} of #{total} payments are not marked completed."
     if @date && past_date?
       text << " The distribution date passed #{days_since} days ago."
-      facts += [@date, @sheet.fact("Days past the distribution date", days_since, unit: "days")]
+      facts += [@date, days_fact]
     end
     text << " The distribution is not approved." unless @dist.approved
     facts += named(pending.sort_by { |r| -r.net }, text, "net not marked paid")
     @sheet.flag(overdue_severity, SECTIONS[2], text, facts)
+  end
+
+  # The record's own net less what is completed is exact even when the list was capped; the read rows are the fallback
+  def outstanding(pending)
+    exact = cents(@dist.distribution_amount_cents.to_d - @dist.completed_distribution_amount_cents.to_d)
+    exact.positive? ? exact : pending.sum(&:net).round(2)
   end
 
   # Each of the first NAMED investors' net as a fact; the names (and "and N others") go on the flag's text
@@ -250,11 +258,14 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
   # Commitments of the fund with no payment row. Not for an evergreen settlement (only redeemers are paid) or a partly read list.
   def missing_flags(rows, total)
-    return if rows.size < total || @dist.skip_journey?
+    # An Upload or non-generated distribution often pays only some investors (a class, or the exiting ones)
+    return if rows.size < total || @dist.skip_journey? || @dist.distribution_on == "Upload" || !@dist.generate_payments
 
     paid = rows.to_set(&:folio)
-    commitments = Pundit.policy_scope(@user, ::CapitalCommitment).where(fund_id: @dist.fund_id).where(created_at: ..@dist.created_at)
-                        .pluck(:folio_id, :investor_name)
+    cutoff = @dist.distribution_date || @dist.created_at.to_date
+    scope = Pundit.policy_scope(@user, ::CapitalCommitment).where(fund_id: @dist.fund_id)
+    # The commitment date is when it began; created_at is only when the row was entered (a back-dated commitment is still owed its share)
+    commitments = scope.where("commitment_date <= ? OR (commitment_date IS NULL AND created_at <= ?)", cutoff, @dist.created_at).pluck(:folio_id, :investor_name)
     missing = commitments.reject { |folio, _name| paid.include?(folio.to_s) }
     return if missing.empty?
 
@@ -276,30 +287,36 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
     end
   end
 
-  # A payment's gross against the share its percentage should give it. The yardstick is the typical gross per 1% of the folios paid
-  # (the median), not the distribution's gross: one odd payment would otherwise make every other payment look odd.
+  # A payment's pro-rata parts (Income and Face value for redemption, the figures share_for sets from the percentage) against the typical
+  # amount per 1% of the folios paid (the median). Gross is not tested: folio-specific fees and unit classes legitimately move it.
   def share_flags(rows, total)
     return if @dist.distribution_on == "Upload" || rows.size < total
 
-    sized = rows.select { |r| r.percentage.positive? && r.gross.positive? }
-    return if sized.size < 3
+    odd = []
+    { "income" => :income, "face value for redemption" => :fvr }.each do |label, part|
+      sized = rows.select { |r| r.percentage.positive? && r[part].positive? }
+      next if sized.size < 3
 
-    ratios = sized.map { |r| r.gross / r.percentage }.sort
-    typical = ratios[ratios.size / 2]
-    odd = sized.select do |r|
-      expected = typical * r.percentage
-      (r.gross - expected).abs > [TOLERANCE, expected * SHARE_SPREAD].max
+      ratios = sized.map { |r| r[part] / r.percentage }.sort
+      typical = ratios[ratios.size / 2]
+      sized.each do |r|
+        expected = typical * r.percentage
+        odd << [r, label, r[part], expected] if (r[part] - expected).abs > [TOLERANCE, expected * SHARE_SPREAD].max
+      end
     end
     return if odd.empty?
 
-    facts = [@sheet.fact("Payments that differ from their percentage share", odd.size), @count]
-    odd.first(NAMED).each do |r|
-      facts << money_fact("#{r.investor}: gross paid", r.gross)
-      facts << money_fact("#{r.investor}: gross by percentage share", (typical * r.percentage).round(2))
+    people_odd = odd.map(&:first).uniq
+    facts = [@sheet.fact("Payments that differ from their percentage share", people_odd.size), @count]
+    odd.first(NAMED).each do |r, label, paid, expected|
+      facts << money_fact("#{r.investor}: #{label} paid", paid)
+      facts << money_fact("#{r.investor}: #{label} by percentage share", expected.round(2))
     end
-    facts += explanations(odd.first(EXPLAINED))
-    @sheet.flag("medium", SECTIONS[2], "#{odd.size} of #{total} payments differ from the investor's percentage share (the typical gross for that percentage). " \
-                                       "Named: #{odd.first(NAMED).map(&:investor).join(', ')}#{" and #{odd.size - NAMED} others" if odd.size > NAMED}.", facts)
+    facts += explanations(people_odd.first(EXPLAINED))
+    text = "#{people_odd.size} of #{total} payments differ from the investor's percentage share of the distribution's income or face value for redemption. " \
+           "Named: #{people_odd.first(NAMED).map(&:investor).join(', ')}#{" and #{people_odd.size - NAMED} others" if people_odd.size > NAMED}."
+    text << " #{[people_odd.size, EXPLAINED].min} of #{people_odd.size} are explained below." if people_odd.size > EXPLAINED
+    @sheet.flag("medium", SECTIONS[2], text, facts)
   end
 
   # Why those few differ, in the app's own words (explain_distribution_payment)
@@ -317,20 +334,35 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
 
   # ---- Notices and units ------------------------------------------------------------------------------------------------------------
 
-  def notice_flags(rows, total)
-    unsent = rows.reject(&:notified)
+  # A notice goes out only for a completed payment of an approved distribution that is not imported and whose folio is not skip_doc_gen,
+  # and only when sending on completion is switched on. Only those are counted.
+  def notice_flags(rows, _total)
+    return if @dist.manual_generation
+
+    unless @dist.send_notification_on_complete
+      return @sheet.flag("low", SECTIONS[3], "Sending the notice when a payment is completed is switched off for this distribution, so no notice goes out automatically.",
+                         [@sheet.fact("Send notification on completion", "Off", unit: "text")])
+    end
+    skip = skip_folios
+    eligible = rows.select { |r| r.completed && skip.exclude?(r.folio) }
+    unsent = eligible.reject(&:notified)
     return if unsent.empty?
 
-    facts = [@sheet.fact("Investors whose distribution notice has not been sent", unsent.size), @count, @approved]
-    text = "The distribution notice has not been sent to #{unsent.size} of #{total} investors"
+    facts = [@sheet.fact("Completed payments whose notice has not been sent", unsent.size), @sheet.fact("Completed payments eligible for a notice", eligible.size), @approved]
+    text = "The distribution notice has not been sent to #{unsent.size} of #{eligible.size} completed payments"
     text << (@dist.approved ? "." : ", and the distribution is not approved, so no notice can go out yet.")
-    # Names only when they tell the reader something: some investors missed on an approved distribution
-    if @dist.approved && unsent.size < total
+    if @dist.approved && unsent.size < eligible.size
       text << " Named: #{unsent.first(NAMED).map(&:investor).join(', ')}"
       text << " and #{unsent.size - NAMED} others" if unsent.size > NAMED
       text << "."
     end
     @sheet.flag(overdue_severity, SECTIONS[3], text, facts)
+  end
+
+  # Folios of commitments marked skip_doc_gen (no notices for them)
+  def skip_folios
+    ids = @dist.skip_doc_gen_commitment_ids
+    ids.empty? ? Set.new : CapitalCommitment.where(id: ids).pluck(:folio_id).to_set(&:to_s)
   end
 
   # Completed payments with no units redeemed, by the unit engine's own reasons, read for the first few completed payments
