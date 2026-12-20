@@ -2,9 +2,8 @@
     classes only; every value is escaped by ERB (the model's title included). %>
 <div class="table-responsive" data-jarvis-table>
   <p class="text-muted small mb-2"><%= header %></p>
-  <% if title %>
-    <p class="text-muted small mb-2">Jarvis: <%= title %></p>
-  <% end %>
+  <%# The model\'s own title is not drawn: it could name other records than the rows below ("Late on Call 5" over a
+      whole-fund table, owner 2026-12-20). The header above is written by CapHive from the lookup actually made. %>
   <table class="table table-striped mb-2">
     <thead>
       <tr>

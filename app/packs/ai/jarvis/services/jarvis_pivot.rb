@@ -199,7 +199,7 @@ module JarvisPivot
 
     def totals_row
       finish_notes
-      return nil unless @money && @duplicates.empty? && !@entry["truncated"]
+      return nil unless @money && @duplicates.empty? && !@entry["cut"] # cut covers truncated and a trim for size
 
       sums = @across_shown.map do |across|
         singles = @rows_shown.filter_map { |labels| @cells[[labels, across]].first }

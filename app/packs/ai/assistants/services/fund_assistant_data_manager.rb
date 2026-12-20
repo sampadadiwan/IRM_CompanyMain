@@ -179,8 +179,14 @@ class FundAssistantDataManager
   end
 
   # Applies the caller's limit if given, otherwise falls back to DEFAULT_QUERY_LIMIT.
+  # The rows a lookup may return: the caller's limit, at least 1 and never more than DEFAULT_QUERY_LIMIT. The schema said
+  # "max 500" but nothing held it, so limit: 100000 loaded a whole large table (review finding 8)
+  def self.row_cap(limit)
+    limit.blank? ? DEFAULT_QUERY_LIMIT : limit.to_i.clamp(1, DEFAULT_QUERY_LIMIT)
+  end
+
   def bounded_limit(relation, limit)
-    relation.limit(limit.presence || DEFAULT_QUERY_LIMIT)
+    relation.limit(FundAssistantDataManager.row_cap(limit))
   end
   private :bounded_limit
 
@@ -338,7 +344,7 @@ class FundAssistantDataManager
     rows = rows.select { |d| states.include?(d.state.to_s) }
     rows = rows.reverse if sort.to_s == "date desc"
     matched = rows.size
-    rows = rows.first((limit.presence || DEFAULT_QUERY_LIMIT).to_i)
+    rows = rows.first(FundAssistantDataManager.row_cap(limit))
 
     owners = User.where(id: rows.filter_map(&:owner_id).uniq).index_by(&:id)
     links = DeadlineLinks.new
@@ -412,8 +418,11 @@ class FundAssistantDataManager
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    owed = CapitalRemittance.outstanding_cents_by_call(Pundit.policy_scope(@user, CapitalRemittance).where(capital_call_id: results.map(&:id)))
+    today = Time.zone.today
 
     CutList.map(results) do |c|
+      outstanding = Money.new(owed.fetch(c.id, 0), c.fund.currency)
       {
         id: c.id,
         name: c.name,
@@ -423,6 +432,11 @@ class FundAssistantDataManager
         call_amount: c.call_amount.format,
         collected_amount: c.collected_amount.format,
         due_amount: c.due_amount.format,
+        # Owed by investors, counting money received but not verified as received; overdue is the same once the call is
+        # approved and past its due date, else zero. Adding due_amount over calls gave "18.4 crore outstanding" with a call
+        # not yet approved or due in it
+        outstanding: outstanding.format,
+        overdue: (c.approved && c.due_date && c.due_date < today ? outstanding : Money.new(0, c.fund.currency)).format,
         percentage_called: c.percentage_called,
         close_percentages: c.close_percentages,
         approved: c.approved,
@@ -853,10 +867,25 @@ class FundAssistantDataManager
 
     results = relation.ransack(ransack_query).result
 
-    perform_aggregation(results, aggregate, field: ransack_query[:aggregate_field] || 'amount', group_by: ransack_query[:group_by])
+    result = perform_aggregation(results, aggregate, field: ransack_query[:aggregate_field] || 'amount', group_by: ransack_query[:group_by])
+    with_dates_covered(result, results, ransack_query)
   end
 
   private
+
+  # A NAV or a balance is booked again every quarter: a sum over several reporting dates added four quarters' NAV into one
+  # figure (review finding 18). The answer says how many dates it covers, and warns when that is more than one.
+  def with_dates_covered(result, results, query)
+    return result unless result.is_a?(Hash) && result.exclude?(:error) && query[:group_by].to_s != "reporting_date"
+
+    dates = results.unscope(:order).distinct.count(:reporting_date)
+    result = result.merge(reporting_dates_covered: dates)
+    return result if dates <= 1
+
+    result.merge(warning: "This adds up entries of #{dates} reporting dates. A NAV or balance must be read for one date " \
+                          "(reporting_date_eq), never summed across dates.")
+  end
+  private :with_dates_covered
 
   # Rejects an aggregate/group_by field that is not a real column on the model.
   #
@@ -905,6 +934,25 @@ class FundAssistantDataManager
   # @param group_by [String, nil] The field to group by.
   # @return [Hash] Aggregation result.
   def perform_aggregation(results, aggregate, field: nil, group_by: nil)
+    result = aggregation(results, aggregate, field:, group_by:)
+    aggregate.to_s == "group_by" ? with_group_names(result, results.model, group_by) : result
+  end
+
+  # Groups keyed by an id (capital_call_id 1300) also carry the record's name ("Call 4"), read through the user's own
+  # scope: the model was left to guess which call "1300" was
+  def with_group_names(result, model, group_by)
+    link = model.reflect_on_all_associations(:belongs_to).find { |assoc| !assoc.polymorphic? && assoc.foreign_key.to_s == group_by.to_s }
+    return result unless link && result.is_a?(Hash) && result[:groups].is_a?(Array)
+
+    ids = result[:groups].filter_map { |group| group[:group] }.uniq
+    names = Pundit.policy_scope(@user, link.klass).where(id: ids).to_h { |record| [record.id, record.try(:name).presence || record.to_s] }
+    result.merge(groups: result[:groups].map { |group| { group: group[:group], group_name: names[group[:group]] }.compact.merge(group.except(:group)) })
+  rescue Pundit::NotDefinedError
+    result
+  end
+  private :with_group_names
+
+  def aggregation(results, aggregate, field: nil, group_by: nil)
     Rails.logger.debug { "[FundAssistantDataManager] perform_aggregation: aggregate=#{aggregate}, field=#{field}, group_by=#{group_by}" }
 
     column_error = aggregation_column_error(results.model, aggregate, field, group_by)

@@ -49,6 +49,14 @@ class CapitalRemittance < ApplicationRecord
       .where("(#{OUTSTANDING_CENTS_SQL}) > ?", LATE_ALLOWANCE_CENTS)
   }
 
+  # What is still owed per call, summed the way `outstanding` is (money received but not yet verified counts as received).
+  # The call's own due_amount uses verified collections only, so Jarvis read a call's 3.4 crore "outstanding" where the
+  # remittances owed 2.6 crore (owner, 2026-12-20)
+  # @return [Hash{Integer => Integer}] capital_call_id => cents
+  def self.outstanding_cents_by_call(scope)
+    scope.unscope(:order).group(:capital_call_id).sum(Arel.sql(OUTSTANDING_CENTS_SQL))
+  end
+
   STANDARD_COLUMNS = {
     "Investing Entity; text-col" => "investing_entity_name; text-col",
     "Folio No; text-col" => "folio_id; text-col",

@@ -1,6 +1,6 @@
 # Jarvis reviews, phase 1 — the capital call review (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.4, §5, §6; business rules in the same
 # file, "Phase 1 business rules"). "Review Call 4" starts a review run: the server builds the facts and flags in Ruby, as the user and by id, one
-# Gemini 3.8 Flash call with no tools writes the review, and every figure is checked against the facts it cites before anything is shown or spoken.
+# Gemini Helium call with no tools writes the review, and every figure is checked against the facts it cites before anything is shown or spoken.
 # Gemini is never called: the writer is a fake chat that records the model asked for and the data sent (steps/ai/jarvis_review_steps.rb).
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis capital call review
@@ -171,15 +171,15 @@ Feature: Jarvis capital call review
     And the review writer's data does not mention "stored_only"
     And the review's "Check: Approval rule" fact ends at a sentence
 
-  # X1 — Error case: Flash only. A firm that pins Claude still gets gemini-3.8-flash, and the writer is asked once
+  # X1 — Error case: Flash only. A firm that pins Claude still gets gemini-helium, and the writer is asked once
   Scenario: A firm pinned to Claude still gets Flash
     Given Demo Capital also has an Anthropic key
     And Demo Capital pins the deep model "claude-opus-5-5"
     And Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the capital call "Call 4"
     Then the deep run is "done"
-    And the deep run used the model "gemini-3.8-flash"
-    And the review writer was asked once for the model "gemini-3.8-flash"
+    And the deep run used the model "gemini-helium"
+    And the review writer was asked once for the model "gemini-helium"
     And the review writer was given no tools
 
   # X2 — Error case: no Gemini key means no review, whatever other keys the firm has
@@ -198,7 +198,7 @@ Feature: Jarvis capital call review
     And Gemini Flash declines to answer
     When Meera asks Jarvis to review the capital call "Call 4"
     Then the review run failed with "refused"
-    And the review writer was asked once for the model "gemini-3.8-flash"
+    And the review writer was asked once for the model "gemini-helium"
 
   # X4 — Error case: another firm's call reads as not found, nothing starts and the writer is not asked
   Scenario: Another firm's call

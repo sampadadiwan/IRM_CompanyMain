@@ -14,9 +14,8 @@
   <div class="collapse show" id="jv_chart_body_<%= turn_seq %>">
     <div class="card-body">
       <p class="text-muted small mb-2"><%= header %></p>
-      <% if title %>
-        <p class="text-muted small mb-2">Jarvis: <%= title %></p>
-      <% end %>
+      <%# The model\'s own title is not drawn: it could name other records than the rows below ("Late on Call 5" over a
+          whole-fund table, owner 2026-12-20). The header above is written by CapHive from the lookup actually made. %>
       <div data-controller="chart-renderer" data-chart-renderer-spec-value="<%= spec.to_json %>" data-chart-renderer-height-value="280">
         <canvas data-chart-renderer-target="canvas"></canvas>
       </div>

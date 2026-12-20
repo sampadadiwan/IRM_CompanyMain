@@ -1,5 +1,5 @@
 # Jarvis reviews, the KPI comparison across portfolio companies (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.6; rules KPI-* in "KPI business rules").
-# "Compare revenue across my portfolio" starts a review run: the pack is worked out in Ruby from list_portfolio_kpis as the user, Gemini 3.8 Flash
+# "Compare revenue across my portfolio" starts a review run: the pack is worked out in Ruby from list_portfolio_kpis as the user, Gemini Helium
 # (mocked here) writes it, and every figure is checked against the facts it cites.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis KPI comparison review

@@ -76,3 +76,22 @@ Feature: Jarvis headline tiles
     Then no HTML element named "b" is in the screen
     And the tiles read:
       | 7 | <b>Late</b> investors with ... |
+
+  # A tile covers every row of its lookup, like the table under it. Before, a total or count could carry its own match and
+  # show "2 late investors" over a table of 3 (owner, 2026-12-20)
+  Scenario: A count or total cannot pick its own rows
+    Given Meera's lookup "fc_c1" of "list_capital_commitments" holds:
+      | investor       | committed_amount |
+      | Arora Holdings | ₹2,50,00,000.00  |
+      | Arora Holdings | ₹1,00,00,000.00  |
+      | Nair Trust     | ₹1,00,00,000.00  |
+    When Jarvis shows tiles:
+      | label     | call_ref | column           | pick           | match_column | match_equals   |
+      | Committed | fc_c1    | committed_amount | total          | investor     | Arora Holdings |
+    Then the answer has no screen
+    And the answer for the model says "match is only for pick value"
+    When Jarvis shows tiles:
+      | label     | call_ref | column   | pick           |
+      | Investors | fc_c1    | investor | count_distinct |
+    Then the tiles read:
+      | 2 | Investors |

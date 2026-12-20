@@ -1,6 +1,6 @@
 # Jarvis portfolio reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.2, §3.3; business rules in the same file, "Portfolio review
 # business rules", ids PORT-*). "Review the portfolio of Fund II" and "Review Acme Robotics" start a review run: the pack is worked out in
-# Ruby, as the user and by id, from the holdings, valuations, KPIs, income and conversions tools; one Gemini 3.8 Flash call (mocked here) writes
+# Ruby, as the user and by id, from the holdings, valuations, KPIs, income and conversions tools; one Gemini Helium call (mocked here) writes
 # it; every figure is checked against the facts it cites. Gemini is never called.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis portfolio reviews

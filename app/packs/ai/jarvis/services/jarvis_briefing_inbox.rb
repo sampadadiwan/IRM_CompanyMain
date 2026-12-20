@@ -85,13 +85,17 @@ class JarvisBriefingInbox
     # E413 — the call through the user's own scope; "owed by" counts the remittances still unpaid (also scoped)
     def call_overdue(events, user)
       calls = Pundit.policy_scope!(user, CapitalCall).where(id: events.map(&:subject_id)).includes(:fund).index_by(&:id)
-      owed = Pundit.policy_scope!(user, CapitalRemittance).where(capital_call_id: calls.keys).where.not(status: PAID_STATUSES)
-                   .group(:capital_call_id).count
+      # Investors who still owe, by the same rule as `outstanding` (a status reads Pending while money waits to be verified)
+      owed = Pundit.policy_scope!(user, CapitalRemittance).where(capital_call_id: calls.keys)
+                   .where("(#{CapitalRemittance::OUTSTANDING_CENTS_SQL}) > ?", CapitalRemittance::LATE_ALLOWANCE_CENTS)
+                   .group(:capital_call_id).distinct.count(:investor_id)
+      still_owed = CapitalRemittance.outstanding_cents_by_call(Pundit.policy_scope!(user, CapitalRemittance).where(capital_call_id: calls.keys))
       events.filter_map do |event|
         call = calls[event.subject_id]
         next unless call
 
-        left = call.call_amount_cents.to_d - call.collected_amount_cents.to_d
+        # The same "outstanding" as Jarvis's lookups: money received and waiting for verification is not owed
+        left = still_owed.fetch(call.id, 0).to_d
         next unless left.positive? # collected since the sweep: no longer news
 
         money = money(left, call.fund&.currency)

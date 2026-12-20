@@ -44,7 +44,7 @@ module McpListToolSupport
                                                 field: q[:aggregate_field], group_by: q[:group_by])
     end
 
-    rows = results.limit(limit.presence || FundAssistantDataManager::DEFAULT_QUERY_LIMIT)
+    rows = results.limit(FundAssistantDataManager.row_cap(limit))
     # .includes() with no arguments raises, so only when the tool names an association
     rows = rows.includes(*includes) if includes.any?
     json(CutList.map(rows, &serialize))

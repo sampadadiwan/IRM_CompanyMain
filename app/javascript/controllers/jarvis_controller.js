@@ -66,6 +66,9 @@ export function joinSpoken(previous, next) {
   return previous + next
 }
 
+// Tools that draw or act on the screen, not lookups: they do not replace the lookup a held-back table came from
+const SCREEN_CALLS = ["show_table", "show_chart", "show_kpis", "build_deck", "explain_last_answer", "navigate_to", "highlight", "current_page"]
+
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
                     "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
@@ -674,6 +677,8 @@ export default class extends Controller {
     // is recorded with it, and keep showing Looking up / Thinking.
     if (this.turn && this.turn.waitingForAnswer) return
     clearTimeout(this.answerTimer)
+    if (this.turn && this.turn.pendingTable && !this.turn.tableShown) this.showTable(this.turn.pendingTable)
+    if (this.turn) this.turn.pendingTable = null
     // Not reported yet: Gemini sometimes says "complete" part-way through one answer and goes on talking
     this.finishSoon()
     if (!this.holding) this.setState("listening")
@@ -719,7 +724,15 @@ export default class extends Controller {
       return { id: call.id, name: call.name, output: "Jarvis is not available." }
     }
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
-    if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
+    const html = response.json.screen_html
+    // A lookup's own table is held back: it is drawn at the end of the answer only if Jarvis drew no table, and only if no
+    // other lookup came after it (a calls list read to find an id must not sit under an "outstanding" answer)
+    if (this.turn && html && html.includes("data-jarvis-auto")) this.turn.pendingTable = html
+    else if (this.turn && !SCREEN_CALLS.includes(call.name)) this.turn.pendingTable = null
+    if (html && !html.includes("data-jarvis-auto")) {
+      if (this.turn && response.json.slot === "table") this.turn.tableShown = true
+      this.showScreen(response.json.slot, html)
+    }
     // phase 5: the server's own answer to navigate_to (a path it built from a record it checked) and highlight (a key from its list)
     if (response.json.navigate) this.openRecord(response.json.navigate, response.json.navigate_label)
     if (response.json.highlight) this.ring(response.json.highlight)

@@ -28,6 +28,14 @@ module JarvisAnswerTable
   ISO_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
   PLAIN_NUMBER = /\A-?\d+(?:\.\d+)?\z/
   TITLE_MAX = 80
+  PREFERRED_SYMBOLS = { "$" => "USD", "US$" => "USD", "£" => "GBP", "€" => "EUR", "¥" => "JPY", "₹" => "INR", "S$" => "SGD", "A$" => "AUD", "C$" => "CAD" }.freeze
+  # Lists of values as at a date (four quarters of NAV, each valuation) and per-unit figures: a sum of them means nothing,
+  # yet it was given to the model as "the total" (review finding 12)
+  BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis get_cap_table].freeze
+  NOT_ADDITIVE = /price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
+
+  # @return [Boolean] whether a column of this lookup may be added up
+  def self.additive?(tool, column) = BALANCE_TOOLS.exclude?(tool.to_s) && !column.to_s.match?(NOT_ADDITIVE)
   # How many rows are SHOWN (the cache keeps up to JarvisResultCache::MAX_CACHED_ROWS for comparisons, charts and tiles)
   MAX_SHOWN_ROWS = 50
 
@@ -56,7 +64,7 @@ module JarvisAnswerTable
     return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
 
     # A sum over part of what matched would read as the total: a cut lookup gets no Total row
-    totals = entry["cut"] ? {} : shown.index_with { |column| money_total(rows.pluck(column)) }.compact
+    totals = entry["cut"] ? {} : shown.select { |column| JarvisAnswerTable.additive?(entry["tool"], column) }.index_with { |column| money_total(rows.pluck(column)) }.compact
     locals = {
       header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
       labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
@@ -125,9 +133,9 @@ module JarvisAnswerTable
   # Currency symbols the tools write, to the currency they stand for ("$" is read as USD)
   def currency_for(symbol)
     @currency_for ||= {}
-    @currency_for[symbol] ||= if symbol == "$" then "USD"
-                              else Money::Currency.table.values.find { |c| c[:symbol] == symbol }&.fetch(:iso_code)
-                              end
+    # Shared symbols go to the currency a fund here uses: the first match in the money gem's table read "£" as Falkland
+    # pounds and "¥" as yuan (review finding 14)
+    @currency_for[symbol] ||= PREFERRED_SYMBOLS[symbol] || Money::Currency.table.values.find { |c| c[:symbol] == symbol }&.fetch(:iso_code)
   end
 
   # The app's own money format for the currency (CurrencyHelper#money_to_currency: Indian 1,10,00,000.00 for INR, 1,100,000.00
@@ -165,6 +173,8 @@ module JarvisAnswerTable
     present = values.compact.reject { |value| value.to_s.strip.empty? }
     matches = present.map { |value| MONEY.match(value.to_s) }
     return nil if present.empty? || matches.any?(&:nil?)
+    # ₹1,000 and $500 are not ₹1,500: a column in several currencies gets no total (as spoken_totals and the pivot do)
+    return nil if matches.pluck(:prefix).uniq.size > 1
 
     sum = matches.sum { |match| BigDecimal(match[:number].delete(",")) }
     money(nil, sum, matches.first[:prefix])

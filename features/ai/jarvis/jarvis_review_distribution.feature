@@ -1,5 +1,5 @@
 # Jarvis reviews, the distribution review (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.4, business rules DIST-* at the end of that file).
-# "Review Distribution 3": the pack reads the distribution and its payments as the user, works out every figure in Ruby, one Gemini 3.8 Flash call
+# "Review Distribution 3": the pack reads the distribution and its payments as the user, works out every figure in Ruby, one Gemini Helium call
 # with no tools writes the review, and every figure is checked against the facts it cites. Gemini is never called (the fake writer of
 # steps/ai/jarvis_review_steps.rb).
 @jarvis @support_assistant @ai @rack_test

@@ -17,6 +17,9 @@ module McpToolBridge
   # keeps view_link (the in-app page, which checks access again when opened).
   SIGNED_URL_KEYS = %w[file_url download_file_url].freeze
 
+  LOOKUP_BROKE = "This lookup failed on the server. Do not retry it with fewer or different filters: tell the user it could " \
+                 "not be looked up just now."
+
   module_function
 
   # The notice ApplicationMcpTool#json adds after a cut list, on its own line (JSON text holds no raw newlines)
@@ -110,8 +113,11 @@ module McpToolBridge
     rescue StandardError => e
       # Never raise into the chat loop: the model gets a short error and the turn goes on
       Rails.logger.error("[McpToolBridge] #{name} failed: #{e.class}: #{e.message}")
+      # Reported: a lookup that always fails was invisible (holdings totals failed in production only, review finding 7)
+      ErrorReport.notify(e, source: "McpToolBridge##{name}")
       record(args, "error", reason: e.class.name.demodulize.truncate(60))
-      { error: "lookup failed" }
+      # Said plainly so the model does not retry with fewer filters and present the wider answer as this one
+      { error: LOOKUP_BROKE }
     end
 
     private

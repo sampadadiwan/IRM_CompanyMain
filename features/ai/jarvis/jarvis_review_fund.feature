@@ -1,6 +1,6 @@
 # Jarvis reviews, the fund review (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.1 and §3.5; business rules FUND-* in the same file).
 # "Review Fund II" starts a review run: the pack reads the fund's totals, ratios (and what moved them), past-due calls, holdings and deadlines as
-# the user, works out every figure in Ruby, one Gemini 3.8 Flash call with no tools writes it, and each figure is checked against the facts it cites.
+# the user, works out every figure in Ruby, one Gemini Helium call with no tools writes it, and each figure is checked against the facts it cites.
 # Gemini is never called: the writer is the review feature's fake chat.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis fund review
@@ -227,5 +227,5 @@ Feature: Jarvis fund review
   # FUND-X3 — Flash only, one call, no tools
   Scenario: Flash is the only model
     When Meera asks Jarvis to review the fund "Fund II"
-    Then the review writer was asked once for the model "gemini-3.8-flash"
+    Then the review writer was asked once for the model "gemini-helium"
     And the review writer was given no tools

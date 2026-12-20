@@ -17,8 +17,8 @@ Feature: Jarvis deep run
     When Meera routes "Why is Kotak's Q3 management fee different from the others?"
     And Meera clicks Dig deeper on the offer
     Then the deep run is "done"
-    And the deep run used the model "gemini-3.8-flash"
-    And the engine was asked for the model "gemini-3.8-flash"
+    And the deep run used the model "gemini-helium"
+    And the engine was asked for the model "gemini-helium"
 
   # H330 — Happy path (task 3.2): a firm that pins Claude gets adaptive thinking and high effort in the request body, and no temperature;
   # the request is caught by WebMock and goes out with Demo Capital's own Anthropic key
@@ -204,7 +204,7 @@ Feature: Jarvis deep run
   Scenario: Gemini-only firm
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
-    Then the deep run used the model "gemini-3.8-flash"
+    Then the deep run used the model "gemini-helium"
 
   # E331 — Edge case: a pin whose key was removed falls back to the ranking
   Scenario: Pin whose key was removed
@@ -213,7 +213,7 @@ Feature: Jarvis deep run
     And Demo Capital's OpenAI key is removed
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
-    Then the deep run used the model "gemini-3.8-flash"
+    Then the deep run used the model "gemini-helium"
 
   # E332 — Edge case: a model that declines is replaced once by the next model the firm has a key for
   Scenario: Model declines, next model
@@ -223,7 +223,7 @@ Feature: Jarvis deep run
     When Meera routes "Why is Kotak's fee different?"
     And Meera clicks Dig deeper on the offer
     Then the deep run is "done"
-    And the deep run used the model "gemini-3.8-flash"
+    And the deep run used the model "gemini-helium"
     And the conversation holds one question from the run
 
   # E341 — Edge case: a run that finishes within 30 seconds is quick and its card is broadcast
@@ -339,11 +339,11 @@ Feature: Jarvis deep run
   # H331 — Happy path: opened in a browser, /jarvis_deep_runs is a page of the user's own deep answers (it showed the panel's raw JSON;
   # owner, 2026-12-19); a finished answer opens its card on its own page
   Scenario: Deep answers page
-    Given Meera has a finished deep answer "Why is Showcase Call 13 not collected?" on "gemini-3.8-flash"
+    Given Meera has a finished deep answer "Why is Showcase Call 13 not collected?" on "gemini-helium"
     And Meera has a deep answer "Why is the fee higher?" still running
     When Meera opens the deep answers page
-    Then the deep answers page lists "Why is Showcase Call 13 not collected?" as "Done" on "gemini-3.8-flash"
-    And the deep answers page lists "Why is the fee higher?" as "Running" on "gemini-3.8-flash"
+    Then the deep answers page lists "Why is Showcase Call 13 not collected?" as "Done" on "gemini-helium"
+    And the deep answers page lists "Why is the fee higher?" as "Running" on "gemini-helium"
     When Meera opens the deep answer "Why is Showcase Call 13 not collected?" from the page
     Then the page shows the deep answer's card
     And the deep answer's card is drawn as HTML

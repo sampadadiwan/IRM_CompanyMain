@@ -20,7 +20,7 @@ require_relative "demo_entity/notification_desk"
 # names it. Re-run after deleting it, or with another ENTITY_NAME.
 class DemoEntity
   DEFAULT_NAME = "Banyan Ridge Capital".freeze
-  MODEL = "gemini-3.8-flash".freeze
+  MODEL = "gemini-helium".freeze
   NOTE = FundBook::NOTE
   PROD_COPY_PORT = 33_066
 

@@ -89,7 +89,9 @@ class JarvisToolDeclarations
   SHOW_KPIS = {
     name: "show_kpis",
     description: "Show up to four headline figures as tiles. Each tile reads one figure from an earlier lookup: the total of a money " \
-                 "column, a count of rows, or the value of one row picked by match. You never type the figure.",
+                 "column, a count of rows, a count of different values (count_distinct: how many investors), or the value of one row " \
+                 "picked by match. A tile always covers every row of its lookup: to show a figure for part of them, look that part " \
+                 "up first. You never type the figure.",
     parameters: {
       type: "object",
       properties: {
@@ -102,10 +104,11 @@ class JarvisToolDeclarations
               label: { type: "string", description: "The tile's name, a few words" },
               call_ref: { type: "string", description: "The call_ref of the lookup to read" },
               column: { type: "string", description: "The column to read (needed for total and value)" },
-              pick: { type: "string", enum: %w[total count value], description: "total adds up a money column, count counts rows, value reads one row" },
+              pick: { type: "string", enum: %w[total count count_distinct value],
+                      description: "total adds up a money column, count counts rows, count_distinct counts different values of a column (investors), value reads one row" },
               match: {
                 type: "object",
-                description: "Picks the row (or rows to count) whose column equals this text",
+                description: "Only with pick value: picks the one row whose column equals this text",
                 properties: { column: { type: "string" }, equals: { type: "string" } }
               }
             },

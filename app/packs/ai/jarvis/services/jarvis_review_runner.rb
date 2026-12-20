@@ -2,7 +2,7 @@
 
 # A review run, start to finish (reviews design §2). Called by JarvisDeepRunJob for a run whose profile is "review":
 #
-#   1 model     JarvisSlowBrainModel.for(profile: :review): Gemini 3.8 Flash on the firm's own key, or no review. Asked again here:
+#   1 model     JarvisSlowBrainModel.for(profile: :review): Gemini Helium on the firm's own key, or no review. Asked again here:
 #               the key may have gone since the run was queued
 #   2 pack      JarvisReviewPack, as the run's user, by the id in page_ref. A record the user cannot see: failed, not_found
 #   3 writer    JarvisReviewWriter, one call, no tools, no retry on another model

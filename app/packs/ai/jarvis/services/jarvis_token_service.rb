@@ -18,7 +18,7 @@ require "net/http"
 # @see openspec/changes/add-jarvis-voice-spike/lld.md (External Integrations)
 class JarvisTokenService
   ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
-  DEFAULT_MODEL = "gemini-live-1"
+  DEFAULT_MODEL = "gemini-4-live"
   START_WINDOW = 60.seconds
   TOKEN_LIFETIME = 30.minutes
   OPEN_TIMEOUT = 3

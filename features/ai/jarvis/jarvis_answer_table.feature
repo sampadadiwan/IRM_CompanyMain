@@ -23,7 +23,7 @@ Feature: Jarvis answer table
     And the screen has 7 table rows
     And the screen shows "Anil Kulkarni"
     And the screen shows "Total (7)"
-    And the screen shows "Jarvis: Late on Call 4"
+    And the screen does not show "Late on Call 4"
     And the answer for the model says "table shown"
 
   # Each row's name opens that record; the path comes from the lookup's `view_link`, never from the model

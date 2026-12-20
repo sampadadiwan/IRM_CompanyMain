@@ -10,6 +10,9 @@ class ListTasksTool < ApplicationMcpTool
 
   def self.call(server_context:, record_type: nil, record_id: nil, query: {}, sort: nil, limit: nil, aggregate: nil,
                 aggregate_field: nil, group_by_field: nil)
+    # One without the other was ignored, and every task came back as if it were that record's
+    return error("record_type and record_id go together: give both or neither.") if record_type.present? != record_id.present?
+
     # H9 — tasks about one record: the record must be one the user may open
     if record_type.present?
       record, message = McpRecordLookup.find(server_context[:user], record_type, record_id)

@@ -172,7 +172,8 @@ client = LiveText.new(session, key)
 
 # HOWTO: every example of the panel's How to use guide, printed in full to be read and judged by a person
 if ARGV.include?("HOWTO")
-  JarvisHowTo.for(user, reviews: true).flat_map { _1[:questions] }.each_with_index do |question, index|
+  from = ARGV.grep(/\AFROM=/).first.to_s.delete_prefix("FROM=").to_i
+  JarvisHowTo.for(user, reviews: true).flat_map { _1[:questions] }.drop(from).each_with_index do |question, index|
     if index.positive?
       client.close
       session = session_for.()

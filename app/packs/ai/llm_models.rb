@@ -39,7 +39,8 @@ module LlmModels
         ["Gemini 4 Carbon",   "gemini-4-carbon"],
         ["Gemini 4 Neon",     "gemini-4-neon"],
         ["Gemini 4 Hydrogen", "gemini-4-hydrogen"],
-        # The default for new agents (SupportAgent#llm_model)
+        # The default for new agents (SupportAgent#llm_model) and for Jarvis; like Neon it needs the registry refresh
+        ["Gemini Helium",     "gemini-helium"],
         ["Gemini 3.8 Flash",  "gemini-3.8-flash"],
         ["Gemini 3.7 Flash",  "gemini-3.7-flash"],
         ["Gemini 3 Flash",    "gemini-3-flash-preview"]

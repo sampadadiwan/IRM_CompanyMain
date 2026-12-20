@@ -18,7 +18,8 @@ class ApplicationMcpTool < MCP::Tool
     def call(server_context:, **args)
       McpModelFilters.as_user(server_context[:user], @ontology.entity.model_name, filtering: args[:query].present?) do
         args[:query] = with_predicates(args[:query]) if args[:query].present?
-        super
+        problem = McpArgumentCheck.problem(@ontology, args)
+        problem ? error(problem) : super
       end
     end
 

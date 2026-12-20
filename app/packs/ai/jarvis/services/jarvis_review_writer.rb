@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# The one model call of a Jarvis review: Gemini 3.8 Flash on the firm's own key, NO tools (reviews design §2, §6). It is handed the
+# The one model call of a Jarvis review: Gemini Helium on the firm's own key, NO tools (reviews design §2, §6). It is handed the
 # pack's facts and flags as fenced data and writes JSON. It chooses no filters, reads nothing and does no arithmetic; what it writes
 # is then checked fact by fact (JarvisReviewVerifier). It is asked once: a refusal or a failed reply ends the review, it is never
-# retried on another model (owner rule 2026-12-19: Flash only).
+# retried on another model (owner rule 2026-12-19: Helium only).
 module JarvisReviewWriter
   TIMEOUT = 120
   MARKERS = /<<<DATA|DATA>>>/

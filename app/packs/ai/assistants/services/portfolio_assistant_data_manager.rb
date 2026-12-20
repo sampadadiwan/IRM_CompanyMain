@@ -135,7 +135,7 @@ class PortfolioAssistantDataManager
 
   # Applies the caller's limit if given, otherwise falls back to DEFAULT_QUERY_LIMIT.
   def bounded_limit(relation, limit)
-    relation.limit(limit.presence || DEFAULT_QUERY_LIMIT)
+    relation.limit(FundAssistantDataManager.row_cap(limit))
   end
   private :bounded_limit
 
@@ -342,7 +342,6 @@ class PortfolioAssistantDataManager
   HOLDING_MONEY_FIELDS = %w[fmv cost_of_remaining unrealized_gain gain portfolio_income bought_amount sold_amount
                             cost_of_sold transfer_amount].freeze
   HOLDING_QUANTITY_FIELDS = %w[quantity bought_quantity sold_quantity transfer_quantity].freeze
-  HOLDING_FUND_CURRENCY_SQL = "(SELECT hf.currency FROM funds hf WHERE hf.id = aggregate_portfolio_investments.fund_id)"
 
   # Lists positions: one row per fund x portfolio company x instrument (AggregatePortfolioInvestment), with cost, FMV,
   # realised and unrealised gain, income and MOIC. Rows come from AggregatePortfolioInvestmentPolicy's scope, so a fund
@@ -457,7 +456,7 @@ class PortfolioAssistantDataManager
       return { error: "aggregate_field must be one of #{(HOLDING_MONEY_FIELDS + HOLDING_QUANTITY_FIELDS).join(', ')}" } unless column
       return { total: results.sum(Arel.sql(column)).to_f } unless money
 
-      by_currency = results.group(Arel.sql(HOLDING_FUND_CURRENCY_SQL)).sum(Arel.sql(column))
+      by_currency = holding_sums(results, column).transform_keys(&:last)
       return { total: 0 } if by_currency.empty?
       return { total: holding_major(by_currency.values.first), currency: by_currency.keys.first } if by_currency.size == 1
 
@@ -467,14 +466,17 @@ class PortfolioAssistantDataManager
       spec = entity.fields[group_by.to_s]
       return { error: "Unknown group_by field '#{group_by}'." } unless spec && entity.groupable_fields.include?(group_by.to_s)
 
-      expression = spec["group_via"] || "#{table}.#{group_by}"
-      return { groups: results.group(Arel.sql(expression)).count.map { |key, n| { group: key, count: n } } } if field.to_s == "id"
+      # A name on the fund or instrument is grouped by its id in SQL and named here: MySQL (only_full_group_by) refuses a
+      # group by a sub-select, so these groupings failed outside the tests
+      key_column, label = HOLDING_GROUP_KEYS[group_by.to_s] || ["#{table}.#{group_by}", nil]
+      named = ->(pairs) { holding_group_names(pairs, label) }
+      return { groups: named.call(results.group(Arel.sql(key_column)).count).map { |key, n| { group: key, count: n } } } if field.to_s == "id"
 
       column, money = holding_sum_column(field)
       return { error: "aggregate_field must be one of #{(HOLDING_MONEY_FIELDS + HOLDING_QUANTITY_FIELDS).join(', ')} or id" } unless column
-      return { groups: results.group(Arel.sql(expression)).sum(Arel.sql(column)).map { |key, v| { group: key, total: v.to_f } } } unless money
+      return { groups: named.call(results.group(Arel.sql(key_column)).sum(Arel.sql(column))).map { |key, v| { group: key, total: v.to_f } } } unless money
 
-      grouped = results.group(Arel.sql(expression), Arel.sql(HOLDING_FUND_CURRENCY_SQL)).sum(Arel.sql(column))
+      grouped = named.call(holding_sums(results, column, Arel.sql(key_column)))
       { groups: grouped.map { |(key, currency), cents| { group: key, currency: currency, total: holding_major(cents) } },
         note: "Each group is split by the fund's currency." }
     else
@@ -482,6 +484,44 @@ class PortfolioAssistantDataManager
     end
   end
   private :holdings_aggregation
+
+  # @return [Hash{Array => Numeric}] sums keyed by [*group, fund currency]. Grouped by fund in SQL and folded into
+  #   currencies here: MySQL (only_full_group_by) refuses a group by a sub-select of the fund's currency, so every
+  #   holdings total failed outside the tests
+  def holding_sums(results, column, *group)
+    by_fund = results.group(*group, "aggregate_portfolio_investments.fund_id").sum(Arel.sql(column))
+    currencies = Fund.where(id: by_fund.keys.map { |key| Array(key).last }.uniq).pluck(:id, :currency).to_h
+    by_fund.each_with_object({}) do |(key, sum), sums|
+      *head, fund_id = Array(key)
+      grouped_key = [*head, currencies[fund_id]]
+      sums[grouped_key] = sums.fetch(grouped_key, 0) + sum
+    end
+  end
+  private :holding_sums
+
+  # group_by field => [the id column grouped in SQL, [model, attribute] that names it]
+  HOLDING_GROUP_KEYS = {
+    "fund_name" => ["aggregate_portfolio_investments.fund_id", ["Fund", :name]],
+    **%w[name category sub_category sector currency].to_h do |attr|
+      ["investment_instrument_#{attr}", ["aggregate_portfolio_investments.investment_instrument_id", ["InvestmentInstrument", attr.to_sym]]]
+    end
+  }.freeze
+
+  # Replaces the id at the front of each key with the name it stands for, and adds up keys that end up the same
+  # (two instruments in one sector are one group)
+  def holding_group_names(pairs, label)
+    return pairs unless label
+
+    model, attr = label
+    ids = pairs.keys.map { |key| Array(key).first }.uniq
+    names = model.constantize.where(id: ids).pluck(:id, attr).to_h
+    pairs.each_with_object({}) do |(key, value), out|
+      id, *rest = Array(key)
+      named = rest.empty? ? names[id] : [names[id], *rest]
+      out[named] = out.fetch(named, 0) + value
+    end
+  end
+  private :holding_group_names
 
   # @return [Array(String, Boolean), nil] the SQL column and whether it is money (cents), nil when not summable
   def holding_sum_column(field)

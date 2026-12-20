@@ -87,7 +87,7 @@ class CapitalCommitmentAssistantDataManager
 
   # Applies the caller's limit if given, otherwise falls back to DEFAULT_QUERY_LIMIT.
   def bounded_limit(relation, limit)
-    relation.limit(limit.presence || DEFAULT_QUERY_LIMIT)
+    relation.limit(FundAssistantDataManager.row_cap(limit))
   end
   private :bounded_limit
 
