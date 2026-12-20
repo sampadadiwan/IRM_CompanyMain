@@ -66,7 +66,7 @@ Feature: Jarvis headline tiles
       | label   | call_ref | column | pick  |
       | Revenue | fc_k1    | value  | total |
     Then the answer has no screen
-    And the answer for the model says "value is not money: use count or value"
+    And the answer for the model says "value cannot be added up"
 
   # A label is escaped and cut to 30 characters
   Scenario: Long and HTML labels

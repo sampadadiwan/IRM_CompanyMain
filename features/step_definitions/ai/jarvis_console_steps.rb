@@ -491,7 +491,7 @@ end
 Then("the instruction has the house rules block after the fixed rules") do
   text = @jarvis_json["system_instruction"]
   expect(text).to include("House rules of Demo Capital (version")
-  expect(text.index("House rules of")).to be > text.index("Keep answers short")
+  expect(text.index("House rules of")).to be > text.index("Follow the user's own words")
 end
 
 Then("the instruction has no house rules block") do

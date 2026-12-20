@@ -772,3 +772,7 @@ end
 Then("the answer for the model does not say {string}") do |text|
   expect(jarvis_for_model.to_s).not_to include(text)
 end
+
+Then("the answer for the model has no spoken total of {string}") do |column|
+  expect(jarvis_for_model.dig("summary", "totals").to_h).not_to have_key(column)
+end

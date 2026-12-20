@@ -44,14 +44,13 @@ Feature: Jarvis CFO review fixes
     And the lookup "fc_4" is recorded as "refused" with the reason "not_shown"
     And the session counts 1 lookups
 
-  # X418 — CFO review B7: a bare field in query is answered with the key to use, costs no extra attempt, and says why on record
+  # X418 — CFO review B7: a bare field in query means _eq (2026-12-20: refusing it made the model retry with no filter at all)
   Scenario: Bare field in query
     When Meera forwards tool call "list_capital_remittances" as "fc_5" for turn 1 with:
       """
       {"query": {"capital_call_id": {call4}}, "limit": 100}
       """
-    Then the answer for the model says "capital_call_id_eq"
-    And the lookup "fc_5" is recorded as "error" with the reason "invalid_arguments"
+    Then the answer holds 7 rows for the model
 
   # E439 — CFO review B7: a top-level key the tool does not take says which keys it takes and where conditions go; no slot is used
   Scenario: Unknown top-level key

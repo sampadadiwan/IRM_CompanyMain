@@ -95,7 +95,8 @@ class JarvisBriefingInbox
         next unless call
 
         # The same "outstanding" as Jarvis's lookups: money received and waiting for verification is not owed
-        left = still_owed.fetch(call.id, 0).to_d
+        # A call with no remittances issued yet is owed in full: only the call itself says how much (E431)
+        left = still_owed.fetch(call.id) { call.call_amount_cents - call.collected_amount_cents }.to_d
         next unless left.positive? # collected since the sweep: no longer news
 
         money = money(left, call.fund&.currency)

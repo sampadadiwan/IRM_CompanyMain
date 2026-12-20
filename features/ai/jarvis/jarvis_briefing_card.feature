@@ -18,7 +18,8 @@ Feature: Jarvis briefing card
     Given Meera last heard a briefing at "17/12/2026 18:05"
     When Meera opens the Jarvis panel at "18/12/2026 08:30"
     Then the briefing card says "2 things since 17/12/2026 18:05"
-    And the briefing card lists "Call 4 · Fund II overdue · ₹3,00,00,000.00 outstanding · owed by 6 investors"
+    # Outstanding is what the remittances still owe, as every Jarvis lookup says it (2026-12-20); before, the call's own amount less verified collections
+    And the briefing card lists "Call 4 · Fund II overdue · ₹2,00,00,000.00 outstanding · owed by 4 investors"
     And the briefing card lists "Anil Kulkarni paid ₹1,10,00,000.00 · 08:12"
     And the briefing card does not list "Gita Nair"
     And the briefing card has the buttons Dismiss and Brief me

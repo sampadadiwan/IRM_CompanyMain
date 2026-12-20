@@ -191,7 +191,7 @@ Feature: Jarvis comparison tables
     When Jarvis shows a comparison of "fc_k1" by "portfolio_company" across "as_of" of "irr"
     Then Jarvis answers 200
     And the answer has no screen
-    And the answer for the model says "NOTHING WAS DRAWN. Do not say a table, chart or figures are on screen. Reason: irr not available"
+    And the answer for the model says "NOTHING WAS DRAWN. Do not say a table, chart or figures are on screen. Reason: no table shown: irr not available"
 
   # X102 — Error case: a reference that never ran draws nothing
   Scenario: Pivot on an unknown reference

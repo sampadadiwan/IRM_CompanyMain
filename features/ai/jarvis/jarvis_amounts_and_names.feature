@@ -18,7 +18,8 @@ Feature: Jarvis amounts in words and exact names
     Then the row of "Holding 059" says "fmv_spoken" as "36.0 crore rupees"
     And the row of "Holding 059" has no "fmv"
     And the answer for the model has no raw money in its rows
-    And the spoken total of "fmv" is "2,160 crore rupees"
+    # KPI values are as at a date: they are never added up into a spoken total (review finding 12, 2026-12-20)
+    And the answer for the model has no spoken total of "fmv"
 
   # E444 — CFO review B2: a short list keeps the exact figure beside its words
   Scenario: Short list keeps both

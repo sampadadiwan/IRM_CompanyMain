@@ -59,7 +59,7 @@ Feature: Jarvis "This page" limit
     Examples:
       | query                                                                    |
       | {"fund_id_eq": {fund_1}}                                                 |
-      | {"m": "or", "portfolio_company_name_cont": ""}                           |
+      | {"m": "or", "portfolio_company_name_cont": "Acme"}                       |
 
   # H151 — Happy path: switching the pill off lets lookups cross funds; on again limits them again
   @rack_test
