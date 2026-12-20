@@ -128,8 +128,8 @@ Then('the KYC form should be populated with the CKYC data') do
   end
   click_on("Next")
   expect(page).to have_content("Address")
-  expect(find_field("individual_kyc_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.perm_address))
-  expect(find_field("individual_kyc_corr_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.corr_address))
+  expect(find_field("individual_kyc_address").value).to eq(@kyc_data.perm_address)
+  expect(find_field("individual_kyc_corr_address").value).to eq(@kyc_data.corr_address)
   click_on("Next")
 
 end
@@ -163,8 +163,8 @@ Then('I fill in the form and it is populated with the CKYC data') do
   #     click_on 'Choose file'
   #   end
   # end
-  expect(find_field("individual_kyc_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.perm_address))
-  expect(find_field("individual_kyc_corr_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.corr_address))
+  expect(find_field("individual_kyc_address").value).to eq(@kyc_data.perm_address)
+  expect(find_field("individual_kyc_corr_address").value).to eq(@kyc_data.corr_address)
   select("Savings Account", from: "individual_kyc_bank_account_type")
   fill_in("individual_kyc_bank_name", with: Faker::Bank.name)
   fill_in("individual_kyc_bank_branch", with: Faker::Bank.name)
@@ -199,7 +199,6 @@ Then('the page should display the correct KYC details') do
   %i[full_name PAN birth_date perm_address corr_address].each do |field|
     res = @kyc_data.send(field.to_s)
     res = I18n.l(res, format: :day_month_year) if field == :birth_date && res.present?
-    res = InvestorKyc.titleize_address(res) if %i[perm_address corr_address].include?(field)
     expect(page).to have_content(res)
   end
 end
@@ -238,8 +237,8 @@ Then('the KYC form should be populated with the KRA data') do
     expect(iso_value).to eq(@kyc_data.birth_date.strftime("%Y-%m-%d"))
   end
   click_on("Next")
-  expect(find_field("individual_kyc_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.perm_address))
-  expect(find_field("individual_kyc_corr_address").value).to eq(InvestorKyc.titleize_address(@kyc_data.corr_address))
+  expect(find_field("individual_kyc_address").value).to eq(@kyc_data.perm_address)
+  expect(find_field("individual_kyc_corr_address").value).to eq(@kyc_data.corr_address)
   click_on("Next")
 end
 

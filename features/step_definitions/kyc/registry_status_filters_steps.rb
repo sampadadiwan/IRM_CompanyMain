@@ -359,9 +359,9 @@ end
 BACKFILL_DOC = Rails.root.join("docs/operations/kyc_registry_status_backfill.md")
 
 module RegistryBackfillHelpers
-  def run_backfill(execute:, doc: BACKFILL_DOC)
-    script = doc.read[/```ruby\n(.*?)```/m, 1]
-    raise "no ruby block in #{doc}" if script.blank?
+  def run_backfill(execute:)
+    script = BACKFILL_DOC.read[/```ruby\n(.*?)```/m, 1]
+    raise "no ruby block in #{BACKFILL_DOC}" if script.blank?
 
     previous = ENV.fetch("EXECUTE", nil)
     execute ? ENV["EXECUTE"] = "1" : ENV.delete("EXECUTE")
@@ -369,7 +369,7 @@ module RegistryBackfillHelpers
     original = $stdout
     $stdout = output
     begin
-      eval(script, TOPLEVEL_BINDING, doc.to_s) # rubocop:disable Security/Eval
+      eval(script, TOPLEVEL_BINDING, BACKFILL_DOC.to_s) # rubocop:disable Security/Eval
     ensure
       $stdout = original
       previous ? ENV["EXECUTE"] = previous : ENV.delete("EXECUTE")

@@ -496,54 +496,6 @@ class InvestorKyc < ApplicationRecord
     # rubocop:enable Rails/SkipsModelValidations
   end
 
-  # Addresses come in as CKYC / KRA text in capitals, often mixed with normal words ("SUBASH ROAD FALNA Falna, Opp
-  # Sankeshwar Darshan Building"). Before save each word written in capitals becomes "Subash Road Falna"; words that
-  # already have lower case are left alone; C/O, ADDRESS_ACRONYMS (NH, PIN, ...), the state / UT codes (RJ, UP, ...) and
-  # digit-led words (4B, 306116) keep their capitals. IN (the country) and the codes AN, AS and OR are also English words,
-  # so they stay capitals only as a whole comma-separated part of the address ("Pali, RJ, IN", "Lucknow, UP 226001").
-  # US state codes follow that same rule ("NEWARK, NJ 07102").
-  # Capitals are only rewritten in text that is at least partly typed in capitals, i.e. has a capitals word of 4+ letters
-  # (ROAD, FLAT). Otherwise the short capitals were typed on purpose and stay: "12 MG Road, Bengaluru", "D109, MW".
-  # Text that is all lower case is title-cased throughout. The backfill in
-  # docs/operations/kyc_address_titleize_backfill.md uses the same method.
-  STATE_CODES = %w[AP AR BR CG CH DD DL GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD PB PY RJ SK TN TR TS UK UP WB].freeze
-  ADDRESS_ACRONYMS = (%w[NH SH PO PIN II III IV] + STATE_CODES).freeze
-  US_STATE_CODES = %w[AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA
-                      PR RI SC SD TN TX UT VT VA WA WV WI WY].freeze
-  # Kept only as a whole comma-separated part: many are also words or initials (IN, OR, ME, OK)
-  POSITIONAL_ADDRESS_CODES = (%w[AN AS IN OR] | US_STATE_CODES).freeze
-  TYPED_IN_CAPITALS = /(?<![[:alnum:]'’])[[:upper:]]{4,}(?![[:alnum:]])/
-  before_save :titleize_addresses, if: -> { will_save_change_to_address? || will_save_change_to_corr_address? }
-
-  def self.titleize_address(text)
-    return text if text.blank?
-
-    all_lower = text == text.downcase
-    return text unless all_lower || text.match?(TYPED_IN_CAPITALS)
-
-    text.gsub(%r{(?:C/O|[[:alnum:]'’]+)}i) do |word|
-      next "C/O" if word.casecmp?("C/O")
-      next word if keep_address_capitals?(word, Regexp.last_match)
-      next word.downcase if word.match?(/\A\d+(ST|ND|RD|TH)\z/i) && word == word.upcase
-      next word if word.match?(/\A\d/)
-      next word unless all_lower || word == word.upcase
-
-      word.downcase.sub(/[[:alpha:]]/, &:upcase)
-    end
-  end
-
-  def self.keep_address_capitals?(word, match)
-    return false unless word == word.upcase
-    return true if ADDRESS_ACRONYMS.include?(word)
-
-    POSITIONAL_ADDRESS_CODES.include?(word) && match.pre_match.match?(/,\s*\z/) && match.post_match.match?(/\A\s*(?:,|\z|\d)/)
-  end
-
-  def titleize_addresses
-    self.address = self.class.titleize_address(address)
-    self.corr_address = self.class.titleize_address(corr_address)
-  end
-
   before_save :set_investor_name
   before_save :assign_ckyc_identity, if: -> { new_record? || will_save_change_to_PAN? || will_save_change_to_kyc_type? || ckyc_identity_id.nil? }
   def set_investor_name

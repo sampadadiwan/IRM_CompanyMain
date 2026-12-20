@@ -1,7 +1,7 @@
 class TemplateDecorator < ApplicationDecorator
   include CurrencyHelper
 
-  METHODS_START_WITH = %w[compare_ where_ money_ date_format_ date_as_ format_nd_ format_ rupees_ dollars_ list_ indian_words_ words_ sanitized_ boolean_custom_field_ sum_amt_ sum_ amt_ doc_exists_ skip_ to_s_].freeze
+  METHODS_START_WITH = %w[compare_ where_ money_ date_format_ date_as_ format_nd_ format_ rupees_ dollars_ list_ indian_words_ words_ sanitized_ address_format_ boolean_custom_field_ sum_amt_ sum_ amt_ doc_exists_ skip_ to_s_].freeze
 
   # The dates a date_as_ field can show on the document's dates. The date is always the last part of the field name, after the
   # style: date_as_legal_end_date, date_as_d_B_Y_today. A record shows its own date columns instead (date_as_ordinal_due_date).
@@ -272,6 +272,12 @@ class TemplateDecorator < ApplicationDecorator
     elsif method_name.to_s.starts_with?("sanitized_")
       attr_name = method_name.to_s.gsub("sanitized_", "")
       return template_read(attr_name)&.gsub(/\r?\n/, ' ').to_s
+    elsif method_name.to_s.starts_with?("address_format_")
+      # This is used in the template to show an address with each word capitalised, the stored text is not changed
+      # for example address_format_address or address_format_corr_address
+      # "12 MG ROAD, PALI - 306116" is shown as "12 Mg Road, Pali - 306116"; hyphens stay as they are
+      attr_name = method_name.to_s.gsub("address_format_", "")
+      return template_read(attr_name).to_s.downcase.gsub(/(?<![[:alnum:]'’])[[:alpha:]]/, &:upcase)
     elsif method_name.to_s.starts_with?("boolean_custom_field_")
       attr_name = method_name.to_s.gsub("boolean_custom_field_", "")
       return %w[true yes 1].include? template_read(attr_name, custom_fields).to_s.downcase
