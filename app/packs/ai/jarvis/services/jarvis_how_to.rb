@@ -16,11 +16,15 @@ class JarvisHowTo
       "Show me the commitments for %{investor}", "What do we hold in %{fund}, at cost and fair value?"]],
     ["Filter a list", "ti-filter", "info",
      ["Show unverified KYCs of %{fund}", "Who are the investors in %{fund}?", "Which portfolio companies are held by %{fund}?"]],
-    ["Your day", "ti-sun", "warning", ["Brief me", "Brief me since my last update"]],
+    ["Your day", "ti-sun", "warning",
+     ["Brief me", "Brief me since my last update", "What is waiting for my approval?", "Which uploads failed?"]],
     ["Get a review", "ti-checklist", "success",
      ["Review %{call}", "Review fund %{fund}", "Review investor %{investor}", "Review %{company}"]],
     ["How do I ...", "ti-help-circle", "secondary", ["How do I reissue a call notice?", "How do I record a payment from an investor?"]]
   ].freeze
+
+  # Examples shown only to a user whose lookups include that area
+  AREAS = { "What is waiting for my approval?" => "approvals", "Which uploads failed?" => "imports" }.freeze
 
   def self.for(user, reviews:) = new(user).sections(reviews:)
 
@@ -34,7 +38,7 @@ class JarvisHowTo
     SECTIONS.filter_map do |title, icon, tone, templates|
       next if title == "Get a review" && !reviews
 
-      questions = templates.filter_map { |template| fill(template, values) }
+      questions = templates.filter_map { |template| fill(template, values) if AREAS[template].nil? || McpAreas.open?(@user, AREAS[template]) }
       { title:, icon:, tone:, questions: } if questions.any?
     end
   end

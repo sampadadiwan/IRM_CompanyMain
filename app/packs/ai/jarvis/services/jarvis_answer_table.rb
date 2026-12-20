@@ -62,7 +62,7 @@ module JarvisAnswerTable
       labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
       more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
       show_totals: totals.any?, unknown_more: entry["cut"] && entry["total"].to_i <= rows.size, restore_link: restore_link(entry["rows"]),
-      links: row_links(rows), link_index: shown.index(NAME_COLUMNS.find { |column| shown.include?(column) }) || 0
+      links: row_links(rows), link_index: link_index(rows, shown)
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
@@ -73,6 +73,12 @@ module JarvisAnswerTable
   def restore_link(rows)
     link = rows.filter_map { |row| row[RESTORE_LINK_COLUMN] }.first.to_s
     link if RESTORE_LINK.match?(link)
+  end
+
+  # The column that carries the row's link. An obligation's page is named by its title, not by the investor it is owed to
+  def link_index(rows, shown)
+    names = rows.any? { |row| row[VIEW_LINK_COLUMN].to_s.start_with?("/side_letter_obligations/") } ? ["title", *NAME_COLUMNS] : NAME_COLUMNS
+    shown.index(names.find { |column| shown.include?(column) }) || 0
   end
 
   # @return [Array<String, nil>] each row's record page, by position; nil for a row with none (totals, grouped figures)

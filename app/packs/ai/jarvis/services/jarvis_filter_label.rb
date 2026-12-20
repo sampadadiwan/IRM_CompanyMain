@@ -13,7 +13,9 @@ module JarvisFilterLabel
                 "null" => "is empty", "not_null" => "is set", "true" => "is yes", "false" => "is no" }.freeze
   PREDICATE = /\A(?<field>.+?)_(?<op>#{OPERATORS.keys.sort_by { |k| -k.length }.join('|')})\z/
   # Fields that name a record: the argument (or <name>_id_eq) → the McpRecordLookup type
-  ID_ARGS = { "fund_ids" => "Fund" }.freeze
+  ID_ARGS = { "fund_ids" => "Fund", "fund_id" => "Fund", "investor_id" => "Investor" }.freeze
+  # Yes/no arguments that narrow the rows, so the header says so
+  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only" }.freeze
   ID_FIELDS = { "fund_id" => "Fund", "capital_call_id" => "CapitalCall", "capital_commitment_id" => "CapitalCommitment",
                 "investor_id" => "Investor", "capital_distribution_id" => "CapitalDistribution" }.freeze
 
@@ -30,6 +32,7 @@ module JarvisFilterLabel
     ID_ARGS.each { |arg, type| Array(args[arg]).each { |id| parts << record_name(user, type, id, budget) } }
     args["query"].to_h.each { |key, value| parts << query_part(user, key.to_s, value, budget) unless key.to_s == "s" }
     parts << args["scope"].to_s.humanize.downcase if args["scope"].present?
+    FLAG_ARGS.each { |arg, words| parts << words if args[arg] }
     parts.compact_blank.join(" · ")
   end
 

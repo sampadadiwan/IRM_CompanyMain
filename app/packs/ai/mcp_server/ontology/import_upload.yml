@@ -46,6 +46,12 @@ returned_only:
   id:
     type: integer
     description: Upload ID.
+  outcome:
+    type: string
+    description: Running, Succeeded, Partially failed or Failed.
+  first_error:
+    type: string
+    description: The first row error, shortened.
   errors:
     type: string
     description: The first few row errors, shortened.
@@ -58,4 +64,15 @@ tools:
     kind: list
     summary: >-
       Use it for "why didn't my upload work" questions: row counts and the first errors of each
-      upload. Sort by "created_at desc" for the latest.
+      upload. Sort by "created_at desc" for the latest. For "which uploads failed" pass
+      failed_only: true.
+    params:
+      failed_only:
+        type: boolean
+        description: Only uploads that failed, in full or in part.
+      fund_id:
+        type: integer
+        description: Only uploads made on this fund, its capital calls or its distributions.
+      import_upload_id:
+        type: integer
+        description: Only this upload.

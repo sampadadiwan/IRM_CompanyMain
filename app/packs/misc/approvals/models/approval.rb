@@ -50,6 +50,9 @@ class Approval < ApplicationRecord
 
   validates :title, :due_date, :response_status, presence: true
 
+  # Not yet approved to go out and still open: what an approver can still act on (ApprovalPolicy#approve?)
+  scope :awaiting_approval, -> { where(approved: [false, nil], locked: [false, nil], due_date: Time.zone.today..) }
+
   def initialize(*)
     super
     self.due_date ||= Time.zone.today + 7.days

@@ -276,6 +276,9 @@ A lookup returns at most 500 rows (fewer if you asked for the first few). Jarvis
 **Can I open a record from a Jarvis table?**
 Yes. Where a row is one record (a commitment, remittance, KYC, fund and so on), its name is a link that opens that record in a new tab, so Jarvis keeps running. For example, in "who hasn't paid on Call 4?" each investor's name opens their remittance. Totals, comparisons, charts and tiles have no links, and neither do lists whose records have no link yet (such as valuations or KPIs).
 
+**Can I ask Jarvis about approvals, side letter obligations, failed uploads or bounced emails?**
+Yes, if you can open those screens yourself. Ask "What is waiting for my approval?", "Which side letter obligations are due this month?", "Which uploads failed?" or "Did emails to priya@example.com bounce last month?". For example, "Which uploads failed?" lists each failed upload with its failed row count and first error, and the name links to the upload. Jarvis only reads: you approve on the approval's own page. "Waiting for my approval" covers Approvals only (not KYC, document or journal approvals) and needs the approver role. Bounces are searched at most 90 days at a time, and cannot be limited to "This page", so switch that pill off first.
+
 **What can I filter a list by when I ask Jarvis?**
 Anything the record itself can be searched by, the same for the record it belongs to, and your company's custom fields marked "Show in filter". For example, "commitments from investors in the Family Office category" or, with a custom field Risk Band on individual KYCs, "KYCs where Risk Band is High". PAN, bank details, addresses, birth dates, phone numbers and email addresses cannot be used as filters.
 
