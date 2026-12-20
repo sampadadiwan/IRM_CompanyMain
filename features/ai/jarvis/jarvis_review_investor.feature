@@ -154,7 +154,7 @@ Feature: Jarvis LP review
   Scenario: Flash only
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to review the investor "Arora Holdings"
-    Then the review writer was asked once for the model "gemini-3.8-flash"
+    Then the review writer was asked once for the model "gemini-helium"
     And the review writer was given no tools
 
   # CFO review LP-A2 — called and uncalled come from approved calls only; the draft call's remittance is left out

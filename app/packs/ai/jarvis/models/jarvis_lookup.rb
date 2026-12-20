@@ -5,7 +5,8 @@
 # Never holds rows, only the figures the answer carried (for the spoken-figure check).
 class JarvisLookup < ApplicationRecord
   OUTCOMES = %w[ok refused error].freeze
-  MAX_FIGURES = 100
+  # Enough for the totals and every amount of a 50-row table (it was 100: a correct figure from row 60 read as a mismatch)
+  MAX_FIGURES = 600
   # CFO review B4 — what Jarvis DID on screen (a table, chart, tiles, deck, evidence card, opening a record, ringing a thing) is recorded
   # in this table too, so a made-up "I've plotted it" can be audited against a row. These are not reads: they never take a slot from the
   # session's limits and are left out of the evidence card, the "Lookups" counts and the refused-or-failed flag.

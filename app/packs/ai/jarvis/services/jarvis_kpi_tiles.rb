@@ -4,7 +4,8 @@
 # tile points at a cached lookup and says what to read from it.
 #
 #   pick: total  the column's money added up over ALL cached rows (not only the 50 a table shows)
-#   pick: count  the lookup's full row count, or the rows that `match`
+#   pick: count  the lookup's full row count
+#   pick: count_distinct  how many different values a column holds over all rows (investors late on several calls are one each)
 #   pick: value  the one row's value, found with match: { column, equals } (several rows is refused: the model must say which)
 #
 # A tile that cannot be drawn becomes a note for the model, never a wrong figure. KPI values are never totalled: a column
@@ -15,7 +16,10 @@ module JarvisKpiTiles
   PARTIAL = "jarvis/kpi_tiles"
   MAX = 4
   LABEL_MAX = 30
-  PICKS = %w[total count value].freeze
+  PICKS = %w[total count count_distinct value].freeze
+  # Only a value may pick its row. A total or count over a `match` let a tile cover other rows than the table under it
+  # (owner, 2026-12-20: "Call 5" tiles from a whole-fund lookup said 2 investors over a table of 4 rows and 3 investors)
+  MATCH_REFUSED = "match is only for pick value. For a total or count of some rows, look them up with that filter and use the new call_ref"
   COLORS = %w[primary success info warning].freeze
   ICONS = %w[coin list-numbers target chart-line].freeze
 
@@ -57,6 +61,8 @@ module JarvisKpiTiles
     column = item["column"].to_s.delete_suffix("_spoken").presence
     return fail_note(notes, name, "#{column} not available") if column && entry["columns"].exclude?(column)
 
+    return fail_note(notes, name, MATCH_REFUSED) if item["match"].present? && pick != "value"
+
     rows = matching_rows(entry, item["match"])
     return fail_note(notes, name, "match column not available") if rows.nil?
 
@@ -79,15 +85,31 @@ module JarvisKpiTiles
   def amount_for(pick, column, rows, entry, notes, name)
     case pick
     when "count"
+      # An aggregate lookup holds one row of results: its count is that row's `count`, never "1 row"
+      if entry.dig("args", "aggregate").present?
+        return rows.first["count"].to_s if rows.one? && rows.first.key?("count")
+
+        return fail_note(notes, name, "this lookup is a total, not a list: use pick total or value on its column")
+      end
+      # Matches counted over a cut list, or a cut list whose true count is not known, would be a part passed off as all
+      partial = !rows.equal?(entry["rows"]) || (entry["truncated"] && entry["total"].to_i <= rows.size)
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"] && partial
+
       # The lookup's full count when nothing narrows it, otherwise the cached rows that match
       (rows.equal?(entry["rows"]) ? entry["total"].to_i : rows.size).to_s
+    when "count_distinct"
+      return fail_note(notes, name, "count_distinct needs a column") unless column
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"]
+
+      rows.map { |row| row[column].to_s.strip }.reject(&:empty?).uniq.size.to_s
     when "total"
       return fail_note(notes, name, "total needs a column") unless column
+      return fail_note(notes, name, "#{column} cannot be added up (values as at a date, or per unit): use value") unless JarvisAnswerTable.additive?(entry["tool"], column)
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate sum") if entry["cut"]
 
       total = JarvisAnswerTable.money_total(rows.pluck(column))
       return fail_note(notes, name, "#{column} is not money: use count or value") unless total
 
-      notes << "#{name}: total of the first #{entry['rows'].size} of #{entry['total']} rows" if entry["cut"]
       total
     else
       value_of(column, rows, notes, name)

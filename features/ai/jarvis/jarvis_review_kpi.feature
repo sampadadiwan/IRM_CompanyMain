@@ -1,5 +1,5 @@
 # Jarvis reviews, the KPI comparison across portfolio companies (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.6; rules KPI-* in "KPI business rules").
-# "Compare revenue across my portfolio" starts a review run: the pack is worked out in Ruby from list_portfolio_kpis as the user, Gemini 3.8 Flash
+# "Compare revenue across my portfolio" starts a review run: the pack is worked out in Ruby from list_portfolio_kpis as the user, Gemini Helium
 # (mocked here) writes it, and every figure is checked against the facts it cites.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis KPI comparison review
@@ -54,7 +54,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Who is off plan?
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140 against budget 200 (30.0 percent below)."
+    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140 against budget 200 (30.0 percent below budget)."
     And the review has a fact "Bolt: Revenue actual below budget" with the value "30.0"
     And the review has a fact "Bolt: Revenue actual (INR crores)" with the value "140.0"
     And every finding of the review is verified

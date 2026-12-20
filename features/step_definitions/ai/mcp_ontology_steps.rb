@@ -104,6 +104,20 @@ Then("every filter the ontology advertises works against its model") do
   expect(failures).to be_empty, "Ontology advertises filters that do not work:\n#{failures.join("\n")}"
 end
 
+Then("every filter read from a model works and none names personal data") do
+  checked = McpOntology.entity_names.flat_map do |name|
+    entity = McpOntology[name]
+    McpModelFilters.for(entity).map { |field, type| [entity.model_name.constantize, field, type] }
+  end
+  failures = checked.flat_map do |model, field, type|
+    spec = { "type" => type }
+    McpOntology::PREDICATES_BY_TYPE.fetch(type).filter_map { |pred| broken_condition(model, field, spec, pred) }
+  end
+  expect(checked).not_to be_empty
+  expect(checked.map { |_, field, _| field }.grep(McpModelFilters::BLOCKED)).to be_empty
+  expect(failures).to be_empty, "Filters read from models that do not work:\n#{failures.join("\n")}"
+end
+
 Then("every sort option the ontology advertises is honoured by Ransack") do
   failures = McpOntology.entity_names.flat_map do |name|
     entity = McpOntology[name]

@@ -49,7 +49,7 @@ class CapitalCommitmentAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_capital_remittances(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_remittances(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -73,7 +73,7 @@ class CapitalCommitmentAssistantTools < BaseAssistantTools
 
     def execute(scope: nil, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil, **_kwargs)
       query = { aggregate_field: aggregate_field, group_by: group_by_field }.compact
-      @data_manager.list_capital_distribution_payments(scope: scope, sort: sort, limit: limit, aggregate: aggregate, query: query).to_json
+      CutList.text(@data_manager.list_capital_distribution_payments(scope: scope, sort: sort, limit: limit, aggregate: aggregate, query: query))
     end
   end
 
@@ -95,7 +95,7 @@ class CapitalCommitmentAssistantTools < BaseAssistantTools
     end
 
     def execute(scope: nil, query: {}, sort: nil, limit: nil)
-      @data_manager.list_documents(scope: scope, query: query || {}, sort: sort, limit: limit).to_json
+      CutList.text(@data_manager.list_documents(scope: scope, query: query || {}, sort: sort, limit: limit))
     end
   end
 
@@ -160,7 +160,7 @@ class CapitalCommitmentAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_fund_units(query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_fund_units(query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 

@@ -101,6 +101,17 @@ class ImportUpload < ApplicationRecord
     total_rows_count.zero? && status.present? && status != "Completed"
   end
 
+  # #failed? in SQL, for listing only the uploads that failed. A queued or running one (no status yet, under a day old)
+  # is not a failure
+  def self.unsuccessful
+    failed = where(status: "Failed")
+             .or(where("failed_row_count > 0"))
+             .or(where("processed_row_count < total_rows_count"))
+             .or(where("error_text LIKE ?", "%.rb:%:in %"))
+             .or(where(total_rows_count: 0).where.not(status: [nil, "", "Completed"]))
+    failed.and(where.not(status: [nil, ""]).or(where(created_at: ..1.day.ago)))
+  end
+
   # Every row imported, but an importer left a message in status (eg remittances not verified)
   def success_with_warnings?
     !failed? && status.present? && status != "Completed"

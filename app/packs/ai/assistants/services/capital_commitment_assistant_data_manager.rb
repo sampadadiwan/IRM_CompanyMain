@@ -87,7 +87,7 @@ class CapitalCommitmentAssistantDataManager
 
   # Applies the caller's limit if given, otherwise falls back to DEFAULT_QUERY_LIMIT.
   def bounded_limit(relation, limit)
-    relation.limit(limit.presence || DEFAULT_QUERY_LIMIT)
+    relation.limit(FundAssistantDataManager.row_cap(limit))
   end
   private :bounded_limit
 
@@ -169,7 +169,7 @@ class CapitalCommitmentAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |r|
+    CutList.map(results) do |r|
       {
         id: r.id,
         capital_call: r.capital_call&.name,
@@ -212,7 +212,7 @@ class CapitalCommitmentAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |p|
+    CutList.map(results) do |p|
       {
         id: p.id,
         net_payable: p.net_payable.format,
@@ -253,7 +253,7 @@ class CapitalCommitmentAssistantDataManager
     documents = bounded_limit(documents, limit)
 
     # H1 — only the documents the user may open
-    visible_documents(documents).map do |d|
+    shown = visible_documents(documents).map do |d|
       {
         id: d.id,
         name: d.name,
@@ -271,6 +271,7 @@ class CapitalCommitmentAssistantDataManager
         view_link: "/documents/#{d.id}"
       }
     end
+    CutList.of(shown, documents)
   end
 
   # Gets details and text for a specific document.
@@ -342,7 +343,7 @@ class CapitalCommitmentAssistantDataManager
     return FundAssistantDataManager.new(user: @user).send(:perform_aggregation, results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results, limit)
-    results.map do |u|
+    CutList.map(results) do |u|
       {
         id: u.id,
         unit_type: u.unit_type,

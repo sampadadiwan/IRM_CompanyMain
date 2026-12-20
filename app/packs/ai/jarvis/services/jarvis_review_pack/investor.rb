@@ -218,7 +218,7 @@ class JarvisReviewPack::Investor # rubocop:disable Style/ClassAndModuleChildren
 
   # @return [Hash, Array, nil] the tool's JSON; nil when it refused or failed
   def read(name, **args)
-    parsed = JSON.parse(@tools.fetch(name).execute(**args).to_s)
+    parsed = JSON.parse(McpToolBridge.split_cut(@tools.fetch(name).execute(**args).to_s).first)
     parsed.is_a?(Hash) && parsed["error"] ? nil : parsed
   rescue JSON::ParserError, KeyError
     nil

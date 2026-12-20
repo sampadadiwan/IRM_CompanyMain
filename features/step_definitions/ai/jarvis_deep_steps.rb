@@ -714,7 +714,7 @@ Given("Meera has a finished deep answer {string} on {string}") do |question, mod
 end
 
 Given("Meera has a deep answer {string} still running") do |question|
-  jv_make_run(status: "running", question: question, model: "gemini-3.8-flash", started_at: 5.seconds.ago)
+  jv_make_run(status: "running", question: question, model: "gemini-helium", started_at: 5.seconds.ago)
 end
 
 Given("{string} of Demo Capital has a finished deep answer {string}") do |full_name, question|
@@ -725,7 +725,7 @@ Given("{string} of Demo Capital has a finished deep answer {string}") do |full_n
     jv_session
   end
   @dp_other_run = JarvisDeepRun.create!(entity_id: other.entity_id, user_id: other.id, jarvis_session: session, turn_seq: 1, question: question,
-                                        question_type: "C", route_source: "rules", model: "gemini-3.8-flash", request_id: SecureRandom.uuid,
+                                        question_type: "C", route_source: "rules", model: "gemini-helium", request_id: SecureRandom.uuid,
                                         status: "done", finished_at: Time.current)
 end
 

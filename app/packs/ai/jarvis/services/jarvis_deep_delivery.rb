@@ -73,6 +73,6 @@ module JarvisDeepDelivery
 
   # @return [ActiveRecord::Relation] the Ready answers list: columns the list shows only, the answer's text is not loaded
   def ready_list(user)
-    JarvisDeepRun.ready_for(user).select(:id, :question, :finished_at, :status, :needs_review)
+    JarvisDeepRun.ready_for(user).select(:id, :question, :finished_at, :status, :failure, :needs_review)
   end
 end

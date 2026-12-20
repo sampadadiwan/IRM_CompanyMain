@@ -66,9 +66,12 @@ export function joinSpoken(previous, next) {
   return previous + next
 }
 
+// Tools that draw or act on the screen, not lookups: they do not replace the lookup a held-back table came from
+const SCREEN_CALLS = ["show_table", "show_chart", "show_kpis", "build_deck", "explain_last_answer", "navigate_to", "highlight", "current_page"]
+
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh"]
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
@@ -203,10 +206,32 @@ export default class extends Controller {
     this.sendTyped()
   }
 
+  // "How to use": the guide is fetched on the first open (the examples name the user's own records) and kept after that
+  async toggleHowTo() {
+    if (!this.howToTarget.classList.contains("d-none")) return this.showHowTo(false)
+    if (!this.howToTarget.childElementCount) {
+      try {
+        const response = await fetch(this.howToButtonTarget.dataset.jarvisUrl, { credentials: "same-origin", headers: { Accept: "text/html" } })
+        if (!response.ok) throw new Error(response.status)
+        this.fill(this.howToTarget, await response.text())
+      } catch (error) {
+        return this.showMessage("The guide could not be loaded.")
+      }
+    }
+    this.showHowTo(true)
+  }
+
+  showHowTo(shown) {
+    if (!this.hasHowToTarget) return
+    this.howToTarget.classList.toggle("d-none", !shown)
+    this.howToButtonTarget.setAttribute("aria-expanded", shown)
+  }
+
   // An "Ask next" chip on the brief card: the same as Brief me, with the chip's own question typed and sent (starts the session if off)
   async askNext(event) {
     const question = event.currentTarget.dataset.question
     if (!question) return
+    this.showHowTo(false)
     if (this.state === "off") await this.start()
     if (this.state === "off" || !this.hasQuestionTarget) return
     this.questionTarget.value = question
@@ -652,6 +677,8 @@ export default class extends Controller {
     // is recorded with it, and keep showing Looking up / Thinking.
     if (this.turn && this.turn.waitingForAnswer) return
     clearTimeout(this.answerTimer)
+    if (this.turn && this.turn.pendingTable && !this.turn.tableShown) this.showTable(this.turn.pendingTable)
+    if (this.turn) this.turn.pendingTable = null
     // Not reported yet: Gemini sometimes says "complete" part-way through one answer and goes on talking
     this.finishSoon()
     if (!this.holding) this.setState("listening")
@@ -697,7 +724,15 @@ export default class extends Controller {
       return { id: call.id, name: call.name, output: "Jarvis is not available." }
     }
     if (!response.ok) return { id: call.id, name: call.name, output: "lookup failed" }
-    if (response.json.screen_html) this.showScreen(response.json.slot, response.json.screen_html)
+    const html = response.json.screen_html
+    // A lookup's own table is held back: it is drawn at the end of the answer only if Jarvis drew no table, and only if no
+    // other lookup came after it (a calls list read to find an id must not sit under an "outstanding" answer)
+    if (this.turn && html && html.includes("data-jarvis-auto")) this.turn.pendingTable = html
+    else if (this.turn && !SCREEN_CALLS.includes(call.name)) this.turn.pendingTable = null
+    if (html && !html.includes("data-jarvis-auto")) {
+      if (this.turn && response.json.slot === "table") this.turn.tableShown = true
+      this.showScreen(response.json.slot, html)
+    }
     // phase 5: the server's own answer to navigate_to (a path it built from a record it checked) and highlight (a key from its list)
     if (response.json.navigate) this.openRecord(response.json.navigate, response.json.navigate_label)
     if (response.json.highlight) this.ring(response.json.highlight)
@@ -729,7 +764,9 @@ export default class extends Controller {
   // A new table replaces the last one; the last three earlier ones stay below as collapsed history
   showTable(html) {
     const previous = this.answerTarget.firstElementChild
-    if (previous) this.addHistory(previous)
+    // A table drawn automatically with a lookup is only a stand-in: what replaces it in the same answer takes its place. (A new
+    // question moves it to the history itself, in clearScreen, like any other table)
+    if (previous && !previous.matches("[data-jarvis-auto]")) this.addHistory(previous)
     this.fill(this.answerTarget, html)
   }
 

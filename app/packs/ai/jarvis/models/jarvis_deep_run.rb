@@ -126,8 +126,10 @@ class JarvisDeepRun < ApplicationRecord
   # @param user [User]
   # @return [Integer] how many answers wait for the user (the launcher badge): one indexed COUNT, no row loaded. Not capped at READY_MAX:
   #   the badge says how many are waiting, the list shows the newest 20.
+  # Answers that are ready: a failed run is still listed (with why), but the badge and "N answers ready" count only the
+  # finished ones. Counting failures read as "2 ready" over two "Not finished" rows (owner, 2026-12-20)
   def self.ready_count_for(user)
-    where(user_id: user.id, delivered_at: nil, quick: false, status: %w[done failed]).where(finished_at: READY_FOR.ago..).count
+    where(user_id: user.id, delivered_at: nil, quick: false, status: "done").where(finished_at: READY_FOR.ago..).count
   end
 
   # Moves the run along one allowed edge. Under the row lock so two writers cannot both win a transition.

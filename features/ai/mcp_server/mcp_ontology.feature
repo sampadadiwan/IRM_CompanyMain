@@ -71,6 +71,10 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
   Scenario: Every filter the ontology advertises actually filters
     Then every filter the ontology advertises works against its model
 
+  # The filters a lookup accepts beyond the YAML are read from the model and its belongs_to links (McpModelFilters)
+  Scenario: Every filter read from a model actually filters
+    Then every filter read from a model works and none names personal data
+
   Scenario: Every sort key the ontology advertises actually sorts
     Then every sort option the ontology advertises is honoured by Ransack
 

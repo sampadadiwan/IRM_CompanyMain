@@ -105,7 +105,17 @@ returned_only:
   due_amount:
     type: money
     formula: call_amount + other_fee - collected_amount
-    description: Outstanding balance on the call. Note it includes other fees, which call_amount does not.
+    description: >-
+      The call less VERIFIED collections. Not what is owed: money received but not yet verified is still in it. Never add
+      it up or call it outstanding; use outstanding or overdue.
+  outstanding:
+    type: money
+    description: Still owed by investors on this call, counting money received but not yet verified as received.
+  overdue:
+    type: money
+    description: >-
+      outstanding when the call is approved and past its due date, else zero. "How much is overdue / late" is the sum of
+      this column over the calls, or aggregate sum of outstanding on list_capital_remittances with scope late.
   call_basis:
     type: enum
     values: ["Percentage of Commitment", "Upload", "Investable Capital Percentage"]
@@ -160,11 +170,10 @@ measures:
     via: aggregate
     description: Total capital received against these calls.
   outstanding:
-    expression: sum of due_amount
+    expression: sum of outstanding on list_capital_remittances
     via: rows
     description: >-
-      Not available as an aggregate — due_amount is computed per row in Ruby. Fetch rows and
-      sum due_amount, or subtract total_collected from total_called if fees can be ignored.
+      Not a figure on the call. Aggregate 'sum' of outstanding on list_capital_remittances, filtered by capital_call_id_eq.
   percentage_raised:
     expression: total_collected / total_called * 100
     via: derived

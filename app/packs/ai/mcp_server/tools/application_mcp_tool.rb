@@ -12,6 +12,31 @@
 #
 # @see McpOntology
 class ApplicationMcpTool < MCP::Tool
+  # Every lookup runs as its user with their custom-field filters registered. Prepended, so it wraps each tool's
+  # own `self.call`
+  module AsUser
+    def call(server_context:, **args)
+      McpModelFilters.as_user(server_context[:user], @ontology.entity.model_name, filtering: args[:query].present?) do
+        args[:query] = with_predicates(args[:query]) if args[:query].present?
+        problem = McpArgumentCheck.problem(@ontology, args)
+        problem ? error(problem) : super
+      end
+    end
+
+    private
+
+    # "verified": false means verified_eq. Refusing it did not help: the model retried with no filter at all and showed
+    # every row as the answer. Only a name that is a filter is read this way; anything else is still refused.
+    def with_predicates(query)
+      known = @ontology.entity.fields.keys | McpModelFilters.for(@ontology.entity).keys
+      query.to_h.to_h do |key, value|
+        next [key, value] unless known.include?(key.to_s)
+
+        ["#{key}_#{value.is_a?(Array) ? 'in' : 'eq'}", value]
+      end
+    end
+  end
+
   class << self
     # @param _user [User] the authenticated user
     # @return [Boolean] whether this tool is accessible
@@ -31,6 +56,7 @@ class ApplicationMcpTool < MCP::Tool
       return @ontology if name.nil?
 
       @ontology = McpOntology.tool(name)
+      singleton_class.prepend(AsUser)
       tool_name @ontology.name
       description @ontology.description
       input_schema @ontology.input_schema
@@ -40,7 +66,10 @@ class ApplicationMcpTool < MCP::Tool
     # @param data [Object] anything that serialises to JSON
     # @return [MCP::Tool::Response]
     def json(data)
-      MCP::Tool::Response.new([{ type: "text", text: data.to_json }])
+      parts = [{ type: "text", text: data.to_json }]
+      # A cut list keeps its rows as they were; the true count goes in a second part
+      parts << { type: "text", text: data.notice.to_json } if data.is_a?(CutList)
+      MCP::Tool::Response.new(parts)
     end
 
     # @param message [String] why the call could not be served

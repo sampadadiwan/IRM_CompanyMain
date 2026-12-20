@@ -1,6 +1,6 @@
 # Jarvis portfolio reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md §3.2, §3.3; business rules in the same file, "Portfolio review
 # business rules", ids PORT-*). "Review the portfolio of Fund II" and "Review Acme Robotics" start a review run: the pack is worked out in
-# Ruby, as the user and by id, from the holdings, valuations, KPIs, income and conversions tools; one Gemini 3.8 Flash call (mocked here) writes
+# Ruby, as the user and by id, from the holdings, valuations, KPIs, income and conversions tools; one Gemini Helium call (mocked here) writes
 # it; every figure is checked against the facts it cites. Gemini is never called.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis portfolio reviews
@@ -51,7 +51,7 @@ Feature: Jarvis portfolio reviews
   # PORT-H4 — Which exits lost money?
   Scenario: Which exits lost money?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "medium" flag saying "1 position sold below cost (full exits and part-sales), a realised loss of INR 4,000,000.00: Echo Mobility"
+    Then the review has a "medium" flag saying "1 position sold below cost (full exits and part-sales), a realised loss of ₹40.00 lakh: Echo Mobility"
 
   # PORT-H5 — Which holdings are worth less than we put in?
   Scenario: Which holdings are worth less than we put in?
@@ -63,7 +63,7 @@ Feature: Jarvis portfolio reviews
   # PORT-H6 — Which companies carry no valuation, and which marks are old?
   Scenario: Which holdings have no valuation in the last two quarters?
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "high" flag saying "1 held company has no valuation on record, so it is carried at zero: Fern Labs. Together they cost INR 8,000,000.00, 8.6% of the cost of what the fund holds."
+    Then the review has a "high" flag saying "1 held company has no valuation on record, so it is carried at zero: Fern Labs. Together they cost ₹80.00 lakh, 8.6% of the cost of what the fund holds."
     And the review has a "medium" flag saying "1 of 4 held companies is priced by a valuation older than 6 months: Bolt Foods (200 days, Bolt Foods Equity). Together they carry 21.7% of the portfolio's fair market value."
     And the review has a fact "Bolt Foods: days since the valuation that prices the holding" with the value "200"
     And the review has no flag saying "Fern Labs is 0.0"
@@ -108,7 +108,7 @@ Feature: Jarvis portfolio reviews
   Scenario: Is one company over the SEBI investee limit?
     Given the fund "Fund II" is a "Category II" fund committed to 100000000
     When Meera asks Jarvis to review the portfolio of the fund "Fund II"
-    Then the review has a "medium" flag saying "Acme Robotics cost INR 40,000,000.00, 40.0% of the fund's committed capital; Category II funds may put at most 25% of investable funds in one investee"
+    Then the review has a "medium" flag saying "Acme Robotics cost ₹4.00 crore, 40.0% of the fund's committed capital; Category II funds may put at most 25% of investable funds in one investee"
     And the review has a fact "SEBI investee limit for Category II" with the value "25"
 
   Scenario: A fund with no stored category gets no SEBI screen
@@ -186,7 +186,7 @@ Feature: Jarvis portfolio reviews
   Scenario: Has the valuation of Bolt Foods moved, and is it old?
     When Meera asks Jarvis to review the portfolio company "Bolt Foods"
     Then the review has a "medium" flag saying "The valuation that prices Bolt Foods Equity in Fund II is 200 days old, older than 6 months"
-    And the review has a "medium" flag saying "The value per share of Bolt Foods Equity is down 33.3% since the previous valuation, from INR 120.00 to INR 80.00."
+    And the review has a "medium" flag saying "The value per share of Bolt Foods Equity is down 33.3% since the previous valuation, from ₹120.00 to ₹80.00."
     And every finding of the review is verified
 
   # PORT-C2 — A company with no valuation at all is carried at zero, said once
@@ -213,7 +213,7 @@ Feature: Jarvis portfolio reviews
   # PORT-C3 — Which fund wrote the company off?
   Scenario: Which fund wrote Delta Labs off?
     When Meera asks Jarvis to review the portfolio company "Delta Labs"
-    Then the review has a "high" flag saying "Fund II has written this company off: INR 10,000,000.00 invested"
+    Then the review has a "high" flag saying "Fund II has written this company off: ₹1.00 crore invested"
 
   # PORT-C4 — Is a debt holding paying interest?
   Scenario: Is the debt holding paying interest?
@@ -233,7 +233,7 @@ Feature: Jarvis portfolio reviews
     Then the review has a "medium" flag saying "KPI reporting is overdue: the latest report is 200 days old."
     And the review has a "medium" flag saying "1 of 2 KPIs in the latest report are rated red: Revenue"
     And the review has a "medium" flag saying "Revenue is 900 lakhs as of"
-    And the review has a "medium" flag saying "down 30.0% on the previous period (it was 1285.71 lakhs)"
+    And the review has a "medium" flag saying "down 30.0% on the previous period (it was 1,285.71 lakhs)"
     And the review has a fact "Revenue (Quarter, latest report)" with the value "900 lakhs, currency not recorded"
 
   # PORT-C13 — A change across zero has no percent
@@ -252,8 +252,8 @@ Feature: Jarvis portfolio reviews
       | Kirana Fresh Retail Pvt Ltd  | held   | 20000000 | 20000000 | 28000000 | 0        | Retail |
     And "Kirana Fresh Retail Pvt Ltd" was valued at 154 per share 10 days ago by "Demo Capital"
     When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
-    Then the review has a "info" flag saying "Fund K holds Kirana Fresh Retail Pvt Ltd Equity (100 units): cost of what is held INR 20,000,000.00, fair value INR 28,000,000.00"
-    And the review has a "info" flag saying "multiple 1.4x, unrealised gain INR 8,000,000.00; realised so far INR 0.00."
+    Then the review has a "info" flag saying "Fund K holds Kirana Fresh Retail Pvt Ltd Equity (100 units): cost of what is held ₹2.00 crore, fair value ₹2.80 crore"
+    And the review has a "info" flag saying "multiple 1.4x, unrealised gain ₹80.00 lakh; realised so far ₹0.00."
     And the review has a fact "Fund K: date of the valuation behind the fair value" dated 10 days ago
     And the "Our position" section of the review does not say "Nothing flagged."
     And every finding of the review is verified
@@ -298,7 +298,7 @@ Feature: Jarvis portfolio reviews
     And the review has a "medium" flag saying "PAT is 40 lakhs"
     And the review has a "medium" flag saying "Cash burn is 12 lakhs"
     And the review has a "low" flag saying "Widget index is 130 as of"
-    And the review has a "low" flag saying "(direction of better not set)"
+    And the review has a "low" flag saying "(whether higher or lower is better is not set)"
     And the review's flag about "EBITDA is" does not mention "direction of better not set"
     And the review's flag about "PAT is" does not mention "direction of better not set"
 
@@ -317,7 +317,7 @@ Feature: Jarvis portfolio reviews
       | EBITDA | money | 176   | lakhs        |           | 0      |     |
     When Meera asks Jarvis to review the portfolio company "Kirana Fresh Retail Pvt Ltd"
     Then the review has a "info" flag saying "The value per share of Kirana Fresh Retail Pvt Ltd Equity is up 21.3%"
-    And the review has a "info" flag saying "On the 100 units Fund K holds, that is fair value higher by INR 2,700.00."
+    And the review has a "info" flag saying "On the 100 units Fund K holds, that is fair value higher by ₹2,700.00."
     And the review has a "medium" flag saying "Valuation up 21.3% while EBITDA fell 12.0% — ask what the valuation rests on."
     And the review has a fact "Equity: value per share now" with the value "154.0"
     And every finding of the review is verified

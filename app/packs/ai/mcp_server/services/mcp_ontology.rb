@@ -257,12 +257,14 @@ class McpOntology
       end
       return nil if problems.empty?
 
-      "#{problems.join(' ')} Filterable attributes: #{fields.keys.join(', ')}."
+      "#{problems.join(' ')} Filterable attributes: #{(fields.keys + McpModelFilters.for(self).keys).join(', ')}."
     end
 
     # @return [String, nil] why this single condition key cannot be used
     def condition_error(key)
       attribute, predicate = split_condition(key)
+      # Not spelled out in the YAML: it may still be one the model itself offers
+      return nil if !fields.key?(attribute) && model_filter?(key)
 
       if (spec = unavailable[attribute])
         hint = spec["use_instead"] ? " Use `#{spec['use_instead']}` instead." : ""
@@ -284,6 +286,25 @@ class McpOntology
       else
         "`#{predicate}` is not an allowed predicate on #{attribute} (allowed: #{allowed})."
       end
+    end
+
+    # @return [Boolean] whether the key is a filter McpModelFilters reads from the model, with a predicate its type allows
+    def model_filter?(key)
+      McpModelFilters.for(self).any? do |name, type|
+        key.start_with?("#{name}_") && PREDICATES_BY_TYPE.fetch(type).include?(key.delete_prefix("#{name}_"))
+      end
+    end
+
+    def model_filters_section
+      filters = McpModelFilters.enabled?(self) ? McpModelFilters.related(self).merge(McpModelFilters.own(self)) : {}
+      return if filters.empty?
+
+      "Also filterable in `query` (a name such as investor_category is that field on the linked record):\n" \
+        "#{McpModelFilters.describe(filters)}"
+    # Tool descriptions are built while the app boots, which must work before the tables exist (a new database, asset
+    # precompile). Only this text is left out then; validation reads the columns when a lookup is made.
+    rescue ActiveRecord::ActiveRecordError
+      nil
     end
 
     # Splits "call_amount_gteq" into ["call_amount", "gteq"]. Matches the longest known
@@ -402,7 +423,7 @@ class McpOntology
       sections =
         if list?
           [headline, notes_section, scopes_section,
-           (entity.filters_section if queryable?),
+           (entity.filters_section if queryable?), (entity.model_filters_section if queryable?),
            entity.returned_only_section, entity.unavailable_section,
            entity.relationships_section, entity.measures_section,
            usage_section, entity.caveats_section]

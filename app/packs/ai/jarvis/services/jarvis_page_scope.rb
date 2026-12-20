@@ -118,14 +118,15 @@ module JarvisPageScope
   # (fund_ids: [12], fund_id: 12), or an equality / list condition on the forced query field that names another id. Conditions
   # that only narrow (fund_id_not_eq, a date range) are not a conflict; merge drops or keeps them as before.
   def names_other_record?(args, forced, id)
+    query = args["query"].is_a?(Hash) ? args["query"].stringify_keys : {}
     forced[:args].each_key do |key|
       next if %w[record_type owner_type].include?(key.to_s)
 
-      given = args[key.to_s]
-      next if given.nil? || given == ""
-      return true if Array(given).flatten.map(&:to_s).compact_blank.any? { |value| value != id.to_s }
+      # fund_ids is forced; the model may still name another fund inside query (fund_id_in [367])
+      base = key.to_s[/\A(\w+)_ids?\z/, 1]
+      asked = [args[key.to_s], *(base ? query.values_at("#{base}_id_eq", "#{base}_id_in") : [])]
+      return true if asked.compact.flat_map { |given| Array(given) }.map(&:to_s).compact_blank.any? { |value| value != id.to_s }
     end
-    query = args["query"].is_a?(Hash) ? args["query"].stringify_keys : {}
     forced[:query].each_key do |key|
       field = key.delete_suffix("_eq")
       %W[#{field}_eq #{field}_in].each do |condition|

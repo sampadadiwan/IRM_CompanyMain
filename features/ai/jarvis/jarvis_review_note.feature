@@ -1,6 +1,6 @@
 # Jarvis note / summary skill (docs/modules/ai/jarvis/jarvis_reviews_design.md, "Note / summary skill", rules NOTE-*). "Write a note on the KPI
 # performance for investors": the pack is built from THIS conversation's lookups (nothing new is read), every figure, change, total and date is worked
-# out in Ruby, one Gemini 3.8 Flash call writes a title and a few short paragraphs, and every figure is checked against the facts it cites.
+# out in Ruby, one Gemini Helium call writes a title and a few short paragraphs, and every figure is checked against the facts it cites.
 # Delivered like a review (card, Ready answers, /jarvis_deep_runs/:id) as a draft with Copy and Print; never sent anywhere. Gemini is never called.
 @jarvis @support_assistant @ai @rack_test
 Feature: Jarvis note and summary
@@ -411,7 +411,7 @@ Feature: Jarvis note and summary
       | Kestrel Labs      | 30/06/2026 | Revenue | 16.9  | quarterly | crores | INR | higher_is_better |
     And Gemini Flash writes a note titled "KPI performance" that follows the flags
     When Meera asks Jarvis for a note on "KPI performance" for "investors"
-    Then the review writer was asked once for the model "gemini-3.8-flash"
+    Then the review writer was asked once for the model "gemini-helium"
     And the note writer's brief forbids promises and recommendations
 
   # NOTE-X4 — Error case: a note is not asked for as a review of a record

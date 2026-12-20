@@ -25,6 +25,10 @@ class ListFundUnitsTool < ApplicationMcpTool
 
     q = ransack_query(query, aggregate_field: aggregate_field, group_by_field: group_by_field)
     q[:s] ||= sort if sort.present?
+    # Replacing another commitment asked for in `query` would answer about this one as if it were that one
+    other = q[:capital_commitment_id_eq]
+    return error("Pass the commitment in commitment_id only: it differs from capital_commitment_id_eq.") if other.present? && other.to_i != commitment.id
+
     q[:capital_commitment_id_eq] = commitment.id
 
     results = Pundit.policy_scope(user, FundUnit).ransack(q).result
@@ -35,9 +39,9 @@ class ListFundUnitsTool < ApplicationMcpTool
                                                 field: q[:aggregate_field], group_by: q[:group_by])
     end
 
-    results = results.limit(limit.presence || FundAssistantDataManager::DEFAULT_QUERY_LIMIT)
+    results = results.limit(FundAssistantDataManager.row_cap(limit))
 
-    json(results.map do |unit|
+    json(CutList.map(results) do |unit|
       {
         id: unit.id,
         unit_type: unit.unit_type,

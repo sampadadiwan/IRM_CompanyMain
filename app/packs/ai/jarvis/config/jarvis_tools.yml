@@ -40,6 +40,12 @@ tools:
   - get_investments_in_cap_table
   - list_deals
   - list_tasks
+  # Ops lookups (read only, no approve tool): approvals incl. "waiting for my approval", what side letters make us do and when,
+  # uploads that failed, bounced emails. Each is still offered only where its MCP area is open (mcp_areas.yml).
+  - list_approvals
+  - list_side_letter_obligations
+  - list_import_uploads
+  - list_email_bounces
   # Deleted documents / folders and who deleted them (read-only; the answer links the screen that has Restore)
   - list_deleted_documents
   # Allocation runs (owner, Dec 19, 2026: "Can Jarvis troubleshoot allocation runs?" — it could not, the quick path had none of these).

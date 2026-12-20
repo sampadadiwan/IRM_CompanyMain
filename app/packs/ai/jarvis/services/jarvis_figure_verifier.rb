@@ -82,7 +82,7 @@ module JarvisFigureVerifier
   def candidates(text)
     out = []
     begin
-      walk(JSON.parse(text.to_s), nil, out)
+      walk(JSON.parse(McpToolBridge.split_cut(text).first), nil, out)
     rescue JSON::ParserError
       nil
     end

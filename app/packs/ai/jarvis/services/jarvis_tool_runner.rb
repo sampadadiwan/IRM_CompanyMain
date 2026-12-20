@@ -27,8 +27,19 @@ class JarvisToolRunner
                     "set to crores. Never say those values, in any unit, and never convert them; say the unit looks wrong in the records and " \
                     "should be checked. Changes between periods in percent can still be said."
   NO_UNIT_NOTE = "Some KPI values have no unit recorded: say them as a plain number followed by \"units not recorded\", never with a currency, and never as crore, lakh, million or billion."
+  # Owner, 2026-12-19: Jarvis said "crores are INR, millions are USD" when no currency was recorded at all
+  NO_CURRENCY_NOTE = "Some KPI amounts have no currency recorded (currency is empty): say the figure with its unit only (\"966 crore\") and that the " \
+                     "currency is not recorded. Never guess rupees or dollars from the unit."
+  HOLDING_MONEY = %w[invested cost_of_remaining fmv unrealized_gain realized_gain sale_proceeds portfolio_income].freeze
+  # Money columns that say how big a row is, most telling first
+  SIZE_COLUMNS = %w[outstanding overdue due_amount committed_amount call_amount amount fmv total net_payable collected_amount].freeze
+  NAME_COLUMNS = %w[investor investor_name portfolio_company group_name name full_name title folio_id].freeze
+  # KPI units that are an amount, so a KPI in them is money and has a currency
+  MONEY_UNITS = %w[crores lakhs millions thousands billions].freeze
   UNIT_WORDS = { "crore" => "crore", "crores" => "crore", "lakh" => "lakh", "lakhs" => "lakh", "million" => "million", "millions" => "million",
                  "billion" => "billion", "billions" => "billion", "thousand" => "thousand", "thousands" => "thousand" }.freeze
+  CUT_NOTE = "This list is cut: more records match than were returned. Never count, add up or call these rows the total or all of them; " \
+             "say how many match (row_count) if given, and for a total or a count call the lookup again with aggregate."
   # Fixed reason codes stored on a lookup row (the row keeps no free text)
   # CFO review B7 — argument hints (see bare_field_hint, unknown_key_problem)
   RANSACK_PREDICATE = /_(eq|not_eq|in|not_in|lt|lteq|gt|gteq|cont|not_cont|i_cont|start|not_start|end|not_end|matches|does_not_match|null|not_null|present|blank|true|not_true|false|not_false|(cont|eq|in|lt|gt|lteq|gteq|start|end)_(any|all))\z/
@@ -125,19 +136,22 @@ class JarvisToolRunner
     return run_own(raw, started) if own_tool?(tool)
 
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-    data = parse(raw)
+    body, cut = raw.is_a?(String) ? McpToolBridge.split_cut(raw) : [raw, nil]
+    data = parse(body)
     # A refusal is an {"error": …} object, or a plain sentence such as "Fund not found or access denied" (get_ tools)
     error = data.is_a?(Hash) ? data["error"] : (data.is_a?(String) && data)
+    data = rows_of_aggregate(with_holding_money(data)) unless error
     rows = error ? [] : rows_of(data)
     fetched_at = Time.current
-    store_rows(rows, fetched_at) if rows.any?
+    store_rows(rows, fetched_at, cut) if rows.any?
     hint = error && bare_field_hint
     error = [error.to_s.presence || ARGUMENT_FALLBACK, hint].compact.join(" ") if error && (hint || error.to_s.blank?)
     @recorded[:reason] = "invalid_arguments" if hint && @recorded.is_a?(Hash) && @recorded[:reason].blank?
-    for_model = error ? error.to_s : for_model_of(data)
+    for_model = error ? error.to_s : for_model_of(data, cut)
     record(outcome: error ? "error" : "ok", reason: error ? @recorded[:reason] : nil, row_count: error ? nil : rows.size,
-           figures: error ? nil : figures_of(rows), duration_ms: duration, for_model:)
-    Result.new(for_model:)
+           figures: error ? nil : figures_of(rows, cut), duration_ms: duration, for_model:)
+    auto = JarvisAutoTable.render(session: @session, call_ref: @call_ref, tool: @name, args: @args, rows:)
+    Result.new(for_model:, screen_html: auto, slot: ("table" if auto))
   end
 
   # CFO review B7 — the model guesses argument names (`query: {fund_id: 11}`, `filter:`, `funds:`). The answer it gets back must name the
@@ -195,7 +209,7 @@ class JarvisToolRunner
 
   # H108, E123–E127 — the exact figures plus the words to SPEAK them in the firm's style: a `<column>_spoken` next to each money value
   # (only while a result is small enough to read out) and, always, a summary with each money column's total
-  def for_model_of(data)
+  def for_model_of(data, cut = nil)
     rules = spoken_rules
     list = (data.is_a?(Array) ? data : [data]).grep(Hash)
     spoken = data
@@ -205,9 +219,22 @@ class JarvisToolRunner
     elsif data.is_a?(Hash)
       spoken = with_spoken_fields(data, rules)
     end
-    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules) }
+    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules, cut:) }
+    # An aggregate count is one object: its row_count of 1 read as "1" (finding 5)
+    summary = { "count" => data["count"] } if data.is_a?(Hash) && data.key?("count") && data.keys.size <= 2
     notes = []
+    if cut
+      # The true count (nil when it cannot be said), never the number of rows that came back
+      summary.merge!("row_count" => cut["total_count"], "rows_returned" => list.size, "truncated" => true).compact!
+      notes << CUT_NOTE
+    end
+    largest = largest_rows(list, rules) unless cut
+    summary["largest"] = largest if largest
+    # One investor can owe on several calls: the server counts them, so the model never counts rows as investors
+    investors = list.filter_map { |row| row["investor"] }.uniq
+    summary["investors"] = investors.size if investors.any? && !cut
     notes << NO_UNIT_NOTE if kpi_without_unit?(list)
+    notes << NO_CURRENCY_NOTE if list.any? { |row| kpi?(row) && row.key?("currency") && row["currency"].blank? && MONEY_UNITS.include?(row["unit"].to_s) }
     notes << UNIT_DOUBT_NOTE if list.any? { |row| kpi?(row) && row["unit_doubtful"] }
     summary["note"] = notes.join(" ") if notes.any?
     { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
@@ -285,8 +312,11 @@ class JarvisToolRunner
   end
 
   # { "due_amount" => { "value" => "₹4,20,00,000.00", "spoken" => "4.2 crore rupees" } } for every column that is money throughout
-  def spoken_totals(list, rules)
-    list.flat_map(&:keys).uniq.each_with_object({}) do |column, totals|
+  # A cut list has no totals: the sum of the rows returned is not the answer to anything
+  def spoken_totals(list, rules, cut: nil)
+    return {} if cut
+
+    list.flat_map(&:keys).uniq.select { |column| JarvisAnswerTable.additive?(@name, column) }.each_with_object({}) do |column, totals|
       values = list.filter_map { |row| row[column] unless row[column].to_s.strip.empty? }
       parsed = values.map { |value| money_of(value) }
       next if parsed.empty? || parsed.any?(&:nil?) || parsed.map(&:last).uniq.size != 1
@@ -307,6 +337,52 @@ class JarvisToolRunner
     { "error" => "lookup failed" }
   end
 
+  # Holdings come as plain numbers in the fund's currency (/mcp clients add them up). Jarvis needs money as money: said in
+  # crore or million, totalled, and drawn with its symbol instead of "143346024.0".
+  def with_holding_money(data)
+    return data unless @name == "list_portfolio_holdings" && data.is_a?(Array)
+
+    data.map do |row|
+      next row unless row.is_a?(Hash) && row["currency"].present?
+
+      row.merge(row.slice(*HOLDING_MONEY).compact.transform_values { |value| ApplicationController.helpers.money_to_currency(Money.from_amount(value.to_d, row["currency"]), {}) })
+    end
+  end
+
+  # The three largest rows by the first size column, ranked here: the model ranked unsorted or cut rows itself and could
+  # miss the real largest (review finding 9). Only for a whole list in one currency.
+  def largest_rows(list, rules)
+    column = SIZE_COLUMNS.find { |name| list.any? { |row| money_of(row[name]) } }
+    label = NAME_COLUMNS.find { |name| list.any? { |row| row[name].present? } }
+    return unless column && label && list.size > 1
+
+    sized = list.filter_map { |row| (money = money_of(row[column])) && [row, money] }
+    return if sized.map { |_, money| money[1] }.uniq.size > 1
+
+    repeated = list.map { |row| row[label] }.tally.any? { |_, n| n > 1 }
+    sized.max_by(3) { |_, money| money[0] }.map do |row, (amount, currency, _prefix)|
+      name = [row[label], (row["capital_call"] || row["capital_distribution"] || row["fund"] if repeated)].compact.join(", ")
+      { "name" => name, column => row[column],
+        "spoken" => JarvisSpokenMoney.say(amount, currency, style: rules.amount_style, decimals: rules.spoken_decimals) }
+    end
+  end
+
+  # A grouped or per-currency aggregate ({groups: [...]}, {totals_by_currency: [...]}) becomes one row per group, with
+  # each total as its formatted money: before, only the top-level `currency` reached the cache, so a total by call could
+  # not be drawn, put on a tile or said, and the model read raw numbers. A single total gets the same money form.
+  def rows_of_aggregate(data)
+    return data unless data.is_a?(Hash)
+
+    list = data["groups"] || data["totals_by_currency"]
+    return money_row(data) unless list.is_a?(Array)
+
+    list.grep(Hash).map { |row| money_row(data.slice("currency").merge(row)) }
+  end
+
+  def money_row(row)
+    row["total_display"] ? row.except("total_display").merge("total" => row["total_display"]) : row
+  end
+
   # A list tool answers an array of rows; a get tool or an aggregate answers one object (a single row of its scalars)
   def rows_of(data)
     list = data.is_a?(Array) ? data : [data]
@@ -317,19 +393,23 @@ class JarvisToolRunner
     value.nil? || [String, Numeric, true, false].any? { |type| type === value } # rubocop:disable Style/CaseEquality
   end
 
-  def store_rows(rows, fetched_at)
+  # `total` is how many records matched, which for a cut list is more than the rows kept
+  def store_rows(rows, fetched_at, cut = nil)
     # page_scope: the label of the record the server limited this lookup to (the table header says "This page: Fund 1")
     JarvisResultCache.write(@session, @call_ref, {
-      tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: rows.size,
+      tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: cut&.dig("total_count") || rows.size, truncated: (true if cut),
       fetched_at: fetched_at.iso8601, page_scope: @scope_label
     }.compact)
   end
 
   # The numbers the answer carried (for the spoken-figure check, phase 3): the row count, each money column's total, then the
   # individual numbers, at most 100
-  def figures_of(rows)
-    numbers = [rows.size]
-    rows.first.to_h.each_key do |column|
+  def figures_of(rows, cut = nil)
+    # A cut list's true count may be said; a total of the rows returned may not
+    numbers = [cut ? cut["total_count"] : rows.size].compact
+    (cut ? {} : rows.first.to_h).each_key do |column|
+      next unless JarvisAnswerTable.additive?(@name, column)
+
       total = JarvisAnswerTable.money_total(rows.pluck(column))
       numbers << BigDecimal(total.gsub(/[^\d.-]/, "")).to_f if total
     end
@@ -350,7 +430,7 @@ class JarvisToolRunner
 
     factor = { "crore" => 10_000_000, "lakh" => 100_000, "million" => 1_000_000, "billion" => 1_000_000_000, "thousand" => 1_000 }[
       UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]]
-    factor && row["value"].to_f * factor
+    factor && (row["value"].to_f * factor)
   end
 
   def number_of(value)
@@ -380,13 +460,19 @@ class JarvisToolRunner
 
   # E4 — the stored answer again, the tool not run and nothing counted
   def replay(lookup)
+    # A reused reference with another tool answered the old lookup as if it were this one (review finding 15)
+    return Result.new(for_model: "That call id was already used for #{lookup.tool_name}. Make the lookup again with a new call.") if lookup.tool_name != @name
     return Result.new(for_model: refusal_words(lookup.reason)) if lookup.outcome == "refused"
 
     entry = JarvisResultCache.read(@session, @call_ref)
     return Result.new(for_model: "lookup failed") if lookup.outcome == "error"
+    # Rows that were found but are no longer held (12 lookups later, or after the sitting's time) are not "no rows": the
+    # model said "no one is late" (review finding 10)
+    return Result.new(for_model: "That result is no longer held. Look it up again before answering.") if entry.nil? && lookup.row_count.to_i.positive?
 
     # An Outbox call repeated by the browser did nothing the second time (E258): say so, so the model does not draft or propose it again
     note = "this call was already done; nothing was drafted or proposed again" if JarvisOutboxTools::NAMES.include?(lookup.tool_name)
+    note ||= CUT_NOTE if entry && entry["truncated"]
     Result.new(for_model: { "call_ref" => @call_ref, "data" => entry ? entry["rows"] : [], "repeated" => true, "note" => note }.compact)
   end
 
@@ -432,6 +518,12 @@ class JarvisToolRunner
     Rails.logger.warn("[JarvisToolRunner] screen action #{@name} not recorded session=#{@session.id}: #{e.class}")
   end
 
+  # A screen tool that drew nothing says so first and plainly: "no table shown: …" was followed by "the table is on your
+  # screen" in 15 recorded answers (owner's sessions, Dec 18-20)
+  def not_shown(reason)
+    Result.new(for_model: "NOTHING WAS DRAWN. Do not say a table, chart or figures are on screen. Reason: #{reason}")
+  end
+
   # H5, E7, E8, E9, X14 — the model sends a lookup's call_ref, column names and a title; nothing else reaches the screen.
   # H101, H102, X101–X103 — with `pivot` the same rows are laid out as a comparison (JarvisPivot).
   def show_table
@@ -442,11 +534,11 @@ class JarvisToolRunner
     columns = Array(@args["columns"]).map { |column| column.to_s.delete_suffix("_spoken") }.uniq
     pivot = @args["pivot"].is_a?(Hash) ? @args["pivot"] : nil
     table = JarvisAnswerTable.render(session: @session, call_ref: reference, columns: columns, title: @args["title"], pivot: pivot)
-    return Result.new(for_model: UNKNOWN_REFERENCE) unless table
-    return Result.new(for_model: table[:refusal]) if table[:refusal]
+    return not_shown(UNKNOWN_REFERENCE) unless table
+    return not_shown(table[:refusal]) if table[:refusal]
 
     note = table[:dropped_columns].map { |column| "#{column} not available" } + table[:empty_columns].map { |column| "#{column} had no values" } + table[:notes]
-    return Result.new(for_model: "no table shown: #{note.join('; ')}") if table[:html].nil?
+    return not_shown(note.join("; ")) if table[:html].nil?
 
     JarvisScreenSnapshot.add(@session, @turn_seq, table[:snapshot])
     JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "table", lookup_refs: [reference], args: @args)
@@ -457,8 +549,8 @@ class JarvisToolRunner
   def show_chart
     chart = JarvisAnswerChart.render(session: @session, call_ref: @args["call_ref"].to_s, x: @args["x"], y: @args["y"], series: @args["series"],
                                      kind: @args["kind"], title: @args["title"], turn_seq: @turn_seq, currency: @args["currency"])
-    return Result.new(for_model: UNKNOWN_REFERENCE) unless chart
-    return Result.new(for_model: chart[:refusal]) if chart[:refusal]
+    return not_shown(UNKNOWN_REFERENCE) unless chart
+    return not_shown(chart[:refusal]) if chart[:refusal]
 
     JarvisScreenSnapshot.add(@session, @turn_seq, chart[:snapshot], replace_chart: chart[:replace])
     JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "chart", lookup_refs: [@args["call_ref"].to_s], args: @args)
@@ -469,7 +561,7 @@ class JarvisToolRunner
   # H105, E119–E122, X107 — up to four tiles, each read from a cached lookup by the server
   def show_kpis
     tiles = JarvisKpiTiles.render(session: @session, items: @args["items"])
-    return Result.new(for_model: "no tiles shown: #{tiles[:notes].join('; ')}") if tiles[:html].nil?
+    return not_shown(tiles[:notes].join("; ")) if tiles[:html].nil?
 
     JarvisScreenSnapshot.add(@session, @turn_seq, tiles[:snapshot])
     tile_refs = Array(@args["items"]).grep(Hash).map { |item| item.stringify_keys["call_ref"].to_s }

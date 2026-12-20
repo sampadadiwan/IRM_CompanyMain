@@ -41,7 +41,7 @@ voice runs in the browser against Google Gemini Live, using the firm's own Gemin
 | Gemini key | Firm admin | Entity Settings (the key field `gemini_api_key`) |
 | House rules: amount style, decimals, English only, preferences, briefing kinds, large-payment line | Company admin acting as themselves | `/jarvis_house_rules/edit` (Settings › Jarvis house rules) |
 | Jarvis activity (read only) | Company admin sees the firm; a GP user sees their own | `/jarvis_turns` |
-| Live voice model name | Developers | Environment variable `JARVIS_LIVE_MODEL` (default `gemini-live-1`) |
+| Live voice model name | Developers | Environment variable `JARVIS_LIVE_MODEL` (default `gemini-4-live`) |
 | Model ranking, deep and fast | Developers | `config/jarvis_models.yml` |
 
 Only these fields reach the Admin form for Jarvis: see `SLOW_BRAIN_FIELDS` in

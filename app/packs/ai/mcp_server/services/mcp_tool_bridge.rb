@@ -17,7 +17,20 @@ module McpToolBridge
   # keeps view_link (the in-app page, which checks access again when opened).
   SIGNED_URL_KEYS = %w[file_url download_file_url].freeze
 
+  LOOKUP_BROKE = "This lookup failed on the server. Do not retry it with fewer or different filters: tell the user it could " \
+                 "not be looked up just now."
+
   module_function
+
+  # The notice ApplicationMcpTool#json adds after a cut list, on its own line (JSON text holds no raw newlines)
+  CUT_NOTICE = /\n(\{"truncated":true,.*\})\z/
+
+  # @param text [String] a tool result
+  # @return [Array(String, Hash)] the data's JSON text, and the notice when the list was cut (else nil)
+  def split_cut(text)
+    notice = text.to_s[CUT_NOTICE, 1]
+    notice ? [text.to_s.sub(CUT_NOTICE, ""), JSON.parse(notice)] : [text.to_s, nil]
+  end
 
   # S-1b — the tool's JSON text without the signed-link keys, at any depth; text that is not JSON is unchanged
   #
@@ -75,7 +88,7 @@ module McpToolBridge
       @server_context = server_context
       @recorder = recorder
       @name = mcp_class.tool_name
-      @description = mcp_class.description
+      @description = [mcp_class.description, McpModelFilters.custom_description(mcp_class, server_context[:user])].compact.join("\n\n")
       # Spike 0.1 — "$schema" is not needed by any provider and a strict one may reject it
       @parameters_schema = mcp_class.input_schema.to_h.deep_stringify_keys.except("$schema")
     end
@@ -91,9 +104,8 @@ module McpToolBridge
       return refuse(args, "missing argument: #{missing.join(', ')}") if missing.any?
 
       response = @mcp_class.call(server_context: @server_context, **args.transform_keys(&:to_sym))
-      text = Array(response.content).filter_map { |part| part[:text] || part["text"] }.join("\n")
-      # S-1b — the Support Assistant never receives a signed file link, only view_link
-      text = McpToolBridge.without_signed_urls(text)
+      # S-1b — the Support Assistant never receives a signed file link, only view_link (each part is its own JSON)
+      text = Array(response.content).filter_map { |part| part[:text] || part["text"] }.map { |part| McpToolBridge.without_signed_urls(part) }.join("\n")
       # X13, X17 — a refusal (ontology, not found or no access) reaches the model as the tool's error text
       # (ApplicationMcpTool#error answers with an {"error": …} body, not an MCP error flag)
       record(args, response.error? || text.start_with?('{"error"') ? "error" : "ok")
@@ -101,8 +113,11 @@ module McpToolBridge
     rescue StandardError => e
       # Never raise into the chat loop: the model gets a short error and the turn goes on
       Rails.logger.error("[McpToolBridge] #{name} failed: #{e.class}: #{e.message}")
+      # Reported: a lookup that always fails was invisible (holdings totals failed in production only, review finding 7)
+      ErrorReport.notify(e, source: "McpToolBridge##{name}")
       record(args, "error", reason: e.class.name.demodulize.truncate(60))
-      { error: "lookup failed" }
+      # Said plainly so the model does not retry with fewer filters and present the wider answer as this one
+      { error: LOOKUP_BROKE }
     end
 
     private

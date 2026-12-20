@@ -79,7 +79,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     ),
     jarvis_voice_enabled: JarvisToggleField.with_options(hint: "Off: Jarvis answers by typing only and needs no Gemini key. On is the default."),
     jarvis_slow_brain_model: LabelledSelectField.with_options(
-      collection: ->(field) { [["Default (Gemini 3.8 Flash, then the next model the firm has a key for)", ""]] + field.resource.available_llm_models.flat_map { |_label, models| models } },
+      collection: ->(field) { [["Default (Gemini Helium, then the next model the firm has a key for)", ""]] + field.resource.available_llm_models.flat_map { |_label, models| models } },
       include_blank: false
     ),
     jarvis_deep_runs_per_day: JarvisAllowanceField,

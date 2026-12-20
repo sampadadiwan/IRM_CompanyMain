@@ -13,7 +13,16 @@ module JarvisFilterLabel
                 "null" => "is empty", "not_null" => "is set", "true" => "is yes", "false" => "is no" }.freeze
   PREDICATE = /\A(?<field>.+?)_(?<op>#{OPERATORS.keys.sort_by { |k| -k.length }.join('|')})\z/
   # Fields that name a record: the argument (or <name>_id_eq) → the McpRecordLookup type
-  ID_ARGS = { "fund_ids" => "Fund" }.freeze
+  # Every argument that narrows the rows must show in the header, or a filtered table reads as the whole set (review finding 6)
+  ID_ARGS = { "fund_ids" => "Fund", "fund_id" => "Fund", "investor_id" => "Investor", "portfolio_company_id" => "Investor",
+              "portfolio_company_ids" => "Investor", "capital_call_id" => "CapitalCall", "commitment_id" => "CapitalCommitment",
+              "capital_distribution_ids" => "CapitalDistribution", "side_letter_id" => "SideLetter" }.freeze
+  # Shown as they are, never looked up
+  PLAIN_ARGS = { "folio_ids" => "folio", "from_date" => "from", "to_date" => "to", "period_end" => "period ending", "tag" => "tag" }.freeze
+  # A long `_in` list is summarised, not printed in full
+  MAX_LISTED = 3
+  # Yes/no arguments that narrow the rows, so the header says so
+  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only" }.freeze
   ID_FIELDS = { "fund_id" => "Fund", "capital_call_id" => "CapitalCall", "capital_commitment_id" => "CapitalCommitment",
                 "investor_id" => "Investor", "capital_distribution_id" => "CapitalDistribution" }.freeze
 
@@ -27,9 +36,13 @@ module JarvisFilterLabel
     budget = [MAX_NAMES]
     parts = [tool_label(tool_name)]
     args = args.to_h.stringify_keys
-    ID_ARGS.each { |arg, type| Array(args[arg]).each { |id| parts << record_name(user, type, id, budget) } }
+    ID_ARGS.each { |arg, type| parts << names_of(user, type, Array(args[arg]), budget) if args[arg].present? }
+    PLAIN_ARGS.each { |arg, words| parts << "#{words} #{listed(Array(args[arg]))}" if args[arg].present? }
+    parts << "about #{args['record_type'] || args['owner_type']} ##{args['record_id'] || args['owner_id']}" if (args["record_id"] || args["owner_id"]).present?
     args["query"].to_h.each { |key, value| parts << query_part(user, key.to_s, value, budget) unless key.to_s == "s" }
     parts << args["scope"].to_s.humanize.downcase if args["scope"].present?
+    FLAG_ARGS.each { |arg, words| parts << words if args[arg] }
+    parts << "first #{args['limit']}" if args["limit"].present?
     parts.compact_blank.join(" · ")
   end
 
@@ -45,8 +58,19 @@ module JarvisFilterLabel
 
     field = match[:field]
     return record_name(user, ID_FIELDS[field], value, budget) if match[:op] == "eq" && ID_FIELDS.key?(field)
+    return names_of(user, ID_FIELDS[field], Array(value), budget) if match[:op] == "in" && ID_FIELDS.key?(field)
 
-    "#{field.humanize.downcase} #{OPERATORS.fetch(match[:op])} #{value}".strip
+    "#{field.humanize.downcase} #{OPERATORS.fetch(match[:op])} #{value.is_a?(Array) ? listed(value) : value}".strip
+  end
+
+  def names_of(user, type, ids, budget)
+    listed(ids.map { |id| record_name(user, type, id, budget) })
+  end
+
+  # "A, B, C and 7 more"
+  def listed(values)
+    shown = values.first(MAX_LISTED).join(", ")
+    values.size > MAX_LISTED ? "#{shown} and #{values.size - MAX_LISTED} more" : shown
   end
 
   # The record's own name as the user may see it; the id alone when the budget of lookups is spent or it is not visible

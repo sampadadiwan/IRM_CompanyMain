@@ -198,6 +198,9 @@ end
 get 'jarvis_briefing', to: 'jarvis_briefings#show', as: :jarvis_briefing
 post 'jarvis_briefing/dismiss', to: 'jarvis_briefings#dismiss', as: :dismiss_jarvis_briefing
 
+# Jarvis "How to use" guide: example questions on the user's own records, fetched when first opened
+get 'jarvis_how_to', to: 'jarvis_how_tos#show', as: :jarvis_how_to
+
 # Jarvis IC decks (add-jarvis-wow, card ⑦): the owner's slides, title edits, review. Only the builder may open one (JarvisDeckPolicy).
 resources :jarvis_decks, only: %i[show update destroy] do
   post :review, on: :member

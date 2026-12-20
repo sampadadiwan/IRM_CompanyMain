@@ -317,12 +317,14 @@ tools:
       sector or instrument, and for which companies are held, fully exited or written off.
     notes:
       - >-
-        To limit to one fund — "holdings in Fund 1", or the fund on the page — pass query { "fund_id_eq": <fund id> }
-        (fund_id_in for several). Without it, rows and totals span every fund the user can see, split by currency.
+        Whenever the question names a fund — "holdings in Fund 1", "companies held by Fund 1", or the fund on the page —
+        pass fund_ids. Without it, rows and totals span EVERY fund the user can see, which is the wrong answer.
       - >-
         "Written off" or "fully exited" questions: pass scope 'written_off' / 'exited' (not quantity_eq 0, which also
         matches converted holdings). "Exposure by sector" is aggregate 'group_by' with group_by_field
         'investment_instrument_sector' and aggregate_field 'fmv' (add scope 'held').
     params:
+      fund_ids:
+        description: Only positions of these funds. Resolve fund names to IDs first.
       portfolio_company_id:
       scope:

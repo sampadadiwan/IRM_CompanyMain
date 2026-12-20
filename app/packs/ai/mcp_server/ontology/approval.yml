@@ -47,6 +47,9 @@ returned_only:
   pending_count:
     type: integer
     description: Investors yet to respond.
+  about:
+    type: string
+    description: The record the approval is about, if any.
   view_link:
     type: string
     description: Relative CapHive URL for the approval.
@@ -56,4 +59,16 @@ tools:
     kind: list
     summary: >-
       Use it for "why is this approval still open" questions: how many investors approved,
-      rejected or have not responded, and the due date.
+      rejected or have not responded, and the due date. For "what is waiting for my approval" pass
+      awaiting_my_approval: true. It covers these approval requests only, not KYC, document or
+      journal approvals: say so. Approving is done on the approval's page, never here.
+    params:
+      awaiting_my_approval:
+        type: boolean
+        description: Only approvals the current user can approve now (not yet approved, open, not past due).
+      fund_id:
+        type: integer
+        description: Only approvals filed on this fund.
+      approval_id:
+        type: integer
+        description: Only this approval.

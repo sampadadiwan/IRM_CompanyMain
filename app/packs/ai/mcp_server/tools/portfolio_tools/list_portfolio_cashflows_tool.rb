@@ -8,9 +8,6 @@ class ListPortfolioCashflowsTool < ApplicationMcpTool
 
   ontology "list_portfolio_cashflows"
 
-  # A fund's currency, read without joining funds (the policy scope may already join it)
-  FUND_CURRENCY_SQL = "(SELECT cfc.currency FROM funds cfc WHERE cfc.id = portfolio_cashflows.fund_id)"
-
   def self.accessible_by?(user)
     !user.curr_role_investor?
   end
@@ -31,15 +28,22 @@ class ListPortfolioCashflowsTool < ApplicationMcpTool
     cashflows = cashflows.where(payment_date: range) if range
 
     # Totals over everything that matches, not just the rows below
-    totals = cashflows.unscope(:order).group(Arel.sql(FUND_CURRENCY_SQL), :tag).sum(:amount_cents).map do |(currency, row_tag), cents|
-      { currency: currency, tag: row_tag, total: (cents.to_d / 100).to_f }
-    end
+    totals = currency_totals(cashflows)
 
     cap = capped_limit(limit)
     rows = cashflows.includes(:fund, :portfolio_company, :investment_instrument)
                     .reorder(payment_date: :desc, id: :desc).limit(cap + 1).to_a
     json(rows: rows.first(cap).map { |cf| row(cf) }, limited: rows.size > cap, totals: totals,
          amounts_in: "major units of each row's / total's currency, the fund's own")
+  end
+
+  # Summed per fund in SQL, then per currency here: grouping by a sub-select of the fund's currency is refused by MySQL
+  # (only_full_group_by), so the whole lookup failed in production and passed on the test database
+  def self.currency_totals(cashflows)
+    by_fund = cashflows.unscope(:order).group(:fund_id, :tag).sum(:amount_cents)
+    currencies = Fund.where(id: by_fund.keys.map(&:first).uniq).pluck(:id, :currency).to_h
+    by_fund.group_by { |(fund_id, tag), _| [currencies[fund_id], tag] }
+           .map { |(currency, tag), sums| { currency:, tag:, total: (sums.sum { |_, cents| cents.to_d } / 100).to_f } }
   end
 
   # @return [Range, nil, String] the payment-date range (open-ended allowed), nil for none, or why it is unusable
