@@ -1,6 +1,6 @@
 <%# Ready answers (add-jarvis-slow-brain D46): deep answers that finished after the 30 second mark (or failed) and have not been opened, newest
     first, at most 20 from the last 7 days. Rows look like the Jarvis activity list (question, when, state). Clicking one asks for its card
-    (jarvis#openReady); opening marks it delivered. Everything here is escaped by ERB. Locals: runs (columns id, question, finished_at, status only). %>
+    (jarvis#openReady); opening marks it delivered. Everything here is escaped by ERB. Locals: runs (columns id, question, finished_at, status, failure). %>
 <div class="card border-0 shadow-sm mt-2 mb-2 jv-ready" data-count="<%= runs.size %>">
   <div class="card-body">
     <div class="d-flex align-items-center gap-2 mb-1">
@@ -15,7 +15,8 @@
           <li class="list-group-item px-0 py-1 d-flex align-items-center gap-2" data-jarvis-ready-run="<%= run.id %>">
             <button type="button" class="btn btn-link btn-sm text-start text-decoration-none p-0 flex-grow-1 text-truncate" data-action="click->jarvis#openReady"
                     data-jarvis-url="<%= jarvis_deep_run_path(run) %>" data-jarvis-delivered-url="<%= delivered_jarvis_deep_run_path(run) %>"><%= run.question.truncate(90) %></button>
-            <% if run.status == "failed" %><span class="badge bg-danger-subtle text-danger">Not finished</span><% end %>
+            <%# Failed, with the reason in words; "Not finished" read as still running %>
+            <% if run.status == "failed" %><span class="badge bg-danger-subtle text-danger" title="<%= run.failure.to_s.humanize %>">Failed<%= ": the AI model did not answer" if run.failure == "model_error" %></span><% end %>
             <span class="small text-muted text-nowrap"><%= l(run.finished_at, format: :abbr_date_time) %></span>
           </li>
         <% end %>
