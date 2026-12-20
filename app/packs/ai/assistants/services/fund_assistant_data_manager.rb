@@ -12,6 +12,7 @@ class FundAssistantDataManager
   class CapitalRemittanceQuery
     include HasScope
 
+    has_scope :late, type: :boolean
     has_scope :paid, type: :boolean
     has_scope :unpaid, type: :boolean
     has_scope :pending, type: :boolean

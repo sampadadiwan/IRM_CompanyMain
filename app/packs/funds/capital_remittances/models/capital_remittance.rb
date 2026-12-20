@@ -38,6 +38,17 @@ class CapitalRemittance < ApplicationRecord
     end
   end
 
+  # Up to this much still owed counts as paid (the same allowance the Paid status gives)
+  LATE_ALLOWANCE_CENTS = 1000
+
+  # The one meaning of "late" for Jarvis and the lookups, whatever the row's status: the call is approved and past its due
+  # date, and money is still owed. Status alone misses it: an unverified row reads Pending, a verified one Overdue, and a
+  # Pending row of a call not yet due is not late at all.
+  scope :late, lambda {
+    where(capital_call_id: CapitalCall.where(approved: true, due_date: ...Time.zone.today).select(:id))
+      .where("(#{OUTSTANDING_CENTS_SQL}) > ?", LATE_ALLOWANCE_CENTS)
+  }
+
   STANDARD_COLUMNS = {
     "Investing Entity; text-col" => "investing_entity_name; text-col",
     "Folio No; text-col" => "folio_id; text-col",

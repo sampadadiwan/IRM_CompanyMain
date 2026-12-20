@@ -193,8 +193,12 @@ unavailable:
 scopes:
   query_class: FundAssistantDataManager::CapitalRemittanceQuery
   descriptions:
+    late: >-
+      LATE / OVERDUE / not paid on time: the call is approved, its due date has passed and money is still owed, whatever
+      the status. Use it for every "who is late", "overdue" or "hasn't paid" question, and for the overdue amount.
     paid: Remittances settled in full.
-    unpaid: Status Pending, which includes money received but not verified. For who has not paid, use outstanding_gt.
+    unpaid: >-
+      Status Pending only. NOT "late" or "not paid" (it misses Overdue rows and includes calls not yet due): use late.
     pending: Remittances awaiting payment.
     verified: Remittances the fund team has verified.
     unverified: Remittances not yet verified — their status is still "Pending" regardless of money received.
@@ -230,8 +234,8 @@ caveats:
     the firm's own; there is no single "total fees" figure that covers both. Say which source an answer comes from.
   - >-
     status reads "Pending" while verified is false, whatever has been received, and only verified rows ever read
-    "Overdue". For who has not paid use outstanding, not status or the unpaid / pending scopes; for overdue add the
-    call's due date (capital_call_due_date_lt today).
+    "Overdue". For who is late or has not paid use scope late, never status or the unpaid / pending scopes. Only for a
+    call that is not yet due, use outstanding_gt 10 and say it is not yet due.
   - Money filters take MAJOR units, not cents.
 
 tools:

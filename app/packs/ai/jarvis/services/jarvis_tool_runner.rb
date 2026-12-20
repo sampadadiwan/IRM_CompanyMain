@@ -215,6 +215,9 @@ class JarvisToolRunner
       summary.merge!("row_count" => cut["total_count"], "rows_returned" => list.size, "truncated" => true).compact!
       notes << CUT_NOTE
     end
+    # One investor can owe on several calls: the server counts them, so the model never counts rows as investors
+    investors = list.filter_map { |row| row["investor"] }.uniq
+    summary["investors"] = investors.size if investors.any? && !cut
     notes << NO_UNIT_NOTE if kpi_without_unit?(list)
     notes << UNIT_DOUBT_NOTE if list.any? { |row| kpi?(row) && row["unit_doubtful"] }
     summary["note"] = notes.join(" ") if notes.any?
@@ -363,7 +366,7 @@ class JarvisToolRunner
 
     factor = { "crore" => 10_000_000, "lakh" => 100_000, "million" => 1_000_000, "billion" => 1_000_000_000, "thousand" => 1_000 }[
       UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]]
-    factor && row["value"].to_f * factor
+    factor && (row["value"].to_f * factor)
   end
 
   def number_of(value)
