@@ -57,7 +57,7 @@ Feature: Hourly outbox upkeep
     Given Meera drafts capital call reminders for Call 4
     And Meera has proposed approving "Arora Holdings"
     When the outbox upkeep runs 6 minutes later
-    Then the approval is expired
+    Then the outbox approval is expired
 
   Scenario: A firm with the outbox off is left alone
     Given Meera drafts capital call reminders for Call 4

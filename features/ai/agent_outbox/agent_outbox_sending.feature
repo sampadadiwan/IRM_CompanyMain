@@ -46,7 +46,7 @@ Feature: Re-checking and sending approved drafts
     And Meera has proposed approving "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons"
     When Meera confirms the proposal
     Then the outbox confirmation says "Your firm can send 3 more outbox messages today. Select 3 or fewer."
-    And the approval is refused
+    And the outbox approval is refused
     And the drafts of "Anil Kulkarni, Arora Holdings, Bhavna Shah, Bluepeak Capital, Mehta & Sons" are pending
 
   Scenario: E265 Exactly at the allowance is allowed

@@ -11,6 +11,8 @@ Nothing in the application writes to production for this; you run it.
 - Words written in capitals become title case (`SUBASH ROAD FALNA Falna` becomes `Subash Road Falna Falna`). Words that
   already have lower case are left as written. `C/O`, state and road codes (`UP`, `NH`, `PO`, ...) and words that start
   with a digit (`4B`, `306116`) keep their capitals. An address entirely in lower case is title-cased throughout.
+  An address with no capitals word of 4 or more letters was typed normally, so it is left as written: `12 MG Road, Bengaluru`
+  stays. US state codes keep their capitals as their own part of the address (`NEWARK, NJ 07102`).
   This is the same rule the save uses (`InvestorKyc.titleize_address`).
 - Writes with `update_columns`: verified KYCs stay verified, `updated_at` and audits do not change, no callback runs.
   The address is not in the search index, so nothing is reindexed.

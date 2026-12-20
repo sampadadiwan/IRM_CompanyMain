@@ -57,9 +57,20 @@ When('I create a derived field {string}') do |form_type|
   # columns in view)
   derived = "//li[@data-grid-columns-row][@data-derived='true']"
   first = "(//ul[@data-grid-columns-form-target='list']/li[@data-grid-columns-row])[1]"
+  # The list is taller than the screen and the new row starts at the bottom: a drag_to from off-screen silently
+  # did nothing, leaving it at position 12, past what the AG grid draws. Bring both rows into view, drag, and
+  # retry once; then insist it moved, so a failed drag fails here rather than as a "missing column" later.
   page.driver.with_playwright_page do |pw|
-    pw.locator("xpath=#{derived}").drag_to(pw.locator("xpath=#{first}"), targetPosition: { x: 40, y: 3 })
+    2.times do
+      src = pw.locator("xpath=#{derived}")
+      dst = pw.locator("xpath=#{first}")
+      dst.scroll_into_view_if_needed
+      src.scroll_into_view_if_needed
+      src.drag_to(dst, targetPosition: { x: 40, y: 3 })
+      break if page.has_xpath?("#{first}[@data-derived='true']", wait: 2)
+    end
   end
+  expect(page).to have_xpath("#{first}[@data-derived='true']")
   grid_columns_save_full_page
 end
 

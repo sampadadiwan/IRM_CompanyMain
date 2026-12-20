@@ -87,7 +87,9 @@
   // The floating window is narrow whatever the screen: table and chart always stack there
   .jv-answer-row { flex-direction: column; align-items: stretch; }
 
-  .jv-launch { width: 3rem; height: 3rem; padding: 0; font-size: 1.5rem; }
+  // No floating button (owner, Dec 19, 2026: "Alt+J is the only way"): it covered the corner of every page. The element stays,
+  // hidden, as the toggle's target and the home of the ready-answers count, which the panel's Ready answers button repeats once open.
+  .jv-launch { display: none !important; }
   .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
   // The header stays in view while a long review or table scrolls, so Close and Expand are always at the top right
   .jv-header { position: sticky; top: 0; z-index: 2; background: var(--bs-card-bg, #fff); padding-top: .25rem; padding-bottom: .25rem; }

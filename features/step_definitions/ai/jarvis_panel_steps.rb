@@ -214,7 +214,8 @@ Then("Jarvis is closed") do
   expect(page).to have_css("#{JARVIS_PANEL}[data-jarvis-state='off']", wait: 10)
   expect(page).to have_no_css("#{JARVIS_PANEL}.is-open")
   expect(page).to have_no_css("#{JARVIS_PANEL} [data-jarvis-target='talk']", visible: :visible)
-  expect(page).to have_css("#{JARVIS_PANEL} .jv-launch", visible: :visible)
+  # Closed means nothing on screen: there is no floating button, Alt+J is the only way back in
+  expect(page).to have_no_css("#{JARVIS_PANEL} .jv-launch", visible: :visible)
 end
 
 Then("the text field holds {string}") do |text|

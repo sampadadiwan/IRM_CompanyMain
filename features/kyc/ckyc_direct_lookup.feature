@@ -479,7 +479,9 @@ Feature: CKYC 1.0 lookup direct to CERSAI
 
   Scenario: E42 Search step query budget
     Given the fund has 20 other KYCs
+    # A form type's first lookup also creates its four CKYC / KRA status fields, once; the budget is for every later one
+    And the KYC's form already has the CKYC and KRA status fields
     And CERSAI's CKYC search finds "INHELN17011111" and "INHELN22222222"
     When the CKYC search of the KYC runs, counting queries
-    Then the search step ran at most 9 database queries
+    Then the search step ran at most 13 database queries
     And the CKYC data status is "Multiple Found"

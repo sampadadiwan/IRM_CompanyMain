@@ -9,7 +9,7 @@ Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**)
 1. Open [**Admin → Entities**](/admin/entities), pick the firm and click **Edit**.
 2. Under Permissions, tick **Enable jarvis**, and make sure the firm's AI integration (MCP) is on too. Save.
 3. In the same form's Entity settings, add the firm's own **Gemini API key** and the roles allowed to use AI clients. CapHive's own key is never used.
-4. Ask the firm's GP user to open the dashboard: the **Jarvis** card appears for them, and a small microphone button sits at the bottom right of every other page. Investors and users who are not GP users never see it.
+4. Ask the firm's GP user to open the dashboard: the **Jarvis** card appears for them, and on every other page **Alt+J** opens it (there is no button on the page). Investors and users who are not GP users never see it.
 
 Switching Jarvis on records a security event and alerts the firm's admins by email and bell, so it cannot be done quietly. Switching it off records nothing and takes effect at the next lookup: a session already open is refused on its next call.
 
@@ -186,7 +186,7 @@ No. It lists what is unusual, who or what it concerns, and questions to ask; any
 
 ## Ready answers
 
-Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel and a count on the launcher. Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
+Answers that finish after the 30-second mark wait under **Ready answers**, a button on the panel with a count of how many are waiting (press Alt+J to see it). Opening one shows the card and lowers the count. The list shows the newest 20 from the last 7 days that you have not opened; they are deleted with your other Jarvis records after the firm's retention period.
 
 ## Brief me (the morning brief)
 
@@ -253,7 +253,7 @@ No. It uses a fixed list of read-only lookups; nothing is created, edited or sen
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.
 
 **How does a user open Jarvis on a page?**
-Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening (the microphone button there does the same). Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
+Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening. There is no button for it: Alt+J is the only way to open Jarvis off the dashboard, so it never covers the corner of a page. Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
 
 **Why does Jarvis wait a moment after I let go of Space?**
 Jarvis keeps listening for about half a second after you release Space (or the microphone button), so the last word of your question is not cut off. If you press again within that moment it is the same question carrying on, not a new one. You will see "Thinking" straight away; the answer is not slowed noticeably.
@@ -320,7 +320,7 @@ Every Key point and Key figure is compared with what Jarvis actually read. A poi
 Only the short Spoken text (at most 3 sentences and 2 figures, each a verified key figure) is read, word for word. The full answer stays on the card because long answers are hard to follow by ear. **Play** reads it with your browser's voice if Jarvis was silent.
 
 **Where is an answer that finished after I looked away?**
-Under **Ready answers**, with a count on the launcher. See the Ready answers section for how long it stays.
+Under **Ready answers** on the Jarvis panel (Alt+J), with a count of how many are waiting. See the Ready answers section for how long it stays.
 
 **Why does the assistant icon still open the old Support Assistant for a firm?**
 The firm's **Jarvis front door** is Support Assistant or Both (the default is Support Assistant), or the user is one Jarvis refuses (an investor, or support using "Login as"). Only the Jarvis door opens the typed panel.

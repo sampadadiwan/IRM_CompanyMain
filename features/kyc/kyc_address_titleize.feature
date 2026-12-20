@@ -30,6 +30,18 @@ Feature: KYC addresses in title case, and the verification badges stay inside th
     Then the KYC address is "Bera Navoda, Jaitaran - 306302, Pali, RJ, IN"
     And the KYC correspondence address is "Near Temple In Village Or Town, Kochi, KL 682001"
 
+  # A2d — Edge case: short capitals in normally typed text are initials or codes, typed on purpose
+  Scenario: A2d Initials in a normally typed address keep their capitals
+    When the KYC is saved with address "12 MG Road, Bengaluru 560001" and correspondence address "620 Mignon Lakes, Oberbrunnerside, NJ 20000"
+    Then the KYC address is "12 MG Road, Bengaluru 560001"
+    And the KYC correspondence address is "620 Mignon Lakes, Oberbrunnerside, NJ 20000"
+
+  # A2e — Edge case: US state codes in an address typed in capitals; the same letters elsewhere are words
+  Scenario: A2e US state codes keep their capitals
+    When the KYC is saved with address "620 MAIN STREET, NEWARK, NJ 07102" and correspondence address "CALL ME HOUSE, PORTLAND, ME, USA"
+    Then the KYC address is "620 Main Street, Newark, NJ 07102"
+    And the KYC correspondence address is "Call Me House, Portland, ME, Usa"
+
   # A3 — Edge case: lower case, a dash, an apostrophe and a blank second address
   Scenario: A3 Dashes and apostrophes survive and a blank address stays blank
     When the KYC is saved with address "b-12/a, o'neil nagar, ram's colony" and correspondence address ""

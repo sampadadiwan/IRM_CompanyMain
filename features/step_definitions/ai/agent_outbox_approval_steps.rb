@@ -165,7 +165,8 @@ Then("the popup says {string}") { |text| expect(outbox_text).to include(text) }
 
 Then("the popup does not say {string}") { |text| expect(outbox_text).not_to include(text) }
 
-Then("the approval is {word}") { |status| expect(AgentOutboxApproval.find(@approval.id).status).to eq(status) }
+# "outbox approval": plain "the approval is approved" is core/approval.rb's step, and {word} would match it too
+Then("the outbox approval is {word}") { |status| expect(AgentOutboxApproval.find(@approval.id).status).to eq(status) }
 
 Then("the approval was confirmed by {word} with the passkey {string}") do |method, nickname|
   approval = AgentOutboxApproval.find(@approval.id)

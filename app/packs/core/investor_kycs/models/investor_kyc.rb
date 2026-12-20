@@ -501,17 +501,26 @@ class InvestorKyc < ApplicationRecord
   # already have lower case are left alone; C/O, ADDRESS_ACRONYMS (NH, PIN, ...), the state / UT codes (RJ, UP, ...) and
   # digit-led words (4B, 306116) keep their capitals. IN (the country) and the codes AN, AS and OR are also English words,
   # so they stay capitals only as a whole comma-separated part of the address ("Pali, RJ, IN", "Lucknow, UP 226001").
+  # US state codes follow that same rule ("NEWARK, NJ 07102").
+  # Capitals are only rewritten in text that is at least partly typed in capitals, i.e. has a capitals word of 4+ letters
+  # (ROAD, FLAT). Otherwise the short capitals were typed on purpose and stay: "12 MG Road, Bengaluru", "D109, MW".
   # Text that is all lower case is title-cased throughout. The backfill in
   # docs/operations/kyc_address_titleize_backfill.md uses the same method.
   STATE_CODES = %w[AP AR BR CG CH DD DL GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD PB PY RJ SK TN TR TS UK UP WB].freeze
   ADDRESS_ACRONYMS = (%w[NH SH PO PIN II III IV] + STATE_CODES).freeze
-  AMBIGUOUS_ADDRESS_CODES = %w[AN AS IN OR].freeze
+  US_STATE_CODES = %w[AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA
+                      PR RI SC SD TN TX UT VT VA WA WV WI WY].freeze
+  # Kept only as a whole comma-separated part: many are also words or initials (IN, OR, ME, OK)
+  POSITIONAL_ADDRESS_CODES = (%w[AN AS IN OR] | US_STATE_CODES).freeze
+  TYPED_IN_CAPITALS = /(?<![[:alnum:]'’])[[:upper:]]{4,}(?![[:alnum:]])/
   before_save :titleize_addresses, if: -> { will_save_change_to_address? || will_save_change_to_corr_address? }
 
   def self.titleize_address(text)
     return text if text.blank?
 
     all_lower = text == text.downcase
+    return text unless all_lower || text.match?(TYPED_IN_CAPITALS)
+
     text.gsub(%r{(?:C/O|[[:alnum:]'’]+)}i) do |word|
       next "C/O" if word.casecmp?("C/O")
       next word if keep_address_capitals?(word, Regexp.last_match)
@@ -527,7 +536,7 @@ class InvestorKyc < ApplicationRecord
     return false unless word == word.upcase
     return true if ADDRESS_ACRONYMS.include?(word)
 
-    AMBIGUOUS_ADDRESS_CODES.include?(word) && match.pre_match.match?(/,\s*\z/) && match.post_match.match?(/\A\s*(?:,|\z|\d)/)
+    POSITIONAL_ADDRESS_CODES.include?(word) && match.pre_match.match?(/,\s*\z/) && match.post_match.match?(/\A\s*(?:,|\z|\d)/)
   end
 
   def titleize_addresses
@@ -785,8 +794,11 @@ class InvestorKyc < ApplicationRecord
   def sync_registry_fields
     return unless persisted?
 
-    values = { "ckyc_status" => ckyc_data&.registry_status, "ckyc_number" => ckyc_data&.registry_number,
-               "kra_status" => kra_data&.registry_status, "kra_app_no" => kra_data&.registry_number }
+    # ckyc_data / kra_data query on every call, and this runs after every lookup save: read each once
+    ckyc = ckyc_data
+    kra = kra_data
+    values = { "ckyc_status" => ckyc&.registry_status, "ckyc_number" => ckyc&.registry_number,
+               "kra_status" => kra&.registry_status, "kra_app_no" => kra&.registry_number }
     return if values.all? { |key, value| json_fields[key].presence == value }
 
     ensure_registry_status_fields if values.values.any?

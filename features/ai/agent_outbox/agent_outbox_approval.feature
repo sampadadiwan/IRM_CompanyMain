@@ -50,7 +50,7 @@ Feature: Approving drafts with a passkey
 
   Scenario: E237 A proposal changes nothing
     When Meera selects the drafts of "Anil Kulkarni, Arora Holdings" to approve
-    Then the approval is proposed
+    Then the outbox approval is proposed
     And the drafts of "Anil Kulkarni, Arora Holdings" are pending
     And no email was sent
 

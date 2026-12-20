@@ -131,6 +131,10 @@ Given('the fund has {int} other KYCs') do |count|
   count.times { FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "individual", verified: false) }
 end
 
+Given("the KYC's form already has the CKYC and KRA status fields") do
+  @ckyc_kra_kyc.reload.send(:ensure_registry_status_fields)
+end
+
 When('{int} searches and {int} OTP requests are sent for the fund') do |searches, otps|
   searches.times { fund_gateway.search(pan: "ABCDE1234F") }
   otps.times { fund_gateway.request_otp(reference_id: "INHELN17011111", mobile: "9820012345") }

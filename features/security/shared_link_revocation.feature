@@ -75,7 +75,7 @@ Feature: Shared links stop working once the recipient loses access, and each kin
     When the portco user opens the "Fill KPI Report" link from their KPI reminder email
     And I pick the sample KPI workbook "02_success_template_shape.xlsx" in the file picker
     Then the workbook check panel shows "No blocking errors"
-    And the workbook check panel shows "KPIs filled: 4 of 4"
+    And the workbook check panel shows "4/4 KPIs"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Submit Report" button should be enabled
 
