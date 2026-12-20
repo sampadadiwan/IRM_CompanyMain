@@ -8,6 +8,8 @@
 # the record the rows hang off; the drift guard skips virtual fields when probing it.
 ---
 entity: fund_deadline
+# The lookup works by date range, not by the fund model's own search
+auto_filters: false
 label: Fund Deadline
 model: Fund
 area: funds

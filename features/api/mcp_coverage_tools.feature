@@ -56,6 +56,25 @@ Feature: MCP coverage tools for the Support Assistant
     Then the tool result names "Nila Das"
     And the tool result does not name "Ravi Menon"
 
+  # Not spelled out in the ontology: read from the linked investor record
+  Scenario: KYCs filtered on a field of their investor
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investor_kycs" with '{"query": {"investor_city_eq": "Pune"}}'
+    Then the tool result names "Ravi Menon"
+    And the tool result does not name "Nila Das"
+
+  Scenario: Personal data stays unfilterable through a link
+    When the MCP client calls "list_capital_commitments" with '{"query": {"investor_kyc_PAN_eq": "ABCDE1234F"}}'
+    Then the tool result is an error naming "investor_kyc_PAN"
+
+  # The company's "Show in filter" custom fields, as on the KYC page
+  Scenario: KYCs filtered on a custom field
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    And Golden Angels filters individual KYCs by the custom field "Risk Band", which is "High" for "Nila Das"
+    When the MCP client calls "list_investor_kycs" with '{"query": {"risk_band_eq": "High"}}'
+    Then the tool result names "Nila Das"
+    And the tool result does not name "Ravi Menon"
+
   # E13 — Edge case: an attribute the ontology does not advertise is refused with the valid ones
   Scenario: Unknown filter
     When the MCP client calls "list_investor_kycs" with '{"query": {"PAN_eq": "ABCDE1234F"}}'

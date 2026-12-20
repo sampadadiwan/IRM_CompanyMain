@@ -270,6 +270,9 @@ It is ignored while the cursor is in a text field, and it does not exist for inv
 **Can I open a record from a Jarvis table?**
 Yes. Where a row is one record (a commitment, remittance, KYC, fund and so on), its name is a link that opens that record in a new tab, so Jarvis keeps running. For example, in "who hasn't paid on Call 4?" each investor's name opens their remittance. Totals, comparisons, charts and tiles have no links, and neither do lists whose records have no link yet (such as valuations or KPIs).
 
+**What can I filter a list by when I ask Jarvis?**
+Anything the record itself can be searched by, the same for the record it belongs to, and your company's custom fields marked "Show in filter". For example, "commitments from investors in the Family Office category" or, with a custom field Risk Band on individual KYCs, "KYCs where Risk Band is High". PAN, bank details, addresses, birth dates, phone numbers and email addresses cannot be used as filters.
+
 **Why does the Jarvis table show "2 values" in a cell?**
 Two records matched that cell, for example two KPI values for one company and date. Jarvis does not pick one silently: ask it to narrow the lookup (a fund, a date) and the cell shows one figure.
 

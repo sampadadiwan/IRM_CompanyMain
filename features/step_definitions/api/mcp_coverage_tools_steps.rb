@@ -106,6 +106,13 @@ Given("the CKYC check of {string} failed") do |name|
   kyc.update_columns(json_fields: (kyc.json_fields || {}).merge("ckyc_status" => "Failed"))
 end
 
+Given("Golden Angels filters individual KYCs by the custom field {string}, which is {string} for {string}") do |label, value, name|
+  form_type = FormType.find_or_create_by!(entity: @entity, name: "IndividualKyc", tag: "Default")
+  field = FormCustomField.create!(form_type:, name: FormCustomField.to_name(label), label:, field_type: "TextField", filter_in_search: true, position: 1)
+  kyc = InvestorKyc.find_by!(full_name: name)
+  kyc.update_columns(json_fields: (kyc.json_fields || {}).merge(field.name => value))
+end
+
 When("the MCP client calls {string} for Fund I") do |name|
   mcp_call_tool(name, { "fund_ids" => [@fund_one.id] })
 end

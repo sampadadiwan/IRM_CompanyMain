@@ -75,7 +75,7 @@ module McpToolBridge
       @server_context = server_context
       @recorder = recorder
       @name = mcp_class.tool_name
-      @description = mcp_class.description
+      @description = [mcp_class.description, McpModelFilters.custom_description(mcp_class, server_context[:user])].compact.join("\n\n")
       # Spike 0.1 — "$schema" is not needed by any provider and a strict one may reject it
       @parameters_schema = mcp_class.input_schema.to_h.deep_stringify_keys.except("$schema")
     end

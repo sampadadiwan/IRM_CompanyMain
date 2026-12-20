@@ -12,6 +12,14 @@
 #
 # @see McpOntology
 class ApplicationMcpTool < MCP::Tool
+  # Every lookup runs as its user with their custom-field filters registered. Prepended, so it wraps each tool's
+  # own `self.call`
+  module AsUser
+    def call(server_context:, **args)
+      McpModelFilters.as_user(server_context[:user], @ontology.entity.model_name, filtering: args[:query].present?) { super }
+    end
+  end
+
   class << self
     # @param _user [User] the authenticated user
     # @return [Boolean] whether this tool is accessible
@@ -31,6 +39,7 @@ class ApplicationMcpTool < MCP::Tool
       return @ontology if name.nil?
 
       @ontology = McpOntology.tool(name)
+      singleton_class.prepend(AsUser)
       tool_name @ontology.name
       description @ontology.description
       input_schema @ontology.input_schema
