@@ -1,0 +1,32 @@
+<%# The "How to use" guide (JarvisHowTo): a click on an example asks Jarvis that question (jarvis#askNext, as the brief's chips do). %>
+<div class="jv-howto rounded-3 p-3 mb-3" data-jarvis-how-to>
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <i class="ti ti-sparkles fs-4 text-primary"></i>
+    <h6 class="mb-0 fw-semibold">How to use Jarvis</h6>
+    <button type="button" class="btn-close ms-auto" data-action="click->jarvis#toggleHowTo" aria-label="Close the guide"></button>
+  </div>
+  <p class="text-muted small mb-3">Click a question to try it. Jarvis only reads, and only what you can already open.</p>
+  <%# A grid that follows the panel's own width: screen breakpoints would squeeze three cards into the floating window %>
+  <div class="jv-howto-grid">
+    <% sections.each do |section| %>
+      <div>
+        <div class="card h-100 mb-0 border-0 bg-<%= section[:tone] %>-subtle">
+          <div class="card-body p-3">
+            <h6 class="fw-semibold mb-2 text-<%= section[:tone] %>-emphasis"><i class="ti <%= section[:icon] %> me-1"></i><%= section[:title] %></h6>
+            <div class="d-grid gap-2">
+              <% section[:questions].each do |question| %>
+                <button type="button" class="btn btn-sm btn-light text-start jv-howto-try" data-action="click->jarvis#askNext" data-question="<%= question %>">
+                  <i class="ti ti-player-play-filled me-1 text-<%= section[:tone] %>"></i><%= question %>
+                </button>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <p class="text-muted small mb-0 mt-3">
+    <strong>Alt+J</strong> opens and closes Jarvis. Hold <strong>Space</strong> to talk, or type and press <strong>Enter</strong>.
+    On a record's page, say "this": "who hasn't paid on this call?"
+  </p>
+</div>

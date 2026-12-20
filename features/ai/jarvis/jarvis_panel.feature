@@ -34,6 +34,17 @@ Feature: Jarvis panel
     And Jarvis recorded turn 1 with the spoken text "Seven investors are late on Call 4. Details on screen."
     And Meera's Jarvis session has 1 recorded turn
 
+  # "How to use": the examples name the firm's own records, and a click asks Jarvis
+  Scenario: Trying an example from How to use
+    Given the fake Gemini will reply:
+      """
+      [{"spoken": "Seven investors are late."}, {"turnComplete": true}]
+      """
+    When Meera opens How to use
+    And Meera tries the example "Who is late on Call 4 of Fund II?"
+    Then the caption "You typed" reads "Who is late on Call 4 of Fund II?"
+    And the How to use guide is closed
+
   # E435 — CFO review B1: people let go while still saying the last word; the microphone stays open a short tail, so a word spoken just
   # after release still reaches Gemini, before the end-of-turn
   Scenario: Voice tail keeps the last word

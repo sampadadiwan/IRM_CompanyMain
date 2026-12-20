@@ -267,6 +267,9 @@ The record is looked up again for the person asking, so a record they may not op
 **Why does Alt+J do nothing?**
 It is ignored while the cursor is in a text field, and it does not exist for investors, RMs, or CapHive support using "Login as". A key combination the browser or system keeps for itself may also swallow it; use the microphone button instead.
 
+**How do I find out what I can ask Jarvis?**
+Press **How to use** at the top of the Jarvis panel. It shows example questions that name your own funds, calls and investors. Click one and Jarvis starts, if it was off, and answers it. An example is left out when you have no record to fill it with.
+
 **Can I open a record from a Jarvis table?**
 Yes. Where a row is one record (a commitment, remittance, KYC, fund and so on), its name is a link that opens that record in a new tab, so Jarvis keeps running. For example, in "who hasn't paid on Call 4?" each investor's name opens their remittance. Totals, comparisons, charts and tiles have no links, and neither do lists whose records have no link yet (such as valuations or KPIs).
 

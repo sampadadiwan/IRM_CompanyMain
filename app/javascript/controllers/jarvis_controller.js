@@ -68,7 +68,7 @@ export function joinSpoken(previous, next) {
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh"]
+                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
@@ -203,10 +203,32 @@ export default class extends Controller {
     this.sendTyped()
   }
 
+  // "How to use": the guide is fetched on the first open (the examples name the user's own records) and kept after that
+  async toggleHowTo() {
+    if (!this.howToTarget.classList.contains("d-none")) return this.showHowTo(false)
+    if (!this.howToTarget.childElementCount) {
+      try {
+        const response = await fetch(this.howToButtonTarget.dataset.jarvisUrl, { credentials: "same-origin", headers: { Accept: "text/html" } })
+        if (!response.ok) throw new Error(response.status)
+        this.fill(this.howToTarget, await response.text())
+      } catch (error) {
+        return this.showMessage("The guide could not be loaded.")
+      }
+    }
+    this.showHowTo(true)
+  }
+
+  showHowTo(shown) {
+    if (!this.hasHowToTarget) return
+    this.howToTarget.classList.toggle("d-none", !shown)
+    this.howToButtonTarget.setAttribute("aria-expanded", shown)
+  }
+
   // An "Ask next" chip on the brief card: the same as Brief me, with the chip's own question typed and sent (starts the session if off)
   async askNext(event) {
     const question = event.currentTarget.dataset.question
     if (!question) return
+    this.showHowTo(false)
     if (this.state === "off") await this.start()
     if (this.state === "off" || !this.hasQuestionTarget) return
     this.questionTarget.value = question

@@ -184,3 +184,34 @@ body:has(.jarvis-stage) {
   border-radius: var(--bs-border-radius);
   transition: outline-color .2s;
 }
+
+// "How to use": the one button on the panel meant to catch the eye, and the guide it opens. Theme variables only.
+.jv-panel {
+  .jv-howto-btn {
+    background: linear-gradient(135deg, var(--bs-primary), var(--bs-info));
+    border: 0;
+    color: var(--bs-white);
+    font-weight: 600;
+    animation: jv-glow 2.4s ease-in-out 3; // three pulses, then still
+    &:hover, &:focus-visible { color: var(--bs-white); filter: brightness(1.08); }
+  }
+  .jv-howto { border: 1px solid var(--bs-primary-border-subtle); }
+  .jv-howto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.5rem;
+  }
+  .jv-howto-try {
+    white-space: normal; // a long fund or call name wraps inside its card
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    &:hover { transform: translateY(-1px); box-shadow: var(--bs-box-shadow-sm); }
+  }
+}
+
+@keyframes jv-glow {
+  50% { box-shadow: 0 0 0 0.3rem var(--bs-primary-bg-subtle); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-howto-btn { animation: none; }
+}
