@@ -45,6 +45,11 @@ Given("the fake Gemini will reply:") do |json|
   page.execute_script("window.__jarvisFakeScript = #{script}")
 end
 
+# How to use only offers "who is late" on a call past its due date
+Given("{string} fell due yesterday") do |name|
+  CapitalCall.find_by!(name:).update_columns(due_date: Time.zone.yesterday)
+end
+
 When("Meera opens How to use") do
   within(JARVIS_PANEL) { click_button("How to use") }
   expect(page).to have_css("#{JARVIS_PANEL} [data-jarvis-how-to]", visible: :visible)

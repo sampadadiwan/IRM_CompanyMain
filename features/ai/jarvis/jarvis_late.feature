@@ -20,3 +20,11 @@ Feature: Jarvis late payments
       """
     Then the screen has 3 table rows
     And the screen does not show "Chetan Rao"
+
+  # "You can see the details on screen" with no table: the lookup itself now draws one
+  Scenario: A list is on screen even when Jarvis does not ask for a table
+    When Meera forwards tool call "list_capital_remittances" as "fc_1" for turn 1 with:
+      """
+      {"fund_ids": [{fund2}], "scope": "late"}
+      """
+    Then the screen has 3 table rows

@@ -40,6 +40,7 @@ Feature: Jarvis panel
       """
       [{"spoken": "Seven investors are late."}, {"turnComplete": true}]
       """
+    And "Call 4" fell due yesterday
     When Meera opens How to use
     And Meera tries the example "Who is late on Call 4 of Fund II?"
     Then the caption "You typed" reads "Who is late on Call 4 of Fund II?"

@@ -136,7 +136,7 @@ Then("the playbook file is refused with {string}") do |message|
   expect { JarvisPlaybook.build_all(config) }.to raise_error(JarvisPlaybook::Invalid, message)
 end
 
-Then("the shipped checklists are valid") { expect(JarvisPlaybook.validate!.keys).to eq(%w[notice_not_received remittance_status_or_amount fee_looks_wrong]) }
+Then("the shipped checklists are valid") { expect(JarvisPlaybook.validate!.keys).to eq(%w[notice_not_received remittance_status_or_amount allocation_run_looks_wrong fee_looks_wrong]) }
 
 # The workflow lookups belong to a firm switch; without it get_workflow_status is not offered to anyone at the firm
 Given("Demo Capital has no workflows") do

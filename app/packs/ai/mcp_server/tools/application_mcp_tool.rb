@@ -16,7 +16,23 @@ class ApplicationMcpTool < MCP::Tool
   # own `self.call`
   module AsUser
     def call(server_context:, **args)
-      McpModelFilters.as_user(server_context[:user], @ontology.entity.model_name, filtering: args[:query].present?) { super }
+      McpModelFilters.as_user(server_context[:user], @ontology.entity.model_name, filtering: args[:query].present?) do
+        args[:query] = with_predicates(args[:query]) if args[:query].present?
+        super
+      end
+    end
+
+    private
+
+    # "verified": false means verified_eq. Refusing it did not help: the model retried with no filter at all and showed
+    # every row as the answer. Only a name that is a filter is read this way; anything else is still refused.
+    def with_predicates(query)
+      known = @ontology.entity.fields.keys | McpModelFilters.for(@ontology.entity).keys
+      query.to_h.to_h do |key, value|
+        next [key, value] unless known.include?(key.to_s)
+
+        ["#{key}_#{value.is_a?(Array) ? 'in' : 'eq'}", value]
+      end
     end
   end
 

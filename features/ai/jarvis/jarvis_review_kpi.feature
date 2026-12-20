@@ -54,7 +54,7 @@ Feature: Jarvis KPI comparison review
   Scenario: Who is off plan?
     Given Gemini Flash writes a review that follows the flags
     When Meera asks Jarvis to compare the KPIs "Revenue" across her portfolio companies
-    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140 against budget 200 (30.0 percent below)."
+    Then the review has a "medium" flag in "Against plan and thresholds" saying "Revenue: 1 of 2 companies with a budget are more than 10 percent away from it (higher or lower is better is not set, so either way counts). Bolt actual 140 against budget 200 (30.0 percent below budget)."
     And the review has a fact "Bolt: Revenue actual below budget" with the value "30.0"
     And the review has a fact "Bolt: Revenue actual (INR crores)" with the value "140.0"
     And every finding of the review is verified

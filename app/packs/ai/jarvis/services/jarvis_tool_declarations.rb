@@ -198,7 +198,7 @@ class JarvisToolDeclarations
     name: "read_briefing",
     description: "Brief the user live: what needs them, what is coming up, money moved and what is going well, read as them. Call it when the user asks " \
                  "to be briefed. Plain \"brief me\" is window week (the last 7 days, the default); \"brief me since my last update\" is window last_brief. " \
-                 "The full brief is drawn on screen. Say the verdict, the top needs and the good news in about 20 seconds, then say the rest is on " \
+                 "The full brief is drawn on screen. Say the verdict, the top needs and the good news, then say the rest is on " \
                  "screen. Never read the tables out. Read each amount from its _spoken field.",
     parameters: { type: "object", properties: { window: { type: "string", enum: %w[week last_brief] } } }
   }.freeze

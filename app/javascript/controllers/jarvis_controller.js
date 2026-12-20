@@ -751,7 +751,9 @@ export default class extends Controller {
   // A new table replaces the last one; the last three earlier ones stay below as collapsed history
   showTable(html) {
     const previous = this.answerTarget.firstElementChild
-    if (previous) this.addHistory(previous)
+    // A table drawn automatically with a lookup is only a stand-in: what replaces it in the same answer takes its place. (A new
+    // question moves it to the history itself, in clearScreen, like any other table)
+    if (previous && !previous.matches("[data-jarvis-auto]")) this.addHistory(previous)
     this.fill(this.answerTarget, html)
   }
 

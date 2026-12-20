@@ -349,7 +349,7 @@ class PortfolioAssistantDataManager
   # the user cannot see never contributes a row or a total; snapshot rows are excluded by the model's default scope.
   # Money is in the FUND's currency (the instrument's own currency is a separate field), and totals are split by
   # currency rather than added across funds that report in different ones.
-  def list_portfolio_holdings(portfolio_company_id: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+  def list_portfolio_holdings(fund_ids: nil, portfolio_company_id: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
     ransack_query = (query || {}).with_indifferent_access
     aggregate_field = ransack_query.delete(:aggregate_field)
     group_by = ransack_query.delete(:group_by)
@@ -357,6 +357,7 @@ class PortfolioAssistantDataManager
 
     relation = Pundit.policy_scope(@user, AggregatePortfolioInvestment)
     relation = relation.where(portfolio_company_id: resolve_owner_ids(portfolio_company_id)) if portfolio_company_id.present?
+    relation = relation.where(fund_id: McpListToolSupport.funds_for(@user, fund_ids)) if fund_ids.present?
 
     scope_error = unrecognized_scope_error(HoldingQuery, scope)
     return scope_error if scope_error

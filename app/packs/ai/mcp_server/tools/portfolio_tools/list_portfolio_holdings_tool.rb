@@ -6,7 +6,7 @@
 class ListPortfolioHoldingsTool < ApplicationMcpTool
   ontology "list_portfolio_holdings"
 
-  def self.call(server_context:, portfolio_company_id: nil, scope: nil, query: {},
+  def self.call(server_context:, fund_ids: nil, portfolio_company_id: nil, scope: nil, query: {},
                 sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
     if (message = validation_error(query: query, sort: sort, scope: scope, aggregate: aggregate,
                                    aggregate_field: aggregate_field, group_by_field: group_by_field,
@@ -15,7 +15,7 @@ class ListPortfolioHoldingsTool < ApplicationMcpTool
     end
 
     json PortfolioAssistantDataManager.new(user: server_context[:user]).list_portfolio_holdings(
-      portfolio_company_id: portfolio_company_id, scope: scope,
+      fund_ids: fund_ids, portfolio_company_id: portfolio_company_id, scope: scope,
       query: ransack_query(query, aggregate_field: aggregate_field, group_by_field: group_by_field),
       sort: sort, limit: limit, aggregate: aggregate
     )

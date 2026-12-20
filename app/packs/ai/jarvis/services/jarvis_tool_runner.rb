@@ -140,7 +140,8 @@ class JarvisToolRunner
     for_model = error ? error.to_s : for_model_of(data, cut)
     record(outcome: error ? "error" : "ok", reason: error ? @recorded[:reason] : nil, row_count: error ? nil : rows.size,
            figures: error ? nil : figures_of(rows, cut), duration_ms: duration, for_model:)
-    Result.new(for_model:)
+    auto = JarvisAutoTable.render(session: @session, call_ref: @call_ref, tool: @name, args: @args, rows:)
+    Result.new(for_model:, screen_html: auto, slot: ("table" if auto))
   end
 
   # CFO review B7 — the model guesses argument names (`query: {fund_id: 11}`, `filter:`, `funds:`). The answer it gets back must name the
