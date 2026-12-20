@@ -63,3 +63,8 @@ tools:
     summary: >-
       Use it to find an investor by name and see how many of its users have access — the first step
       for "why didn't this investor get …" questions.
+    params:
+      fund_ids:
+        description: >-
+          Only investors with a commitment in these funds. Resolve fund names to IDs with
+          list_funds first.

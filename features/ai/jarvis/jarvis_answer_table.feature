@@ -26,6 +26,15 @@ Feature: Jarvis answer table
     And the screen shows "Jarvis: Late on Call 4"
     And the answer for the model says "table shown"
 
+  # Each row's name opens that record; the path comes from the lookup's `view_link`, never from the model
+  Scenario: Rows link to their records
+    When Meera forwards tool call "show_table" as "fc_3" for turn 1 with:
+      """
+      {"call_ref": "fc_2", "columns": ["investor", "due_amount", "view_link"]}
+      """
+    Then "Anil Kulkarni" in the answer table opens their remittance
+    And the screen has no heading "View link"
+
   # E7 — Edge case: a column the lookup did not return is left out and named to the model
   Scenario: Column not returned
     When Meera forwards tool call "show_table" as "fc_3" for turn 1 with:

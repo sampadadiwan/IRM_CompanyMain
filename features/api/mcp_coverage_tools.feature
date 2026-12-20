@@ -33,6 +33,29 @@ Feature: MCP coverage tools for the Support Assistant
     Then the tool result names "2027-03-31"
     And the tool result has no field named like "pan, bank, address, birth"
 
+  # "Unverified KYCs of a fund" is answered by the lookup itself: Jarvis shows every row it returns
+  Scenario: Unverified KYCs of one fund
+    Given Golden Angels Fund I has an unverified KYC for "Asha Rao" and a verified KYC for "Vikram Bose"
+    And Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investor_kycs" for the unverified KYCs of Fund I
+    Then the tool result names "Asha Rao"
+    And the tool result does not name "Vikram Bose"
+    And the tool result does not name "Nila Das"
+
+  Scenario: Investors of one fund
+    Given Golden Angels Fund I has an unverified KYC for "Asha Rao" and a verified KYC for "Vikram Bose"
+    And Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investors" for Fund I
+    Then the tool result names "Asha Rao"
+    And the tool result does not name "Nila Das"
+
+  Scenario: KYCs where the CKYC check failed
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    And the CKYC check of "Nila Das" failed
+    When the MCP client calls "list_investor_kycs" with '{"query": {"ckyc_state_eq": "failed"}}'
+    Then the tool result names "Nila Das"
+    And the tool result does not name "Ravi Menon"
+
   # E13 — Edge case: an attribute the ontology does not advertise is refused with the valid ones
   Scenario: Unknown filter
     When the MCP client calls "list_investor_kycs" with '{"query": {"PAN_eq": "ABCDE1234F"}}'

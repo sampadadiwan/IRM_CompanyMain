@@ -541,6 +541,12 @@ When("Meera forwards tool call {string} as {string} for turn {int} with:") do |n
   jarvis_tool_call(jarvis_session_of(@user), call_ref, name, JSON.parse(jarvis_fill(json)), turn:)
 end
 
+Then("{string} in the answer table opens their remittance") do |name|
+  remittance = CapitalRemittance.where(capital_call_id: @call4.id).detect { |r| r.investor_name == name }
+  link = Nokogiri::HTML(@jarvis_json["screen_html"].to_s).css("[data-jarvis-table] tbody a").find { |a| a.text.strip == name }
+  expect(link&.[]("href")).to eq("/capital_remittances/#{remittance.id}")
+end
+
 When("Meera forwards tool call {string} as {string} for turn {int} with extra fields:") do |name, call_ref, turn, table|
   extra = table.rows_hash
   jarvis_tool_call(jarvis_session_of(@user), call_ref, name, {}, turn:, extra:)

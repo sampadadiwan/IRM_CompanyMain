@@ -168,12 +168,14 @@ class PortfolioAssistantDataManager
   private :resolve_owner_ids
 
   # Lists portfolio companies (Investors with category 'Portfolio Company').
-  def list_portfolio_companies(scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+  def list_portfolio_companies(fund_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
     Rails.logger.debug { "[PortfolioAssistantDataManager] list_portfolio_companies called with scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
     ransack_query = query || {}
     ransack_query[:s] ||= sort if sort.present?
 
     relation = Pundit.policy_scope(@user, Investor).portfolio_companies
+    # A company is in a fund when the fund has an investment in it
+    relation = relation.where(id: PortfolioInvestment.where(fund_id: McpListToolSupport.funds_for(@user, fund_ids)).select(:portfolio_company_id)) if fund_ids.present?
 
     # Route scope through a declared allowlist (HasScope), never a raw `send` -- Investor
     # (like every AR model) responds_to? real methods such as destroy_all/delete_all/

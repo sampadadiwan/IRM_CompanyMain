@@ -76,6 +76,40 @@ Given("Ravi Menon's city was changed to {string}") do |city|
   cov_investor("Ravi Menon").update!(city:)
 end
 
+def unverified_or_verified_kyc(name, verified)
+  investor = FactoryBot.create(:investor, entity: @entity, investor_name: name,
+                                          investor_entity: FactoryBot.create(:entity, entity_type: "Investor", name: "#{name} Family"))
+  kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor:, full_name: name, kyc_type: "individual")
+  kyc.update_columns(verified:)
+  kyc
+end
+
+Given("Golden Angels Fund I has an unverified KYC for {string} and a verified KYC for {string}") do |unverified, verified|
+  @fund_one = FactoryBot.create(:fund, entity: @entity, name: "Golden Angels Fund I")
+  [[unverified, false], [verified, true]].each do |name, state|
+    kyc = unverified_or_verified_kyc(name, state)
+    FactoryBot.create(:capital_commitment, fund: @fund_one, entity: @entity, investor: kyc.investor, folio_id: "F-#{kyc.id}")
+              .update_columns(investor_kyc_id: kyc.id)
+  end
+end
+
+Given("Golden Angels has an unverified KYC for {string} outside Fund I") do |name|
+  unverified_or_verified_kyc(name, false)
+end
+
+When("the MCP client calls {string} for the unverified KYCs of Fund I") do |name|
+  step %(the MCP client calls "#{name}" with '#{{ fund_ids: [@fund_one.id], query: { verified_eq: false } }.to_json}')
+end
+
+Given("the CKYC check of {string} failed") do |name|
+  kyc = InvestorKyc.find_by!(full_name: name)
+  kyc.update_columns(json_fields: (kyc.json_fields || {}).merge("ckyc_status" => "Failed"))
+end
+
+When("the MCP client calls {string} for Fund I") do |name|
+  mcp_call_tool(name, { "fund_ids" => [@fund_one.id] })
+end
+
 When("the MCP client calls {string} with {string}") do |name, json|
   mcp_call_tool(name, JSON.parse(json))
 end

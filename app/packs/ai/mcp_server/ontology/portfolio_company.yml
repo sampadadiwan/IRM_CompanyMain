@@ -113,6 +113,10 @@ tools:
       START HERE for portfolio questions — most other portfolio tools need a
       portfolio_company_id, and this is how you resolve a company name to one.
     params:
+      fund_ids:
+        description: >-
+          Only companies these funds have invested in. Resolve fund names to IDs with list_funds
+          first.
       scope:
   get_portfolio_company_details:
     kind: detail

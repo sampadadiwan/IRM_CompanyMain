@@ -14,10 +14,12 @@
       </tr>
     </thead>
     <tbody>
-      <% rows.each do |cells| %>
+      <%# local_assigns: tables kept on turns before row links have no `links` %>
+      <% rows.each_with_index do |cells, row_index| %>
+        <% link = local_assigns[:links]&.fetch(row_index, nil) %>
         <tr>
-          <% cells.each do |cell| %>
-            <td><%= cell %></td>
+          <% cells.each_with_index do |cell, index| %>
+            <td><% if link && index == link_index && cell.present? %><%= link_to cell, link, target: "_blank", rel: "noopener" %><% else %><%= cell %><% end %></td>
           <% end %>
         </tr>
       <% end %>

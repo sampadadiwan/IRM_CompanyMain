@@ -19,6 +19,11 @@ module JarvisAnswerTable
   # are drawn, so a value the lookup never wrote can't become a link.
   RESTORE_LINK_COLUMN = "deleted_list_link"
   RESTORE_LINK = %r{\A/(documents|folders)/show_deleted(\?[\w%.\-\[\]=&+]*)?\z}
+  # A lookup row's own record page (`view_link`, written by the data managers). Only "/<records>/<id>" is drawn as a link.
+  VIEW_LINK_COLUMN = "view_link"
+  VIEW_LINK = %r{\A/[a-z_]+/\d+\z}
+  # The column that names the row, in order of preference; with none of them shown, the first column carries the link
+  NAME_COLUMNS = %w[investor investor_name full_name name title].freeze
   ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
   ISO_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
   PLAIN_NUMBER = /\A-?\d+(?:\.\d+)?\z/
@@ -40,8 +45,8 @@ module JarvisAnswerTable
     return nil unless entry
     return render_pivot(session, entry, pivot, title) if pivot
 
-    # The link column is drawn as a link under the table (restore_link), never as a cell the model could read out
-    wanted = Array(columns).map(&:to_s) - [RESTORE_LINK_COLUMN]
+    # Link columns are drawn as links (restore_link, row_links), never as cells the model could read out
+    wanted = Array(columns).map(&:to_s) - [RESTORE_LINK_COLUMN, VIEW_LINK_COLUMN]
     shown = wanted & entry["columns"]
     dropped = wanted - entry["columns"]
     rows = entry["rows"].first(MAX_SHOWN_ROWS)
@@ -55,7 +60,8 @@ module JarvisAnswerTable
       header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
       labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
       more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
-      show_totals: totals.any?, restore_link: restore_link(entry["rows"])
+      show_totals: totals.any?, restore_link: restore_link(entry["rows"]),
+      links: row_links(rows), link_index: shown.index(NAME_COLUMNS.find { |column| shown.include?(column) }) || 0
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
@@ -66,6 +72,11 @@ module JarvisAnswerTable
   def restore_link(rows)
     link = rows.filter_map { |row| row[RESTORE_LINK_COLUMN] }.first.to_s
     link if RESTORE_LINK.match?(link)
+  end
+
+  # @return [Array<String, nil>] each row's record page, by position; nil for a row with none (totals, grouped figures)
+  def row_links(rows)
+    rows.map { |row| row[VIEW_LINK_COLUMN].to_s[VIEW_LINK] }
   end
 
   # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table

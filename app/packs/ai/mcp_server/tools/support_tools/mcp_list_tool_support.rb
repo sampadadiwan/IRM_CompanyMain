@@ -6,6 +6,12 @@
 #
 # @see openspec/changes/add-support-assistant/design.md (card ④ Data tools)
 module McpListToolSupport
+  # The asked funds the user may see, as a sub-select: naming a fund outside their scope matches nothing, so a fund
+  # filter through commitments or investments cannot reveal what is in it
+  def self.funds_for(user, fund_ids)
+    Pundit.policy_scope(user, Fund).unscope(:order).where(id: Array(fund_ids)).select(:id)
+  end
+
   # @param server_context [Hash] { user:, entity: }
   # @param model [Class] the model the ontology entity names
   # @param fund_ids [Array<Integer>, nil] narrows to these funds (models with fund_id)
@@ -15,9 +21,9 @@ module McpListToolSupport
   # @yieldreturn [Hash] its named fields
   # @return [MCP::Tool::Response]
   def list_response(server_context:, model:, query: {}, sort: nil, limit: nil, aggregate: nil,
-                    aggregate_field: nil, group_by_field: nil, fund_ids: nil, includes: [], base: nil, &serialize)
+                    aggregate_field: nil, group_by_field: nil, fund_ids: nil, includes: [], base: nil, scope_name: nil, &serialize)
     # E13 — an attribute, predicate or sort the ontology does not advertise is refused with the valid ones
-    if (message = validation_error(query: query, sort: sort, aggregate: aggregate,
+    if (message = validation_error(query: query, sort: sort, scope: scope_name, aggregate: aggregate,
                                    aggregate_field: aggregate_field, group_by_field: group_by_field))
       return error(message)
     end
@@ -28,6 +34,8 @@ module McpListToolSupport
     # H8 — only what this user may see, through the model's own policy scope
     scope = base ? base.call(user) : Pundit.policy_scope(user, model)
     scope = scope.where(fund_id: Array(fund_ids)) if fund_ids.present?
+    # validation_error has refused any name the ontology does not list, so only an advertised model scope is sent
+    scope = scope.public_send(scope_name) if scope_name.present?
     results = scope.ransack(q.except(:aggregate_field, :group_by)).result
 
     if aggregate.present?

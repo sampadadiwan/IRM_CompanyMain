@@ -267,6 +267,9 @@ The record is looked up again for the person asking, so a record they may not op
 **Why does Alt+J do nothing?**
 It is ignored while the cursor is in a text field, and it does not exist for investors, RMs, or CapHive support using "Login as". A key combination the browser or system keeps for itself may also swallow it; use the microphone button instead.
 
+**Can I open a record from a Jarvis table?**
+Yes. Where a row is one record (a commitment, remittance, KYC, fund and so on), its name is a link that opens that record in a new tab, so Jarvis keeps running. For example, in "who hasn't paid on Call 4?" each investor's name opens their remittance. Totals, comparisons, charts and tiles have no links, and neither do lists whose records have no link yet (such as valuations or KPIs).
+
 **Why does the Jarvis table show "2 values" in a cell?**
 Two records matched that cell, for example two KPI values for one company and date. Jarvis does not pick one silently: ask it to narrow the lookup (a fund, a date) and the cell shows one figure.
 

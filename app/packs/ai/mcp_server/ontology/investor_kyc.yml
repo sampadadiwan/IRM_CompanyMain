@@ -63,6 +63,39 @@ fields:
     sortable: true
     groupable: false
 
+  call_amount:
+    type: money
+    stored_as: call_amount_cents
+    currency: the KYC's commitments' currency
+    description: Total called under this KYC.
+    sortable: true
+    aggregatable: false
+  collected_amount:
+    type: money
+    stored_as: collected_amount_cents
+    currency: the KYC's commitments' currency
+    description: Total collected under this KYC.
+    sortable: true
+    aggregatable: false
+  ckyc_state:
+    type: string
+    description: 'CKYC registry check: "done", "failed" or "other" (not done yet). "Not done" is ckyc_state_not_eq "done".'
+    sortable: false
+    groupable: false
+  kra_state:
+    type: string
+    description: 'KRA registry check: "done", "failed" or "other" (not done yet). "Not done" is kra_state_not_eq "done".'
+    sortable: false
+    groupable: false
+
+scopes:
+  query_class: ListInvestorKycsTool::ScopeQuery
+  descriptions:
+    due: Committed is more than collected.
+    uncalled: Committed is more than called.
+    agreement_uncalled: The agreement's committed amount is more than called.
+    agreement_overcalled: Called has reached or passed the agreement's committed amount.
+
 returned_only:
   submission_status_label:
     type: string
@@ -93,3 +126,13 @@ tools:
     summary: >-
       Use it for "why is this investor blocked / not verified / expired" questions: verified,
       expiry_date and submission_status say where the KYC stands.
+    notes:
+      - >-
+        Put every condition of the question in the call, because the user's screen shows every row
+        returned. "Unverified KYCs of a fund" is fund_ids plus query {"verified_eq": false}.
+    params:
+      fund_ids:
+        description: >-
+          Only KYCs attached to a commitment in these funds. Resolve fund names to IDs with
+          list_funds first.
+      scope:

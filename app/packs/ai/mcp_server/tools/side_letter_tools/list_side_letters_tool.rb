@@ -7,9 +7,15 @@ class ListSideLettersTool < ApplicationMcpTool
 
   ontology "list_side_letters"
 
-  def self.call(server_context:, query: {}, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
+  def self.call(server_context:, fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
+    base = lambda do |user|
+      letters = Pundit.policy_scope(user, SideLetter)
+      next letters if fund_ids.blank?
+
+      letters.where(capital_commitment_id: CapitalCommitment.where(fund_id: McpListToolSupport.funds_for(user, fund_ids)).select(:id))
+    end
     counts = nil
-    list_response(server_context:, model: SideLetter, query:, sort:, limit:, aggregate:, aggregate_field:, group_by_field:,
+    list_response(server_context:, model: SideLetter, base:, query:, sort:, limit:, aggregate:, aggregate_field:, group_by_field:,
                   includes: [{ capital_commitment: %i[investor fund] }]) do |letter|
       # One grouped COUNT of the firm's obligations, on the first row (the scope is the user's own firm)
       counts ||= SideLetterObligation.where(entity_id: letter.entity_id).group(:side_letter_id).count
