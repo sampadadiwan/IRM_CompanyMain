@@ -116,6 +116,25 @@ fields:
     description: Amount in arrears on this remittance.
     sortable: true
     aggregatable: true
+  outstanding:
+    type: money
+    stored_as: call_amount_cents + other_fee_cents - collected_amount_cents
+    currency: the fund's currency
+    description: >-
+      Still owed on this remittance: call_amount + other_fee - every payment recorded, verified or not, and never below
+      zero. Filter, sort and sum it directly; also returned on every row. This is the figure for "who hasn't paid"
+      (outstanding_gt 10; up to 10 counts as paid).
+    sortable: true
+    aggregatable: true
+  unverified_collected:
+    type: money
+    stored_as: collected_amount_cents when verified is false
+    currency: the fund's currency
+    description: >-
+      Money recorded as received that the fund has not verified yet. Such rows still read "Pending": report this
+      separately as "received, not verified", never as unpaid. Filter, sort and sum it; also returned on every row.
+    sortable: true
+    aggregatable: true
   fund_id:
     type: reference
     target: fund
@@ -147,7 +166,7 @@ returned_only:
   due_amount:
     type: money
     formula: call_amount + other_fee - collected_amount
-    description: Outstanding balance. Computed per row, so it cannot be filtered or summed in SQL.
+    description: Balance per row, negative when overpaid. To filter or total what is owed use outstanding.
   fees:
     type: object
     description: >-
@@ -175,7 +194,7 @@ scopes:
   query_class: FundAssistantDataManager::CapitalRemittanceQuery
   descriptions:
     paid: Remittances settled in full.
-    unpaid: Remittances not yet settled.
+    unpaid: Status Pending, which includes money received but not verified. For who has not paid, use outstanding_gt.
     pending: Remittances awaiting payment.
     verified: Remittances the fund team has verified.
     unverified: Remittances not yet verified — their status is still "Pending" regardless of money received.
@@ -192,25 +211,27 @@ measures:
     description: >-
       Fees charged to investors ON capital calls (management/capital fee and other fees), per fund and period. Filter
       remittance_date for the period and aggregate 'group_by' fund_id (or sum within one fund). Two sums — capital_fee and
-      other_fee — and never add across funds in different currencies (the totals come back currency_unresolved).
+      other_fee — and never add across currencies (a total over several comes back split by currency).
   outstanding:
-    expression: sum of due_amount
+    expression: sum of outstanding
     description: >-
-      Not available as an aggregate — due_amount is computed per row. Fetch rows and sum, or
-      subtract total_collected from total_called when fees can be ignored.
+      Money still owed (aggregate 'sum', or group_by fund_id / capital_call_id). Never subtract totals yourself.
+  received_not_verified:
+    expression: sum of unverified_collected
+    description: Money recorded as received and awaiting verification. Quote it beside outstanding when it is not zero.
 
 caveats:
   - >-
-    Aggregated money sums on this entity are NOT currency-resolved (a folio can be
-    denominated differently from its fund) and come back marked currency_unresolved. Restrict
-    to one fund, or group by fund_id, before quoting a total; never add a total across funds.
+    Money sums and group_by results are split by currency (the fund's; folio_* amounts by the folio's). Quote each
+    currency separately and never add them together.
   - >-
     Fees here are only what was billed to investors on capital calls. Fees and expenses booked in the fund's ledger
     (accruals, formula-driven management fees, fund expenses) are in list_account_entries, whose entry-type names are
     the firm's own; there is no single "total fees" figure that covers both. Say which source an answer comes from.
   - >-
-    status is meaningless while verified is false — it reads "Pending" no matter what has
-    been received. Filter verified_true before answering "how much is outstanding".
+    status reads "Pending" while verified is false, whatever has been received, and only verified rows ever read
+    "Overdue". For who has not paid use outstanding, not status or the unpaid / pending scopes; for overdue add the
+    call's due date (capital_call_due_date_lt today).
   - Money filters take MAJOR units, not cents.
 
 tools:

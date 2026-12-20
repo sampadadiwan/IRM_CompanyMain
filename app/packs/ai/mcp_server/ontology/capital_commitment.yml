@@ -214,10 +214,9 @@ measures:
 caveats:
   - >-
     A folio can be denominated in a different currency from its fund (folio_currency vs the
-    fund's currency). committed_amount, call_amount and uncalled are in the FUND's currency, but
-    aggregated sums on this entity are NOT currency-resolved and come back marked
-    currency_unresolved — group by fund_id, or filter to one fund, before quoting a total. For a
-    firm-wide dry-powder total that is split by currency, aggregate `uncalled` on list_funds.
+    fund's currency). committed_amount, call_amount and uncalled are in the FUND's currency, folio_* amounts in the
+    folio's. Money sums and group_by results come back split by the currency each amount is stored in: quote each
+    separately and never add them together.
   - >-
     Money filters take MAJOR units, not cents.
   - >-

@@ -114,8 +114,7 @@ caveats:
     Quantities are signed. "Units issued" and "units held" are different questions — the sum
     gives you held, and filtering owner_type_eq 'CapitalRemittance' gives you issued.
   - >-
-    Aggregated money sums on this entity are NOT currency-resolved and come back marked
-    currency_unresolved.
+    Money sums and group_by results are split by the fund's currency. Never add the currencies together.
   - Money filters take MAJOR units, not cents.
 
 tools:

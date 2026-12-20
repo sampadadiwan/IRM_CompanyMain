@@ -23,11 +23,33 @@ Feature: FundAssistant currency-aware aggregation
     When I sum capital calls by "call_amount"
     Then the sum result should report separate totals for "USD" and "INR" instead of one blended number
 
-  # CapitalCommitment has a fund-currency-vs-folio-currency duality that isn't safe to
-  # resolve with a single per-model rule (see CURRENCY_GROUPING's comment in
-  # fund_assistant_data_manager.rb) -- it's deliberately left out of CURRENCY_GROUPING, and
-  # this flag is how the caller finds out that particular total hasn't been currency-checked.
-  Scenario: A model without a resolved currency source is flagged, not silently trusted
-    Given there is a capital commitment for the entity
+  Scenario: Commitments in INR and USD funds are never added together
+    Given there is a commitment of 100000 rupees in an "INR" fund with folio currency "INR"
+    And there is a commitment of 500 rupees in an "USD" fund with folio currency "INR"
     When I sum capital commitments by "committed_amount"
-    Then the sum result should be marked as currency_unresolved
+    Then the sum result should report separate totals for "USD" and "INR" instead of one blended number
+
+  # folio_* columns are stored in the folio's currency, not the fund's
+  Scenario: A folio amount is split by the folio's currency
+    Given there is a commitment of 100000 rupees in an "INR" fund with folio currency "INR"
+    And there is a commitment of 500 rupees in an "INR" fund with folio currency "USD"
+    When I sum capital commitments by "folio_committed_amount"
+    Then the sum result should report separate totals for "USD" and "INR" instead of one blended number
+    When I group capital commitments by "fund_id" summing "folio_committed_amount"
+    Then each commitment group carries its own currency
+
+  # Call 1000 each: A paid and unverified, B paid nothing, C paid 400 verified
+  Scenario: Outstanding and money received but not verified are figured by the server
+    Given a call where one investor paid unverified, one paid nothing and one paid part
+    When I sum capital remittances by "outstanding"
+    Then the sum result should be a single total of 1600 with currency "INR"
+    When I sum capital remittances by "unverified_collected"
+    Then the sum result should be a single total of 1000 with currency "INR"
+    When I list capital remittances with outstanding over 10
+    Then the remittances listed are "LP B, LP C"
+    # The overdue question as the ontology tells the model to ask it
+    When I list capital remittances owing on calls already due
+    Then the remittances listed are "LP B, LP C"
+    When I group capital remittances by "fund_id" summing "outstanding"
+    Then the grouped total is 1600 in "INR"
+    And the remittance payments and fund units sums are not marked currency_unresolved

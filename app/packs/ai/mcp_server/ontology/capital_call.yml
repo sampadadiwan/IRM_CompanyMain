@@ -160,11 +160,10 @@ measures:
     via: aggregate
     description: Total capital received against these calls.
   outstanding:
-    expression: sum of due_amount
+    expression: sum of outstanding on list_capital_remittances
     via: rows
     description: >-
-      Not available as an aggregate — due_amount is computed per row in Ruby. Fetch rows and
-      sum due_amount, or subtract total_collected from total_called if fees can be ignored.
+      Not a figure on the call. Aggregate 'sum' of outstanding on list_capital_remittances, filtered by capital_call_id_eq.
   percentage_raised:
     expression: total_collected / total_called * 100
     via: derived

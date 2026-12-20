@@ -25,6 +25,19 @@ class CapitalRemittance < ApplicationRecord
   watches_approval_figures APPROVAL_FIGURES, parent: :capital_call, creates_are_catch_up: true
   include RansackerAmounts.new(fields: %w[call_amount collected_amount capital_fee other_fee arrear_amount])
 
+  # What is still owed (due_amount, but an overpayment never offsets another investor's dues) and money that has arrived
+  # but is not verified yet, so the MCP tools filter and total both instead of the model subtracting. SQL twins are
+  # listed in FundAssistantDataManager::DERIVED_MONEY_FIELDS.
+  OUTSTANDING_CENTS_SQL = "CASE WHEN capital_remittances.call_amount_cents + capital_remittances.other_fee_cents > capital_remittances.collected_amount_cents " \
+                          "THEN capital_remittances.call_amount_cents + capital_remittances.other_fee_cents - capital_remittances.collected_amount_cents ELSE 0 END".freeze
+  UNVERIFIED_COLLECTED_CENTS_SQL = "CASE WHEN capital_remittances.verified THEN 0 ELSE capital_remittances.collected_amount_cents END".freeze
+
+  { outstanding: OUTSTANDING_CENTS_SQL, unverified_collected: UNVERIFIED_COLLECTED_CENTS_SQL }.each do |name, sql|
+    ransacker name, formatter: proc { |v| v.to_d } do |_parent|
+      Arel.sql("(#{sql}) / 100.0")
+    end
+  end
+
   STANDARD_COLUMNS = {
     "Investing Entity; text-col" => "investing_entity_name; text-col",
     "Folio No; text-col" => "folio_id; text-col",
@@ -447,7 +460,7 @@ class CapitalRemittance < ApplicationRecord
     # notification_sent is whitelisted so the remittance search page can be filtered down to
     # exactly the investors to change before running the bulk "Mark Notification Sent / Unsent"
     # actions — see CapitalRemittanceSetNotificationSent.
-    %w[call_amount collected_amount capital_fee other_fee folio_id investor_name payment_date remittance_date status verified notification_sent arrear_amount fund_id capital_call_id capital_commitment_id].sort
+    %w[call_amount collected_amount capital_fee other_fee folio_id investor_name payment_date remittance_date status verified notification_sent arrear_amount outstanding unverified_collected fund_id capital_call_id capital_commitment_id].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)
