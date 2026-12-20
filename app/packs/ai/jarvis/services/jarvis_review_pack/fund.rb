@@ -106,7 +106,7 @@ class JarvisReviewPack::Fund # rubocop:disable Style/ClassAndModuleChildren
     tool = @tools[name]
     return nil unless tool
 
-    parsed = JSON.parse(tool.execute(**args).to_s)
+    parsed = JSON.parse(McpToolBridge.split_cut(tool.execute(**args).to_s).first)
     parsed.is_a?(Hash) && parsed["error"] ? nil : parsed
   rescue JSON::ParserError, KeyError
     nil

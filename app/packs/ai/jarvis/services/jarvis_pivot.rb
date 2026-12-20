@@ -199,14 +199,15 @@ module JarvisPivot
 
     def totals_row
       finish_notes
-      return nil unless @money && @duplicates.empty?
+      return nil unless @money && @duplicates.empty? && !@entry["truncated"]
 
       sums = @across_shown.map do |across|
         singles = @rows_shown.filter_map { |labels| @cells[[labels, across]].first }
         singles.empty? ? nil : singles.sum { |v| JarvisAnswerTable.amount_of(v)[:number] }
       end
       prefix = JarvisAnswerTable.amount_of(@cells.values.flatten.compact.first)[:prefix]
-      row = { label: "Total (#{@rows_shown.size})", cells: sums.map { |sum| sum ? JarvisAnswerTable.money(nil, sum, prefix) : "" }, change: "", percent: "" }
+      label = @rows_more.to_i.positive? ? "Total of the #{@rows_shown.size} shown" : "Total (#{@rows_shown.size})"
+      row = { label: label, cells: sums.map { |sum| sum ? JarvisAnswerTable.money(nil, sum, prefix) : "" }, change: "", percent: "" }
       # The Change of the totals is only honest when no row is missing a cell
       complete = @rows_shown.all? { |labels| @across_shown.all? { |across| @cells[[labels, across]].size == 1 } }
       row.merge!(change_of({ number: sums[0], prefix:, scale: 2 }, { number: sums[1], prefix:, scale: 2 })) if @two && complete && sums[0] && sums[1]

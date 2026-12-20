@@ -19,6 +19,16 @@ module McpToolBridge
 
   module_function
 
+  # The notice ApplicationMcpTool#json adds after a cut list, on its own line (JSON text holds no raw newlines)
+  CUT_NOTICE = /\n(\{"truncated":true,.*\})\z/
+
+  # @param text [String] a tool result
+  # @return [Array(String, Hash)] the data's JSON text, and the notice when the list was cut (else nil)
+  def split_cut(text)
+    notice = text.to_s[CUT_NOTICE, 1]
+    notice ? [text.to_s.sub(CUT_NOTICE, ""), JSON.parse(notice)] : [text.to_s, nil]
+  end
+
   # S-1b — the tool's JSON text without the signed-link keys, at any depth; text that is not JSON is unchanged
   #
   # @param text [String] a tool result
@@ -91,9 +101,8 @@ module McpToolBridge
       return refuse(args, "missing argument: #{missing.join(', ')}") if missing.any?
 
       response = @mcp_class.call(server_context: @server_context, **args.transform_keys(&:to_sym))
-      text = Array(response.content).filter_map { |part| part[:text] || part["text"] }.join("\n")
-      # S-1b — the Support Assistant never receives a signed file link, only view_link
-      text = McpToolBridge.without_signed_urls(text)
+      # S-1b — the Support Assistant never receives a signed file link, only view_link (each part is its own JSON)
+      text = Array(response.content).filter_map { |part| part[:text] || part["text"] }.map { |part| McpToolBridge.without_signed_urls(part) }.join("\n")
       # X13, X17 — a refusal (ontology, not found or no access) reaches the model as the tool's error text
       # (ApplicationMcpTool#error answers with an {"error": …} body, not an MCP error flag)
       record(args, response.error? || text.start_with?('{"error"') ? "error" : "ok")

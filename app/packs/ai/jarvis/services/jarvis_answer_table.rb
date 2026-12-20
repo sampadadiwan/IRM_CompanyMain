@@ -3,7 +3,7 @@
 # Draws an answer table from a lookup of the same session (design D5, card ⑥). The rows come only from the result cache,
 # never from what the model says; the header line is written by CapHive from the lookup actually made; a column the lookup
 # did not return is left out; at most 50 rows are shown ("and N more"); a money column gets a Total row computed here from
-# the rows shown. The model's title is shown small and escaped by the partial.
+# the rows shown (labelled as such when more are not shown; none at all when the lookup itself was cut). The model's title is shown small and escaped by the partial.
 #
 # A comparison (`pivot:`) is handed to JarvisPivot (design D10); the header, caps, money format and escaping are the same.
 #
@@ -55,12 +55,13 @@ module JarvisAnswerTable
     shown -= empty
     return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
 
-    totals = shown.index_with { |column| money_total(rows.pluck(column)) }.compact
+    # A sum over part of what matched would read as the total: a cut lookup gets no Total row
+    totals = entry["cut"] ? {} : shown.index_with { |column| money_total(rows.pluck(column)) }.compact
     locals = {
       header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
       labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
       more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
-      show_totals: totals.any?, restore_link: restore_link(entry["rows"]),
+      show_totals: totals.any?, unknown_more: entry["cut"] && entry["total"].to_i <= rows.size, restore_link: restore_link(entry["rows"]),
       links: row_links(rows), link_index: shown.index(NAME_COLUMNS.find { |column| shown.include?(column) }) || 0
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
@@ -96,7 +97,12 @@ module JarvisAnswerTable
     label = JarvisFilterLabel.call(user: session.user, tool_name: entry["tool"], args: entry["args"])
     time = I18n.l(Time.zone.parse(entry["fetched_at"]), format: :abbr_date_time)
     # "· This page: Fund 1" when the server limited the lookup to the page's record (JarvisPageScope)
-    [label, ("This page: #{entry['page_scope']}" if entry["page_scope"]), time].compact_blank.join(" · ")
+    # Said on everything drawn from a lookup that returned only part of what matched
+    if entry["truncated"]
+      total = entry["total"].to_i
+      cut = total > entry["rows"].size ? "first #{entry['rows'].size} of #{total} rows" : "first #{entry['rows'].size} rows; more match"
+    end
+    [label, ("This page: #{entry['page_scope']}" if entry["page_scope"]), cut, time].compact_blank.join(" · ")
   end
 
   def cell(value)

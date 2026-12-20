@@ -192,7 +192,7 @@ class PortfolioAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |c|
+    CutList.map(results) do |c|
       {
         id: c.id,
         name: c.investor_name,
@@ -251,7 +251,7 @@ class PortfolioAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |v|
+    CutList.map(results) do |v|
       {
         id: v.id,
         entity: v.entity.name,
@@ -297,7 +297,7 @@ class PortfolioAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |i|
+    CutList.map(results) do |i|
       {
         id: i.id,
         fund: i.fund&.name,
@@ -368,7 +368,7 @@ class PortfolioAssistantDataManager
 
     results = results.includes(:fund, :investment_instrument)
     results = results.order(:fund_id, :portfolio_company_name, :id) if ransack_query[:s].blank?
-    bounded_limit(results, limit).map { |h| holding_row(h) }
+    CutList.map(bounded_limit(results, limit)) { |h| holding_row(h) }
   end
 
   # One holding as the CFO reads it. Amounts are plain numbers in major units of `currency` (the fund's);
@@ -579,7 +579,7 @@ class PortfolioAssistantDataManager
     results = bounded_limit(results, limit)
 
     Rails.logger.debug { "[KpiQuery Debug] SQL after ransack: #{results.to_sql}" }
-    results.includes(:investor_kpi_mapping, :entity).map { |k| kpi_row(k) }
+    CutList.map(results.includes(:investor_kpi_mapping, :entity)) { |k| kpi_row(k) }
   end
 
   # One KPI with the unit it is reported in. `value` alone is not comparable between companies: Revenue can be in
@@ -688,7 +688,7 @@ class PortfolioAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |r|
+    CutList.map(results) do |r|
       {
         id: r.id,
         fund_id: r.fund_id,
@@ -737,7 +737,7 @@ class PortfolioAssistantDataManager
     documents = bounded_limit(documents, limit)
 
     # H1 — only the documents the user may open
-    visible_documents(documents).map do |d|
+    shown = visible_documents(documents).map do |d|
       {
         id: d.id,
         name: d.name,
@@ -755,6 +755,7 @@ class PortfolioAssistantDataManager
         view_link: "/documents/#{d.id}"
       }
     end
+    CutList.of(shown, documents)
   end
 
   # Gets details and text for a specific document.
@@ -856,7 +857,7 @@ class PortfolioAssistantDataManager
     investments = Pundit.policy_scope(@user, Investment).where(portfolio_company_id: companies.pluck(:id)).ransack(ransack_query).result
     investments = bounded_limit(investments, limit)
 
-    investments.map do |i|
+    CutList.map(investments) do |i|
       {
         id: i.id,
         portfolio_company: i.portfolio_company&.investor_name,

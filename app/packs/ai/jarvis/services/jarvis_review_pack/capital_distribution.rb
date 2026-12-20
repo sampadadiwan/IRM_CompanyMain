@@ -100,7 +100,7 @@ class JarvisReviewPack::CapitalDistribution # rubocop:disable Style/ClassAndModu
   def read(name, **args)
     return nil unless @tools[name]
 
-    parsed = JSON.parse(@tools.fetch(name).execute(**args).to_s)
+    parsed = JSON.parse(McpToolBridge.split_cut(@tools.fetch(name).execute(**args).to_s).first)
     parsed.is_a?(Hash) && parsed["error"] ? nil : parsed
   rescue JSON::ParserError, KeyError
     nil

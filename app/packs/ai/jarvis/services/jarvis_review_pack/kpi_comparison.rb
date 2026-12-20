@@ -191,7 +191,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
   end
 
   def read(**args)
-    parsed = JSON.parse(@tools.fetch("list_portfolio_kpis").execute(**args).to_s)
+    parsed = JSON.parse(McpToolBridge.split_cut(@tools.fetch("list_portfolio_kpis").execute(**args).to_s).first)
     parsed.is_a?(Hash) && parsed["error"] ? nil : parsed
   rescue JSON::ParserError, KeyError
     nil

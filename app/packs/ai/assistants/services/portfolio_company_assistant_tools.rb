@@ -63,7 +63,7 @@ module PortfolioCompanyAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_valuations(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_valuations(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -96,7 +96,7 @@ module PortfolioCompanyAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_portfolio_investments(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_portfolio_investments(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -129,7 +129,7 @@ module PortfolioCompanyAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_portfolio_kpis(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_portfolio_kpis(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -159,7 +159,7 @@ module PortfolioCompanyAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_fund_ratios(query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_fund_ratios(query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -183,7 +183,7 @@ module PortfolioCompanyAssistantTools
     end
 
     def execute(scope: nil, query: {}, sort: nil, limit: nil)
-      @data_manager.list_documents(scope: scope, query: query || {}, sort: sort, limit: limit).to_json
+      CutList.text(@data_manager.list_documents(scope: scope, query: query || {}, sort: sort, limit: limit))
     end
   end
 
@@ -267,11 +267,11 @@ module PortfolioCompanyAssistantTools
     end
 
     def execute(query: {}, sort: nil, limit: nil)
-      @data_manager.get_investments_in_cap_table(
+      CutList.text(@data_manager.get_investments_in_cap_table(
         query: query || {},
         sort: sort,
         limit: limit
-      ).to_json
+      ))
     end
   end
 

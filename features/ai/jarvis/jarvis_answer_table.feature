@@ -70,7 +70,7 @@ Feature: Jarvis answer table
       """
     Then the screen has 50 table rows
     And the screen shows "and 12 more"
-    And the screen shows "Total (50)"
+    And the screen shows "Total of the 50 shown"
 
   # E9 — Edge case: the total is added up by CapHive from the rows shown
   Scenario: Totals

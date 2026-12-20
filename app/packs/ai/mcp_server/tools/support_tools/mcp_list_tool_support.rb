@@ -47,6 +47,6 @@ module McpListToolSupport
     rows = results.limit(limit.presence || FundAssistantDataManager::DEFAULT_QUERY_LIMIT)
     # .includes() with no arguments raises, so only when the tool names an association
     rows = rows.includes(*includes) if includes.any?
-    json(rows.map(&serialize))
+    json(CutList.map(rows, &serialize))
   end
 end

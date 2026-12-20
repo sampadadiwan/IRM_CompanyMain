@@ -48,7 +48,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       # FundAssistantDataManager#list_capital_calls now hard-errors on any non-blank scope
       # (see that method's comment) rather than silently ignoring one, so this tool must not
       # advertise or pass through a capability that doesn't exist.
-      @data_manager.list_capital_calls(query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_calls(query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -77,7 +77,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_capital_commitments(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_commitments(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -108,7 +108,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_capital_remittances(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_remittances(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -138,7 +138,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:group_by] ||= group_by_field if group_by_field.present?
 
       # No `scope:` forwarded -- see ListSpecificFundCapitalCalls above for why.
-      @data_manager.list_capital_distributions(query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_distributions(query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -168,7 +168,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:group_by] ||= group_by_field if group_by_field.present?
 
       # No `scope:` forwarded -- see ListSpecificFundCapitalCalls above for why.
-      @data_manager.list_capital_remittance_payments(folio_ids: folio_ids, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_remittance_payments(folio_ids: folio_ids, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -200,7 +200,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_capital_distribution_payments(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_capital_distribution_payments(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -228,7 +228,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_portfolio_investments(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_portfolio_investments(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -255,7 +255,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_fund_ratios(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_fund_ratios(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -285,7 +285,7 @@ class SpecificFundAssistantTools < FundAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @data_manager.list_account_entries(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@data_manager.list_account_entries(folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 

@@ -73,7 +73,7 @@ module JarvisResultCache
     entry = data.deep_stringify_keys
     rows = entry["rows"].to_a
     keep = [rows.size, MAX_CACHED_ROWS].min
-    json = entry.merge("rows" => rows.first(keep), "cut" => keep < entry.fetch("total", rows.size).to_i).to_json
+    json = entry.merge("rows" => rows.first(keep), "cut" => entry["truncated"] == true || keep < entry.fetch("total", rows.size).to_i).to_json
     return json if json.bytesize <= MAX_ENTRY_BYTES
 
     low = 0

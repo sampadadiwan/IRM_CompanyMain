@@ -37,7 +37,7 @@ class ListFundUnitsTool < ApplicationMcpTool
 
     results = results.limit(limit.presence || FundAssistantDataManager::DEFAULT_QUERY_LIMIT)
 
-    json(results.map do |unit|
+    json(CutList.map(results) do |unit|
       {
         id: unit.id,
         unit_type: unit.unit_type,

@@ -223,7 +223,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |f|
+    CutList.map(results) do |f|
       {
         id: f.id,
         name: f.name,
@@ -336,17 +336,19 @@ class FundAssistantDataManager
     states -= Array(conditions["state_not_in"]).map(&:to_s) if conditions.key?("state_not_in")
     rows = rows.select { |d| states.include?(d.state.to_s) }
     rows = rows.reverse if sort.to_s == "date desc"
+    matched = rows.size
     rows = rows.first((limit.presence || DEFAULT_QUERY_LIMIT).to_i)
 
     owners = User.where(id: rows.filter_map(&:owner_id).uniq).index_by(&:id)
     links = DeadlineLinks.new
-    rows.map do |d|
+    listed = rows.map do |d|
       {
         kind: d.kind.to_s, title: d.title, date: d.date, state: d.state.to_s,
         fund: d.fund&.name, investor: d.detail, owner: owners[d.owner_id]&.full_name,
         view_link: links.fund_deadline_path(d)
       }
     end
+    matched > listed.size ? CutList.new(listed, total_count: matched) : listed
   end
 
   def parse_iso_date(value)
@@ -369,7 +371,7 @@ class FundAssistantDataManager
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results.includes(:owner, :user, :attendees).order(:start_time), limit)
-    results.map do |e|
+    CutList.map(results) do |e|
       {
         id: e.id,
         title: e.title,
@@ -410,7 +412,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |c|
+    CutList.map(results) do |c|
       {
         id: c.id,
         name: c.name,
@@ -463,7 +465,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |c|
+    CutList.map(results) do |c|
       {
         id: c.id,
         folio_id: c.folio_id,
@@ -514,7 +516,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |r|
+    CutList.map(results) do |r|
       {
         id: r.id,
         investor: r.investor_name,
@@ -574,7 +576,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |d|
+    CutList.map(results) do |d|
       {
         id: d.id,
         title: d.title,
@@ -621,7 +623,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |p|
+    CutList.map(results) do |p|
       {
         id: p.id,
         fund_name: p.fund.name,
@@ -669,7 +671,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |p|
+    CutList.map(results) do |p|
       {
         id: p.id,
         fund_name: p.fund.name,
@@ -722,7 +724,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |i|
+    CutList.map(results) do |i|
       {
         id: i.id,
         portfolio_company_name: i.portfolio_company&.name,
@@ -778,7 +780,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    mapped = results.map do |r|
+    mapped = CutList.map(results) do |r|
       {
         id: r.id,
         fund_id: r.fund_id,

@@ -30,7 +30,7 @@ module PortfolioAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_portfolio_companies(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_portfolio_companies(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -101,7 +101,7 @@ module PortfolioAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_valuations(portfolio_company_id: portfolio_company_id, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_valuations(portfolio_company_id: portfolio_company_id, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -135,7 +135,7 @@ module PortfolioAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_portfolio_investments(portfolio_company_id: portfolio_company_id, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_portfolio_investments(portfolio_company_id: portfolio_company_id, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -174,7 +174,7 @@ module PortfolioAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_portfolio_kpis(portfolio_company_ids: portfolio_company_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_portfolio_kpis(portfolio_company_ids: portfolio_company_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -206,7 +206,7 @@ module PortfolioAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_fund_ratios(portfolio_company_id: portfolio_company_id, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_fund_ratios(portfolio_company_id: portfolio_company_id, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -231,7 +231,7 @@ module PortfolioAssistantTools
     end
 
     def execute(portfolio_company_id:, scope: nil, query: {}, sort: nil, limit: nil)
-      @assistant.list_documents(portfolio_company_id: portfolio_company_id, scope: scope, query: query || {}, sort: sort, limit: limit).to_json
+      CutList.text(@assistant.list_documents(portfolio_company_id: portfolio_company_id, scope: scope, query: query || {}, sort: sort, limit: limit))
     end
   end
 
@@ -316,12 +316,12 @@ module PortfolioAssistantTools
     end
 
     def execute(portfolio_company_ids:, query: {}, sort: nil, limit: nil)
-      @assistant.get_investments_in_cap_table(
+      CutList.text(@assistant.get_investments_in_cap_table(
         portfolio_company_ids: portfolio_company_ids,
         query: query || {},
         sort: sort,
         limit: limit
-      ).to_json
+      ))
     end
   end
 
@@ -356,6 +356,7 @@ module PortfolioAssistantTools
 
         html = generate_chart_html(data_results.to_json, prompt)
         summary = "Successfully plotted KPI chart. Data points: #{data_results.size}. Sample: #{data_results.take(3).to_json}..."
+        summary += " #{data_results.notice[:note]}" if data_results.is_a?(CutList)
         return "#{summary}\n\n#{html}"
       end
 

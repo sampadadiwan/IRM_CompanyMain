@@ -79,15 +79,19 @@ module JarvisKpiTiles
   def amount_for(pick, column, rows, entry, notes, name)
     case pick
     when "count"
+      # Matches counted over a cut list, or a cut list whose true count is not known, would be a part passed off as all
+      partial = !rows.equal?(entry["rows"]) || (entry["truncated"] && entry["total"].to_i <= rows.size)
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"] && partial
+
       # The lookup's full count when nothing narrows it, otherwise the cached rows that match
       (rows.equal?(entry["rows"]) ? entry["total"].to_i : rows.size).to_s
     when "total"
       return fail_note(notes, name, "total needs a column") unless column
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate sum") if entry["cut"]
 
       total = JarvisAnswerTable.money_total(rows.pluck(column))
       return fail_note(notes, name, "#{column} is not money: use count or value") unless total
 
-      notes << "#{name}: total of the first #{entry['rows'].size} of #{entry['total']} rows" if entry["cut"]
       total
     else
       value_of(column, rows, notes, name)

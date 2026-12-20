@@ -49,7 +49,10 @@ class ApplicationMcpTool < MCP::Tool
     # @param data [Object] anything that serialises to JSON
     # @return [MCP::Tool::Response]
     def json(data)
-      MCP::Tool::Response.new([{ type: "text", text: data.to_json }])
+      parts = [{ type: "text", text: data.to_json }]
+      # A cut list keeps its rows as they were; the true count goes in a second part
+      parts << { type: "text", text: data.notice.to_json } if data.is_a?(CutList)
+      MCP::Tool::Response.new(parts)
     end
 
     # @param message [String] why the call could not be served

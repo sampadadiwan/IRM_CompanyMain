@@ -82,7 +82,7 @@ Feature: Jarvis comparison tables
     When Jarvis shows a comparison of "fc_5" by "investor" across "capital_call" of "due_amount"
     Then the comparison has 50 body rows
     And the screen shows "and 12 more"
-    And the screen shows "Total (50)"
+    And the screen shows "Total of the 50 shown"
 
   # E106 — Edge case: Change from zero is a number, its percentage is a dash
   Scenario: Change from zero

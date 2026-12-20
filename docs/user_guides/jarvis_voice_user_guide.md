@@ -270,6 +270,9 @@ It is ignored while the cursor is in a text field, and it does not exist for inv
 **How do I find out what I can ask Jarvis?**
 Press **How to use** at the top of the Jarvis panel. It shows example questions that name your own funds, calls and investors. Click one and Jarvis starts, if it was off, and answers it. An example is left out when you have no record to fill it with.
 
+**Why does a table say "first 500 of 612 rows" and have no Total?**
+A lookup returns at most 500 rows (fewer if you asked for the first few). Jarvis then gives the true count and totals nothing from the part it has; ask "what is the total" and it asks the server for the sum over every matching record.
+
 **Can I open a record from a Jarvis table?**
 Yes. Where a row is one record (a commitment, remittance, KYC, fund and so on), its name is a link that opens that record in a new tab, so Jarvis keeps running. For example, in "who hasn't paid on Call 4?" each investor's name opens their remittance. Totals, comparisons, charts and tiles have no links, and neither do lists whose records have no link yet (such as valuations or KPIs).
 

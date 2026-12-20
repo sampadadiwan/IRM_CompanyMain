@@ -29,6 +29,8 @@ class JarvisToolRunner
   NO_UNIT_NOTE = "Some KPI values have no unit recorded: say them as a plain number followed by \"units not recorded\", never with a currency, and never as crore, lakh, million or billion."
   UNIT_WORDS = { "crore" => "crore", "crores" => "crore", "lakh" => "lakh", "lakhs" => "lakh", "million" => "million", "millions" => "million",
                  "billion" => "billion", "billions" => "billion", "thousand" => "thousand", "thousands" => "thousand" }.freeze
+  CUT_NOTE = "This list is cut: more records match than were returned. Never count, add up or call these rows the total or all of them; " \
+             "say how many match (row_count) if given, and for a total or a count call the lookup again with aggregate."
   # Fixed reason codes stored on a lookup row (the row keeps no free text)
   # CFO review B7 — argument hints (see bare_field_hint, unknown_key_problem)
   RANSACK_PREDICATE = /_(eq|not_eq|in|not_in|lt|lteq|gt|gteq|cont|not_cont|i_cont|start|not_start|end|not_end|matches|does_not_match|null|not_null|present|blank|true|not_true|false|not_false|(cont|eq|in|lt|gt|lteq|gteq|start|end)_(any|all))\z/
@@ -125,18 +127,19 @@ class JarvisToolRunner
     return run_own(raw, started) if own_tool?(tool)
 
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-    data = parse(raw)
+    body, cut = raw.is_a?(String) ? McpToolBridge.split_cut(raw) : [raw, nil]
+    data = parse(body)
     # A refusal is an {"error": …} object, or a plain sentence such as "Fund not found or access denied" (get_ tools)
     error = data.is_a?(Hash) ? data["error"] : (data.is_a?(String) && data)
     rows = error ? [] : rows_of(data)
     fetched_at = Time.current
-    store_rows(rows, fetched_at) if rows.any?
+    store_rows(rows, fetched_at, cut) if rows.any?
     hint = error && bare_field_hint
     error = [error.to_s.presence || ARGUMENT_FALLBACK, hint].compact.join(" ") if error && (hint || error.to_s.blank?)
     @recorded[:reason] = "invalid_arguments" if hint && @recorded.is_a?(Hash) && @recorded[:reason].blank?
-    for_model = error ? error.to_s : for_model_of(data)
+    for_model = error ? error.to_s : for_model_of(data, cut)
     record(outcome: error ? "error" : "ok", reason: error ? @recorded[:reason] : nil, row_count: error ? nil : rows.size,
-           figures: error ? nil : figures_of(rows), duration_ms: duration, for_model:)
+           figures: error ? nil : figures_of(rows, cut), duration_ms: duration, for_model:)
     Result.new(for_model:)
   end
 
@@ -195,7 +198,7 @@ class JarvisToolRunner
 
   # H108, E123–E127 — the exact figures plus the words to SPEAK them in the firm's style: a `<column>_spoken` next to each money value
   # (only while a result is small enough to read out) and, always, a summary with each money column's total
-  def for_model_of(data)
+  def for_model_of(data, cut = nil)
     rules = spoken_rules
     list = (data.is_a?(Array) ? data : [data]).grep(Hash)
     spoken = data
@@ -205,8 +208,13 @@ class JarvisToolRunner
     elsif data.is_a?(Hash)
       spoken = with_spoken_fields(data, rules)
     end
-    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules) }
+    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules, cut:) }
     notes = []
+    if cut
+      # The true count (nil when it cannot be said), never the number of rows that came back
+      summary.merge!("row_count" => cut["total_count"], "rows_returned" => list.size, "truncated" => true).compact!
+      notes << CUT_NOTE
+    end
     notes << NO_UNIT_NOTE if kpi_without_unit?(list)
     notes << UNIT_DOUBT_NOTE if list.any? { |row| kpi?(row) && row["unit_doubtful"] }
     summary["note"] = notes.join(" ") if notes.any?
@@ -285,7 +293,10 @@ class JarvisToolRunner
   end
 
   # { "due_amount" => { "value" => "₹4,20,00,000.00", "spoken" => "4.2 crore rupees" } } for every column that is money throughout
-  def spoken_totals(list, rules)
+  # A cut list has no totals: the sum of the rows returned is not the answer to anything
+  def spoken_totals(list, rules, cut: nil)
+    return {} if cut
+
     list.flat_map(&:keys).uniq.each_with_object({}) do |column, totals|
       values = list.filter_map { |row| row[column] unless row[column].to_s.strip.empty? }
       parsed = values.map { |value| money_of(value) }
@@ -317,19 +328,21 @@ class JarvisToolRunner
     value.nil? || [String, Numeric, true, false].any? { |type| type === value } # rubocop:disable Style/CaseEquality
   end
 
-  def store_rows(rows, fetched_at)
+  # `total` is how many records matched, which for a cut list is more than the rows kept
+  def store_rows(rows, fetched_at, cut = nil)
     # page_scope: the label of the record the server limited this lookup to (the table header says "This page: Fund 1")
     JarvisResultCache.write(@session, @call_ref, {
-      tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: rows.size,
+      tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: cut&.dig("total_count") || rows.size, truncated: (true if cut),
       fetched_at: fetched_at.iso8601, page_scope: @scope_label
     }.compact)
   end
 
   # The numbers the answer carried (for the spoken-figure check, phase 3): the row count, each money column's total, then the
   # individual numbers, at most 100
-  def figures_of(rows)
-    numbers = [rows.size]
-    rows.first.to_h.each_key do |column|
+  def figures_of(rows, cut = nil)
+    # A cut list's true count may be said; a total of the rows returned may not
+    numbers = [cut ? cut["total_count"] : rows.size].compact
+    (cut ? {} : rows.first.to_h).each_key do |column|
       total = JarvisAnswerTable.money_total(rows.pluck(column))
       numbers << BigDecimal(total.gsub(/[^\d.-]/, "")).to_f if total
     end
@@ -387,6 +400,7 @@ class JarvisToolRunner
 
     # An Outbox call repeated by the browser did nothing the second time (E258): say so, so the model does not draft or propose it again
     note = "this call was already done; nothing was drafted or proposed again" if JarvisOutboxTools::NAMES.include?(lookup.tool_name)
+    note ||= CUT_NOTE if entry && entry["truncated"]
     Result.new(for_model: { "call_ref" => @call_ref, "data" => entry ? entry["rows"] : [], "repeated" => true, "note" => note }.compact)
   end
 

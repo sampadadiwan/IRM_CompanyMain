@@ -28,7 +28,7 @@
       <tfoot>
         <tr class="fw-semibold">
           <% columns.each_with_index do |_column, index| %>
-            <td><%= index.zero? ? ["Total (#{total_count})", totals[0]].compact.join(" ") : totals[index] %></td>
+            <td><%= index.zero? ? [more.positive? ? "Total of the #{total_count} shown" : "Total (#{total_count})", totals[0]].compact.join(" ") : totals[index] %></td>
           <% end %>
         </tr>
       </tfoot>
@@ -40,5 +40,7 @@
   <% end %>
   <% if more.positive? %>
     <p class="text-muted small mb-0">and <%= more %> more</p>
+  <% elsif local_assigns[:unknown_more] %>
+    <p class="text-muted small mb-0">and more</p>
   <% end %>
 </div>

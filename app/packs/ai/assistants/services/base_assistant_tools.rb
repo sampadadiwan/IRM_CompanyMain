@@ -145,6 +145,7 @@ class BaseAssistantTools
       # Provide a summary so the LLM knows what was plotted without seeing the raw data
       summary = "Successfully plotted a chart for #{resource}. "
       summary += "Data points: #{data_results.size}. "
+      summary += "#{data_results.notice[:note]} " if data_results.is_a?(CutList)
       summary += "Summary of data: #{data_results.take(3).to_json}..." if data_results.is_a?(Array)
 
       "#{summary}\n\n#{html}"
