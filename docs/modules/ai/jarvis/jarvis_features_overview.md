@@ -498,7 +498,7 @@ sequenceDiagram
     S->>F: brief + facts + flags as fenced data
     F-->>S: JSON: spoken, sections with findings and fact ids, questions, next steps
     S->>V: every figure and date must equal a fact the finding cites
-    V-->>S: verified findings, or "Not checked" with a reason; spoken line or the safe line
+    V-->>S: verified findings, or "Not checked" with a reason, plus the spoken line or the safe line
     S-->>U: Review card (Turbo broadcast), Ready answers, /jarvis_deep_runs/:id
 ```
 
