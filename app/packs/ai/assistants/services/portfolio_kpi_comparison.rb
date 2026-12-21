@@ -525,7 +525,7 @@ class PortfolioKpiComparison
   def combined_rows(name, rows, main_unit)
     raise Refused, "#{name} is a rate, so a total of it means nothing. Use combine average or median." if @combine == "total" && (@formula.ratio? || main_unit&.first == "percentage")
 
-    PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held), tolerance: @tolerance).call(rows).map do |found|
+    PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held), tolerance: @tolerance, waiting: @pending.to_h).call(rows).map do |found|
       point = found[:point]
       now = point.dup.tap { |total| total.stored = found[:value] * point.scale }
       base = point.dup.tap { |total| total.stored = found[:base] * point.scale } if found[:base]

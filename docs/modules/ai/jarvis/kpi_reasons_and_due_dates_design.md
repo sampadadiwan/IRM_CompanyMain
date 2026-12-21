@@ -10,7 +10,7 @@ Status, Dec 21, 2026: **part 2 (due dates and reminders) is built. Part 1 (askin
 | A company's own number of days | The custom field `kpi_days_to_report` on the company. "60" and "60 days" both work, 0 is ignored | No new column on investors |
 | When the date is fixed | When the report is created, or first asked for if the setting came later | A firm can switch it on with reports already open |
 | Shortest time to answer | 7 days from being asked, or from being reopened | A request for an old period would be late on the day it was sent |
-| Late | Asked for, no figures in, past the due date. Figures waiting for approval are not late | The company has done its part. A report reopened with its figures still in it counts as in: whoever reopened it follows up |
+| Late | Asked for, no figures in, past the due date. Figures waiting for approval are not late | The company has done its part. A report sent back for correction is owed again until a figure is written after that day (`kpi_reports.reopened_at`), though it still holds the old ones |
 | Asked again too soon | A reminder is not drafted, and a waiting one is withdrawn, within 2 days of the last one | Two people chasing the same company |
 | Nobody to email | Named as skipped. If contacts are removed after drafting, the send fails and says so | It used to be able to say "sent" |
 

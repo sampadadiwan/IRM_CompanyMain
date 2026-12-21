@@ -26,7 +26,8 @@ module JarvisAutoTable
     "exit_multiple" => %w[portfolio_company sector fund status last_sold_on cost_of_sold sale_proceeds realized_gain exit_multiple],
     "price_per_unit" => %w[portfolio_company fund price_per_unit price_date price_source price_age_days price_change_percent change_since_cost_percent fmv],
     "price_effect" => %w[portfolio_company sector fund unrealized_gain price_effect currency_effect realized_gain],
-    "opening_value" => %w[portfolio_company sector fund opening_value purchases sale_proceeds converted_in converted_out value_change closing_value value_change_percent],
+    "opening_value" => %w[portfolio_company sector fund opening_value purchases sale_proceeds converted_in converted_out value_change value_change_percent closing_value
+                          total_change],
     "moic" => %w[portfolio_company sector fund cost_of_remaining fmv share_of_value_percent total_gain income_received moic irr_percent]
   }.freeze
   # One company, a row for each fund and instrument we hold it through (get_portfolio_company_snapshot)
@@ -34,7 +35,7 @@ module JarvisAutoTable
   # What needs attention: which company, and the reasons in words
   ATTENTION_COLUMNS = %w[portfolio_company points reasons note].freeze
   # The price against the company's own growth
-  TRADING_COLUMNS = %w[portfolio_company price_change_over_year_percent revenue_change_percent value_ahead_by_points revenue_multiple revenue_multiple_year_before price_date reading].freeze
+  TRADING_COLUMNS = %w[portfolio_company price_change_since_percent revenue_change_since_percent ebitda_change_since_percent price_change_over_year_percent revenue_change_percent value_ahead_by_points revenue_multiple revenue_multiple_year_before price_date reading].freeze
   # Purchases and sales: when, which way, how many, for how much. (Three amounts and no date or direction were drawn, Dec 21, 2026)
   INVESTMENT_COLUMNS = %w[portfolio_company fund investment_date transaction quantity amount cost_per_share sale_price_per_share gain].freeze
   # Valuations: what the price was, where it came from and how far it moved

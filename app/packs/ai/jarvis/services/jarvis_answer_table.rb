@@ -36,6 +36,7 @@ module JarvisAnswerTable
                "running_share_of_value_percent" => "Running share %", "price_age_days" => "Days since the price", "price_change_percent" => "Change %",
                "change_since_cost_percent" => "Change since cost %", "value_change_percent" => "Change %", "change_percent" => "Change %",
                "price_change_over_year_percent" => "Price change %", "revenue_change_percent" => "Revenue change %", "value_ahead_by_points" => "Price ahead of revenue (points)",
+               "price_change_since_percent" => "Price change %", "revenue_change_since_percent" => "Revenue change %", "ebitda_change_since_percent" => "EBITDA change %",
                "revenue_multiple" => "Valuation / revenue", "revenue_multiple_year_before" => "A year before",
                "what_if_portfolio_change_percent" => "Change in the whole portfolio %", "share_after_percent" => "Share after %", "cost_after" => "Cost after",
                "actual_irr_percent" => "IRR now %", "scenario_irr_percent" => "IRR in the scenario %", "actual_moic" => "Multiple now", "scenario_moic" => "Multiple in the scenario",

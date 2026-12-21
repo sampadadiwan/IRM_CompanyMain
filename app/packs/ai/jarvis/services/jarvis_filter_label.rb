@@ -19,7 +19,7 @@ module JarvisFilterLabel
               "capital_distribution_ids" => "CapitalDistribution", "side_letter_id" => "SideLetter" }.freeze
   # Shown as they are, never looked up
   PLAIN_ARGS = { "folio_ids" => "folio", "from_date" => "from", "to_date" => "to", "period_end" => "period ending", "tag" => "tag", "sector" => "sector",
-                 "by" => "by", "from" => "from", "as_of" => "as of", "price_older_than_months" => "months since the price, over",
+                 "by" => "by", "from" => "from", "as_of" => "as of", "since" => "since", "price_older_than_months" => "months since the price, over",
                  "what_if_change_percent" => "what if, value change in percent:", "what_if_multiple" => "what if, total multiple:" }.freeze
   # Choices named by a fixed word: what a KPI figure is made of, said as words ("last 12 months")
   WORD_ARGS = %w[add_up combine view status].freeze

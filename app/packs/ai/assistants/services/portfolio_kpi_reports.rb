@@ -78,6 +78,7 @@ class PortfolioKpiReports
     figures = Pundit.policy_scope(@user, Kpi).unscope(:order).where(kpi_report_id: report_ids)
     @counts = figures.group(:kpi_report_id, :status).count
     @with_figures = @counts.keys.to_set(&:first)
+    @owed = KpiReport.owed.unscope(:order).where(id: report_ids).pluck(:id).to_set
     # The note CapHive writes on a figure it built from months is not something the company said
     written = figures.where.not(notes: [nil, ""]).where.not("kpis.notes LIKE ?", "#{Kpi::LEGACY_CALCULATED_NOTE_PREFIX}%")
     @comments = written.pluck(:kpi_report_id, :name, :notes).group_by(&:first)
@@ -102,20 +103,15 @@ class PortfolioKpiReports
       days_waiting: ((Time.zone.today - asked).to_i if asked && owed?(report)),
       kpis_approved: @counts.fetch([report.id, "approved"], 0),
       kpis_waiting_for_approval: @counts.fetch([report.id, "unapproved"], 0),
-      note: how_it_came(report, asked, submitted),
+      note: how_it_came(report, asked, submitted) || sent_back(report),
       report_notes: report.notes.to_s.squish.truncate(NOTES_LENGTH).presence,
       kpi_comments: comments_on(report),
       view_link: "/kpi_reports/#{report.id}"
     }
   end
 
-  # The rule of KpiReport.owed, from the counts already read: asked for, and no figures in it. Our own team may have entered them while the
-  # request stayed open; a draft whose figures nobody has approved is the company's own, not submitted yet
-  def owed?(report)
-    return @with_figures.exclude?(report.id) if report.status_link_sent?
-
-    report.status_draft_saved? && @counts.fetch([report.id, "approved"], 0).zero?
-  end
+  # KpiReport.owed says which: the same reports the Outbox drafts reminders for
+  def owed?(report) = @owed.include?(report.id)
 
   # Days past the due date: until it came, or until today when it is still owed. Nil when it was on time or has no due date
   def days_late(report, submitted)
@@ -130,6 +126,11 @@ class PortfolioKpiReports
     return if asked || submitted || @with_figures.exclude?(report.id)
 
     "Entered by our own team, so there is no request or submission date."
+  end
+
+  # Its figures are still there, and they are the ones it was sent back for
+  def sent_back(report)
+    "Sent back to the company on #{I18n.l(report.reopened_at.to_date)} for correction, and not answered yet." if report.reopened_at && owed?(report)
   end
 
   # "EBITDA: Restated after audit: lease costs moved above EBITDA"

@@ -60,6 +60,8 @@ class JarvisToolRunner
   ARGUMENT_FALLBACK = "The lookup could not run with these arguments."
   QUERY_CONTROL_KEYS = %w[s g m aggregate_field group_by].freeze
   REASONS = { "not_allowed" => NOT_ALLOWED }.freeze
+  # compare_with, as it is said after a change (change_words)
+  AGAINST_WORDS = { "budget" => "budget", "investment_case" => "the investment case", "year_ago" => "a year earlier", "previous" => "the period before" }.freeze
 
   # slot: which part of the panel the screen_html belongs in (table, chart, tiles); replace_chart: this chart replaces one already drawn this turn
   # navigate / highlight (add-jarvis-wow phase 5): a path the server built, or a key from its own list; the panel acts on them
@@ -253,7 +255,7 @@ class JarvisToolRunner
     # The last row names the companies with nothing to raise: it is not one that needs attention. Those left out by a limit are
     counted += list.sum { |row| row["row_type"] == PortfolioAttention::OTHERS ? row["rows_not_listed"].to_i - 1 : 0 }
     summary = { "row_count" => counted, "totals" => spoken_totals(list, rules, cut:) }
-    summary = JarvisKpiRows.counts(list).merge("totals" => {}) if @name == JarvisKpiRows::COMPARISON
+    summary = JarvisKpiRows.counts(list).merge("totals" => {}, **JarvisKpiRows.worth_saying(list)) if @name == JarvisKpiRows::COMPARISON
     # An aggregate count is one object: its row_count of 1 read as "1" (finding 5)
     summary = { "count" => data["count"] } if data.is_a?(Hash) && data.key?("count") && data.keys.size <= 2
     notes = []
@@ -327,8 +329,19 @@ class JarvisToolRunner
     # compare_portfolio_kpis: what the figure is set against is said in the same unit
     out["compared_value_spoken"] = kpi_spoken(row.merge("value" => row["compared_value"])) if kpi?(row) && row["compared_value"]
     # A change in the KPI's own unit ("10", "0.82 crore") is said like any figure of it
+    out["change_spoken"] = change_words(row) if kpi?(row) && row["change"] && row["change_unit"]
     %w[change_amount change_per_month].each { |key| out["#{key}_spoken"] = kpi_spoken(row.merge("value" => row[key])) if kpi?(row) && row[key] }
     out
+  end
+
+  # "18 percent below budget". Given -18.0 and "percent" apart, it was said as "18 percentage points" (spoken test, Dec 21, 2026)
+  def change_words(row)
+    change = row["change"].to_d
+    against = AGAINST_WORDS.fetch(row["compared_with"].to_s, "the earlier figure")
+    return "level with #{against}" if change.zero?
+
+    higher, lower = PortfolioKpiComparison::PLANS.key?(row["compared_with"].to_s) ? %w[above below] : ["up on", "down on"]
+    "#{change.abs.to_s('F').delete_suffix('.0')} #{row['change_unit']} #{change.positive? ? higher : lower} #{against}"
   end
 
   # How a KPI value is said, from the unit the row carries (list_portfolio_kpis: data_type, denomination, unit, currency); nil when no

@@ -11,7 +11,7 @@
 #   exits       what was sold: proceeds, its cost, gain, multiple
 #   marks       the price each holding is valued at, its date, source and age, and the one before
 #   gain_split  how much of the gain is price and how much is currency
-#   movement    opening value, bought, sold, change in value, closing value between two dates
+#   movement    opening value, bought, sold, change in value, closing value and the whole change between two dates
 #
 # Rules: funds in different currencies are never added together; shares are of everything the funds hold, not of the rows shown; an IRR is the
 # stored one and belongs to one holding, company or fund, so a mix has none; cost converted from one instrument to another is counted once.
@@ -28,7 +28,7 @@ class PortfolioHoldingComparison
   DEFAULT_SORT = { "exits" => :realized_gain, "movement" => :value_change, "marks" => :price_age_days, "gain_split" => :unrealized_gain }.freeze
   # Columns that are money in the row's currency, and in the instrument's: the Jarvis runner writes them as money
   MONEY = %w[unrealized_gain_from_price unrealized_gain_from_currency still_held_cost still_held_value invested cost_of_remaining fmv realized_gain unrealized_gain total_gain sale_proceeds cost_of_sold price_effect currency_effect realized_price_effect
-             realized_currency_effect opening_value purchases converted_in converted_out value_change closing_value what_if_value what_if_change
+             realized_currency_effect opening_value purchases converted_in converted_out value_change closing_value total_change converted_cost what_if_value what_if_change
              income_received total_gain_with_income planned_purchases planned_sales cost_after value_after].freeze
   INSTRUMENT_MONEY = %w[value_in_instrument_currency average_cost_per_unit price_per_unit previous_price company_valuation].freeze
   TOTAL = "total"
@@ -315,7 +315,7 @@ class PortfolioHoldingComparison
     columns = { invested: major(position.invested), cost_of_remaining: major(position.cost), fmv: major(position.fmv), share_of_cost_percent: percent(position.cost, whole.cost),
                 share_of_value_percent: percent(position.fmv, whole.fmv), share_of: share_of(group.currency), sale_proceeds: major(position.proceeds), realized_gain: major(position.realized),
                 unrealized_gain: major(position.fmv - position.cost), total_gain: major(position.fmv - position.cost + position.realized), moic: multiple(position),
-                **income_columns(group), **currency_columns(group), irr_percent: irr&.first, irr_as_of: irr&.last&.iso8601, first_invested_on: position.first_on&.iso8601, years_held: years_held(position), running_share_of_value_percent: nil }
+                **income_columns(group), **converted_columns(group), **currency_columns(group), irr_percent: irr&.first, irr_as_of: irr&.last&.iso8601, first_invested_on: position.first_on&.iso8601, years_held: years_held(position), running_share_of_value_percent: nil }
     what_if? ? columns.slice(:invested, :fmv, :share_of_value_percent, :sale_proceeds, :moic).merge(what_if_columns(group, whole)) : columns
   end
 
@@ -337,6 +337,14 @@ class PortfolioHoldingComparison
     position = group.position
     received = income(group)
     { income_received: major(received), total_gain_with_income: major(position.fmv - position.cost + position.realized + received) }
+  end
+
+  # The cost another instrument was converted from, where there is any: what the stored ratios count a second time. "Why does the page say 1.53x?"
+  # had the reason in the note, but neither the company nor the amount
+  def converted_columns(group)
+    return {} unless @figures.at(@to).values.any? { |position| position.converted_in.positive? }
+
+    { converted_cost: (major(group.position.converted_in) if group.position.converted_in.positive?) }
   end
 
   def income_hidden?(group) = @figures.hidden_income(@to).intersect?(group.holdings.map(&:id))
@@ -415,12 +423,14 @@ class PortfolioHoldingComparison
     # What was there to grow. Cost converted inside the row comes in and goes out, and is there once
     base = moved[:opening_value] + moved[:purchases] + moved[:converted_in] - moved[:converted_out]
     columns = { from: @start.iso8601, **moved.transform_values { |amount| major(amount) }, value_change_percent: percent(moved[:value_change], base) }
+    # The rise or fall as a person means it. Without it the change in value was said to be the whole rise (17.0 of 20.0 crore, Dec 21, 2026)
+    columns[:total_change] = major(moved[:closing_value] - moved[:opening_value])
     # With no value at one end there is no change to speak of: "no price" had read as a fall to nothing
     columns[:opening_value] = nil if unvalued?(group, @start)
     columns[:closing_value] = nil if unvalued?(group, @to)
     return columns if columns[:opening_value] && columns[:closing_value]
 
-    columns.merge(value_change: nil, value_change_percent: nil)
+    columns.merge(value_change: nil, value_change_percent: nil, total_change: nil)
   end
 
   # opening + bought + converted in - sold - converted out + change in value = closing
@@ -485,7 +495,7 @@ class PortfolioHoldingComparison
     # What belongs to one holding or date has no total
     columns = columns.merge(columns.slice(:irr_percent, :irr_as_of, :first_invested_on, :years_held, :last_sold_on).transform_values { nil })
     rows.first.transform_values { nil }.merge(TOTAL_IN[@by] || :portfolio_company => "Total of #{rows.size}", currency: whole.currency, as_of: I18n.l(@to), as_of_date: @to.iso8601, row_type: TOTAL, group: whole,
-                                              note: [missing_price_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
+                                              note: [netted_note(whole), missing_price_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
   end
 
   # Everything the funds asked about hold in a currency: what a share is a share of
@@ -534,7 +544,9 @@ class PortfolioHoldingComparison
     position = group.position
     [(irr_note(group) if @view == "returns" && !what_if?),
      (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(group)),
-     (converted_note if @view == "returns" && position.converted_in.positive?),
+     (converted_note(group) if @view == "returns" && position.converted_in.positive?),
+     *(fund_notes(group) if @view == "returns" && @by == "fund" && !what_if?),
+     netted_note(group),
      ("Converted into another instrument of the company." if @view == "movement" && @by == "holding" && status_words(position) == "converted"),
      mark_note(group), missing_price_note(group)].compact.join(" ").presence
   end
@@ -551,9 +563,28 @@ class PortfolioHoldingComparison
   end
 
   # The ratio screens add converted cost to the cost of what it became, so their multiple is lower (Fund I 1.53, against 1.57 here)
-  def converted_note
+  def converted_note(group)
     stored = " The stored MOIC ratio counts it twice, so it is lower." if %w[company fund].include?(@by)
-    "Includes cost converted from another instrument, counted once.#{stored}"
+    # A fund's or sector's row does not say which company it was
+    companies = group.holdings.select { |holding| @figures.at(@to)[holding.id]&.converted_in&.positive? }.map(&:company).uniq
+    where = " (#{companies.size > MAX_NAMED ? "#{companies.size} companies" : companies.to_sentence})" if %w[fund sector].include?(@by)
+    "Includes cost converted from another instrument#{where}, counted once.#{stored}"
+  end
+
+  # What a fund's own figures need beside them. Fund II's 33.63% on seven months stood above Fund I's 24.39% on three years, and 17.11% was
+  # said without a word on fees
+  def fund_notes(group)
+    first_on = group.position.first_on
+    [("It first invested less than a year before this date, so its returns say little yet: say so when comparing it with an older fund." if first_on && first_on > @to - 1.year),
+     ("This IRR is before fees. What investors get, after fees, is the fund's XIRR (list_fund_ratios)." if irr_of(group))]
+  end
+
+  # Cost that went out of one instrument and into another inside the same row
+  def netted_note(group)
+    return unless @view == "movement"
+
+    moved = movement(group)
+    "What was converted went out of one instrument and into another here, so it adds nothing to the change: leave it out." if moved[:converted_in].positive? && moved[:converted_in] == moved[:converted_out]
   end
 
   def mark_note(group)

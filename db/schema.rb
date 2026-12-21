@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4677,6 +4677,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
     t.datetime "fund_notified_at"
     t.datetime "completion_notified_at"
     t.date "due_on"
+    t.datetime "reopened_at"
     t.index ["as_of"], name: "index_kpi_reports_on_as_of"
     t.index ["document_folder_id"], name: "index_kpi_reports_on_document_folder_id"
     t.index ["entity_id", "as_of"], name: "index_kpi_reports_on_entity_id_and_as_of"

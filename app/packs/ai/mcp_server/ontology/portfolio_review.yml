@@ -61,6 +61,12 @@ tools:
       sector:
         type: string
         description: Only this sector. An unknown one is refused with the sectors there are.
+      since:
+        type: string
+        format: date
+        description: >-
+          Measure from this day instead of over a year (YYYY-MM-DD). Pass it whenever the question names a time - "since March" is the
+          end of that month, e.g. 2026-03-31.
     returns:
       rows: One for each company held, the one whose price ran furthest ahead of revenue first.
       price_change_over_year_percent: The price now against the price in force a year before figures_to, per unit.
@@ -69,5 +75,9 @@ tools:
       revenue_multiple: The company's recorded valuation divided by its last twelve months' revenue. Not net of debt, so never call it EV / revenue.
       revenue_multiple_year_before: The same a year earlier.
       ebitda_last_12_months: In revenue_unit, as are ebitda_year_before, revenue_last_12_months and revenue_year_before.
+      price_change_since_percent: >-
+        With since only. The price now against the price in force on that day. The row then has revenue_change_since_percent and
+        ebitda_change_since_percent, the latest period (figures_to) against the same kind of period then (figures_then), and the figures
+        themselves - price_then, price_now, revenue_then, revenue_now, ebitda_then, ebitda_now.
       reading: What moved, in a sentence. It does not say whether the price is right, and neither should you.
       note: Why a figure is missing or what it assumes. Say it when it affects the answer.

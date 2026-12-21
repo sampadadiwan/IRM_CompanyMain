@@ -1,8 +1,8 @@
 # 100 investment questions: can Jarvis's tools answer them?
 
-**Checked:** 21 December 2026, on the local development copy, with today's changes (not committed or deployed).
+**Checked:** 21 December 2026, on the local development copy, with today's changes (committed on local `main`, `384642c1ed`; not pushed or deployed). All 100 were run again on that code: no figure had changed.
 
-**Answer:** 81 of 100 are fully answered by a lookup Jarvis has. 10 are partly answered, and 9 ask for something the firm has not recorded. 60 of the 100 rely on the new lookup, `compare_portfolio_holdings`.
+**Answer:** 82 of 100 are fully answered by a lookup Jarvis has. 9 are partly answered, and 9 ask for something the firm has not recorded. 60 of the 100 rely on the new lookup, `compare_portfolio_holdings`.
 
 This checks the **tools**. Whether Jarvis picks the right tool and says the answer well is a separate question, covered by the [spoken test](jarvis_investment_spoken_test.md). The same check for company KPIs is in [100 analyst questions](jarvis_100_analyst_questions.md).
 
@@ -26,14 +26,14 @@ Amounts are in crore rupees unless stated. "Fund I" is Demo Capital 1 Fund I.
 ```mermaid
 pie showData
     title 100 questions
-    "Answered" : 81
-    "Partly" : 10
+    "Answered" : 82
+    "Partly" : 9
     "Not recorded" : 9
 ```
 
 | Person | Questions | Answered | Partly | Gap | Not recorded |
 |---|---|---|---|---|---|
-| Investment officer | 35 | 29 | 3 | 0 | 3 |
+| Investment officer | 35 | 30 | 2 | 0 | 3 |
 | Fund manager | 35 | 29 | 3 | 0 | 3 |
 | CFO | 30 | 23 | 4 | 0 | 3 |
 
@@ -76,7 +76,7 @@ pie showData
 | 16 | What's the whole company worth at our mark for Kirana? | Answered | `compare_portfolio_holdings` | 1,030.93 crore |
 | 17 | What percentage of Kirana do we own? | Not recorded | `get_cap_table` | No cap table is recorded for this firm. In firms that have one, the lookup gives our share |
 | 18 | What revenue multiple is Kirana valued at? | Answered | `compare_value_with_trading` | 2.84 times twelve months of revenue: 1,030.93 over 362.37. It was 2.38 a year before |
-| 19 | How did we arrive at the SkillSprout valuation? | Partly | – | The price history comes back. How it was set is only in documents, which Jarvis cannot read while talking |
+| 19 | How did we arrive at the SkillSprout valuation? | Partly | `list_valuations`, then `find_in_company_documents` | The price history comes back. The papers give the basis of the entry price only; nothing says how the nil value was set |
 | 20 | How does Aster's price compare with the mark before? | Answered | `compare_portfolio_holdings` | 3.31 dollars against 2.49, up 32.9% |
 
 ### 3.3 Investment officer: exits and trouble
@@ -99,7 +99,7 @@ pie showData
 | 29 | What have we bought in the last six months? | Answered | `list_portfolio_investments` | CareFirst bridge note and the open-ended fund's purchases |
 | 30 | What would Tandoor have to be worth for us to get two times? | Answered | `compare_portfolio_holdings` | 43.16 |
 | 31 | Is Kirana's EBITDA growing as fast as its valuation? | Answered | `compare_value_with_trading` | Faster. The price rose 42.7% in a year; twelve-month EBITDA went from 8.83 to 17.76, about double |
-| 32 | What did the investment committee note on CareFirst say? | Partly | Dig deeper only | The note is filed. Jarvis cannot read documents while talking; a deep dive can |
+| 32 | What did the investment committee note on CareFirst say? | Answered | `find_in_company_documents` | April 2025: 700,000 equity shares at 226.61 rupees, 15.86 crore, with the thesis. June 2026: a note for the bridge note, approved up to 3.3 crore |
 | 33 | Have we invested in any EdTech? | Answered | `compare_portfolio_holdings` | SkillSprout, under the sector Education. Asking for "EdTech" is refused with the list of sectors |
 | 34 | What's in the pipeline? | Answered | `list_deals` | Deals the firm records |
 | 35 | What do we expect from Kirana next year? | Not recorded | – | No forecast of value is recorded |
@@ -246,7 +246,7 @@ flowchart LR
 |---|---|---|---|---|
 | 1 | **Compliance limits have no lookup** | 43 | A read-only lookup of each fund's latest compliance results. The limit, the figure and the breach are already recorded | Small to medium |
 | 2 | **Value at several dates in one answer** | 54, 99 | Let the new lookup take several dates and put them in columns | Small |
-| 3 | **Documents cannot be read while talking** | 19, 32 | Send short extracts to Gemini. **Needs the owner's decision** | Medium |
+| 3 | **The basis of a valuation is not recorded** | 19 | A reason or method kept with each valuation. Papers can now be searched while talking, which answered question 32, but none explains the nil value | Small to medium |
 | 4 | **Small sums left to the model** | 22, 90 | Return the share sold, and invested as a share of called | Small |
 
 Questions 60 (a judgement), 82 (sign-off is not recorded) and 94 (Jarvis cannot see the figure the user means) are not fixed by a lookup alone.
@@ -294,7 +294,7 @@ These are in the app's own screens and records. They need the owner's decision.
 | Investors | The new lookup is not offered to them, and refuses if called directly. Checked with an investor login |
 | Changing data | All of it only reads. No lookup wrote anything in any check |
 | A fault found and closed | `get_cap_table` passed its grouping word to a method call on each investment line, so a wrong word such as `touch` changed records. It now accepts three words only. **Production has the old code until this is deployed** |
-| What goes to Gemini | Figures, names and dates. No document or note text |
+| What goes to Gemini | Figures, names and dates. The investment lookups send no document or note text. **`find_in_company_documents`, added in the KPI work, does:** up to six short passages from one company's papers |
 
 ## FAQ
 

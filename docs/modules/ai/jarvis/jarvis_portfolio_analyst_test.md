@@ -417,11 +417,15 @@ against the lookups and the drawing code, and the questions have **not** been as
 |---|---|---|
 | **B2** Why did EBITDA go negative? | **Wrong.** Said it had searched the documents and had not; "because contribution fell" | The report lookup now says the documents were not searched. The instructions forbid both claims |
 | **D6** What happened to SkillSprout's valuation? | **Wrong.** Searched documents, gave no price history | Instructions: price history first (`list_valuations`), then a reason |
-| **E2** One-page view for a meeting | **Wrong.** The table was drawn, then the voice model said nothing for 30 seconds | No cause found in our code; not fixed |
+| **E2** And against budget? (Sahaay) | **Wrong.** The table was drawn, then the voice model said nothing for 30 seconds | After 8 seconds of silence the app asks it once to answer. The slowest of 215 recorded answers began after 3.5 |
 | D4 Which sector are we most exposed to? | Said "shown in the table"; nothing was drawn | A total by group is now drawn by itself |
 | D2 | The words `show_table(...)` appeared in the answer | Removed from what is shown |
 | G5 How do they compare with the market? | Read an instruction aloud | Instruction reworded |
-| A7, B3, C3, C7, D3, G1 | Left something out, or the wrong word ("percentage points" for percent) | Not fixed. D3 and G1 belong to the investments work |
+| A7 Up a lot since March, does the trading support it? | Answered over a year | `compare_value_with_trading` takes `since`: price up 21.1%, revenue 10.3%, EBITDA 36.9% |
+| B3 Are they hitting their budget? | "18 percentage points" for 18 percent | Each change now comes with its words: "18 percent below budget" |
+| C3 Which ones are losing money? | Left out Meridian, which reports EBITDA and no PAT | PAT and EBITDA are asked for together, and the summary lists every loss |
+| C7 Total revenue across the portfolio? | Gave the total without who is missing | The summary says how many companies are in it, whose figure is not approved and who is left out |
+| D3, G1 | Investment questions | Handled in the investments work: `jarvis_investment_spoken_test.md` |
 
 ### 10.5 Code review before the commit, 21 December 2026
 
@@ -438,7 +442,9 @@ Three separate reviews read all the changes. What they found and we confirmed wa
 | Portfolio total over several quarters | Three part-empty rows | One row, one line |
 | Asking a company again for its KPIs | Counted from the first request | Counted from the latest one |
 
-**Known limit:** a report that was sent back but still holds its approved figures counts as in, so nobody is reminded about it.
+**A report sent back for correction** still holds the figures it was sent back for, so it counted as answered and nobody was reminded. The day it was
+sent back is now recorded (`kpi_reports.reopened_at`): only a figure written after that counts as an answer. Reports sent back before this was
+recorded behave as they did.
 
 ## FAQ
 

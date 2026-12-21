@@ -11,8 +11,10 @@ class PortfolioKpiCombined
   # @param signature [Array] the unit most companies report in (Point#signature)
   # @param companies [Hash{Integer => String}] everyone who was asked about
   # @param tolerance [Integer] days within which two period ends are the same period
-  def initialize(mode, signature, companies, tolerance: 0)
+  # @param waiting [Hash{Integer => Date}] company id => the newest period whose figure is in and not approved yet
+  def initialize(mode, signature, companies, tolerance: 0, waiting: {})
     @tolerance = tolerance
+    @waiting = waiting
     @mode = mode
     @signature = signature
     @companies = companies
@@ -77,8 +79,12 @@ class PortfolioKpiCombined
     ids = used.pluck(:portfolio_company_id)
     other_unit = same.pluck(:portfolio_company_id) - ids
     absent = @companies.keys - ids - other_unit
+    # Asked "what is the total", who is about to be in it matters more than who never reports
+    waiting = absent.select { |id| @waiting[id] && (@waiting[id] - used.first[:point].as_of).abs <= @tolerance }
+    absent -= waiting
     [("Each company counts the same, whatever its size." unless @mode == "total"),
      ("Left out, another unit, currency or length of year, or a doubtful unit: #{names(other_unit)}." if other_unit.any?),
+     ("Left out, the figure is in but not approved yet: #{names(waiting)}." if waiting.any?),
      ("Left out, no approved figure could be used for the period: #{names(absent)}." if absent.any?),
      # Rupees and dollars add up to nothing, and the records do not say which these are
      ("No currency is recorded for these figures: this is right only if they are all in the same one." if used.first[:point].then { |point| point.data_type == "money" && point.currency.blank? })]

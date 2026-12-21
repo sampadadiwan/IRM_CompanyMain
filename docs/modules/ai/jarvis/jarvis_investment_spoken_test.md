@@ -2,9 +2,16 @@
 
 **Checked:** 21 December 2026, on the local development copy, as a Demo Capital 1 admin.
 
-**Answer:** in one run of 40 spoken questions, **25 were right, 6 partly right and 9 wrong.** Four of the 9 wrong answers have one cause: "Fund One" was taken for the wrong fund. The lookups themselves returned the right figures: the faults were in which fund or lookup was chosen, and in what was said.
+**Answer:** mostly, yes. All 40 questions were asked once: 25 were right, 6 partly right and 9 wrong. After fixes, the 15 that were not right were asked once more: 9 right, 5 partly right and 1 wrong. Five of those six were then fixed and asked a third time: **3 right, 2 partly right.**
 
-**This is one pass.** A question answered right here worked once. It does not show that it always will. The fixes in section 5 came after the run and **have not been asked again by voice.**
+| | Right | Partly | Wrong |
+|---|---|---|---|
+| First run, 40 questions | 25 | 6 | 9 |
+| The same 15 asked again, after fixes | 9 | 5 | 1 |
+| Five of those six asked a third time, after more fixes | 3 | 2 | 0 |
+| Latest result for each of the 40 | **37** | **3** | **0** |
+
+**Each result is one pass.** A question answered right worked once. It does not show that it always will. The 25 that were right the first time were **not** asked again on the changed code.
 
 The check of the lookups on their own is in [100 investment questions](jarvis_100_investment_questions.md).
 
@@ -14,8 +21,8 @@ The check of the lookups on their own is in [100 investment questions](jarvis_10
 |---|---|
 | Sitting | One conversation with Jarvis. Later questions lean on earlier ones ("it", "that") |
 | Right | The figure or fact asked for, and correct |
-| Partly | Nothing wrong was said, but part of the answer is missing or beside the point |
-| Wrong | Another question was answered, or none |
+| Partly | The main point is right, but something is missing, unclear or badly put |
+| Wrong | Another question was answered, or none, or the figure given is not the right one |
 
 ## 2. How it was run
 
@@ -30,14 +37,14 @@ flowchart LR
 |---|---|
 | Questions | 40, in 7 sittings: 12 investment officer, 13 fund manager, 15 CFO |
 | Voice | Generated, played into the browser's microphone with Space held down |
-| Runs | A trial of 12 questions, fixes and reviews, then this one full run |
-| Code | The same from start to finish: compared before and after |
+| Runs | A trial of 12 questions, fixes and reviews, then one full run. Then more fixes and reviews, and the 15 that were not right asked once more. Then five more fixes, and those five asked once more |
+| Code | The same from start to finish of each run: compared before and after |
 
-## 3. Result
+## 3. Result of the first run
 
 ```mermaid
 pie showData
-    title 40 spoken questions
+    title 40 spoken questions, first run
     "Right" : 25
     "Partly" : 6
     "Wrong" : 9
@@ -49,9 +56,9 @@ pie showData
 | Fund manager | 13 | 5 | 3 | 5 |
 | CFO | 15 | 11 | 1 | 3 |
 
-No wrong amount was heard in any answer. The danger is the other kind of mistake: a true figure about the wrong fund.
+No wrong amount was heard in any answer of this run. The danger is the other kind of mistake: a true figure about the wrong fund.
 
-## 4. Every question
+## 4. Every question, first run
 
 Amounts are in crore rupees unless stated.
 
@@ -130,30 +137,84 @@ Amounts are in crore rupees unless stated.
 | G2 | The fund page says one point five three. Why? | The stored ratio counts the 3.0 crore CareFirst conversion twice | Wrong | No answer. Offered to dig deeper |
 | G3 | Can you chart value by company? | A chart of value, with no bar for the total | Wrong | Charted the four companies of the **Open-ended Fund**, not the portfolio |
 
-## 5. Why they went wrong, and what was done
+## 5. The 15 asked again
+
+Asked on 21 December 2026, 7:08 to 7:20 PM, on the merged code (commit `384642c1ed`).
+
+| No. | Question | First | Again | What Jarvis said the second time |
+|---|---|---|---|---|
+| A1 | How are we doing on Kirana? | Wrong | **Right** | 42.2 crore in, 94.7 now, 2.24x; Fund I 34.5 to 85.5, Fund II 7.8 to 9.2 |
+| A3 | How has the valuation moved since we came in? | Partly | **Right** | 56.4 rupees a share in February 2024, 94.5 by March 2025, 154.0 in September 2026 |
+| B6 | Why did we write down SkillSprout? | Partly | **Right** | Nil, from 40.3 rupees a share, and no reason is recorded. The date is on the table |
+| C1 | How's the portfolio looking? | Wrong | **Right** | 173.1 crore put in, 150.8 still held at cost, worth 224.4, then what needs attention. The 1.49x is on the table |
+| C3 | How much of Fund One is in Kirana? | Wrong | **Right** | 43.9% of the fund's value |
+| C4 | And the top three together? | Wrong | **Right** | 76.8% of Fund I |
+| C5 | Which sector are we most exposed to? | Partly | **Right** | Retail, 42.2%, 94.7 crore |
+| C6 | Rank them by multiple, best to worst. | Partly | Partly | Ranked sectors again, with right figures. "Them" follows a question on sectors |
+| C7 | Kirana's our only winner, isn't it? | Partly | **Right** | No: Aster Labs 2.2x and CareFirst 1.7x |
+| D1 | Which fund's doing better, One or Two? | Wrong | Partly | Fund I, by what investors get: 17.1% against -12.7% a year. Did not say Fund II only started in May 2026, or that these are after fees |
+| D2 | What's the IRR on Fund One? | Wrong | Partly | 17.1%. Did not say it is what investors get after fees, or its date. The gross figure is 24.39% |
+| F2 | Walk me from June to September for Fund One. | Partly | Partly | Every part was named, but the rise was given as 17.0 crore. It is 20.0: 17.0 from value and 3.0 bought. It also counted the 3.0 converted, which adds nothing |
+| G1 | What multiple is Fund One at? | Wrong | **Wrong** | The right fund, but the stored 1.53x, which counts the CareFirst conversion twice. The right figure is 1.57x |
+| G2 | The fund page says one point five three. Why? | Wrong | Partly | The right reason: the stored ratio counts converted cost twice. But it called our figure "Portfolio Value to Cost", which is another ratio, and named neither CareFirst nor the 3.0 crore |
+| G3 | Can you chart value by company? | Wrong | **Right** | The eight companies of Fund I, with no bar for the total |
+
+### Five of them asked a third time
+
+Asked on 21 December 2026, 7:34 to 7:38 PM, with changes to the instructions and to `compare_portfolio_holdings` that are **not committed yet**.
+
+| No. | Question | Before | Now | What Jarvis said |
+|---|---|---|---|---|
+| D1 | Which fund's doing better, One or Two? | Partly | Partly | Every figure is right: multiples, returns before and after fees, their date, and that Fund II is under a year old. But the text on screen starts in the middle of a sentence, so the verdict itself cannot be confirmed |
+| D2 | What's the IRR on Fund One? | Partly | **Right** | 24.39% gross and 17.11% to investors after fees, both to 30 September 2026 |
+| F2 | Walk me from June to September for Fund One. | Partly | Partly | Up 20.0 crore, 174.6 to 194.6, which is now right. Did not say that 3.0 of it was bought and 17.0 was value |
+| G1 | What multiple is Fund One at? | Wrong | **Right** | 1.57x |
+| G2 | The fund page says one point five three. Why? | Partly | **Right** | The stored ratio counts converted cost twice. It is 1.57x, and the cost is the 3.0 crore converted in CareFirst |
+
+## 6. Why they went wrong, and what was done
 
 | No. | Cause | Questions | What was done | Asked again? |
 |---|---|---|---|---|
-| 1 | **"Fund One" found the Open-ended Fund.** The firm's name, Demo Capital 1, holds a 1, and that was matched | D1, D2, G1, G3 | Being fixed in the KPI work, which owns the fund search. **Not fixed yet** | No |
-| 2 | **An open question went to KPIs or warnings, not to the investment** | A1, C1 | The instructions now say these start with our investment: cost, value, multiple | No |
-| 3 | **The share of value was looked up but not said, or the wrong lookup was used** | C3, C4, C5 | The instructions name the lookup and ask for the percentage. For a "top three", the last row now says what they are together | No |
-| 4 | **Jarvis did not look up why two multiples differ** | G2 | The reason is in the lookup's note. The instructions now point to it | No |
-| 5 | **"Valuation" was read as the value of our stake** | A3 | The instructions now say it is the price of a share over time | No |
-| 6 | **The answer left something out** | B6, C7, F2 | Nothing. The lookup returns what was missing | – |
-| 7 | **The question was unclear** | C6 | Nothing. "Them" followed a question on sectors | – |
+| 1 | **"Fund One" found the Open-ended Fund.** The firm's name, Demo Capital 1, holds a 1, and that was matched | D1, D2, G1, G3 | Fixed in the KPI work, which owns the fund search | Yes: the right fund all four times |
+| 2 | **An open question went to KPIs or warnings, not to the investment** | A1, C1 | The instructions now say these start with our investment: cost, value, multiple | Yes: both right |
+| 3 | **The share of value was looked up but not said, or the wrong lookup was used** | C3, C4, C5 | The instructions name the lookup and ask for the percentage. For a "top three", the last row now says what they are together | Yes: all right |
+| 4 | **Jarvis did not look up why two multiples differ** | G2 | The reason is in the lookup's note. The instructions now point to it | Yes: partly right |
+| 5 | **"Valuation" was read as the value of our stake** | A3 | The instructions now say it is the price of a share over time | Yes: right |
+| 6 | **The answer left something out** | B6, C7, F2 | The instructions now ask for the figures, and for every part of a movement | Yes: two right, F2 partly |
+| 7 | **The question was unclear** | C6 | Nothing. "Them" followed a question on sectors | Yes: sectors again |
 
-## 6. What this run does not show
+### The last five fixes
+
+| Questions | What was wrong | What was changed |
+|---|---|---|
+| G1 | A fund's multiple was read from the stored ratio, which counts converted cost twice | The instructions send it to `compare_portfolio_holdings` by fund |
+| G2 | The note gave neither the company nor the amount | The note names the company, and `converted_cost` gives the amount |
+| D1, D2 | A return was given without saying whether it is before or after fees | The instructions ask for both, with the date. A note on the fund's row says which one it is, and says when the fund has invested for less than a year |
+| F2 | The value change, 17.0, was called the whole rise | `total_change` gives the whole rise, 20.0. A note says that converted cost adds nothing |
+
+All 100 bank questions were run through the lookups before and after: only the new fields and notes differ.
+
+### Still open
+
+| Question | What is left |
+|---|---|
+| D1 | The start of the answer was missing on screen, once in 60 answers. Either Gemini never sent it, or the code that removes stray markup took it out. The raw text is not kept, so the cause is not certain. That code has since been corrected in the KPI work, and D1 has not been asked again |
+| F2 | The parts of the rise are returned, but were not all said |
+| C6 | "Them" is unclear after a question on sectors |
+| The fund page | It still shows 1.53x. That is a change to the app, not to Jarvis |
+
+## 7. What these runs do not show
 
 | Point | Detail |
 |---|---|
 | Cap table, income, planned deals, scenarios | Demo Capital 1 has none, so by voice only "not recorded" was tested. The lookups were checked on other firms |
-| The fixes above | They need cause 1 fixed first, then the 15 questions that were not right asked again |
+| The 25 right the first time | Not asked again since the instructions changed. All 100 bank questions were run through the lookups on the merged code, and no figure had changed |
 | Other voices and accents | One generated voice was used |
+
+**Automated tests** on commit `384642c1ed`, 21 December 2026, before the last five fixes: 19 related Jarvis and MCP features, 269 scenarios, all passed. Run again the same evening with the five fixes in place: all 269 passed. No scenario checks the new fields and notes themselves; those were checked with the question bank.
 
 ## FAQ
 
-**Which failure matters most?** Cause 1. The figures sound right and belong to another fund. Until it is fixed, say the fund's full name.
+**Which failure matters most now?** The fund page. It shows 1.53x and Jarvis says 1.57x, which is right. People will ask why, and Jarvis now explains it.
 
-**Why not run all 40 again now?** The fund search and other shared Jarvis code are about to change. A run before that would have to be done again.
-
-**Were the failures in the lookups?** No. The right figure was available from a lookup every time.
+**Were the failures in the lookups?** Only G1 and G2, in part: the stored ratio that one lookup returns counts converted cost twice. Otherwise the right figure was available every time.

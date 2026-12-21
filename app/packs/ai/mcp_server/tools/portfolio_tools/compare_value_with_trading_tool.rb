@@ -10,8 +10,8 @@ class CompareValueWithTradingTool < ApplicationMcpTool
     !user.curr_role_investor?
   end
 
-  def self.call(server_context:, portfolio_company_ids: nil, fund_id: nil, sector: nil)
-    result = PortfolioValueTrading.new(user: server_context[:user], portfolio_company_ids:, fund_id:, sector:).call
+  def self.call(server_context:, portfolio_company_ids: nil, fund_id: nil, sector: nil, since: nil)
+    result = PortfolioValueTrading.new(user: server_context[:user], portfolio_company_ids:, fund_id:, sector:, since:).call
     result.is_a?(Hash) ? error(result[:error]) : json(result)
   end
 end

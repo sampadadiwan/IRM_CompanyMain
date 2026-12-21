@@ -33,12 +33,21 @@ const QUIET_MS = 1500
 
 // Gemini now and then writes its answer a second time as layout code after the words: "…43.65 percent.<LMDX>### Rule of 40 <Table cols=…"
 // (Dec 21, 2026). The code is dropped, also while it is still arriving; words after it are kept
+// What is dropped is only ever the code itself. A call or a tag that Gemini never closed used to take the words after it along: "which fund is
+// doing better" lost its first sentence and began " multiple and a 17.1 percent XIRR" (Dec 21, 2026). While a piece is still arriving at the end
+// of the text it is held back too, but no more than CODE_MAX letters of it: past that they are words
+const CODE_MAX = 300
+const TAG = new RegExp(`</?[A-Za-z][^<>]{0,${CODE_MAX}}(>|$)`, "g")
+// show_table(call_ref="fc_141…", columns=["fund", "moic"]), closed or not
+const CALL = new RegExp(`\\bshow_(table|chart|kpis)\\((\\s*\\w+\\s*[=:]\\s*("[^"]*"|'[^']*'|\\[[^\\]]*\\]|[\\w.-]+)\\s*,?)*(\\s*\\)|\\s*\\w*\\s*[=:]?\\s*(["'[][^\\]]{0,${CODE_MAX}})?$)?`, "g")
 function withoutMarkup(text) {
-  return text.replace(/<LMDX>[\s\S]*?(<\/LMDX>|$)/g, " ").replace(/<\/?[A-Za-z][^>]*(>|$)/g, " ")
-    // …or the call it meant to make: 'show_table(call_ref="fc_141…", columns=[…])'
-    .replace(/\bshow_(table|chart|kpis)\([^)]*(\)|$)/g, " ").replace(/ {2,}/g, " ")
+  return text.replace(/<LMDX>[\s\S]*?(<\/LMDX>|$)/g, " ").replace(TAG, " ").replace(CALL, " ").replace(/ {2,}/g, " ")
 }
 const ANSWER_WAIT_MS = 30000
+// Silence after the lookups came back. The slowest of 215 recorded answers began 3.5 seconds after them; "and against budget?" got its table and
+// then nothing at all (spoken test, Dec 21, 2026). So after this long Jarvis is asked once to say the answer
+const NUDGE_MS = 8000
+const NUDGE = "App note, not from the user: your lookups came back and you have said nothing. Answer the user's last question now, in words, from what they returned. Do not look the same thing up again."
 
 // state -> [label, badge classes (existing theme badge classes)]
 const STATES = {
@@ -629,8 +638,22 @@ export default class extends Controller {
     }, ANSWER_WAIT_MS)
   }
 
+  // Once for a question, and never when the answer was already given before the drawing was asked for
+  nudgeIfSilent() {
+    clearTimeout(this.nudgeTimer)
+    const turn = this.turn
+    if (!turn || turn.nudged || turn.spoken.length >= ANSWER_LENGTH) return
+    this.nudgeTimer = setTimeout(() => {
+      if (this.turn !== turn || this.holding || !this.client || !["thinking", "lookup"].includes(this.state)) return
+      turn.nudged = true
+      this.client.sendText(NUDGE)
+      this.awaitAnswer()
+    }, window.__jarvisNudgeMs ?? NUDGE_MS)
+  }
+
   answerStarted() {
     clearTimeout(this.answerTimer)
+    clearTimeout(this.nudgeTimer)
     // The answer is (still) coming: whatever "complete" Gemini sent earlier was not the end of it
     clearTimeout(this.finishTimer)
     if (this.turn) this.turn.answered = true
@@ -716,6 +739,7 @@ export default class extends Controller {
     if (this.turn.firstToolAt == null) this.turn.firstToolAt = performance.now()
     this.turn.waitingForAnswer = true
     clearTimeout(this.answerTimer)
+    clearTimeout(this.nudgeTimer)
     this.setState("lookup")
     const seq = this.turn.seq
     // Said before the drawing was asked for: what is already an answer must not be given again when the drawing is back
@@ -727,6 +751,7 @@ export default class extends Controller {
       if (this.turn) this.turn.toolsDoneAt = performance.now()
       this.client.sendToolResponses(responses)
       this.awaitAnswer()
+      this.nudgeIfSilent()
     }
   }
 

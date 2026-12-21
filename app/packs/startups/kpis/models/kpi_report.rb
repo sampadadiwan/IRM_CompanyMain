@@ -80,10 +80,10 @@ class KpiReport < ApplicationRecord
   # Reports that portcos have not yet submitted — used to filter bulk reminders.
   scope :not_submitted, -> { where.not(status: %w[submitted reviewed]) }
   # The company was asked and its figures are not in. Figures our own team entered on an open request are in, and saving them makes the report a
-  # draft: approved figures tell that draft from one the company has started and not submitted. A report reopened with its figures still there
-  # counts as in: chasing a company that has answered is worse than leaving that one to the person who reopened it
+  # draft: approved figures tell that draft from one the company has started and not submitted. A report sent back to the company still holds the
+  # figures it was sent back for: only what was written after that counts as an answer
   scope :owed, lambda {
-    figures = "SELECT 1 FROM kpis WHERE kpis.kpi_report_id = kpi_reports.id"
+    figures = "SELECT 1 FROM kpis WHERE kpis.kpi_report_id = kpi_reports.id AND (kpi_reports.reopened_at IS NULL OR kpis.updated_at > kpi_reports.reopened_at)"
     where(enable_portco_upload: true)
       .where("(kpi_reports.status = 'draft_saved' AND NOT EXISTS (#{figures} AND kpis.status = 'approved')) OR (kpi_reports.status = 'link_sent' AND NOT EXISTS (#{figures}))")
   }
@@ -197,7 +197,7 @@ class KpiReport < ApplicationRecord
     # An undo for the KPI report journey: back to "Submit KPIs", later sign-offs reset, and the
     # completion email can be sent again (E12)
     journey_undo(note: "Reopened for the portco to upload again", actor:) do
-      update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil, due_on: fair_due_date(due_on))
+      update_columns(status: 'link_sent', reopened_at: Time.current, submitted_at: nil, import_status: nil, fund_notified_at: nil, due_on: fair_due_date(due_on))
     end
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end
