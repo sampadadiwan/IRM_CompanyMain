@@ -1,0 +1,44 @@
+<%# Copies capital_calls/_index (card + table, full width). The funds an outside advisor may onboard LPs into. %>
+<div class="container-fluid mw-100">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <h3 class="mb-0">Onboard LPs</h3>
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+       title="The funds that let you onboard LPs. You will see only the LPs you advise, never the rest of the fund."></i>
+  </div>
+
+  <p class="text-muted small mb-3">
+    <i class="ti ti-file-spreadsheet me-1"></i>A sheet you upload from here is for that fund alone: every row goes into it, so the sheet needs no Fund column.
+  </p>
+
+  <% if @funds_by_company.empty? %>
+    <div class="card"><div class="card-body text-muted"><i class="ti ti-info-circle me-1"></i>No fund has given you Onboard yet.</div></div>
+  <% end %>
+  <% @funds_by_company.each do |company, funds| %>
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><%= company.name %></div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>Fund</th><th>Currency</th><th class="text-end">Onboard</th></tr></thead>
+          <tbody>
+            <% funds.each do |fund| %>
+              <tr>
+                <td><%= fund.name %></td>
+                <td><%= fund.currency %></td>
+                <td class="text-end">
+                  <%= link_to new_investor_onboarding_path(fund_id: fund.id), class: "btn btn-outline-primary btn-sm" do %>
+                    <i class="ti ti-user-plus me-1"></i>Onboard one LP
+                  <% end %>
+                  <%= link_to new_import_upload_path("import_upload[import_type]": "InvestorOnboarding", "import_upload[owner_id]": fund.id,
+                                                      "import_upload[owner_type]": "Fund", "sample_upload": "INVESTOR_ONBOARDING_SAMPLE"),
+                              class: "btn btn-outline-secondary btn-sm" do %>
+                    <i class="ti ti-upload me-1"></i>Upload a sheet
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+</div>

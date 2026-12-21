@@ -44,6 +44,9 @@ class InvestorOnboard
 
   def call
     return result(false) unless onboarding.valid?
+    # An outside advisor is asked again here, not only at the door: a caller that skipped the door still
+    # cannot create anything without Onboard on the fund (X3, X6)
+    return result(false) unless delegated_authority_held?
 
     created = false
     # requires_new: a savepoint, so the rollback still undoes everything when the caller is
@@ -148,7 +151,8 @@ class InvestorOnboard
 
     fund = onboarding.fund
     # Same check as InvestorAdvisorsController#create_for_investor (company admin, investor and fund ours)
-    allowed = InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
+    # An outside advisor is added by the Onboard check (delegated_allowed?), not by the company-admin rule
+    allowed = delegated? || InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
     return denied("add investor advisors") unless allowed
 
     @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
@@ -218,7 +222,32 @@ class InvestorOnboard
   end
 
   def allowed?(record, query)
+    return delegated_allowed?(record, query) if delegated?
+
     Pundit.policy!(user, record).public_send(query)
+  end
+
+  # An outside advisor (OnboardingAuthority), not fund staff. The staff policies (company admin, employee with
+  # fund update) cannot be met by an advisor and are not loosened for them: the Onboard check, made on the fund
+  # in #delegated_authority_held?, stands in for them, and only for the records this engine creates in the fund's
+  # own company. Generating documents is staff work, so it stays refused. D6 — design.md#d6--delegated-mode-in-the-engine
+  def delegated_allowed?(record, query)
+    return false if query == :generate_documentation?
+
+    record.respond_to?(:entity_id) && record.entity_id == entity.id
+  end
+
+  def delegated?
+    onboarding.delegated?
+  end
+
+  # Staff: nothing to ask. Outside advisor: Onboard on the fund being onboarded into, read live
+  def delegated_authority_held?
+    return true unless delegated?
+    return true if OnboardingAuthority.allowed?(user, onboarding.fund)
+
+    denied("onboard into this fund")
+    false
   end
 
   def denied(action)

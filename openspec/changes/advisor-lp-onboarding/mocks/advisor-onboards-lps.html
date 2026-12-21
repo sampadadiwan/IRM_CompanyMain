@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Advisor LP onboarding — what Priya sees (mock)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+  body { background:#f4f6f9; font-size:.9rem; }
+  .shell { display:flex; min-height:420px; border:1px solid #dfe5ef; border-radius:.5rem; overflow:hidden; background:#fff; }
+  .side { width:210px; background:#fff; border-right:1px solid #e9eef5; padding:1rem .75rem; flex:none; }
+  .side .item { padding:.45rem .6rem; border-radius:.35rem; color:#5a6a85; display:flex; gap:.5rem; align-items:center; }
+  .side .item.active { background:#eef3ff; color:#0d6efd; font-weight:600; }
+  .main { flex:1; padding:1.25rem; background:#f7f9fc; }
+  .topbar { border-bottom:1px solid #e9eef5; background:#fff; padding:.5rem 1.25rem; display:flex; justify-content:space-between; align-items:center; }
+  .stepwizard { display:flex; gap:.4rem; margin-bottom:1rem; }
+  .stepwizard .s { width:30px; height:30px; border-radius:50%; border:1px solid #0d6efd; color:#0d6efd; display:flex; align-items:center; justify-content:center; font-size:.8rem; background:#fff; }
+  .stepwizard .s.on { background:#0d6efd; color:#fff; }
+  .stepwizard .s.off { opacity:.4; }
+  .callout { position:absolute; right:-6px; top:-6px; background:#ff4d00; color:#fff; width:22px; height:22px; border-radius:50%; font-size:.75rem; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .rel { position:relative; }
+  .notes li { margin-bottom:.35rem; }
+  h2.screen { font-size:1.05rem; margin:2.2rem 0 .6rem; }
+  .action-summary { border:1px solid #e3e9f3; border-radius:.5rem; padding:.75rem; background:#fff; height:100%; }
+</style>
+</head>
+<body>
+<div class="container-xl py-4">
+
+  <h1 class="h4 mb-1">Advisor LP onboarding — what Priya sees</h1>
+  <p class="text-muted">Mock for the design in <code>design.md</code>. Priya Nair is an advisor at Wealthwise Advisors, signed in at home. Alpha Capital gave her <strong>Onboard</strong> on Alpha AIF I only. Every screen copies an existing one; orange numbers match the notes under each.</p>
+
+  <!-- 1 ───────────────────────────── Entry -->
+  <h2 class="screen">1 · Her menu and the Onboard LPs page <span class="text-muted fw-normal">(copies <code>capital_calls/_index</code>)</span></h2>
+  <div class="shell">
+    <div class="side">
+      <div class="fw-semibold mb-3">Wealthwise Advisors</div>
+      <div class="item"><i class="ti ti-home"></i> Dashboard</div>
+      <div class="item"><i class="ti ti-id"></i> KYCs</div>
+      <div class="item"><i class="ti ti-file-text"></i> Commitments</div>
+      <div class="item active rel"><i class="ti ti-user-check"></i> Onboard LPs <span class="callout">1</span></div>
+    </div>
+    <div class="flex-grow-1">
+      <div class="topbar"><span class="text-muted small">Home › Onboard LPs</span><span><i class="ti ti-user-circle"></i> Priya Nair</span></div>
+      <div class="main">
+        <h3 class="h5">Onboard LPs <i class="ti ti-info-circle text-muted small" title="Funds that let you onboard LPs. You will see only the LPs you advise."></i></h3>
+        <div class="card mt-3 rel">
+          <span class="callout">2</span>
+          <div class="card-header fw-semibold">Alpha Capital</div>
+          <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+              <thead class="table-light"><tr><th>Fund</th><th>Currency</th><th class="text-end">Onboard</th></tr></thead>
+              <tbody>
+                <tr><td>Alpha AIF I</td><td>INR</td>
+                  <td class="text-end rel">
+                    <a class="btn btn-outline-primary btn-sm"><i class="ti ti-user-plus me-1"></i>Onboard one LP</a>
+                    <a class="btn btn-outline-secondary btn-sm"><i class="ti ti-upload me-1"></i>Upload a sheet</a>
+                  </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="text-muted small mt-3"><i class="ti ti-lock me-1"></i>Alpha AIF II is not listed: Alpha Capital has not given you Onboard on it.</p>
+      </div>
+    </div>
+  </div>
+  <ol class="notes small mt-2">
+    <li><strong>1</strong> The menu has only what she can use: her usual lists plus <em>Onboard LPs</em>, which appears only while she holds Onboard on a fund. No Funds, Investors or Capital menus.</li>
+    <li><strong>2</strong> Funds are grouped by fund company. An empty list shows “No fund has given you Onboard yet.”</li>
+  </ol>
+
+  <!-- 2 ───────────────────────────── Wizard step 1 -->
+  <h2 class="screen">2 · The wizard, step 1 <span class="text-muted fw-normal">(the existing <code>investor_onboardings/new</code>)</span></h2>
+  <div class="shell"><div class="flex-grow-1">
+    <div class="topbar"><span class="text-muted small">Home › Onboard LPs › Alpha AIF I</span><span><i class="ti ti-user-circle"></i> Priya Nair</span></div>
+    <div class="main">
+      <h3 class="h5 mb-3">Onboard Stakeholder</h3>
+      <div class="stepwizard">
+        <div class="s on">1</div><div class="s off">2</div><div class="s off">3</div><div class="s off">4</div><div class="s off">5</div><div class="s off">6</div><div class="s off">7</div>
+      </div>
+      <div class="card col-md-9 rel">
+        <div class="card-header">1. What to Expect</div>
+        <div class="card-body">
+          <h4 class="h6 fw-semibold">Get a new LP their KYC in one go</h4>
+          <div class="alert alert-info py-2 rel">
+            <span class="callout">3</span>
+            <i class="ti ti-building-bank me-1"></i>Onboarding into <strong>Alpha AIF I</strong> at <strong>Alpha Capital</strong>. You will be set as the LP's investor advisor.
+          </div>
+          <ul class="small text-muted">
+            <li>Fill in the steps and click <strong>Onboard</strong> once at the end. Everything is saved together or not at all.</li>
+            <li>You will see this LP in your KYC and Commitments lists afterwards.</li>
+          </ul>
+          <a class="btn btn-outline-primary btn-lg">Let's get started <i class="ti ti-arrow-right ms-1"></i></a>
+          <a class="btn btn-outline-secondary btn-lg"><i class="ti ti-upload me-1"></i>Upload many LPs from a sheet</a>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <ol class="notes small mt-2">
+    <li><strong>3</strong> Everything else is the wizard fund staff already use. The fund is fixed by where she came from; she cannot pick another fund or company.</li>
+  </ol>
+
+  <!-- 3 ───────────────────────────── Commitment step -->
+  <h2 class="screen">3 · Step 5, Commitment</h2>
+  <div class="shell"><div class="flex-grow-1"><div class="main">
+    <div class="stepwizard">
+      <div class="s">1</div><div class="s">2</div><div class="s">3</div><div class="s">4</div><div class="s on">5</div><div class="s off">6</div><div class="s off">7</div>
+    </div>
+    <div class="card col-md-9">
+      <div class="card-header">5. Commitment</div>
+      <div class="card-body">
+        <div class="form-check form-switch mb-3 rel">
+          <input class="form-check-input" type="checkbox" checked disabled>
+          <label class="form-check-label">Add a commitment <span class="badge bg-secondary-subtle text-secondary ms-1">Required</span></label>
+          <span class="callout" style="left:230px;right:auto">4</span>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Fund</label><input class="form-control" value="Alpha AIF I" disabled></div>
+          <div class="col-md-6"><label class="form-label">Fund close</label><select class="form-select"><option>First close</option></select></div>
+          <div class="col-md-4"><label class="form-label">Commitment date</label><input class="form-control" value="21/12/2026"></div>
+          <div class="col-md-4"><label class="form-label">Amount (INR)</label><input class="form-control" value="50,00,000"></div>
+          <div class="col-md-4"><label class="form-label">Folio ID</label><input class="form-control" placeholder="Next folio id is used" disabled></div>
+        </div>
+      </div>
+    </div>
+  </div></div></div>
+  <ol class="notes small mt-2">
+    <li><strong>4</strong> The commitment cannot be switched off for an advisor: she only ever sees an LP through its commitment. The fund is fixed and shown, not a dropdown.</li>
+  </ol>
+
+  <!-- 4 ───────────────────────────── Advisor step -->
+  <h2 class="screen">4 · Step 6, Investor Advisor</h2>
+  <div class="shell"><div class="flex-grow-1"><div class="main">
+    <div class="stepwizard">
+      <div class="s">1</div><div class="s">2</div><div class="s">3</div><div class="s">4</div><div class="s">5</div><div class="s on">6</div><div class="s off">7</div>
+    </div>
+    <div class="card col-md-9">
+      <div class="card-header">6. Investor Advisor</div>
+      <div class="card-body">
+        <div class="form-check form-switch mb-3 rel">
+          <input class="form-check-input" type="checkbox" checked>
+          <label class="form-check-label">Add an investor advisor</label>
+        </div>
+        <div class="row g-3 rel">
+          <span class="callout">5</span>
+          <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" value="priya.nair@wealthwise.example"></div>
+          <div class="col-md-3"><label class="form-label">First name</label><input class="form-control" value="Priya"></div>
+          <div class="col-md-3"><label class="form-label">Last name</label><input class="form-control" value="Nair"></div>
+          <div class="col-md-6"><label class="form-label">Advisor firm</label><select class="form-select"><option>Wealthwise Advisors</option></select></div>
+          <div class="col-md-6"><label class="form-label">Advisor Notification Topics <i class="ti ti-info-circle text-muted"></i></label><input class="form-control" placeholder="Blank means every topic"></div>
+        </div>
+        <div class="text-muted small mt-2"><i class="ti ti-user-check me-1"></i>This is you. Change the details to give the LP to a colleague.</div>
+
+        <hr>
+        <div class="fw-semibold mb-2 rel">If you switch the advisor off <span class="callout" style="right:auto;left:210px">6</span></div>
+        <div class="alert alert-warning py-2 mb-0 small">
+          <i class="ti ti-alert-triangle me-1"></i>The LP will be onboarded, but <strong>you will not be able to see it</strong>: advisors see an LP only when they advise it. You will be asked to confirm before it is saved.
+        </div>
+      </div>
+    </div>
+  </div></div></div>
+  <ol class="notes small mt-2">
+    <li><strong>5</strong> Pre-filled with her own name, email and firm. She can overwrite it with a colleague's details. Her firm is accepted here even if Alpha Capital has never worked with it before.</li>
+    <li><strong>6</strong> If she turns the advisor off, or enters someone else, a confirm card (the usual action-summary card) says what will happen before “Onboard” saves.</li>
+  </ol>
+
+  <!-- 5 ───────────────────────────── Confirm + result -->
+  <h2 class="screen">5 · Confirm and result</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-header">Confirm before saving</div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-6"><div class="action-summary"><div class="fw-semibold"><i class="ti ti-user-plus text-primary me-1"></i>New LP</div><div class="small text-muted">Rahul Mehta, with a login</div></div></div>
+            <div class="col-6"><div class="action-summary"><div class="fw-semibold"><i class="ti ti-file-text text-primary me-1"></i>Commitment</div><div class="small text-muted">₹50,00,000 in Alpha AIF I</div></div></div>
+            <div class="col-6"><div class="action-summary"><div class="fw-semibold"><i class="ti ti-user-check text-primary me-1"></i>Your role</div><div class="small text-muted">You are the investor advisor</div></div></div>
+            <div class="col-6"><div class="action-summary"><div class="fw-semibold"><i class="ti ti-mail text-primary me-1"></i>KYC email</div><div class="small text-muted">Sent to Rahul</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-header">After “Onboard” — her KYC page</div>
+        <div class="card-body">
+          <div class="alert alert-success py-2 small"><i class="ti ti-circle-check me-1"></i>Stakeholder, user, KYC, commitment and investor advisor created. The KYC email is being sent.</div>
+          <div class="fw-semibold">Rahul Mehta <span class="badge bg-warning-subtle text-warning">KYC pending</span></div>
+          <div class="text-muted small">Commitment: Alpha AIF I · ₹50,00,000 · Advisor: Priya Nair</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 ───────────────────────────── Import -->
+  <h2 class="screen">6 · Upload a sheet <span class="text-muted fw-normal">(the existing <code>import_uploads/new?import_type=InvestorOnboarding</code>)</span></h2>
+  <div class="shell"><div class="flex-grow-1"><div class="main">
+    <h3 class="h5">Import: Onboard Stakeholders</h3>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <div class="card"><div class="card-body rel">
+          <span class="callout">7</span>
+          <label class="form-label">Import type</label><input class="form-control mb-2" value="Investor Onboarding" disabled>
+          <label class="form-label">Into</label><input class="form-control mb-2" value="Alpha AIF I · Alpha Capital" disabled>
+          <label class="form-label">File</label><input type="file" class="form-control mb-3">
+          <a class="btn btn-outline-primary">Upload</a>
+          <a class="btn btn-link">Download sample sheet</a>
+        </div></div>
+      </div>
+      <div class="col-md-7">
+        <div class="card"><div class="card-header">Result of the last upload <span class="badge bg-warning-subtle text-warning ms-1">1 row failed</span></div>
+          <table class="table mb-0 small">
+            <thead class="table-light"><tr><th>Row</th><th>Stakeholder</th><th>Fund</th><th>Advisor</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>2</td><td>Rahul Mehta</td><td>Alpha AIF I</td><td><span class="text-muted">blank → you</span></td><td class="text-success">Success</td></tr>
+              <tr><td>3</td><td>Anita Rao</td><td>Alpha AIF I</td><td>dev.rao@wealthwise.example</td><td class="text-success">Success</td></tr>
+              <tr class="rel"><td>4</td><td>Kiran Shah</td><td>Alpha AIF II</td><td><span class="text-muted">blank → you</span></td><td class="text-danger">You can't onboard into Alpha AIF II <span class="callout" style="position:static;display:inline-flex;margin-left:.3rem">8</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div></div></div>
+  <ol class="notes small mt-2">
+    <li><strong>7</strong> The only import she is offered. The fund is set by where she came from; other import types are refused even if she types the URL.</li>
+    <li><strong>8</strong> A row naming a fund she has no Onboard on fails alone; the other rows import. A blank advisor cell means her.</li>
+  </ol>
+
+  <div class="alert alert-secondary small mt-4">
+    <strong>What she never sees:</strong> the fund's other LPs, commitments, calls, distributions, documents, or Alpha AIF II. In the KYC and Commitments lists she sees only the LPs she advises (Rahul Mehta here; not Anita Rao, whose advisor is Dev).
+  </div>
+</div>
+</body>
+</html>

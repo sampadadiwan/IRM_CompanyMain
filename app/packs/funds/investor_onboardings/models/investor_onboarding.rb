@@ -126,6 +126,7 @@ class InvestorOnboarding
     validates :advisor_entity_name, presence: true, if: :new_advisor_firm?
     validates :advisor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
     validate :advisor_firm_is_known
+    validate :delegated_advisor_is_a_colleague
   end
 
   validates :notification_kind, inclusion: { in: NOTIFICATION_KINDS }, if: :send_notification
@@ -137,6 +138,7 @@ class InvestorOnboarding
   validate :adhoc_notification_is_valid
   validate :kyc_required_notification_is_valid
   validate :stakeholder_is_new
+  validate :delegated_authority_is_held
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
@@ -164,8 +166,68 @@ class InvestorOnboarding
     super(value.to_s.strip.upcase.presence)
   end
 
+  # The company the records are made in. Fund staff: their own company (the wizard) or the upload's (an
+  # import). An outside advisor: the company of the fund they hold Onboard on - taken from that fund, never
+  # from a request value, and never their own firm. Worked example H1 / X2 — openspec/changes/advisor-lp-onboarding/design.md#d4--the-fund-company-comes-from-the-fund
   def entity
-    @entity || current_user&.entity
+    @entity || delegated_fund&.entity || current_user&.entity
+  end
+
+  # The fund an outside advisor is onboarding into: one of the funds they hold Onboard on (OnboardingAuthority), or nil.
+  # Looked up only from fund_id and only among their own Onboard funds, so a tampered id finds nothing.
+  def delegated_fund
+    return nil if current_user.nil? || fund_id.blank?
+    return @delegated_fund if defined?(@delegated_fund) && @delegated_fund_id == fund_id
+
+    @delegated_fund_id = fund_id
+    @delegated_fund = OnboardingAuthority.funds_for(current_user).find_by(id: fund_id)
+  end
+
+  # True when the user is onboarding into a company they are not staff of (an outside advisor acting on the
+  # strength of an Onboard permission, see OnboardingAuthority). Staff keep every rule as it was.
+  def delegated?
+    current_user.present? && entity.present? && !OnboardingAuthority.staff_of?(current_user, entity)
+  end
+
+  # The advisor step as an advisor first sees it: themselves, in their own firm. They may change it to a colleague
+  # or switch it off (the screen warns first). D7 — openspec/changes/advisor-lp-onboarding/design.md#d7--default-advisor
+  def default_advisor_to_current_user
+    return self if current_user.nil?
+
+    firm = current_user.advisor_entity || current_user.entity
+    self.add_advisor = true
+    self.advisor_email = current_user.email
+    self.advisor_first_name = current_user.first_name
+    self.advisor_last_name = current_user.last_name
+    self.advisor_entity_id = firm&.id.to_s
+    self
+  end
+
+  # An outside advisor's sheet is uploaded FOR one fund (the upload's owner), so every row goes into that fund: the sheet
+  # needs no Fund column, and a row that names another fund is refused rather than quietly onboarded into the wrong one.
+  # Staff uploads are untouched. Examples H3, E5, E13 — openspec/changes/advisor-lp-onboarding/design.md#d10--an-advisors-sheet-is-bound-to-its-fund
+  def bind_to_upload_fund(upload_fund)
+    return self unless delegated? && upload_fund.is_a?(Fund)
+
+    if fund_id.present? && fund_id != upload_fund.id
+      raise InvestorOnboardingColumns::RowError, "Fund: this upload is for #{upload_fund.name}. Leave the Fund column blank, or use #{upload_fund.name}"
+    end
+
+    self.fund_id = upload_fund.id
+    self.add_commitment = true
+    self.commitment_date ||= Time.zone.today
+    self
+  end
+
+  # A sheet row that says nothing about an advisor (no Add Advisor cell, no advisor cells) means the uploader
+  # when the uploader is an outside advisor; an explicit "Add Advisor = No" is respected. Example H4 / E9.
+  def default_advisor_for_row
+    default_advisor_to_current_user if delegated? && !advisor_decided_by_row?
+    self
+  end
+
+  def advisor_decided_by_row?
+    add_advisor || @advisor_toggle_in_row
   end
 
   def fund
@@ -265,9 +327,28 @@ class InvestorOnboarding
     primary_email: "is already the primary email of a stakeholder in your firm"
   }.freeze
 
-  # The advisory firms the company already works with - the firm dropdown on the advisor step
+  # The advisory firms the company already works with - the firm dropdown on the advisor step.
+  # An outside advisor's own firm is always among them: they are the default advisor, and the company
+  # may never have worked with their firm before.
   def advisor_firms
-    entity ? InvestorAdvisor.advisor_firms_for(entity).order(:name) : Entity.none
+    return Entity.none unless entity
+
+    # An outside advisor is not shown the company's other advisory relationships: only their own firm (or a new one)
+    return Entity.where(id: (current_user.advisor_entity || current_user.entity).id) if delegated?
+
+    InvestorAdvisor.advisor_firms_for(entity).order(:name)
+  end
+
+  # An outside advisor can only hand the LP to someone already on their own firm's employee list: no new login, no new
+  # firm is made for them (decided with the user, 2026-12-21). Example E8, E14.
+  def delegated_advisor_is_a_colleague
+    return unless delegated? && advisor_email.present?
+
+    firm = current_user.advisor_entity || current_user.entity
+    colleague = User.find_by(email: advisor_email.to_s.strip.downcase)
+    return if colleague && firm && colleague.entity_id == firm.id
+
+    errors.add(:advisor_email, "is not a colleague in your firm. Pick someone from your own firm who already has a login")
   end
 
   def new_advisor_firm?
@@ -353,6 +434,18 @@ class InvestorOnboarding
     return unless add_commitment && fund_id.present?
 
     errors.add(:fund_id, "is not one of your funds") if fund.nil?
+  end
+
+  # An outside advisor onboards only into a fund they hold Onboard on, always with a commitment (they see an LP
+  # only through its commitment). Checked again by InvestorOnboard. Examples X2, X3, E5 — design.md#-authority-check
+  def delegated_authority_is_held
+    return unless delegated?
+
+    errors.add(:add_commitment, "is required: you can see an LP only through its commitment") unless add_commitment
+    return if fund_id.blank?
+
+    target = entity.funds.find_by(id: fund_id)
+    errors.add(:fund_id, "You can't onboard into #{target&.name || 'this fund'}") unless OnboardingAuthority.allowed?(current_user, target)
   end
 
   def advisor_needs_commitment

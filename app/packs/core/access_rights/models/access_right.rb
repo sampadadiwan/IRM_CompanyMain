@@ -15,7 +15,10 @@ class AccessRight < ApplicationRecord
   TYPES = ["All Users for Specific Stakeholder", "All Stakeholders of Specific Category", "All Stakeholders with Tag"].freeze
 
   # Additional permissions for access rights, for employees/advisors specifically
-  flag :permissions, %i[create read update destroy]
+  # onboard MUST stay last: flag values are positional bits, so appending keeps every existing grant's meaning.
+  # It lets an advisor from another firm onboard LPs into this fund (OnboardingAuthority) and nothing else.
+  # Worked examples H1, E1 — openspec/changes/advisor-lp-onboarding/design.md
+  flag :permissions, %i[create read update destroy onboard]
 
   belongs_to :owner, polymorphic: true # , strict_loading: true
   attr_readonly :owner_id, :owner_type # never moves to another owner (funds_api_security_policy_plan.md, B)
@@ -210,7 +213,16 @@ class AccessRight < ApplicationRecord
   # commitment's documents. Contacts whose Notification Topics leave it out are dropped; a contact with
   # no topics gets everything. A right naming a person directly (user_id, usually an employee) is not
   # a subscription, so it is never filtered.
+  # A grant that carries only Onboard lets its holder onboard LPs, nothing else: it is not access to the fund, so it
+  # is never copied onto the fund's data room or approvals and never makes its holder a notification recipient
+  # (advisor-lp-onboarding X8).
+  def onboard_only?
+    permissions.to_a == [:onboard]
+  end
+
   def users(with_tag: nil)
+    return [] if onboard_only?
+
     if user_id.present?
       [user]
     elsif access_to_investor_id.present?
@@ -236,6 +248,8 @@ class AccessRight < ApplicationRecord
   #
   # with_tag: as in #users - the notification topic the email belongs to, or nil for none.
   def notification_recipients(model = owner, with_tag: nil)
+    return [] if onboard_only?
+
     if user_id.present?
       # Guarded for the same reason as Investor#notification_users: a right naming a user whose
       # row is gone must not put a nil recipient into the fan-out.

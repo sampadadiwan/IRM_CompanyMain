@@ -104,7 +104,11 @@ class AccessRightsController < ApplicationController
 
     # Only the four known flags; the form's blank entry (sent so "all off" is a
     # real answer) and anything unknown are dropped
+    # Onboard is given and removed only on the fund's Onboarding Partners screen (with its security event): the generic
+    # form keeps whatever Onboard bit the grant has and ignores one it posts
+    kept_onboard = @access_right.permissions.set?(:onboard)
     @access_right.permissions = permitted_permissions
+    @access_right.permissions.set(:onboard) if kept_onboard
 
     respond_to do |format|
       if @access_right.save
@@ -165,7 +169,7 @@ class AccessRightsController < ApplicationController
   # The permission flags posted by the Edit form, limited to the ones AccessRight
   # defines (flag :permissions) — strings like "read", blanks dropped
   def permitted_permissions
-    known = AccessRight.permissions.pairs.values.map(&:to_s)
+    known = AccessRight.permissions.pairs.except(:onboard).values.map(&:to_s)
     Array(params.dig(:access_right, :permissions)).map(&:to_s) & known
   end
 

@@ -1,7 +1,9 @@
 <%
   onboarding = @onboarding
-  funds = current_user.entity.funds.order(:name).select { |fund| policy(fund).update? }
-  can_add_advisor = current_user.has_cached_role?(:company_admin)
+  # An outside advisor (OnboardingAuthority) onboards into ONE fund, chosen on Onboard LPs; fund staff pick from theirs
+  delegated = onboarding.delegated?
+  funds = delegated ? [onboarding.delegated_fund].compact : current_user.entity.funds.order(:name).select { |fund| policy(fund).update? }
+  can_add_advisor = delegated || current_user.has_cached_role?(:company_admin)
 %>
 
 <div class="wizard_container" data-controller="wizard investor-onboarding tooltip"
@@ -9,7 +11,8 @@
      data-investor-onboarding-fund-fields-url-value="<%= fund_fields_investor_onboardings_path %>"
      data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>"
      data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>"
-     data-investor-onboarding-tax-id-check-url-value="<%= tax_id_check_investor_onboardings_path %>">
+     data-investor-onboarding-tax-id-check-url-value="<%= tax_id_check_investor_onboardings_path %>"
+     data-investor-onboarding-delegated-fund-id-value="<%= onboarding.delegated_fund&.id %>">
 
   <div class="row justify-content-md-center mb-2">
     <div class="col-md-8">
@@ -52,6 +55,12 @@
         <div class="card-header">1. What to Expect</div>
         <div class="card-body">
           <h4 class="fw-semibold mb-1">Get a new stakeholder their KYC in one go</h4>
+          <% if delegated && onboarding.delegated_fund %>
+            <div class="alert alert-info py-2" id="advisor_onboarding_banner">
+              <i class="ti ti-building-bank me-1"></i>Onboarding into <strong><%= onboarding.delegated_fund.name %></strong> at
+              <strong><%= onboarding.delegated_fund.entity.name %></strong>. You will be set as the investor advisor of this stakeholder.
+            </div>
+          <% end %>
           <p class="text-muted mb-4">
             Fill in the steps and click <strong>Onboard</strong> once at the end. Everything is saved together:
             if any part can't be saved, <strong>nothing is created</strong> and you're shown what to fix.
@@ -91,9 +100,10 @@
           <div class="d-flex flex-wrap align-items-center gap-3">
             <button class="btn btn-outline-primary nextBtn btn-lg" type="button">Let's get started <i class="ti ti-arrow-right ms-1"></i></button>
             <%# Many at once: the same steps, one spreadsheet row each (ImportInvestorOnboarding). Same permission as this form. %>
-            <% if policy(ImportUpload.new(entity_id: current_user.entity_id, owner: current_user.entity)).create? %>
+            <% import_owner = delegated ? onboarding.delegated_fund : current_user.entity %>
+            <% if import_owner && policy(ImportUpload.new(entity_id: delegated ? import_owner.entity_id : current_user.entity_id, owner: import_owner, import_type: "InvestorOnboarding")).create? %>
               <span class="text-muted">or</span>
-              <%= link_to new_import_upload_path("import_upload[import_type]": "InvestorOnboarding", "sample_upload": "INVESTOR_ONBOARDING_SAMPLE"),
+              <%= link_to new_import_upload_path("import_upload[import_type]": "InvestorOnboarding", "import_upload[owner_id]": import_owner.id, "import_upload[owner_type]": import_owner.class.name, "sample_upload": "INVESTOR_ONBOARDING_SAMPLE"),
                           class: "btn btn-outline-secondary btn-lg" do %>
                 <i class="ti ti-file-import me-1"></i>Import from Excel
               <% end %>
@@ -240,7 +250,13 @@
               <small class="form-text text-muted d-block">Creates the stakeholder's commitment in a fund, linked to the new KYC.</small>
             </div>
             <label class="ios-toggle">
-              <%= form.check_box :add_commitment, class: "ios-toggle-input", data: { "investor-onboarding-target": "addCommitment", action: "investor-onboarding#refresh" } %>
+              <% if delegated %>
+                <%# Always on for an outside advisor: they see an LP only through its commitment. A disabled box is not posted, so the value rides in a hidden field %>
+                <%= form.hidden_field :add_commitment, value: 1 %>
+                <input type="checkbox" class="ios-toggle-input" checked disabled data-investor-onboarding-target="addCommitment">
+              <% else %>
+                <%= form.check_box :add_commitment, class: "ios-toggle-input", data: { "investor-onboarding-target": "addCommitment", action: "investor-onboarding#refresh" } %>
+              <% end %>
               <span class="ios-toggle-slider"></span>
             </label>
           </div>
@@ -248,8 +264,13 @@
           <div data-investor-onboarding-target="commitmentFields">
             <div class="form-group">
               <%= form.label :fund_id, raw('<i class="ti ti-building-bank me-1"></i>Fund') %>
-              <%= form.select :fund_id, funds.map { |f| [f.name, f.id] }, { include_blank: true }, class: "form-select",
-                              data: { action: "investor-onboarding#fundChanged" } %>
+              <% if delegated %>
+                <%= form.hidden_field :fund_id %>
+                <input type="text" class="form-control" value="<%= onboarding.delegated_fund&.name %>" disabled>
+              <% else %>
+                <%= form.select :fund_id, funds.map { |f| [f.name, f.id] }, { include_blank: true }, class: "form-select",
+                                data: { action: "investor-onboarding#fundChanged" } %>
+              <% end %>
             </div>
             <%= render "fund_fields", form:, onboarding: %>
           </div>
@@ -281,6 +302,13 @@
                 </label>
               </div>
 
+              <% if delegated %>
+                <div class="alert alert-warning py-2 small" id="advisor_off_warning">
+                  <i class="ti ti-alert-triangle me-1"></i>This is you by default. Change the details to give the stakeholder to a colleague.
+                  If you switch the advisor off, or enter someone else, <strong>you will not be able to see this stakeholder</strong>:
+                  an advisor sees only the stakeholders they advise.
+                </div>
+              <% end %>
               <div data-investor-onboarding-target="advisorFields">
                 <div class="form-group">
                   <%= form.label :advisor_email, raw('<i class="ti ti-mail me-1"></i>Advisor Email') %>
@@ -302,7 +330,7 @@
                 <div class="form-group">
                   <%= form.label :advisor_entity_id, raw('<i class="ti ti-building me-1"></i>Advisor Firm') %>
                   <%= form.select :advisor_entity_id,
-                                  onboarding.advisor_firms.pluck(:name, :id) + [["Other (new firm)", InvestorOnboarding::NEW_FIRM]],
+                                  onboarding.advisor_firms.pluck(:name, :id) + (onboarding.delegated? ? [] : [["Other (new firm)", InvestorOnboarding::NEW_FIRM]]),
                                   { include_blank: "Select the advisor's firm" },
                                   class: "form-select",
                                   data: { "investor-onboarding-target": "advisorEntitySelect", action: "investor-onboarding#advisorFirmChanged" } %>

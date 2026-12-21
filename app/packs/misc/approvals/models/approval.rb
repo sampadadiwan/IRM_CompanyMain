@@ -164,6 +164,8 @@ class Approval < ApplicationRecord
   def setup_owner_access_rights
     if owner.present?
       owner.access_rights.each do |ar|
+        next if ar.onboard_only?
+
         new_ar = ar.dup
         new_ar.entity_id = entity_id
         new_ar.owner = self

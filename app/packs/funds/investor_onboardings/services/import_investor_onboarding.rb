@@ -46,6 +46,10 @@ class ImportInvestorOnboarding < ImportUtil
     onboarding = InvestorOnboarding.new(current_user: import_upload.user)
     onboarding.entity = import_upload.entity
     onboarding.assign_from_row(user_data)
+    # An outside advisor's upload is for one fund: every row goes there, whatever (or whether) the Fund cell says
+    onboarding.bind_to_upload_fund(import_upload.owner)
+    # An outside advisor's row that names no advisor means the advisor uploading (H4); fund staff's rows are untouched
+    onboarding.default_advisor_for_row
 
     result = InvestorOnboard.call(onboarding:, import_upload:)
     if result.success?
