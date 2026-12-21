@@ -16,8 +16,9 @@ host.
 tinyproxy only forwards. TLS runs from the app to CERSAI, so it can't read or change a request or an answer, and it
 holds no keys and no investor data.
 
-This page is the infrastructure only. Registering a fund with CERSAI, its certificate and the IP whitelisting are
-steps 1 to 3 of [CKYC 1.0 setup](ckyc_1_3_setup.md). Its steps 4 to 6 (Digio's service) are not needed any more.
+This page is the infrastructure only. Registering a fund with CERSAI, uploading its certificate, whitelisting the IP and
+connecting it in CapHive are in [CKYC 1.0 setup](ckyc_1_3_setup.md). There is no Digio service on these hosts: nothing
+runs on them but tinyproxy.
 
 ## At a glance
 
@@ -37,18 +38,23 @@ To **test from a laptop** you only need steps 1 and 2: see [Test from your lapto
 
 ## Where this is done
 
-Exponentia's two hosts existed before tinyproxy, so steps 2 to 6 have to be done by hand on each. As of 16 December 2026:
+Exponentia's two hosts existed before tinyproxy, so steps 2 to 6 were done by hand on each. Checked on the hosts
+(read-only) on 21 December 2026:
 
 | Step | Staging (`43.204.198.206`, private `10.0.1.162`) | Production (`13.207.139.133`, private `10.0.1.111`) |
 |---|---|---|
-| 2. tinyproxy installed | Done | Done 16 December (allows `10.0.2.137` and `10.0.1.56`) |
-| 3. Port 8888 open | Done 16 December: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | Done 16 December: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` (rule `sgr-027fec00e1a94c012`) |
-| 4. Server IP on the connection | `10.0.1.162`. Filled in by the deploy that added the field | `10.0.1.111`. Filled in by the deploy that added the field |
-| 5. Check from the app servers | Proxy reachable with `curl`; run `ckyc:proxy:check` after the deploy | Proxy reachable with `curl` from both; run `ckyc:proxy:check` after the deploy |
-| 6. Real lookup from the app | Not done. Tested only from a laptop, through an SSH tunnel to tinyproxy | Not done. Tested only from a laptop, through SSH alone |
+| 2. tinyproxy installed | Running and enabled (1.11.1). Allows the one app server, `10.0.1.26` | Running and enabled (1.11.1). Allows `10.0.2.137` and `10.0.1.56` |
+| 3. Port 8888 open | Open to the app server: `ckyc-exponentia-staging-sg` from `web-sg-ap-south-1-staging-ef6306d` (rule `sgr-072430a2b84d2270e`) | Open to both app servers: `ckyc-exponentia-production-sg` from `web-sg-ap-south-1-production-35cf981` (rule `sgr-027fec00e1a94c012`) |
+| 4. Server IP on the connections | CKYC and KRA connections both `10.0.1.162` | CKYC and KRA connections both `10.0.1.111` |
+| 5. Check from the app servers | `curl` through the proxy reaches CERSAI's testbed and live hosts and CVL (HTTP 200 on the tunnel) | Same, from both app servers (CERSAI live and CVL) |
+| 6. Test connection from the app | Both **Connected**; last tested 19 December | CKYC **Connected** (tested 16 December), KRA **Connected** (17 December) |
+| Outbound IP of the host | `43.204.198.206`, as in `hosts.yml` | `13.207.139.133`, as in `hosts.yml` |
 
 A laptop test skips the security group, so it can pass while the app servers can't reach the proxy at all. That was the
 case on staging until the rule in step 3 was added.
+
+What a host needs is tinyproxy and, optionally, the key and certificate copy (below). Anything else on an older host is
+a leftover: see [Cleaning up an older host](#cleaning-up-an-older-host).
 
 ## What you need first
 
@@ -173,12 +179,16 @@ For **every** fund, before its certificate is sent to the fund for CERSAI, and b
 end there are two copies: one on the fund's server, one encrypted in this repo. Next to them goes CERSAI's own
 certificate, `cersai_public.cer` (the same one for every fund, testbed and live).
 
-On the server they live in `/opt/ckyc-keys/<code>/ckyc-keys/`, **on the root disk**. Exponentia's two hosts also have an
-older data disk mounted at `/opt/ckyc` with the first copy: that is not the place to rely on, since the disk goes when
-the hosts are right-sized.
+On the server they live in `/opt/ckyc-keys/<code>/ckyc-keys/`, **on the root disk**. The app never reads them from
+there: it uses the key and certificate saved on the fund's connection, and CERSAI's certificate from this repo
+(`config/ckyc/cersai_live.cer`, `cersai_uat.cer`). The server's copy is where the key was made and a source for the
+PEMs and the backup.
 
-**The backup is not optional.** A new server has one disk, and AWS deletes it when the instance is terminated. Without
-the backup the key would go with it, and the fund would have to get a new certificate approved by CERSAI.
+**The backup is not optional.** The key exists as the connection's encrypted column, the server's copy, and the
+encrypted backup in this repo. A new server has one disk, and AWS deletes it when the instance is terminated. If the
+connection and the server's copy were both lost with no backup, the fund would have to get a new certificate approved
+by CERSAI. The key can come off the server only once the connection holds it and `ckyc:keys:show` matches the server's
+hashes.
 
 From the IRM folder on your laptop, with Java (`keytool`) and the stack's credentials key. For production: `ckyc-prod`,
 `STACK=production`, and someone with production access.
@@ -318,7 +328,7 @@ tinyproxy's own log, one line per connection: `/var/log/tinyproxy/tinyproxy.log`
 - **The CKYC host is replaced:** keep the same Elastic IP (a new one means the fund re-whitelists with CERSAI), then
   steps 2 and 3, and [restore the fund's key onto it](#put-the-key-and-certificate-on-the-funds-server). If the private IP changed, change the Server IP on the fund's connection and click Test connection.
 - **Another fund:** launch its own host ([below](#launching-a-new-host)), then steps 4 to 6. No env change and no
-  deploy. `CKYC_EGRESS_PROXY` is no longer read by the app.
+  deploy. `CKYC_EGRESS_PROXY` is gone: the app reads the host from each connection's Server IP.
 
 ## Launching a new host
 
@@ -345,5 +355,22 @@ On a host that already exists, `EXECUTE=1` opens the port but does not install t
 
 Next for a new host: [put the fund's key and certificate on it](#put-the-key-and-certificate-on-the-funds-server).
 
-**The stack's shared host** is Pulumi's, in the IRM-Infra repo: see its `ckyc/README.md`, "Applying changes to the CKYC
-host". Use the targeted commands there, never a bare `pulumi up`.
+**The stack's shared hosts** (staging `10.0.1.236`, production `10.0.1.85`, Pulumi's, in the IRM-Infra repo) were made
+for the Digio service, which is gone. No fund's connection points at them. On 21 December 2026 no app server could
+reach tinyproxy on either, and production's did not answer SSH. Their Elastic IPs (production `13.205.124.121`) may
+still be whitelisted by a fund, so don't release them until that is ruled out. Use the targeted commands in
+IRM-Infra's `ckyc/README.md` if you must change them, never a bare `pulumi up`.
+
+## Cleaning up an older host
+
+Hosts made before 17 December 2026 were set up for the Digio service. Found on 21 December 2026:
+
+| Where | Leftover | Effect |
+|---|---|---|
+| Staging `10.0.1.162` | `/etc/cron.d/ckyc` still runs `/opt/ckyc/health_report.sh` every 15 minutes, and that script no longer exists | Fails every time and fills `/var/log/ckyc-jobs.log` with "No such file" |
+| Staging `10.0.1.162` | Docker and containerd installed and running, no containers | Nothing; small memory use. `/opt/ckyc` is an empty folder |
+| Production `10.0.1.111` | `/etc/cron.d/ckyc` holds only retired (commented) lines. No Docker | Nothing |
+| Hosts made before this change | Security group rule opening ports 1431-1499 to the app servers (Digio's service ports) | Nothing listens there. New hosts no longer get it; remove it from the older security groups |
+
+To clean staging: delete the `health_report.sh` line from `/etc/cron.d/ckyc`, and remove Docker if nothing else needs it.
+This changes the hosts, so a person does it, not these notes.

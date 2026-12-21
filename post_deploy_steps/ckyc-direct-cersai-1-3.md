@@ -39,11 +39,9 @@ curl -s -o /dev/null --max-time 10 -w '%{http_connect}\n' -x http://<private-ip>
 Done when the first prints `200` (connected to CERSAI; its homepage itself never answers) and the second prints `403`.
 
 ### egress-env — Point the app at the proxy
-Add `CKYC_EGRESS_PROXY=http://<private-ip>:8888` to the region's env file and restart Puma and Sidekiq. Done when this
-prints `true`:
-```
-bin/rails runner 'puts ENV["CKYC_EGRESS_PROXY"].present?'
-```
+Superseded: the app no longer reads `CKYC_EGRESS_PROXY`, and the env files no longer set it. Each fund's CKYC and KRA
+connections name their proxy in **Server IP** (`post_deploy_steps/ckyc-server-per-client.md`). Answer
+`skip superseded by Server IP`.
 
 ### proxy-monitor — Check the app's own proxy check
 After the deploy and the step above, on **each** app server:

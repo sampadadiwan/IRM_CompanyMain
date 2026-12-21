@@ -12,8 +12,6 @@
 # A fund's own CKYC host (lib/tasks/support/ckyc_host.rb); dry run unless EXECUTE=1:
 #   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # t3.small + tinyproxy, security group, Elastic IP (INSTANCE_TYPE to change)
 #                                                                     # a new Elastic IP also needs NEW_IP=1
-#   bin/rails ckyc:host:admin_open CLIENT=acme ENV_NAME=staging.in PORT=1432   # Digio's UI from your IP only
-#   bin/rails ckyc:host:admin_close CLIENT=acme ENV_NAME=staging.in   # back to the Rails servers only
 #   bin/rails ckyc:host:show CLIENT=acme ENV_NAME=staging.in
 require_relative "support/ckyc_key_vault"
 require_relative "support/ckyc_host"
@@ -75,7 +73,7 @@ namespace :ckyc do
     end
   end
 
-  # Each fund's private keys live only on the CKYC host's data disk; this keeps an encrypted copy in the repo
+  # Each fund's private key is saved on its CKYC connection and on its CKYC host; this keeps an encrypted copy in the repo
   # (config/ckyc_keys/<env>/<fund>.yml.enc, the <env> credentials key). No :environment: runs on a laptop.
   namespace :keys do
     vault = -> { CkycKeyVault.new(env_name: ENV.fetch("ENV_NAME", nil), fund: ENV.fetch("FUND", nil)) }
@@ -127,21 +125,6 @@ namespace :ckyc do
     desc "Create a fund's own CKYC host: instance with tinyproxy, security group, Elastic IP (dry run unless EXECUTE=1)"
     task :create do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
       host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", CkycHost::INSTANCE_TYPE))
-    rescue CkycHost::Error => e
-      abort e.message
-    end
-
-    desc "Open Digio's UI (PORT+2800) and API (PORT) on a fund's CKYC host to one IP (default: yours)"
-    task :admin_open do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
-      ip = ENV.fetch("IP") { Net::HTTP.get(URI("https://checkip.amazonaws.com")).strip }
-      host.call.admin_open(port: ENV.fetch("PORT") { abort "PORT=<the round's service port> is required" }, ip:)
-    rescue CkycHost::Error => e
-      abort e.message
-    end
-
-    desc "Close every internet rule on a fund's CKYC host, leaving only the Rails servers (dry run unless EXECUTE=1)"
-    task :admin_close do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
-      host.call.admin_close
     rescue CkycHost::Error => e
       abort e.message
     end

@@ -1,8 +1,12 @@
 # CKYC 2.0 in CapHive — how it works
 
 > **For:** CapHive operations, customer success, sales, and fund compliance teams. No technical background needed.
-> **Engineers:** see [ckyc_2_0_architecture.md](ckyc_2_0_architecture.md) and the
-> [feature docs index](../../../openspec/changes/ckyc-2-0-digio/README.md).
+> **Engineers:** see the [feature docs index](../../../openspec/changes/ckyc-2-0-digio/README.md).
+> **Not live.** CKYC 1.0 is the live path: CapHive calls CERSAI directly from each fund's own host, with no Digio
+> service ([CKYC 1.0 setup](../../operations/ckyc_1_3_setup.md)). This page describes CKYC 2.0 with a Digio service
+> that CapHive would host per fund. That service is no longer on our hosts, and its runbook and setup checklist have
+> been removed. 2.0 stays in the code, off unless `CKYC_VERSION=2`.
+>
 > **Status:** built and tested in CapHive. Waiting on Digio's test environment and the first fund going live
 > ([where we are](#where-we-are)).
 
@@ -185,7 +189,7 @@ separate servers.
 | 5 | Fund's compliance officer | Uploads the certificates on CERSAI's portal and asks CERSAI to approve the server address | Only the fund can do this on CERSAI's portal | Minutes, then CERSAI's review: **usually several days** |
 | 6 | CapHive ops | Adds the fund's **connection** in CapHive Admin and clicks **Test connection**. CapHive sends one test search through the fund's copy to CERSAI | Proves the whole path works: app, the fund's copy, CERSAI, the certificates and the address | Minutes |
 | 7 | CapHive ops | When the test says **Connected**: switches on **Enable CKYC** (the fund's company admin tags its verifying officers) | CapHive refuses to switch CKYC on until the connection is Connected | Minutes |
-| 8 | Fund's KYC team and CapHive | Round 1 only: try lookups, consent and a registration with CERSAI's test records ([staging test plan](../../operations/ckyc_staging_test_plan.md)) | Catch problems before real investors | A day or two |
+| 8 | Fund's KYC team and CapHive | Round 1 only: try lookups, consent and a registration with CERSAI's test records | Catch problems before real investors | A day or two |
 
 ### What it looks like (round 1, UAT on staging)
 
@@ -476,7 +480,7 @@ flowchart LR
 | Connections, lookup, consent options, registration details, register and track, duplicates and updates | **Built and tested** (190 automated scenarios, against a stand-in for Digio's software, not the real one) |
 | CKYC server setup scripts | **Built**, not yet run |
 | Trial against Digio's test environment | **Waiting** for Digio's test credentials. An earlier set was shared insecurely, so Digio must issue new ones first |
-| End-to-end test on staging | Plan ready: [ckyc_staging_test_plan.md](../../operations/ckyc_staging_test_plan.md) |
+| End-to-end test on staging | Plan removed with the Digio hosting docs |
 | Live photo on a real phone | To be checked during the staging test |
 | First fund live | After staging sign-off and CERSAI's Live approval |
 
