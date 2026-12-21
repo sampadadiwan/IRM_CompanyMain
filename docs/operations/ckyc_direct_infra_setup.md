@@ -367,10 +367,10 @@ Hosts made before 17 December 2026 were set up for the Digio service. Found on 2
 
 | Where | Leftover | Effect |
 |---|---|---|
-| Staging `10.0.1.162` | `/etc/cron.d/ckyc` still runs `/opt/ckyc/health_report.sh` every 15 minutes, and that script no longer exists | Fails every time and fills `/var/log/ckyc-jobs.log` with "No such file" |
-| Staging `10.0.1.162` | Docker and containerd installed and running, no containers | Nothing; small memory use. `/opt/ckyc` is an empty folder |
+| Staging `10.0.1.162` | `/etc/cron.d/ckyc` ran the deleted `/opt/ckyc/health_report.sh` every 15 minutes | Done 21 December 2026: line removed, old file saved as `/var/backups/cron.d-ckyc.2026-12-21` |
+| Staging `10.0.1.162` | Docker and containerd were installed and running, with no containers | Done 21 December 2026: Docker, containerd, runc, compose and their dependencies removed; tinyproxy checked afterwards. `/opt/ckyc` is an empty folder |
 | Production `10.0.1.111` | `/etc/cron.d/ckyc` holds only retired (commented) lines. No Docker | Nothing |
 | Hosts made before this change | Security group rule opening ports 1431-1499 to the app servers (Digio's service ports) | Nothing listens there. New hosts no longer get it; remove it from the older security groups |
 
-To clean staging: delete the `health_report.sh` line from `/etc/cron.d/ckyc`, and remove Docker if nothing else needs it.
+Staging is clean. What is left is the 1431-1499 rule on older hosts' security groups.
 This changes the hosts, so a person does it, not these notes.
