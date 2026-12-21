@@ -10,6 +10,9 @@ class ImportUploadPolicy < ApplicationPolicy
   end
 
   def show?
+    # An outside advisor sees their own onboarding uploads (index/show), nothing else's
+    return true if delegated_onboarding_upload? && record.user_id == user.id
+
     user.enable_import_uploads &&
       (
         owner_policy.permissioned_employee? ||
@@ -26,6 +29,9 @@ class ImportUploadPolicy < ApplicationPolicy
   def create?
     # H7 — checked here, in the request, because the import job cannot tell support from the client it acts as
     return false if SUPPORT_ONLY_TYPES.include?(record.import_type.to_s) && !user.support?
+    # An outside advisor with Onboard on the fund (OnboardingAuthority) may START the onboarding sheet, and only that.
+    # Never edit, delete or delete the data of an upload (their own or another's): those stay with the fund's staff.
+    return true if delegated_onboarding_upload?
 
     upload_allowed?
   end
@@ -77,6 +83,14 @@ class ImportUploadPolicy < ApplicationPolicy
 
   def delete_data?
     update?
+  end
+
+  # The advisor's door (design.md D9): the onboarding import, owned by a fund they hold Onboard on - no other
+  # import type, no other owner. Each sheet row is checked against Onboard again as it is read (InvestorOnboarding).
+  # Worked examples H3, X5 — openspec/changes/advisor-lp-onboarding/design.md#-two-doors
+  def delegated_onboarding_upload?
+    record.import_type.to_s == "InvestorOnboarding" && record.owner.is_a?(Fund) &&
+      OnboardingAuthority.allowed?(user, record.owner)
   end
 
   def owner_policy

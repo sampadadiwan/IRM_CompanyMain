@@ -5,6 +5,13 @@
 <% step_icons = { stakeholder: "ti-users", user: "ti-user", kyc: "ti-id", commitment: "ti-file-dollar", advisor: "ti-user-star", notify: "ti-mail" } %>
 <%= render NewCard.new do %>
   <%= render FormCard.new(title: "One row onboards one stakeholder") do %>
+    <%# An advisor's upload is for the fund they chose on Onboard LPs (OnboardingAuthority, design D10) %>
+    <% if @import_upload.owner.is_a?(Fund) %>
+      <div class="alert alert-info small" id="upload_fund_note">
+        <i class="ti ti-building-bank me-1"></i>This sheet is for <strong><%= @import_upload.owner.name %></strong>. Every row goes into it,
+        so the <strong>Fund</strong> column is optional - leave it out. A row that names a different fund is not imported.
+      </div>
+    <% end %>
     <p class="text-muted mb-4">
       Each row does what the <strong>Onboard Stakeholder</strong> wizard does: it creates the stakeholder and, if you
       fill those columns in, its user, a blank KYC, a commitment, an investor advisor and the KYC email.

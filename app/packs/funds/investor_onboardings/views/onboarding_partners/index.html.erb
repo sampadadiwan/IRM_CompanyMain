@@ -1,0 +1,50 @@
+<%# Copies the fund's Access tab look: a card with a add row and a table. %>
+<div class="container-fluid mw-100">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <h3 class="mb-0">Onboarding Partners: <%= @fund.name %></h3>
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+       title="Advisors from other firms who may onboard LPs into this fund, one at a time or from a sheet. They become the LP's investor advisor and see only the LPs they advise. They see nothing else of the fund."></i>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header fw-semibold">Add an onboarding partner</div>
+    <div class="card-body">
+      <%= form_with url: fund_onboarding_partners_path(@fund), method: :post, class: "row g-2 align-items-end", data: { turbo: false } do |form| %>
+        <div class="col-md-6">
+          <%= form.label :email, "Advisor's email", class: "form-label" %>
+          <%= form.email_field :email, class: "form-control", required: true, placeholder: "priya@advisor-firm.example" %>
+          <small class="text-muted">The advisor must already have an advisor login.</small>
+        </div>
+        <div class="col-md-3">
+          <%= form.submit "Give Onboard", class: "btn btn-outline-primary" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Who can onboard into <%= @fund.name %></div>
+    <div class="table-responsive">
+      <table class="table mb-0 align-middle" id="onboarding_partners_table">
+        <thead class="table-light"><tr><th>Advisor</th><th>Email</th><th>Given by</th><th>On</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          <% if @grants.empty? %>
+            <tr><td colspan="5" class="text-muted text-center py-4">No advisor can onboard LPs into this fund yet.</td></tr>
+          <% end %>
+          <% @grants.each do |grant| %>
+            <tr>
+              <td><%= grant.user&.full_name %></td>
+              <td><%= grant.user&.email %></td>
+              <td><%= grant.granted_by&.full_name %></td>
+              <td><%= l(grant.created_at.to_date) %></td>
+              <td class="text-end">
+                <%= button_to "Remove Onboard", fund_onboarding_partner_path(@fund, grant), method: :delete, class: "btn btn-outline-danger btn-sm",
+                              form: { data: { turbo: false, turbo_confirm: "Remove Onboard? Their LPs stay with them, but they can onboard no more." } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

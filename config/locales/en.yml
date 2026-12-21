@@ -435,6 +435,8 @@ en:
     new_stakeholder: New Stakeholder
     onboard_stakeholder: Onboard Stakeholder
     onboard_stakeholder_hint: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go"
+    onboard_lps: Onboard LPs
+    onboard_lps_hint: "Onboard LPs into the funds that gave you access: one at a time, or from a sheet"
     no_menu_matches: "No menu items match"
     notes: Notes
     notes_hint: "Interaction notes logged against stakeholders"

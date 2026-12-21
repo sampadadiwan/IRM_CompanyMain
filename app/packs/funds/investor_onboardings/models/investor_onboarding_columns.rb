@@ -108,6 +108,8 @@ module InvestorOnboardingColumns
       raise RowError, "#{column.header}: #{e.message}"
     end
     infer_section_toggles(row)
+    # Whether the row itself said anything about the advisor, for the default advisor (#default_advisor_for_row)
+    @advisor_toggle_in_row = row[COLUMNS.find { |c| c.attribute == :add_advisor }.header.downcase.titleize].to_s.strip.present?
     # The wizard pre-fills today (the controller); a sheet that leaves the cell blank gets the same
     self.commitment_date ||= Time.zone.today if add_commitment
     self
@@ -206,6 +208,10 @@ module InvestorOnboardingColumns
 
   def read_fund(value)
     fund = entity&.funds&.find_by(name: value)
+    # An outside advisor learns nothing about the company's other funds: an unknown name gets the same answer as another
+    # fund's name (the sheet's own fund check, bind_to_upload_fund)
+    return(fund&.id || 0) if delegated?
+
     raise RowError, "fund '#{value}' not found" unless fund
 
     fund.id

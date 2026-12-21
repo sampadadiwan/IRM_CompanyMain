@@ -328,6 +328,11 @@
                             <i class="ti ti-lock-access"></i>Check Access Rights
                           <% end %>
                         </li>
+                        <li>
+                          <%= link_to fund_onboarding_partners_path(@fund), class: "dropdown-item", data: {bs_toggle: "tooltip", bs_title: "Advisors from other firms who may onboard LPs into this fund, and see nothing else of it"} do %>
+                            <i class="ti ti-user-check"></i>Onboarding Partners
+                          <% end %>
+                        </li>
                       <% end %>
                     </ul>
                   </li>

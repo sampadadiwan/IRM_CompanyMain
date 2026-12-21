@@ -17,10 +17,14 @@
 <% help = { create: "Can add records under this #{thing}.",
             read: "Can view this #{thing}.",
             update: "Can edit this #{thing}.",
-            destroy: "Can delete this #{thing}." } %>
+            destroy: "Can delete this #{thing}.",
+            onboard: "Can onboard LPs into this #{thing} (an advisor from another firm). Nothing else." } %>
 <div id="permissions_form_group" class="compact-fields-grid">
   <%= hidden_field_tag "access_right[permissions][]", "", id: nil %>
   <% AccessRight.permissions.pairs.each do |label, key| %>
+    <%# Onboard is granted only from the fund's Onboarding partners screen (OnboardingPartnersController): an outside
+        advisor's whole permission, never mixed in with an employee's or advisor's staff permissions here %>
+    <% next if key == :onboard %>
     <div class="toggle-row">
       <div>
         <%= label_tag "permissions_#{key}", label == "Destroy" ? "Delete" : label, class: "toggle-row-label" %>

@@ -107,6 +107,9 @@ resources :fund_reports do
 end
 resources :commitment_adjustments
 
+# Where an outside advisor holding Onboard on a fund starts (OnboardingAuthority)
+resources :onboard_lps, only: :index
+
 # Onboard Stakeholder wizard: stakeholder + user + KYC + commitment + advisor + KYC email in one go
 resources :investor_onboardings, only: %i[new create] do
   get 'fund_fields', on: :collection
@@ -341,6 +344,8 @@ resources :capital_commitments do
 end
 
 resources :funds do
+  # The advisors from other firms who may onboard LPs into this fund (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
   resources :ratio_formulas
   # distribution-payout-files ① — the fund's one payout file format (NACHA or bank template); active once saved
   # (template_columns / template, for the bank template upload, arrive with phase 3)

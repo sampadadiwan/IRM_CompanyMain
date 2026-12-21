@@ -406,6 +406,8 @@ ja:
     kycs_hint: "投資家のKYC記録と確認状況"
     onboard_stakeholder: ステークホルダーのオンボーディング
     onboard_stakeholder_hint: "ステークホルダー、ユーザー、KYC、コミットメント、アドバイザーの作成とKYCの送付を一度に"
+    onboard_lps: LPのオンボーディング
+    onboard_lps_hint: "アクセスを付与されたファンドにLPをオンボードします"
     my_tasks: マイタスク
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
