@@ -42,7 +42,6 @@ class JarvisBriefingsController < ApplicationController
     window = JarvisBrief::WINDOWS.include?(params[:window]) ? params[:window] : "week"
     brief = JarvisBrief.for(current_user, window: window)
     card = ApplicationController.render(partial: "jarvis/brief_card", locals: { brief: brief, print: true })
-    FerrumPdf.browser(timeout: 60)
     pdf = render_pdf(template: "jarvis_briefings/pdf", layout: false, locals: { card_html: card, user: current_user },
                      pdf_options: { format: :A4, print_background: true, margin_top: 0.5, margin_bottom: 0.6, margin_left: 0.45, margin_right: 0.45,
                                     display_header_footer: true, header_template: "<div></div>", footer_template: FinancialStatementPdf::FOOTER })

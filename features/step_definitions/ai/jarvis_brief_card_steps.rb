@@ -70,7 +70,7 @@ When("Meera downloads the brief PDF") do
 end
 
 Given("the server has no Chrome") do
-  allow(FerrumPdf).to receive(:browser).and_raise(Ferrum::BinaryNotFoundError, "Could not find an executable for the browser")
+  allow(FerrumPdf).to receive(:with_browser).and_raise(Ferrum::BinaryNotFoundError, "Could not find an executable for the browser")
   allow(ErrorReport).to receive(:notify)
 end
 

@@ -105,7 +105,6 @@ class CapitalCommitmentsController < ApplicationController
       format.html
       format.json
       format.pdf do
-        FerrumPdf.browser(timeout: 60)
         pdf = render_pdf
         send_data pdf, disposition: :inline, filename: "#{@capital_commitment.folio_id}.pdf"
       end

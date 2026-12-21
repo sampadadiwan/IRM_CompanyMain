@@ -31,7 +31,7 @@ class SupportAssistantTranscriptsController < ApplicationController
   def send_pdf
     html = render_to_string(template: "support_assistant_transcripts/print", layout: false, formats: [:html])
     # Assets load from our own host only (WithTrustedPdfHost, H4)
-    pdf = SupportAssistantTranscriptPdf.render(html:, host: "#{request.protocol}#{trusted_pdf_host}/", protocol: request.protocol, title: @title)
+    pdf = SupportAssistantTranscriptPdf.render(html:, display_url: trusted_pdf_url, title: @title)
     send_data pdf, type: "application/pdf", disposition: :attachment, filename: SupportAssistantTranscriptPdf.filename(@title, @session)
   end
 end

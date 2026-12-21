@@ -148,7 +148,6 @@ class FundsController < ApplicationController
     respond_to do |format|
       format.html
       format.pdf do
-        FerrumPdf.browser(timeout: 180)
         pdf = render_pdf
         send_data pdf, disposition: :inline, filename: "#{@fund.name}.pdf"
       end

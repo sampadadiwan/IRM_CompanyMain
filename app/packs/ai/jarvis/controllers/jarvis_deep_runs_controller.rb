@@ -76,7 +76,6 @@ class JarvisDeepRunsController < ApplicationController
   def review_pdf(run)
     raise ActiveRecord::RecordNotFound unless run.review?
 
-    FerrumPdf.browser(timeout: 60)
     pdf = render_pdf(template: "jarvis_deep_runs/pdf", layout: false,
                      locals: { run: run, card_html: JarvisDeepDelivery.card_html(run, dom_id: "jarvis_deep_run_#{run.id}", live: false, full: true, print: true) },
                      pdf_options: { format: :A4, print_background: true, margin_top: 0.5, margin_bottom: 0.6, margin_left: 0.45, margin_right: 0.45,

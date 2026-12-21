@@ -1,8 +1,8 @@
 # H4 (OWASP review 2026-11) — the host headless Chrome loads a PDF page's assets from.
 #
-# FerrumPdf::Controller#render_pdf passes `request.base_url` to the renderer, which rewrites every relative
-# src="/…" in the page to that host. request.base_url honours X-Forwarded-Host, which nginx passes through
-# unchanged, so a signed-in user who asked for their own commitment PDF with
+# Chrome is given the page's HTML under an address (ferrum_pdf's display_url), and every relative src="/…" in it loads
+# from that address's host. Taken from the request, as the gem does, that host honours X-Forwarded-Host, which nginx passes
+# through unchanged, so a signed-in user who asked for their own commitment PDF with
 #   X-Forwarded-Host: evil.example
 # made Chrome on the app server load and run evil.example's JavaScript. That script could read internal
 # addresses (Elasticsearch on the data box, the AWS metadata service) and the result came back inside the PDF.
@@ -30,20 +30,19 @@ module WithTrustedPdfHost
     redirect_back_or_to(root_path, allow_other_host: false, alert: "The PDF could not be made. Please try again in a few minutes.")
   end
 
-  # Same signature and body as FerrumPdf::Controller#render_pdf (ferrum_pdf 0.3.0), with the host checked.
-  # Included into ApplicationController, so it is found before the gem's module on ActionController::Base.
-  # Private: a public method on ApplicationController would count as an action of every controller (the gem's
-  # copy is exempt only because it lives on ActionController::Base). Callers use it implicitly inside actions.
+  # The page as a PDF, its assets loaded from a host of ours only. Use this, never the gem's `render ferrum_pdf:`, which
+  # takes the address from the request unchecked.
+  # Scripts are off: this browser is not signed in, so a full app page (fund dashboard) that runs its own would load its
+  # frames, be sent to the login page, and print that.
+  # Private: a public method on ApplicationController would count as an action of every controller.
   def render_pdf(pdf_options: {}, **rendering)
     content = render_to_string(**rendering.with_defaults(formats: [:html]))
 
-    FerrumPdf.render_pdf(
-      html: content,
-      host: "#{request.protocol}#{trusted_pdf_host}/",
-      protocol: request.protocol,
-      pdf_options: pdf_options
-    )
+    FerrumPdf.render_pdf(html: content, display_url: trusted_pdf_url, javascript_enabled: false, pdf_options: pdf_options)
   end
+
+  # @return [String] the address Chrome gives the page: the root of a host of ours
+  def trusted_pdf_url = "#{request.protocol}#{trusted_pdf_host}/"
 
   # @return [String] host[:port] for asset URLs: the request's when trusted, else the configured HOST
   def trusted_pdf_host

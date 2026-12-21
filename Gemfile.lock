@@ -482,14 +482,14 @@ GEM
     faraday-typhoeus (2.0.0)
       faraday (~> 2.0)
       typhoeus (~> 1.4)
-    ferrum (0.19.1)
-      addressable (~> 2.5)
+    ferrum (1.0.0)
+      addressable (~> 2.10)
       base64 (~> 0.2)
-      concurrent-ruby (~> 1.1)
-      websocket-driver (~> 0.7)
-    ferrum_pdf (0.3.0)
-      ferrum (~> 0.15)
-      rails (>= 6.0.0)
+      concurrent-ruby (~> 1.3, >= 1.3.7)
+      websocket-driver (~> 0.9, >= 0.9.1)
+    ferrum_pdf (3.2.2)
+      actionpack (>= 6.0.0)
+      ferrum (>= 0.15, < 2)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-aarch64-linux-musl)
     ffi (1.17.4-arm64-darwin)
@@ -1217,8 +1217,7 @@ DEPENDENCIES
   faker
   faraday
   faraday-typhoeus
-  ferrum (= 0.19.1)
-  ferrum_pdf (~> 0.3.0)
+  ferrum_pdf (~> 3.2)
   foreman
   friendly_id
   google_search_results

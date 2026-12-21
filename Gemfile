@@ -315,9 +315,7 @@ gem "ruby-openai", git: "https://github.com/alexrudall/ruby-openai.git"
 gem 'sendgrid-ruby'
 gem 'wikipedia-client'
 
-gem "ferrum_pdf", "~> 0.3.0"
-# Pinned: ferrum_pdf 0.3.0 calls Network#wait_for_idle, which is wait_idle in ferrum 0.22, so every PDF made from HTML raised
-gem "ferrum", "0.19.1"
+gem "ferrum_pdf", "~> 3.2"
 gem 'ostruct'
 
 # The only change in this gem is that models.json has the new gemini 2.5 flash model

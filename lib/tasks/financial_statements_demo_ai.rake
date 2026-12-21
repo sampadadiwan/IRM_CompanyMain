@@ -174,7 +174,6 @@ module FinancialStatementsDemoAi
   end
 
   def self.pdf(fund_name)
-    FerrumPdf.browser(timeout: 60)
     FerrumPdf.render_pdf(html: html(fund_name), pdf_options: { format: :A4, print_background: true })
   end
 
