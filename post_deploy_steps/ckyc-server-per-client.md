@@ -4,7 +4,8 @@ Each client's CKYC and KRA requests now leave through the client's own server, n
 KRA connections. The deploy's migration fills that field on existing connections from `CKYC_EGRESS_PROXY`, so these
 steps confirm it did. Design: `openspec/changes/ckyc-server-per-client/design.md`.
 
-Leave `CKYC_EGRESS_PROXY` in the env file for this release: the migration reads it. The app no longer does.
+Only this release's migration read `CKYC_EGRESS_PROXY`; the app does not. The variable was removed from the env files
+once the migration had run on staging and production.
 
 ## staging_in
 

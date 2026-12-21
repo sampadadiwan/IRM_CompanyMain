@@ -91,7 +91,9 @@
             <td class="value_<%= report_kpis.first&.id %>">
               <% if report_kpis.any? %>
                 <% report_kpis.each do |kpi| %>
-                  <div class="<%= kpi.unapproved? ? 'text-warning' : '' %>" <%= "style='border-left: 3px solid #ffc107; padding-left: 5px;'".html_safe if kpi.unapproved? %>>
+                  <%# Turbo Stream targets this div to remove the KPI inline after reject/approve
+                      without a full page reload, preserving the user's grid filters and scroll position %>
+                  <div id="kpi_cell_<%= kpi.id %>" class="<%= kpi.unapproved? ? 'text-warning' : '' %>" <%= "style='border-left: 3px solid #ffc107; padding-left: 5px;'".html_safe if kpi.unapproved? %>>
                     <% if kpi.unapproved? %>
                       <small class="badge bg-warning-subtle text-warning mb-1">Pending</small><br>
                     <% end %>
@@ -107,14 +109,14 @@
                     <div class="d-flex gap-1 mt-1">
                       <% if policy(kpi).approve? && kpi.unapproved? %>
                         <%= button_to approve_kpi_path(kpi), method: :patch, class: "btn btn-sm btn-success ti ti-check", form_class: "approveButton",
-                                                    data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no",
+                                                    data: { action: "click->confirm#popup", method: :patch, notification: "no",
                                                             msg: "This will overwrite the current approved value for #{kpi.name} with #{kpi.value}. Proceed? <br><br><small class='text-muted'>Tip: Use 'Approve All Staged' in the Actions menu to approve all pending KPIs at once.</small>" } do %>
                           Approve
                         <% end %>
                       <% end %>
                       <% if policy(kpi).reject? %>
                         <%= button_to reject_kpi_path(kpi), method: :delete, class: "btn btn-sm btn-danger ti ti-x", form_class: "rejectButton",
-                                                    data: { action: "click->confirm#popup", turbo: false, method: :delete, notification: "no",
+                                                    data: { action: "click->confirm#popup", method: :delete, notification: "no",
                                                             rejection_name: kpi.name,
                                                             rejection_period: "#{kpi.kpi_report&.as_of} (#{kpi.kpi_report&.period&.titleize})",
                                                             rejection_value: kpi.display_value.presence || kpi.value,
