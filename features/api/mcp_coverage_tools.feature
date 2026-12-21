@@ -23,9 +23,10 @@ Feature: MCP coverage tools for the Support Assistant
 
   # H19 — Happy path: the firm's investors, named fields, another firm's never
   Scenario: Investors
-    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "a"}}'
+    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "Ravi"}}'
     Then the tool result names "Ravi Menon"
-    And the tool result does not name "Zoya Khan"
+    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "Zoya"}}'
+    Then the tool result is an empty list
 
   # H20, X40 — Happy path: KYC status and expiry, never PAN or bank details
   Scenario: KYCs

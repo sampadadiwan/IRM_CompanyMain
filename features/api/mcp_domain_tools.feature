@@ -158,7 +158,7 @@ Feature: MCP lookups for deals, open-ended funds, side letters, fees, ledger, ta
   Scenario: Limit capped
     Given Golden Angels has 120 open tasks
     When the MCP client calls "list_tasks" with '{"limit": 500}'
-    Then the tool result lists 100 rows
+    Then the tool result has 100 rows and says it was cut from 120
     And that lookup runs at most 6 database queries
 
   # H10 — Happy path: a note about an investor — date, author, text, and the reminder's date only

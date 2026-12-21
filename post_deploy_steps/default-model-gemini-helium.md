@@ -1,5 +1,10 @@
-# Gemini Helium is the default model
+# Post-deploy steps — default-model-gemini-helium
 
-1. `rake irm:ruby_llm:refresh_models` (the gem's bundled list does not know `gemini-helium`), then restart Puma and Sidekiq.
-   Without it, every default-model call fails with "Unknown model".
-2. Support agents already saved with `gemini-3.8-flash` keep it; only new ones and code defaults move.
+## all
+### refresh-models — Load gemini-helium into the model list
+```
+bin/rails irm:ruby_llm:refresh_models
+```
+The gem's bundled list does not know `gemini-helium`. Then restart Puma and Sidekiq. Without this, every default-model
+call fails with "Unknown model". Support agents already saved with `gemini-3.8-flash` keep it; only new ones and code
+defaults move.

@@ -67,7 +67,9 @@ gem "sidekiq"
 gem "sidekiq-cron"
 
 gem 'devise'
-gem 'devise-api', github: 'nejdetkadir/devise-api', branch: 'main'
+# Pinned: main after this commit is unreleased 1.0 work. It needs new devise_api_tokens columns (kind,
+# refresh_token_expires_in) and stores tokens hashed, so moving on needs its upgrade migrations first.
+gem 'devise-api', github: 'nejdetkadir/devise-api', ref: 'b1082fd6725749ccbf389cb6e1e724617f0de8d9'
 gem 'devise-two-factor', '~> 6.4'
 gem 'rqrcode', '~> 2.0'
 gem 'hashie'
@@ -314,6 +316,8 @@ gem 'sendgrid-ruby'
 gem 'wikipedia-client'
 
 gem "ferrum_pdf", "~> 0.3.0"
+# Pinned: ferrum_pdf 0.3.0 calls Network#wait_for_idle, which is wait_idle in ferrum 0.22, so every PDF made from HTML raised
+gem "ferrum", "0.19.1"
 gem 'ostruct'
 
 # The only change in this gem is that models.json has the new gemini 2.5 flash model

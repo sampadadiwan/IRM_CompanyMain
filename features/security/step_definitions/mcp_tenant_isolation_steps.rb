@@ -126,10 +126,12 @@ end
 # Asks for every fund in the system, the caller's AND the other firm's, by id. That is what an
 # attacker would actually send: list tools over large tables (remittances, …) reject a call with no
 # filter at all, and a fund_ids filter naming another firm's fund is the obvious way to reach its rows.
-# Tools without a fund_ids argument (list_funds, list_portfolio_companies) are called unfiltered.
+# Called unfiltered: list_funds, which takes no fund_ids, and list_portfolio_companies, whose fund_ids keeps only companies the
+# fund has invested in (the firms here have companies but no investments), so the unfiltered call is the wider read.
 When("I call the {string} MCP tool for every fund, mine and Zeta's") do |tool_name|
   @mcp_tool = tool_name
-  takes_fund_ids = mcp_tool_klass(tool_name).method(:call).parameters.any? { |_kind, name| name == :fund_ids }
+  # Read from the schema the client is given: ApplicationMcpTool wraps `call`, so its Ruby parameters are only **args
+  takes_fund_ids = tool_name != "list_portfolio_companies" && McpOntology.tool(tool_name).input_schema[:properties].key?(:fund_ids)
   args = takes_fund_ids ? { fund_ids: mcp_firms.values.map { |firm| firm[:fund].id } } : {}
   call_mcp_tool(tool_name, **args)
 end
@@ -188,7 +190,8 @@ Then("the count equals Artha's own account entries, not including Zeta's") do
   artha = AccountEntry.where(entity_id: mcp_firms.fetch("Artha")[:entity].id).count
   zeta = AccountEntry.where(entity_id: mcp_firms.fetch("Zeta Capital")[:entity].id).count
   expect(zeta).to be_positive, "Precondition: Zeta has no account entries, so the count proves nothing"
-  expect(@mcp_answer).to eq("count" => artha)
+  # The answer also says how many reporting dates it covers, so compare the count itself
+  expect(@mcp_answer["count"]).to eq(artha)
 end
 
 Then("it returns at least one of Kiran's rows") do
