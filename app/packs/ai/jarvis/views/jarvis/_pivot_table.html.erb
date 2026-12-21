@@ -1,5 +1,6 @@
 <%# Jarvis comparison table (design D10, card ⑥): the same table classes as the answer table, plus a Change and % column.
     Built only from a lookup's cached rows; every value is escaped by ERB (the model's title included). %>
+<% notes = local_assigns[:notes] %>
 <div class="table-responsive" data-jarvis-table>
   <p class="text-muted small mb-2"><%= header %></p>
   <%# The model\'s own title is not drawn: it could name other records than the rows below ("Late on Call 5" over a
@@ -15,6 +16,9 @@
           <th class="text-end">Change</th>
           <th class="text-end">%</th>
         <% end %>
+        <% if notes %>
+          <th>Note</th>
+        <% end %>
       </tr>
     </thead>
     <tbody>
@@ -27,6 +31,9 @@
           <% if change %>
             <td class="text-end"><%= row[:change] %></td>
             <td class="text-end"><%= row[:percent] %></td>
+          <% end %>
+          <% if notes %>
+            <td class="small text-muted"><%= row[:note] %></td>
           <% end %>
         </tr>
       <% end %>
@@ -41,6 +48,9 @@
           <% if change %>
             <td class="text-end"><%= totals[:change] %></td>
             <td class="text-end"><%= totals[:percent] %></td>
+          <% end %>
+          <% if notes %>
+            <td></td>
           <% end %>
         </tr>
       </tfoot>

@@ -122,6 +122,16 @@ returned_only:
   buy:
     type: boolean
     description: True for a purchase, false for a sale. Not filterable.
+  transaction:
+    type: string
+    description: >-
+      purchase, sale, or converted from another instrument (no new money was paid - the cost moved from the instrument converted). Use the scopes to filter.
+  amount_in_instrument_currency:
+    type: money
+    description: The amount in the instrument's own currency, when that is not the fund's.
+  sale_multiple:
+    type: number
+    description: Sale proceeds divided by the cost of the units sold. Sells only.
   valuation_id:
     type: reference
     description: The valuation that priced this purchase's FMV (nil when no valuation was dated on or before today). Buys only; not filterable.
@@ -224,8 +234,8 @@ measures:
   total_invested:
     expression: sum of amount with scope 'buys'
     description: >-
-      Capital deployed. Without the 'buys' scope this nets sells against buys and understates
-      the figure.
+      Purchases, with cost converted from one instrument to another counted again. For the money really put in use the
+      invested figure of compare_portfolio_holdings or list_portfolio_holdings.
   current_fmv:
     expression: sum of fmv
     description: Current fair market value of the holdings.
@@ -243,8 +253,7 @@ caveats:
     Buys, sells and conversions share this table. Summing `amount` across all of them is
     almost never what a question means — apply a scope first.
   - >-
-    Proforma rows are projections, not transactions, and are included unless you use the
-    'non_proforma' scope.
+    Proforma rows are projections, not transactions. They are left out unless you use the 'proforma' scope.
   - Money filters take MAJOR units, not cents.
 
 tools:

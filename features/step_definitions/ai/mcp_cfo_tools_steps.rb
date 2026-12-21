@@ -147,6 +147,8 @@ Given("{string} reports the KPI {string} as {string} with {string}") do |company
   mapping = InvestorKpiMapping.create!(entity: @entity, investor: investor, reported_kpi_name: name, standard_kpi_name: a.fetch("standard", name),
                                        category: "Income Statement", data_type: a.fetch("data_type", "money"),
                                        denomination: a["denomination"], fx_conversion_method: "not_applicable")
+  # The step gives the figure in its denomination; it is stored as the full amount, as the upload stores it
+  value = value.to_d * KpiUnit.scale(mapping)
   mapping.update_columns(rag_direction: a["rag_direction"], rag_red_threshold: a["red"], rag_green_threshold: a["green"]) if a["rag_direction"]
   kpi = Kpi.new(kpi_report: report, entity: @entity, portfolio_company_id: investor.id, name: name, value: value,
                 display_value: a["display"], investor_kpi_mapping: mapping)

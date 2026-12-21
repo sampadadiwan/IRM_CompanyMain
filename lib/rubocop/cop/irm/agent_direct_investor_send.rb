@@ -10,7 +10,7 @@ module RuboCop
       #     (`remittance.send_notification(reminder: true)`). The in-app bell `send_notification(message, user_id, level)` that
       #     jobs use to tell a person their work finished takes positional arguments and is not flagged.
       #   - a call to `send_kyc_form`
-      #   - a reference to SendKycFormJob, CapitalRemittanceNotifier or InvestorKycNotifier
+      #   - a reference to SendKycFormJob, CapitalRemittanceNotifier or InvestorKycNotifier, or to the KPI request senders
       #
       # The one allowed place is app/packs/ai/agent_outbox/services/agent_outbox_kinds.rb (configured in .rubocop.yml).
       #
@@ -25,7 +25,7 @@ module RuboCop
         MSG = "AI agent code must not email investors directly. Draft it with AgentOutboxDraft (a person approves it in the Outbox); " \
               "only AgentOutboxKinds sends. (add-jarvis-outbox D38)".freeze
 
-        SENDER_CONSTS = %i[SendKycFormJob CapitalRemittanceNotifier InvestorKycNotifier].freeze
+        SENDER_CONSTS = %i[SendKycFormJob CapitalRemittanceNotifier InvestorKycNotifier SendPortcoNotification SendPortcoNotificationJob KpiReportNotifier].freeze
 
         RESTRICT_ON_SEND = %i[send_notification send_kyc_form].freeze
 

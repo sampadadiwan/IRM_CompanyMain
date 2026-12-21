@@ -71,6 +71,7 @@ module AgentOutboxHelper
     case record
     when CapitalRemittance then link_to(record.capital_call.to_s, capital_remittance_path(record), class: "text-decoration-none")
     when InvestorKyc then link_to(record.full_name.presence || "KYC", investor_kyc_path(record), class: "text-decoration-none")
+    when KpiReport then link_to(message.kind_definition.record_label(record), kpi_report_path(record), class: "text-decoration-none")
     else "—"
     end
   end

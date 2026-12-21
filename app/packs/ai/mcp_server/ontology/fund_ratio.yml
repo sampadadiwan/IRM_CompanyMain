@@ -82,8 +82,8 @@ unavailable:
   owner_type:
     reason: >-
       list_fund_ratios pins owner_type to 'Fund' itself, so a condition on it is overwritten
-      rather than applied. Portfolio-company ratios are reached through
-      get_portfolio_company_snapshot instead.
+      rather than applied. A portfolio company's IRR and multiple are on
+      list_portfolio_holdings instead.
   owner_id:
     reason: Set by the tool from fund_ids; a client condition on it is overwritten.
     use_instead: fund_ids

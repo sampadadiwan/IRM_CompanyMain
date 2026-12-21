@@ -1,0 +1,44 @@
+# Ontology for saved fund scenarios as exposed over MCP: Scenario Studio (FundScenario) and the older PortfolioScenario. Read only.
+---
+entity: fund_scenario
+label: Fund Scenario
+model: FundScenario
+area: funds
+description: >-
+  A "what if" someone saved on a fund: sell a company at three times cost, mark two down, invest more. Each holds its assumptions
+  and what they would do to the fund's returns. These are projections, never actual results.
+
+tools:
+  list_fund_scenarios:
+    kind: detail
+    summary: >-
+      Use it for scenarios people have saved on a fund: which there are, what each assumes, and what the fund's IRR, multiple, DPI,
+      RVPI and TVPI would be against the actual ones. For a quick what-if that nobody has saved, such as "what if Kirana halved", use
+      compare_portfolio_holdings. For planned purchases and sales recorded on the fund itself, use its view proforma.
+    notes:
+      - When one scenario matches, the answer also has the effect of each assumption in order (steps) and the companies it changes.
+    params:
+      fund_ids:
+      name:
+        type: string
+        description: Only scenarios with this in their name.
+      limit:
+        type: integer
+        description: At most this many, the most recently changed first (default 50, at most 100).
+    returns:
+      source: Scenario Studio, or Portfolio scenario (the older screen, which keeps only the result with the planned deals in).
+      assumptions: What is assumed, in words and in order. Switched-off ones are left out.
+      status: draft or published in Scenario Studio; run or not run for a portfolio scenario.
+      as_of: The day the actual figures are taken, in Scenario Studio; the date of the last planned deal for a portfolio scenario.
+      measured_on: The day the scenario's figures are worked out at, which is the latest date an assumption reaches.
+      actual_irr_percent: The fund's own IRR on as_of. Empty for a portfolio scenario.
+      scenario_irr_percent: The IRR if the assumptions came true. 0 on a portfolio scenario can mean that none could be worked out.
+      actual_moic: The multiple before, with scenario_moic after and change_in_moic. dpi, rvpi and tvpi are given the same way.
+      up_to_date: Whether the result matches the assumptions as they are now. Empty when it is not known.
+      note: Why a figure is missing or out of date. Say it.
+
+caveats:
+  - >-
+    Always say that a scenario's figures are "if this happened". Never give one as the fund's IRR or multiple: those are in
+    list_fund_ratios.
+  - Scenarios can be read, not created, run or changed.

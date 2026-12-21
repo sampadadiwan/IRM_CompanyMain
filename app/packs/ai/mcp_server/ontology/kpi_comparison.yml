@@ -1,0 +1,91 @@
+# Comparing KPIs across portfolio companies, or over time, over MCP. Read only. The arithmetic is done by PortfolioKpiComparison.
+---
+entity: kpi_comparison
+label: KPI Comparison
+model: Kpi
+area: kpis
+description: >-
+  Portfolio companies' KPIs set side by side. Ranks, margins, growth and gaps to budget are worked out for you: copy them as
+  returned and never work out your own.
+
+tools:
+  compare_portfolio_kpis:
+    kind: detail
+    summary: >-
+      Use it FIRST for any KPI question that compares, ranks or measures change: revenue across companies, who is growing or
+      shrinking, margins, actual against budget, loss-making companies, one company's trend, and which companies have not
+      reported. Use list_portfolio_kpis only to browse every KPI of a company or to filter on something this does not take.
+    params:
+      kpis:
+        type: array
+        items:
+          type: string
+        required: true
+        description: >-
+          One to four KPIs by the firm's standard name, e.g. ["Revenue"] or ["Revenue", "EBITDA", "PAT"]; for one company up to
+          25, or ["all"] for every KPI it reports. "EBITDA margin" is EBITDA as a percentage of revenue (any KPI name followed by
+          margin works), "Gross margin", "Return on equity" and "Rule of 40" are understood, "PAT % of Total Assets" is one KPI as
+          a percentage of another, "Revenue / Store Count" divides, and "Total Assets - Total Liabilities - Total Equity"
+          subtracts. A name that does not exist is refused with the names that do.
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. Leave out for every portfolio company.
+      fund_id:
+        type: integer
+        description: Only companies this fund has invested in.
+      sector:
+        type: string
+        description: Only companies in this sector, e.g. Retail. An unknown sector is refused with the sectors there are.
+      periods:
+        type: integer
+        minimum: 1
+        maximum: 13
+        description: >-
+          How many of the latest periods to return for each company. 1 (the default) is the latest only; 4 is the last four
+          quarters. For growth a year over two or three years (CAGR) pass 9 or 13 quarters, or 3 or 4 with add_up financial_year,
+          and read growth_per_year.
+      compare_with:
+        type: string
+        enum: [previous, year_ago, budget, investment_case]
+        description: >-
+          What to set each figure against - the period before, the same period a year earlier, the budget, or the investment case
+          (IC). Adds compared_value, change and change_amount.
+      add_up:
+        type: string
+        enum: [last_12_months, financial_year, year_to_date]
+        description: >-
+          Adds months or quarters up - the trailing twelve months (LTM, TTM; compare_with previous is the twelve months before), whole financial years (FY26 against FY25 is
+          financial_year with compare_with previous), or the financial year so far (with compare_with budget it gives the
+          year-to-date shortfall). Works for margins too. Refused for balances and counts (cash, stores), which cannot be added.
+      annualise:
+        type: boolean
+        description: One period as a yearly rate - revenue run rate, or an annual return on equity. Not a forecast.
+      combine:
+        type: string
+        enum: [total, average, median]
+        description: >-
+          Adds one row across the companies - the portfolio's total revenue, or its average or median margin. The row's note says
+          who is left out. Only this row may be quoted as a portfolio total; never add rows up yourself.
+      as_of:
+        type: string
+        format: date
+        description: The period end to look at (YYYY-MM-DD), e.g. 2026-09-30. Leave out for the latest period reported.
+      period:
+        type: string
+        enum: [month, quarter, half year, year, ytd]
+        description: Leave out to use the period most companies report in.
+      sort:
+        type: string
+        enum: [value_desc, value_asc, change_desc, change_asc]
+        description: Order of the companies, by their latest figure (the default, highest first) or by its change.
+    returns:
+      rows: >-
+        One row per company, KPI and period - rank, portfolio_company, name (the KPI), as_of, value with its unit and currency,
+        compared_value, change (change_unit says percent or percentage points), change_amount (the same change in the KPI's own
+        unit, e.g. 10 stores), change_per_month (a balance's average monthly rise or fall against the period before: for cash, the
+        net burn after any funding received), growth_per_year (compound, percent, from growth_per_year_since) and note.
+      note: >-
+        Why a figure is missing, not ranked or has no percent. A company that has not reported the period has no value and its
+        note says when it last did: that is the answer to "who has not reported". Never call such a company zero.

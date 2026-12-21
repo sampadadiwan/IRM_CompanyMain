@@ -77,13 +77,14 @@ class PortfolioReportSectionRegenerateJob < ApplicationJob
     return "No KPI data available." if period_labels.empty? || mappings.empty?
 
     lines    = ["KPI Data (#{draft.kpi_period_type} #{draft.kpi_tag} — #{period_labels.count} periods):", ""]
-    metric_w = mappings.map { |m| m.reported_kpi_name.length }.max.to_i + 2
+    # The unit is on the row's name, so the model reads 11.32 as millions
+    metric_w = mappings.map { |m| draft.kpi_row_label(m).length }.max.to_i + 2
     col_w    = [period_labels.map(&:length).max.to_i, 10].max + 2
     header   = "Metric".ljust(metric_w) + period_labels.map { |l| l.rjust(col_w) }.join
     lines << header << ("-" * header.length)
     mappings.each do |ikm|
       cols = period_labels.map { |lbl| (draft.effective_kpi_table.dig(ikm.id.to_s, lbl)&.to_s || "—").rjust(col_w) }.join
-      lines << "#{ikm.reported_kpi_name.ljust(metric_w)}#{cols}"
+      lines << "#{draft.kpi_row_label(ikm).ljust(metric_w)}#{cols}"
     end
     lines.join("\n")
   end

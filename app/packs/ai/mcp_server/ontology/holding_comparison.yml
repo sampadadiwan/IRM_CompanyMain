@@ -1,0 +1,132 @@
+# The firm's own investments compared, over MCP. Read only. The arithmetic is done by PortfolioHoldingComparison.
+---
+entity: holding_comparison
+label: Investments compared
+model: AggregatePortfolioInvestment
+area: funds
+description: >-
+  What the funds hold in each portfolio company, set side by side. Totals, shares, gains, multiples, ages and movements are worked
+  out for you: copy them as returned and never work out your own.
+
+caveats:
+  - >-
+    The last row (row_type total) is the total of the rows, one for each currency. Quote a total only from it. Funds in different
+    currencies are never added together.
+  - >-
+    "Invested" (invested) is everything put in, including what has since been sold. "Cost" of what is held now is cost_of_remaining.
+    Say which one you mean.
+  - An IRR belongs to one holding, company or fund. Never add or average IRRs. Say the date it was worked out to (irr_as_of).
+  - >-
+    "Not valued" is not a loss: say the value is not known. Never call it written off.
+  - >-
+    Shares are of everything the funds asked about hold, not of the rows shown. For a share of one fund, pass its fund_ids.
+
+tools:
+  compare_portfolio_holdings:
+    kind: detail
+    summary: >-
+      Use it FIRST for any question about our investments that ranks, totals, compares or explains: largest, best and worst holdings,
+      how much of the fund is in one company, cost and value totals, realised and unrealised gain, exits and their multiples, how
+      long we have held, what is below cost, Fund I against Fund II, value on a past date, how value moved over a period, price
+      against currency, the age and source of each valuation, income received beside the gain, planned (proforma) deals, and simple
+      what-ifs. For the single purchases and sales use
+      list_portfolio_investments; for one company's full price history use list_valuations.
+    params:
+      view:
+        type: string
+        enum: [returns, exits, marks, gain_split, movement, proforma]
+        description: >-
+          returns (the default) is cost, value, share, gains, multiple, IRR and years held. exits is what was sold, its cost, gain and
+          multiple, part sales included. marks is the price each holding is valued at, its date, source and age in days, and the
+          change since the valuation before and since cost. gain_split is how much of the gain is price and how much is exchange
+          rate. movement is opening value, bought, sold, change in value and closing value, from one day to another. proforma is the portfolio now beside how it would
+          stand if the planned (proforma) purchases and sales went ahead: cost, value and share, before and after.
+      by:
+        type: string
+        enum: [holding, company, fund, sector]
+        description: One row for each of these. holding (the default) is one company in one fund. Use fund to compare funds.
+      fund_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these funds. Pass it whenever the question names a fund. Resolve names to ids first.
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies.
+      sector:
+        type: string
+        description: Only this sector. An unknown one is refused with the sectors there are.
+      status:
+        type: string
+        enum: [held, sold, below_cost, nil_value]
+        description: >-
+          held has units left; sold is sold in full or in part; below_cost is held and worth less than its cost; nil_value is worth
+          nothing and brought nothing in, income included (written off or written down to nil).
+      as_of:
+        type: string
+        format: date
+        description: The day to value everything at (YYYY-MM-DD), today when left out. For movement, the closing day.
+      from:
+        type: string
+        format: date
+        description: >-
+          For movement, the opening day: "between June and September" is from 2026-06-30 with as_of 2026-09-30. For exits, only what
+          was sold after this day: sales in the year to March 2026 are from 2025-03-31 with as_of 2026-03-31.
+      price_older_than_months:
+        type: integer
+        minimum: 1
+        maximum: 120
+        description: For marks only - just the holdings whose latest price is older than this, e.g. 6 for "over six months old".
+      what_if_change_percent:
+        type: number
+        description: For returns only - the result if the value of these holdings changed by this much, e.g. -50 for "if Kirana halved".
+      what_if_multiple:
+        type: number
+        description: For returns only - the result if these holdings returned this many times the money put in, e.g. 3 for "exits at three times".
+      sort:
+        type: string
+        enum: [value_desc, value_asc, cost_desc, cost_asc, gain_desc, gain_asc, multiple_desc, multiple_asc, irr_desc, irr_asc,
+               years_held_desc, years_held_asc, price_age_desc, price_age_asc, price_change_desc, price_change_asc, value_change_desc,
+               value_change_asc]
+        description: >-
+          Order of the rows, each view's main figure highest first when left out. value, cost, gain and multiple also work for exits, on
+          what was sold. irr and years_held are for returns; price_age and price_change for marks; value_change for movement.
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 200
+        description: Only the first rows of each currency, e.g. 3 for "the top three". The total still counts every row.
+    returns:
+      rows: >-
+        rank, portfolio_company, fund, instrument (only when the fund holds several of the company), currency, status and the columns of
+        the view, then the total row.
+      share_of: >-
+        What share_of_value_percent and share_of_cost_percent are a share of: one fund, or all of them. Say it with the share. If the
+        question was about one fund and this says all funds, ask again with fund_ids.
+      running_share_of_value_percent: >-
+        The shares added up from the top - on the third row it is what the three largest are of the whole.
+      unrealized_gain_from_price: >-
+        With unrealized_gain_from_currency, how much of an investment in another currency's gain is price and how much exchange rate.
+        Empty when the investment is in the fund's own currency.
+      moic: >-
+        Value plus sale proceeds, divided by invested. Dividends and interest are not in it, though the IRR counts them.
+      income_received: >-
+        Dividends, interest and other income received so far. Left out when none is recorded for these funds, or when the user may not
+        see it, which the note says. For the single payments, or
+        income in a period, use list_portfolio_cashflows.
+      total_gain_with_income: Realised and unrealised gain plus income_received. total_gain leaves income out.
+      value_after: >-
+        For proforma, the value if the planned deals went ahead, with cost_after and share_after_percent. A planned purchase counts at
+        the value recorded for it, or at what it would cost; a planned sale takes out the oldest units first, unless the fund works on
+        average cost. Say these deals are planned, not done.
+      irr_percent: >-
+        Yearly return, from the fund's last ratio run. By fund it is the gross return on the investments, before fees; the return to
+        investors is XIRR in list_fund_ratios.
+      value_in_instrument_currency: What we hold, in the instrument's own currency, when that is not the fund's.
+      company_valuation: The whole company's value recorded with the price, in instrument_currency. Not our share of it.
+      price_source: manual (a valuation the firm recorded), market (a price feed) or cost (the price of a purchase, not a valuation).
+      value_change: What the value rose or fell by, leaving out money put in and taken out.
+      what_if_portfolio_change_percent: What the what-if does to the value of everything the funds asked about hold.
+      note: Why a figure is missing or needs care. Say it when it affects the answer.

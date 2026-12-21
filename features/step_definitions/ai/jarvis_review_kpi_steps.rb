@@ -14,6 +14,7 @@ module JarvisReviewKpiSteps
 
   # One company's figures of one standard KPI, as its own mapping and reports would hold them.
   # reported: the company's own name for it ("Net sales"); the review matches on the standard name only
+  # The table gives figures as a company's sheet does (crores, percent); they are stored as the upload stores them (full amount, fraction)
   def jrk_figures(firm_name, company_name, standard, table, reported: nil, period: "quarterly", data_type: "money", denomination: "crores", currency: "INR", rag: nil,
                   status: "approved", source: nil)
     firm = jarvis_firm(firm_name)
@@ -21,6 +22,9 @@ module JarvisReviewKpiSteps
     company.update_columns(json_fields: (company.json_fields || {}).merge("kpi_currency" => currency)) if currency
     mapping = InvestorKpiMapping.create!(entity: firm, investor: company, reported_kpi_name: reported || standard, standard_kpi_name: standard,
                                          data_type: data_type, denomination: (denomination if data_type == "money"), **(rag || {}))
+    scale = KpiUnit.scale(mapping)
+    # A threshold on the figure itself (no comparator) is a full amount too
+    mapping.update!(rag_red_threshold: rag[:rag_red_threshold] * scale, rag_green_threshold: rag[:rag_green_threshold] * scale) if rag && rag[:rag_comparator_tag].nil?
     user = jarvis_user_named("Meera")
     table.hashes.each do |row|
       { "Actual" => row["actual"], "Budget" => row["budget"] }.each do |tag, value|
@@ -28,7 +32,7 @@ module JarvisReviewKpiSteps
 
         report = KpiReport.find_or_create_by!(entity: firm, portfolio_company_id: company.id, period: PERIOD_NAMES.fetch(period), as_of: Date.iso8601(row["as of"]),
                                               tag_list: tag) { |r| r.user = user }
-        kpi = FactoryBot.create(:kpi, kpi_report: report, entity: firm, portfolio_company_id: company.id, name: reported || standard, value: value.to_d,
+        kpi = FactoryBot.create(:kpi, kpi_report: report, entity: firm, portfolio_company_id: company.id, name: reported || standard, value: value.to_d * scale,
                                       investor_kpi_mapping: mapping, status: status, source: source)
         # The status is worked out after save; make sure it has been, so a RAG scenario never depends on callback order
         kpi.reload.recompute_rag_status! if rag.present?

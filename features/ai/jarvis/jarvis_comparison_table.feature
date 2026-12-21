@@ -199,9 +199,13 @@ Feature: Jarvis comparison tables
     Then the answer has no screen
     And the answer for the model says "unknown lookup reference"
 
-  # X103 — Error case: a pivot that cannot be laid out is refused with the rule
+  # X103 — Error case: a pivot that cannot be laid out is refused with the rule. Not a KPI lookup: there the server lays the periods out
+  # itself, whatever pivot was asked for (JarvisKpiLayout)
   Scenario Outline: Malformed pivot
-    Given Meera's lookup "fc_k1" holds the quarterly Revenue of the three companies
+    Given Meera's lookup "fc_k1" of "list_capital_commitments" holds:
+      | investor | as_of      | value |
+      | Kotak    | 31/03/2026 | 1.00  |
+      | Kotak    | 30/06/2026 | 2.00  |
     When Jarvis shows a comparison of "fc_k1" with the pivot:
       """
       <pivot>

@@ -474,7 +474,8 @@ class KpiReportsController < ApplicationController
     # notification instead, which already includes the magic link).
     if @kpi_report.enable_portco_upload && @kpi_report.status.in?(%w[submitted reviewed])
       @kpi_report.journey_undo(note: "Reopened after KPI rejection", actor: current_user) do
-        @kpi_report.update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+        # The rejection email asks again and carries the link: without the time, a reminder could follow it the same day
+        @kpi_report.update_columns(status: 'link_sent', link_sent_at: Time.current, submitted_at: nil, import_status: nil, fund_notified_at: nil, due_on: @kpi_report.fair_due_date(@kpi_report.due_on))
       end
     end
 

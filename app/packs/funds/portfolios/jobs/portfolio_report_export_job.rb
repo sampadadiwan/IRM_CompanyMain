@@ -92,7 +92,8 @@ class PortfolioReportExportJob < ApplicationJob
         html << "<tr class=\"cat\"><td colspan=\"#{period_labels.length + 1}\">#{CGI.escapeHTML(category.presence || 'Other')}</td></tr>\n"
         group.each do |ikm|
           label = CGI.escapeHTML(ikm.reported_kpi_name)
-          label += " <small>(#{CGI.escapeHTML(ikm.denomination)})</small>" if ikm.denomination.present?
+          unit = draft.kpi_row_unit(ikm)
+          label += " <small>(#{CGI.escapeHTML(unit)})</small>" if unit
           html << "<tr><td>#{label}</td>"
           period_labels.each do |lbl|
             val = draft.effective_kpi_table.dig(ikm.id.to_s, lbl)

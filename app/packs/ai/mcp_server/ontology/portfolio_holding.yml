@@ -225,6 +225,15 @@ returned_only:
   sale_proceeds:
     type: money
     description: Same as sold_amount, as a positive number.
+  irr_percent:
+    type: decimal
+    description: >-
+      The annual return (IRR) on this holding, as a percentage - 45.51 is 45.51% a year, in the fund's currency. Stored by the
+      fund's last ratio run. Empty when none was worked out, or when the holding has no value and
+      was never sold (written down to nil, converted, or not priced yet). This is the answer to "what is our IRR on <company>".
+  irr_as_of:
+    type: date
+    description: The date the IRR was worked out to. Say it with the IRR; the other figures on the row are today's.
   fmv_in_instrument_currency:
     type: money
     description: FMV in the instrument's own currency (instrument_currency), not the fund's.
@@ -307,14 +316,16 @@ caveats:
   - >-
     Positions are as of the latest recomputation (updated_at), not a historical date. Point-in-time snapshots are not
     included.
+  - >-
+    An IRR belongs to one holding in one fund. Never add or average IRRs across funds or instruments: give each one.
   - Money filters take MAJOR units, not cents.
 
 tools:
   list_portfolio_holdings:
     kind: list
     summary: >-
-      Use it for what a fund holds in each company — cost, FMV, gains, income and MOIC per position — for exposure by
-      sector or instrument, and for which companies are held, fully exited or written off.
+      Use it to browse or filter positions as they stand today — cost, FMV, gains, income, MOIC and IRR per position. Where
+      compare_portfolio_holdings is available, use that for anything ranked, totalled, compared, dated in the past or over a period.
     notes:
       - >-
         Whenever the question names a fund — "holdings in Fund 1", "companies held by Fund 1", or the fund on the page —

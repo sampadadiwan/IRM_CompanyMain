@@ -21,9 +21,12 @@ class AgentOutboxMessagePolicy < ApplicationPolicy
 
       remittances = Pundit.policy_scope!(user, CapitalRemittance).select(:id)
       kycs = Pundit.policy_scope!(user, InvestorKyc).select(:id)
+      # The kind's own rule, so that who owes figures is hidden here from the people it is hidden from everywhere else
+      reports = AgentOutboxKinds.fetch("kpi_report_reminder").records_for(user).unscope(:order).select(:id)
       scope.where(entity_id: user.entity_id)
            .where("(agent_outbox_messages.record_type = 'CapitalRemittance' AND agent_outbox_messages.record_id IN (?)) OR " \
-                  "(agent_outbox_messages.record_type = 'InvestorKyc' AND agent_outbox_messages.record_id IN (?))", remittances, kycs)
+                  "(agent_outbox_messages.record_type = 'InvestorKyc' AND agent_outbox_messages.record_id IN (?)) OR " \
+                  "(agent_outbox_messages.record_type = 'KpiReport' AND agent_outbox_messages.record_id IN (?))", remittances, kycs, reports)
     end
   end
 

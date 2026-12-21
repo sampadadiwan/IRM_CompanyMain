@@ -18,11 +18,16 @@ module JarvisFilterLabel
               "portfolio_company_ids" => "Investor", "capital_call_id" => "CapitalCall", "commitment_id" => "CapitalCommitment",
               "capital_distribution_ids" => "CapitalDistribution", "side_letter_id" => "SideLetter" }.freeze
   # Shown as they are, never looked up
-  PLAIN_ARGS = { "folio_ids" => "folio", "from_date" => "from", "to_date" => "to", "period_end" => "period ending", "tag" => "tag" }.freeze
+  PLAIN_ARGS = { "folio_ids" => "folio", "from_date" => "from", "to_date" => "to", "period_end" => "period ending", "tag" => "tag", "sector" => "sector",
+                 "by" => "by", "from" => "from", "as_of" => "as of", "price_older_than_months" => "months since the price, over",
+                 "what_if_change_percent" => "what if, value change in percent:", "what_if_multiple" => "what if, total multiple:" }.freeze
+  # Choices named by a fixed word: what a KPI figure is made of, said as words ("last 12 months")
+  WORD_ARGS = %w[add_up combine view status].freeze
+  AGAINST = { "budget" => "against budget", "investment_case" => "against the investment case", "year_ago" => "against a year earlier", "previous" => "against the period before" }.freeze
   # A long `_in` list is summarised, not printed in full
   MAX_LISTED = 3
   # Yes/no arguments that narrow the rows, so the header says so
-  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only" }.freeze
+  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only", "annualise" => "annualised" }.freeze
   ID_FIELDS = { "fund_id" => "Fund", "capital_call_id" => "CapitalCall", "capital_commitment_id" => "CapitalCommitment",
                 "investor_id" => "Investor", "capital_distribution_id" => "CapitalDistribution" }.freeze
 
@@ -36,12 +41,16 @@ module JarvisFilterLabel
     budget = [MAX_NAMES]
     parts = [tool_label(tool_name)]
     args = args.to_h.stringify_keys
+    parts << listed(Array(args["kpis"])) if args["kpis"].present?
     ID_ARGS.each { |arg, type| parts << names_of(user, type, Array(args[arg]), budget) if args[arg].present? }
     PLAIN_ARGS.each { |arg, words| parts << "#{words} #{listed(Array(args[arg]))}" if args[arg].present? }
     parts << "about #{args['record_type'] || args['owner_type']} ##{args['record_id'] || args['owner_id']}" if (args["record_id"] || args["owner_id"]).present?
     args["query"].to_h.each { |key, value| parts << query_part(user, key.to_s, value, budget) unless key.to_s == "s" }
     parts << args["scope"].to_s.humanize.downcase if args["scope"].present?
     FLAG_ARGS.each { |arg, words| parts << words if args[arg] }
+    parts << AGAINST[args["compare_with"]]
+    parts << "last #{args['periods']} periods" if args["periods"].to_i > 1
+    WORD_ARGS.each { |arg| parts << args[arg].to_s.humanize.downcase if args[arg].present? }
     parts << "first #{args['limit']}" if args["limit"].present?
     parts.compact_blank.join(" · ")
   end

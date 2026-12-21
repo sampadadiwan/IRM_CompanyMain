@@ -150,7 +150,7 @@ class AgentOutboxDraft
 
   def attributes_for(record, batch_ref, recipient_ids)
     # Associations are given as loaded objects, not ids: the required-association validation would otherwise read each one again, per draft
-    { entity: @user.entity, kind: @kind.key, record: record, investor: record.investor, fund_id: @kind.fund_id(record),
+    { entity: @user.entity, kind: @kind.key, record: record, investor: @kind.investor_of(record), fund_id: @kind.fund_id(record),
       batch_ref:, status: "pending", open_slot: 1, note: @note, note_author: (@note ? "agent" : nil),
       quoted_figures: @kind.quoted_figures(record), recipient_user_ids: recipient_ids, source: @source,
       requested_by: @user, jarvis_session_id: @jarvis_session&.id, turn_seq: @turn_seq,

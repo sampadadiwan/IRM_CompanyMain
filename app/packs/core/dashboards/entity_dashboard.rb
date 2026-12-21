@@ -145,7 +145,8 @@ class EntityDashboard < Administrate::BaseDashboard
     { key: "funds", label: "Funds & KPIs", icon: "ti-chart-bar",
       entity: [],
       setting: %i[call_basis append_to_commitment_agreement snapshot_frequency_months last_snapshot_on formula_tag_list
-                  value_bridge_cols portflio_expense_account_entry_filter kpi_reminder_frequency kpi_reminder_before] },
+                  value_bridge_cols portflio_expense_account_entry_filter kpi_reminder_frequency kpi_reminder_before
+                  kpi_days_to_report] },
     { key: "ai", label: "AI & Jarvis", icon: "ti-robot",
       entity: [],
       setting: %i[default_llm_model openai_api_key gemini_api_key anthropic_api_key openrouter_api_key

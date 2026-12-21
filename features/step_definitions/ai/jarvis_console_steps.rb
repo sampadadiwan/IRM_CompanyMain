@@ -811,7 +811,8 @@ Then("the briefing costs the same number of queries with {int} documents as with
   jarvis_documents(jarvis_firm("Demo Capital"), more - few)
   second = jarvis_count_queries { jarvis_tool_call(session, "q2", "what_changed", {}) }
   expect(second).to eq(first)
-  expect(jarvis_count_queries { JarvisBriefing.call(user: jarvis_user_named("Meera")) }).to be <= 14
+  # Two for each of the seven kinds (investments, valuations and KPI reports since Dec 21, 2026), and the user's own access
+  expect(jarvis_count_queries { JarvisBriefing.call(user: jarvis_user_named("Meera")) }).to be <= 16
 end
 
 Then("the briefing says it was limited to {string}") do |text|

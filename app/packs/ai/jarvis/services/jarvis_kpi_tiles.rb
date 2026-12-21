@@ -6,7 +6,8 @@
 #   pick: total  the column's money added up over ALL cached rows (not only the 50 a table shows)
 #   pick: count  the lookup's full row count
 #   pick: count_distinct  how many different values a column holds over all rows (investors late on several calls are one each)
-#   pick: value  the one row's value, found with match: { column, equals } (several rows is refused: the model must say which)
+#   pick: value  the one row's value, found with match: { column, equals }. When the rows are one thing at several dates (Revenue for four
+#                quarters) it is the newest, and the date is put on the tile; any other several rows are refused: the model must say which
 #
 # A tile that cannot be drawn becomes a note for the model, never a wrong figure. KPI values are never totalled: a column
 # that is not money cannot be a total (the lookup's own header explains units differ).
@@ -66,10 +67,41 @@ module JarvisKpiTiles
     rows = matching_rows(entry, item["match"])
     return fail_note(notes, name, "match column not available") if rows.nil?
 
+    if pick == "value" && (latest = latest_of(rows))
+      rows = [latest]
+      label = "#{label}, #{JarvisAnswerTable.cell(latest['as_of_date'])}".truncate(LABEL_MAX + 12)
+    end
     amount = amount_for(pick, column, rows, entry, notes, name)
     return nil unless amount
 
+    if pick == "value"
+      return fail_note(notes, name, "the recorded unit looks wrong: do not show it") if rows.first["unit_doubtful"]
+
+      amount = with_unit(amount, rows.first, column)
+      # A figure waiting for approval is not the company's figure yet
+      label = "#{label} (#{JarvisKpiRows::NOT_APPROVED})" if JarvisKpiRows.unapproved?(rows.first)
+    end
+
     { label: label, amount: amount, header: JarvisAnswerTable.header(session, entry) }
+  end
+
+  # The newest of several rows that differ only by date: same KPI, same company, one row per date. nil when they are anything else
+  def latest_of(rows)
+    return nil unless rows.size > 1 && rows.all? { |row| row["as_of_date"].present? && row["value"].present? }
+    return nil if rows.map { |row| row.values_at("name", "portfolio_company") }.uniq.size > 1 || rows.pluck("as_of_date").uniq.size < rows.size
+
+    rows.max_by { |row| row["as_of_date"] }
+  end
+
+  IN_ITS_UNIT = %w[value compared_value change_amount].freeze
+
+  # "96.63" on a card says nothing: a KPI's value is shown with its unit, "96.63 crores", and so are the budget and the gap to it
+  def with_unit(amount, row, column)
+    return amount if amount.blank?
+    return "#{amount}#{row['change_unit'] == 'percentage points' ? ' points' : '%'}" if column == "change" && row&.key?("change_unit")
+    return amount unless IN_ITS_UNIT.include?(column) && row&.key?("unit") && row["unit"].present? && row["unit"] != "number"
+
+    row["unit"] == "%" ? "#{amount}%" : [row["currency"], amount, row["unit"]].compact_blank.join(" ")
   end
 
   # @return [Array<Hash>, nil] the cached rows after `match` (all rows without one); nil when the match column is unknown
@@ -79,8 +111,17 @@ module JarvisKpiTiles
     match = match.stringify_keys
     return nil if entry["columns"].exclude?(match["column"].to_s)
 
-    entry["rows"].select { |row| row[match["column"].to_s].to_s.casecmp?(match["equals"].to_s) }
+    # The same rule as `only` for a table: 2026-09-30 finds a date stored as 30/09/2026
+    column = match["column"].to_s
+    picked = JarvisRowPick.picked_by(entry["rows"], column, match["equals"].to_s)
+    entry["rows"].select { |row| picked.include?(row[column].to_s) }
   end
+
+  # Neither the total nor "Other companies: nothing to raise" is one of the things counted
+  def total_row?(row) = [PortfolioHoldingComparison::TOTAL, PortfolioAttention::OTHERS].include?(row["row_type"])
+
+  # Rows an investments comparison counted in its totals and left off the list
+  def not_listed(entry) = entry["rows"].sum { |row| row["rows_not_listed"].to_i }
 
   def amount_for(pick, column, rows, entry, notes, name)
     case pick
@@ -96,12 +137,18 @@ module JarvisKpiTiles
       return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"] && partial
 
       # The lookup's full count when nothing narrows it, otherwise the cached rows that match
-      (rows.equal?(entry["rows"]) ? entry["total"].to_i : rows.size).to_s
+      return fail_note(notes, name, "not every row was listed: ask the lookup for just these") if !rows.equal?(entry["rows"]) && not_listed(entry).positive?
+
+      # Rows are not companies that reported: thirteen rows, six figures
+      return JarvisKpiRows.counts(rows)["companies_with_a_figure"].to_s if entry["tool"] == JarvisKpiRows::COMPARISON
+
+      # The total row of an investments comparison is not one of them, and it knows how many were not listed
+      ((rows.equal?(entry["rows"]) ? entry["total"].to_i + not_listed(entry) : rows.size) - rows.count { |row| total_row?(row) }).to_s
     when "count_distinct"
       return fail_note(notes, name, "count_distinct needs a column") unless column
-      return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"]
+      return fail_note(notes, name, "the list is cut: use a lookup with aggregate count") if entry["cut"] || not_listed(entry).positive?
 
-      rows.map { |row| row[column].to_s.strip }.reject(&:empty?).uniq.size.to_s
+      rows.reject { |row| total_row?(row) }.map { |row| row[column].to_s.strip }.reject(&:empty?).uniq.size.to_s
     when "total"
       return fail_note(notes, name, "total needs a column") unless column
       return fail_note(notes, name, "#{column} cannot be added up (values as at a date, or per unit): use value") unless JarvisAnswerTable.additive?(entry["tool"], column)

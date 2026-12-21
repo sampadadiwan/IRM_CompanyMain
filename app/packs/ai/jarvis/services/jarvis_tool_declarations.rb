@@ -8,8 +8,28 @@
 #
 # @see openspec/changes/add-jarvis-voice-spike/lld.md (Method Contracts)
 class JarvisToolDeclarations
+  # The model must wait for a tool's answer before it speaks. gemini-4-live runs tools in the background unless told otherwise, and so it
+  # answered before its lookups were back, then again after each one: "My apologies, the previous update didn't go through" (Dec 21, 2026).
+  # https://ai.google.dev/gemini-api/docs/live-tools (asynchronous function calling)
+  WAIT = "BLOCKING"
+
   # JSON Schema keywords Gemini's function-declaration schema rejects (R2)
   UNSUPPORTED = %w[$schema $id $ref $defs definitions additionalProperties default examples title const].freeze
+
+  # Which rows of the lookup to draw, shared by show_table and show_chart (JarvisRowPick)
+  ONLY = {
+    type: "array",
+    description: "Draw only these rows of the lookup, e.g. [{\"column\": \"name\", \"values\": [\"Revenue\", \"EBITDA\", \"PAT\"]}]. Use it whenever the user " \
+                 "names the KPIs, companies or periods they want and the lookup holds more. Several conditions must all hold.",
+    items: {
+      type: "object",
+      properties: {
+        column: { type: "string", description: "A column of the lookup, e.g. name, portfolio_company or as_of_date" },
+        values: { type: "array", items: { type: "string" }, description: "The values to keep" }
+      },
+      required: %w[column values]
+    }
+  }.freeze
 
   SHOW_TABLE = {
     name: "show_table",
@@ -22,6 +42,7 @@ class JarvisToolDeclarations
         call_ref: { type: "string", description: "The call_ref of the lookup whose rows to show" },
         columns: { type: "array", items: { type: "string" }, description: "Column names, in the order to show them" },
         title: { type: "string", description: "A short title for the table, a few words" },
+        only: ONLY,
         pivot: {
           type: "object",
           description: "A comparison: label column(s) down the side, one column per across value, one value column in the cells",
@@ -42,6 +63,7 @@ class JarvisToolDeclarations
     description: "Draw a chart of an earlier lookup on screen: a line or bar chart. Pass the call_ref of that lookup, the column for the " \
                  "x axis, the numeric column for the y axis (or up to four numeric columns to plot together, e.g. realized and unrealized gains) " \
                  "and, to split one column into several lines or bars, the column that names them (series); several y columns and series cannot be combined. " \
+                 "For KPIs: x as_of, y [\"value\"], series name (one company) or portfolio_company (one KPI). " \
                  "Amounts in several currencies are drawn as one chart per currency in the same card, automatically; pass currency only " \
                  "to show one. A second chart in the same answer replaces the first, so never call it twice for two currencies.",
     parameters: {
@@ -53,6 +75,7 @@ class JarvisToolDeclarations
         series: { type: "string", description: "Optional column whose values become separate lines or bars, e.g. portfolio_company" },
         kind: { type: "string", enum: %w[line bar stacked_bar], description: "line for a trend, bar to compare, stacked_bar to stack series" },
         title: { type: "string", description: "A short title, a few words" },
+        only: ONLY,
         currency: { type: "string", description: "Optional ISO code (e.g. INR, USD) to chart only that currency's rows" }
       },
       required: %w[call_ref x y kind]
@@ -150,7 +173,7 @@ class JarvisToolDeclarations
                                            "Answers up to three passages; the steps appear on screen with a link to the guide. Use it for how-to questions, not for data.",
                               parameters: { type: "object", properties: { keywords: { type: "string", description: "A few words naming what the user wants to do" } },
                                             required: %w[keywords] } },
-    "what_changed" => { description: "What is new since the user last looked: new capital calls, payments received, KYCs changed and documents added, " \
+    "what_changed" => { description: "What is new since the user last looked: new capital calls, payments received, KYCs changed, documents added, investments bought or sold, valuations recorded and KPI reports sent in by companies, " \
                                      "counted and named. Pass since (YYYY-MM-DD) only when the user names a day.",
                         parameters: { type: "object", properties: { since: { type: "string", description: "A past day, YYYY-MM-DD" } } } }
   }.freeze
@@ -176,6 +199,14 @@ class JarvisToolDeclarations
                     properties: { call_ref: { type: "string", description: "The call_ref of the list_investor_kycs lookup" },
                                   note: { type: "string", description: "An optional short note added to the email, plain words only" } },
                     required: %w[call_ref] }
+    },
+    "draft_kpi_report_reminders" => {
+      description: "Draft reminders to portfolio companies that have not sent the KPI figures they were asked for, into the Outbox. NOTHING is sent: the drafts " \
+                   "wait for the user to approve them on screen. Pass portfolio_company_ids to remind those companies about their latest unanswered request; " \
+                   "omit it for every company that is past its due date.",
+      parameters: { type: "object",
+                    properties: { portfolio_company_ids: { type: "array", items: { type: "integer" }, description: "Only these companies (ids from a lookup)" },
+                                  as_of: { type: "string", description: "Only the request for this period end, as YYYY-MM-DD" } } }
     },
     "list_outbox" => {
       description: "Read the Outbox: the drafts of a batch (or the newest drafts) with each one's status, re-checked now. Use it to know what is waiting, " \
@@ -295,8 +326,12 @@ class JarvisToolDeclarations
     tools = JarvisToolAllowlist.tools_for(user: user, entity: entity).values
     # The same tools on every surface (owner, Dec 19, 2026: "All jarvis should work the same"); surface is kept for callers
     ghost = [NAVIGATE_TO, highlight_declaration]
-    tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: tool.description, parameters: clean(tool.parameters_schema) } } + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]
+    lookups = tools.map { |tool| tool.name == "read_briefing" ? READ_BRIEFING : { name: tool.name, description: words_for(tool), parameters: clean(tool.parameters_schema) } }
+    (lookups + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]).map { |declaration| declaration.merge(behavior: WAIT) }
   end
+
+  # An MCP lookup in its short form (McpOntology::Tool#brief_description); Jarvis's own tools as they are written here
+  def self.words_for(tool) = McpOntology.tools[tool.name]&.brief_description || tool.description
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive
   def self.clean_properties(properties)

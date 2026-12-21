@@ -9,7 +9,7 @@
 # that arrived after the marker carry "new" => true. Read only: moving the marker is the caller's job (mark_heard with "through").
 module JarvisBrief
   WINDOWS = %w[week last_brief].freeze
-  SECTIONS = %w[OverdueCalls Kycs Distributions ComplianceDuties Documents MoneyMoved GoingWell DataIssues ComingUp Portfolio].freeze
+  SECTIONS = %w[OverdueCalls Kycs Distributions ComplianceDuties Documents MoneyMoved GoingWell DataIssues ComingUp PortfolioNeeds Portfolio].freeze
   TILE_ORDER = %i[overdue money kycs due documents kpis].freeze
   SEVERITY_ORDER = %w[high medium low info].freeze
   NEEDS_SPOKEN = 3
@@ -48,7 +48,8 @@ module JarvisBrief
       layout = JarvisReviewLayout.new
       layout.verdict(verdict(ctx, needs.size, money_in, needs.map { |_, index| ctx.shorts[index] }), tone: tone(needs.map(&:first)))
       TILE_ORDER.filter_map { |key| ctx.tiles[key] }.each { |label, value, opts| layout.tile(label, value, **opts) }
-      %i[coming_up money portfolio].each do |key|
+      # What needs attention in the portfolio is drawn first
+      %i[needs coming_up money portfolio].each do |key|
         table = ctx.tables[key] or next
         layout.table(table[:title], table[:columns], table[:rows], total: table[:total])
       end

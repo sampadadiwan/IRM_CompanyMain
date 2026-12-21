@@ -34,14 +34,17 @@ fields:
     type: decimal
     description: >-
       Reported value. Units depend entirely on the metric — never sum or average across
-      different names.
+      different names. On returned rows a value is in the row's own unit (11.32 with unit millions is 11.32 million, 42 with
+      unit % is 42 percent). Filters, sorts and aggregates work on the STORED value instead: money is the full amount
+      whatever its denomination (for revenue above 10 million pass value_gt 10000000, and read a sum as a full amount) and a
+      percentage is a fraction (for a margin above 40% pass value_gt 0.4).
     sortable: true
     aggregatable: true
   percentage_change:
     type: decimal
     description: >-
-      Change versus the prior period, as a number. Null when there is no prior period to
-      compare against.
+      Percent change against the period before; for a YTD figure, against the same months a year earlier. Null when it has not been worked
+      out, which includes every figure waiting for approval. To measure change use compare_portfolio_kpis.
     sortable: true
     aggregatable: false
   status:
@@ -71,7 +74,7 @@ fields:
     groupable: false
   kpi_report_period:
     type: string
-    description: Reporting period of the owning report (monthly, quarterly, yearly).
+    description: Period of the owning report, one of Month, Quarter, Half Year, Year or YTD, spelled so.
     sortable: true
     groupable: false
   kpi_report_tag_list:
@@ -103,8 +106,8 @@ fields:
     type: enum
     values: [thousands, lakhs, crores, millions]
     description: >-
-      The scale of a money value: 9,300 with denomination lakhs is 9,300 lakh, not 9,300 rupees. Compare money values only
-      within one denomination.
+      The unit a returned money value is in: 9,300 with denomination lakhs is 9,300 lakh, not 9,300 rupees. Compare returned
+      money values only within one denomination.
     sortable: true
     groupable: false
   all_time:
@@ -118,9 +121,12 @@ fields:
     groupable: false
 
 returned_only:
+  formula:
+    type: string
+    description: How the KPI is worked out, when the firm has it computed. Empty for a figure the company simply reports.
   unit_doubtful:
     type: boolean
-    description: True when a money value is impossible in its own unit (e.g. a figure entered in rupees under a KPI set to crores). Never quote such a value or convert it; say its unit looks wrong in the records.
+    description: True when a value is impossibly large for a company (e.g. a figure entered in rupees under a KPI set to crores, or 45 entered for 45%). Never quote such a value or convert it; say its unit looks wrong in the records.
   standard_kpi_name:
     type: string
     description: The firm's standard name for the metric. Filter with investor_kpi_mapping_standard_kpi_name.
@@ -129,7 +135,7 @@ returned_only:
     description: Statement category from the mapping. Filter with investor_kpi_mapping_category.
   display_value:
     type: string
-    description: The value as the company's report displays it (formatted, may carry the unit). Say this, not the raw value, when quoting a figure.
+    description: The value as the company's report displays it (formatted, may carry the unit). Often empty; then quote value with its unit.
   data_type:
     type: string
     description: money, numeric or percentage. Filter with investor_kpi_mapping_data_type.
@@ -235,6 +241,9 @@ scopes:
     quarterly: Quarterly reports only.
     yearly: Annual reports only.
     ytd: Year-to-date figures.
+    red: KPIs the firm's own rule rates red.
+    amber: KPIs the firm's own rule rates amber.
+    green: KPIs the firm's own rule rates green.
 
 measures:
   latest_value:
@@ -243,13 +252,14 @@ measures:
 
 caveats:
   - >-
-    COMPARING companies: filter on ONE investor_kpi_mapping_standard_kpi_name and ONE denomination (and data type). Companies
+    COMPARING companies, periods or budgets: use compare_portfolio_kpis, which does the arithmetic and says who has not reported. If you
+    compare rows of this tool yourself: filter on ONE investor_kpi_mapping_standard_kpi_name and ONE denomination (and data type). Companies
     name the same metric differently ("Revenue" vs "Revenue from operations"), which is what the standard name unifies, and
     report in different scales (lakhs, crores, millions) and currencies — values in different units are not comparable
     and must never be sorted, added or averaged together. Rows with an empty `unit` or `standard_kpi_name` have no mapping:
     say their unit is unknown rather than assuming one.
   - >-
-    Quote a figure with its unit ("revenue 93 crore", not "9,300"): use display_value, unit and currency on the row.
+    Quote a figure with its unit ("revenue 93 crore", not "9,300"): use value with unit and currency on the row.
   - >-
     Different metrics share the `value` column with different units. Aggregating without
     filtering on a single `name` produces a meaningless number.
@@ -270,6 +280,10 @@ tools:
     summary: Use it for how a portfolio company is trading — revenue, growth, headcount, burn.
     notes:
       - Omit portfolio_company_ids to search across every portfolio company you can see.
+      - >-
+        Which KPIs are red, amber or green: pass that colour as a scope, e.g. scope 'red', with kpi_report_as_of_eq for one period.
+        rag_red_threshold and rag_green_threshold are the limits, as a share of what rag_comparator_tag names (0.85 of Budget).
+      - Never sum value here. For twelve-month, yearly or portfolio totals use compare_portfolio_kpis with add_up or combine.
     params:
       portfolio_company_ids:
       scope:

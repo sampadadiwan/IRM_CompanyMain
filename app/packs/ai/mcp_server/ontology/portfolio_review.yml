@@ -1,0 +1,73 @@
+# Which portfolio companies need attention, and whether their value has moved with their trading, over MCP. Read only. Worked out by
+# PortfolioAttention and PortfolioValueTrading.
+---
+entity: portfolio_review
+label: Portfolio Review
+model: Investor
+area: funds
+description: >-
+  Portfolio companies' KPIs, KPI reports and valuations read together. The list, its order and every figure in it are worked out for
+  you: copy them as returned and never work out your own.
+
+tools:
+  companies_needing_attention:
+    kind: detail
+    summary: >-
+      Use it FIRST for "which companies should I worry about", "what needs my attention in the portfolio", "any red flags", "does
+      anything look wrong" and "how is the portfolio doing". One ranked list from five checks on every company still held: revenue 10%
+      or more below budget or last year; EBITDA a loss, or 10% or more behind; figures missing, not approved or asked for and not
+      sent; worth less than cost, or nothing; and a price more than six months old. Companies sold completely are left out.
+    params:
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. Leave out for all of them.
+      fund_id:
+        type: integer
+        description: Only the companies this fund holds, and its own investment in them.
+      sector:
+        type: string
+        description: Only this sector. An unknown one is refused with the sectors there are.
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 200
+        description: Only the first companies, e.g. 5. The others are named in the last row.
+    returns:
+      rows: >-
+        rank, portfolio_company, points (how many of the five checks it fails) and reasons, in words with the figures in them. Most
+        points first, then most of our money. For a table, show portfolio_company, points and reasons.
+      currency: The currency of cost_of_remaining and fmv.
+      cost_of_remaining: What we paid for what is still held.
+      fmv: What it is valued at now. Empty when there is no price, which is not a loss.
+      share_of_cost_percent: This company's part of the cost of everything held in that currency.
+      row_type: The last row (others) names, in reasons, the companies with nothing to raise.
+  compare_value_with_trading:
+    kind: detail
+    summary: >-
+      Use it when a question joins our valuation and the company's own figures: "is the mark justified by its growth", "what revenue
+      multiple are we holding it at", "has value grown faster than revenue", "which prices have not moved though the company has".
+      For prices and dates alone use compare_portfolio_holdings; for KPIs alone use compare_portfolio_kpis.
+    params:
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. Leave out for all of them.
+      fund_id:
+        type: integer
+        description: Only the companies this fund holds.
+      sector:
+        type: string
+        description: Only this sector. An unknown one is refused with the sectors there are.
+    returns:
+      rows: One for each company held, the one whose price ran furthest ahead of revenue first.
+      price_change_over_year_percent: The price now against the price in force a year before figures_to, per unit.
+      revenue_change_percent: The last twelve months' revenue against the twelve months before.
+      value_ahead_by_points: The first less the second, in percentage points. Below zero, revenue did better than the price.
+      revenue_multiple: The company's recorded valuation divided by its last twelve months' revenue. Not net of debt, so never call it EV / revenue.
+      revenue_multiple_year_before: The same a year earlier.
+      ebitda_last_12_months: In revenue_unit, as are ebitda_year_before, revenue_last_12_months and revenue_year_before.
+      reading: What moved, in a sentence. It does not say whether the price is right, and neither should you.
+      note: Why a figure is missing or what it assumes. Say it when it affects the answer.

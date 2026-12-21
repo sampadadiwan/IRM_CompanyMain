@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # "What changed since I last looked?" (design D17): what is new in the user's firm since their previous Jarvis session, counted
-# and named only through their own Pundit scopes. Four kinds, each a count and the five newest names; a bounded number of
+# and named only through their own Pundit scopes. Seven kinds, each a count and the five newest names; a bounded number of
 # queries however much changed.
 #
 # @see openspec/changes/add-jarvis-console/lld.md (Queries)
@@ -28,7 +28,7 @@ class JarvisBriefing
   end
 
   def call
-    { since: @since, clamped: @clamped, kinds: [capital_calls, payments, kycs, documents] }
+    { since: @since, clamped: @clamped, kinds: [capital_calls, payments, kycs, documents, investments, valuations, kpi_reports] }
   end
 
   private
@@ -78,6 +78,22 @@ class JarvisBriefing
 
   def documents
     newest("documents added", Pundit.policy_scope!(@user, Document).where(created_at: @since..), :created_at, :name)
+  end
+
+  # Dec 21, 2026: "what changed in the portfolio this week" was answered with calls and KYCs only
+  def investments
+    newest("investments bought or sold", Pundit.policy_scope!(@user, PortfolioInvestment).where(created_at: @since..), :created_at, :portfolio_company_name)
+  end
+
+  # A purchase records its own price as a valuation (source cost): that is the investment above, not a new mark
+  def valuations
+    newest("valuations recorded", Pundit.policy_scope!(@user, Valuation).where(created_at: @since..).where.not(source: "cost"), :created_at, :name)
+  end
+
+  # What the companies sent in. Named by company: a report's own name is a date
+  def kpi_reports
+    scope = Pundit.policy_scope!(@user, KpiReport).actuals.where(submitted_at: @since..).joins(:portfolio_company)
+    newest("KPI reports sent in by companies", scope, :submitted_at, "investors.investor_name")
   end
 
   def newest(kind, scope, order_column, name_column)

@@ -32,7 +32,9 @@
       <div class="dropdown d-inline-block">
         <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="outbox_more_<%= message.id %>"><i class="ti ti-dots"></i></button>
         <div class="dropdown-menu">
-          <%= link_to edit_agent_outbox_message_path(message), class: "dropdown-item ti ti-edit", id: "outbox_edit_#{message.id}" do %> Edit note<% end %>
+          <% if message.kind_definition.takes_note? %>
+            <%= link_to edit_agent_outbox_message_path(message), class: "dropdown-item ti ti-edit", id: "outbox_edit_#{message.id}" do %> Edit note<% end %>
+          <% end %>
           <% if message.status == "pending" %>
             <%= button_to hold_agent_outbox_message_path(message), method: :patch, class: "dropdown-item ti ti-player-pause", id: "outbox_hold_#{message.id}", form: { data: { turbo_stream: true } } do %> Hold<% end %>
           <% else %>

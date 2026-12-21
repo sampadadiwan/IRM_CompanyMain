@@ -7,25 +7,103 @@ module JarvisAutoTable
   NAMES = %w[investor investor_name full_name name title portfolio_company].freeze
   CONTEXT = %w[capital_call capital_distribution fund instrument kind import_type].freeze
   STATES = %w[status submission_status_label outcome verified state].freeze
+  # Figures given as a plain number beside a currency column: a valuation table had an instrument and a date but no value (Dec 21, 2026)
+  PER_UNIT = %w[per_share_value currency].freeze
+  # A ratio's own column: fund ratios were drawn as sixteen names with no figures
+  RATIO = %w[fund_name display_value].freeze
   MAX_COLUMNS = 6
+  COMPARISONS = %w[compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
+                   find_in_company_documents get_cap_table].freeze
+  # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
+  # value, Dec 21, 2026.) Columns with nothing in them are not drawn
+  KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
+  # What a company's papers say: which paper, where in it, and the words
+  PASSAGE_COLUMNS = %w[document page passage note].freeze
+  # Investments compared: each view's own columns, named by one only that view has. Empty ones are not drawn
+  HOLDING_COLUMNS = {
+    "value_after" => %w[portfolio_company sector fund planned_purchases planned_sales cost_of_remaining cost_after fmv value_after share_of_value_percent share_after_percent],
+    "what_if_value" => %w[portfolio_company sector fund fmv what_if_value what_if_change what_if_multiple what_if_portfolio_change_percent],
+    "exit_multiple" => %w[portfolio_company sector fund status last_sold_on cost_of_sold sale_proceeds realized_gain exit_multiple],
+    "price_per_unit" => %w[portfolio_company fund price_per_unit price_date price_source price_age_days price_change_percent change_since_cost_percent fmv],
+    "price_effect" => %w[portfolio_company sector fund unrealized_gain price_effect currency_effect realized_gain],
+    "opening_value" => %w[portfolio_company sector fund opening_value purchases sale_proceeds converted_in converted_out value_change closing_value value_change_percent],
+    "moic" => %w[portfolio_company sector fund cost_of_remaining fmv share_of_value_percent total_gain income_received moic irr_percent]
+  }.freeze
+  # One company, a row for each fund and instrument we hold it through (get_portfolio_company_snapshot)
+  SNAPSHOT_COLUMNS = %w[fund instrument status money_paid fmv unrealized_gain sale_proceeds moic irr_percent].freeze
+  # What needs attention: which company, and the reasons in words
+  ATTENTION_COLUMNS = %w[portfolio_company points reasons note].freeze
+  # The price against the company's own growth
+  TRADING_COLUMNS = %w[portfolio_company price_change_over_year_percent revenue_change_percent value_ahead_by_points revenue_multiple revenue_multiple_year_before price_date reading].freeze
+  # Purchases and sales: when, which way, how many, for how much. (Three amounts and no date or direction were drawn, Dec 21, 2026)
+  INVESTMENT_COLUMNS = %w[portfolio_company fund investment_date transaction quantity amount cost_per_share sale_price_per_share gain].freeze
+  # Valuations: what the price was, where it came from and how far it moved
+  VALUATION_COLUMNS = %w[owner instrument valuation_date per_share_value currency source change_percent].freeze
+  # Income: the tag tells money received from money expected. NAVs: one row for each unit class on a day
+  CASHFLOW_COLUMNS = %w[portfolio_company fund payment_date tag currency amount].freeze
+  NAV_COLUMNS = %w[fund unit_type nav_date nav_per_unit nav status].freeze
+  # Scenarios: which, on what fund, and the fund before and after. Cap table: who holds how much
+  SCENARIO_COLUMNS = %w[name fund actual_irr_percent scenario_irr_percent actual_moic scenario_moic scenario_dpi status].freeze
+  CAP_TABLE_COLUMNS = %w[grouping_field instrument quantity percentage fully_diluted fully_diluted_percentage].freeze
+  # KPI reports: whose, for when, where it has got to
+  REPORT_COLUMNS = %w[portfolio_company as_of report_type status requested_on due_on submitted_on days_late kpis_waiting_for_approval report_notes kpi_comments note].freeze
 
   module_function
 
   # @return [String, nil] the table's HTML, marked so the panel drops it when another table replaces it; nil for a lookup
   #   that is not a list of records (a total, a count, one record)
   def render(session:, call_ref:, tool:, args:, rows:)
-    return unless tool.start_with?("list_") && args["aggregate"].blank? && rows.any?
+    return unless (tool.start_with?("list_") || COMPARISONS.include?(tool)) && rows.any?
+    # One total is said, not drawn. A total for each sector is a table: "the complete breakdown is shown" was said of nothing (Dec 21, 2026)
+    return if args["aggregate"].present? && rows.size < 2
 
-    table = JarvisAnswerTable.render(session:, call_ref:, columns: columns(rows))
+    table = JarvisAnswerTable.render(session:, call_ref:, columns: args["aggregate"].present? ? total_columns(rows) : columns(rows))
     table && table[:html] && %(<div data-jarvis-auto>#{table[:html]}</div>).html_safe
+  end
+
+  # Movements that did not happen in any row: most portfolios convert nothing in a quarter, and most companies have not been sold
+  def idle(rows) = %w[purchases sale_proceeds converted_in converted_out planned_purchases planned_sales income_received].select { |column| rows.none? { |row| row[column].to_s.match?(/[1-9]/) } }
+
+  # Of these columns, the ones that say something in at least one row
+  def filled(columns, rows) = columns.select { |column| rows.any? { |row| row[column].present? } }
+
+  # Actual and budget reports are two rows of one date: which is which is said when both are listed
+  def report_columns(rows)
+    columns = filled(REPORT_COLUMNS, rows)
+    rows.pluck("report_type").uniq.many? ? columns : columns - ["report_type"]
   end
 
   # Who or what, which call or fund, the amounts, a date and the state: whatever of these the rows carry
   def columns(rows)
     keys = rows.first.keys
+    # Any lookup of KPIs carries both the figure and its unit
+    return KPI_COLUMNS & keys if %w[value unit].all? { |key| keys.include?(key) }
+
+    return filled(ATTENTION_COLUMNS, rows) if keys.include?("points")
+    return filled(TRADING_COLUMNS, rows) if keys.include?("value_ahead_by_points")
+    return filled(CAP_TABLE_COLUMNS, rows) if keys.include?("grouping_field")
+    return HOLDING_COLUMNS.find { |column, _| keys.include?(column) }.last & (keys - idle(rows)) if keys.include?("row_type")
+
+    return filled(INVESTMENT_COLUMNS, rows) if keys.include?("transaction")
+    return filled(CASHFLOW_COLUMNS, rows) if keys.include?("payment_date") && keys.include?("tag")
+    return filled(NAV_COLUMNS, rows) if keys.include?("nav_per_unit")
+    return filled(SCENARIO_COLUMNS, rows) if keys.include?("scenario_irr_percent")
+    return filled(VALUATION_COLUMNS, rows) if keys.include?("per_share_value")
+
+    return filled(SNAPSHOT_COLUMNS - idle(rows), rows) if keys.include?("money_paid")
+    return report_columns(rows) if keys.include?("kpis_waiting_for_approval")
+    return filled(PASSAGE_COLUMNS, rows) if keys.include?("passage")
+
+    keys -= [JarvisAnswerTable::VIEW_LINK_COLUMN]
     named = NAMES & keys
     money = keys.select { |key| rows.any? { |row| JarvisAnswerTable::MONEY.match?(row[key].to_s) } }
     dates = keys.grep(/date/).first(1)
-    (named.first(1) + (CONTEXT & keys).first(2) + money.first(3) + dates + (STATES & keys).first(1)).uniq.first(MAX_COLUMNS)
+    (named.first(1) + (CONTEXT & keys).first(2) + money.first(3) + dates + (keys.include?(PER_UNIT.first) ? PER_UNIT & keys : RATIO & keys) + (STATES & keys).first(1)).uniq.first(MAX_COLUMNS)
+  end
+
+  # A grouped total: the group's name rather than its id when it has one
+  def total_columns(rows)
+    keys = rows.first.keys
+    (keys.include?("group_name") ? ["group_name", *(keys - %w[group group_name])] : keys).first(MAX_COLUMNS)
   end
 end

@@ -30,6 +30,14 @@ const QUESTION_TOO_LONG = "Question is too long (2,000 characters at most)"
 // A turn is reported this long after Gemini says the model turn is complete, so an answer that carries on after an early
 // turnComplete (owner's real sitting: "…414.9 crore rupees, with a" became a turn of its own) is still one turn.
 const QUIET_MS = 1500
+
+// Gemini now and then writes its answer a second time as layout code after the words: "…43.65 percent.<LMDX>### Rule of 40 <Table cols=…"
+// (Dec 21, 2026). The code is dropped, also while it is still arriving; words after it are kept
+function withoutMarkup(text) {
+  return text.replace(/<LMDX>[\s\S]*?(<\/LMDX>|$)/g, " ").replace(/<\/?[A-Za-z][^>]*(>|$)/g, " ")
+    // …or the call it meant to make: 'show_table(call_ref="fc_141…", columns=[…])'
+    .replace(/\bshow_(table|chart|kpis)\([^)]*(\)|$)/g, " ").replace(/ {2,}/g, " ")
+}
 const ANSWER_WAIT_MS = 30000
 
 // state -> [label, badge classes (existing theme badge classes)]
@@ -67,6 +75,10 @@ export function joinSpoken(previous, next) {
 }
 
 // Tools that draw or act on the screen, not lookups: they do not replace the lookup a held-back table came from
+const DRAW_CALLS = ["show_table", "show_chart", "show_kpis"]
+// Words enough to be an answer, not "Let me pull that up"
+const ANSWER_LENGTH = 120
+const ALREADY_SAID = ". You have already given this answer aloud: do not repeat or sum up any of it. If it was drawn, say only \"It's on screen.\""
 const SCREEN_CALLS = ["show_table", "show_chart", "show_kpis", "build_deck", "explain_last_answer", "navigate_to", "highlight", "current_page"]
 
 export default class extends Controller {
@@ -548,17 +560,22 @@ export default class extends Controller {
   outboxOutcome(event) {
     const text = event.detail && event.detail.text
     if (!text || !this.client || !this.session || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
+    this.tellModel(`Outbox update: ${text}`, "App update:", text)
+  }
+
+  // A turn started by the app: the model is told `text`, the panel shows `shown` under its own label
+  tellModel(text, label, shown) {
     clearTimeout(this.answerTimer)
     if (this.audio) this.audio.flush()
     this.beginTurn()
     this.clearCaptions()
     this.turn.inputMode = "text"
-    this.turn.heard = `Outbox update: ${text}`
+    this.turn.heard = text
     this.turn.content = true
     this.turn.releasedAt = performance.now()
-    this.heardLabelTarget.textContent = "App update:"
-    this.heardTarget.textContent = text
-    this.client.sendText(`Outbox update: ${text}`)
+    this.heardLabelTarget.textContent = label
+    this.heardTarget.textContent = shown
+    this.client.sendText(text)
     this.setState("thinking")
     this.awaitAnswer()
   }
@@ -637,7 +654,8 @@ export default class extends Controller {
     if (this.reading) return this.readSpoken(text)
     this.ensureTurn()
     this.answerStarted()
-    this.turn.spoken = joinSpoken(this.turn.spoken, text)
+    this.turn.spokenRaw = joinSpoken(this.turn.spokenRaw || "", text)
+    this.turn.spoken = withoutMarkup(this.turn.spokenRaw)
     this.turn.content = true
     this.spokenTarget.textContent = this.turn.spoken
     this.revealSpoken(text)
@@ -700,7 +718,10 @@ export default class extends Controller {
     clearTimeout(this.answerTimer)
     this.setState("lookup")
     const seq = this.turn.seq
+    // Said before the drawing was asked for: what is already an answer must not be given again when the drawing is back
+    const answered = this.turn.spoken.length >= ANSWER_LENGTH && calls.every((call) => DRAW_CALLS.includes(call.name))
     const responses = await Promise.all(calls.map(call => this.relay(call, seq)))
+    if (answered) responses.forEach((response) => { if (typeof response.output === "string") response.output += ALREADY_SAID })
     if (this.client && responses.length) {
       // t2: the lookups are back and sent on to the model
       if (this.turn) this.turn.toolsDoneAt = performance.now()
@@ -747,7 +768,7 @@ export default class extends Controller {
     if (slot === "deep") return this.showDeep(html)
     if (this.surfaceValue === "stage" && slot !== "outbox") this.stageLatestOnly()
     // a new chart replaces the last: the chart-renderer controller connects as it is inserted
-    if (slot === "chart") { this.endReveal(); this.fill(this.chartTarget, html); return this.startReveal() }
+    if (slot === "chart") { this.endReveal(); this.fill(this.chartTarget, html); this.bringIntoView(this.chartTarget); return this.startReveal() }
     if (slot === "tiles") return this.fill(this.tilesTarget, html)
     // The Outbox cards (drafted batch, Approve card) stay until the next Outbox card replaces them: a new question must not remove an approval the
     // person is about to use
@@ -768,6 +789,7 @@ export default class extends Controller {
     // question moves it to the history itself, in clearScreen, like any other table)
     if (previous && !previous.matches("[data-jarvis-auto]")) this.addHistory(previous)
     this.fill(this.answerTarget, html)
+    this.bringIntoView(this.answerTarget)
   }
 
   // E178 — a new question clears the tiles and the chart; the table it answered moves to the history
@@ -775,8 +797,11 @@ export default class extends Controller {
     this.tilesTarget.replaceChildren()
     this.chartTarget.replaceChildren()
     const previous = this.answerTarget.firstElementChild
+    // One opened again for the last answer is closed: old figures stood open under an answer about something else
+    if (this.justFolded) this.justFolded.open = false
+    this.justFolded = null
     if (previous) {
-      this.addHistory(previous)
+      this.justFolded = this.addHistory(previous)
       this.answerTarget.replaceChildren()
     }
   }
@@ -791,6 +816,24 @@ export default class extends Controller {
     details.append(summary, node)
     this.historyTarget.prepend(details)
     while (this.historyTarget.children.length > HISTORY_KEPT) this.historyTarget.lastElementChild.remove()
+    return details
+  }
+
+  // "What's our IRR on it?" is often answered from the table just shown, without a new lookup: that table is opened again, so the figures
+  // being said are on screen. So is "I don't see the table": asking for it had folded it away, and it stayed folded because the answer held
+  // no figure (owner, Dec 21, 2026). An answer that drew nothing and looked nothing up always gets the last table back
+  unfoldForFollowUp(turn) {
+    const drawn = [this.answerTarget, this.tilesTarget, this.chartTarget].some((target) => target.childElementCount > 0)
+    if (this.justFolded && !drawn && turn.firstToolAt == null) this.justFolded.open = true
+  }
+
+  // A table that lands below the edge of the window is not seen at all, and the panel sits low on the dashboard. "nearest" moves the page only as
+  // far as is needed, and not at all when it is already in view
+  bringIntoView(target) {
+    if (!target.firstElementChild || !target.scrollIntoView) return
+    const box = target.getBoundingClientRect()
+    // Its top is what has to be seen: a long table may run on below
+    if (box.top < 0 || box.top > window.innerHeight * 0.7) target.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }
 
   // ── Routing and the deep dive (add-jarvis-slow-brain) ──────────────────────────────────────────────────────────────
@@ -816,8 +859,21 @@ export default class extends Controller {
     if (response.json.card_html) this.showDeep(response.json.card_html)
     // Gemini is told the offer's id as a note, so a spoken yes can name it; no reply is asked for
     if (response.json.offer_id && !dig && this.client && this.client.sendNote) {
-      this.client.sendNote(`App note, not from the user, do not answer it: deep dive offer ${response.json.offer_id} is open. If the user agrees, call approve_deep_dive with offer_id ${response.json.offer_id}.`)
+      this.noteWhenQuiet(`App note, not from the user, do not answer it: deep dive offer ${response.json.offer_id} is open. If the user agrees, call approve_deep_dive with offer_id ${response.json.offer_id}.`)
     }
+  }
+
+  // Any note cuts off the answer Gemini is giving at that moment. Sent while it was still looking things up, the offer's note left "why did
+  // EBITDA go negative?" with no answer at all (spoken test, Dec 21, 2026). So it waits until the answer is over
+  noteWhenQuiet(text) {
+    if (this.turn && !this.turn.reported) this.waitingNote = text
+    else this.client.sendNote(text)
+  }
+
+  sendWaitingNote() {
+    const text = this.waitingNote
+    this.waitingNote = null
+    if (text && this.client && this.client.sendNote) this.client.sendNote(text)
   }
 
   // The Dig deeper button on an answer: the same question, now with the user's yes
@@ -1019,8 +1075,11 @@ export default class extends Controller {
     if (!turn || turn.reported || !turn.content || !this.session) return
     turn.reported = true
     clearTimeout(this.finishTimer)
+    // Reported once the answer has been quiet for a while: only now can a note not cut it off
+    this.sendWaitingNote()
+    this.unfoldForFollowUp(turn)
     const now = performance.now()
-    this.post(`${this.sessionsUrlValue}/${this.session.id}/turns`, {
+    const report = this.post(`${this.sessionsUrlValue}/${this.session.id}/turns`, {
       turn_seq: turn.seq,
       heard_text: turn.heard,
       spoken_text: turn.spoken,
@@ -1030,6 +1089,14 @@ export default class extends Controller {
       outcome: turn.outcome,
       ...this.toolTimings(turn)
     })
+    report.then((response) => { if (response && response.json && response.json.look_again) this.lookAgain(turn, response.json.look_again) })
+  }
+
+  // The server found that the answer just given was never looked up (JarvisAnswerGuard). Jarvis is sent back to look, once, unless the user has
+  // moved on. It is shown as the app's own words, never as something the user said
+  lookAgain(turn, text) {
+    if (this.turn !== turn || this.holding || turn.firstToolAt != null || !this.client || !["listening", "speaking"].includes(this.state)) return
+    this.tellModel(text, "App check:", "that answer was not looked up. Looking again.")
   }
 
   // D20 — the time before the first lookup (the model thinking), the lookups themselves, and the time to the first word after them.

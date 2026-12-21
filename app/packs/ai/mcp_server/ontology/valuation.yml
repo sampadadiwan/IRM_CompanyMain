@@ -85,6 +85,14 @@ returned_only:
       Currency of per_share_value: the valued instrument's currency (a valuation normally belongs to an
       instrument), falling back to the company's, then the firm's currency only when there is no instrument.
       Filter with investment_instrument_currency.
+  company_valuation:
+    type: money
+    description: >-
+      The whole company's value recorded with this price, in the row's `currency`. Empty when none was recorded. It is not the fund's share.
+  change_percent:
+    type: number
+    description: Change since the valuation before it of the same instrument, or since the purchase price when it is the first. Empty for a
+      purchase price (source cost). Never work out your own.
   investment_instrument_id:
     type: reference
     description: Id of the valued instrument. Not filterable.
@@ -134,14 +142,15 @@ caveats:
     companies produces a number with no meaning.
   - >-
     There is no "latest" flag — the current valuation is whichever has the greatest
-    valuation_date, so always sort and limit rather than assuming order.
+    valuation_date. Rows come newest first unless you sort.
 
 tools:
   list_valuations:
     kind: list
     summary: >-
-      Use it for a company's valuation history, and to check how stale the current valuation is.
+      Use it for one company's valuation history. For the current price of every holding, its age, or which are old, use view marks of
+      compare_portfolio_holdings where it is available.
     params:
       portfolio_company_id:
-        required: true
       scope:
+    require_one_of: [portfolio_company_id, scope, query, aggregate]

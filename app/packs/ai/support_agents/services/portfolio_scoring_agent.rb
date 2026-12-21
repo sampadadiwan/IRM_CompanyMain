@@ -350,7 +350,7 @@ class PortfolioScoringAgent < SupportAgentService
 
     results = scope.filter_map do |report|
       # select(&:approved?) reads the preloaded KPIs; .approved would re-query for every report
-      approved_kpis = report.kpis.select(&:approved?).map { |k| { name: k.name, value: k.value, denomination: k.investor_kpi_mapping&.denomination }.compact }
+      approved_kpis = report.kpis.select(&:approved?).map { |k| scoring_kpi(k) }
       next if approved_kpis.empty?
 
       { period: report.period, as_of: report.as_of, kpis: approved_kpis }
@@ -358,6 +358,14 @@ class PortfolioScoringAgent < SupportAgentService
 
     Rails.logger.info { "[PortfolioScoringAgent] gather_kpi_data → #{results.size} KPI report(s) with approved KPIs (periods: #{results.map { |r| r[:period] }.tally.inspect})" }
     results
+  end
+
+  # One KPI for the prompt, in the unit named beside it: 11,319,106 stored under millions goes in as 11.319106 "millions", and a margin
+  # stored as 0.42 as 42 "%". The stored value beside "millions" would have the model score a revenue of 11 trillion.
+  def scoring_kpi(kpi)
+    mapping = kpi.investor_kpi_mapping
+    percentage = mapping&.data_type == "percentage"
+    { name: kpi.name, value: KpiUnit.reported(kpi.value, mapping), denomination: (mapping&.denomination.presence unless percentage), unit: ("%" if percentage) }.compact
   end
 
   # Snapshots all portfolio investments for this company into plain hashes for the prompt.

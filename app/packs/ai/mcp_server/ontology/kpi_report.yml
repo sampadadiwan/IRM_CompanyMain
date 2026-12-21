@@ -1,0 +1,134 @@
+# Ontology for KpiReport as exposed over MCP: the request and the submission, not the figures. Read only (PortfolioKpiReports).
+---
+entity: kpi_report
+label: KPI Report
+model: KpiReport
+area: kpis
+description: >-
+  One portfolio company's KPI report for one period - whether we asked for it, whether and when the company sent it, whether we
+  have reviewed it, how many of its figures wait for approval, and what was written beside them. The figures themselves are in
+  list_portfolio_kpis and compare_portfolio_kpis.
+
+relationships:
+  portfolio_company:
+    target: portfolio_company
+    cardinality: many_to_one
+    note: Pass portfolio_company_ids rather than a Ransack condition.
+    resolve_with: list_portfolio_companies
+
+fields:
+  as_of:
+    type: date
+    description: The period end the report is for, e.g. as_of_eq "2026-09-30" for the September 2026 quarter.
+    sortable: true
+  period:
+    type: string
+    description: Length of the period (Month, Quarter, Half Year, Year, YTD).
+    sortable: true
+  tag_list:
+    type: string
+    description: What the figures are - Actual, Budget or IC. Returned as report_type.
+    sortable: true
+  status:
+    type: enum
+    values: [shell_created, link_sent, draft_saved, submitted, reviewed]
+    description: >-
+      Where the report has got to. link_sent is asked for and nothing back; draft_saved is started by the company; submitted is
+      waiting for our review; reviewed is done. Rows give it in words.
+    sortable: true
+  portfolio_company_id:
+    type: reference
+    target: portfolio_company
+    description: The reporting company. Prefer the portfolio_company_ids parameter.
+    sortable: false
+
+returned_only:
+  portfolio_company:
+    type: string
+    description: Company name.
+  report_type:
+    type: string
+    description: Actual, Budget or IC. Filter with tag_list.
+  requested_on:
+    type: date
+    description: The day the request was last sent to the company. Empty when we never asked.
+  due_on:
+    type: date
+    description: The day the figures were due. Empty when the firm had not set its days to report.
+  days_late:
+    type: integer
+    description: Days past the due date, until it came or until today. Empty when on time, or with no due date.
+  submitted_on:
+    type: date
+    description: The day the company submitted. Empty when it has not, or when our own team entered the figures (note says so).
+  days_after_period_end:
+    type: integer
+    description: Days from the period end to the submission.
+  days_waiting:
+    type: integer
+    description: Days since the request, for a report the company still owes us.
+  kpis_approved:
+    type: integer
+    description: Figures in the report that are approved.
+  kpis_waiting_for_approval:
+    type: integer
+    description: Figures in the report that are in and not approved yet.
+  note:
+    type: string
+    description: How the report came, when no request or submission was recorded.
+  report_notes:
+    type: string
+    description: Notes written on the report as a whole.
+  kpi_comments:
+    type: string
+    description: Notes written beside single figures, e.g. that one was restated. The nearest thing to the company's commentary.
+  where_else:
+    type: string
+    description: On the first row when one company was asked about and no reason is written on its reports. Says where else to look.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the report.
+
+unavailable:
+  submitted_at:
+    reason: Not a queryable attribute.
+    use_instead: status, then read submitted_on on the rows
+  link_sent_at:
+    reason: Not a queryable attribute.
+    use_instead: scope waiting_for_company, then read requested_on on the rows
+
+scopes:
+  query_class: PortfolioKpiReports::ReportQuery
+  descriptions:
+    actuals: Reports of actual figures.
+    budgets: Reports of budget figures.
+    waiting_for_company: Asked for, and the company has not submitted yet.
+    late: Still owed by the company, and past its due date.
+    waiting_for_review: Submitted by the company and waiting for our review.
+
+caveats:
+  - >-
+    Call a report late only when days_late is given. With no due_on, say how many days after the period end it came, or how long
+    ago it was asked for.
+  - >-
+    A company that was never asked and never reported has no report here. For who has no figures for a period, use
+    compare_portfolio_kpis.
+  - >-
+    Earlier versions of a changed figure are not kept. A restatement shows only if someone wrote it in kpi_comments.
+
+tools:
+  list_kpi_reports:
+    kind: list
+    summary: >-
+      Use it for when a company sent its numbers, who still owes them, whether we asked or chased, what is waiting for our review,
+      and what was written about the numbers.
+    notes:
+      - >-
+        For one period pass query { "as_of_eq": "<period end>" } and scope 'actuals'.
+    params:
+      portfolio_company_ids:
+        description: Only these companies. Leave out for every portfolio company.
+      fund_id:
+        type: integer
+        description: Only companies this fund has invested in.
+      scope:

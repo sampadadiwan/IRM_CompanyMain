@@ -85,8 +85,8 @@ class AgentOutboxSendJob < ApplicationJob
 
   def uncertain(message)
     approver = approver_of(message)
-    fail_row(message, "uncertain", "May have been sent; check the remittance's notifications before drafting again.", approver:, name: message.investor.investor_name,
-                                                                                                                      alert: true)
+    fail_row(message, "uncertain", "May have been sent; check the #{message.kind_definition.noun}'s notifications before drafting again.", approver:, name: message.investor.investor_name,
+                                                                                                                                           alert: true)
     ErrorReport.notify(StandardError.new("Outbox draft #{message.id} was left sending"), job: self, entity_id: message.entity_id, outbox_message_id: message.id)
   end
 

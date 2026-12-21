@@ -25,7 +25,7 @@ class ListStockConversionsTool < ApplicationMcpTool
 
     conversions = conversions.where(conversion_date: window) if window
 
-    fixed_list(conversions.includes(:fund, from_instrument: :portfolio_company, to_instrument: :portfolio_company)
+    fixed_list(conversions.includes(:fund, :from_portfolio_investment, from_instrument: :portfolio_company, to_instrument: :portfolio_company)
                           .reorder(conversion_date: :desc, id: :desc), limit:) do |c|
       row(c)
     end
@@ -43,13 +43,21 @@ class ListStockConversionsTool < ApplicationMcpTool
     "from_date and to_date must be dates as YYYY-MM-DD"
   end
 
+  # What the units converted had cost, in the fund's currency: "three hundred thousand units" does not tell anyone it was 3 crore
+  def self.cost_converted(conversion)
+    from = conversion.from_portfolio_investment
+    return unless from&.quantity.to_d.positive?
+
+    Money.new((from.amount_cents.to_d / from.quantity * conversion.from_quantity.to_d).round, conversion.fund&.currency || from.fund.currency).format
+  end
+
   def self.row(conversion)
     company = conversion.from_instrument&.portfolio_company&.investor_name
     to_company = conversion.to_instrument&.portfolio_company&.investor_name
     ratio = conversion.from_quantity.to_d.positive? ? (conversion.to_quantity.to_d / conversion.from_quantity).to_f.round(4) : nil
     { id: conversion.id, fund: conversion.fund&.name, fund_id: conversion.fund_id, conversion_date: conversion.conversion_date,
       portfolio_company: company, from_instrument: conversion.from_instrument&.name, from_quantity: conversion.from_quantity&.to_f,
-      to_instrument: conversion.to_instrument&.name, to_quantity: conversion.to_quantity&.to_f, ratio: ratio,
+      to_instrument: conversion.to_instrument&.name, to_quantity: conversion.to_quantity&.to_f, ratio: ratio, cost_converted: cost_converted(conversion),
       to_portfolio_company: (to_company if to_company != company), notes: conversion.notes.presence && cut_text(conversion.notes, 200) }
   end
 end

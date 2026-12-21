@@ -128,7 +128,10 @@ Given("{string} reported KPIs {int} days ago for {string}:") do |firm, days, com
     mapping = InvestorKpiMapping.new(entity:, investor: company, reported_kpi_name: row["kpi"], standard_kpi_name: row["kpi"], data_type: row["type"],
                                      denomination: row["denomination"].presence, rag_direction: row["direction"].presence)
     mapping.save!(validate: false)
-    kpi = FactoryBot.build(:kpi, entity:, kpi_report: report, name: row["kpi"], value: row["value"], display_value: row["value"], portfolio_company: company,
+    # Stored as the upload stores it: the full amount, with a copy in display_value
+    scale = KpiUnit.scale(mapping)
+    amount = scale == 1 ? row["value"] : row["value"].to_d * scale
+    kpi = FactoryBot.build(:kpi, entity:, kpi_report: report, name: row["kpi"], value: amount, display_value: amount.to_s, portfolio_company: company,
                                  investor_kpi_mapping: mapping)
     kpi.save!(validate: false)
     kpi.update_columns(percentage_change: row["change"].presence || 0, rag_status: row["rag"].presence)

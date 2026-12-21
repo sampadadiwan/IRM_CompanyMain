@@ -31,10 +31,23 @@ tools:
   - list_portfolio_investments
   # CFO review §2/§4: positions (cost, FMV, MOIC, written off / exited), dividend and interest income, conversions, FX rates
   - list_portfolio_holdings
+  # Investments ranked, totalled and explained: shares, exits, marks and their age, price against currency, movement, past dates (Dec 21, 2026)
+  - compare_portfolio_holdings
+  # Saved scenarios and what each would do to the fund's returns; read only (Dec 21, 2026)
+  - list_fund_scenarios
   - list_portfolio_cashflows
   - list_stock_conversions
   - list_exchange_rates
+  # KPIs compared across companies or over time, with margins, growth and budget gaps worked out on the server (Dec 21, 2026)
+  - compare_portfolio_kpis
   - list_portfolio_kpis
+  # Who has sent their KPI report, when, whether we asked, and what was written beside the figures (Dec 21, 2026)
+  - list_kpi_reports
+  # "What needs my attention": KPIs, reports and valuations read together in one ranked list; and price against revenue (Dec 21, 2026)
+  - companies_needing_attention
+  - compare_value_with_trading
+  # Short passages from one company's IC notes and board papers, sent to Google's Gemini: switched on by the owner, Dec 21, 2026
+  - find_in_company_documents
   - list_valuations
   - get_cap_table
   - get_investments_in_cap_table
@@ -75,5 +88,6 @@ jarvis_tools:
 outbox_tools:
   - { name: draft_capital_call_reminders, category: outbox }
   - { name: draft_kyc_reminders, category: outbox }
+  - { name: draft_kpi_report_reminders, category: outbox }
   - { name: list_outbox, category: outbox }
   - { name: propose_outbox_decision, category: outbox }

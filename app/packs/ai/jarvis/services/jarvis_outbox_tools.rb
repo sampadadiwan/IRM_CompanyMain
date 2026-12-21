@@ -23,6 +23,9 @@ module JarvisOutboxTools
   NOT_FOUND = McpRecordLookup::NOT_FOUND
   BATCH_REF = /\AOB-[A-Z0-9]{4}\z/
   KYC_LOOKUP = "list_investor_kycs"
+  NO_LATE_REPORTS = "No KPI report is past a due date: nothing drafted. A report has a due date only if days to report was set before it was asked for. " \
+                    "Name the companies to remind them anyway."
+  NO_KPI_ACCESS = "This user does not have access to KPIs, so no KPI reminder can be drafted."
   MAX_NAMES = AgentOutboxDraft::MAX_BATCH
   CARD = "jarvis/outbox_batch"
   APPROVAL_CARD = "jarvis/outbox_approval_card"
@@ -86,6 +89,17 @@ module JarvisOutboxTools
       return "call_ref is required (the call_ref of a list_investor_kycs lookup)" if args["call_ref"].to_s.strip.empty?
 
       note_problem(args)
+    end
+
+    def check_draft_kpi_report_reminders(args)
+      ids = args["portfolio_company_ids"]
+      # An empty list is "none of them", which must not become "all of them"
+      return "portfolio_company_ids is empty: name the companies, or leave it out for every one past its due date" if ids == []
+      return "portfolio_company_ids must be a list of company ids" unless ids.nil? || (ids.is_a?(Array) && ids.size <= MAX_NAMES && ids.all? { |id| id.to_s.match?(/\A\d+\z/) })
+
+      "as_of must be a date as YYYY-MM-DD" unless args["as_of"].nil? || PortfolioCompanyReading.whole_date(args["as_of"])
+    rescue Date::Error
+      "as_of must be a date as YYYY-MM-DD"
     end
 
     def check_list_outbox(args)
@@ -161,6 +175,43 @@ module JarvisOutboxTools
       describe_drafts(result, label: nil, stray: [])
     end
 
+    # The companies named, or every one past its due date. One reminder for each company, about its latest unanswered request: a company that
+    # owes four quarters gets one email, not four
+    def draft_kpi_report_reminders(args)
+      kind = AgentOutboxKinds.fetch("kpi_report_reminder")
+      return said(NO_KPI_ACCESS) unless Pundit.policy(@user, KpiReport).index?
+
+      # Reports come through the user's own scope, so another firm's company id finds nothing
+      owed = kind.candidates(kind.records_for(@user)).owed
+      if @page_scope
+        return said(JarvisPageScope.refusal_for(@page_scope)) unless @page_scope["type"] == "Investor"
+
+        owed = owed.where(portfolio_company_id: @page_scope["id"].to_i)
+      end
+      ids = Array(args["portfolio_company_ids"]).map(&:to_i).uniq
+      owed = ids.any? ? owed.where(portfolio_company_id: ids) : owed.late
+      owed = owed.where(as_of: PortfolioCompanyReading.whole_date(args["as_of"])) if args["as_of"]
+      # One for each company: the newest that is late, else the newest there is. December's request must not hide September, 37 days late
+      requests = owed.unscope(:order).order(as_of: :desc, id: :desc).pluck(:id, :due_on, :portfolio_company_id)
+      latest = requests.partition { |_id, due_on, _company| due_on&.past? }.flatten(1).uniq(&:last)
+      unasked = nothing_owed(ids - latest.map(&:last))
+      return said(ids.any? ? "Nothing drafted. #{unasked}" : NO_LATE_REPORTS) if latest.empty?
+
+      result = AgentOutboxDraft.call(kind: kind.key, records: kind.records_for(@user).where(id: latest.map(&:first)), user: @user, source: "jarvis", jarvis_session: @session,
+                                     turn_seq: @turn_seq)
+      describe_drafts(result, label: "KPI figures", stray: [], also: unasked)
+    end
+
+    # The companies named that no reminder can go to: left out silently, the user thinks they were chased
+    def nothing_owed(ids)
+      return if ids.empty?
+
+      names = Pundit.policy_scope!(@user, Investor).portfolio_companies.where(id: ids).unscope(:order).pluck(:investor_name)
+      unknown = ids.size - names.size
+      [("Not drafted, no unanswered KPI request: #{names.to_sentence}. A request is sent from the company's KPI reports page." if names.any?),
+       ("#{unknown} #{'id'.pluralize(unknown)} not found or no access." if unknown.positive?)].compact.join(" ")
+    end
+
     # "This page" — the draft lookup respects the session's page limit like every other lookup (JarvisPageScope).
     # @return [ActiveRecord::Relation, String] the remittances left, or the refusal sentence
     def limit_to_page_for_call(call, remittances)
@@ -192,12 +243,13 @@ module JarvisOutboxTools
       end
     end
 
-    def describe_drafts(result, label:, stray:)
+    def describe_drafts(result, label:, stray:, also: nil)
       return said(result.refusal) unless result.ok?
 
       notes = []
       notes << "not on this call, ignored: #{stray.size} investor id#{'s' unless stray.one?}" if stray.any?
       notes << "not drafted: #{skips_sentence(result.skipped)}" if result.skipped.any?
+      notes << also if also
       return said(["Nothing was drafted#{" for #{label}" if label}.", *notes].join(" ")) if result.drafted.empty?
 
       rows = result.drafted.map { |message| row_of(message) }
@@ -213,7 +265,7 @@ module JarvisOutboxTools
     end
 
     def row_of(message)
-      { "investor" => message.investor.investor_name, "outstanding" => helpers.outbox_amount(message), "status" => message.display_status, "batch" => message.batch_ref }
+      { "investor" => message.investor.investor_name, "about" => (message.kind_definition.record_label(message.record) if message.record), "outstanding" => helpers.outbox_amount(message), "status" => message.display_status, "batch" => message.batch_ref }
     end
 
     def batch_card(batch_ref, label, rows, skipped)
@@ -244,7 +296,7 @@ module JarvisOutboxTools
     end
 
     def list_recent
-      messages = Pundit.policy_scope!(@user, AgentOutboxMessage).includes(:investor).order(id: :desc).limit(LIST_ROWS).to_a
+      messages = AgentOutboxKinds.with_records(Pundit.policy_scope!(@user, AgentOutboxMessage).includes(:investor).order(id: :desc).limit(LIST_ROWS).to_a)
       return said("The Outbox has no drafts.") if messages.empty?
 
       counts = messages.group_by(&:display_status).transform_values(&:size).map { |status, n| "#{n} #{status}" }.to_sentence
@@ -252,9 +304,7 @@ module JarvisOutboxTools
     end
 
     def batch_messages(ref)
-      messages = Pundit.policy_scope!(@user, AgentOutboxMessage).for_batch(ref).includes(:investor).order(:id).to_a
-      ActiveRecord::Associations::Preloader.new(records: messages, associations: :record).call
-      messages
+      AgentOutboxKinds.with_records(Pundit.policy_scope!(@user, AgentOutboxMessage).for_batch(ref).includes(:investor).order(:id).to_a)
     end
 
     # ---- Proposing ---------------------------------------------------------------------------------------------------------------
@@ -285,7 +335,7 @@ module JarvisOutboxTools
     end
 
     def decide(ref, send, hold, discard, said_count:)
-      return said("The same investor can't be both sent and held or discarded: say which.") if send.intersect?(hold) || send.intersect?(discard) || hold.intersect?(discard)
+      return said("The same name can't be both sent and held or discarded: say which.") if send.intersect?(hold) || send.intersect?(discard) || hold.intersect?(discard)
 
       # X229 — another colleague's drafts are only proposed for what this user may send; the rest are named and left out
       permitter = AgentOutboxMessagePolicy::Permitter.new(@user)

@@ -16,6 +16,8 @@ class JarvisNameResolver
   MAX_MATCHES = 5
   # A name that differs in its number ("Fund Q" against "Fund II") looks very close to the string metric, but is a different record
   NUMBER_PENALTY = 0.7
+  # Words people put before a name that are no part of it: "the open-ended fund"
+  FILLER = %w[the our my].freeze
   LEGAL_WORDS = { "private" => "pvt", "limited" => "ltd" }.freeze
   KINDS = { "investor" => [Investor, :investor_name, :not_portfolio_companies],
             "fund" => [Fund, :name, nil],
@@ -47,6 +49,11 @@ class JarvisNameResolver
     return exact if exact
 
     qtokens = strict_tokens(@name)
+    # "the open-ended fund": the small words are not in the name, and counted against it
+    qtokens = (qtokens - FILLER).presence || qtokens
+    phrase = as_a_phrase(rows, qtokens)
+    return phrase if phrase
+
     all = rows.filter_map do |id, label|
       (score = score(query, label)) >= NEAREST ? { id:, name: label, score: score.round(2), tier: tier(qtokens, label), whole: short_words_present?(qtokens, label) } : nil
     end
@@ -72,6 +79,20 @@ class JarvisNameResolver
 
     same = [same.find { |row| on_page?(row[:id]) }] if same.size > 1 && same.one? { |row| on_page?(row[:id]) }
     same.size == 1 ? { status: "one", matches: same, nearest: [] } : { status: "several", matches: same.first(MAX_MATCHES), nearest: [] }
+  end
+
+  # "Fund 1" at a firm called "Demo Capital 1" is Demo Capital 1 Fund I. By single words the firm's own 1 matched, and "Fund 1" was the
+  # Open-ended Fund (spoken test, Dec 21, 2026): so a name that ends in a number is first looked for as those words together. Any fund's name
+  # is, because funds are called by the end of their name ("the open-ended fund")
+  def as_a_phrase(rows, qtokens)
+    words = qtokens
+    return unless words.size > 1 && (@kind == "fund" || words.last.match?(/\A\d+\z/))
+
+    found = rows.select { |_id, label| strict_tokens(label).each_cons(words.size).include?(words) }.map { |id, label| { id:, name: label, score: 1.0 } }
+    return if found.empty?
+
+    found = [found.find { |row| on_page?(row[:id]) }] if found.size > 1 && found.one? { |row| on_page?(row[:id]) }
+    { status: found.one? ? "one" : "several", matches: found.sort_by { |row| row[:name].downcase }.first(MAX_MATCHES), nearest: [] }
   end
 
   def on_page?(id)

@@ -63,7 +63,8 @@ module JarvisPivot
       order_across
       order_rows
       @money = money?
-      @two = @across_shown.size == 2
+      # No Change column beside rows that already are a budget or a gap to it (JarvisKpiLayout)
+      @two = @across_shown.size == 2 && !entry["set_against"]
     end
 
     # What follows the lookup's own header line: "Revenue · by portfolio company × as of" (H101)
@@ -77,6 +78,8 @@ module JarvisPivot
         row_heading: @row_columns.map(&:humanize).join(LABEL_JOIN),
         across_labels: @across_shown.map { |across| JarvisAnswerTable.cell(across) },
         change: @two,
+        # Only a KPI table has notes, and only a table with one gets the column
+        notes: @rows_shown.any? { |labels| note_of(labels) },
         body: @rows_shown.map { |labels| body_row(labels) },
         totals: totals_row,
         more: @rows_more,
@@ -111,9 +114,10 @@ module JarvisPivot
       @notes << (kind == :time ? "and #{dropped} earlier periods" : "and #{dropped} more #{@across.humanize.downcase} values")
     end
 
-    # E105 — row labels A to Z, at most 50
+    # E105 — row labels A to Z, at most 50; a KPI table keeps the lookup's order (the KPIs as asked for, the companies as ranked)
     def order_rows
-      labels = @cells.keys.map(&:first).uniq.sort_by { |parts| parts.map(&:downcase) }
+      labels = @cells.keys.map(&:first).uniq
+      labels = labels.sort_by { |parts| parts.map(&:downcase) } unless @entry["keep_order"]
       @rows_shown = labels.first(MAX_ROWS)
       @rows_more = labels.size - @rows_shown.size
       @notes << "and #{@rows_more} more rows" if @rows_more.positive?
@@ -122,9 +126,22 @@ module JarvisPivot
     def body_row(labels)
       values = @across_shown.map { |across| @cells[[labels, across]] }
       cells = values.each_with_index.map { |list, index| cell_text(list, labels, @across_shown[index]) }
-      row = { label: labels.join(LABEL_JOIN), cells: cells, change: "", percent: "" }
+      row = { label: labels.join(LABEL_JOIN), cells: cells, change: "", percent: "", note: note_of(labels) }
       row.merge!(change_cells(values)) if @two
+      row.merge!(exact_cells(labels, values)) if @two && @entry["exact_change"]&.key?(labels)
+      # A margin that went from 4.3% to 5.6% rose 1.3 points; "+31.7%" beside it reads as something else
+      row[:percent] = "" if [labels.last, value_name].any? { |name| name.to_s.end_with?("(%)") }
       row
+    end
+
+    def note_of(labels) = @entry["row_notes"]&.fetch(labels, nil)
+
+    # The change as the lookup worked it out. Nil there means a change would mislead, so none is worked out here from the rounded figures
+    # ("turned from a positive to a negative figure" stood beside -118.2%)
+    def exact_cells(labels, values)
+      percent, amount = @entry["exact_change"].fetch(labels)
+      scale = values.flatten.filter_map { |value| JarvisAnswerTable.amount_of(value)&.fetch(:scale) }.max || 2
+      { change: amount ? signed(BigDecimal(amount.to_s), [scale, 2].max) : "", percent: percent ? "#{signed(BigDecimal(percent.to_s), 1)}%" : "" }
     end
 
     def cell_text(list, labels, across)

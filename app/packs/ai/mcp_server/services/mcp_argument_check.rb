@@ -59,6 +59,9 @@ module McpArgumentCheck
 
     types = tool.entity.fields.transform_values { |spec| spec["type"] }.merge(McpModelFilters.for(tool.entity))
     query.to_h.each do |key, value|
+      # due_date_matches is refused for its predicate, by the ontology's own validation: asked for a better date, the model tries it again
+      next if tool.entity.condition_error(key.to_s)
+
       problem = condition_problem(types, key.to_s, value)
       return problem if problem
     end

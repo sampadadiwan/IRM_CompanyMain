@@ -75,10 +75,10 @@ Feature: Jarvis charts
     Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
     When Jarvis draws a "line" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company" in turn 3
     Then the answer says the chart is the first of its turn
-    When Jarvis draws a "bar" chart of "fc_k2" with x "portfolio_company" and y "value" in turn 3
+    When Jarvis draws a "bar" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company" in turn 3
     Then the answer says the chart replaces the last one
     And the answer for the model says "chart replaced"
-    When Jarvis draws a "bar" chart of "fc_k2" with x "portfolio_company" and y "value" in turn 4
+    When Jarvis draws a "bar" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company" in turn 4
     Then the answer says the chart is the first of its turn
 
   # X104 — Error case: only line, bar and stacked_bar are drawn
@@ -187,6 +187,7 @@ Feature: Jarvis charts
       | investor | realized_gain | unrealized_gain |
       | Kotak    | ₹1,00.00      | ₹2,00.00        |
       | Kotak    | ₹3,00.00      | ₹4,00.00        |
+      | Tata     | ₹5,00.00      | ₹6,00.00        |
     When Jarvis draws a "bar" chart of "fc_g4" with x "investor" and y columns "realized_gain, unrealized_gain"
-    Then the chart dataset "Realized gain" has the data "null"
+    Then the chart dataset "Realized gain" has the data "null, 500.0"
     And the answer for the model says "had more than one value and is left empty"

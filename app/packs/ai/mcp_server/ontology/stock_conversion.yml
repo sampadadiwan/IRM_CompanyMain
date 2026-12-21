@@ -34,6 +34,7 @@ tools:
       conversion_date: When the conversion took effect.
       from_instrument: What was converted.
       from_quantity: Units converted away.
+      cost_converted: What those units had cost, moved to the new instrument. Say this amount first.
       to_instrument: What it became.
       to_quantity: Units received.
       ratio: to_quantity per from_quantity.

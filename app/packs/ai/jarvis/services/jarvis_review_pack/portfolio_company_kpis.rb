@@ -196,7 +196,7 @@ module JarvisReviewPack::PortfolioCompanyKpis # rubocop:disable Style/ClassAndMo
     facts = [@sheet.fact("KPIs in the latest report that look wrong in their recorded unit", doubtful.size), @sheet.fact("KPIs in the latest report", latest.size)]
     names, extra = names_text(doubtful.pluck("name").uniq)
     flag_for("kpi_unit_doubtful", "high", kpi_section, "#{doubtful.size} of #{latest.size} KPIs in the latest report are impossible in their recorded unit (most likely entered " \
-                                                       "in rupees under a KPI set to crores): #{names}. Their figures are not quoted until the unit is corrected; their changes " \
+                                                       "in rupees under a KPI set to crores, or as 45 for 45%): #{names}. Their figures are not quoted until the unit is corrected; their changes " \
                                                        "between periods still hold.", facts + extra)
   end
 
@@ -364,11 +364,13 @@ module JarvisReviewPack::PortfolioCompanyKpis # rubocop:disable Style/ClassAndMo
     @sheet.layout.trend("EBITDA margin", margin, suffix: "%", note: "EBITDA divided by revenue")
   end
 
-  # [[date, value]] oldest first, one per date, for a KPI of the first matching name, in one unit
+  # [[date, value]] oldest first, one per date, for a KPI of the first matching name, in one unit. The values are full amounts: revenue
+  # may be reported in crores and EBITDA in lakhs, and the margin divides one by the other
   def trend_series(names)
     rows = actual_rows.select { |_, r| names.include?(kpi_key(r)) }
     unit = rows.max_by(&:first)&.last&.values_at("unit", "currency")
-    rows.select { |_, r| r.values_at("unit", "currency") == unit }.group_by(&:first).map { |date, list| [date, list.map(&:last).max_by { |r| r["id"].to_i }["value"].to_d] }
+    scale = KpiWorkbookReader::DENOMINATION_MULTIPLIERS.fetch(unit&.first.to_s, 1)
+    rows.select { |_, r| r.values_at("unit", "currency") == unit }.group_by(&:first).map { |date, list| [date, list.map(&:last).max_by { |r| r["id"].to_i }["value"].to_d * scale] }
         .sort_by(&:first).last(TREND_PERIODS)
   end
 end

@@ -399,7 +399,7 @@ class JarvisReviewPack::KpiComparison # rubocop:disable Style/ClassAndModuleChil
     shown = ids.first(named_limit).map { |id| name_of(id, @series[id].last) }
     names = ids.size > named_limit ? shown.join(", ") : shown.to_sentence
     text = "#{@kpi}: #{ids.size} of #{@companies.size} companies have figures that are impossible in their recorded unit " \
-           "(most likely entered in rupees under a KPI set to crores): #{names}."
+           "(most likely entered #{percentage? ? 'as 45 for 45%' : 'in rupees under a KPI set to crores'}): #{names}."
     text += others(ids, "other companies with figures in the wrong unit", facts)
     flag_for("unit_doubtful:#{@kpi}", "high", SECTIONS[3], "#{text} Their figures are not quoted until the unit is corrected; their percent changes still hold.", facts)
   end

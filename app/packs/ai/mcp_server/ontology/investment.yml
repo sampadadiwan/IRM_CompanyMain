@@ -101,7 +101,8 @@ tools:
       lines use get_investments_in_cap_table instead.
     notes:
       - >-
-        When funding_rounds is omitted, every round the company has is included.
+        When funding_rounds is omitted, it is the cap table as at the latest round, the last column of the cap table screen. The
+        Total row names that round (as_at_round).
     params:
       portfolio_company_id:
         required: true
@@ -110,14 +111,18 @@ tools:
         items:
           type: string
         description: >-
-          Restrict to these funding rounds, e.g. ["Series A", "Series B"]. Values come from
-          the funding_round attribute. Omit for all rounds.
+          Only what was issued in these funding rounds, e.g. ["Series A", "Series B"]. An unknown one is refused with the rounds
+          there are. An uploaded round is the whole table on its day: name one of those at a time. Omit for the latest cap table.
       group_by_field:
         type: string
         enum: [investor_name, funding_round, category]
-        description: How to group the cap table. Defaults to investor_name.
+        description: >-
+          How to group the cap table. Defaults to investor_name, one row for each holder. funding_round is what each round issued.
     returns:
       cap_table: >-
-        Shareholding rows grouped by the requested field, as computed by CapHive's cap-table
-        generator. Percentages are of the rounds included, so they change when funding_rounds
-        is narrowed.
+        One row for each holder, category or round, the firm's own first and the Total row last. percentage is the share of units
+        held today; fully_diluted_percentage counts what converts as well.
+      our_fully_diluted_percentage: >-
+        On the Total row: what the firm itself holds, all its lines together, with our_percentage for the share before conversion
+        (empty when only fully diluted figures were uploaded).
+        This answers "what do we own?". Missing when no line is marked as the firm's own: say that, not that nothing is held.

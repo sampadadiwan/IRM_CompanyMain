@@ -10,6 +10,8 @@
 class AgentOutboxMessagesController < ApplicationController
   MISSING_FILE = "Unable to preview this email: a document it attaches is missing from storage, so it could not be sent either. " \
                  "Check the call notice or KYC document, then preview again."
+  # A note that no email would show must not be accepted: the person would think it had been sent
+  NO_NOTE = "This reminder has no place for a note."
   include WithEmailPreview
 
   ROWS_PER_PAGE = 25
@@ -77,6 +79,7 @@ class AgentOutboxMessagesController < ApplicationController
     # show? first so a read-only user gets the sentence ("You can't send reminders ..."), not the generic denial (X210)
     authorize @message, :show?
     return refuse(policy(@message).refusal) if policy(@message).refusal
+    return refuse(NO_NOTE) unless @message.kind_definition.takes_note?
 
     @bread_crumbs = { Outbox: agent_outbox_messages_path, "#{@message.investor.investor_name}": agent_outbox_message_path(@message), 'Edit note': nil }
   end
@@ -84,7 +87,7 @@ class AgentOutboxMessagesController < ApplicationController
   # PATCH /agent_outbox_messages/:id — H209, E227, X212, X214. Only the note changes; the fingerprint is made again.
   def update
     authorize @message, :update?
-    refusal = policy(@message).refusal || (@message.open? ? nil : "This draft is closed.")
+    refusal = policy(@message).refusal || (@message.open? ? nil : "This draft is closed.") || (@message.kind_definition.takes_note? ? nil : NO_NOTE)
     return refuse(refusal) if refusal
 
     note = params.require(:agent_outbox_message).permit(:note, :lock_version)
@@ -169,7 +172,10 @@ class AgentOutboxMessagesController < ApplicationController
   # WithEmailPreview builds the real mail for the draft's own record (the remittance or the KYC), with the draft's id so the
   # mailer shows its note; nothing is delivered
   def fetch_and_validate_resource
-    @message.record || raise("outbox record is gone")
+    record = @message.record || raise("outbox record is gone")
+    # The preview finds the contact through #investor, which a KPI report calls portfolio_company
+    record.define_singleton_method(:investor) { portfolio_company } if record.is_a?(KpiReport)
+    record
   end
 
   def setup_mailer_and_method(resource)

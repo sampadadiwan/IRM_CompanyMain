@@ -4,10 +4,10 @@
 <div class="table-responsive jv-outbox-card" data-jarvis-outbox="batch" id="jarvis_outbox_batch_<%= batch_ref %>">
   <p class="text-muted small mb-2"><i class="ti ti-mail-opened me-1"></i><%= label %> · batch <%= batch_ref %> · <%= pluralize(total, "draft") %> waiting in the Outbox</p>
   <table class="table table-striped mb-2">
-    <thead><tr><th>Investor</th><th class="text-end">Outstanding</th></tr></thead>
+    <thead><tr><th>Goes to</th><th>For</th><th class="text-end">Outstanding</th></tr></thead>
     <tbody>
       <% rows.each do |row| %>
-        <tr><td><%= row["investor"] %></td><td class="text-end"><%= row["outstanding"] %></td></tr>
+        <tr><td><%= row["investor"] %></td><td><%= row["about"] %></td><td class="text-end"><%= row["outstanding"] %></td></tr>
       <% end %>
     </tbody>
   </table>

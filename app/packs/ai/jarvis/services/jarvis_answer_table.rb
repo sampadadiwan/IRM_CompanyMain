@@ -31,7 +31,20 @@ module JarvisAnswerTable
   PREFERRED_SYMBOLS = { "$" => "USD", "US$" => "USD", "£" => "GBP", "€" => "EUR", "¥" => "JPY", "₹" => "INR", "S$" => "SGD", "A$" => "AUD", "C$" => "CAD" }.freeze
   # Lists of values as at a date (four quarters of NAV, each valuation) and per-unit figures: a sum of them means nothing,
   # yet it was given to the model as "the total" (review finding 12)
-  BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis get_cap_table].freeze
+  # Column names that read badly as headings
+  HEADINGS = { "fmv" => "Value", "moic" => "Multiple", "irr_percent" => "IRR %", "cost_of_remaining" => "Cost of what is held", "share_of_value_percent" => "Share of value %",
+               "running_share_of_value_percent" => "Running share %", "price_age_days" => "Days since the price", "price_change_percent" => "Change %",
+               "change_since_cost_percent" => "Change since cost %", "value_change_percent" => "Change %", "change_percent" => "Change %",
+               "price_change_over_year_percent" => "Price change %", "revenue_change_percent" => "Revenue change %", "value_ahead_by_points" => "Price ahead of revenue (points)",
+               "revenue_multiple" => "Valuation / revenue", "revenue_multiple_year_before" => "A year before",
+               "what_if_portfolio_change_percent" => "Change in the whole portfolio %", "share_after_percent" => "Share after %", "cost_after" => "Cost after",
+               "actual_irr_percent" => "IRR now %", "scenario_irr_percent" => "IRR in the scenario %", "actual_moic" => "Multiple now", "scenario_moic" => "Multiple in the scenario",
+               "scenario_dpi" => "DPI in the scenario", "grouping_field" => "Holder", "percentage" => "Share %", "fully_diluted_percentage" => "Fully diluted %" }.freeze
+  # compare_portfolio_holdings carries its own total row, and list_portfolio_investments has purchases and sales in one column
+  BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports get_cap_table
+                     compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
+                     find_in_company_documents list_fund_scenarios].freeze
+  KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze
   NOT_ADDITIVE = /price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
 
   # @return [Boolean] whether a column of this lookup may be added up
@@ -46,35 +59,92 @@ module JarvisAnswerTable
   # @param columns [Array<String>] the columns the model asked for
   # @param title [String, nil]
   # @param pivot [Hash, nil] { "rows" => [...], "across" => "...", "value" => "..." } to draw a comparison instead (design D10)
+  # @param only [Array<Hash>, nil] the rows to keep (JarvisRowPick)
   # @return [Hash, nil] { html:, dropped_columns:, empty_columns:, shown_columns:, notes: } or, for a refused comparison, { html: nil, refusal: };
   #   nil when the reference is unknown or expired (X14, X102)
-  def render(session:, call_ref:, columns:, title: nil, pivot: nil)
+  def render(session:, call_ref:, columns:, title: nil, pivot: nil, only: nil)
     entry = JarvisResultCache.read(session, call_ref)
     return nil unless entry
-    return render_pivot(session, entry, pivot, title) if pivot
+
+    # Only the rows asked for ("just revenue, EBITDA and PAT"), before anything is laid out or added up
+    picked = JarvisRowPick.call(entry, only)
+    return { html: nil, refusal: picked.refusal, notes: [] } if picked.refusal
+
+    # KPIs over several periods: always the periods as columns, whatever was asked for
+    entry, pivot = JarvisKpiLayout.call(picked.entry, columns, pivot)
+    return render_pivot(session, entry, pivot, title, picked.notes) if pivot
 
     # Link columns are drawn as links (restore_link, row_links), never as cells the model could read out
     wanted = Array(columns).map(&:to_s) - [RESTORE_LINK_COLUMN, VIEW_LINK_COLUMN]
-    shown = wanted & entry["columns"]
+    # A table of KPIs without their figures says nothing ("which KPIs are in the red", Dec 21, 2026): the figure goes in before the date or status
+    # (a total grouped by name has no value of its own)
+    wanted.insert(wanted.index("name") + 1, "value") if KPI_LOOKUPS.include?(entry["tool"]) && wanted.include?("name") && wanted.exclude?("value") && entry["columns"].include?("value")
+    wanted = speak_for_themselves(wanted, entry) if entry["tool"] == JarvisKpiRows::COMPARISON
+    shown = with_unit_column(wanted & entry["columns"], entry)
     dropped = wanted - entry["columns"]
-    rows = entry["rows"].first(MAX_SHOWN_ROWS)
+    # The total of an investments comparison is its last row: it is drawn however long the list is
+    totalled, listed = entry["rows"].partition { |row| row["row_type"] == PortfolioHoldingComparison::TOTAL }
+    rows = (totalled.size > 1 ? across_currencies(listed, MAX_SHOWN_ROWS - totalled.size) : listed.first(MAX_SHOWN_ROWS - totalled.size)) + totalled
     # A column with no value in any row shown (e.g. a date nobody has set yet) is not drawn; the model is told (E7 style)
     empty = shown.select { |column| rows.all? { |row| row[column].to_s.strip.empty? } }
     shown -= empty
-    return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: [] } if shown.empty?
+    return { html: nil, dropped_columns: dropped, empty_columns: empty, shown_columns: [], notes: picked.notes } if shown.empty?
 
     # A sum over part of what matched would read as the total: a cut lookup gets no Total row
     totals = entry["cut"] ? {} : shown.select { |column| JarvisAnswerTable.additive?(entry["tool"], column) }.index_with { |column| money_total(rows.pluck(column)) }.compact
     locals = {
       header: header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, columns: shown,
-      labels: shown.index_with(&:humanize), rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
+      labels: shown.index_with { |column| heading(entry, column) }, rows: rows.map { |row| shown.map { |column| cell(row[column]) } },
       more: [entry["total"].to_i - rows.size, 0].max, totals: shown.map { |column| totals[column] }, total_count: rows.size,
       show_totals: totals.any?, unknown_more: entry["cut"] && entry["total"].to_i <= rows.size, restore_link: restore_link(entry["rows"]),
       links: row_links(rows), link_index: link_index(rows, shown)
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     # `snapshot`: the same locals as data, kept on the turn for Jarvis activity (JarvisScreenSnapshot), never HTML
-    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, notes: [], snapshot: { kind: "table", locals: locals } }
+    { html: html, dropped_columns: dropped, empty_columns: empty, shown_columns: shown, shown_rows: rows.size, notes: picked.notes, snapshot: { kind: "table", locals: locals } }
+  end
+
+  # The first rows of each currency, in the order they came: a long rupee list had left the dollar total standing with no rows above it
+  def across_currencies(rows, most)
+    # Each row's position in the list, with its place among the rows of its own currency
+    places = rows.each_index.group_by { |at| rows[at]["currency"] }.values.flat_map { |same| same.each_with_index.to_a }
+    rows.values_at(*places.sort_by(&:last).first(most).map(&:first).sort)
+  end
+
+  # A KPI's figure is never drawn without its unit: 1.15 (millions) stood under 96.63 (crores) with nothing to tell them apart
+  def with_unit_column(shown, entry)
+    return shown if shown.exclude?("value") || entry["tool"].to_s.exclude?("kpi")
+
+    # A figure waiting for approval must not read like the approved ones beside it
+    shown += ["status"] if shown.exclude?("status") && entry["columns"].include?("status") && JarvisKpiRows.mixed?(entry["rows"])
+    return shown if shown.include?("unit")
+    return shown if entry["rows"].none? { |row| row["unit"].present? && row["unit"] != "number" }
+
+    shown.dup.insert(shown.index("value") + 1, "unit")
+  end
+
+  AGAINST = { "budget" => "Budget", "investment_case" => "Investment case", "year_ago" => "A year earlier", "previous" => "Period before" }.freeze
+
+  # Two KPIs in one table without their names, and blanks without a reason, are rows nobody can read
+  def speak_for_themselves(wanted, entry)
+    names = entry["rows"].pluck("name").uniq
+    wanted = wanted.dup.insert(wanted.index("portfolio_company").to_i + 1, "name") if names.many? && wanted.exclude?("name")
+    wanted += ["note"] if wanted.exclude?("note") && entry["columns"].include?("note") && entry["rows"].any? { |row| row["value"].nil? && row["note"] }
+    wanted
+  end
+
+  # "96.63 | 93.73 | 3.1" said nowhere that 93.73 is the budget, or that 3.1 is a percentage
+  def heading(entry, column)
+    return HEADINGS[column] || column.humanize unless entry["tool"] == JarvisKpiRows::COMPARISON
+
+    against = entry["rows"].filter_map { |row| row["compared_with"] }.uniq
+    units = entry["rows"].filter_map { |row| row["change_unit"] }.uniq
+    case column
+    when "compared_value" then (AGAINST[against.first] if against.one?) || "Compared with"
+    when "change" then { ["percentage points"] => "Change (points)", ["percent"] => "Change %" }.fetch(units, "Change (% or points)")
+    when "change_amount" then "Change"
+    else HEADINGS[column] || column.humanize
+    end
   end
 
   # @return [String, nil] the deleted-records screen to open, from the first row that carries one
@@ -95,14 +165,14 @@ module JarvisAnswerTable
   end
 
   # H101, H102 — the comparison; a refusal is words for the model, never a half-drawn table
-  def render_pivot(session, entry, pivot, title)
+  def render_pivot(session, entry, pivot, title, picked_notes = [])
     pivot = pivot.to_h.stringify_keys
     built = JarvisPivot.build(entry, rows: pivot["rows"], across: pivot["across"], value: pivot["value"])
     return { html: nil, refusal: built[:refusal], notes: [] } if built[:refusal]
 
     locals = built[:locals].merge(header: header(session, entry) + built[:subline], title: title.to_s.squish.truncate(TITLE_MAX).presence)
     html = ApplicationController.render(partial: JarvisPivot::PARTIAL, formats: [:html], locals: locals)
-    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], notes: built[:notes], snapshot: { kind: "pivot", locals: locals } }
+    { html: html, dropped_columns: [], empty_columns: [], shown_columns: [], shown_rows: locals[:body].size, notes: picked_notes + built[:notes], snapshot: { kind: "pivot", locals: locals } }
   end
   private_class_method :render_pivot
 
@@ -116,7 +186,7 @@ module JarvisAnswerTable
       total = entry["total"].to_i
       cut = total > entry["rows"].size ? "first #{entry['rows'].size} of #{total} rows" : "first #{entry['rows'].size} rows; more match"
     end
-    [label, ("This page: #{entry['page_scope']}" if entry["page_scope"]), cut, time].compact_blank.join(" · ")
+    [label, entry["picked"], ("This page: #{entry['page_scope']}" if entry["page_scope"]), cut, time].compact_blank.join(" · ")
   end
 
   def cell(value)
@@ -128,6 +198,9 @@ module JarvisAnswerTable
     when false then "No"
     else money(value) || value.to_s
     end
+  rescue ArgumentError
+    # 2026-06-31, asked for by the model: no row has it, and saying so beats an error
+    value.to_s
   end
 
   # Currency symbols the tools write, to the currency they stand for ("$" is read as USD)

@@ -25,10 +25,16 @@ module McpToolRegistry
     GetPortfolioCompanySnapshotTool
     ListPortfolioInvestmentsTool
     ListPortfolioHoldingsTool
+    ComparePortfolioHoldingsTool
+    ListFundScenariosTool
     ListExchangeRatesTool
     ListPortfolioCashflowsTool
     ListStockConversionsTool
     ListPortfolioKpisTool
+    ComparePortfolioKpisTool
+    ListKpiReportsTool
+    CompaniesNeedingAttentionTool
+    CompareValueWithTradingTool
     ListValuationsTool
     GetCapTableTool
     GetInvestmentsInCapTableTool
@@ -94,6 +100,7 @@ module McpToolRegistry
     ExplainRatioChangeTool
     CompareFolioWithFundTool
     WhyNoFundRatioTool
+    FindInCompanyDocumentsTool
   ].freeze
 
   module_function

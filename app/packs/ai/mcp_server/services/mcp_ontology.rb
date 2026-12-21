@@ -332,6 +332,21 @@ class McpOntology
         "(e.g. { \"#{fields.keys.first}_eq\": … }):\n#{lines.join("\n")}"
     end
 
+    # The filters of Tool#brief_description: each field once, the predicates said once for all of them
+    def brief_filters_section
+      return if fields.empty?
+
+      lines = fields.map { |field, spec| "- #{field} (#{type_phrase(spec)}) — #{spec['description'].squish}" }
+      "Filterable attributes, passed in `query` as attribute_predicate keys (e.g. { \"#{fields.keys.first}_eq\": … }). " \
+        "Predicates: eq, not_eq, in, null, not_null; cont, start for text; gt, gteq, lt, lteq for numbers and dates.\n#{lines.join("\n")}"
+    end
+
+    def brief_returned_section
+      return if returned_only.empty?
+
+      "Also on every row, but not filterable: #{returned_only.keys.join(', ')}."
+    end
+
     def returned_only_section
       return if returned_only.empty?
 
@@ -432,6 +447,19 @@ class McpOntology
            entity.caveats_section]
         end
       sections.compact_blank.join("\n\n")
+    end
+
+    # The same surface in fewer words, for a model that is sent every tool before each conversation (Jarvis: 68 descriptions were 244 KB, about
+    # half of what its model can take in). Left out: the columns that only come back on rows (named, not described), the "do not use" list
+    # (a wrong name is still refused, with the right one in the refusal), filters on linked records and the predicates of each field (one line for all).
+    # /mcp and the Support Assistant keep #description.
+    #
+    # @return [String]
+    def brief_description
+      return description unless list?
+
+      [headline, notes_section, scopes_section, (entity.brief_filters_section if queryable?), entity.brief_returned_section,
+       entity.measures_section, usage_section, entity.caveats_section].compact_blank.join("\n\n")
     end
 
     def input_schema

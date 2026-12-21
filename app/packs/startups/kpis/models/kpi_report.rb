@@ -79,6 +79,15 @@ class KpiReport < ApplicationRecord
   scope :ics, -> { where(tag_list: "IC") }
   # Reports that portcos have not yet submitted — used to filter bulk reminders.
   scope :not_submitted, -> { where.not(status: %w[submitted reviewed]) }
+  # The company was asked and its figures are not in. Figures our own team entered on an open request are in, and saving them makes the report a
+  # draft: approved figures tell that draft from one the company has started and not submitted. A report reopened with its figures still there
+  # counts as in: chasing a company that has answered is worse than leaving that one to the person who reopened it
+  scope :owed, lambda {
+    figures = "SELECT 1 FROM kpis WHERE kpis.kpi_report_id = kpi_reports.id"
+    where(enable_portco_upload: true)
+      .where("(kpi_reports.status = 'draft_saved' AND NOT EXISTS (#{figures} AND kpis.status = 'approved')) OR (kpi_reports.status = 'link_sent' AND NOT EXISTS (#{figures}))")
+  }
+  scope :late, -> { owed.where(due_on: ...Time.zone.today) }
   scope :portco_pending, -> { where(enable_portco_upload: true).not_submitted }
 
   # @!method kpi_files
@@ -90,6 +99,35 @@ class KpiReport < ApplicationRecord
   def self.custom_fields
     JSON.parse(ENV.fetch("KPIS", nil)).keys.map(&:titleize).sort
   end
+
+  # Fixed when the report is asked for: a later change of the setting does not rewrite what was already asked. Reports asked for before due
+  # dates existed keep none, and are never called late
+  before_save :set_due_on
+  def set_due_on
+    return unless enable_portco_upload? && tag_list == "Actual" && as_of.present? && portfolio_company.present?
+
+    # Made, first asked for (an empty report may be made long before), or moved to another period
+    asked_now = new_record? || will_save_change_to_enable_portco_upload? || (will_save_change_to_link_sent_at? && link_sent_at_in_database.nil?)
+    return unless asked_now || (due_on.present? && will_save_change_to_as_of?)
+
+    days = days_to_report
+    self.due_on = fair_due_date(as_of + days.days) if days
+  end
+
+  # Days a company is given when the ordinary date has passed or is close: a December report first asked for in June was late the day it was
+  # asked for, and so was one reopened after its date
+  DAYS_TO_ANSWER = 7
+  def fair_due_date(date) = date && [date, Time.zone.today + DAYS_TO_ANSWER.days].max
+
+  # The company's own number, a custom field as kpi_currency is, comes before the firm's. "60 days" is 60; nought is no number
+  # @return [Integer, nil]
+  def days_to_report
+    own = portfolio_company.json_fields&.dig("kpi_days_to_report").to_s[/\A\s*(\d{1,3})(?:\.0+)?\s*(?:days?)?\s*\z/i, 1].to_i
+    own.between?(1, 365) ? own : entity.entity_setting&.kpi_days_to_report
+  end
+
+  # @return [Boolean] the instance form of the scope `late`
+  def late? = due_on.present? && due_on.past? && self.class.owed.exists?(id:)
 
   after_commit :import_kpis
   def import_kpis
@@ -139,7 +177,8 @@ class KpiReport < ApplicationRecord
   def reopen_after_failed_import!
     # An undo for the KPI report journey: back to "Submit KPIs" (X4)
     journey_undo(note: "Import failed — reopened for the portco") do
-      update_columns(status: 'draft_saved', import_status: 'failed', submitted_at: nil)
+      # Sent on time and turned back by us: not late from the old date
+      update_columns(status: 'draft_saved', import_status: 'failed', submitted_at: nil, due_on: fair_due_date(due_on))
     end
     recipients = fund_kpi_recipients
     recipients.each do |employee|
@@ -158,7 +197,7 @@ class KpiReport < ApplicationRecord
     # An undo for the KPI report journey: back to "Submit KPIs", later sign-offs reset, and the
     # completion email can be sent again (E12)
     journey_undo(note: "Reopened for the portco to upload again", actor:) do
-      update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+      update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil, due_on: fair_due_date(due_on))
     end
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end

@@ -3,8 +3,10 @@
 # Do the figures Jarvis SPOKE appear in what the server looked up for that turn? (design R4, D6)
 #
 # Reads the figures out of the spoken text the way people say them (JarvisSpokenNumber: digits, number words, "point", "and a half",
-# lakh / crore / million / billion, Hindi करोड़ / लाख) and compares each with the figures stored on the turn's lookups: within 1%,
-# or, when the speaker hedged ("about four crore"), within half the unit they stated, or 1%, whichever is wider (design D19).
+# lakh / crore / million / billion, Hindi करोड़ / लाख) and compares each with the figures stored on the lookups of that turn and the one before: within 1%,
+# or, when the speaker hedged ("about four crore") or gave decimals ("2.9 crore" for 2.94), within half the unit they stated, or 1%,
+# whichever is wider (design D19). Sizes are compared, not signs: "a loss of 1.28 crore" and "6.3 crore short" are how -1.28 and -6.3 are
+# said, so a loss read out as a profit is NOT caught here.
 #
 #   "ok"        every spoken figure matches a looked-up figure
 #   "mismatch"  at least one spoken figure matches none — flagged for review ("spoken figure not found in lookups")
@@ -29,7 +31,8 @@ module JarvisFigureCheck
   # @return [Result] check "ok", "mismatch" or "none"; notes: [{ "phrase", "value", "hedged", "matched" (nil when none), "ok" }] (nil for "none")
   def call(turn)
     spoken = JarvisSpokenNumber.scan(turn.spoken_text)
-    looked_up = turn.lookups.pluck(:figures).flatten.compact.map(&:to_f)
+    # The turn before counts too: "why did it go negative?" repeats the figure just looked up for "how is Tandoor doing?"
+    looked_up = JarvisLookup.where(jarvis_session_id: turn.jarvis_session_id, turn_seq: (turn.turn_seq - 1)..turn.turn_seq).pluck(:figures).flatten.compact.map(&:to_f)
     return Result.new("none", nil) if spoken.empty? || looked_up.empty?
 
     notes = spoken.map { |figure| note(figure, looked_up) }
@@ -37,14 +40,19 @@ module JarvisFigureCheck
   end
 
   def note(figure, looked_up)
-    matched = looked_up.min_by { |known| (figure[:value] - known).abs }
+    matched = looked_up.min_by { |known| gap(figure, known) }
     close = matched && close?(figure, matched)
     { "phrase" => figure[:phrase], "value" => figure[:value], "hedged" => figure[:hedged], "matched" => (matched if close), "ok" => close ? true : false }
   end
 
   def close?(figure, known)
     allowed = [known.abs, 1].max * TOLERANCE
-    allowed = [allowed, figure[:unit] / 2.0].max if figure[:hedged]
-    (figure[:value] - known).abs <= allowed
+    # Rounded to the decimals it was said with; "4 crore" for 4.3 is still a mismatch unless it was hedged
+    allowed = [allowed, figure[:unit] / 2.0].max if figure[:hedged] || figure[:phrase].match?(/\d\.\d/)
+    gap(figure, known) <= allowed
+  end
+
+  def gap(figure, known)
+    (figure[:value].abs - known.abs).abs
   end
 end

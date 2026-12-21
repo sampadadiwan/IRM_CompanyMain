@@ -16,7 +16,9 @@
         <% else %>
           <%= button_to release_agent_outbox_message_path(@message), method: :patch, id: "outbox_release_btn", class: "btn btn-outline-secondary", form: { data: { turbo: false } } do %><i class="ti ti-player-play"></i> Release<% end %>
         <% end %>
-        <%= link_to edit_agent_outbox_message_path(@message), id: "outbox_edit_note_btn", class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit note<% end %>
+        <% if @message.kind_definition.takes_note? %>
+          <%= link_to edit_agent_outbox_message_path(@message), id: "outbox_edit_note_btn", class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit note<% end %>
+        <% end %>
         <div class="btn-group">
           <div class="dropdown">
             <button id="outbox_actions_btn" class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -50,10 +52,12 @@
         <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-mail me-2 text-primary"></i>Draft</h5></div>
         <div class="card-body">
           <div class="row g-4">
-            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Investor</label><div class="fs-4 fw-medium"><%= @message.investor.investor_name %></div></div>
+            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1"><%= @message.kind_definition.party %></label><div class="fs-4 fw-medium"><%= @message.investor.investor_name %></div></div>
             <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Fund</label><div class="fs-4"><%= @message.fund&.name || "—" %></div></div>
             <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">For</label><div class="fs-4"><%= outbox_record_link(@message) %></div></div>
-            <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Amount outstanding</label><div class="fs-4 fw-medium"><%= outbox_amount(@message) %></div></div>
+            <% if @message.quoted_figures["outstanding"].present? %>
+              <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Amount outstanding</label><div class="fs-4 fw-medium"><%= outbox_amount(@message) %></div></div>
+            <% end %>
             <% if @message.quoted_figures["due_date"].present? %>
               <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Due date</label><div class="fs-4"><%= l(Date.parse(@message.quoted_figures["due_date"])) %></div></div>
             <% end %>
@@ -63,7 +67,7 @@
             <div class="col-6"><label class="text-muted text-uppercase fw-bold fs-1 mb-1">Batch</label><div class="fs-4"><%= link_to @message.batch_ref, agent_outbox_messages_path(q: { batch_ref_eq: @message.batch_ref }), class: "text-decoration-none" %></div></div>
             <div class="col-12">
               <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Goes to
-                <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="The investor's contacts who get this email. The list is rechecked when you approve."></i>
+                <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="The contacts who get this email. The list is rechecked when you approve."></i>
               </label>
               <div class="fs-4" id="outbox_recipients"><%= @recipients.map(&:full_name).to_sentence.presence || "No contacts" %></div>
             </div>

@@ -75,7 +75,7 @@ class AgentOutboxApprovalsController < ApplicationController
 
   # The popup: what approving does, in the action-summary layout, and how to confirm
   def render_modal(withdrawn: [])
-    messages = AgentOutboxMessage.where(entity_id: current_user.entity_id, id: @approval.all_ids).includes(:investor, :fund).order(:id).to_a
+    messages = AgentOutboxKinds.with_records(AgentOutboxMessage.where(entity_id: current_user.entity_id, id: @approval.all_ids).includes(:investor, :fund).order(:id).to_a)
     respond_to do |format|
       format.turbo_stream do
         # Appended to <body> on any page (the Outbox list, a draft's page, the Jarvis panel anywhere): no host element is needed. A host

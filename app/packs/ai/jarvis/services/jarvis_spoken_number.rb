@@ -55,12 +55,27 @@ module JarvisSpokenNumber
     found
   end
 
+  # The percentages said: "45.5%", "forty-five point five percent", "18 per cent". They are not money, so #scan leaves them out
+  # @return [Array<Hash>] as #scan; `unit` is 1 for "45 percent" and 0.1 for "45.5 percent"
+  def percentages(text)
+    tokens = fold(text.to_s).tr(*DEVANAGARI_DIGITS).downcase.gsub("%", " percent ").scan(TOKEN).map { |token| token.sub(/,+\z/, "") }
+    found = []
+    i = 0
+    while i < tokens.size
+      parsed = parse(tokens, i)
+      after = parsed && tokens[parsed[:next], 2]
+      found << { phrase: "#{tokens[i...parsed[:next]].join(' ')} percent", value: parsed[:value].to_f, unit: (BigDecimal(1) / (10**parsed[:decimals])).to_f, hedged: hedged?(tokens, i) } if after && (%w[percent percentage].include?(after.first) || after == %w[per cent])
+      i = parsed ? parsed[:next] : i + 1
+    end
+    found
+  end
+
   def hedged?(tokens, start)
     tokens[[start - HEDGE_WINDOW, 0].max...start].any? { |token| FOLDED_HEDGES.include?(token) }
   end
 
   # Reads one figure starting at tokens[i]; nil when no number starts there
-  # @return [Hash, nil] { figure: Hash|nil (nil: a number that is not a money figure), next: index after it }
+  # @return [Hash, nil] { figure: Hash|nil (nil: a number that is not a money figure), next: index after it, value:, decimals: }
   def parse(tokens, start)
     state = { total: 0, current: 0, kind: nil, scale_used: nil, decimals: 0, grouped: false, any_scale: false, started: false }
     i = start
@@ -68,7 +83,7 @@ module JarvisSpokenNumber
     i = continue_phrase(tokens, i, state)
     return nil unless state[:started]
 
-    { figure: figure_of(tokens[start...i], state), next: [i, start + 1].max }
+    { figure: figure_of(tokens[start...i], state), next: [i, start + 1].max, value: state[:total] + state[:current], decimals: state[:decimals] }
   end
 
   def begin_phrase(tokens, i, state)
@@ -141,9 +156,17 @@ module JarvisSpokenNumber
   end
 
   def scale_step(i, word, state)
+    size = FOLDED_SCALES.fetch(word)
+    # "one thousand thirty one crore" is 1,031 crore: a larger scale word multiplies all that came before it
+    if state[:scale_used] && size > state[:scale_used]
+      state[:total] = (state[:total] + state[:current]) * size
+      state[:current] = 0
+      state[:scale_used] = size
+      state[:kind] = :scale
+      return i + 1
+    end
     return nil if state[:kind] == :scale && state[:current].zero?
 
-    size = FOLDED_SCALES.fetch(word)
     state[:total] += (state[:current].zero? ? 1 : state[:current]) * size
     state[:current] = 0
     state[:scale_used] = [state[:scale_used], size].compact.min

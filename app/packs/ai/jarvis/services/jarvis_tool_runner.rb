@@ -24,13 +24,23 @@ class JarvisToolRunner
   # the exact figures stay in the table cache. The summary totals are always added.
   MAX_SPOKEN_ROWS = 50
   UNIT_DOUBT_NOTE = "Some KPI values (unit_doubtful: true) are impossible in their recorded unit, e.g. a figure entered in rupees under a KPI " \
-                    "set to crores. Never say those values, in any unit, and never convert them; say the unit looks wrong in the records and " \
+                    "set to crores, or 45 entered for 45%. Never say those values, in any unit, and never convert them; say the unit looks wrong in the records and " \
                     "should be checked. Changes between periods in percent can still be said."
   NO_UNIT_NOTE = "Some KPI values have no unit recorded: say them as a plain number followed by \"units not recorded\", never with a currency, and never as crore, lakh, million or billion."
   # Owner, 2026-12-19: Jarvis said "crores are INR, millions are USD" when no currency was recorded at all
-  NO_CURRENCY_NOTE = "Some KPI amounts have no currency recorded (currency is empty): say the figure with its unit only (\"966 crore\") and that the " \
-                     "currency is not recorded. Never guess rupees or dollars from the unit."
+  NO_CURRENCY_NOTE = "Some KPI amounts have no currency recorded (currency is empty): say the figure with its unit only (\"966 crore\") and " \
+                     "say once in the answer, not on every figure, that the currency is not recorded. Never guess rupees or dollars from the unit."
+  # Spoken test, 2026-12-21: "once in the answer" had it repeated in nearly every answer of a sitting
+  CURRENCY_SAID_NOTE = "Some KPI amounts have no currency recorded: say the figure with its unit only (\"966 crore\"), and never guess rupees or dollars. " \
+                       "The user has been told in this conversation that the currency is not recorded: do not say it again unless they ask."
   HOLDING_MONEY = %w[invested cost_of_remaining fmv unrealized_gain realized_gain sale_proceeds portfolio_income].freeze
+  PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading].freeze
+  WORDED = %w[companies_needing_attention find_in_company_documents].freeze
+  SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
+  # The figures of a KPI row that are in the KPI's own unit
+  KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
+  # A price per unit is said as it is written: in the words for large amounts 90.33 and 90.72 both came out near "90"
+  HOLDING_SCREEN_ONLY = %w[view_link as_of average_cost_per_unit_spoken price_per_unit_spoken previous_price_spoken].freeze
   # Money columns that say how big a row is, most telling first
   SIZE_COLUMNS = %w[outstanding overdue due_amount committed_amount call_amount amount fmv total net_payable collected_amount].freeze
   NAME_COLUMNS = %w[investor investor_name portfolio_company group_name name full_name title folio_id].freeze
@@ -40,6 +50,10 @@ class JarvisToolRunner
                  "billion" => "billion", "billions" => "billion", "thousand" => "thousand", "thousands" => "thousand" }.freeze
   CUT_NOTE = "This list is cut: more records match than were returned. Never count, add up or call these rows the total or all of them; " \
              "say how many match (row_count) if given, and for a total or a count call the lookup again with aggregate."
+  UNAPPROVED_NOTE = "Figures with status unapproved are in but not approved yet: say so if you quote one."
+  # What a KPI row says that the model never speaks or filters on. The full row stays in the cache for the table, chart and tiles; 278 full
+  # rows were 196 KB of text for one question (Dec 21, 2026)
+  KPI_SCREEN_ONLY = %w[id view_link as_of compared_as_of data_type denomination category display_value original_value original_currency entry_source tag_list].freeze
   # Fixed reason codes stored on a lookup row (the row keeps no free text)
   # CFO review B7 — argument hints (see bare_field_hint, unknown_key_problem)
   RANSACK_PREDICATE = /_(eq|not_eq|in|not_in|lt|lteq|gt|gteq|cont|not_cont|i_cont|start|not_start|end|not_end|matches|does_not_match|null|not_null|present|blank|true|not_true|false|not_false|(cont|eq|in|lt|gt|lteq|gteq|start|end)_(any|all))\z/
@@ -140,16 +154,18 @@ class JarvisToolRunner
     data = parse(body)
     # A refusal is an {"error": …} object, or a plain sentence such as "Fund not found or access denied" (get_ tools)
     error = data.is_a?(Hash) ? data["error"] : (data.is_a?(String) && data)
-    data = rows_of_aggregate(with_holding_money(data)) unless error
+    data = rows_of_aggregate(with_compared_money(with_snapshot_money(with_holding_money(data)))) unless error
     rows = error ? [] : rows_of(data)
+    # "limited" there says more rows exist, and not how many: no totals are drawn or checked over part of a list
+    drawn_cut = cut || ({ "total_count" => nil } if nested_rows(data) && data["limited"])
     fetched_at = Time.current
-    store_rows(rows, fetched_at, cut) if rows.any?
+    store_rows(rows, fetched_at, drawn_cut) if rows.any?
     hint = error && bare_field_hint
     error = [error.to_s.presence || ARGUMENT_FALLBACK, hint].compact.join(" ") if error && (hint || error.to_s.blank?)
     @recorded[:reason] = "invalid_arguments" if hint && @recorded.is_a?(Hash) && @recorded[:reason].blank?
-    for_model = error ? error.to_s : for_model_of(data, cut)
+    for_model = error ? error.to_s : for_model_of(data, drawn_cut)
     record(outcome: error ? "error" : "ok", reason: error ? @recorded[:reason] : nil, row_count: error ? nil : rows.size,
-           figures: error ? nil : figures_of(rows, cut), duration_ms: duration, for_model:)
+           figures: error ? nil : (totals_beside(data) + figures_of(rows, drawn_cut) + snapshot_figures(data) + figures_in_words(rows)).uniq.first(MAX_FIGURES), duration_ms: duration, for_model:)
     auto = JarvisAutoTable.render(session: @session, call_ref: @call_ref, tool: @name, args: @args, rows:)
     Result.new(for_model:, screen_html: auto, slot: ("table" if auto))
   end
@@ -167,10 +183,15 @@ class JarvisToolRunner
 
     fixes = unknown.filter_map do |key|
       value = @args[key]
-      "#{key} is not an argument; for a condition on #{key} use query: {\"#{key}_eq\": #{value.is_a?(Hash) || value.is_a?(Array) ? '...' : value.to_json}}" if value.nil? || !value.is_a?(Hash)
+      # fund_ids for a lookup that takes one fund at a time
+      next "Use #{key.delete_suffix('s')}, one at a time, instead of #{key}" if allowed.include?(key.delete_suffix("s"))
+      next "Use #{key}s, a list, instead of #{key}" if allowed.include?("#{key}s")
+
+      "#{key} is not an argument; for a condition on #{key} use query: {\"#{key}_eq\": #{value.is_a?(Hash) || value.is_a?(Array) ? '...' : value.to_json}}" if allowed.include?("query") && !value.is_a?(Hash)
     end
-    "#{tool.name} does not take #{unknown.join(', ')}. It takes: #{allowed.join(', ')}. " \
-    "Conditions go inside query, each key ending in a predicate such as _eq, _in, _gteq or _cont (fund_id_eq, not fund_id). #{fixes.join('. ')}".strip
+    # A lookup with no query was told to use one, and its one retry was wasted
+    words = "Conditions go inside query, each key ending in a predicate such as _eq, _in, _gteq or _cont (fund_id_eq, not fund_id). " if allowed.include?("query")
+    "#{tool.name} does not take #{unknown.join(', ')}. It takes: #{allowed.join(', ')}. #{words}#{fixes.join('. ')}".strip
   end
 
   # A condition inside query with no Ransack predicate (`fund_id`): Ransack drops it, so the tool refuses; say the key to use instead.
@@ -211,15 +232,28 @@ class JarvisToolRunner
   # (only while a result is small enough to read out) and, always, a summary with each money column's total
   def for_model_of(data, cut = nil)
     rules = spoken_rules
-    list = (data.is_a?(Array) ? data : [data]).grep(Hash)
+    nested = nested_rows(data)
+    list = nested || (data.is_a?(Array) ? data : [data]).grep(Hash)
     spoken = data
     if data.is_a?(Array)
       long = list.size > MAX_SPOKEN_ROWS
       spoken = data.map { |row| row.is_a?(Hash) ? with_spoken_fields(row, rules, replace: long) : row }
+    elsif nested
+      # The rows inside are what is read out: their money gets its words, and they are what is counted
+      spoken = data.merge("rows" => nested.map { |row| with_spoken_fields(row, rules, replace: nested.size > MAX_SPOKEN_ROWS) })
     elsif data.is_a?(Hash)
       spoken = with_spoken_fields(data, rules)
+      held = snapshot_holdings(data)
+      # The holdings inside a snapshot are read out like any money
+      spoken = spoken.merge("returns_by_holding" => held.map { |row| with_spoken_fields(row, rules).compact }) if held
     end
-    summary = { "row_count" => list.size, "totals" => spoken_totals(list, rules, cut:) }
+    # The total row of an investments comparison is not one of the investments
+    counted = list.size
+    counted += list.sum { |row| row["row_type"] == PortfolioHoldingComparison::TOTAL ? row["rows_not_listed"].to_i - 1 : 0 } if compared_holdings? || @name == "get_cap_table"
+    # The last row names the companies with nothing to raise: it is not one that needs attention. Those left out by a limit are
+    counted += list.sum { |row| row["row_type"] == PortfolioAttention::OTHERS ? row["rows_not_listed"].to_i - 1 : 0 }
+    summary = { "row_count" => counted, "totals" => spoken_totals(list, rules, cut:) }
+    summary = JarvisKpiRows.counts(list).merge("totals" => {}) if @name == JarvisKpiRows::COMPARISON
     # An aggregate count is one object: its row_count of 1 read as "1" (finding 5)
     summary = { "count" => data["count"] } if data.is_a?(Hash) && data.key?("count") && data.keys.size <= 2
     notes = []
@@ -234,13 +268,43 @@ class JarvisToolRunner
     investors = list.filter_map { |row| row["investor"] }.uniq
     summary["investors"] = investors.size if investors.any? && !cut
     notes << NO_UNIT_NOTE if kpi_without_unit?(list)
-    notes << NO_CURRENCY_NOTE if list.any? { |row| kpi?(row) && row.key?("currency") && row["currency"].blank? && MONEY_UNITS.include?(row["unit"].to_s) }
+    notes << currency_note if list.any? { |row| kpi?(row) && row.key?("currency") && row["currency"].blank? && MONEY_UNITS.include?(row["unit"].to_s) }
     notes << UNIT_DOUBT_NOTE if list.any? { |row| kpi?(row) && row["unit_doubtful"] }
+    notes << UNAPPROVED_NOTE if list.any? { |row| kpi?(row) && row["status"] == "unapproved" }
     summary["note"] = notes.join(" ") if notes.any?
-    { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
+    answer = { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
+    # What is empty for a row says nothing; the columns are named once, for a table or chart
+    return answer.merge("data" => spoken.map { |row| slim_holding(row) }, "columns" => list.first.keys - HOLDING_SCREEN_ONLY) if (compared_holdings? || PORTFOLIO_REVIEWS.include?(@name)) && spoken.is_a?(Array) && list.any?
+    return answer unless spoken.is_a?(Array) && list.any? && list.all? { |row| kpi?(row) }
+
+    # The columns are named once, so a table or chart can still ask for one the rows no longer show the model
+    answer.merge("data" => spoken.map { |row| slim_kpi(row) }, "columns" => list.first.keys - ["view_link"])
+  end
+
+  # The missing currency is said with the first KPI answer of the sitting only
+  def currency_note
+    told = JarvisLookup.where(jarvis_session_id: @session.id, outcome: "ok", tool_name: %w[list_portfolio_kpis compare_portfolio_kpis])
+                       .exists?(["turn_seq < ?", @turn_seq])
+    told ? CURRENCY_SAID_NOTE : NO_CURRENCY_NOTE
   end
 
   def kpi?(row) = @name.to_s.include?("kpi") && row.key?("value") && !row["value"].is_a?(Hash)
+
+  # An investment as the model reads it: no link, no empty column, one form of the date, and no words for nothing
+  def slim_holding(row) = row.except(*HOLDING_SCREEN_ONLY).compact.reject { |key, value| key.end_with?("_spoken") && value.start_with?("0 ") }
+
+  # Only what an answer needs: whose, which KPI, when, how much, against what
+  def slim_kpi(row)
+    slim = row.except(*KPI_SCREEN_ONLY)
+    # The date is dropped in its screen form only when the ISO one is there to be read
+    slim["as_of"] = row["as_of"] if row["as_of_date"].blank?
+    slim.delete("standard_kpi_name") if row["standard_kpi_name"] == row["name"]
+    slim.delete("status") if row["status"] == "approved"
+    slim.delete("unit_doubtful") unless row["unit_doubtful"]
+    # The stored change is 0.0 until it is worked out, and it is not worked out for a figure waiting for approval: Sahaay's +4.3% was "0.0%"
+    slim.delete("percentage_change") if row["status"] == "unapproved" || row["percentage_change"].to_s.delete("%").to_f.zero?
+    slim.compact
+  end
 
   def kpi_without_unit?(list) = list.any? { |row| kpi?(row) && row["value"] && kpi_unit_kind(row).nil? }
 
@@ -260,6 +324,10 @@ class JarvisToolRunner
       acc["#{key}_spoken"] = words if words
     end
     out["value_spoken"] = kpi_spoken(row) if kpi?(row) && !row["value"].nil?
+    # compare_portfolio_kpis: what the figure is set against is said in the same unit
+    out["compared_value_spoken"] = kpi_spoken(row.merge("value" => row["compared_value"])) if kpi?(row) && row["compared_value"]
+    # A change in the KPI's own unit ("10", "0.82 crore") is said like any figure of it
+    %w[change_amount change_per_month].each { |key| out["#{key}_spoken"] = kpi_spoken(row.merge("value" => row[key])) if kpi?(row) && row[key] }
     out
   end
 
@@ -292,7 +360,8 @@ class JarvisToolRunner
     scale = UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]
     code = row["currency"].to_s.upcase.presence
     currency = JarvisSpokenMoney::CURRENCY_WORDS.fetch(code, code) if code
-    return [number, scale, currency].compact.join(" ") + (currency ? "" : ", currency not recorded") if scale
+    # That no currency is recorded is said by the lookup's note, once: on every figure it was read out three times in a sentence
+    return [number, scale, currency].compact.join(" ") if scale
     return "#{number}, units not recorded" unless currency
 
     JarvisSpokenMoney.say(BigDecimal(row["value"].to_s), code, style: spoken_rules.amount_style, decimals: spoken_rules.spoken_decimals)
@@ -303,10 +372,12 @@ class JarvisToolRunner
   # 7560.0 -> "7,560", 12.5 -> "12.5", 3252231687 -> "3,252,231,687"
   def kpi_number(value)
     decimal = BigDecimal(value.to_s)
-    whole, fraction = decimal.round(2).to_s("F").split(".")
-    grouped = whole.reverse.scan(/\d{1,3}/).join(",").reverse.sub(/\A(-?),/, '\\1')
+    # The sign is said as a word, as for money: a loss of 1.52 crore was handed over as "1.52 crore" (review, Dec 21, 2026)
+    sign = decimal.round(2).negative? ? "minus " : ""
+    whole, fraction = decimal.abs.round(2).to_s("F").split(".")
+    grouped = whole.reverse.scan(/\d{1,3}/).join(",").reverse
     fraction = fraction.to_s.sub(/0+\z/, "")
-    fraction.empty? ? grouped : "#{grouped}.#{fraction}"
+    "#{sign}#{fraction.empty? ? grouped : "#{grouped}.#{fraction}"}"
   rescue ArgumentError
     value.to_s
   end
@@ -340,19 +411,63 @@ class JarvisToolRunner
   # Holdings come as plain numbers in the fund's currency (/mcp clients add them up). Jarvis needs money as money: said in
   # crore or million, totalled, and drawn with its symbol instead of "143346024.0".
   def with_holding_money(data)
-    return data unless @name == "list_portfolio_holdings" && data.is_a?(Array)
+    return data unless %w[list_portfolio_holdings companies_needing_attention].include?(@name) && data.is_a?(Array)
+
+    data.map { |row| row.is_a?(Hash) && row["currency"].present? ? row.merge(money_columns(row, HOLDING_MONEY, row["currency"])) : row }
+  end
+
+  # get_portfolio_company_snapshot: its holdings are plain numbers too, one row for each fund and instrument
+  def with_snapshot_money(data)
+    return data unless snapshot_holdings(data)
+
+    data.merge("returns_by_holding" => snapshot_holdings(data).map do |row|
+      row["currency"].present? ? row.merge(money_columns(row, SNAPSHOT_MONEY, row["currency"])) : row
+    end)
+  end
+
+  # The holdings of a company snapshot, nil for any other answer or a company we hold nothing in
+  def snapshot_holdings(data)
+    return unless @name == "get_portfolio_company_snapshot" && data.is_a?(Hash)
+
+    list = data["returns_by_holding"]
+    list if list.is_a?(Array) && list.any? && list.all?(Hash)
+  end
+
+  # compare_portfolio_holdings: amounts in the fund's currency, and prices per unit in the instrument's
+  def with_compared_money(data)
+    # A company's whole valuation is in its instrument's currency
+    return data.map { |row| row.merge(money_columns(row, %w[company_valuation], row["instrument_currency"])) } if @name == "compare_value_with_trading" && data.is_a?(Array)
+    return data unless compared_holdings? && data.is_a?(Array)
 
     data.map do |row|
-      next row unless row.is_a?(Hash) && row["currency"].present?
-
-      row.merge(row.slice(*HOLDING_MONEY).compact.transform_values { |value| ApplicationController.helpers.money_to_currency(Money.from_amount(value.to_d, row["currency"]), {}) })
+      priced = row["instrument_currency"].present? ? money_columns(row, PortfolioHoldingComparison::INSTRUMENT_MONEY, row["instrument_currency"]) : {}
+      row.merge(money_columns(row, PortfolioHoldingComparison::MONEY, row["currency"])).merge(priced)
     end
+  end
+
+  def money_columns(row, columns, currency)
+    row.slice(*columns).compact.transform_values { |value| ApplicationController.helpers.money_to_currency(Money.from_amount(value.to_d, currency), {}) }
+  end
+
+  def compared_holdings? = @name == "compare_portfolio_holdings"
+
+  # The lookup was asked for in the order of some other column, so its own first rows are the ranking
+  def sorted_by_other?(column)
+    query = @args["query"]
+    sort = (@args["sort"].presence || (query["s"] if query.is_a?(Hash))).to_s
+    sort.present? && sort.split.first != column
   end
 
   # The three largest rows by the first size column, ranked here: the model ranked unsorted or cut rows itself and could
   # miss the real largest (review finding 9). Only for a whole list in one currency.
   def largest_rows(list, rules)
+    # Already ranked, with a total row that would come out as the largest: one order, one summary
+    return if compared_holdings? || PORTFOLIO_REVIEWS.include?(@name)
+
     column = SIZE_COLUMNS.find { |name| list.any? { |row| money_of(row[name]) } }
+    # "Rank by multiple" came back in order, and these three, by value, were read out instead: CareFirst 1.73 before Aster 2.2 (Dec 21, 2026)
+    return if column && sorted_by_other?(column)
+
     label = NAME_COLUMNS.find { |name| list.any? { |row| row[name].present? } }
     return unless column && label && list.size > 1
 
@@ -380,13 +495,25 @@ class JarvisToolRunner
   end
 
   def money_row(row)
-    row["total_display"] ? row.except("total_display").merge("total" => row["total_display"]) : row
+    return row.except("total_display").merge("total" => row["total_display"]) if row["total_display"]
+    # Holdings are summed as plain numbers beside a currency (see with_holding_money): "947223000.0" for a sector
+    return row unless @name == "list_portfolio_holdings" && row["total"].is_a?(Numeric) && row["currency"].present?
+
+    row.merge("total" => ApplicationController.helpers.money_to_currency(Money.from_amount(row["total"].to_d, row["currency"]), {}))
   end
 
   # A list tool answers an array of rows; a get tool or an aggregate answers one object (a single row of its scalars)
   def rows_of(data)
-    list = data.is_a?(Array) ? data : [data]
+    # Some lookups put their rows inside {"rows": …, "limited": …}: kept as one record, "show the conversion" had nothing to draw (Dec 21, 2026)
+    list = nested_rows(data) || (data.is_a?(Array) ? data : [data])
     list.filter_map { |row| row.is_a?(Hash) ? row.select { |_key, value| scalar?(value) } : nil }
+  end
+
+  def nested_rows(data)
+    return data["rows"] if data.is_a?(Hash) && data["rows"].is_a?(Array) && data["rows"].all?(Hash)
+
+    # "How is our investment in CareFirst" had one row of id and name to draw: its holdings are the rows
+    snapshot_holdings(data)&.map { |row| { "portfolio_company" => data["name"] }.merge(row) }
   end
 
   def scalar?(value)
@@ -395,11 +522,22 @@ class JarvisToolRunner
 
   # `total` is how many records matched, which for a cut list is more than the rows kept
   def store_rows(rows, fetched_at, cut = nil)
+    # Drawn as a person writes it: 96.63 crores, not 96.6276277 (four decimals below 1, so a small figure does not read as zero)
+    rows = rows.map { |row| kpi?(row) && row["value"] ? row.merge("value" => drawn_value(row["value"])) : row }
     # page_scope: the label of the record the server limited this lookup to (the table header says "This page: Fund 1")
     JarvisResultCache.write(@session, @call_ref, {
       tool: @name, args: @args, columns: rows.first.keys, rows: rows, total: cut&.dig("total_count") || rows.size, truncated: (true if cut),
       fetched_at: fetched_at.iso8601, page_scope: @scope_label
     }.compact)
+  end
+
+  def drawn_value(value)
+    number = JarvisAnswerTable.amount_of(value)&.fetch(:number)
+    decimals = number&.abs.to_f < 1 ? 4 : 2
+    # Text that is not a number, or already short, is left exactly as it came
+    return value if number.nil? || number == number.round(decimals)
+
+    number.round(decimals).to_s("F")
   end
 
   # The numbers the answer carried (for the spoken-figure check, phase 3): the row count, each money column's total, then the
@@ -418,26 +556,58 @@ class JarvisToolRunner
         number = number_of(value)
         numbers << number if number
       end
-      numbers << kpi_scaled(row) if kpi_scaled(row)
+      numbers.concat(kpi_scaled(row))
     end
     numbers.uniq.first(MAX_FIGURES)
   end
 
+  # What a snapshot says outside its holdings: each fund's total and the latest price
+  def snapshot_figures(data)
+    return [] unless @name == "get_portfolio_company_snapshot" && data.is_a?(Hash)
+
+    ([data["latest_valuation"]] + Array(data["fmv_by_fund"])).grep(Hash).flat_map { |row| row.values.filter_map { |value| JarvisAnswerTable.amount_of(value)&.fetch(:number)&.to_f } }
+  end
+
+  # Lookups whose answer is sentences: "18% below the budget of 34.94" holds figures that are in no column of their own
+  def figures_in_words(rows)
+    return [] unless WORDED.include?(@name)
+
+    rows.flat_map { |row| row.values.grep(String).flat_map { |text| text.scan(/\d[\d,]*(?:\.\d+)?(?: (?:crores?|lakhs?|millions?|billions?|thousands?))?/i) } }
+        .flat_map { |phrase| [phrase.delete(",").to_f, *JarvisSpokenNumber.scan(phrase).pluck(:value)] }
+  end
+
   # "7,560 crore" is spoken, and the spoken-figure check reads that as 75,600,000,000: the KPI's value in the unit it is said in is a
-  # looked-up figure too (the raw 7,560 stays beside it)
+  # looked-up figure too (the raw 7,560 stays beside it), and so are what it is set against and the change between them
   def kpi_scaled(row)
-    return nil unless kpi?(row) && row["value"].is_a?(Numeric) && kpi_unit_kind(row) == :money
+    return [] unless kpi?(row) && kpi_unit_kind(row) == :money
 
     factor = { "crore" => 10_000_000, "lakh" => 100_000, "million" => 1_000_000, "billion" => 1_000_000_000, "thousand" => 1_000 }[
       UNIT_WORDS[row["denomination"].to_s.downcase] || UNIT_WORDS[row["unit"].to_s.downcase]]
-    factor && (row["value"].to_f * factor)
+    return [] unless factor
+
+    # A decimal column arrives from the tool as text ("11.319106"), so the number is read from either form
+    KPI_AMOUNTS.filter_map { |column| (amount = JarvisAnswerTable.amount_of(row[column])) && (amount[:number] * factor).to_f }
   end
 
   def number_of(value)
     return value if value.is_a?(Numeric)
 
-    match = JarvisAnswerTable::MONEY.match(value.to_s)
-    match && BigDecimal(match[:number].delete(",")).to_f
+    # "17.11" as well as "₹1,500.00": a decimal arrives from a lookup as text, and the right answer read from it was sent back as made up
+    JarvisAnswerTable.amount_of(value)&.fetch(:number)&.to_f
+  end
+
+  # What a list says beside its rows: {"rows": [...], "totals": {"INR": {"received": 88200000.0}}}
+  def totals_beside(data)
+    return [] unless data.is_a?(Hash) && nested_rows(data)
+
+    inside = lambda do |value|
+      case value
+      when Hash then value.values.flat_map(&inside)
+      when Array then value.flat_map(&inside)
+      else [number_of(value)].compact
+      end
+    end
+    inside.call(data.except("rows"))
   end
 
   # E161 — `server_ms` is the whole request on the server, `for_model_bytes` the size of what the model was sent back (the two numbers
@@ -533,7 +703,7 @@ class JarvisToolRunner
     # showed investors with no amounts, because due_amount_spoken was dropped as an unknown column).
     columns = Array(@args["columns"]).map { |column| column.to_s.delete_suffix("_spoken") }.uniq
     pivot = @args["pivot"].is_a?(Hash) ? @args["pivot"] : nil
-    table = JarvisAnswerTable.render(session: @session, call_ref: reference, columns: columns, title: @args["title"], pivot: pivot)
+    table = JarvisAnswerTable.render(session: @session, call_ref: reference, columns: columns, title: @args["title"], pivot: pivot, only: @args["only"])
     return not_shown(UNKNOWN_REFERENCE) unless table
     return not_shown(table[:refusal]) if table[:refusal]
 
@@ -542,19 +712,21 @@ class JarvisToolRunner
 
     JarvisScreenSnapshot.add(@session, @turn_seq, table[:snapshot])
     JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "table", lookup_refs: [reference], args: @args)
-    Result.new(for_model: note.empty? ? "table shown" : "table shown; #{note.join('; ')}", screen_html: table[:html], slot: "table")
+    # How much is on screen, so the model says no more than that ("the table holds all ten KPIs" was drawn when three were asked for)
+    shown = "table shown: #{table[:shown_rows]} #{'row'.pluralize(table[:shown_rows])}"
+    Result.new(for_model: [shown, *note].join("; "), screen_html: table[:html], slot: "table")
   end
 
   # H103, H104, E114–E118, X104–X107 — a chart of an earlier lookup; a second one in the same turn replaces the first
   def show_chart
     chart = JarvisAnswerChart.render(session: @session, call_ref: @args["call_ref"].to_s, x: @args["x"], y: @args["y"], series: @args["series"],
-                                     kind: @args["kind"], title: @args["title"], turn_seq: @turn_seq, currency: @args["currency"])
+                                     kind: @args["kind"], title: @args["title"], turn_seq: @turn_seq, currency: @args["currency"], only: @args["only"])
     return not_shown(UNKNOWN_REFERENCE) unless chart
     return not_shown(chart[:refusal]) if chart[:refusal]
 
     JarvisScreenSnapshot.add(@session, @turn_seq, chart[:snapshot], replace_chart: chart[:replace])
     JarvisDrawnScreens.remember(@session, screen_ref: @call_ref, show: "chart", lookup_refs: [@args["call_ref"].to_s], args: @args)
-    word = chart[:replace] ? "chart replaced" : "chart shown"
+    word = "#{chart[:replace] ? 'chart replaced' : 'chart shown'}: #{chart[:drawn]}"
     Result.new(for_model: [word, *chart[:notes]].join("; "), screen_html: chart[:html], slot: "chart", replace_chart: chart[:replace])
   end
 

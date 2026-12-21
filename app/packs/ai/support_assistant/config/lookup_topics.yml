@@ -89,10 +89,11 @@ portfolio:
     portfolio companies, what each fund holds in them (positions at cost and FMV, MOIC, written off or exited),
     investment transactions, dividend and interest income, conversions, valuations, exchange rates, KPIs, cap tables
     and the companies' documents
-  lookups: [list_portfolio_companies, get_portfolio_company_details, get_portfolio_company_snapshot,
-            list_portfolio_holdings, list_portfolio_investments, list_portfolio_cashflows, list_stock_conversions,
-            list_exchange_rates, list_portfolio_kpis, list_valuations, get_cap_table,
-            get_investments_in_cap_table, list_documents, get_document]
+  lookups: [list_portfolio_companies, get_portfolio_company_details, get_portfolio_company_snapshot, list_fund_scenarios,
+            list_portfolio_holdings, compare_portfolio_holdings, list_portfolio_investments, list_portfolio_cashflows, list_stock_conversions,
+            list_exchange_rates, list_portfolio_kpis, compare_portfolio_kpis, list_kpi_reports, companies_needing_attention,
+            compare_value_with_trading, list_valuations, get_cap_table,
+            get_investments_in_cap_table, list_documents, get_document, find_in_company_documents]
   record_types: [PortfolioInvestment, AggregatePortfolioInvestment, PortfolioCashflow, StockConversion, ExchangeRate, Valuation]
   paths: [portfolio_investments, aggregate_portfolio_investments, portfolio_cashflows, stock_conversions, exchange_rates,
           valuations, kpi_reports, portfolio_companies]

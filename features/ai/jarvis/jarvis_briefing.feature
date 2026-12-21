@@ -22,7 +22,7 @@ Feature: Jarvis briefing
     And the briefing total for payments received is "₹3,10,00,000.00"
     And the briefing counts 4 for "KYCs changed"
     And the briefing counts 9 for "documents added"
-    And the briefing is cached as 4 rows
+    And the briefing is cached as 7 rows
     And the lookup "wc1" is of the tool "what_changed" with the outcome "ok"
 
   # E143

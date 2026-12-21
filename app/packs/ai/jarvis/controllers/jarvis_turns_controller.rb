@@ -78,13 +78,11 @@ class JarvisTurnsController < ApplicationController
     return render(json: { error: turn.errors.full_messages.to_sentence }, status: :unprocessable_content) unless turn.valid?
 
     # X124 — the verdict and its notes are the server's own, whatever the browser sent
-    verdict = JarvisFigureCheck.call(turn)
     # The tables and charts the server drew in this turn (JarvisScreenSnapshot): the server's own copy, never the report's
     turn.screen_snapshot = JarvisScreenSnapshot.for_turn(session, turn.turn_seq)
-    turn.figure_check = verdict.check
-    turn.figure_notes = verdict.notes
+    guard = check_figures(turn)
     turn.save!
-    render json: { id: turn.id, figure_check: turn.figure_check }, status: :created
+    render json: { id: turn.id, figure_check: turn.figure_check, look_again: guard.look_again }.compact, status: :created
   rescue ActiveRecord::RecordNotUnique
     # Two reports of one turn raced: the first stored it
     head :ok
@@ -97,11 +95,23 @@ class JarvisTurnsController < ApplicationController
     if longer.length > turn.spoken_text.to_s.length && longer.start_with?(turn.spoken_text.to_s)
       turn.assign_attributes(spoken_text: longer, total_ms: turn_params[:total_ms].presence || turn.total_ms, outcome: nil)
       if turn.valid?
-        verdict = JarvisFigureCheck.call(turn)
-        turn.update!(figure_check: verdict.check, figure_notes: verdict.notes)
+        guard = check_figures(turn)
+        turn.save!
+        return render(json: { id: turn.id, figure_check: turn.figure_check, look_again: guard.look_again }.compact) if guard.look_again
       end
     end
     head :ok
+  end
+
+  # The spoken figures against the lookups, and whether the answer was looked up at all. The same for a whole answer and for one that carried on
+  # after a pause: a made-up figure in the second half was let through
+  def check_figures(turn)
+    verdict = JarvisFigureCheck.call(turn)
+    # An answer nobody looked up is flagged here and sent back to be looked up (the browser passes look_again on to the model)
+    guard = JarvisAnswerGuard.call(turn)
+    turn.assign_attributes(figure_check: verdict.check, figure_notes: verdict.notes)
+    turn.assign_attributes(figure_check: "mismatch", figure_notes: (guard.notes + Array(verdict.notes)).uniq.first(JarvisFigureCheck::MAX_NOTES)) if guard.notes.any?
+    guard
   end
 
   # add-jarvis-slow-brain E325 — the type of the turn is the server's: the route the router stored for this turn, and the deep run it started.

@@ -12,6 +12,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     custom_dashboards: Field::String,
     mailbox: Field::String,
     kpi_reminder_before: Field::Number,
+    kpi_days_to_report: Field::Number,
     kpi_reminder_frequency: Field::String,
     sandbox: Field::BooleanEmoji,
     sandbox_emails: Field::String,
@@ -144,6 +145,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     call_basis
     kpi_reminder_frequency
     kpi_reminder_before
+    kpi_days_to_report
     append_to_commitment_agreement
     whatsapp_templates
     whatsapp_token
@@ -218,6 +220,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     call_basis
     kpi_reminder_frequency
     kpi_reminder_before
+    kpi_days_to_report
     append_to_commitment_agreement
     formula_tag_list
     value_bridge_cols

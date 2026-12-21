@@ -38,12 +38,14 @@
           <div class="text-muted">The following will happen immediately when you confirm. Nothing happens until you do.</div>
         </div>
 
+        <%# Investors and portfolio companies can be approved together: then it is just "contacts" %>
+        <% parties = send_messages.map { |m| m.kind_definition.party }.uniq %>
         <div class="action-summary__list" id="outbox_approval_effects">
           <div class="action-summary__item action-summary__item--blue">
             <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
             <div>
-              <div class="action-summary__title"><%= pluralize(send_messages.size, "reminder email") %> go to <%= pluralize(recipient_ids.size, "investor contact") %></div>
-              <div class="action-summary__desc"><%= send_messages.map { |m| m.investor.investor_name }.to_sentence %>. Each email carries the investor's reminder text, plus your note where you wrote one.</div>
+              <div class="action-summary__title"><%= pluralize(send_messages.size, "reminder email") %> go to <%= pluralize(recipient_ids.size, [(parties.first.downcase if parties.one?), "contact"].compact.join(" ")) %></div>
+              <div class="action-summary__desc"><%= send_messages.map { |m| m.investor.investor_name }.to_sentence %>. Each email carries your firm's reminder text<%= ", plus your note where you wrote one" if send_messages.any? { |m| m.note.present? } %>.</div>
             </div>
           </div>
 
@@ -91,11 +93,12 @@
         <%# One decision per draft: changing one asks for a fresh proposal (a new confirmation), never edits this one %>
         <%= form_with url: agent_outbox_approvals_path, method: :post, id: "outbox_approval_form", data: { turbo_stream: true } do %>
           <table class="table table-sm table-bordered mt-3 mb-2" id="outbox_approval_rows">
-            <thead class="table-light"><tr><th>Investor</th><th class="text-end">Outstanding</th><th style="width:1%">Decision</th></tr></thead>
+            <thead class="table-light"><tr><th>Goes to</th><th>For</th><th class="text-end">Outstanding</th><th style="width:1%">Decision</th></tr></thead>
             <tbody>
               <% (send_messages + hold_messages).sort_by(&:id).each do |m| %>
                 <tr>
                   <td><%= m.investor.investor_name %></td>
+                  <td><%= m.record ? m.kind_definition.record_label(m.record) : "—" %></td>
                   <td class="text-end"><%= outbox_amount(m) %></td>
                   <td>
                     <select name="decision[<%= m.id %>]" class="form-select form-select-sm" style="min-width:6.5rem" id="outbox_decision_<%= m.id %>"

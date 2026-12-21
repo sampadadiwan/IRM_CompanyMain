@@ -19,6 +19,8 @@ module AgentOutboxKinds
   BLOCKED = "blocked"
   SUBMITTED = "submitted"
   NO_USERS = "no_users"
+  FIGURES_IN = "figures_in"
+  REMINDED = "reminded"
 
   SENTENCES = {
     PAID => "paid in full",
@@ -64,7 +66,16 @@ module AgentOutboxKinds
     # Loads what #eligible, #quoted_figures and #fingerprint_inputs read, in as few queries as possible
     def preload(records) = records
 
-    def investor_id(record) = record.investor_id
+    # The stakeholder the message goes to
+    def investor_of(record) = record.investor
+
+    def investor_id(record) = investor_of(record).id
+
+    # What the person it goes to is called on the screens
+    def party = "Investor"
+
+    # Whether its email shows the draft's note
+    def takes_note? = true
 
     def fund_id(_record) = nil
 
@@ -305,7 +316,112 @@ module AgentOutboxKinds
     end
   end
 
-  KINDS = { "capital_call_reminder" => CapitalCallReminder.new, "kyc_reminder" => KycReminder.new }.freeze
+  # A portfolio company that has not sent the KPI figures it was asked for. The reminder is the one the KPI screens send (SendPortcoNotification);
+  # its email has no place for a note, so none is taken.
+  class KpiReportReminder < Base
+    # A company asked this recently is not asked again: another person, or the monthly job, may have written to it since the draft
+    DAYS_BETWEEN = 2
+
+    def key = "kpi_report_reminder"
+
+    def label = "KPI report reminder"
+
+    def noun = "KPI report"
+
+    def record_class_name = "KpiReport"
+
+    def policy_method = :send_portco_notification?
+
+    def email_method = :send_reminder
+
+    def party = "Company"
+
+    def takes_note? = false
+
+    # Who owes figures is KPI information: without the KPI right a person sees no reminders about it either
+    def records_for(user) = Pundit.policy(user, KpiReport).index? ? super : KpiReport.none
+
+    # KpiReport calls the company portfolio_company; everything else in the Outbox calls it investor
+    def investor_of(record) = record.portfolio_company
+
+    def name_of(record) = record.portfolio_company.investor_name
+
+    def record_label(record) = "KPIs to #{I18n.l(record.as_of)}"
+
+    def candidates(relation)
+      relation.actuals.where(enable_portco_upload: true).where.not(portfolio_company_id: nil)
+    end
+
+    def preload(records)
+      ActiveRecord::Associations::Preloader.new(records: records.to_a, associations: [:entity, { portfolio_company: :entity }]).call
+      records
+    end
+
+    def eligible(records)
+      records = records.to_a
+      return {} if records.empty?
+
+      contacts = contact_map(records)
+      owed = KpiReport.owed.unscope(:order).where(id: records.map(&:id)).pluck(:id).to_set
+      records.to_h do |report|
+        verdict =
+          if report.status_submitted? || report.status_reviewed?
+            [SUBMITTED, SENTENCES[SUBMITTED]]
+          elsif (report.status_link_sent? || report.status_draft_saved?) && owed.exclude?(report.id)
+            [FIGURES_IN, "the figures are already in CapHive"]
+          elsif report.link_sent_at && report.link_sent_at > DAYS_BETWEEN.days.ago
+            [REMINDED, "already asked on #{I18n.l(report.link_sent_at.to_date)}"]
+          elsif !contacts.key?(report.id)
+            [NO_USERS, "no approved contact who gets KPI emails"]
+          end
+        [report.id, verdict]
+      end
+    end
+
+    # Days late is left out: it changes every night, and the fingerprint would send every draft back to be reviewed again
+    def quoted_figures(record)
+      { "period_end" => record.as_of.iso8601, "period" => record.period.to_s, "due_date" => record.due_on&.iso8601 }
+    end
+
+    def recipient_ids(records)
+      contacts = contact_map(records.to_a)
+      records.to_h { |report| [report.id, (contacts[report.id] || []).map(&:first).sort] }
+    end
+
+    def fingerprint_inputs(records)
+      records = records.to_a
+      contacts = contact_map(records)
+      # When it was last asked is in it: a reminder sent by somebody else after the draft was reviewed must not be followed by this one
+      records.to_h do |report|
+        [report.id, { "recipients" => (contacts[report.id] || []).sort_by(&:first), "figures" => quoted_figures(report), "asked" => report.link_sent_at&.utc&.iso8601 }]
+      end
+    end
+
+    def send!(message)
+      report = KpiReport.find(message.record_id)
+      # The operation says it succeeded when there was nobody to write to: the draft must not then read "sent"
+      raise "No contact of the company gets KPI emails for report #{report.id}" if recipient_ids([report])[report.id].empty?
+
+      result = SendPortcoNotification.call(model: report, entity_id: report.entity_id)
+      raise "The KPI reminder for report #{report.id} was not sent" unless result.success?
+    end
+
+    private
+
+    # { report id => [[user id, email], ...] }: the people Investor#notification_users would name for each report, less those with email switched
+    # off, whom the notifier skips. The contacts are read once for the whole batch
+    def contact_map(records)
+      accesses = InvestorAccess.approved.email_enabled.subscribed_to("Kpi").where(investor_id: records.map(&:portfolio_company_id).uniq)
+                               .includes(user: %i[roles entity]).group_by(&:investor_id)
+      records.each_with_object({}) do |report, found|
+        users = accesses.fetch(report.portfolio_company_id, []).filter_map(&:user).uniq
+        users = users.select { |user| report.portfolio_company.notifiable_user?(user, report) }
+        found[report.id] = users.map { |user| [user.id, user.email.to_s.downcase] } if users.any?
+      end
+    end
+  end
+
+  KINDS = { "capital_call_reminder" => CapitalCallReminder.new, "kyc_reminder" => KycReminder.new, "kpi_report_reminder" => KpiReportReminder.new }.freeze
 
   module_function
 
@@ -315,6 +431,15 @@ module AgentOutboxKinds
   end
 
   def keys = KINDS.keys
+
+  # The records a list of drafts names in its "For" column, and the calls those are for: two or three reads, not two for each row
+  # @param messages [Array<AgentOutboxMessage>]
+  # @return [Array<AgentOutboxMessage>] the same messages
+  def with_records(messages)
+    ActiveRecord::Associations::Preloader.new(records: messages, associations: :record).call
+    ActiveRecord::Associations::Preloader.new(records: messages.map(&:record).grep(CapitalRemittance), associations: :capital_call).call
+    messages
+  end
 
   # @param kind [String]
   # @param records [Enumerable] of the kind's record class
