@@ -88,9 +88,12 @@
   <%# Reverted aggressive hiding (position:absolute, opacity:0, pointer-events:none) back to
       simple height:0 — the aggressive style broke Capybara make_visible in tests, and the
       actual Uppy stall fix is in the JS (single_upload_controller), not here. %>
-  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
-    <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
-  </div>
+  <%# form builder is unavailable when this partial is re-rendered via Turbo Stream (e.g. reorder) %>
+  <% if local_assigns.key?(:form) %>
+    <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
+      <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
+    </div>
+  <% end %>
 
   <%# Template download link — always visible below the upload area %>
   <% if kpi_report.portfolio_company.present? %>

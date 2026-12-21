@@ -63,6 +63,8 @@ export default class extends Controller {
             value: btn.dataset.rejectionValue || ''
           })
           this.rejectedKpis = list
+          // Turbo Stream removes the cell without a full reload, so refresh the badge now
+          this.updateBadge()
         }
         return
       }
