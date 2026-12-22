@@ -105,10 +105,10 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And the "Task" tab should be open
 
   # H16 — Happy path: the keyboard shortcuts help lists the Quick add keys
-  Scenario: H16 The shortcuts help lists T, N, E and Ctrl+Enter
+  Scenario: H16 The shortcuts help lists T, N, E, D and Ctrl+Enter
     When I visit the fund page
     And I open the keyboard shortcuts help
-    Then the keyboard shortcuts help should list "Quick add, Add a task to this page's record, Add a note to this page's record, Add an event to this page's record, Save (in the Quick add popup"
+    Then the keyboard shortcuts help should list "Quick add, Add a task to this page's record, Add a note to this page's record, Add an event to this page's record, Add a document to this page's record, Save (in the Quick add popup"
 
   # H7 — Happy path: "Next week" means Monday of next week
   Scenario: H7 The Next week chip picks next Monday

@@ -23,13 +23,15 @@
     ({ pane: investor_access_pane_id, icon: "ti-shield-lock", label: t('investor_details_nav.investor_access'), hint: t('investor_details_nav_hints.investor_access') } if can_update),
     { pane: "investors-tab", icon: "ti-users", label: t('investor_details_nav.users'), hint: t('investor_details_nav_hints.users'), id: "stakeholder_users_tab" }
   ].compact
-  # Activity holds what's been logged against the company: notes, tasks, calendar events and filed emails (staff only)
+  # Activity holds what's been logged against the company: notes, tasks, calendar events, documents and filed emails (staff only)
   # (panes in investors/_activity_panes, shared with the stakeholder page)
   show_emails = IncomingEmailPolicy.staff_may_file?(current_user, investor)
+  show_documents_tab = current_user.enable_documents && belongs_to_entity_id?(current_user, investor.entity_id)
   activity_tabs = [
     { pane: "notes-tab", icon: "ti-notes", label: t('investor_details_nav.notes'), hint: t('investor_details_nav_hints.notes') },
     { pane: "tasks-tab", icon: "ti-list-check", label: t('investor_details_nav.tasks'), hint: t('investor_details_nav_hints.tasks') },
     { pane: "calendar-tab", icon: "ti-calendar-event", label: t('investor_details_nav.calendar'), hint: t('investor_details_nav_hints.calendar'), id: "investor_calendar_tab" },
+    ({ pane: "docs-tab", icon: "ti-file-text", label: t('investor_details_nav.documents'), hint: t('investor_details_nav_hints.documents') } if show_documents_tab),
     ({ pane: "emails-tab", icon: "ti-mail", label: t('investor_details_nav.emails'), hint: t('investor_details_nav_hints.emails') } if show_emails)
   ].compact
 %>
@@ -113,8 +115,8 @@
       </div>
     <% end %>
 
-    <%# Activity menu: notes, tasks, emails %>
-    <%= render "investors/activity_panes", investor: investor, show_emails: show_emails %>
+    <%# Activity menu: notes, tasks, calendar, documents, emails %>
+    <%= render "investors/activity_panes", investor: investor, show_emails: show_emails, show_documents_tab: show_documents_tab %>
 
     <%# Access menu %>
     <% if show_employee_access %>

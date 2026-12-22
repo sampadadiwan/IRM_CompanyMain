@@ -1,4 +1,4 @@
-// After a task, note or event is added from a popup (Quick Capture, or the full event popup opened
+// After a task, note, event or document is added from a popup (Quick Capture, or the full event popup opened
 // outside the calendar), redraw the lists of that kind already on the page, so the new item shows
 // up where the user is looking and not only in the Quick view sidebar.
 //
@@ -6,7 +6,7 @@
 // dashboard's "My tasks" widget...), so the page refreshes its own turbo frames. Only the frames
 // are fetched again: the page alert ("Task added to Alpha AIF I · View") stays on screen.
 //
-// Called by event_modal_controller#submitEnd for a form marked data-refresh-lists="task|note|event".
+// Called by event_modal_controller#submitEnd for a form marked data-refresh-lists="task|note|event|document".
 // Worked examples (features/core/quick_capture_live_refresh.feature): H26 the /tasks list and its stat
 // cards, H27 the /notes list (both frames the page itself: no src), H28 a fund's Calendar tab (a
 // lazy frame with its own src).
@@ -22,6 +22,10 @@ const LIST_FRAMES = {
   // notes_frame, or notes_frame_<widget id> on a dashboard (ReportsHelper#with_frame)
   note: "turbo-frame[id^='notes_frame']",
   event: "turbo-frame#events_calendar",
+  // documents_tree_frame: a record page's Documents tab with its folder tree (the documents_frame inside it is
+  // redrawn with it), or ..._<id> on a dashboard. documents_frame alone: an approval's tab. The last two: tabs
+  // that show a plain list (remittance; KYC, commitment, portfolio investment, KPI report, deal investor)
+  document: "turbo-frame[id^='documents_tree_frame'], turbo-frame[id^='documents_frame'], turbo-frame#remittance_documents_frame, turbo-frame#record_documents_frame",
 }
 
 export function refreshOpenLists(kind) {

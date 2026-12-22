@@ -388,6 +388,7 @@ end
 
 # Quick Capture popup and the Quick view sidebar (app/packs/core/quick_capture)
 resource :quick_capture, only: :new do
+  get :document_target
   get :quick_view
 end
 

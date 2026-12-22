@@ -13,6 +13,7 @@ import { Controller } from "@hotwired/stimulus"
 //   g then x   go to a section (see GO_TO)  /        find in the sidebar menu
 //   t / n / e  quick-add a task / note / event to this page's record (QUICK_CAPTURE_KEYS) - Ctrl+T can't be used:
 //              every browser keeps it for "new tab" and never passes it to the page
+//   d          quick-add a document, on a page with a record that holds documents
 //   q          open / close the Quick view sidebar of this page's record
 //   s          open the Support Assistant, where this user has it (any page; add-support-assistant H36)
 //
@@ -57,7 +58,7 @@ const REPORT_CATEGORIES = {
 // Single keys that open the Quick Capture popup on a tab (openspec/changes/
 // quick-capture-notes-tasks-events, design.md D1/D7).
 // The URL comes from the breadcrumb Quick menu (layouts/_quick_menu), which knows this page's record.
-export const QUICK_CAPTURE_KEYS = { t: "task", n: "note", e: "event" }
+export const QUICK_CAPTURE_KEYS = { t: "task", n: "note", e: "event", d: "document" }
 
 const RECENT_MAX = 8
 const SEQUENCE_TIMEOUT_MS = 1500
@@ -142,7 +143,7 @@ export default class extends Controller {
     // H1, H2, H3 — T / N / E open Quick Capture on the Task / Note / Event tab. After the pending-g branch above, so "g t" still goes to Tasks
     // (E3); after the typing / open-popup guards, so a "t" typed in a box stays a "t" (E1, E2, E4)
     const quickTab = QUICK_CAPTURE_KEYS[event.key.toLowerCase()]
-    if (quickTab && this.quickCaptureAllowed()) {
+    if (quickTab && this.quickCaptureAllowed() && this.quickCaptureOffers(quickTab)) {
       event.preventDefault()
       this.openQuickCapture(quickTab)
       return
@@ -172,6 +173,11 @@ export default class extends Controller {
   // E13 — fund-side users only (the Quick menu is not rendered for investors either)
   quickCaptureAllowed() {
     return !!this.roleValue && this.roleValue !== "investor" && !!document.getElementById("event_modal")
+  }
+
+  // D needs a record to put the document on: the Quick menu carries its URL only where there is one
+  quickCaptureOffers(tab) {
+    return tab !== "document" || !!document.getElementById("quick-capture-menu")?.dataset.quickCaptureDocumentUrl
   }
 
   // Load the popup into the shared event_modal frame (layouts/modernize), as the Quick menu's
@@ -402,7 +408,8 @@ export default class extends Controller {
     // H13 — Quick Capture from the palette, for fund-side users on any page (the popup links the
     // page's record the same way the T / N / E keys do)
     if (this.quickCaptureAllowed()) {
-      ;[["task", "ti-checkbox", "t"], ["note", "ti-notes", "n"], ["event", "ti-calendar-plus", "e"]].forEach(([tab, icon, key]) => {
+      ;[["task", "ti-checkbox", "t"], ["note", "ti-notes", "n"], ["event", "ti-calendar-plus", "e"], ["document", "ti-file-plus", "d"]].forEach(([tab, icon, key]) => {
+        if (!this.quickCaptureOffers(tab)) return
         items.push({ group: "page", label: this.t(`add_${tab}`), icon, shortcut: key, afterClose: true,
                      action: () => this.openQuickCapture(tab) })
       })

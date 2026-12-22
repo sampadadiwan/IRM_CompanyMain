@@ -3,13 +3,15 @@
     breadcrumb events button: its "Coming up" list and "View calendar" live in the Quick view sidebar
     (Upcoming section), and "Add an event" is the popup's Event tab.
     locals: event_owner - { owner_type:, owner_id: } of this page's record, or nil
-    The data-quick-capture-*-url attributes are what app_palette_controller.js opens on the T / N / E keys. %>
+    The data-quick-capture-*-url attributes are what app_palette_controller.js opens on the T / N / E / D keys. %>
+<% document_url = quick_capture_document_url %>
 <% quick_view_url = quick_capture_quick_view_url %>
 <%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries "Add task" %>
 <div class="dropdown d-inline-block breadcrumb-wide" id="quick-capture-menu"
      data-quick-capture-task-url="<%= quick_capture_url('task') %>"
      data-quick-capture-note-url="<%= quick_capture_url('note') %>"
      data-quick-capture-event-url="<%= quick_capture_url('event') %>"
+     data-quick-capture-document-url="<%= document_url %>"
      data-quick-capture-quick-view-url="<%= quick_view_url %>">
   <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
           data-bs-toggle="dropdown" aria-expanded="false" aria-label="<%= t('quick_capture.menu.button') %>"
@@ -44,6 +46,17 @@
       <% end %>
     </li>
 
+    <%# Only where a document has a record to go on (QuickCaptureHelper#quick_capture_document_url) %>
+    <% if document_url %>
+      <li>
+        <%= link_to document_url, class: "dropdown-item d-flex align-items-center gap-2",
+                    aria: { label: t("quick_capture.menu.add_document"), keyshortcuts: "d" },
+                    data: { turbo_frame: "event_modal" } do %>
+          <i class="ti ti-file-plus"></i><%= t("quick_capture.menu.add_document") %><%= quick_capture_key_badge("document", extra: "ms-auto") %>
+        <% end %>
+      </li>
+    <% end %>
+
     <%# H9 (smart-email-filing) — the record's own email address, in a popup; stakeholder, KYC, commitment and fund pages %>
     <%= render "record_email_addresses/menu_item", divider: true %>
 
@@ -60,7 +73,7 @@
       </li>
     <% end %>
 
-    <%# Quick view: one entry for the record's latest tasks, notes and upcoming events, in a sidebar
+    <%# Quick view: one entry for the record's latest tasks, notes, documents and upcoming events, in a sidebar
         loaded only when opened (layout's quick_view frame) - it replaces separate View tasks / notes /
         calendar links, and costs the breadcrumb no queries (design.md Performance, H15) %>
     <% if quick_view_url %>

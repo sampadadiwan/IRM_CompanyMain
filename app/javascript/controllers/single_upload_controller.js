@@ -11,7 +11,8 @@ const { ThumbnailGenerator } = Uppy
 
 export default class extends Controller {
   static targets = [ 'input', 'result', 'preview', 'fileInfo', 'fileName', 'fileSize', 'destroyFlag', 'messages' ]
-  static values = { types: Array, server: String }
+  // one-file: the picker takes a single file, and choosing again replaces it (the Quick add popup)
+  static values = { types: Array, server: String, oneFile: Boolean }
 
   connect() {
     this.inputTarget.classList.add('d-none');
@@ -26,11 +27,17 @@ export default class extends Controller {
   }
 
   createUppy() {
-    const uppy = uppyInstance({
+    const instance = uppyInstance({
         id: this.inputTarget.id,
         types: this.typesValue,
         server: this.serverValue,
       })
+    // Before FileInput is drawn: it reads the limit to decide whether its dialog takes several files
+    if (this.oneFileValue) {
+      instance.setOptions({ restrictions: { allowedFileTypes: this.typesValue, maxNumberOfFiles: 1 } })
+    }
+
+    const uppy = instance
       .use(FileInput, {
         target: this.inputTarget.parentNode,
         locale: { strings: { chooseFiles: 'Choose file' } },
@@ -49,6 +56,17 @@ export default class extends Controller {
       .use(ThumbnailGenerator, {
         thumbnailWidth: 600,
       })
+
+    // For a form that must not be saved half-way through an upload (the Quick add popup)
+    uppy.on('upload', () => this.dispatchUpload("upload:start"))
+    uppy.on('upload-error', () => this.dispatchUpload("upload:failed"))
+    // The ✕ on the progress bar: neither a success nor an error follows
+    uppy.on('cancel-all', () => this.dispatchUpload("upload:failed"))
+    // Forget the finished file, else the limit of one would refuse its replacement. After Uppy's own
+    // end-of-upload bookkeeping, hence the timeout
+    if (this.oneFileValue) {
+      uppy.on('complete', () => setTimeout(() => uppy.getFiles().forEach(file => uppy.removeFile(file.id))))
+    }
 
     uppy.on('upload-success', (file, response) => {
       // Set hidden field value to the uploaded file data so that it's submitted with the form
@@ -87,6 +105,10 @@ export default class extends Controller {
     })
 
     return uppy
+  }
+
+  dispatchUpload(name) {
+    this.element.dispatchEvent(new CustomEvent(name, { bubbles: true }))
   }
 
   // Called when user clicks the delete icon — clears the uploaded file and resets field state

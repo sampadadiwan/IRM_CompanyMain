@@ -67,8 +67,13 @@
         <div id="docs" class="associated_entity">
           <% documents = current_user.entity_id == @investor_kyc.entity_id ? @investor_kyc.documents : @investor_kyc.docs_for_investor %>
           <% msg = nil %>
-          <%= render "/documents/index", documents: documents,
-              owner: @investor_kyc, entity: @investor_kyc.entity, msg: msg %>
+          <%# Its own frame: a document added from Quick add redraws just this list (custom/refresh_open_lists.js) %>
+          <%= turbo_frame_tag "record_documents_frame", target: "_top" do %>
+            <div data-controller="datatable">
+              <%= render "/documents/index", documents: documents,
+                  owner: @investor_kyc, entity: @investor_kyc.entity, msg: msg %>
+            </div>
+          <% end %>
         </div>
       </div>
 
