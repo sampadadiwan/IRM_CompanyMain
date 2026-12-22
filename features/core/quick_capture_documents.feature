@@ -196,7 +196,8 @@ Feature: Quick add - put a document on the record on screen with the D key
     And I pick the quick document folder "LPAC"
     And I name the quick document "LPAC minutes"
     And I click "More options" in the popup
-    And I choose the file "CashFlow.xlsx" on the full document form and save to upload more
+    Then the full document form should open with the name "LPAC minutes" for the folder "LPAC"
+    When I choose the file "CashFlow.xlsx" on the full document form and save to upload more
     Then the full document form should open for the folder "LPAC" again
 
   # DOC-H11 — Happy path: the picker takes one file, and choosing again replaces it
