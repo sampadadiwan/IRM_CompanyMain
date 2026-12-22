@@ -48,6 +48,12 @@ en:
     update: Access was updated
   activerecord:
     attributes:
+      entity_setting:
+        mailbox: Email address for filing
+      incoming_email:
+        body: Message
+        cc_emails: CC
+        received_at: Received
       # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
       payout_batch:
         cancel_reason: Reason
@@ -164,6 +170,7 @@ en:
       cash_flows: Cash Flows
       manage: Manage
       notifications: Notifications
+      emails: Emails
       financials: Financials
       statements: Statements
       units: Units
@@ -175,6 +182,7 @@ en:
         calls: Capital calls and amounts collected
         distributions: Payouts made to investors
         notifications: Custom email notifications
+        emails: Emails filed on this fund
         tasks: Tasks raised on this fund
         calendar: Meetings, reminders and fund deadlines
       access: Access
@@ -433,6 +441,8 @@ en:
     kycs: KYCs
     kycs_hint: "Investor KYC records and their verification status"
     my_tasks: My Tasks
+    needs_filing: Needs Filing
+    needs_filing_hint: "Emails that arrived but are not on a record yet"
     new_investment: New Investment
     new_stakeholder: New Stakeholder
     onboard_stakeholder: Onboard Stakeholder
@@ -537,6 +547,9 @@ en:
     user: User
     user_profile: User Profile
     view_bounce_report: View bounce & complaint report
+    needs_filing_subtitle: Emails waiting for you to pick a record
+    all_incoming_emails: All Incoming Emails
+    all_incoming_emails_subtitle: Every email received, and where it is filed
     settings: Settings
     settings_with_caphive: Layouts & Colors
     support_console: Support Console

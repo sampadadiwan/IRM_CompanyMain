@@ -29,7 +29,7 @@ class CustomNotificationPolicy < ApplicationPolicy
   def permitted_attributes
     fields = %i[subject body whatsapp for_type show_details entity_id owner_id owner_type attachment_password
                 password_protect_attachment show_details_link email_method enabled to attachment_names tag
-                latest_doc_only attachment_mandatory]
+                latest_doc_only attachment_mandatory save_replies]
     fields << :is_erb if user.support?
     fields
   end

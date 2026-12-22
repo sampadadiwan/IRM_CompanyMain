@@ -104,9 +104,10 @@ The **+** button at the top right of the breadcrumb bar replaces the calendar ic
 | **Add note** (N) | Opens the window on the **Note** tab | Always |
 | **Add event** (E) | Opens the window on the **Event** tab | Always |
 | **Add document** (D) | Opens the window on the **Document** tab | Where a record on the page holds documents, if you have access to documents |
+| **Email to this record** | Shows the record's own email address; anything sent to it is saved on the record. Greyed out where filing is not switched on. See [Email Filing](email_filing_user_guide) | On a stakeholder, KYC, commitment or fund |
 | **Quick view** (Q) | Opens the [Quick view](#quick-view) sidebar: the record's open tasks, notes, upcoming events, documents and, on a fund, its deadlines | On a record you can attach to |
 
-On a phone the **+** button is folded into the **...** menu at the end of the breadcrumb bar, which carries **Add task**, **Add note**, **Add event** and **Add document**.
+On a phone the **+** button is folded into the **...** menu at the end of the breadcrumb bar, which carries **Add task**, **Add note**, **Add event**, **Add document** and **Email to this record**.
 
 Press **?** for the keyboard shortcuts list; the **Quick add** section lists **t**, **n**, **e**, **d** and **Ctrl Enter**.
 

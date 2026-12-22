@@ -101,6 +101,17 @@ class CustomNotification < ApplicationRecord
     end
   end
 
+  # Where "Save replies to the record" puts a reply, in words, or nil when the option is not offered: the email's
+  # record has no Emails tab (E24). for_type first, as form_title: a fund can own a notification for its calls.
+  #   openspec/changes/smart-email-filing/business-rules.md#5-save-replies--phase-4
+  def replies_saved_on
+    case for_type.presence || owner_type
+    when "InvestorKyc" then "the investor's KYC"
+    when "CapitalCall", "CapitalDistribution" then "the investor's commitment"
+    when "Fund" then email_method == "adhoc_kyc_notification" ? "the investor's KYC" : "the investor's commitment or KYC"
+    end
+  end
+
   def show_link
     show_details_link
   end

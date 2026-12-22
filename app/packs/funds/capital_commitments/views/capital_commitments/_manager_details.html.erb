@@ -52,6 +52,12 @@
     <%= render "layouts/dropdown_tab", icon: "ti-book", label: "Accounting", items: accounting_tabs %>
     <%= render "layouts/dropdown_tab", icon: "ti-list-check", label: "Tasks", items: task_tabs %>
 
+    <%# Emails filed on this commitment: the firm's staff only (smart-email-filing E22) %>
+    <% show_emails = IncomingEmailPolicy.staff_may_file?(current_user, capital_commitment) %>
+    <% if show_emails %>
+      <a class="nav-link" data-bs-toggle="pill" href="#emails-tab" id="emails_tab_link"><i class="ti ti-mail me-1"></i>Emails</a>
+    <% end %>
+
   </nav>
 
   <div class="tab-content" data-controller="datatable">
@@ -142,6 +148,8 @@
             <% end %>
           </div>
     </div>
+
+    <%= render "incoming_emails/tab_pane", owner: capital_commitment if show_emails %>
 
     <%# Workflow tab — company_admin only %>
     <% if policy(capital_commitment).assign_workflow? %>

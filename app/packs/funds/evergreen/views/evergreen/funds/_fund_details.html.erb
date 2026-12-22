@@ -37,6 +37,8 @@
     tabs << ["Ratios", "ratios", "fund_ratios_frame", fund_ratios_path(fund_id: fund.id, fund_ratios_only: true, owner_type: "Fund", scenario: "Default", basis_note: true)]
     tabs << ["Documents", "docs", "documents_tree_frame", folder_documents_path(entity_id: fund.entity_id, folder_id: fund.document_folder.id, show_root_docs: true, doc_search: true)] if fund.document_folder
     tabs << ["Notifications", "notifications", "custom_notifications_frame", custom_notifications_path(q: { owner_id_eq: fund.id, owner_type_eq: "Fund" })]
+    # Emails filed on this fund: the firm's staff only (smart-email-filing E22)
+    tabs << ["Emails", "emails", "incoming_emails_list", incoming_emails_path(owner_type: "Fund", owner_id: fund.id)] if IncomingEmailPolicy.staff_may_file?(current_user, fund)
     tabs << ["Access", "access-rights", "access_rights_frame", access_rights_path(owner_id: fund.id, owner_type: "Fund", entity_id: current_user.entity_id, form_type: nil)]
   %>
   <%
@@ -44,7 +46,7 @@
     icons = { "dealing-group" => "ti-calendar", "dealing" => "ti-calendar-event", "subscriptions" => "ti-login",
               "redemptions" => "ti-logout", "nav-group" => "ti-chart-line", "nav" => "ti-chart-line", "fees" => "ti-receipt",
               "investors" => "ti-users", "ratios" => "ti-percentage", "portfolio" => "ti-briefcase", "docs" => "ti-file-text",
-              "notifications" => "ti-bell", "access-rights" => "ti-lock" }
+              "notifications" => "ti-bell", "emails" => "ti-mail", "access-rights" => "ti-lock" }
     hints = { "dealing" => "When orders are priced", "subscriptions" => "Open and past subscription orders",
               "redemptions" => "Open and past redemption orders", "nav" => "NAV per unit by date",
               "fees" => "Fee lines in the NAV" }

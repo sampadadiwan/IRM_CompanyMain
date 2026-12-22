@@ -1,5 +1,5 @@
 class IncomingEmailsController < ApplicationController
-  before_action :set_incoming_email, only: %i[show edit update destroy]
+  before_action :set_incoming_email, only: %i[show edit update destroy move_form move]
   before_action :authenticate_user!, except: [:sendgrid]
   skip_before_action :verify_authenticity_token, only: [:sendgrid]
   skip_before_action :set_current_entity, only: [:sendgrid]
@@ -10,58 +10,48 @@ class IncomingEmailsController < ApplicationController
   def sendgrid
     Rails.logger.debug { "Processing incoming email, to: #{params[:to]}, from: #{params[:from]}, subject: #{params[:subject]}" }
 
-    # Deal Update Agent — route emails whose local part matches a
-    # DealIngestAddress to the deal ingest pipeline. All other emails
-    # fall through to the existing IncomingEmail logic below.
+    # Deal Update Agent — an email to a deal's address (To) goes to the deal ingest pipeline, unless a firm or a
+    # record already has that address (smart-email-filing design.md, D5).
     # @see DealIngestAuthenticator
-    if deal_ingest_email?(params[:to])
-      DealIngestAuthenticator.call(params)
-      return head :ok
-    end
+    DealIngestAuthenticator.call(params) if deal_ingest_email?(params[:to])
 
-    # Extract Message-ID from the raw headers string for idempotency on SendGrid retries
-    message_id = params[:headers]&.match(/Message-ID:\s*<([^>]+)>/i)&.[](1)
-
-    if message_id.present? && IncomingEmail.exists?(message_id: message_id)
-      Rails.logger.debug { "Skipping duplicate incoming email with message_id: #{message_id}" }
-      return head :ok
-    end
-
-    email = IncomingEmail.new(
-      from: params[:from],
-      to: params[:to].truncate(255),
-      subject: params[:subject],
-      body: params[:html].presence || params[:text],
-      cc_emails: params[:cc],
-      message_id: message_id,
-      # Also stored as internet_message_id, which is the dedup key the Outlook and Gmail
-      # add-ins key on. Without this, an email ingested here is invisible to the add-ins'
-      # already-filed check and to idx_incoming_emails_dedup (NULL never collides), so a
-      # user opening that same message in Outlook is told it is unfiled and files it again.
-      internet_message_id: message_id,
-      received_at: Time.current
-    )
-
-    if email.save
-      email.save_attachments(params)
-      head :ok
-    else
-      Rails.logger.debug email.errors.full_messages
-      head :unprocessable_entity
-    end
+    # Everything else: saved on the record it is for, or in Needs Filing. An address nobody uses, or a repeat,
+    # saves nothing and is still accepted. A failure raises, so SendGrid sends the email again (E7).
+    InboundEmailReceive.call(params)
+    head :ok
   end
 
   # GET /incoming_emails
+  # One record's emails (its Emails tab), or the whole firm's for a company admin
   def index
     @q = IncomingEmail.ransack(params[:q])
-
     @incoming_emails = policy_scope(@q.result)
-    @incoming_emails = @incoming_emails.where(owner_type: params[:owner_type], owner_id: params[:owner_id]) if params[:owner_type].present? && params[:owner_id].present?
-    @pagy, @incoming_emails = pagy(@incoming_emails.order(id: :desc))
+
+    if params[:owner_type].present? && params[:owner_id].present?
+      # X9 — another firm's record, or one this user can't see, is refused. An unknown type is a 404
+      @owner = EmailFiling.find_record(params[:owner_type], params[:owner_id]) || raise(ActiveRecord::RecordNotFound)
+      raise Pundit::NotAuthorizedError unless IncomingEmailPolicy.staff_may_file?(current_user, @owner)
+
+      @incoming_emails = @incoming_emails.where(owner: @owner)
+    else
+      authorize IncomingEmail, :index?
+      @bread_crumbs = { Stakeholders: investors_path, 'Incoming Emails': nil }
+    end
+    # Owners and filers for the rows, in one query each; file counts in one grouped query
+    @pagy, @incoming_emails = pagy(@incoming_emails.includes(:owner, :filed_by_user).order(id: :desc))
+    @file_counts = helpers.incoming_email_file_counts(@incoming_emails)
   end
 
   # GET /incoming_emails/1
-  def show; end
+  def show
+    # Back to the record it is on, or to the list it waits in
+    owner = @incoming_email.owner
+    @bread_crumbs = if owner
+                      { Stakeholders: investors_path, helpers.email_record_label(owner) => polymorphic_path(owner), Email: nil }
+                    else
+                      { Stakeholders: investors_path, 'Needs Filing': needs_filing_path, Email: nil }
+                    end
+  end
 
   # GET /incoming_emails/new
   def new
@@ -70,8 +60,37 @@ class IncomingEmailsController < ApplicationController
     authorize @incoming_email
   end
 
-  # GET /incoming_emails/1/edit
-  def edit; end
+  # GET /incoming_emails/1/edit — the only thing to change about an email is where it is filed
+  def edit
+    redirect_to move_form_incoming_email_path(@incoming_email)
+  end
+
+  # GET /incoming_emails/1/move_form — the "File" / "Move" popup, or a page of its own from an email link
+  # H5, H6 — Happy path: choose the record yourself
+  #   openspec/changes/smart-email-filing/business-rules.md#2-needs-filing-and-moving--phase-1
+  def move_form
+    load_move_choices
+  end
+
+  # PATCH /incoming_emails/1/move — files it on params[:target], "InvestorKyc:5"
+  def move
+    # EmailFiling.find_record only knows the four record types, so the target can't name any other class (X7)
+    owner = EmailFiling.find_record(*params[:target].to_s.split(":", 2))
+    result = IncomingEmailMove.call(user: current_user, incoming_email: @incoming_email, owner:)
+
+    if result.success?
+      @notice = "Email filed on #{helpers.email_record_label(owner)}."
+      respond_to do |format|
+        format.turbo_stream
+        format.html { redirect_to @incoming_email, notice: @notice, status: :see_other }
+      end
+    else
+      # Refused: the popup stays open and says why (E12)
+      @error = result[:errors]
+      load_move_choices
+      render :move_form, formats: :html, status: :unprocessable_entity
+    end
+  end
 
   # POST /incoming_emails
   def create
@@ -112,17 +131,26 @@ class IncomingEmailsController < ApplicationController
 
   # PATCH/PUT /incoming_emails/1
   def update
-    if @incoming_email.update(incoming_email_params)
+    # The record is changed only by #move, which checks the user may see it (X7)
+    if @incoming_email.update(incoming_email_params.except(:owner_id, :owner_type, :entity_id))
       redirect_to @incoming_email, notice: "Incoming email was successfully updated.", status: :see_other
     else
-      render :edit, status: :unprocessable_entity
+      render :show, status: :unprocessable_entity
     end
   end
 
   # DELETE /incoming_emails/1
   def destroy
-    @incoming_email.destroy!
-    redirect_to incoming_emails_url, notice: "Incoming email was successfully destroyed.", status: :see_other
+    owner = @incoming_email.owner
+    waiting = @incoming_email.waiting?
+    # E14 — with its own files, but not the folder other emails from this sender share
+    @incoming_email.destroy_filing!
+    # E32 — back to a page this person may open: the firm's whole list is for company admins only
+    back_to = if waiting then needs_filing_path
+              elsif policy(IncomingEmail).index? then incoming_emails_path
+              else polymorphic_path(owner)
+              end
+    redirect_to back_to, notice: "Email deleted.", status: :see_other
   end
 
   private
@@ -174,6 +202,16 @@ class IncomingEmailsController < ApplicationController
     authorize @incoming_email
   end
 
+  # The popup's choices: the stakeholders this user can see, then that stakeholder's KYCs and commitments
+  def load_move_choices
+    visible = policy_scope(Investor).where(entity_id: @incoming_email.entity_id)
+    @investor_options = visible.order(:investor_name).pluck(:investor_name, :id)
+
+    investor_id = params[:investor_id].presence || helpers.likely_investor_id(@incoming_email)
+    @investor = visible.find_by(id: investor_id)
+    @targets = @investor ? helpers.email_move_targets(@investor) : []
+  end
+
   # M22 — the firm an owner belongs to: an Entity owner (investor presentations) is the firm itself
   def incoming_email_owner_firm_id(owner)
     return nil if owner.nil?
@@ -200,6 +238,8 @@ class IncomingEmailsController < ApplicationController
     email = to_field.match(/<([^>]+)>/)&.[](1) || to_field.strip
     local_part = email.split("@").first&.downcase
     return false if local_part.blank?
+    # D5 — the address is a firm's or a record's: theirs, even if a deal took the same name later
+    return false if InboundEmailRoute.known?([email.strip.downcase])
 
     DealIngestAddress.for_lookup(local_part).exists?
   end

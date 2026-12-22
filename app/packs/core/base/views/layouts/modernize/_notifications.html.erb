@@ -48,6 +48,31 @@
                         <% end %>
                     <% end %>
 
+                    <%# E29 — Edge case: emails sent in to CapHive, for fund staff; the full list is for company admins
+                        openspec/changes/smart-email-filing/business-rules.md#2-needs-filing-and-moving--phase-1 %>
+                    <% if policy(IncomingEmail).needs_filing? %>
+                        <%= link_to needs_filing_path, class: "py-8 px-7 d-flex align-items-center" do %>
+                            <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                                <i class="ti ti-mail-question"></i>
+                            </span>
+                            <div class="w-75 d-inline-block v-middle ps-3">
+                                <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t('sidebar.needs_filing') %></h6>
+                                <span class="fs-2 d-block text-body-secondary"><%= t('top_menus.needs_filing_subtitle') %></span>
+                            </div>
+                        <% end %>
+                        <% if policy(IncomingEmail).index? %>
+                            <%= link_to incoming_emails_path, class: "py-8 px-7 d-flex align-items-center" do %>
+                                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                                    <i class="ti ti-mail"></i>
+                                </span>
+                                <div class="w-75 d-inline-block v-middle ps-3">
+                                    <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t('top_menus.all_incoming_emails') %></h6>
+                                    <span class="fs-2 d-block text-body-secondary"><%= t('top_menus.all_incoming_emails_subtitle') %></span>
+                                </div>
+                            <% end %>
+                        <% end %>
+                    <% end %>
+
                     <%= link_to email_bounce_events_path, class: "py-8 px-7 d-flex align-items-center" do %>
                         <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
                             <i class="ti ti-mail-cancel"></i>

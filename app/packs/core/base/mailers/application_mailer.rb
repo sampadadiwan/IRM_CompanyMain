@@ -257,6 +257,21 @@ class ApplicationMailer < ActionMailer::Base
     @notification&.model
   end
 
+  # "Save replies to the record" on the custom notification: replies also go to the record's own address, beside
+  # the usual one. Off by default, so every other email's reply-to is untouched.
+  # H10, H11, E23, E25, E26 — openspec/changes/smart-email-filing/business-rules.md#5-save-replies--phase-4
+  private def add_record_reply_address
+    # Real sends only: a preview has no @notification, and must not create an address
+    return unless @custom_notification.save_replies? && @notification && EmailFiling.enabled?
+    # E25 — a sandbox email never leaves the firm's test addresses
+    return if @entity.nil? || @entity.entity_setting.sandbox
+
+    record = EmailFiling.reply_record(custom_notification_documents_owner)
+    return if record.nil? || record.entity_id != @entity.id
+
+    @reply_to = [@reply_to.presence || @from, RecordEmailAddress.for(record).full_address].compact_blank.join(", ")
+  end
+
   # The one gate every DOCUMENT attachment passes through — attach_doc and
   # pw_protect_attach_file below are the only two methods that attach a Document
   # row, so guarding here covers every notification mailer without each one
@@ -313,6 +328,7 @@ class ApplicationMailer < ActionMailer::Base
     # Change the subject if we have a custom notification
     if @custom_notification
       subject = @custom_notification.subject
+      add_record_reply_address
 
       missing = missing_mandatory_attachment_names
       # Only bail out for a real notifier-driven send that we can actually record as skipped

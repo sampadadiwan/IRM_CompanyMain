@@ -94,6 +94,12 @@ class InvestorKycPolicy < ApplicationPolicy
     end
   end
 
+  # Emails filed on this KYC, and its address: the firm's own staff who can see it (smart-email-filing, D6).
+  # Never the investor, who passes show? for their own KYC.
+  def file_mail?
+    belongs_to_entity?(user, record) && !user.curr_role_investor? && show?
+  end
+
   # E: the fields this user may send. M28 (Test M28-7): user_id and kyc_data_id are not KYC columns (sending them
   # only raised a 500); kyc_data_id is read directly by investor_kycs#assign_kyc_data. investor_id is create-only
   # (attr_readonly + same firm).

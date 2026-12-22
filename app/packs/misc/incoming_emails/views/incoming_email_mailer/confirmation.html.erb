@@ -1,0 +1,19 @@
+<%# Where an email went, or why it waits (smart-email-filing mock 4) %>
+<p>Hi <%= @user.first_name %>,</p>
+
+<% subject = @incoming_email.subject.presence || "(no subject)" %>
+<% if @incoming_email.waiting? %>
+  <p>Your email <strong>"<%= subject %>"</strong><%= " and #{pluralize(@file_count, 'file')}" if @file_count.positive? %> arrived, but is not on a record yet.</p>
+  <p>Why: <%= waiting_reason(@incoming_email, @suggested) %>.</p>
+  <p><%= link_to "Choose where it goes", @move_url, class: "btn btn-outline-primary" %></p>
+<% else %>
+  <p>Your email <strong>"<%= subject %>"</strong><%= " and #{pluralize(@file_count, 'file')}" if @file_count.positive? %> <%= @file_count.positive? ? "were" : "was" %> saved to:</p>
+  <p><strong><%= email_record_label(@incoming_email.owner) %></strong></p>
+  <p>
+    <%= link_to "View", @view_url, class: "btn btn-outline-primary" %>
+    &nbsp;
+    <%= link_to "Wrong place? Move it", @move_url %>
+  </p>
+<% end %>
+
+<p style="color: #777; font-size: 12px;">Received <%= l(@incoming_email.received_at.to_date) if @incoming_email.received_at %>. The links open CapHive; nothing changes until you confirm there.</p>

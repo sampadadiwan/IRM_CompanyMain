@@ -11,6 +11,9 @@ en:
       add_event: "Add event"
       add_document: "Add document"
       quick_view: "Quick view"
+      email_record: "Email to this record"
+      email_record_hint: "Get an address: emails sent to it are saved on this record, with their files"
+      email_record_off: "Automatic filing is not switched on for this site yet. Contact support@caphive.com to switch it on."
     quick_view:
       title: "Quick view"
       hint: "This record's open tasks due soonest, latest notes, next events and latest documents - 5 of each. Add one with + Add, or see everything with See all."

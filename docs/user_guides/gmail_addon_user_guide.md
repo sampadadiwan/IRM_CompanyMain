@@ -5,7 +5,7 @@
 This guide explains how to install and use the **CapHive Gmail Add-on**, which lets you file
 investor emails into CapHive without leaving Gmail.
 
-> **Where to find it:** In Gmail on a desktop browser, the orange CapHive hexagon in the right-hand side panel opens the **CapHive Filing** panel (after your administrator shares the add-on and you install it). Filed emails appear in CapHive under Sidebar → [**Stakeholders → View Stakeholders**](/investors) → open the stakeholder → **Misc → Emails** (company admins also get an **Emails** tab). You need a CapHive login and access to the stakeholder you file against.
+> **Where to find it:** In Gmail on a desktop browser, the orange CapHive hexagon in the right-hand side panel opens the **CapHive Filing** panel (after your administrator shares the add-on and you install it). Filed emails appear in CapHive under Sidebar → [**Stakeholders → View Stakeholders**](/investors) → open the stakeholder → **Activity → Emails** (company admins also get an **Emails** tab). You need a CapHive login and access to the stakeholder you file against.
 
 Once installed, you can file an email against the right investor in two clicks, and everyone on
 your team can see it.
@@ -168,7 +168,7 @@ investor.
 - Who filed it, and when
 - The investor it was filed against
 
-Filed emails appear in CapHive on the investor's stakeholder page, under **Misc → Emails**.
+Filed emails appear in CapHive on the investor's stakeholder page, under **Activity → Emails**.
 
 ---
 
@@ -224,7 +224,7 @@ particular sender is consistently matched to the wrong investor, ask your admini
 that investor's email address in CapHive.
 
 **I filed it against the wrong record.** Click **Undo** straight away. If you have moved on, open the
-investor's stakeholder page in CapHive, go to **Misc → Emails**, open the filed email and click **Delete**.
+investor's stakeholder page in CapHive, go to **Activity → Emails**, open the filed email and click **Delete**.
 
 **The panel shows an error.** Note the exact wording and send it to your administrator —
 error messages here identify the cause precisely, and a screenshot of the message is far more
@@ -274,13 +274,13 @@ Open Gmail in a desktop browser and look in the right-hand side panel, below Cal
 Ask your CapHive administrator to share it with your Google account; they send you a link. Open it, choose **Deploy → Test deployments**, click **Install**, then reload Gmail. See [section 3](#3-getting-access).
 
 **Where do filed emails show up in CapHive?**
-On the stakeholder (investor) they were filed against: Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder, then **Misc → Emails** (company admins also see an **Emails** tab). **View in CapHive** in the panel opens the single filed email in CapHive.
+On the stakeholder (investor) they were filed against: Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder, then **Activity → Emails**. **View in CapHive** in the panel opens the single filed email in CapHive.
 
 **Where do the attachments of a filed email go?**
 They are saved as CapHive documents on the filed email, in the stakeholder's document folder under **Incoming Emails** and then a sub-folder named after the sender.
 
 **Is there a page listing every filed email for my organisation?**
-There is no menu link for it, but you can open the [filed emails list](/incoming_emails) directly to list your organisation's filed emails. Day to day, use **Misc → Emails** on each stakeholder's page.
+Yes, for company admins: Sidebar → [**Stakeholders → Needs Filing**](/needs_filing) → **All Incoming Emails**. Day to day, use **Activity → Emails** on each stakeholder's page.
 
 ## Installing, filing and managing filings
 
@@ -297,13 +297,13 @@ Type part of the name into **Search records**, click **Search**, choose the righ
 File it against the first, then search for the second and file again. The add-on only blocks a repeat filing against the same stakeholder, not a filing against a different one. See [section 9](#9-filing-the-same-email-twice).
 
 **How do I undo a filing?**
-Click **Undo** on the confirmation straight after filing; the panel shows "Filing removed.". Later on, open the filed email in CapHive from the stakeholder's **Misc → Emails** list and click **Delete**.
+Click **Undo** on the confirmation straight after filing; the panel shows "Filing removed.". Later on, open the filed email in CapHive from the stakeholder's **Activity → Emails** list and click **Delete**.
 
 **What permission do I need to file emails?**
 A CapHive login in your organisation and permission to see the stakeholder you file against; the search only lists stakeholders you can already open. Installing the add-on itself needs your administrator to share it with your Google account.
 
 **Can I file emails against a fund, deal or portfolio company record?**
-No. The add-on files against stakeholder (investor) records only, so use the stakeholder the correspondence belongs to.
+Not with the add-on, which files on stakeholder (investor) records only. A KYC, commitment or fund has its own email address you can send to instead: see [Email Filing](email_filing_user_guide).
 
 **How does an administrator roll the add-on out to more people?**
 For now, each person's Google account is added to the CapHive add-on project and sent the link, and each person installs it themselves. See [section 10](#10-for-administrators).
@@ -319,13 +319,16 @@ You do not download attachments, find the stakeholder and upload them separately
 **Who typically uses the add-on?**
 Investor relations, fundraising and fund operations staff who correspond with LPs and their advisers from Gmail or Google Workspace.
 
+**Should I use the add-on or forward the email to CapHive?**
+Use the add-on to check the stakeholder before you save. Forward the email when you are on a phone or want it on a KYC, commitment or fund. See [Email Filing](email_filing_user_guide).
+
 **What happens if we don't file emails?**
 Nothing breaks, but colleagues cannot see what was said to an investor, and the history leaves with whoever holds the inbox. If only some teammates file their emails, the record is incomplete.
 
 ## What happens when I…
 
 **What happens when I click File to CapHive?**
-CapHive saves the email, sender, recipients, date and attachments against that stakeholder, recording you as the filer and the time. It appears under the stakeholder's **Misc → Emails** for everyone who can see that stakeholder; no one is notified and the investor is not contacted.
+CapHive saves the email, sender, recipients, date and attachments against that stakeholder, recording you as the filer and the time. It appears under the stakeholder's **Activity → Emails** for everyone who can see that stakeholder; no one is notified and the investor is not contacted.
 
 **What happens if the email was already filed against that stakeholder?**
 Nothing new is saved. The panel shows it as already filed, with who filed it and against which record, whether it was filed from Gmail or Outlook, and no **Undo** is offered.
@@ -351,7 +354,7 @@ No. It only appears in Gmail in a desktop browser.
 Yes. No stakeholder is suggested because the sender is you, so search for the stakeholder and click **File to selected record**. See [section 7](#7-when-nothing-is-suggested).
 
 **Does filing notify the investor or my colleagues?**
-No. Filing only records the email in CapHive; colleagues see it when they open **Misc → Emails** on the stakeholder's page.
+No. Filing only records the email in CapHive; colleagues see it when they open **Activity → Emails** on the stakeholder's page.
 
 **I installed the add-on but my colleague cannot see it.**
 Add-ons install per Google account. Your colleague needs their own invitation from the administrator and must complete the install step themselves.
@@ -365,6 +368,7 @@ For other problems, see [section 11](#11-troubleshooting).
 
 # 16. Related Guides
 
+- [Email Filing](email_filing_user_guide) — file by forwarding or CC, and settle unclear emails.
 - [Outlook Setup](outlook_setup_user_guide) — the same filing from Outlook; duplicates are detected across both.
 - [Stakeholders (Investors)](investors_user_guide) — the stakeholder records emails are filed against.
 - [LP CRM](lp_crm_user_guide) — notes and touch points that sit alongside filed correspondence.

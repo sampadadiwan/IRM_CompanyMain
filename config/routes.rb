@@ -233,7 +233,14 @@ Rails.application.routes.draw do
   resources :email_matches, only: [:create]
   resources :incoming_emails do
     post :sendgrid, on: :collection
+    # The "File" / "Move" popup and its save (smart-email-filing)
+    get :move_form, on: :member
+    patch :move, on: :member
   end
+  # A record's private address, in the breadcrumb "+" menu (smart-email-filing)
+  resource :record_email_address, only: %i[show create]
+  # Emails on no record yet (smart-email-filing)
+  get 'needs_filing', to: 'needs_filing#index', as: :needs_filing
 
   # Shared mail add-in API — Outlook task pane and Gmail add-on both call these.
   # Bearer-token authenticated via Doorkeeper; no session cookie is involved.
