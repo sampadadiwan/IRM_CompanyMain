@@ -1,0 +1,83 @@
+# Managing capital distributions over MCP: which ones are waiting for the team, what can be done to one now and what it would do, and
+# which payments something is missing for. READ ONLY, like every lookup here: the changes themselves are made on the distribution's page, or
+# proposed by Jarvis and confirmed with a passkey (DistributionActionPropose, never an MCP tool).
+# docs/modules/ai/jarvis/jarvis_distribution_management_design.md
+---
+entity: capital_distribution_management
+label: Capital Distribution Work
+model: CapitalDistribution
+area: funds
+description: >-
+  The work of running capital distributions: approving, making notices, marking payments completed, emailing investors and
+  redeeming units. These lookups only read. Counts and amounts are worked out for you: copy them, never add up your own.
+
+tools:
+  list_distribution_work:
+    kind: detail
+    summary: >-
+      Use it for "which distributions need attention", "what distributions are waiting for approval", "which have unpaid
+      investors". Lists the distributions still waiting to be approved, paid or emailed, newest first. Imported
+      distributions, and those made by a dealing date, are left out.
+    params:
+      fund_id:
+        type: integer
+        description: Only this fund's distributions. From list_funds.
+      waiting_for:
+        type: string
+        enum: [approval, payment, emails]
+        description: Only distributions waiting for this. Leave out for all of them.
+    returns:
+      rows: >-
+        One line for each distribution: id, distribution, fund, distribution_date, waiting_for (approval, payment, emails),
+        net_payable, payments, payments_not_completed and their not_completed_amount, completed_not_emailed, view_link.
+      limited: True when more distributions may be waiting than are listed. Say so.
+      note: Said when only the newest distributions were looked at.
+
+  plan_capital_distribution_actions:
+    kind: detail
+    summary: >-
+      Use it for "what can I do with this distribution now", "can I approve it", "what happens if I email the investors",
+      "why can't I mark it paid". Says, for the user asking, each action's state, what it would do and what is in the way.
+      For who a step waits on, use diagnose_capital_distribution or list_distribution_payment_gaps.
+    params:
+      capital_distribution_id:
+        type: integer
+        required: true
+        description: The distribution's ID, from the page or from list_capital_distributions.
+    returns:
+      distribution: Its name.
+      fund: The fund's name.
+      approved: Whether it is approved.
+      actions: >-
+        Each action with its state: available (can be done now), done, blocked (see reason) or not_applicable (never for this
+        distribution); payments is how many it touches; would_do is what it changes and who is emailed.
+      on_screen_only: What is only done on the distribution's page.
+      view_link: Link to the distribution, where each action is a button in the Actions menu.
+
+  list_distribution_payment_gaps:
+    kind: detail
+    summary: >-
+      Use it for "who hasn't got a notice", "who isn't paid yet", "whose bank account is missing", "who won't get the email".
+      Lists the payments of one distribution that one thing is missing for, by investor name, with the full count.
+    params:
+      capital_distribution_id:
+        type: integer
+        required: true
+        description: The distribution's ID, from the page or from list_capital_distributions.
+      gap:
+        type: string
+        required: true
+        enum: [no_notice, notice_not_approved, not_completed, not_emailed, units_not_redeemed, no_bank_account, bank_change_not_confirmed, nobody_to_email]
+        description: >-
+          no_notice (no notice made), notice_not_approved, not_completed (not marked paid), not_emailed, units_not_redeemed,
+          no_bank_account (their KYC has none), bank_change_not_confirmed (new bank details wait for a second approver),
+          nobody_to_email (no contact receives distribution emails).
+      limit:
+        type: integer
+        description: At most this many payments (default 50, at most 100).
+    returns:
+      total_count: How many payments it is missing for. Say this number, not the number of rows.
+      limited: True when there are more than the rows listed.
+      rows: "The payments: investor, folio_id, net_payable, completed, view_link."
+      distribution: The distribution's name.
+      gap: What was asked.

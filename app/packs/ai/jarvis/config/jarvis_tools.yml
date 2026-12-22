@@ -91,3 +91,13 @@ outbox_tools:
   - { name: draft_kpi_report_reminders, category: outbox }
   - { name: list_outbox, category: outbox }
   - { name: propose_outbox_decision, category: outbox }
+
+# Managing capital distributions: Jarvis reads what can be done and proposes it; a person confirms with their passkey. Declared and run only
+# for the users DistributionActionProposalPolicy allows (JarvisToolAllowlist). The first two are read-only MCP lookups.
+# docs/modules/ai/jarvis/jarvis_distribution_management_design.md
+distribution_tools:
+  - list_distribution_work
+  - list_distribution_payment_gaps
+  - distribution_options
+  - propose_distribution_action
+  - propose_new_distribution

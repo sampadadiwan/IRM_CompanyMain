@@ -121,6 +121,13 @@ class JarvisToolRunner
       @scope_label = JarvisPageScope.label(page_scope) if page_scope && tool.name.start_with?("draft_")
     end
 
+    # The distribution tools check the page limit against the distribution or fund they are asked about
+    if tool.is_a?(JarvisDistributionTools::Tool)
+      page_scope = JarvisPageScope.active(@session)
+      tool.bind(turn_seq: @turn_seq, page_scope: page_scope)
+      @scope_label = JarvisPageScope.label(page_scope) if page_scope
+    end
+
     # An argument the lookup cannot use is answered at once and costs the session nothing
     problem = (tool.respond_to?(:check) && tool.check(@args)) || unknown_key_problem(tool)
     return refuse_arguments(problem) if problem
@@ -208,7 +215,7 @@ class JarvisToolRunner
   end
 
   def own_tool?(tool)
-    [JarvisLookupTools::Tool, JarvisOutboxTools::Tool, JarvisBriefingTool::Tool].any? { |type| tool.is_a?(type) }
+    [JarvisLookupTools::Tool, JarvisOutboxTools::Tool, JarvisBriefingTool::Tool, JarvisDistributionTools::Tool].any? { |type| tool.is_a?(type) }
   end
 
   # A lookup Jarvis answers itself: the tool says what the model hears and which rows the table draws from
@@ -654,7 +661,7 @@ class JarvisToolRunner
     return Result.new(for_model: "That result is no longer held. Look it up again before answering.") if entry.nil? && lookup.row_count.to_i.positive?
 
     # An Outbox call repeated by the browser did nothing the second time (E258): say so, so the model does not draft or propose it again
-    note = "this call was already done; nothing was drafted or proposed again" if JarvisOutboxTools::NAMES.include?(lookup.tool_name)
+    note = "this call was already done; nothing was drafted or proposed again" if (JarvisOutboxTools::NAMES + JarvisDistributionTools::NAMES).include?(lookup.tool_name)
     note ||= CUT_NOTE if entry && entry["truncated"]
     Result.new(for_model: { "call_ref" => @call_ref, "data" => entry ? entry["rows"] : [], "repeated" => true, "note" => note }.compact)
   end

@@ -1,0 +1,22 @@
+<%# Jarvis's card for a proposed change to a distribution. Review opens the confirmation popup (GET distribution_action_proposals/:id appends it to
+    <body>); applying it needs the person's passkey there. Jarvis cannot press this button.
+    Locals: proposal, effects, notes %>
+<% label = distribution_action_label(proposal) %>
+<div class="jv-outbox-card" id="jarvis_distribution_action_<%= proposal.id %>" data-jarvis-distribution="proposal">
+  <div class="fw-semibold mb-2"><%= label %>: <%= distribution_action_subject(proposal) %> <span class="text-muted fw-normal">(<%= proposal.fund.name %>)</span></div>
+  <div class="action-summary__list mb-2">
+    <%= render "distribution_action_proposals/effects", effects: %>
+    <% notes.each do |note| %>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-alert-triangle"></i></span>
+        <div><div class="action-summary__desc"><%= note %></div></div>
+      </div>
+    <% end %>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <%= link_to distribution_action_proposal_path(proposal), id: "jarvis_distribution_review_#{proposal.id}", class: "btn btn-success btn-sm", data: { turbo_stream: true } do %>
+      <i class="ti ti-circle-check me-1"></i><%= label %>
+    <% end %>
+    <span class="small text-muted">Nothing happens until you confirm with your passkey. Valid for <%= (DistributionActionProposal::TTL / 60).to_i %> minutes.</span>
+  </div>
+</div>

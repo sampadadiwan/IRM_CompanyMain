@@ -247,7 +247,7 @@ A user past the daily session limit sees "You've reached today's Jarvis limit of
 It keeps what was heard, what was said and a short summary of each lookup so a spike run can be scored. These are deleted each night once older than the firm's retention days (default 90). Gemini keys and tokens are never stored or logged.
 
 **Can Jarvis change or send anything?**
-No. It uses a fixed list of read-only lookups; nothing is created, edited or sent.
+No. Its lookups are read-only. Jarvis can also propose a change to a distribution, but nothing happens until you confirm it on screen with your passkey.
 
 **Why did I get "Only super admins can change Jarvis limits."?**
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.
@@ -304,7 +304,10 @@ You asked again (pressed Space or sent a typed question) before Jarvis had said 
 Jarvis shows a card with the lookups it made for its previous answer (the ones the server recorded: tool, filters, rows, outcome) and a link to that turn in Jarvis activity. It does not count as a lookup.
 
 **Why does Jarvis say it cannot approve or send something?**
-It can only look things up and show them. Ask it for an action and it says so and names the screen where the action is done.
+It looks things up and shows them. Ask it for an action it cannot do and it says so and names the screen where the action is done.
+
+**Can Jarvis approve a distribution or mark investors paid?**
+Only with your passkey. Say "approve Distribution 3" or "mark Arora paid": Jarvis puts a card on screen, you open it, check what will happen and press the passkey button. Saying "yes" out loud does not confirm it. A card lasts five minutes, and asking for something else replaces it. "Mark paid" records that the money went out; it does not pay anyone. Deleting, changing amounts, uploading payments and approving notices are done on the distribution's page.
 
 **Why did a house rule change not apply to my open session?**
 A session keeps the rules it started with so its answers stay consistent. Start a new Jarvis session to use the new rules.

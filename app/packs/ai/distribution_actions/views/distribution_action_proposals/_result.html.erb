@@ -1,0 +1,7 @@
+<%# What the confirmation did, in the server's own sentence. Replaces the popup's body. Local: outcome %>
+<div class="text-center py-3" id="distribution_action_result">
+  <i class="ti ti-circle-check text-success fs-10 d-block mb-2"></i>
+  <div class="fw-bold fs-5" id="distribution_action_sentence"><%= outcome.sentence %></div>
+  <%# A new tab: following the link in this one would end an open Jarvis conversation %>
+  <%= link_to "Open #{outcome.distribution}", capital_distribution_path(outcome.distribution), target: "_blank", rel: "noopener", class: "btn btn-outline-primary mt-3" %>
+</div>

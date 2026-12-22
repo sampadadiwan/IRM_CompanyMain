@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2183,6 +2183,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
     t.index ["previous_refresh_token"], name: "index_devise_api_tokens_on_previous_refresh_token"
     t.index ["refresh_token"], name: "index_devise_api_tokens_on_refresh_token"
     t.index ["resource_owner_type", "resource_owner_id"], name: "index_devise_api_tokens_on_resource_owner"
+  end
+
+  create_table "distribution_action_proposals", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "capital_distribution_id"
+    t.string "action_key", limit: 30, null: false
+    t.string "status", limit: 12, default: "proposed", null: false
+    t.bigint "jarvis_session_id"
+    t.integer "turn_seq"
+    t.json "params"
+    t.string "fingerprint", limit: 64, null: false
+    t.string "digest", limit: 64, null: false
+    t.binary "nonce", limit: 32, null: false
+    t.string "challenge", limit: 64, null: false
+    t.datetime "challenge_expires_at", null: false
+    t.string "confirmation_method", limit: 12
+    t.bigint "webauthn_credential_id"
+    t.json "result"
+    t.string "ip", limit: 45
+    t.string "user_agent"
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["capital_distribution_id"], name: "index_distribution_action_proposals_on_distribution"
+    t.index ["entity_id", "confirmed_at"], name: "index_distribution_action_proposals_on_entity_and_confirmed"
+    t.index ["entity_id"], name: "index_distribution_action_proposals_on_entity_id"
+    t.index ["user_id", "status"], name: "index_distribution_action_proposals_on_user_id_and_status"
+    t.index ["user_id"], name: "index_distribution_action_proposals_on_user_id"
+    t.index ["webauthn_credential_id"], name: "index_distribution_action_proposals_on_webauthn_credential_id"
   end
 
   create_table "distribution_fees", force: :cascade do |t|
@@ -7147,6 +7178,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   add_foreign_key "derivative_events", "funds"
   add_foreign_key "derivative_events", "import_uploads"
   add_foreign_key "derivative_events", "portfolio_investments"
+  add_foreign_key "distribution_action_proposals", "entities"
+  add_foreign_key "distribution_action_proposals", "users"
+  add_foreign_key "distribution_action_proposals", "webauthn_credentials", on_delete: :nullify
   add_foreign_key "doc_check_results", "doc_check_runs", on_delete: :cascade
   add_foreign_key "doc_check_results", "doc_checks", on_delete: :nullify
   add_foreign_key "doc_check_results", "entities"

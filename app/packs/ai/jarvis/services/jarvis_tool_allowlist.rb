@@ -13,7 +13,7 @@ module JarvisToolAllowlist
 
   # @return [Array<String>] the names on the read list
   def names
-    @names ||= (config.fetch("tools") + jarvis_names + outbox_names).freeze
+    @names ||= (config.fetch("tools") + jarvis_names + outbox_names + distribution_names).freeze
   end
 
   # The lookups Jarvis answers itself (JarvisLookupTools), listed in the same file
@@ -24,6 +24,11 @@ module JarvisToolAllowlist
   # Outbox tools (`category: outbox`): listed here so they are on the read list, but only offered to a firm with the outbox on (tools_for)
   def outbox_names
     config.fetch("outbox_tools", []).select { |entry| entry["category"] == "outbox" }.pluck("name")
+  end
+
+  # Managing distributions: on the read list, but only offered where DistributionActionProposalPolicy allows it (tools_for)
+  def distribution_names
+    config.fetch("distribution_tools", [])
   end
 
   def config
@@ -43,6 +48,10 @@ module JarvisToolAllowlist
     # The firm's switch: with the outbox off the four tools are simply absent, so they are neither declared nor run (E250, X226)
     outbox = entity&.permissions&.enable_agent_outbox? ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
     briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
-    mcp.merge(own).merge(briefing).merge(outbox)
+    # A user the policy refuses gets none of the five, so they are neither declared nor run
+    manages = DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?
+    mcp = mcp.except(*distribution_names) unless manages
+    distributions = manages ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    mcp.merge(own).merge(briefing).merge(outbox).merge(distributions)
   end
 end

@@ -569,7 +569,7 @@ export default class extends Controller {
   outboxOutcome(event) {
     const text = event.detail && event.detail.text
     if (!text || !this.client || !this.session || !["listening", "speaking", "thinking", "lookup"].includes(this.state)) return
-    this.tellModel(`Outbox update: ${text}`, "App update:", text)
+    this.tellModel(`${event.detail.source || "Outbox"} update: ${text}`, "App update:", text)
   }
 
   // A turn started by the app: the model is told `text`, the panel shows `shown` under its own label
