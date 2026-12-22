@@ -28,6 +28,11 @@ class FundScenariosController < ApplicationController
   def show
     @tab = TABS.include?(params[:tab]) ? params[:tab] : "scenario"
     @add_kind = params[:kind].presence if params[:add]
+    respond_to do |format|
+      format.html
+      # One scenario with all its details; prints saved results only
+      format.pdf { send_scenario_pdf }
+    end
   end
 
   def new
@@ -143,6 +148,13 @@ class FundScenariosController < ApplicationController
   end
 
   private
+
+  def send_scenario_pdf
+    pdf = FundScenarioPdf.new(@fund_scenario)
+    return redirect_to(@fund_scenario, alert: "There are no computed results to download yet. Compute the scenario first, then try again.") unless pdf.result
+
+    send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "attachment"
+  end
 
   def set_fund_scenario
     @fund_scenario = policy_scope(FundScenario).find(params[:id])

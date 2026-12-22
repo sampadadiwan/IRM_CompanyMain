@@ -169,6 +169,22 @@ module FundScenariosHelper
     tag.span(label, class: "fs-src fs-src--#{source}", data: { bs_toggle: "tooltip", bs_title: help })
   end
 
+  # Row heading of the sensitivity grid, in the basis the exit was priced in
+  def scenario_sensitivity_row_label(basis, value, fund)
+    case basis
+    when "price_per_share" then "#{scenario_money((value.to_f * 100).round, fund)}/sh"
+    when "proceeds" then scenario_money((value.to_f * 100).round, fund)
+    else "#{number_with_precision(value, precision: 2, strip_insignificant_zeros: true)}×"
+    end
+  end
+
+  # Cell background of the grid: green above the reference IRR, red below, stronger when further away
+  def scenario_sensitivity_color(value, reference)
+    diff = value.nil? ? 0 : value - reference
+    color = diff >= 0 ? "var(--bs-success)" : "var(--bs-danger)"
+    "color-mix(in srgb, #{color} #{[diff.abs * 10, 45].min.round}%, var(--bs-body-bg, #fff))"
+  end
+
   def scenario_money(cents, fund)
     Money.new(cents, fund.currency).format(no_cents_if_whole: false)
   rescue StandardError

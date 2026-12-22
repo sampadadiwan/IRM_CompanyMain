@@ -25,8 +25,12 @@
         <p class="fs-hero__desc"><%= fund_scenario.description %></p>
       <% end %>
     </div>
-    <% if can_edit %>
-      <div class="fs-hero__actions">
+    <div class="fs-hero__actions">
+      <%= link_to fund_scenario_path(fund_scenario, format: :pdf), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "fund_scenario_pdf_btn",
+            data: { turbo: false, bs_toggle: "tooltip", bs_title: "This scenario's results, assumptions, companies, cash flows and sensitivity grid in one file" } do %>
+        <i class="ti ti-file-download"></i> Download PDF
+      <% end %>
+      <% if can_edit %>
         <div class="dropdown">
           <button class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-dots"></i> More</button>
           <div class="dropdown-menu dropdown-menu-end">
@@ -41,8 +45,8 @@
         <% end %>
         <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#publishFundScenarioModal"
                 data-bs-title="Save these figures as fund ratios labelled with this scenario's name. Reported ratios are not touched."><i class="ti ti-upload"></i> Publish ratios</button>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
   </div>
 
   <dl class="fs-hero__facts">

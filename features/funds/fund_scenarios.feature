@@ -31,4 +31,6 @@ Scenario: Engine parity, assumption effects, publish and investor isolation
   And the result stores compact cash flows that reproduce its fund IRR
   When I publish the fund scenario
   Then the published ratios carry the scenario name and not "Default"
+  When I download the fund scenario PDF from its page
+  Then the fund scenario PDF has every section of this scenario only
   And an investor cannot see the fund scenario or its published ratios
