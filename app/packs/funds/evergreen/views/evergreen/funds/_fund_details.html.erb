@@ -32,6 +32,9 @@
               end
       tabs << ["Portfolio", "portfolio", "portfolio_dashboard_frame", dashboard_fund_path(fund, dashboard_name: "Portfolio Dashboard"), below]
     end
+    # Ratios: the same fund-level screen a closed-ended fund shows (funds/_owner_fund_details); the ratio job
+    # reads this fund's remittance / distribution payments and portfolio, so it works unchanged for evergreen
+    tabs << ["Ratios", "ratios", "fund_ratios_frame", fund_ratios_path(fund_id: fund.id, fund_ratios_only: true, owner_type: "Fund", scenario: "Default", basis_note: true)]
     tabs << ["Documents", "docs", "documents_tree_frame", folder_documents_path(entity_id: fund.entity_id, folder_id: fund.document_folder.id, show_root_docs: true, doc_search: true)] if fund.document_folder
     tabs << ["Notifications", "notifications", "custom_notifications_frame", custom_notifications_path(q: { owner_id_eq: fund.id, owner_type_eq: "Fund" })]
     tabs << ["Access", "access-rights", "access_rights_frame", access_rights_path(owner_id: fund.id, owner_type: "Fund", entity_id: current_user.entity_id, form_type: nil)]
@@ -40,7 +43,7 @@
     # Icon per tab / screen, and a one-line description for the screens inside a dropdown tab
     icons = { "dealing-group" => "ti-calendar", "dealing" => "ti-calendar-event", "subscriptions" => "ti-login",
               "redemptions" => "ti-logout", "nav-group" => "ti-chart-line", "nav" => "ti-chart-line", "fees" => "ti-receipt",
-              "investors" => "ti-users", "portfolio" => "ti-briefcase", "docs" => "ti-file-text",
+              "investors" => "ti-users", "ratios" => "ti-percentage", "portfolio" => "ti-briefcase", "docs" => "ti-file-text",
               "notifications" => "ti-bell", "access-rights" => "ti-lock" }
     hints = { "dealing" => "When orders are priced", "subscriptions" => "Open and past subscription orders",
               "redemptions" => "Open and past redemption orders", "nav" => "NAV per unit by date",
