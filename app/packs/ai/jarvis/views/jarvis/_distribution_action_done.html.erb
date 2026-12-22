@@ -1,0 +1,12 @@
+<%# The card after the person confirmed (replaced by id from the confirm response). Locals: proposal, outcome %>
+<div class="jv-outbox-card" id="jarvis_distribution_action_<%= proposal.id %>" data-jarvis-distribution="done">
+  <div class="action-summary__list mb-0">
+    <div class="action-summary__item action-summary__item--green">
+      <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+      <div>
+        <div class="action-summary__title"><%= outcome.sentence %></div>
+        <div class="action-summary__desc">Confirmed by you. <%= link_to "Open #{outcome.distribution}", capital_distribution_path(outcome.distribution), target: "_blank", rel: "noopener" %></div>
+      </div>
+    </div>
+  </div>
+</div>

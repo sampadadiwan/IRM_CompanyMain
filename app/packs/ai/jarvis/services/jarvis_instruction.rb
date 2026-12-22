@@ -2,7 +2,7 @@
 
 require "erb"
 
-# Renders the system instruction (config/jarvis_instruction.md.erb) for one user: first name, firm name, today's date,
+# Renders the system instruction (config/jarvis_instruction.md.erb) for one user: first name, firm name, today's date and financial year,
 # the fixed rules and, after them, the firm's house rules (JarvisHouseRule). It carries no data. The names and the firm's
 # preferences are user-editable text, so each is flattened to one short line before it goes into the instruction (no newline
 # can start a new "rule"); the block says the fixed rules win.
@@ -26,15 +26,33 @@ module JarvisInstruction
   def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil, surface: nil)
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
-      today: I18n.l(Time.zone.today),
+      today: today_words, financial_year: financial_year_words(entity),
       # Phase 6: the firm's Outbox switch picks the rule about reminders; with it off Jarvis only reads (E251)
       outbox: entity.permissions&.enable_agent_outbox? || false,
+      # Managing distributions comes with Jarvis, but not for a user the policy refuses (no funds, an RM): they are told they can only look
+      distributions: DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?,
       # D46 — "N answers ready" is said at the start only when there are some (the badge's own count: one COUNT)
       ready_count: ready_count(user),
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),
       scope_label: page_scope && line(JarvisPageScope.label(page_scope)),
       house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []
     )
+  end
+
+  # "Tuesday 22 December 2026 (2026-12-22)". A numeric date in the screen's format ("05/06/2026") can be read as two different days, and the
+  # model works "last month" and "this quarter" out from it. English whatever the user's language: the whole instruction is.
+  def today_words(date = Time.zone.today) = "#{date_words(date, weekday: true)} (#{date.iso8601})"
+
+  # The firm's own financial year (EntitySetting: April in India, January in the US, unless the firm set another month)
+  def financial_year_words(entity)
+    setting = entity.entity_setting || EntitySetting.new
+    start = setting.start_of_financial_year_date
+    "#{date_words(start)} to #{date_words(start + 1.year - 1.day)} (#{start.iso8601} to #{(start + 1.year - 1.day).iso8601})"
+  end
+
+  def date_words(date, weekday: false)
+    words = "#{date.day} #{I18n.t('date.month_names', locale: :en)[date.month]} #{date.year}"
+    weekday ? "#{I18n.t('date.day_names', locale: :en)[date.wday]} #{words}" : words
   end
 
   # @return [Integer] deep answers waiting for the user; 0 for a firm whose front door is still the Support Assistant (no deep answers there)

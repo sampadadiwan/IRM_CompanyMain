@@ -9,7 +9,7 @@
 # that arrived after the marker carry "new" => true. Read only: moving the marker is the caller's job (mark_heard with "through").
 module JarvisBrief
   WINDOWS = %w[week last_brief].freeze
-  SECTIONS = %w[OverdueCalls Kycs Distributions ComplianceDuties Documents MoneyMoved GoingWell DataIssues ComingUp PortfolioNeeds Portfolio].freeze
+  SECTIONS = %w[OverdueCalls UnverifiedMoney Kycs Distributions ComplianceDuties Deadlines MyWork Documents MoneyMoved GoingWell DataIssues ComingUp PortfolioNeeds Portfolio].freeze
   TILE_ORDER = %i[overdue money kycs due documents kpis].freeze
   SEVERITY_ORDER = %w[high medium low info].freeze
   NEEDS_SPOKEN = 3
@@ -39,7 +39,7 @@ module JarvisBrief
       since = stamp(ctx.window_start)
       { "since" => since, "through" => ctx.now.iso8601, "firm" => ctx.user.entity&.name.to_s, "window" => ctx.window,
         "window_words" => ctx.week? ? "this week" : "since your last brief, #{since}",
-        "layout" => layout.to_h, "flags" => flags, "ask_next" => ctx.asks.uniq.first(ASKS),
+        "layout" => layout.to_h, "flags" => flags, "ask_next" => (ctx.asks + ctx.more_asks).uniq.first(ASKS),
         "spoken" => spoken(ctx, ranked, money_in), "empty" => empty?(ctx), "brief" => true,
         "amounts" => ctx.amounts.map { |text, (amount, currency)| { "text" => text, "amount" => amount.to_s, "currency" => currency } } }
     end

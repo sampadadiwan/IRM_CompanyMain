@@ -27,11 +27,12 @@ module JarvisBrief
 
     private
 
-    # Investors with an unpaid remittance on a call that is not fully collected (ids only, distinct in SQL)
+    # Investors who still owe on an approved call, due or not (ids only, distinct in SQL). Not by status: a row whose money has arrived and
+    # waits to be verified reads Pending, and a draft call asks nobody for money yet.
     def owing_investors(investor_ids)
-      open_calls = @ctx.scoped(CapitalCall).where("capital_calls.collected_amount_cents < capital_calls.call_amount_cents").select(:id)
-      @ctx.scoped(CapitalRemittance).where(investor_id: investor_ids.compact, capital_call_id: open_calls)
-          .where.not(status: JarvisBriefingInbox::PAID_STATUSES).distinct.pluck(:investor_id)
+      @ctx.scoped(CapitalRemittance).where(investor_id: investor_ids.compact, capital_call_id: CapitalCall.where(approved: true).select(:id))
+          .where("(#{CapitalRemittance::OUTSTANDING_CENTS_SQL}) > ?", CapitalRemittance::LATE_ALLOWANCE_CENTS)
+          .unscope(:order).distinct.pluck(:investor_id)
     end
 
     def flag(severity, list, why, short, key)

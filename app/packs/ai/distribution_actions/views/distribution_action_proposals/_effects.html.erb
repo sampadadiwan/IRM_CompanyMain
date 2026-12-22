@@ -1,0 +1,11 @@
+<%# What the action does, one tinted card each (the action-summary look of users/_reset_two_factor_modal). Shared by Jarvis's card and the
+    popup, so the two never say different things. Local: effects (DistributionActionPlan::Effect) %>
+<% effects.each do |effect| %>
+  <div class="action-summary__item action-summary__item--<%= effect.tone %>">
+    <span class="action-summary__icon"><i class="ti ti-<%= effect.icon %>"></i></span>
+    <div>
+      <div class="action-summary__title"><%= effect.title %></div>
+      <% if effect.desc.present? %><div class="action-summary__desc"><%= effect.desc %></div><% end %>
+    </div>
+  </div>
+<% end %>

@@ -45,6 +45,11 @@ module DistributionReview
       names
     end
 
+    # The payments (or commitments) a step waits on, all of them, for a caller that counts or lists them itself
+    # @param step [String] a key of SCOPES
+    # @return [ActiveRecord::Relation]
+    def scope_for(step) = send(SCOPES.fetch(step))
+
     private
 
     # The same test CreatePayments#generated? makes

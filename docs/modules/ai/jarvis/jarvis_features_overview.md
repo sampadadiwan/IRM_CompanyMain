@@ -9,7 +9,7 @@ Jarvis is a voice and typed assistant for fund managers (company admins and empl
 question out loud or by typing, such as "Which capital calls are overdue?". Jarvis looks the answer up in the firm's own data,
 speaks a short answer and draws a table, chart or headline figures on screen. It reads data through the same tools and access
 rules as the MCP server (`/mcp`), as the signed-in user, so it never sees more than that person may open. It does not write
-business data. The one exception is drafting reminders into the Agent Outbox, where a person still approves with a passkey. The
+business data. The exceptions are drafting reminders into the Agent Outbox and proposing changes to distributions; a person still approves both with a passkey. The
 voice runs in the browser against Google Gemini Live, using the firm's own Gemini key.
 
 ## Features at a glance
@@ -22,6 +22,7 @@ voice runs in the browser against Google Gemini Live, using the firm's own Gemin
 | 4 | Deep answers | "Why..." questions get a checked, slower answer | Front door `both` or `jarvis` (CapHive super admin) |
 | 5 | Typed mode, front door | Jarvis without voice; Jarvis in place of the Support Assistant window | `jarvis_voice_enabled`, `jarvis_front_door` (CapHive super admin) |
 | 6 | Outbox drafting | Draft and propose reminders; a person approves | `enable_agent_outbox` permission (CapHive super admin) |
+| 6b | Managing distributions | Propose approving, paying, emailing or creating a distribution; the person confirms with a passkey ([design](jarvis_distribution_management_design.md)) | `enable_jarvis` (comes with Jarvis) |
 | 7 | IC deck | The sitting's answers (up to 12) become slides | Same as 1 |
 | 8 | Stage mode | Full-screen Jarvis for demos | `jarvis_stage_allowed` (CapHive super admin) |
 | 9 | Chart reveal | The chart grows as Jarvis speaks | Same as 1 |
@@ -115,6 +116,8 @@ sequenceDiagram
 
 - **Key point:** the model only ever passes a `call_ref` and column names to the screen tools. It never sends a figure, so the
   table can only show what the server looked up.
+- **Why questions on funds:** `explain` (`JarvisExplainTool`) is one lookup in front of ten of the Support Assistant's explain / diagnose / why_no
+  lookups; see [40 CFO and operations questions](jarvis_40_cfo_ops_questions.md).
 - **Where the tool list comes from:** `app/packs/ai/jarvis/config/jarvis_tools.yml`, intersected with what the user's MCP role is
   offered; names and arguments come from the ontology YAML (`app/packs/ai/mcp_server/ontology/`). `list_account_entries` is
   deliberately not on it.

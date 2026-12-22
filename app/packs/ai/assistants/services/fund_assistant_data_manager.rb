@@ -270,6 +270,12 @@ class FundAssistantDataManager
       details: fund.details,
       first_close_date: fund.first_close_date,
       last_close_date: fund.last_close_date,
+      # The fund's own headline amounts, as list_funds gives them, so "how much have we called from Fund I?" needs one lookup
+      committed_amount: fund.committed_amount.format,
+      call_amount: fund.call_amount.format,
+      uncalled: (fund.committed_amount - fund.call_amount).format,
+      collected_amount: fund.collected_amount.format,
+      distribution_amount: fund.distribution_amount.format,
       signatory_emails: fund.esign_emails,
       view_link: "/funds/#{fund.id}"
     }

@@ -46,6 +46,10 @@ Each firm chooses what the assistant icon (and the **S** key) opens, under [**Ad
 
 Jarvis must be switched on for the firm first ("Jarvis must be switched on for this firm first."). A user Jarvis refuses (an investor, or CapHive support using "Login as") keeps the Support Assistant window whatever the door says. A firm can also turn its **voice** switch off; typed questions then work with no Gemini key, and a simple lookup or how-to question is answered by the quick profile on a small model (no code tools, up to 10 lookups, 60 seconds), shown as the same answer card.
 
+## Why questions about a fund
+
+Ask "why was Vridhi called two crore?", "why did IRR go up?", "why hasn't the notice gone out?" or "what's left to do on Call 5?". Jarvis looks up the working CapHive keeps and says the reason straight away. It covers fund ratios, call amounts, notices, distribution payments, an investor's balance, and what is left on a call or a distribution. If the records give no reason, Jarvis says so. The **Dig deeper** card still appears if you want a longer answer.
+
 ## Deep answers (why questions)
 
 Jarvis sorts each typed or spoken question on the server: a **lookup** ("who is late on Call 4?"), a **how-to** ("how do I reissue a call notice?") or a **why / looks wrong** ("why is Kotak's fee different?"). A lookup is answered at once. A how-to shows a **guide card** with the matching steps and an **Open the guide ›** link. A why question shows an **offer card**: Jarvis says it is worth checking properly and waits.
@@ -198,13 +202,17 @@ The card shows, top to bottom:
 
 - **The verdict**, for example "3 things need you today", coloured red, amber or green.
 - **Key numbers** such as overdue calls, money in, expired KYCs, what is due in the next 7 days, new documents and KPI reports. A number with nothing to say is left out.
-- **Needs you**: what is wrong, ranked high, medium or low, who acts (the fund team, the investor or the portfolio company) and up to two buttons that open the record.
+- **Needs you**: overdue calls, money received but not verified, expired KYCs, late side letter obligations, compliance duties and register items, approvals waiting for you and overdue tasks, ranked high, medium or low, who acts (the fund team, the investor or the portfolio company) and up to two buttons that open the record.
 - **Coming up**, **Money moved** and **Portfolio** tables with a comment column. The portfolio table is left out if the firm has no portfolio companies.
-- **Going well** (for example a call that became fully collected) and **Data issues** (a payment dated well before it was entered: check it is not a duplicate).
+- **Going well** (for example a call that became fully collected) and **Data issues** (a payment dated well before it was entered: check it is not a duplicate; calls and distribution payments left open for months, with the amount).
 - **Ask next**: up to five buttons with a likely next question ("Who hasn't paid Call 5?"). Tapping one asks Jarvis that question, and starts Jarvis first if it is off.
 - **Download PDF** at the bottom: the same brief with every row, no buttons.
 
 If there is nothing at all, the card says **All clear**.
+
+**Why is money I received not in "overdue"?** Money recorded against a call counts as received even before someone verifies it. It has its own line, "received and not verified yet", until it is verified.
+
+**Why is a payment I entered this week not in "Money in this week"?** Money in goes by the date it was **paid**. Entering last year's payments does not make them this week's money; they appear under Data issues instead.
 
 Reading a brief counts as hearing it: the dashboard **briefing card** (the news the CapHive sweep noted since you last heard a briefing) then goes away. That card is separate and unchanged. Every 15 minutes CapHive notes four kinds of news for each firm that switched them on: a **call gone overdue**, a **KYC that expired**, a **large payment** and **new documents**. A firm admin chooses the kinds, and the large-payment amount (one amount for the firm in major units, default 10000000, must be more than 0), under [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) → **Briefings**. All four are off until switched on. When a GP user opens the dashboard panel (or the floating panel) with news they have not heard, that card lists up to 20 lines, each a link to the record. **Brief me** on it starts Jarvis if needed; **Dismiss** hides the card without a word. Each person sees only what they may open. The firm's briefing switches decide what is pushed at you unasked; they do not hide anything from Brief me, which you asked for.
 
@@ -247,7 +255,7 @@ A user past the daily session limit sees "You've reached today's Jarvis limit of
 It keeps what was heard, what was said and a short summary of each lookup so a spike run can be scored. These are deleted each night once older than the firm's retention days (default 90). Gemini keys and tokens are never stored or logged.
 
 **Can Jarvis change or send anything?**
-No. It uses a fixed list of read-only lookups; nothing is created, edited or sent.
+No. Its lookups are read-only. Jarvis can also propose a change to a distribution, but nothing happens until you confirm it on screen with your passkey.
 
 **Why did I get "Only super admins can change Jarvis limits."?**
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.
@@ -304,7 +312,10 @@ You asked again (pressed Space or sent a typed question) before Jarvis had said 
 Jarvis shows a card with the lookups it made for its previous answer (the ones the server recorded: tool, filters, rows, outcome) and a link to that turn in Jarvis activity. It does not count as a lookup.
 
 **Why does Jarvis say it cannot approve or send something?**
-It can only look things up and show them. Ask it for an action and it says so and names the screen where the action is done.
+It looks things up and shows them. Ask it for an action it cannot do and it says so and names the screen where the action is done.
+
+**Can Jarvis approve a distribution or mark investors paid?**
+Only with your passkey. Say "approve Distribution 3" or "mark Arora paid": Jarvis puts a card on screen, you open it, check what will happen and press the passkey button. Saying "yes" out loud does not confirm it. A card lasts five minutes, and asking for something else replaces it. "Mark paid" records that the money went out; it does not pay anyone. Deleting, changing amounts, uploading payments and approving notices are done on the distribution's page.
 
 **Why did a house rule change not apply to my open session?**
 A session keeps the rules it started with so its answers stay consistent. Start a new Jarvis session to use the new rules.

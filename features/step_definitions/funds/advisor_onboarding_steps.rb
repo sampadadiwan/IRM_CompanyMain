@@ -344,3 +344,11 @@ end
 Then('the advisor should see {string}') do |text|
   expect(page).to have_content(text)
 end
+
+# What the advisor himself sees after an upload: his own upload's page, the failed-rows banner and the Results file
+Then('the advisor should see the failed rows and the Results file on the upload page') do
+  visit(import_upload_path(@import_upload))
+  expect(page).to have_content("Import Upload:")
+  expect(page).to have_content("Failed to import 1 rows")
+  expect(page).to have_link("Results")
+end

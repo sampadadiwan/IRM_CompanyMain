@@ -92,6 +92,9 @@ module McpToolRegistry
     PreviewCapitalCallTool
     PreviewCapitalDistributionTool
     DiagnoseCapitalDistributionTool
+    ListDistributionWorkTool
+    PlanCapitalDistributionActionsTool
+    ListDistributionPaymentGapsTool
     ExplainDistributionPaymentTool
     WhyNoDistributionPaymentTool
     WhyNoUnitsRedeemedTool

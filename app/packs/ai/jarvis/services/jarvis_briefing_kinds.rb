@@ -50,7 +50,8 @@ class JarvisBriefingKinds
     # start of the day after its due date, so it is the same instant however late the sweep ran.
     def call_overdue(entity, now)
       today = now.to_date
-      calls = CapitalCall.where(entity_id: entity.id, due_date: (today - WINDOW.in_days.to_i)...today)
+      # Approved only: nobody has been asked for a draft call's money, so it cannot be late (as CapitalRemittance.late)
+      calls = CapitalCall.where(entity_id: entity.id, approved: true, due_date: (today - WINDOW.in_days.to_i)...today)
                          .where("collected_amount_cents < call_amount_cents").pluck(:id, :fund_id, :due_date)
       Found.new(calls.map do |id, fund_id, due|
         row("call_overdue", "CapitalCall", id, fund_id, due.next_day.in_time_zone, "call_overdue:#{id}")

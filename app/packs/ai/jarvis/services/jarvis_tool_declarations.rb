@@ -178,6 +178,36 @@ class JarvisToolDeclarations
                         parameters: { type: "object", properties: { since: { type: "string", description: "A past day, YYYY-MM-DD" } } } }
   }.freeze
 
+  # JarvisExplainTool: one lookup for every fund-side "why". The enum of `about` is cut to what the user is offered (parameters_schema)
+  EXPLAIN = {
+    description: "Explain ONE figure or record of a fund, with its working from the records. Use it for why, how is it worked out, does it look right, what is left to do. " \
+                 "about: fund_ratio = why a fund's or investor's IRR, TVPI, DPI, RVPI or MOIC is what it is (fund_id, name); ratio_change = why it rose or fell between two " \
+                 "dates (fund_id, name); call_amount = why an investor was called that amount; missing_from_call = why an investor is not in a call; notice = whether an " \
+                 "investor's notice went out and what stopped it; distribution_amount = why an investor is paid that amount, gross to net; missing_from_distribution = why " \
+                 "an investor has no payment; investor_balance = what makes up one commitment's called, collected and uncalled; capital_call or capital_distribution = what " \
+                 "is done, what is left and what blocks it. Ids come from a lookup, never a guess. Say the reason it returns; if it returns none, say the records do not give one.",
+    parameters: {
+      type: "object",
+      properties: {
+        about: { type: "string", description: "What to explain" },
+        fund_id: { type: "integer", description: "fund_ratio, ratio_change: the fund" },
+        name: { type: "string", description: "fund_ratio, ratio_change: the ratio, e.g. TVPI or IRR" },
+        end_date: { type: "string", description: "fund_ratio: the as-of date, YYYY-MM-DD. Left out, the latest" },
+        from_date: { type: "string", description: "ratio_change: the earlier date, YYYY-MM-DD. Left out, the one before the latest" },
+        to_date: { type: "string", description: "ratio_change: the later date, YYYY-MM-DD. Left out, the latest" },
+        capital_call_id: { type: "integer", description: "The call, from list_capital_calls" },
+        capital_remittance_id: { type: "integer", description: "The investor's row in a call, from list_capital_remittances" },
+        capital_distribution_id: { type: "integer", description: "The distribution, from list_capital_distributions" },
+        capital_distribution_payment_id: { type: "integer", description: "The investor's row in a distribution, from list_capital_distribution_payments" },
+        capital_commitment_id: { type: "integer", description: "The investor's commitment, from list_capital_commitments" },
+        investor_name: { type: "string", description: "With a call, a distribution or a ratio: the investor, exactly as a lookup returned the name" },
+        folio_id: { type: "string", description: "The investor's folio, instead of the name" },
+        notice: { type: "string", description: "notice: call_notice (default) or payment_confirmation for a call; leave out for a distribution" }
+      },
+      required: %w[about]
+    }
+  }.freeze
+
   # add-jarvis-outbox D40 (phase 6): the four Outbox tools. They only DRAFT and PROPOSE; there is no tool that confirms or sends (D32). Ids come
   # from the server: a capital call the user may see, or the call_ref of a lookup Jarvis already made. Declared only for firms with the outbox
   # on (JarvisToolAllowlist drops them otherwise).
