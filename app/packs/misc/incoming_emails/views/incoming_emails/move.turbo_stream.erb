@@ -1,0 +1,12 @@
+<%# The email left this list: drop its row, close the popup, and redraw the count (needs_filing/index, or a record's Emails tab) %>
+<%= turbo_stream.remove dom_id(@incoming_email) %>
+<%# All Incoming Emails still lists it: its row (an id of its own) is redrawn with the new record %>
+<%= turbo_stream.replace dom_id(@incoming_email, :all), partial: "incoming_emails/incoming_email", locals: { incoming_email: @incoming_email } %>
+<%= turbo_stream.replace "email_move", turbo_frame_tag("email_move") %>
+<% waiting = IncomingEmailPolicy.needs_filing(current_user).count %>
+<%= turbo_stream.replace "needs_filing_count", partial: "needs_filing/count", locals: { count: waiting } %>
+<% if waiting.zero? %>
+  <%= turbo_stream.update "needs_filing_list", partial: "needs_filing/empty" %>
+<% end %>
+<%# user_alert: always on the page, unlike the flash box, which is there only when the page loaded with a message (as tasks/create) %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", locals: { notice: @notice } %>

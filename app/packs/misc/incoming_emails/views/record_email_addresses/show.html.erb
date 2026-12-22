@@ -1,0 +1,49 @@
+<%# "Email to this record" (smart-email-filing mock 5), opened from the breadcrumb "+" menu into the layout's event_modal
+    frame. Same popup as the calendar feed's private link: copy it, or replace it after a summary of what happens. %>
+<% owner_params = { owner_type: EmailFiling.type_of(@owner), owner_id: @owner.id } %>
+<% if turbo_frame_request? %>
+  <%= render layout: "events/modal", locals: { size: "modal-lg" } do %>
+    <div data-event-modal-target="details" id="record_email_address">
+      <div class="modal-header align-items-start">
+        <div>
+          <h5 class="modal-title mb-1"><i class="ti ti-mail-forward me-1" aria-hidden="true"></i>Email to this record</h5>
+          <div class="event-modal__sub small"><%= email_record_label(@owner) %></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "record_email_addresses/body", address: @address, owner: @owner, replaced: @replaced %>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-link link-danger btn-sm px-0 text-decoration-none" data-action="event-modal#confirmDelete"
+                title="Use this if the address reached someone it should not have. The old address stops filing at once."
+                data-bs-toggle="tooltip" data-bs-trigger="hover">
+          <i class="ti ti-refresh" aria-hidden="true"></i> Get a new address
+        </button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+      </div>
+    </div>
+
+    <div class="d-none" data-event-modal-target="confirm">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-refresh me-1" aria-hidden="true"></i>Get a new address?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "record_email_addresses/replace_confirm" %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-action="event-modal#cancelDelete">Cancel</button>
+        <%= button_to record_email_address_path, params: owner_params, class: "btn btn-danger", form_class: "d-inline",
+                      form: { data: { event_modal_keep_open: true } } do %>
+          <i class="ti ti-refresh" aria-hidden="true"></i> Replace Address
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <%# Opened as a page of its own (a new tab, or no JavaScript): the address only; replace it from the popup %>
+  <%= render FormCard.new(title: "Email to this record: #{email_record_label(@owner)}") do %>
+    <%= render "record_email_addresses/body", address: @address, owner: @owner, replaced: @replaced %>
+  <% end %>
+<% end %>

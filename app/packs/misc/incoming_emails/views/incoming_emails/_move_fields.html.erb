@@ -1,0 +1,49 @@
+<%# locals: in_popup. Picking a stakeholder reloads this body with their records; saving is a second form. %>
+<% files = @incoming_email.documents.size %>
+<% if @error.present? %>
+  <div class="alert alert-danger py-2"><i class="ti ti-alert-triangle me-1"></i><%= @error %></div>
+<% end %>
+
+<%= form_with url: move_form_incoming_email_path(@incoming_email), method: :get, data: { controller: "report-view-filter" } do |f| %>
+  <div class="form-group mb-3">
+    <%= f.label :investor_id, "Stakeholder" %>
+    <%= f.select :investor_id, options_for_select(@investor_options, @investor&.id), { include_blank: "Choose a stakeholder" },
+                 class: "form-select", data: { action: "change->report-view-filter#pick" } %>
+    <small class="form-text text-muted">Only stakeholders you have access to are listed.</small>
+  </div>
+<% end %>
+
+<%= form_with url: move_incoming_email_path(@incoming_email), method: :patch, data: { turbo: in_popup } do |f| %>
+  <% if @investor %>
+    <fieldset class="mb-3">
+      <legend class="form-label fs-3 mb-1">Attach to</legend>
+      <% @targets.each_with_index do |(label, value), index| %>
+        <div class="form-check">
+          <%= f.radio_button :target, value, id: "email_target_#{index}", class: "form-check-input", required: true %>
+          <%= f.label :target, label, for: "email_target_#{index}", class: "form-check-label" %>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-primary-subtle mb-3">
+    <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-white" style="width:36px;height:36px;">
+      <i class="ti ti-paperclip fs-5 text-primary"></i>
+    </span>
+    <div>
+      <div class="fw-semibold text-dark lh-sm"><%= files.zero? ? "The email moves; it has no files" : "The email and its #{pluralize(files, 'file')} move together" %></div>
+      <div class="text-muted small mt-1">They appear in the Emails tab of the record you choose. No one is emailed.</div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2">
+    <% if in_popup %>
+      <button type="button" class="btn btn-outline-secondary" data-action="frame-popup#close"><%= t_common(:cancel) %></button>
+    <% else %>
+      <%= link_to t_common(:cancel), incoming_email_path(@incoming_email), class: "btn btn-outline-secondary" %>
+    <% end %>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", disabled: @investor.nil? do %>
+      <i class="ti ti-check me-1"></i>File Email
+    <% end %>
+  </div>
+<% end %>

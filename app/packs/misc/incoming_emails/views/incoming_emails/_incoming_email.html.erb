@@ -1,25 +1,26 @@
-
-<tr id="<%= dom_id incoming_email %>">
-  <td>
-    <%= incoming_email.from %>
-  </td>
-  <td>
-    <%= incoming_email.subject %>
-  </td>
-  <td>
-    <% if incoming_email.owner.present? %>
-      <%= link_to incoming_email.owner.to_s, incoming_email.owner %>
-    <% else %>
-      <span class="text-muted">Unmatched</span>
+<% files = @file_counts ? @file_counts.fetch(incoming_email.id, 0) : incoming_email.documents.size %>
+<%# Two ids: a move takes the row off a record's tab, but only redraws it on the firm's whole list (move.turbo_stream) %>
+<tr id="<%= @owner ? dom_id(incoming_email) : dom_id(incoming_email, :all) %>">
+  <td class="text-nowrap"><%= l(incoming_email.received_at || incoming_email.created_at) %></td>
+  <td><%= incoming_email.from %></td>
+  <td><%= incoming_email.subject.presence || "(no subject)" %></td>
+  <td><%= files.positive? ? files : "—" %></td>
+  <% unless @owner %>
+    <td>
+      <% if incoming_email.owner.present? %>
+        <%= link_to email_record_label(incoming_email.owner), incoming_email.owner %>
+      <% else %>
+        <span class="text-muted">Needs filing</span>
+      <% end %>
+    </td>
+  <% end %>
+  <td><%= incoming_email.waiting? ? "—" : filed_how(incoming_email) %></td>
+  <td class="text-nowrap">
+    <%= link_to incoming_email, class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %>
+    <%= link_to move_form_incoming_email_path(incoming_email), class: "btn btn-sm btn-outline-primary",
+                title: "Put this email and its files on another record",
+                data: { turbo_frame: "email_move", bs_toggle: "tooltip", bs_container: "body" } do %>
+      <i class="ti ti-folder-symlink"></i> <%= incoming_email.waiting? ? "File…" : "Move" %>
     <% end %>
-  </td>
-  <td>
-    <%= incoming_email.documents.size > 0 ? incoming_email.documents.size : "—" %>
-  </td>
-  <td>
-    <%= l(incoming_email.received_at.presence || incoming_email.created_at) %>
-  </td>
-  <td>
-    <%= link_to t_common(:show), incoming_email, {class: "btn btn-outline-primary"} %>
   </td>
 </tr>

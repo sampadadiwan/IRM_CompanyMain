@@ -2,7 +2,7 @@
   The Activity dropdown's panes (Notes, Tasks, Calendar, Emails), shared by the stakeholder and portfolio company tab bars.
   locals:
     investor:    the stakeholder whose notes, tasks, events and emails are listed
-    show_emails: whether the Emails pane is rendered (company admins who may list incoming emails)
+    show_emails: whether the Emails pane is rendered (fund staff who can see the stakeholder)
 %>
 <div id="notes-tab" class="tab-pane fade">
   <div id="notes" class="associated_entity">
@@ -31,12 +31,4 @@
   </div>
 </div>
 
-<% if show_emails %>
-  <div id="emails-tab" class="tab-pane fade">
-    <div id="emails" class="associated_entity">
-      <%= turbo_frame_tag "incoming_emails_list", target: "_top", src: incoming_emails_path(owner_id: investor.id, owner_type: "Investor"), loading: :lazy do %>
-        <%= render "/layouts/loading" %>
-      <% end %>
-    </div>
-  </div>
-<% end %>
+<%= render "incoming_emails/tab_pane", owner: investor if show_emails %>

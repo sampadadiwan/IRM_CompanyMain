@@ -27,6 +27,22 @@ class EntitySetting < ApplicationRecord
 
   validates :from_email, length: { maximum: 100 }
   validates :mailbox, length: { maximum: 30 }
+  # The firm's filing address: the name before the @ (smart-email-filing). Checked only when it changes, so a
+  # firm with an older value can still save its other settings.
+  normalizes :mailbox, with: ->(value) { value.to_s.strip.downcase.presence }
+  # E35 — the form posts an older "Incoming@Acme.com" back, and lower-casing it is not a change
+  validate if: -> { mailbox.present? && mailbox != mailbox_in_database.to_s.strip.downcase } do
+    problem = FirmFilingName.problem(mailbox, entity_id:)
+    errors.add(:mailbox, problem) if problem
+  end
+
+  # The whole address, from what is saved: an older value may already be one
+  def filing_address
+    saved = mailbox_in_database
+    return saved if saved.blank? || saved.include?("@")
+
+    "#{saved}@#{EmailFiling.domain}"
+  end
   validates :investor_presentations_email, length: { maximum: 100 }, allow_blank: true
   validates :kpi_days_to_report, numericality: { only_integer: true, in: 1..365 }, allow_nil: true
   validates :kpi_reminder_frequency, length: { maximum: 10 }, allow_blank: true

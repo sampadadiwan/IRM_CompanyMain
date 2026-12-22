@@ -163,6 +163,17 @@
         <%= display_boolean @custom_notification.show_details_link %>
       </td>
     </tr>
+
+    <% if @custom_notification.replies_saved_on %>
+      <tr>
+        <td>
+          <i class="ti ti-mail-forward me-1 text-muted"></i>Save replies to the record
+        </td>
+        <td>
+          <%= display_boolean @custom_notification.save_replies %>
+        </td>
+      </tr>
+    <% end %>
   </table>
   <%# Action row: Edit + Preview + Send Notification + Delete %>
   <% preview_record, preview_helper, preview_extra_params = @custom_notification.first_preview_target %>

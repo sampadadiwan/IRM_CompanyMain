@@ -233,7 +233,8 @@ Given('deal ingest requires email auth headers, as in production') do
 end
 
 When("SendGrid posts an email with an attachment from {string} to the KYC's address, sending {string}") do |sender, auth|
-  h2_post(to: h2_kyc.incoming_email_address, from: h2_sender(sender).email, auth:)
+  # The KYC's own address (smart-email-filing); an old individual_kyc.<id>@ one no longer files by itself
+  h2_post(to: RecordEmailAddress.for(h2_kyc).full_address, from: h2_sender(sender).email, auth:)
 end
 
 When('SendGrid posts an email to an address naming the class {string}, sending the token') do |class_name|
@@ -268,6 +269,15 @@ Then('the email is filed against the KYC with {int} document credited to {string
   # built, and AR == compares classes, so match on the polymorphic key instead
   expect([incoming.owner_type, incoming.owner_id]).to eq([h2_kyc.class.base_class.name, h2_kyc.id])
   expect(incoming.entity_id).to eq(@entity.id)
+  expect(incoming.documents.count).to eq(count)
+  expect(incoming.documents.unscope(:order).distinct.pluck(:user_id)).to eq([h2_sender(sender).id])
+end
+
+Then('the email waits in Needs Filing for the KYC with {int} document credited to {string}') do |count, sender|
+  # Before enforcement the sender can't be trusted, so nothing is filed without a person (smart-email-filing D3, X4)
+  incoming = IncomingEmail.last
+  expect(incoming.owner_id).to be_nil
+  expect(incoming.filing_suggestions).to eq([{ "type" => "InvestorKyc", "id" => h2_kyc.id }])
   expect(incoming.documents.count).to eq(count)
   expect(incoming.documents.unscope(:order).distinct.pluck(:user_id)).to eq([h2_sender(sender).id])
 end

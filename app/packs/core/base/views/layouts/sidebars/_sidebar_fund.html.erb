@@ -53,6 +53,17 @@
                         <span class="hide-menu"><%= t('sidebar.notes') %></span>
                     </a>
                 </li>
+                <%# Emails on no record yet (smart-email-filing); also in the bell menu, modernize/_notifications %>
+                <% if policy(IncomingEmail).needs_filing? %>
+                    <li class="sidebar-item">
+                        <a class="sidebar-link" href="/needs_filing" data-hint="<%= t('sidebar.needs_filing_hint') %>">
+                            <div class="round-16 d-flex align-items-center justify-content-center">
+                                <i class="ti ti-mail-question sidebar-sub-icon"></i>
+                            </div>
+                            <span class="hide-menu"><%= t('sidebar.needs_filing') %></span>
+                        </a>
+                    </li>
+                <% end %>
                 <li class="sidebar-item">
                     <a class="sidebar-link" href="/investor_accesses?approved=false" data-hint="<%= t('sidebar.pending_access_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">

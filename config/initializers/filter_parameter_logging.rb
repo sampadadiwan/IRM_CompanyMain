@@ -78,5 +78,9 @@ Rails.application.config.filter_parameters += [/aes_key/i, /api_key/i]
 # the agent's note never appear in logs. (Exact keys, anchored: a bare :note would also hide notes, notification and every other *note* key.)
 Rails.application.config.filter_parameters += [/\Aassertion\z/, /\Acredential\z/, /\Apublic_key\z/, /\Anote\z/]
 
+# smart-email-filing (design Security): the random code in a record's address is the permission to file on it, so it never
+# appears in logs, exception mail or #inspect.
+Rails.application.config.filter_parameters += [/\Alocal_part\z/]
+
 # Jarvis routing (add-jarvis-slow-brain, lld.md > Controllers): the question the user typed or said is posted as `text`; it never appears in logs.
 Rails.application.config.filter_parameters += [/\Atext\z/]

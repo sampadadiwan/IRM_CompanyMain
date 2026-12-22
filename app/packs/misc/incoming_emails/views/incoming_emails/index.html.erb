@@ -1,4 +1,8 @@
 
+<%# The app's standard Filter card (as Stakeholders), on the firm's whole list only: a record's Emails tab is short %>
+<% unless @owner %>
+  <%= render "/layouts/filter", associations: [] %>
+<% end %>
 <%= turbo_frame_tag "incoming_emails_list", target: "_top", loading: :lazy do %>    
     <%= render "/incoming_emails/index", incoming_emails: @incoming_emails if @incoming_emails %>
 <% end %>

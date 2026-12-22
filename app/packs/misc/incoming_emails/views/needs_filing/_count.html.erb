@@ -1,0 +1,6 @@
+<%# How many are waiting; redrawn when one is filed. locals: count %>
+<span id="needs_filing_count">
+  <% if count.positive? %>
+    <span class="badge bg-warning-subtle text-warning fs-2"><i class="ti ti-clock me-1"></i><%= count %> waiting</span>
+  <% end %>
+</span>

@@ -271,6 +271,8 @@
                         <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %>
                       <% end %>
                     </li>
+                    <%# H9 (smart-email-filing) — as in the "+" menu %>
+                    <%= render "record_email_addresses/menu_item" %>
                     <% if (quick_view_url = quick_capture_quick_view_url) %>
                       <li>
                         <%= link_to quick_view_url, class: "dropdown-item d-flex align-items-center gap-2",

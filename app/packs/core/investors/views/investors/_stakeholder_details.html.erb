@@ -29,9 +29,9 @@
     show_deals = investor.entity.permissions.enable_deals?
     deals_tab = ({ pane: "deals-tab", icon: "ti-briefcase", label: t('investor_details_nav.deals'), hint: t('investor_details_nav_hints.deals'), id: "stakeholder_deals_tab" } if show_deals)
     investment_detail_tabs = [kyc_tab, *holding_tabs, deals_tab].compact
-    # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events and (admins) filed emails
+    # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events and filed emails (staff only)
     # (panes in investors/_activity_panes, shared with the portfolio company page)
-    show_emails = current_user.has_cached_role?(:company_admin) && policy(IncomingEmail.new).index?
+    show_emails = IncomingEmailPolicy.staff_may_file?(current_user, investor)
     activity_tabs = [
       { pane: "notes-tab", icon: "ti-notes", label: t('investor_details_nav.notes'), hint: t('investor_details_nav_hints.notes') },
       { pane: "tasks-tab", icon: "ti-list-check", label: t('investor_details_nav.tasks'), hint: t('investor_details_nav_hints.tasks') },

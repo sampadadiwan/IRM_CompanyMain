@@ -44,6 +44,9 @@
       <% end %>
     </li>
 
+    <%# H9 (smart-email-filing) — the record's own email address, in a popup; stakeholder, KYC, commitment and fund pages %>
+    <%= render "record_email_addresses/menu_item", divider: true %>
+
     <%# H36 — the Support Assistant, about this page (S); only for users who have it, as the layout draws
         its window only for them %>
     <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent && !jarvis_front_door? %>

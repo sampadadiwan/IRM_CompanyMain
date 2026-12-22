@@ -1,0 +1,9 @@
+<%# A record's Emails tab: its filed emails, loaded when the tab is opened. locals: owner %>
+<div id="emails-tab" class="tab-pane fade">
+  <div id="emails" class="associated_entity">
+    <%= turbo_frame_tag "incoming_emails_list", target: "_top", loading: :lazy,
+          src: incoming_emails_path(owner_type: EmailFiling.type_of(owner), owner_id: owner.id) do %>
+      <%= render "/layouts/loading" %>
+    <% end %>
+  </div>
+</div>

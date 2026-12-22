@@ -141,6 +141,10 @@ module UserGuideHelper
     'exchange_rates' => 'tracking_currency_guide.md',
     'db_dumps' => 'db_dumps_user_guide.md',
     'outlook_addin' => 'outlook_setup_user_guide.md',
+    # Smart email filing (openspec/changes/smart-email-filing)
+    'needs_filing' => 'email_filing_user_guide.md',
+    'incoming_emails' => 'email_filing_user_guide.md',
+    'record_email_addresses' => 'email_filing_user_guide.md',
 
     # Support Agents — keyed by SupportAgent#agent_type so each agent's show page can
     # link straight to its own dedicated guide instead of the generic overview guide.

@@ -25,6 +25,15 @@ All three have **Spam Check** on and **Send Raw** off (parsed multipart fields, 
 matches what the controller reads: `params[:from]`, `params[:to]`, `params[:html]`/`params[:text]`,
 `params[:headers]`, `params[:attachments]`).
 
+## What happens to an email
+
+`InboundEmailReceive` saves it on a record or in Needs Filing — see `openspec/changes/smart-email-filing/design.md`.
+
+| Setting | Effect |
+|---|---|
+| `INCOMING_EMAIL_DOMAIN` | The ending of every filing address in this environment |
+| `SENDGRID_INBOUND_ENFORCE=1` | Refuses posts without the token (401), and switches automatic filing on. Without it every email waits in Needs Filing and "Email to this record" is greyed out |
+
 ## Not yet configured: `updates.caphive.com`
 
 The Deal Update Agent domain (`DEAL_INGEST_DOMAIN`, see
