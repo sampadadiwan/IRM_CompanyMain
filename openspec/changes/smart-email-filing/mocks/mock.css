@@ -1,0 +1,23 @@
+/* Mock-only styling: approximates the CapHive "modernize" theme so the mocks read like the app.
+   The real screens use the app's own stylesheets; nothing here is meant to ship. */
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #f5f7fb; color: #2a3547; font-size: .875rem; }
+.page { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+.mock-title { font-size: 1rem; font-weight: 700; margin: 2.5rem 0 .25rem; }
+.mock-sub { color: #5a6a85; margin-bottom: 1rem; }
+.card { border-radius: 10px; }
+.breadcrumb { font-size: .8rem; }
+.h3 { font-size: 1.25rem; }
+/* Marks what is new in this change */
+.is-new { position: relative; outline: 2px dashed #13deb9; outline-offset: 3px; }
+.is-new::after { content: "NEW"; position: absolute; top: -10px; right: -6px; background: #13deb9; color: #fff;
+  font-size: .6rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; z-index: 5; }
+.static-modal { position: relative; display: block; z-index: 1; }
+.static-modal .modal-dialog { margin: 0 auto 1rem; }
+.callout { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border-radius: 50%; background: #5d87ff; color: #fff; font-size: .7rem; font-weight: 700; margin-right: 4px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; }
+.dropdown-menu.show-static { display: block; position: static; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.table > :not(caption) > * > * { padding: .55rem .75rem; }
+.num { text-align: right; white-space: nowrap; }
+.act-card { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem; border-radius: .75rem; }
+.act-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

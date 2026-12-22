@@ -1,0 +1,12 @@
+<%# "File" (waiting) or "Move" (filed): the same choice (smart-email-filing mock 3). In a frame it is a popup;
+    from a confirmation email's link it is a page. %>
+<% title = "#{@incoming_email.waiting? ? 'File' : 'Move'} \"#{@incoming_email.subject.presence || '(no subject)'}\"" %>
+<% if turbo_frame_request? %>
+  <%= render layout: "layouts/frame_popup", locals: { frame_id: "email_move", title: title, icon: "ti-folder-symlink", size: "" } do %>
+    <%= render "incoming_emails/move_fields", in_popup: true %>
+  <% end %>
+<% else %>
+  <%= render FormCard.new(title: title) do %>
+    <%= render "incoming_emails/move_fields", in_popup: false %>
+  <% end %>
+<% end %>

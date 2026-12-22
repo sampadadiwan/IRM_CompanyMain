@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1788,6 +1788,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "tag", limit: 30
     t.boolean "latest_doc_only", default: true, null: false
     t.boolean "attachment_mandatory", default: false, null: false
+    t.boolean "save_replies", default: false, null: false
     t.index ["deleted_at"], name: "index_custom_notifications_on_deleted_at"
     t.index ["document_folder_id"], name: "index_custom_notifications_on_document_folder_id"
     t.index ["entity_id"], name: "index_custom_notifications_on_entity_id"
@@ -3770,11 +3771,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "internet_message_id"
     t.datetime "received_at"
     t.bigint "filed_by_user_id"
+    t.bigint "sender_user_id"
+    t.string "filing_reason", limit: 40
+    t.json "filing_suggestions"
+    t.string "forwarded_from"
+    t.datetime "confirmation_sent_at"
     t.index ["document_folder_id"], name: "index_incoming_emails_on_document_folder_id"
     t.index ["entity_id", "internet_message_id", "owner_type", "owner_id"], name: "idx_incoming_emails_dedup", unique: true, length: { owner_type: 40 }
+    t.index ["entity_id", "owner_id"], name: "index_incoming_emails_on_entity_id_and_owner_id"
     t.index ["entity_id"], name: "index_incoming_emails_on_entity_id"
     t.index ["filed_by_user_id"], name: "index_incoming_emails_on_filed_by_user_id"
     t.index ["owner_type", "owner_id"], name: "index_incoming_emails_on_owner"
+    t.index ["sender_user_id"], name: "index_incoming_emails_on_sender_user_id"
   end
 
   create_table "integration_account_mappings", force: :cascade do |t|
@@ -5654,6 +5662,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["import_upload_id"], name: "index_ratio_formulas_on_import_upload_id"
   end
 
+  create_table "record_email_addresses", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "owner_type", limit: 40, null: false
+    t.bigint "owner_id", null: false
+    t.string "local_part", limit: 60, null: false
+    t.datetime "retired_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_record_email_addresses_on_entity_id"
+    t.index ["local_part"], name: "index_record_email_addresses_on_local_part", unique: true
+    t.index ["owner_type", "owner_id"], name: "index_record_email_addresses_on_owner"
+  end
+
   create_table "reminders", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.string "owner_type", null: false
@@ -7354,6 +7375,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "incoming_emails", "entities"
   add_foreign_key "incoming_emails", "folders", column: "document_folder_id"
   add_foreign_key "incoming_emails", "users", column: "filed_by_user_id"
+  add_foreign_key "incoming_emails", "users", column: "sender_user_id"
   add_foreign_key "integration_account_mappings", "entities"
   add_foreign_key "integration_account_mappings", "integration_connections"
   add_foreign_key "integration_connect_links", "entities"
@@ -7552,6 +7574,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "quick_links", "entities"
   add_foreign_key "ratio_formulas", "entities"
   add_foreign_key "ratio_formulas", "funds"
+  add_foreign_key "record_email_addresses", "entities"
   add_foreign_key "reminders", "entities"
   add_foreign_key "report_insights", "entities"
   add_foreign_key "report_insights", "reports"

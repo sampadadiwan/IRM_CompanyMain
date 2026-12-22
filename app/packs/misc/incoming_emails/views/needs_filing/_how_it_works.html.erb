@@ -1,0 +1,90 @@
+<%# "How it works" popup on Needs Filing (smart-email-filing E31): what happens to an email, then the matching rules in the
+    order FirmEmailMatch checks them. A change to those rules must be made here too. Words match the "Why it is here"
+    column (IncomingEmailHelper#waiting_reason). Copies the action-summary popups (agent_outbox_messages/_discard_modal). %>
+<% filing_address = current_user.entity.entity_setting&.filing_address if EmailFiling.enabled? %>
+<% steps = [
+     ["blue", "ti-send", "1. An email is sent to CapHive",
+      "Your team forwards, CCs or BCCs it to your firm's address, or anyone sends it to a record's own address."],
+     ["green", "ti-circle-check", "2. One certain match: it is filed for you",
+      "The email and its files are saved on the stakeholder or their KYC. An email to a record's own address always goes to that record."],
+     ["amber", "ti-mail-question", "3. Not certain: it waits here",
+      "CapHive never guesses. It says why and suggests likely records. If your team sent it, the sender gets an email either way."],
+     ["grey", "ti-folder-symlink", "4. You choose the record",
+      "Click a suggestion, or File… to choose a stakeholder, KYC or commitment. The files move with the email, and it can be moved again later."]
+   ] %>
+<%# [what is checked, when it passes, the reason shown when it does not] %>
+<% rules = [
+     ["Was it sent by someone on your team, from their CapHive login email?", "Next check", "Sent by someone outside your team"],
+     ["Does the email carry proof that it came from them (DKIM or SPF)?", "Next check", "We could not confirm who sent it"],
+     ["Is anyone on it a stakeholder's approved contact, or their primary email? To, CC and the original sender of a forwarded email are checked.",
+      "Next check", "No stakeholder found in the email. A stakeholder at the same company domain is only suggested"],
+     ["Is it only one stakeholder?", "Next check", "More than one stakeholder is on the email"],
+     ["Can the sender see that stakeholder?", "Next check", "The sender does not have access to the stakeholder on it"],
+     ["Does the subject or a file name contain the word KYC?", "Filed on their KYC, when they have exactly one",
+      "They have no KYC, or more than one"],
+     ["No mention of KYC", "Filed on the stakeholder", nil]
+   ] %>
+<div class="modal fade" id="needs_filing_how_it_works" tabindex="-1" aria-labelledby="needs_filing_how_it_works_label" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="needs_filing_how_it_works_label"><i class="ti ti-help-circle me-1"></i>How email filing works</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-4">
+          <% steps.each do |colour, icon, title, text| %>
+            <div class="col-md-6">
+              <div class="action-summary__item action-summary__item--<%= colour %> h-100 py-2">
+                <span class="action-summary__icon"><i class="ti <%= icon %>"></i></span>
+                <div>
+                  <div class="action-summary__title"><%= title %></div>
+                  <div class="action-summary__desc small"><%= text %></div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+
+        <%# The address to send to, or how to get one %>
+        <p>
+          <i class="ti ti-mail me-1"></i>
+          <% if !EmailFiling.enabled? %>
+            Automatic filing is switched off, so every email waits here. Contact support@caphive.com to switch it on.
+          <% elsif filing_address.present? %>
+            Your firm's address: <strong><%= filing_address %></strong>
+          <% else %>
+            Your firm has no address yet. A company admin sets it under <strong>Email address for filing</strong> on the company's edit page.
+          <% end %>
+        </p>
+
+        <h6 class="fw-bold mb-1">Matching rules</h6>
+        <p class="text-muted small mb-2">For an email to your firm's address, checked in this order. The first check that fails sends it to this list.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-3" id="email_matching_rules">
+            <thead class="table-light">
+              <tr><th>Check</th><th>If yes</th><th>If not, it waits because</th></tr>
+            </thead>
+            <tbody>
+              <% rules.each_with_index do |(check, passes, waits), index| %>
+                <tr>
+                  <td><%= index + 1 %>. <%= check %></td>
+                  <td><%= passes %></td>
+                  <td><%= waits || "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted small mb-0">
+          <i class="ti ti-info-circle"></i> Out-of-office replies are ignored, and the same email arriving twice is saved once.
+          To get more emails matched, add the people who write to you as users of their stakeholder.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <%= link_to "Read the full guide", user_guide_path("email_filing_user_guide"), class: "btn btn-outline-primary", target: "_blank", rel: "noopener" %>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>

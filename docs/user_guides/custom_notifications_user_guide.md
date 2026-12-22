@@ -177,6 +177,7 @@ The form opens as a **Guided Wizard** (switch to **Classic Form** at any time) w
 | **Attachment names** | Documents to attach by name (see [Attachments](#attachments)). |
 | **Only attach the latest match** / **Attachment mandatory** | Appear once **Attachment names** has text. |
 | **Show details link** | Adds the "View …" / "Login to Access" link at the bottom of the email. On by default. |
+| **Save replies to the record** | KYC, fund, call and distribution notifications: when the recipient replies, the reply and its files are also saved on their KYC or commitment. Off by default. See [Email Filing](email_filing_user_guide). |
 | **Template enabled** | Off keeps the template saved but unused, so the standard email is sent. |
 | **Dynamic Template** | CapHive support only: renders the body as a code template. |
 
@@ -305,6 +306,9 @@ Upload a file on the saved template's **Documents** tab to send it to everyone, 
 **How do I edit a custom notification?**
 Open it and click **Edit**; the next email uses the new text. Only the latest template for an email can be edited, except KYC, document, **Adhoc kyc notification** and sale **Adhoc notification** templates. If **Edit** is missing, create a new template for that email, which becomes the latest. **Dynamic Template** ones are edited by CapHive support.
 
+**How do I save investors' replies to a custom notification (email template) in CapHive?**
+Edit the notification, go to **Attachments & Options** and switch on **Save replies to the record**. Replies to a KYC notification are saved on the KYC; replies to capital call and distribution notices are saved on the investor's commitment. Your usual reply address still gets them.
+
 **How do I stop using a custom notification without deleting it?**
 Edit it and switch off **Template enabled**, then save. The standard email is sent again (or an older enabled template for the same email, if one exists), and its **Send …** items disappear from document and opportunity menus.
 
@@ -390,6 +394,7 @@ No. Only the **Body** replaces placeholders; the **Subject** is sent exactly as 
 
 ## Related Guides
 
+- [Email Filing](email_filing_user_guide) — what **Save replies to the record** does with replies.
 - [Investor KYC](investor_kyc_user_guide) — the **New KYC** dropdown, KYC emails and the **Send Reminder** bulk actions that use KYC templates.
 - [Fund & Commitment Notifications](fund_commitment_notifications_user_guide) — sending fund ad-hoc notifications per commitment or per investor KYC.
 - [Capital Calls](capital_calls_user_guide) — when call notices, reminders and payment emails are sent.

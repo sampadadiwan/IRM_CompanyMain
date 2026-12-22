@@ -26,6 +26,12 @@ class CapitalCommitmentPolicy < FundBasePolicy
       permissioned_investor?
   end
 
+  # Emails filed on this commitment, and its address: the firm's own staff who can see it (smart-email-filing, D6).
+  # Never the investor, who passes show? for their own commitment.
+  def file_mail?
+    belongs_to_entity?(user, record) && !user.curr_role_investor? && show?
+  end
+
   # Account Entries Period Report, folio-level - mirrors show? (own folio is visible
   # to the investor it belongs to). Not an alias of report?, which maps to update?.
   def period_report?

@@ -72,7 +72,7 @@ graph TD
 1. In the left sidebar, open **Stakeholders**.
 2. Click **New Stakeholder** (or open **View Stakeholders** and click **New** at the top of the list).
 3. The form is titled **Stakeholder : New**. Fill in the fields below.
-4. Click **Save**. The new stakeholder opens on its own page with tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (company admins) and **Workflow**.
+4. Click **Save**. The new stakeholder opens on its own page with tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (staff who can see the stakeholder) and **Workflow**.
 
 Creating a stakeholder does **not** give anyone a login. To let people at that organisation sign in, go to the stakeholder's **Users** tab and add a Stakeholder User — see the [Investor Access guide](investor_access_tutorial).
 
@@ -218,7 +218,7 @@ Onboarding a new LP, *Maple Pension*, into your fund:
 Sidebar → [**Stakeholders → View Stakeholders**](/investors) lists every stakeholder of your entity. The same **Stakeholders** block also has [**New Stakeholder**](/investors/new), [**Pending Access**](/investor_accesses?approved=false), [**All Stakeholder Access**](/investor_accesses) and [**Notes**](/notes). The block only appears when the *Investors* feature is enabled for your user.
 
 **How do I open a stakeholder's page?**
-Sidebar → [**Stakeholders → View Stakeholders**](/investors) and click the stakeholder name to open its page. The page has tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (company admins only) and **Workflow**.
+Sidebar → [**Stakeholders → View Stakeholders**](/investors) and click the stakeholder name to open its page. The page has tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (staff who can see the stakeholder) and **Workflow**.
 
 **Where do I see which deals a stakeholder is in, and how far along each one is?**
 Open the stakeholder and choose **Investment Details → Deals**. It lists every deal the stakeholder is in as a card: the deal name (click it to open the deal) with the stakeholder's status on that deal, the **Total** (Primary Amount + Secondary Investment + Fee) and the **Health Score**, then a step bar — a tick for each done step, a blue dot on the current step, a struck-through step when it was skipped and an empty ring when not started; hover a step for its due date. Under the bar it says which step the stakeholder is on and when it is due, in red with the days overdue once the due date has passed, or "All steps done". **View** opens the stakeholder's record on that deal, where steps are completed. Declined deals are hidden until you click **Show declined**, and then listed last. You see only the deals you may open (company admins see all of their firm's), and **Deals** only appears in the menu when your fund firm has the *Deals* feature enabled.
@@ -228,6 +228,9 @@ Health Score is the share of the deal's steps that are complete, and a skipped s
 
 **Where are the stakeholder's notes? I do not see a Notes tab.**
 There is no Notes tab. On the stakeholder page use the **View Notes** button (lists that stakeholder's notes) or **Add Note** (opens a new note pre-filled for that stakeholder). All notes across stakeholders are under Sidebar → [**Stakeholders → Notes**](/notes).
+
+**How do I email something onto a stakeholder's (investor's) record?**
+Open the stakeholder, click **+** at the top right and choose **Email to this record**. Anything sent to that address is saved under **Activity → Emails** with its files. See [Email Filing](email_filing_user_guide).
 
 **What is in the Misc menu on a stakeholder page?**
 **Misc** holds **Dashboard**, **Documents** (the stakeholder's document folder), **Portfolio Report**, **Portfolio Investment Report** and **Emails**. For **Portfolio Company** stakeholders it also shows **CapTable**, **Portfolio Report Extracts**, **Generate AI Charts** and the agent buttons (**Run Portfolio Company Agent**, **Run Scoring Agent**, **Run Presentation Analyst**, **AI Assistant**), which are greyed out until support enables that agent.
@@ -276,7 +279,7 @@ The mapping stores which RM entity is responsible for which stakeholder. Its eff
 Every commitment, capital call, distribution, fund unit, KYC record, document share and portal login in CapHive hangs off a stakeholder record. Without it there is nothing to attach a commitment to, nothing to share documents with and no one to notify. It is also the unit of the LP CRM: notes, tasks and last-interaction dates are logged against it.
 
 **Who typically uses this?**
-Investor-relations and fund-operations staff create and maintain stakeholders; compliance uses the **KYC** tab; finance uses **Commitments** and **Units**; company admins manage **Access Rights** and **Emails**. Portfolio-company records are used by the deal and portfolio teams for investments, KPIs and valuations.
+Investor-relations and fund-operations staff create and maintain stakeholders; compliance uses the **KYC** tab; finance uses **Commitments** and **Units**; company admins manage **Access Rights**. Portfolio-company records are used by the deal and portfolio teams for investments, KPIs and valuations.
 
 **What happens if I do not create a stakeholder for an investor?**
 You cannot record a commitment, issue a capital call, distribute, allot units, run KYC or share documents with them, and they cannot be given portal access. Emails from them cannot be matched to a record either.

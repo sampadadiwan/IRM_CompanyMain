@@ -135,7 +135,7 @@ Opening a Stakeholder gives you the whole relationship without leaving the page:
 - **KYC / Commitments / Units / Investments** — the money side, once they invest
 - **Tasks** — open and completed follow-ups
 - **Access Rights** — what has been shared with them in the portal
-- **Emails** — inbound email matched to this LP (administrators)
+- **Emails** — emails saved on this LP
 - **Workflow** — any workflow attached to the LP
 
 The interaction log is not a tab: use the **View Notes** and **Add Note** buttons at the top of the LP page.
@@ -331,13 +331,13 @@ Full-text search across stakeholders and contacts finds a firm or a person by na
 
 ## 10. The Email Trail
 
-Email sent to your CapHive inbound address is matched to the right LP automatically, and appears under the LP's **Emails** tab (visible to administrators). Matching works in three passes:
+Forward or CC an email to your firm's CapHive address and it is saved on the right LP, under **Activity → Emails**, for every colleague who can see that LP.
 
-1. The sender or a CC address matches a **recorded contact's email** — the strongest signal, and one more reason to record contacts properly.
-2. Failing that, the sender's **domain** matches the LP's primary email domain.
-3. Failing that, a CC address's domain matches.
+- It is matched when exactly one LP's **recorded contact**, or primary email, is on the email. That is one more reason to record contacts properly.
+- Anything unclear, including an email where only the company's domain matches, waits in [**Stakeholders → Needs Filing**](/needs_filing) for a person to choose.
+- Each LP, KYC, commitment and fund also has an address of its own: **+** → **Email to this record**.
 
-Generic domains (gmail, outlook, yahoo and similar) are never used for domain matching, since they identify nothing. Where the match is ambiguous, the email is held for a person to assign.
+See the [Email Filing guide](email_filing_user_guide).
 
 The **Gmail add-on** and **Outlook integration** let you work from your mail client. See their respective guides.
 

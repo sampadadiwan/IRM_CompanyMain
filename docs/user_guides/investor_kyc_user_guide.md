@@ -751,6 +751,9 @@ Yes, the next time a company admin runs **Set up journeys → Set up investor KY
 
 ### Creating, updating and managing KYCs
 
+**How do I save an email on a KYC?**
+Open it, click **+** at the top right and choose **Email to this record**, then send or forward the email to that address. It shows on the **Emails** tab with its files. Investors do not see it. See [Email Filing](email_filing_user_guide).
+
 **Does Investor Kyc Read let someone see KYCs in every fund?**
 Yes. **Investor Kyc Read** shows every KYC in your organisation on the KYCs list and lets the person open each one, whatever the fund and even without fund access. They also get the KYC emails for all of them. **Investor Kyc Update** does the same and also lets them edit those KYCs.
 

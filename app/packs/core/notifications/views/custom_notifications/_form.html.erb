@@ -403,6 +403,26 @@
             </label>
           </div>
 
+          <%# H10, H11, E24, E26 — openspec/changes/smart-email-filing/business-rules.md#5-save-replies--phase-4 %>
+          <% if (replies_saved_on = custom_notification.replies_saved_on) %>
+            <div class="toggle-row">
+              <div>
+                <%= form.label :save_replies, raw('<i class="ti ti-mail-forward me-1"></i>Save replies to the record'), class: "toggle-row-label" %>
+                <small class="form-text text-muted d-block">
+                  <strong>On</strong> &mdash; when the recipient replies, the reply and its files are saved to <%= replies_saved_on %>, on its Emails tab. Your team's usual reply address still gets a copy.<br>
+                  <strong>Off</strong> &mdash; replies go only to your team's usual reply address.
+                </small>
+                <% unless EmailFiling.enabled? %>
+                  <small class="form-text text-warning d-block">Automatic filing is not switched on for this site yet, so this has no effect until it is.</small>
+                <% end %>
+              </div>
+              <label class="ios-toggle">
+                <%= form.check_box :save_replies, class: "ios-toggle-input" %>
+                <span class="ios-toggle-slider"></span>
+              </label>
+            </div>
+          <% end %>
+
           <div class="toggle-row">
             <div>
               <%= form.label :enabled, raw('<i class="ti ti-power me-1"></i>Template enabled'), class: "toggle-row-label" %>
@@ -475,6 +495,11 @@
 
                   <dt class="col-sm-4"><i class="ti ti-external-link me-1 text-muted"></i>"View Details" link</dt>
                   <dd class="col-sm-8" data-notification-summary-target="showDetailsLink"></dd>
+
+                  <% if custom_notification.replies_saved_on %>
+                  <dt class="col-sm-4"><i class="ti ti-mail-forward me-1 text-muted"></i>Replies</dt>
+                  <dd class="col-sm-8" data-notification-summary-target="saveReplies"></dd>
+                  <% end %>
                 </dl>
               </div>
             </div>

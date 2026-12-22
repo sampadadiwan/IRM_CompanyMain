@@ -1,0 +1,22 @@
+<%# The address with Copy and Open in email, and who can use it. locals: address, owner, replaced %>
+<% if replaced %>
+  <div class="alert alert-success d-flex align-items-start gap-2 py-2 small">
+    <i class="ti ti-check mt-1" aria-hidden="true"></i><span>This is the new address. Email sent to the old one now waits in Needs Filing.</span>
+  </div>
+<% end %>
+
+<div class="fw-semibold mb-2">Send or forward an email to this address</div>
+<div class="input-group mb-2" data-controller="clipboard">
+  <span class="form-control text-truncate font-monospace small" id="record_email_address_value"
+        data-clipboard-target="source" title="<%= address.full_address %>"><%= address.full_address %></span>
+  <button type="button" class="btn btn-outline-primary" data-action="click->clipboard#copy">
+    <i class="ti ti-copy me-1" aria-hidden="true"></i>Copy
+  </button>
+  <%= mail_to address.full_address, class: "btn btn-outline-primary" do %>
+    <i class="ti ti-mail me-1" aria-hidden="true"></i>Open in email
+  <% end %>
+</div>
+<small class="form-text text-muted d-block">
+  The email and its files are saved to <strong><%= email_record_label(owner) %></strong> and listed on its Emails tab.
+  Anyone who has this address can send to it, so share it only with people who should.
+</small>

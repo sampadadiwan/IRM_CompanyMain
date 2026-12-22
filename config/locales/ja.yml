@@ -155,6 +155,7 @@ ja:
       cash_flows: キャッシュフロー
       manage: 管理
       notifications: 通知
+      emails: Eメール
       financials: 財務
       statements: 財務諸表
       units: ユニット
@@ -166,6 +167,7 @@ ja:
         calls: キャピタルコールと回収額
         distributions: 投資家への分配
         notifications: カスタムメール通知
+        emails: このファンドに保存されたメール
         tasks: このファンドのタスク
       access: アクセス
       calls: コール
@@ -409,6 +411,8 @@ ja:
     onboard_lps: LPのオンボーディング
     onboard_lps_hint: "アクセスを付与されたファンドにLPをオンボードします"
     my_tasks: マイタスク
+    needs_filing: 未整理のメール
+    needs_filing_hint: "受信済みで、まだ記録に紐付いていないメール"
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
     no_menu_matches: "一致するメニューはありません"
@@ -500,6 +504,9 @@ ja:
     user: ユーザー
     user_profile: ユーザープロフィール
     view_bounce_report: View bounce & complaint report
+    needs_filing_subtitle: "記録の選択を待っているメール"
+    all_incoming_emails: "すべての受信メール"
+    all_incoming_emails_subtitle: "受信したすべてのメールと保存先"
     company_menu: "会社メニュー"
     profile_menu: "プロフィールメニュー"
     notifications_menu: "通知"

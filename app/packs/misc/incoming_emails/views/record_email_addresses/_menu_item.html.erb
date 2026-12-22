@@ -1,0 +1,20 @@
+<%# "Email to this record" in the breadcrumb "+" menu and the phone "..." menu (H9). Greyed out with the reason where filing
+    is not switched on (E27); left out for investors and on pages whose record has no address (E22). %>
+<% if (record = record_with_email_address) %>
+  <% if local_assigns[:divider] %><li><hr class="dropdown-divider"></li><% end %>
+  <li>
+    <% if EmailFiling.enabled? %>
+      <%= link_to record_email_address_path(owner_type: EmailFiling.type_of(record), owner_id: record.id),
+                  class: "dropdown-item d-flex align-items-center gap-2",
+                  title: t("quick_capture.menu.email_record_hint"), data: { turbo_frame: "event_modal" } do %>
+        <i class="ti ti-mail-forward"></i><%= t("quick_capture.menu.email_record") %>
+      <% end %>
+    <% else %>
+      <%# Same greyed-out item as the disabled agents' (investors/show); pointer events stay on for the tooltip %>
+      <span class="dropdown-item disabled text-muted d-flex align-items-center gap-2" style="opacity:0.65; pointer-events:auto; cursor:default;"
+            aria-disabled="true" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= t('quick_capture.menu.email_record_off') %>">
+        <i class="ti ti-mail-forward"></i><%= t("quick_capture.menu.email_record") %>
+      </span>
+    <% end %>
+  </li>
+<% end %>

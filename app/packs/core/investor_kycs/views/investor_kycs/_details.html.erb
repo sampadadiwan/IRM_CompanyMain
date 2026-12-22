@@ -48,6 +48,12 @@
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab" id="kyc_commitments_tab_link"><i class="ti ti-file-certificate me-1"></i>Commitments</a>
     <% end %>
 
+    <%# Emails filed on this KYC: the firm's staff only, never the investor (smart-email-filing E22) %>
+    <% show_emails = IncomingEmailPolicy.staff_may_file?(current_user, @investor_kyc) %>
+    <% if show_emails %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#emails-tab" id="emails_tab_link"><i class="ti ti-mail me-1"></i>Emails</a>
+    <% end %>
+
     <% if policy(@investor_kyc).assign_workflow? %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab"><i class="ti ti-git-merge me-1"></i>Workflow</a>
     <% end %>
@@ -356,6 +362,8 @@
           </div>
         </div>
       <% end %>
+
+      <%= render "incoming_emails/tab_pane", owner: @investor_kyc if show_emails %>
 
       <%# Workflow tab — company_admin only %>
       <% if policy(@investor_kyc).assign_workflow? %>

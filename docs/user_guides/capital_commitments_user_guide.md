@@ -332,6 +332,9 @@ An investor logs in and uses [**Funds → Commitments**](/capital_commitments?my
 
 ### Creating, updating and managing commitments
 
+**How do I save an email on a commitment (folio)?**
+Open it, click **+** at the top right and choose **Email to this record**, then send or forward the email to that address. It shows on the **Emails** tab with its files. Investors do not see it. See [Email Filing](email_filing_user_guide).
+
 **How do I create a new commitment?**
 On the fund's **Commitments** tab click [**New Commitment**](/capital_commitments/new); if your company has several commitment forms it is a **New Commitment:** dropdown where you pick the form. Choose the stakeholder, commitment date, investor KYC, folio ID, fund close, unit type, folio currency and **Folio Committed Amount**, then **Save**. See [Creating a Commitment](#creating-a-commitment).
 

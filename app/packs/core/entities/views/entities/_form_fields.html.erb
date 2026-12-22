@@ -25,10 +25,31 @@
   <%= form.text_field :category, class: "form-control"  %>
 </div>
 <%= form.fields_for :entity_setting do |entity_setting_subform| %>
-  <div class="form-group">
-    <%= entity_setting_subform.label :mailbox %>
-    <%= entity_setting_subform.text_field :mailbox, class: "form-control"  %>
-    <small>Email address for incoming email</small>
+  <%# The firm's filing address (smart-email-filing mock 1, H3): the name, a fixed ending and the saved address to copy %>
+  <% setting = entity_setting_subform.object %>
+  <% old_style = setting.mailbox.to_s.include?("@") %>
+  <div class="form-group" data-controller="clipboard">
+    <%= entity_setting_subform.label :mailbox do %>
+      Email address for filing
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-container="body"
+         title="One address for the whole firm. CapHive looks at who is on each email and saves it, with its files, on the right stakeholder or KYC. If it is not certain, the email waits in Stakeholders → Needs Filing."></i>
+    <% end %>
+    <div class="input-group">
+      <%= entity_setting_subform.text_field :mailbox, class: "form-control", placeholder: "e.g. acme", maxlength: 30 %>
+      <% if EmailFiling.domain && !old_style %><span class="input-group-text">@<%= EmailFiling.domain %></span><% end %>
+    </div>
+    <% if EmailFiling.enabled? && setting.mailbox_in_database.present? %>
+      <div class="mt-1">
+        <code data-clipboard-target="source"><%= setting.filing_address %></code>
+        <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-action="click->clipboard#copy" title="Copy the address"><i class="ti ti-copy"></i></button>
+      </div>
+    <% end %>
+    <% if EmailFiling.enabled? %>
+      <small class="form-text text-muted">Your team forwards or CCs emails here and CapHive files them. Save it as a contact called "CapHive". Leave blank to switch this off.</small>
+    <% else %>
+      <%# X4 — incoming email is not verified here: say so instead of offering an address that will not file %>
+      <small class="form-text text-muted">Automatic filing is not switched on for this site yet. Emails sent here wait in Needs Filing.</small>
+    <% end %>
   </div>
   <% if entity.permissions.enable_kycs? %>
     <div class="form-group">

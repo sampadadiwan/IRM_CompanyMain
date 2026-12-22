@@ -5,7 +5,7 @@
 This guide explains how to install and use the **CapHive Outlook Add-in**, which lets you file
 investor emails into CapHive without leaving Outlook.
 
-> **Where to find it:** In Outlook on the web or the Windows/Mac desktop app, open an email and click **File to CapHive** (Home ribbon or message toolbar) to open the CapHive panel, once your administrator has installed the add-in or sent you its install link. Filed emails appear in CapHive under Sidebar → [**Stakeholders → View Stakeholders**](/investors) → open the stakeholder → **Misc → Emails**. You need a CapHive login and access to the stakeholder you file against.
+> **Where to find it:** In Outlook on the web or the Windows/Mac desktop app, open an email and click **File to CapHive** (Home ribbon or message toolbar) to open the CapHive panel, once your administrator has installed the add-in or sent you its install link. Filed emails appear in CapHive under Sidebar → [**Stakeholders → View Stakeholders**](/investors) → open the stakeholder → **Activity → Emails**. You need a CapHive login and access to the stakeholder you file against.
 
 Once installed, you can file an email against the right investor in two clicks, and everyone on
 your team can see it.
@@ -171,7 +171,7 @@ investor.
 - Who filed it, and when
 - The investor it was filed against
 
-Filed emails appear in CapHive on the investor's stakeholder page, under **Misc → Emails**.
+Filed emails appear in CapHive on the investor's stakeholder page, under **Activity → Emails**.
 
 ---
 
@@ -214,7 +214,7 @@ filing. If a particular sender is consistently matched to the wrong investor, as
 administrator to check that investor's email address in CapHive.
 
 **I filed it against the wrong record.** Click **Undo** straight away. If you have moved on,
-open the investor's stakeholder page in CapHive, go to **Misc → Emails**, open the filed email and click **Delete**.
+open the investor's stakeholder page in CapHive, go to **Activity → Emails**, open the filed email and click **Delete**.
 
 ---
 
@@ -259,13 +259,13 @@ Open any email and click **File to CapHive**: on the **Home** ribbon in its own 
 Either your administrator installs it centrally, or they send you an install link that you add under **My add-ins → Add a custom add-in → Add from URL**. See [section 3](#3-installing-the-add-in).
 
 **Where do filed emails show up in CapHive?**
-On the stakeholder (investor) they were filed against: Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder, then **Misc → Emails** (company admins also see an **Emails** tab). **View in CapHive** in the panel opens the filed email in CapHive.
+On the stakeholder (investor) they were filed against: Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder, then **Activity → Emails**. **View in CapHive** in the panel opens the filed email in CapHive.
 
 **Where do the attachments of a filed email go?**
 They are saved as CapHive documents on the filed email, in the stakeholder's document folder under **Incoming Emails** and then a sub-folder named after the sender.
 
 **Is there a page listing every filed email for my organisation?**
-There is no menu link for it, but the [filed emails list](/incoming_emails) shows all of your organisation's filed emails. Day to day, use **Misc → Emails** on each stakeholder's page.
+Yes, for company admins: Sidebar → [**Stakeholders → Needs Filing**](/needs_filing) → **All Incoming Emails**. Day to day, use **Activity → Emails** on each stakeholder's page.
 
 ## Installing, filing and managing filings
 
@@ -291,13 +291,13 @@ Click **Change record**, type part of the name into **Search investors…** and 
 File it against the first, then use **File again to a different record** and choose the second. It is only blocked from being filed twice against the same stakeholder. See [section 9](#9-filing-the-same-email-twice).
 
 **How do I undo a filing?**
-Click **Undo** straight after filing; the panel shows "Filing removed." and the **File to CapHive** button becomes available again. Later on, open the filed email in CapHive from the stakeholder's **Misc → Emails** list and click **Delete**.
+Click **Undo** straight after filing; the panel shows "Filing removed." and the **File to CapHive** button becomes available again. Later on, open the filed email in CapHive from the stakeholder's **Activity → Emails** list and click **Delete**.
 
 **What permission do I need to file emails?**
 A CapHive login in your organisation and permission to see the stakeholder you file against. Installing the add-in yourself also needs your Outlook or organisation settings to allow custom add-ins.
 
 **Can I file emails against a fund, deal or portfolio company record?**
-No. The add-in files against stakeholder (investor) records only, so use the stakeholder the correspondence belongs to.
+Not with the add-in, which files on stakeholder (investor) records only. A KYC, commitment or fund has its own email address you can send to instead: see [Email Filing](email_filing_user_guide).
 
 ## Why use the Outlook add-in
 
@@ -309,6 +309,9 @@ You do not download attachments, find the stakeholder and upload them separately
 
 **Who typically uses the add-in?**
 Investor relations, fundraising and fund operations staff who correspond with LPs and their advisers from Microsoft 365 or Outlook.
+
+**Should I use the add-in or forward the email to CapHive?**
+Use the add-in to check the stakeholder before you save. Forward the email when you are on a phone or want it on a KYC, commitment or fund. See [Email Filing](email_filing_user_guide).
 
 **What happens if we don't file emails?**
 Nothing breaks, but colleagues cannot see what was said to an investor, and the history leaves with whoever holds the mailbox. If only some teammates file their emails, the record is incomplete.
@@ -342,7 +345,7 @@ No. It works in Outlook on the web and the desktop app for Windows or Mac only.
 Yes. No stakeholder is suggested because the sender is you, so click **Change record**, search and file. See [section 7](#7-when-nothing-is-suggested).
 
 **Does filing notify the investor or my colleagues?**
-No. Filing only records the email in CapHive; colleagues see it under **Misc → Emails** on the stakeholder's page.
+No. Filing only records the email in CapHive; colleagues see it under **Activity → Emails** on the stakeholder's page.
 
 **Add a custom add-in is missing from my Outlook. What now?**
 Your Outlook version or organisation settings do not allow installing add-ins yourself. Install it from Outlook on the web instead, or ask your administrator to install it centrally.
@@ -356,6 +359,7 @@ For other problems, see [section 10](#10-troubleshooting).
 
 # 15. Related Guides
 
+- [Email Filing](email_filing_user_guide) — file by forwarding or CC, and settle unclear emails.
 - [Gmail Add-on](gmail_addon_user_guide) — the same filing from Gmail; duplicates are detected across both.
 - [Stakeholders (Investors)](investors_user_guide) — the stakeholder records emails are filed against.
 - [LP CRM](lp_crm_user_guide) — notes and touch points that sit alongside filed correspondence.

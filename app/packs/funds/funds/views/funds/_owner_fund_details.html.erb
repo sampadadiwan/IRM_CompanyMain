@@ -18,12 +18,15 @@
         (show_statements ? { pane: "financial-statements-tab", icon: "ti-file-spreadsheet", label: fd.(:statements), hint: hint.(:statements), id: "financial_statements_tab" } : nil),
         (fund.entity.permissions.enable_units? ? { pane: "fund-units-tab", icon: "ti-stack-2", label: fd.(:units), hint: hint.(:units), id: "fund_units_tab" } : nil)
       ].compact
+      # Emails filed on this fund: the firm's staff only (smart-email-filing E22)
+      show_emails = IncomingEmailPolicy.staff_may_file?(current_user, fund)
       manage_tabs = [
         { pane: "tasks-tab", icon: "ti-list-check", label: fd.(:tasks), hint: hint.(:tasks) },
         { pane: "calendar-tab", icon: "ti-calendar-event", label: fd.(:calendar), hint: hint.(:calendar), id: "fund_calendar_tab" },
         { pane: "access-rights-tab", icon: "ti-lock", label: fd.(:access), hint: hint.(:access) },
-        { pane: "notifications-tab", icon: "ti-bell", label: fd.(:notifications), hint: hint.(:notifications) }
-      ]
+        { pane: "notifications-tab", icon: "ti-bell", label: fd.(:notifications), hint: hint.(:notifications) },
+        ({ pane: "emails-tab", icon: "ti-mail", label: fd.(:emails), hint: hint.(:emails), id: "emails_tab_link" } if show_emails)
+      ].compact
     %>
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
 
@@ -108,6 +111,8 @@
             <% end %>
           </div>
         </div>
+
+        <%= render "incoming_emails/tab_pane", owner: fund if show_emails %>
 
         <div id="tasks-tab" class="tab-pane fade">
           <div id="tasks" class="associated_entity">
