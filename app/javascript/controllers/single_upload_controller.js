@@ -50,6 +50,10 @@ export default class extends Controller {
         thumbnailWidth: 600,
       })
 
+    // For a form that must not be saved half-way through an upload (the Quick add popup)
+    uppy.on('upload', () => this.dispatchUpload("upload:start"))
+    uppy.on('upload-error', () => this.dispatchUpload("upload:failed"))
+
     uppy.on('upload-success', (file, response) => {
       // Set hidden field value to the uploaded file data so that it's submitted with the form
       this.resultTarget.value = uploadedFileData(file, response, this.serverValue)
@@ -87,6 +91,10 @@ export default class extends Controller {
     })
 
     return uppy
+  }
+
+  dispatchUpload(name) {
+    this.element.dispatchEvent(new CustomEvent(name, { bubbles: true }))
   }
 
   // Called when user clicks the delete icon — clears the uploaded file and resets field state

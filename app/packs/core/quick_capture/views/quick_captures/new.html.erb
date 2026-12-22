@@ -2,22 +2,26 @@
     Loaded into the shared event_modal frame and wrapped in the events popup shell (D3), which
     shows it on load and closes it after a successful save.
     One tab per kind of item, each its own form posting to the existing create action with quick=1
-    (D2): Task → TasksController#create, Note → NotesController#create, Event → EventsController#create.
+    (D2): Task → TasksController#create, Note → NotesController#create, Event → EventsController#create,
+    Document → DocumentsController#create.
     The header (title, linked
     record chip) is shared; the quick-capture controller copies the chip into every form's hidden
     owner fields and carries the typed text across tabs (H6). %>
 <% options = [@owner, *@trail].compact %>
-<% records = { "task" => @task, "note" => @note, "event" => @event } %>
+<% records = { "task" => @task, "note" => @note, "event" => @event, "document" => @document } %>
+<%# The Document tab only where the page or its trail has a record that holds documents %>
+<% tabs = QuickCaptureHelper::QUICK_CAPTURE_TABS.reject { |tab| tab == "document" && !@document_tab } %>
 <%# What each form sends as owner_type when the chip is cleared: a personal task or note is owned
     by its author ("User"); a personal event goes on the firm calendar (blank → EventsController
-    uses the user's entity) %>
-<% personal_owner_types = { "task" => "User", "note" => "User", "event" => "" } %>
+    uses the user's entity); a document can't be personal (blank → refused) %>
+<% personal_owner_types = { "task" => "User", "note" => "User", "event" => "", "document" => "" } %>
 <%# modal-lg, as the full "New event" popup: the default width felt cramped %>
 <%= render layout: "events/modal", locals: { size: "modal-lg" } do %>
   <div class="quick-capture" data-controller="quick-capture"
        data-quick-capture-tab-value="<%= @tab %>"
        data-quick-capture-personal-label-value="<%= t('quick_capture.chip.personal') %>"
-       data-quick-capture-new-urls-value="<%= { task: new_task_path, note: new_note_path, event: new_event_path }.to_json %>">
+       data-quick-capture-document-target-url-value="<%= document_target_quick_capture_path %>"
+       data-quick-capture-new-urls-value="<%= { task: new_task_path, note: new_note_path, event: new_event_path, document: new_document_path }.to_json %>">
     <%# One header row in one font: the title on the left, "Linked to:" and the record's name (a white
         button that opens the menu to change it) on the right, then ✕. All inside the h5 so sizes match. %>
     <div class="modal-header py-3">
@@ -82,12 +86,12 @@
       <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
     </div>
 
-    <%# The tabs: the key pressed picks the one shown first (T → Task, N → Note, E → Event) %>
+    <%# The tabs: the key pressed picks the one shown first (T → Task, N → Note, E → Event, D → Document) %>
     <%# Light underline tabs (Bootstrap nav-underline); the theme's nav-pills are 160px wide each
         (custom/scaffolds.scss). Each tab's key is a subtle badge next to its name, and the selected
         tab's underline takes the same colour (.quick-capture-tabs, custom/navigation.scss). %>
     <ul class="nav nav-underline quick-capture-tabs px-4 pt-3 gap-4 border-bottom" role="tablist" aria-label="<%= t('quick_capture.tabs.label') %>">
-      <% QuickCaptureHelper::QUICK_CAPTURE_TABS.each do |tab| %>
+      <% tabs.each do |tab| %>
         <li class="nav-item" role="presentation">
           <button type="button" role="tab" id="quick_capture_<%= tab %>_tab"
                   class="nav-link pb-2 <%= 'active' if tab == @tab %>" aria-selected="<%= tab == @tab %>"
@@ -107,7 +111,7 @@
     <%# X1, X2, X5, X6 — a refused linked record is explained here, above the fields, for every tab %>
     <div id="quick_capture_refusal" data-quick-capture-target="refusal" aria-live="polite"></div>
 
-    <% QuickCaptureHelper::QUICK_CAPTURE_TABS.each do |tab| %>
+    <% tabs.each do |tab| %>
       <% record = records.fetch(tab) %>
       <%= form_with model: record, url: polymorphic_path(record.class), id: "quick_capture_#{tab}_form",
                     class: "quick-capture-form #{'d-none' unless tab == @tab}", role: "tabpanel",
@@ -122,13 +126,18 @@
         <%= f.hidden_field :owner_type, value: @owner ? @owner.class.polymorphic_name : personal_owner_types[tab], id: nil,
                                         data: { quick_capture_target: "ownerType", personal_type: personal_owner_types[tab] } %>
         <%= f.hidden_field :owner_id, value: @owner&.id, id: nil, data: { quick_capture_target: "ownerId" } %>
-        <%# H30, H31 — the contact a note or task is with (events have none); cleared with the chip %>
-        <% if @touch_point && tab != "event" %>
+        <%# H30, H31 — the contact a note or task is with (events and documents have none); cleared with the chip %>
+        <% if @touch_point && tab.in?(%w[task note]) %>
           <%= f.hidden_field :touch_point_id, value: @touch_point.id, id: nil, data: { quick_capture_target: "touchPoint" } %>
         <% end %>
 
         <div class="modal-body px-4 py-4">
           <%= render "quick_captures/#{tab}_fields", tab.to_sym => record %>
+          <% if tab == "document" %>
+            <%# Loaded when the tab is first shown, and again when the linked record changes (quick-capture#setOwner) %>
+            <%= turbo_frame_tag "quick_capture_document_target", loading: :lazy,
+                                src: document_target_quick_capture_path(owner_type: @owner&.class&.polymorphic_name, owner_id: @owner&.id) %>
+          <% end %>
         </div>
 
         <div class="modal-footer px-4">

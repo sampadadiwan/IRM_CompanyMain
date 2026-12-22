@@ -1,6 +1,8 @@
 class DocumentsController < ApplicationController
   include ActiveStorage::SetCurrent
   include DocumentHelper
+  # Saves from the Quick add popup (quick=1) answer as a turbo stream; see create_quick_document
+  include QuickCaptureResponder
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, :set_current_entity, only: %i[signature_progress]
   before_action :set_document, only: %w[show row_actions list_row update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
@@ -350,6 +352,8 @@ class DocumentsController < ApplicationController
 
   # POST /documents or /documents.json
   def create
+    return create_quick_document if quick_capture_request?
+
     @document = Document.new(document_params.except(:e_signatures_attributes))
     @document.entity_id = @document.owner&.entity_id || current_user.entity_id
     @document.user_id = current_user.id
@@ -530,6 +534,38 @@ class DocumentsController < ApplicationController
   end
 
   private
+
+  # The Quick add popup's Document tab: one file onto one record. Takes only the tab's own fields, so
+  # approval, public visibility, emails and templates stay with the full form.
+  def create_quick_document
+    fields = params.require(:document).permit(:owner_type, :owner_id, :folder_id, :name, :tag_list, :file)
+    # The record comes from the browser: through the user's scope and its own show?, never a bare find
+    owner = QuickCaptureOwner.resolve(current_user, fields[:owner_type], fields[:owner_id])
+    target = QuickCaptureDocument.new(current_user, owner)
+    folder = target.folder_for(fields[:folder_id]) if target.accepted?
+    return refuse_quick_document(owner, target, fields) unless folder
+
+    @document = Document.new(fields.slice(:name, :tag_list, :file))
+    @document.assign_attributes(owner:, folder:, entity_id: owner.entity_id, user_id: current_user.id)
+    # Download / print settings as the full form starts with: the folder's; a KYC's file in its own format
+    @document.setup_folder_defaults
+    @document.orignal = true if @document.owner_type == "InvestorKyc"
+    authorize @document, :create?
+
+    @document.save ? respond_quick_saved(@document, :document) : respond_quick_invalid(@document, :document)
+  end
+
+  # Nothing to authorize yet: no usable record, or a folder that isn't one of its own. Never names a
+  # record the user can't open.
+  def refuse_quick_document(owner, target, fields)
+    skip_authorization
+    reason = if owner.nil?
+               fields[:owner_id].blank? ? "document_personal" : "document_hidden"
+             else
+               target.accepted? ? "document_folder" : "document_unsupported"
+             end
+    respond_quick_refused(t("quick_capture.refused.#{reason}", record: owner.to_s))
+  end
 
   # Documents anywhere in params[:folder_id]'s tree (e.g. the whole fund folder) that the user may
   # see, narrowed by the search box text if any. Used by the panel search and the LP latest list.

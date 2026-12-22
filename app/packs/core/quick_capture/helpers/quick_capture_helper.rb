@@ -8,14 +8,15 @@ module QuickCaptureHelper
   # A breadcrumb link to a record's own page: /funds/383, /capital_calls/412
   CRUMB_RECORD_PATH = %r{\A/([a-z_]+)/(\d+)\z}
 
-  # The tabs the popup offers, in order; each one's key is its first letter (T, N, E)
-  QUICK_CAPTURE_TABS = %w[task note event].freeze
+  # The tabs the popup offers, in order; each one's key is its first letter (T, N, E, D)
+  QUICK_CAPTURE_TABS = %w[task note event document].freeze
 
   # Each type's Bootstrap theme colour, shared by the popup's key badges, the Quick menu's key
   # badges and the Quick view sidebar's section icons, so a type looks the same everywhere
-  QUICK_CAPTURE_COLORS = { "task" => "primary", "note" => "warning", "event" => "success" }.freeze
+  QUICK_CAPTURE_COLORS = { "task" => "primary", "note" => "warning", "event" => "success",
+                           "document" => "info" }.freeze
 
-  # The tab's key (T, N, E) as a subtle pill in its type's colour; `extra` adds spacing classes.
+  # The tab's key (T, N, E, D) as a subtle pill in its type's colour; `extra` adds spacing classes.
   # Decorative only (aria-hidden) - the link/tab carries aria-keyshortcuts.
   def quick_capture_key_badge(tab, extra: "ms-1")
     # The type's colour, as a tinted pill with a matching border (like the sidebar's count pills)
@@ -52,6 +53,35 @@ module QuickCaptureHelper
     # H30, H31 — on a contact's page, the person the note / task is with (its touch point)
     query[:touch_point_id] = quick_capture_contact.id if quick_capture_contact
     new_quick_capture_path(query)
+  end
+
+  # The popup on its Document tab, or nil where a document has no record to go on: neither the page's
+  # record nor a breadcrumb one holds documents, or the user has no access to documents
+  def quick_capture_document_url
+    return unless current_user&.enable_documents
+
+    targets = quick_capture_targets
+    types = [targets[:owner], *targets[:trail]].compact.pluck(:type)
+    quick_capture_url("document") if types.intersect?(QuickCaptureDocument::OWNER_TYPES)
+  end
+
+  # Where Quick view's "See all" goes for documents: the record page's Documents tab
+  def quick_capture_documents_path(owner)
+    # Compliance duties have no page of their own
+    return documents_path(owner_type: "ComplianceDuty", owner_id: owner.id) if owner.is_a?(ComplianceDuty)
+
+    # The open-ended fund page names its panes differently (evergreen/funds/_fund_details)
+    evergreen = owner.is_a?(Fund) && owner.evergreen?
+    polymorphic_path(owner, tab: evergreen ? "evergreen-docs-tab" : "docs-tab")
+  end
+
+  # [[label, id, { data: }]] for the Document tab's folder picker, subfolders indented under the main folder
+  def quick_capture_folder_options(target)
+    top = target.folders.first.level
+    target.folders.map do |folder|
+      indent = "\u00A0\u00A0\u00A0" * (folder.level - top)
+      ["#{indent}#{folder.name}", folder.id, { data: { shared: target.shared_folder_ids.include?(folder.id) } }]
+    end
   end
 
   # GET /quick_capture/quick_view for the page's record (the Quick menu's "Quick view" sidebar), or nil

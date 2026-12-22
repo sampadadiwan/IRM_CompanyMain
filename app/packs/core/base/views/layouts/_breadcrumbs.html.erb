@@ -271,6 +271,14 @@
                         <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %>
                       <% end %>
                     </li>
+                    <% if (document_url = quick_capture_document_url) %>
+                      <li>
+                        <%= link_to document_url, class: "dropdown-item d-flex align-items-center gap-2",
+                                    data: { turbo_frame: "event_modal" } do %>
+                          <i class="ti ti-file-plus"></i><%= t("quick_capture.menu.add_document") %>
+                        <% end %>
+                      </li>
+                    <% end %>
                     <% if (quick_view_url = quick_capture_quick_view_url) %>
                       <li>
                         <%= link_to quick_view_url, class: "dropdown-item d-flex align-items-center gap-2",

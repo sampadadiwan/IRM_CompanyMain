@@ -215,6 +215,7 @@ ja:
     investments: 行った投資
     tasks: このステークホルダーのタスク
     calendar: このステークホルダーとの会議・通話・イベント
+    documents: このステークホルダーのドキュメント
     emails: このステークホルダーのメール
     employee_access: このステークホルダーを閲覧できる社内メンバー
     instruments: 保有している金融商品
@@ -235,6 +236,7 @@ ja:
     corporate_actions: コーポレートアクション
     commitments: コミットメント
     calendar: カレンダー
+    documents: ドキュメント
     emails: Eメール
     employee_access: 従業員アクセス
     instruments: 金融商品

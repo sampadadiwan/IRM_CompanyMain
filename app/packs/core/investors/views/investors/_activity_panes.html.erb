@@ -1,8 +1,9 @@
 <%#
-  The Activity dropdown's panes (Notes, Tasks, Calendar, Emails), shared by the stakeholder and portfolio company tab bars.
+  The Activity dropdown's panes (Notes, Tasks, Calendar, Documents, Emails), shared by the stakeholder and portfolio company tab bars.
   locals:
     investor:    the stakeholder whose notes, tasks, events and emails are listed
     show_emails: whether the Emails pane is rendered (company admins who may list incoming emails)
+    show_documents_tab: whether the Documents pane is rendered (the firm's own users with documents)
 %>
 <div id="notes-tab" class="tab-pane fade">
   <div id="notes" class="associated_entity">
@@ -30,6 +31,18 @@
     <% end %>
   </div>
 </div>
+
+<%# Fund-side only, as on the fund page: the folder tree and its documents. Lazy: fetched when the tab is first shown %>
+<% if show_documents_tab %>
+  <div id="docs-tab" class="tab-pane fade">
+    <div id="docs" class="associated_entity">
+      <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy,
+            src: folder_documents_path(entity_id: investor.entity_id, folder_id: investor.document_folder.id, show_root_docs: true, doc_search: true) do %>
+        <%= render "/layouts/loading" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
 
 <% if show_emails %>
   <div id="emails-tab" class="tab-pane fade">

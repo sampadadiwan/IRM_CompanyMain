@@ -58,8 +58,13 @@
     <div id="docs-tab" class="tab-pane fade show active" data-datatable-responsive-details-value=false>
       <div id="docs" class="associated_entity">
         <% documents = capital_commitment.documents %>
-        <%= render "/documents/index", documents:,
-                owner: capital_commitment, entity: capital_commitment.entity %>
+        <%# Its own frame: a document added from Quick add redraws just this list (custom/refresh_open_lists.js) %>
+        <%= turbo_frame_tag "record_documents_frame", target: "_top" do %>
+          <div data-controller="datatable">
+            <%= render "/documents/index", documents:,
+                    owner: capital_commitment, entity: capital_commitment.entity %>
+          </div>
+        <% end %>
       </div>
     </div>
 

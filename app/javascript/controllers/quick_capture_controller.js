@@ -3,12 +3,14 @@ import { Controller } from "@hotwired/stimulus"
 // The Quick Capture popup (app/packs/core/quick_capture/views/quick_captures/new.html.erb;
 // openspec/changes/quick-capture-notes-tasks-events/design.md card ③).
 //
-// - tabs: one form per kind of item (Task, Note, Event); switching carries the typed text across
+// - tabs: one form per kind of item (Task, Note, Event, Document); switching carries the typed text across
 //   (H6; into an event's title cut to its 100 characters, E10)
 // - the linked record: the Linked to menu → a breadcrumb record (H5) or "Just for me" (H10);
 //   every tab's form gets the same owner. On a contact's page the task / note is also "with" that
 //   contact (H30, H31); changing the record drops the contact (E23)
 // - due-date chips Today / Tomorrow / Next week fill the task's locale date field (H7, E16)
+// - Document: an empty Name is filled from the chosen file; the Add button waits for the upload; the
+//   folder picker belongs to the linked record, so it reloads when that changes
 // - Ctrl/⌘+Enter saves the open tab (H1, H2, H3); the popup shell (event_modal_controller) closes on success
 // - "More options" opens the open tab's full form with what was typed so far (H8, H17); for an
 //   event, the full event popup in the same frame
@@ -19,11 +21,14 @@ import { Controller } from "@hotwired/stimulus"
 const MORE_OPTIONS_FIELDS = {
   task: ["details", "due_date", "assigned_to_id", "owner_type", "owner_id", "touch_point_id"],
   note: ["details", "on", "tags", "owner_type", "owner_id", "touch_point_id"],
+  // The file can't travel in a link: it is chosen again on the full form
+  document: ["name", "tag_list", "folder_id", "entity_id", "owner_type", "owner_id"],
 }
 
 export default class extends Controller {
-  static targets = ["ownerType", "ownerId", "chipLabel", "form", "tabButton", "refusal", "touchPoint", "touchPointLabel"]
-  static values = { tab: String, personalLabel: String, newUrls: Object }
+  static targets = ["ownerType", "ownerId", "chipLabel", "form", "tabButton", "refusal", "touchPoint", "touchPointLabel",
+                    "documentName", "folder", "sharedNote"]
+  static values = { tab: String, personalLabel: String, newUrls: Object, documentTargetUrl: String }
 
   // Listen on the whole popup, not just the forms: Bootstrap gives the focus to the popup frame
   // itself when it opens, so a Ctrl+Enter pressed before clicking anywhere would miss them (X4)
@@ -34,6 +39,8 @@ export default class extends Controller {
     this.onShown = () => this.focusEditor()
     this.popup.addEventListener("keydown", this.onKeydown)
     this.popup.addEventListener("shown.bs.modal", this.onShown)
+    // On a slow first load the popup can be on screen before this controller is: "shown" has been and gone
+    if (this.popup.classList.contains("show")) this.focusEditor()
   }
 
   disconnect() {
@@ -69,7 +76,8 @@ export default class extends Controller {
     // E12 — the user may already be typing (clicked in before the fade-in ended): re-focusing then
     // would move their cursor mid-word
     if (form?.contains(document.activeElement)) return
-    ;(this.editorIn(form) || this.titleIn(form))?.focus()
+    // The Document tab starts at its Choose file button (Uppy's), or the name box before Uppy has drawn it
+    ;(this.editorIn(form) || this.titleIn(form) || form?.querySelector(".uppy-FileInput-btn, input[name='document[name]']"))?.focus()
   }
 
   // H6 — show another tab; what was typed moves with the user (pressed T but meant N)
@@ -136,6 +144,52 @@ export default class extends Controller {
     // "Just for me", the item is no longer "with" them
     this.touchPointTargets.forEach(el => el.remove())
     this.touchPointLabelTargets.forEach(el => el.remove())
+    this.loadDocumentTarget(type === "User" ? "" : type, id)
+  }
+
+  // ---- Document -----------------------------------------------------------------
+
+  // The Document tab's folders, sharing notes and suggested names for the record now linked. A lazy
+  // frame: while another tab is open it waits until the Document tab is shown
+  loadDocumentTarget(type, id) {
+    const frame = this.element.querySelector("turbo-frame#quick_capture_document_target")
+    if (!frame) return
+    // The old record's folder must not be sent with the new record, even if the save beats the reload
+    frame.replaceChildren()
+    const url = new URL(this.documentTargetUrlValue, window.location.origin)
+    url.searchParams.set("owner_type", type)
+    url.searchParams.set("owner_id", id)
+    frame.src = url.pathname + url.search
+  }
+
+  // The file is on its way up: saving now would save no file
+  uploadStarted() {
+    this.documentSubmit().disabled = true
+  }
+
+  uploadFinished(event) {
+    this.documentSubmit().disabled = false
+    // "LPAC minutes.pdf" → "LPAC minutes", unless the user has named it; a second file renames it too
+    const name = event.detail.file.name.replace(/\.[^.]+$/, "")
+    const box = this.documentNameTarget
+    if (!box.value.trim() || box.value === this.nameFromFile) box.value = name
+    this.nameFromFile = name
+    // The file dialog left the focus nowhere useful: Ctrl+Enter must reach the popup
+    box.focus()
+  }
+
+  uploadFailed() {
+    this.documentSubmit().disabled = false
+  }
+
+  documentSubmit() {
+    return this.formTargets.find(form => form.dataset.tab === "document").querySelector("button[type=submit]")
+  }
+
+  // Say so when the folder picked is one stakeholders can see
+  folderChanged() {
+    const shared = this.folderTarget.selectedOptions[0]?.dataset.shared === "true"
+    this.sharedNoteTarget.classList.toggle("d-none", !shared)
   }
 
   // A refusal is about the record that was linked at the time - drop it once that changes
@@ -202,6 +256,8 @@ export default class extends Controller {
       const value = data.get(`${tab}[${field}]`)
       if (value) url.searchParams.set(`${tab}[${field}]`, value)
     })
+    // Tells the document form to keep the folder picked here (documents/_form)
+    if (tab === "document") url.searchParams.set("source", "quick_capture")
     // Leave the popup before navigating, so Turbo does not cache the page with it open
     window.bootstrap?.Modal.getInstance(this.popup)?.hide()
     window.Turbo.visit(url.pathname + url.search)

@@ -52,6 +52,10 @@
                 <%= form.text_field :owner_id, class: "form-control", hidden:true  %>
                 <%= form.text_field :owner_type, class: "form-control", hidden:true  %>
                 <%= form.text_field :entity_id, class: "form-control", hidden:true  %>
+                <%# Quick add → More options: keep the folder picked there (a Deal has its own folder box beside this) %>
+                <% if params[:source] == "quick_capture" && document.new_record? && document.owner && document.owner_type != "Deal" %>
+                  <%= form.hidden_field :folder_id %>
+                <% end %>
               </div>
 
               <% if document.owner == nil ||  document.owner_type == "Deal" %>

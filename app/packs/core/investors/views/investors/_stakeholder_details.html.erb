@@ -29,13 +29,15 @@
     show_deals = investor.entity.permissions.enable_deals?
     deals_tab = ({ pane: "deals-tab", icon: "ti-briefcase", label: t('investor_details_nav.deals'), hint: t('investor_details_nav_hints.deals'), id: "stakeholder_deals_tab" } if show_deals)
     investment_detail_tabs = [kyc_tab, *holding_tabs, deals_tab].compact
-    # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events and (admins) filed emails
+    # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events, documents and (admins) filed emails
     # (panes in investors/_activity_panes, shared with the portfolio company page)
+    show_documents_tab = current_user.enable_documents && belongs_to_entity_id?(current_user, investor.entity_id)
     show_emails = current_user.has_cached_role?(:company_admin) && policy(IncomingEmail.new).index?
     activity_tabs = [
       { pane: "notes-tab", icon: "ti-notes", label: t('investor_details_nav.notes'), hint: t('investor_details_nav_hints.notes') },
       { pane: "tasks-tab", icon: "ti-list-check", label: t('investor_details_nav.tasks'), hint: t('investor_details_nav_hints.tasks') },
       { pane: "calendar-tab", icon: "ti-calendar-event", label: t('investor_details_nav.calendar'), hint: t('investor_details_nav_hints.calendar'), id: "investor_calendar_tab" },
+      ({ pane: "docs-tab", icon: "ti-file-text", label: t('investor_details_nav.documents'), hint: t('investor_details_nav_hints.documents') } if show_documents_tab),
       ({ pane: "emails-tab", icon: "ti-mail", label: t('investor_details_nav.emails'), hint: t('investor_details_nav_hints.emails') } if show_emails)
     ].compact
     manage_tabs = [
@@ -84,8 +86,8 @@
           </div>
         </div>
 
-        <%# Activity menu: notes, tasks, emails %>
-        <%= render "investors/activity_panes", investor: investor, show_emails: show_emails %>
+        <%# Activity menu: notes, tasks, calendar, documents, emails %>
+        <%= render "investors/activity_panes", investor: investor, show_emails: show_emails, show_documents_tab: show_documents_tab %>
 
         <div id="reminders-tab" class="tab-pane fade">
           <div id="reminders" class="associated_entity">

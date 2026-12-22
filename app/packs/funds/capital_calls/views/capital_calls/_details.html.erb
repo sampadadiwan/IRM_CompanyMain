@@ -5,6 +5,7 @@
     the tab entirely. %>
 <% reconciliation_agent = local_assigns[:reconciliation_agent] %>
 <% show_reconciliation_tab = reconciliation_agent.present? %>
+<% show_documents_tab = current_user.enable_documents && belongs_to_entity_id?(current_user, capital_call.entity_id) %>
 
 <%# mt-2: show.html.erb's container leaves 16px below the buttons; 8px more = 24px, the stats-to-card gap
     (.associated_entity's own 30px top margin made it 46px) %>
@@ -21,6 +22,11 @@
           <i class="ti ti-chart-pie me-1"></i>Allocation
           <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="How each investor's amount was worked out"></i>
         </a>
+      <% end %>
+
+      <%# This record's documents (Quick view's "See all" opens it) %>
+      <% if show_documents_tab %>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab"><i class="ti ti-file-text me-1"></i>Documents</a>
       <% end %>
 
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab">
@@ -52,6 +58,18 @@
             <%= turbo_frame_tag "allocation_tab", loading: :lazy, src: allocation_capital_call_path(capital_call) do %>
               <%= render "/layouts/loading" %>
             <% end %>
+          </div>
+        <% end %>
+
+        <%# Fund-side only, as on the fund page: the folder tree and its documents. Lazy: fetched when the tab is first shown %>
+        <% if show_documents_tab %>
+          <div id="docs-tab" class="tab-pane fade">
+            <div id="docs" class="associated_entity">
+              <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy,
+                    src: folder_documents_path(entity_id: capital_call.entity_id, folder_id: capital_call.document_folder.id, show_root_docs: true, doc_search: true) do %>
+                <%= render "/layouts/loading" %>
+              <% end %>
+            </div>
           </div>
         <% end %>
 

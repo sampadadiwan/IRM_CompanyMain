@@ -1,8 +1,9 @@
-<%# The Quick view sidebar's three sections: the record's 5 open tasks due soonest, 5 latest notes and
-    next 5 events (QuickCapturesController#load_quick_view). Its own frame, so a Quick add save can
+<%# The Quick view sidebar's sections: the record's 5 open tasks due soonest, 5 latest notes, next 5
+    events and 5 latest documents (QuickCapturesController#load_quick_view). Its own frame, so a Quick add save can
     refresh just this (quick_view_controller#refresh). Links leave the frame (_top); "Add" and event
     rows open in the popup frame (event_modal), over the sidebar.
-    Look: one light card per section with a coloured icon (Tasks primary, Notes warning/amber, Events success),
+    Look: one light card per section with a coloured icon (Tasks primary, Notes warning/amber, Events success,
+    Documents info),
     a count pill, tooltips that say what each part shows; colour only for what needs a glance
     (overdue = danger, happening now = success). Bootstrap theme colours only.
     Sizes match a show page's right-hand column (e.g. documents/show "What users can do"): h5 section
@@ -22,6 +23,10 @@
          { key: "note", items: @notes, count: @notes_count, see_all: notes_path(owner_params), icon: "ti-notes", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["note"] },
          { key: "event", items: @events, count: @events_count, see_all: events_path(owner_params), icon: "ti-calendar-event", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["event"] }
        ] %>
+    <%# Documents: only for a user with documents, on a record that holds them (load_quick_view_documents) %>
+    <% if @documents
+         sections << { key: "document", items: @documents, count: @documents_count, see_all: quick_capture_documents_path(@owner), icon: "ti-files", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["document"] }
+       end %>
     <% sections.each do |section| %>
       <% key = section[:key] %>
       <section class="card border shadow-none mb-3" id="quick_view_<%= key %>s">
@@ -47,7 +52,8 @@
             <% end %>
           </div>
 
-          <% if section[:items].empty? %>
+          <%# load: the rows are drawn just below, so one query, not an "any?" query and then the rows %>
+          <% if section[:items].load.empty? %>
             <%# E17 — empty: what to do next, not a grey paragraph %>
             <div class="d-flex align-items-center gap-2 text-muted py-2">
               <i class="ti ti-mood-empty" aria-hidden="true"></i>
@@ -112,6 +118,20 @@
                           <span class="badge rounded-pill bg-success text-white fw-normal py-0 px-2"><%= t("quick_capture.quick_view.events.now") %></span>
                         <% end %>
                         <span><i class="ti ti-clock me-1" aria-hidden="true"></i><%= event_time_range(item) %></span>
+                      </div>
+                    </div>
+                  <% when "document" %>
+                    <%# File type, name, date, who added it, tags %>
+                    <% icon, icon_color, type = document_file_type(item) %>
+                    <i class="ti <%= icon %> <%= icon_color %> mt-1" title="<%= type %>" aria-hidden="true"></i>
+                    <div class="flex-grow-1 min-w-0">
+                      <%= link_to item.name, document_path(item), class: "d-block text-body text-truncate fw-normal", title: item.name %>
+                      <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <span><i class="ti ti-calendar me-1" aria-hidden="true"></i><%= l(item.created_at.to_date) %></span>
+                        <% if item.user %><span><i class="ti ti-user me-1" aria-hidden="true"></i><%= item.user.full_name %></span><% end %>
+                        <% item.tag_list.to_s.split(",").map(&:strip).compact_blank.first(3).each do |tag| %>
+                          <span class="badge rounded-pill bg-secondary-subtle text-secondary fw-normal py-0 px-2"><%= tag %></span>
+                        <% end %>
                       </div>
                     </div>
                   <% end %>

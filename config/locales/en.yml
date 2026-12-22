@@ -235,6 +235,7 @@ en:
     investments: Investments made
     tasks: Tasks on this stakeholder
     calendar: Meetings, calls and events with them
+    documents: Files kept on them
     emails: Emails filed against them
     employee_access: Which of your team can see them
     instruments: Securities held
@@ -255,6 +256,7 @@ en:
     corporate_actions: Corporate Actions
     commitments: Commitments
     calendar: Calendar
+    documents: Documents
     emails: Emails
     employee_access: Employee Access
     instruments: Instruments
@@ -582,6 +584,7 @@ en:
       add_task: "Add task"
       add_note: "Add note"
       add_event: "Add event"
+      add_document: "Add document"
       quick_view: "Quick view"
       filter: "Filter this list"
       category_reports: "%{category} reports"
