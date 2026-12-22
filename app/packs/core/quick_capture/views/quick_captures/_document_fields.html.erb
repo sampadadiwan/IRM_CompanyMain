@@ -12,6 +12,7 @@
     <div class="mb-4" data-controller="single-upload"
          data-single-upload-types-value="<%= FileUploader::ALLOWED_TYPES.to_json %>"
          data-single-upload-server-value="<%= upload_server %>"
+         data-single-upload-one-file-value="true"
          data-action="upload:start->quick-capture#uploadStarted upload:complete->quick-capture#uploadFinished upload:failed->quick-capture#uploadFailed">
       <label class="form-label" for="quick_document_file"><%= t("quick_capture.document.file") %></label>
       <%= f.hidden_field :file, value: document.cached_file_data, id: nil, data: { single_upload_target: "result" } %>

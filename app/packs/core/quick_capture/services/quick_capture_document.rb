@@ -50,11 +50,16 @@ class QuickCaptureDocument
   # Ids of the listed folders that stakeholders have been given access to: their documents are shared too
   # (Document#setup_access_rights copies the folder's rights)
   def shared_folder_ids
-    @shared_folder_ids ||= begin
-      rights = AccessRight.where(owner_type: "Folder", owner_id: folders.map(&:id))
-      rights.where.not(access_to_investor_id: nil).or(rights.where.not(access_to_category: [nil, ""]))
-            .unscope(:order).distinct.pluck(:owner_id)
-    end
+    @shared_folder_ids ||= shared_with_stakeholders(folders.map(&:id))
+  end
+
+  # Will a document in the record's main folder be shared? A record with no folder yet gets one on the save,
+  # which takes the access of the folder above it (Folder#set_parent_permissions): so ask the nearest one there is
+  def main_folder_shared?
+    return shared_folder_ids.include?(main_folder.id) if main_folder
+
+    nearest = nearest_existing_folder
+    nearest.present? && shared_with_stakeholders([nearest.id]).any?
   end
 
   # The investor who will see whatever is uploaded to this record, or nil
@@ -73,6 +78,21 @@ class QuickCaptureDocument
   end
 
   private
+
+  def shared_with_stakeholders(folder_ids)
+    rights = AccessRight.where(owner_type: "Folder", owner_id: folder_ids)
+    rights.where.not(access_to_investor_id: nil).or(rights.where.not(access_to_category: [nil, ""]))
+          .unscope(:order).distinct.pluck(:owner_id)
+  end
+
+  # "/Investors/Acme/KPIs/Q2" → the deepest of "/Investors", "/Investors/Acme", … that exists
+  def nearest_existing_folder
+    return if owner.folder_path.blank?
+
+    names = owner.folder_path.split("/").compact_blank
+    paths = names.each_index.map { |index| "/#{names[0..index].join('/')}" }
+    Folder.where(entity_id: owner.entity_id, full_path: paths).reorder(level: :desc, id: :desc).first
+  end
 
   def main_folder
     @main_folder ||= Folder.find_by(id: owner.document_folder_id) if accepted? && owner.document_folder_id

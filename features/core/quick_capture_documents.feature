@@ -187,3 +187,49 @@ Feature: Quick add - put a document on the record on screen with the D key
     And I click "Add document" in the popup
     Then the popup should stay open showing "You can view Alpha AIF I but can't add documents to it."
     And no document "CashFlow" should be saved
+
+  # DOC-H10 — Happy path: More options, then Save & Upload More: the second document stays in the folder too
+  Scenario: DOC-H10 Save and Upload More keeps the folder picked in Quick add
+    Given the fund has the documents subfolder "LPAC"
+    When I visit the fund page
+    And I press the key "d"
+    And I pick the quick document folder "LPAC"
+    And I name the quick document "LPAC minutes"
+    And I click "More options" in the popup
+    And I choose the file "CashFlow.xlsx" on the full document form and save to upload more
+    Then the full document form should open for the folder "LPAC" again
+
+  # DOC-H11 — Happy path: the picker takes one file, and choosing again replaces it
+  Scenario: DOC-H11 A second file replaces the first
+    When I visit the fund page
+    And I press the key "d"
+    Then the quick document picker should take one file
+    When I choose the quick document file "CashFlow.xlsx"
+    And I choose the quick document file "pan_card.pdf"
+    Then the quick document name should read "pan_card"
+    When I click "Add document" in the popup
+    Then the popup should close and the page should say "Document added to Alpha AIF I"
+    And the document "pan_card" should hold the file "pan_card.pdf"
+
+  # DOC-E5 — Edge case: a deal's full form lists only its data room; the folder picked in Quick add stays selected
+  Scenario: DOC-E5 More options on a deal keeps a folder outside the data room
+    Given my firm has the deal "Series B"
+    When I open the deal's own page
+    And I press the key "d"
+    And I click "More options" in the popup once its folders are in
+    Then the full document form should have the deal's main folder selected
+
+  # DOC-E6 — Edge case: More options with no record linked opens the full form, with its own folder list
+  Scenario: DOC-E6 More options without a record
+    When I visit the fund page
+    And I press the key "d"
+    And I clear the linked record
+    And I click "More options" in the popup
+    Then the full document form should open with no record
+
+  # DOC-E7 — Edge case: the record has no folder yet; the one the save makes takes its parent's sharing
+  Scenario: DOC-E7 The sharing note for a record without a folder of its own
+    Given the fund has the capital call "Q3 2026 Drawdown"
+    And the fund's own folder is shared with stakeholders and the capital call has no folder
+    When I open the document tab's record part for the capital call
+    Then it should say "This folder is shared with stakeholders"

@@ -137,6 +137,8 @@
             <%# Loaded when the tab is first shown, and again when the linked record changes (quick-capture#setOwner) %>
             <%= turbo_frame_tag "quick_capture_document_target", loading: :lazy,
                                 src: document_target_quick_capture_path(owner_type: @owner&.class&.polymorphic_name, owner_id: @owner&.id) %>
+            <%# After the frame's own: More options needs a firm even with no record linked, or before the frame is in %>
+            <%= hidden_field_tag "document[entity_id]", current_user.entity_id, id: nil %>
           <% end %>
         </div>
 

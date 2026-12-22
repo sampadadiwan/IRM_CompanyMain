@@ -444,8 +444,11 @@ class DocumentsController < ApplicationController
   def save_and_upload
     if params[:commit] == "Save & Upload More"
       fields = %w[entity_id owner_id owner_type description owner_tag orignal download printing]
+      # From Quick add's More options: the next document goes into the same folder, not the record's main one
+      from_quick_add = params[:source] == "quick_capture"
+      fields << "folder_id" if from_quick_add
       dup = @document.duplicate(fields)
-      redirect_to new_document_url({ document: dup.attributes.slice(*fields) }), notice: "Document #{@document.name} was successfully saved. Please upload new document below."
+      redirect_to new_document_url({ document: dup.attributes.slice(*fields), source: ("quick_capture" if from_quick_add) }.compact), notice: "Document #{@document.name} was successfully saved. Please upload new document below."
     elsif params[:redirect_to].present?
       redirect_to params[:redirect_to], notice: "Document was successfully saved."
     elsif @document.owner

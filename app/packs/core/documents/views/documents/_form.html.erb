@@ -53,8 +53,11 @@
                 <%= form.text_field :owner_type, class: "form-control", hidden:true  %>
                 <%= form.text_field :entity_id, class: "form-control", hidden:true  %>
                 <%# Quick add → More options: keep the folder picked there (a Deal has its own folder box beside this) %>
-                <% if params[:source] == "quick_capture" && document.new_record? && document.owner && document.owner_type != "Deal" %>
-                  <%= form.hidden_field :folder_id %>
+                <% from_quick_add = params[:source] == "quick_capture" && document.new_record? && document.owner.present? %>
+                <% if from_quick_add %>
+                  <%# Sent along, so the folder also survives a refused save and Save & Upload More %>
+                  <%= hidden_field_tag :source, "quick_capture", id: nil %>
+                  <%= form.hidden_field :folder_id unless document.owner_type == "Deal" %>
                 <% end %>
               </div>
 
@@ -62,6 +65,10 @@
                 <%
                   root = document.owner ? document.owner.data_room_folder : document.entity.root_folder
                   folders = ([[root.full_path, root.id]]  + root.descendants.map{|f| [f.full_path, f.id]})
+                  # A deal's list is its data room only. A folder of the deal picked in Quick add may be outside it:
+                  # without its own option the browser would fall back to the data room, which investors can see
+                  picked = document.folder if from_quick_add
+                  folders.unshift([picked.full_path, picked.id]) if picked && picked.owner == document.owner && folders.none? { |_, id| id == picked.id }
                 %>
                 <div class="col-md-6">
                   <%= form.label :folder, class: "form-label" %>

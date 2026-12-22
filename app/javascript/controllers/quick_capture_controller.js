@@ -174,8 +174,10 @@ export default class extends Controller {
     const box = this.documentNameTarget
     if (!box.value.trim() || box.value === this.nameFromFile) box.value = name
     this.nameFromFile = name
-    // The file dialog left the focus nowhere useful: Ctrl+Enter must reach the popup
-    box.focus()
+    // The file dialog left the focus nowhere useful: Ctrl+Enter must reach the popup. But not while the
+    // user is typing in another box (Tags, say): their next letters would land in the name (as E12)
+    const typing = document.activeElement?.matches("input, textarea, select") && this.activeForm()?.contains(document.activeElement)
+    if (!typing) box.focus()
   }
 
   uploadFailed() {

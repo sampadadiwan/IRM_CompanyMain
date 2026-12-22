@@ -24,8 +24,7 @@
         <i class="ti ti-eye me-1" aria-hidden="true"></i><%= t("quick_capture.document.investor_sees", name: investor.investor_name) %>
       </div>
     <% end %>
-    <% main_shared = @target.shared_folder_ids.include?(@target.folders.first&.id) %>
-    <div class="small text-muted mt-3 <%= 'd-none' unless main_shared %>" id="quick_document_shared_note" data-quick-capture-target="sharedNote">
+    <div class="small text-muted mt-3 <%= 'd-none' unless @target.main_folder_shared? %>" id="quick_document_shared_note" data-quick-capture-target="sharedNote">
       <i class="ti ti-users me-1" aria-hidden="true"></i><%= t("quick_capture.document.folder_shared") %>
     </div>
   <% else %>

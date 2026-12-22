@@ -211,3 +211,73 @@ When('I choose the file {string} on the full document form and save') do |file_n
   click_button "Save", exact: true
   expect(page).to have_text("Document was successfully saved.", wait: 20)
 end
+
+When('I choose the file {string} on the full document form and save to upload more') do |file_name|
+  path = File.absolute_path("public/sample_uploads/#{file_name}")
+  attach_file("files[]", path, make_visible: true)
+  wait_for_upload(path)
+  click_button "Save & Upload More"
+  expect(page).to have_text("Please upload new document below", wait: 20)
+end
+
+Then('the full document form should open for the folder {string} again') do |folder_name|
+  folder = @fund.document_folder.children.find_by!(name: folder_name)
+  expect(Document.find_by!(name: "LPAC minutes").folder).to eq(folder)
+  expect(page).to have_css("input[name='document[folder_id]'][value='#{folder.id}']", visible: :all)
+end
+
+Then('the quick document picker should take one file') do
+  within(qc_popup) do
+    expect(page).to have_css("input[name='files[]']", visible: :all, wait: 10)
+    expect(page).to have_no_css("input[name='files[]'][multiple]", visible: :all)
+  end
+end
+
+Then('the document {string} should hold the file {string}') do |name, file_name|
+  expect(Document.find_by!(name:).file.original_filename).to eq(file_name)
+end
+
+Given('my firm has the deal {string}') do |name|
+  @qc_deal = FactoryBot.create(:deal, entity: @entity, name:)
+end
+
+When("I open the deal's own page") do
+  visit deal_path(@qc_deal)
+  expect(page).to have_css("#quick-capture-menu", wait: 15)
+end
+
+When('I click {string} in the popup once its folders are in') do |label|
+  within(qc_popup) do
+    expect(page).to have_css("#quick_document_folder", wait: 15)
+    click_on label
+  end
+end
+
+Then("the full document form should have the deal's main folder selected") do
+  expect(page).to have_current_path(new_document_path, ignore_query: true, wait: 15)
+  # visible: :all - select2 hides the real select
+  select_box = find("select[name='document[folder_id]']", visible: :all)
+  expect(select_box.value).to eq(@qc_deal.reload.document_folder_id.to_s)
+end
+
+Then('the full document form should open with no record') do
+  expect(page).to have_current_path(new_document_path, ignore_query: true, wait: 15)
+  expect(page).to have_css("select[name='document[folder_id]']", visible: :all)
+  expect(find("input[name='document[owner_id]']", visible: :all).value).to be_blank
+end
+
+Given("the fund's own folder is shared with stakeholders and the capital call has no folder") do
+  AccessRight.create!(owner: @fund.document_folder, entity_id: @fund.entity_id, access_to_category: "LP", notify: false)
+  # A record's folder is made lazily: most calls have none until a page or an upload asks for it
+  folder = @capital_call.document_folder
+  @capital_call.update_column(:document_folder_id, nil)
+  Folder.where(id: folder.subtree_ids).delete_all if folder
+end
+
+When("I open the document tab's record part for the capital call") do
+  visit document_target_quick_capture_path(owner_type: "CapitalCall", owner_id: @capital_call.id)
+end
+
+Then('it should say {string}') do |text|
+  expect(page).to have_css("#quick_document_shared_note:not(.d-none)", text:, wait: 10)
+end
