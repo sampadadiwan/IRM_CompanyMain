@@ -510,6 +510,12 @@ class McpOntology
                "aggregate: 'group_by'. To count rows, use aggregate: 'count'."
       end
 
+      # Refused, not ignored: `sum` drops the grouping, so "overdue by call" came back as one total and was read out as one call's
+      if group_by_field.present? && aggregate.to_s != "group_by"
+        return "`group_by_field` only works with aggregate: 'group_by'. For a total for each #{group_by_field}, pass aggregate: 'group_by' " \
+               "with the same aggregate_field and group_by_field; for one overall figure, leave group_by_field out."
+      end
+
       return unless aggregate.to_s == "group_by" && group_by_field.blank?
 
       "aggregate: 'group_by' also needs `group_by_field` and `aggregate_field` " \

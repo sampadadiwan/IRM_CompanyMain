@@ -39,19 +39,20 @@ module JarvisToolAllowlist
   # @param entity [Entity]
   # @param recorder [#call, nil] called by the bridge after each call (tool:, summary:, outcome:, reason:)
   # @param session [JarvisSession, nil] the sitting (the briefing needs the user's earlier ones)
-  # @return [Hash{String => McpToolBridge::Tool, JarvisLookupTools::Tool, JarvisOutboxTools::Tool}]
+  # @return [Hash{String => McpToolBridge::Tool, JarvisLookupTools::Tool, JarvisExplainTool::Tool, JarvisBriefingTool::Tool, JarvisOutboxTools::Tool}]
   def tools_for(user:, entity:, recorder: nil, session: nil)
-    mcp = McpToolBridge.tools_for(user: user, entity: entity, recorder: recorder)
-                       .select { |tool| names.include?(tool.name) }
-                       .index_by(&:name)
+    offered = McpToolBridge.tools_for(user: user, entity: entity, recorder: recorder)
+    mcp = offered.select { |tool| names.include?(tool.name) }.index_by(&:name)
     own = JarvisLookupTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)).slice(*jarvis_names)
     # The firm's switch: with the outbox off the four tools are simply absent, so they are neither declared nor run (E250, X226)
     outbox = entity&.permissions&.enable_agent_outbox? ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
     briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
+    # The one "why" lookup: it answers through lookups that are not on the read list themselves, and only those this user is offered
+    explain = JarvisExplainTool.for(user: user, entity: entity, session: session || JarvisSession.new(created_at: Time.current), offered: offered.map(&:name))
     # A user the policy refuses gets none of the five, so they are neither declared nor run
     manages = DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?
     mcp = mcp.except(*distribution_names) unless manages
     distributions = manages ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
-    mcp.merge(own).merge(briefing).merge(outbox).merge(distributions)
+    mcp.merge(own).merge(explain).merge(briefing).merge(outbox).merge(distributions)
   end
 end

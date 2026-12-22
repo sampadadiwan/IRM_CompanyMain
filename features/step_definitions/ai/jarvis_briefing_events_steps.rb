@@ -17,7 +17,7 @@ module JarvisBriefingEventSteps
     call = FactoryBot.build(:capital_call, fund:, entity: fund.entity, name:)
     call.save!(validate: false)
     call.update_columns(due_date: Date.strptime(due, "%d/%m/%Y"), call_amount_cents: (outstanding_rupees * 100) + (collected_rupees * 100),
-                        collected_amount_cents: collected_rupees * 100)
+                        collected_amount_cents: collected_rupees * 100, approved: true) # only an approved call can be overdue
     jbe_subjects[name] = ["CapitalCall", call.id]
     call
   end

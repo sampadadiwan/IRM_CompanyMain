@@ -219,8 +219,8 @@ tools:
   get_fund_details:
     kind: detail
     summary: >-
-      Use it after list_funds when you need the fund's tags, description, signatories or
-      tracking-currency totals, which the list view does not carry.
+      Use it for one fund's headline amounts (committed, called, uncalled, collected, distributed), or
+      when you need its tags, description, signatories or tracking-currency totals, which the list view does not carry.
     params:
       fund_id:
         required: true
@@ -234,6 +234,11 @@ tools:
       details: Free-text description of the fund.
       first_close_date: Date of first close.
       last_close_date: Date of most recent close.
+      committed_amount: Total committed by investors.
+      call_amount: Total called to date.
+      uncalled: Committed less called (dry powder). Never subtract it yourself.
+      collected_amount: Total received and verified to date.
+      distribution_amount: Total paid out to investors to date.
       signatory_emails: E-sign signatory addresses configured on the fund.
       master_fund: Name of the master fund. Present only when this fund is a feeder.
       tracking_currency: >-

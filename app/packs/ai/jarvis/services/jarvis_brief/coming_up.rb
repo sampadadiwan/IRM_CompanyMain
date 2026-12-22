@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# "Coming up - next 7 days": calls due, distributions dated, KYCs expiring, compliance duties due and the user's calendar events, in
-# date order. Always live. Every source is limited; the tile counts the rows listed.
+# "Coming up - next 7 days": calls due, distributions dated, KYCs expiring, compliance duties, side letter obligations and register items
+# due, and the user's calendar events, in date order. Always live. Every source is limited; the tile counts the rows listed.
 module JarvisBrief
   class ComingUp
     DAYS = 7
@@ -13,7 +13,7 @@ module JarvisBrief
     def initialize(ctx) = @ctx = ctx
 
     def call
-      rows = calls + distributions + kycs + duties + events
+      rows = calls + distributions + kycs + duties + deadlines + events
       @ctx.table(:coming_up, "Coming up - next #{DAYS} days", COLUMNS, rows.sort_by(&:first).map(&:last))
       return if rows.empty?
 
@@ -30,9 +30,16 @@ module JarvisBrief
     end
 
     def calls
-      @ctx.scoped(CapitalCall).where(due_date: window).where("capital_calls.collected_amount_cents < capital_calls.call_amount_cents").order(:due_date).limit(LIMIT).includes(:fund).map do |call|
-        left = call.call_amount_cents - call.collected_amount_cents
-        row(call.due_date, "#{call.name} due", call.fund&.name, @ctx.money(left, call.fund&.currency), "outstanding", @ctx.paths.capital_call_path(call))
+      calls = @ctx.scoped(CapitalCall).where(due_date: window).where("capital_calls.collected_amount_cents < capital_calls.call_amount_cents").order(:due_date).limit(LIMIT).includes(:fund).to_a
+      # Money received and waiting to be verified is not outstanding (the same rule as the overdue calls)
+      owed = calls.empty? ? {} : CapitalRemittance.outstanding_cents_by_call(@ctx.scoped(CapitalRemittance).where(capital_call_id: calls.map(&:id)))
+      calls.filter_map do |call|
+        left = owed.fetch(call.id) { call.call_amount_cents - call.collected_amount_cents }
+        next unless left.to_d.positive?
+
+        # Due within the week and not approved: no investor has been asked for the money yet
+        row(call.due_date, "#{call.name} due", call.fund&.name, @ctx.money(left, call.fund&.currency), call.approved ? "outstanding" : "not approved yet",
+            @ctx.paths.capital_call_path(call))
       end
     end
 
@@ -52,6 +59,15 @@ module JarvisBrief
     def duties
       @ctx.duties.where(due_on: window).order(:due_on).limit(LIMIT).includes(fund_compliance_pack: %i[fund compliance_pack_version]).map do |duty|
         row(duty.due_on, "#{duty.name} due", duty.fund_compliance_pack&.fund&.name, nil, "compliance duty", @ctx.paths.compliance_duties_path)
+      end
+    end
+
+    # Obligations and register items still ahead; the duties in the same list have their own rows above
+    def deadlines
+      ahead = @ctx.deadlines.reject { |deadline| deadline.overdue? || deadline.kind == :compliance_duty }
+      ahead.first(LIMIT).map do |deadline|
+        comment = deadline.kind == :obligation ? ["side letter", deadline.detail.presence].compact.join(", ") : "compliance register, fix by"
+        row(deadline.date, deadline.name.to_s.truncate(80), deadline.fund&.name, nil, comment, @ctx.deadline_path(deadline))
       end
     end
 

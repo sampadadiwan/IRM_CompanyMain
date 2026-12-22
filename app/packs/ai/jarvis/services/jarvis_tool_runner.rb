@@ -6,6 +6,7 @@
 #   show_chart          → a chart from an earlier lookup (JarvisAnswerChart)
 #   show_kpis           → up to four headline figures from earlier lookups (JarvisKpiTiles)
 #                         none of the three is a lookup: not counted. B4: each IS recorded (JarvisLookup::SCREEN_ACTIONS), without a slot
+#   explain             → one of the Support Assistant's explain lookups, picked by what is asked about (JarvisExplainTool); a lookup like any
 #   Outbox tools        → draft and propose reminders (JarvisOutboxTools): same limits and records as a lookup, nothing is ever sent
 #   anything else       → must be on the read list (JarvisToolAllowlist), within the session's limits, then run through
 #                         McpToolBridge as the user: the same tools and access rules /mcp uses
@@ -128,6 +129,12 @@ class JarvisToolRunner
       @scope_label = JarvisPageScope.label(page_scope) if page_scope
     end
 
+    # `explain` reads through lookups JarvisPageScope does not see: it checks the page limit against the records it is asked about
+    if tool.is_a?(JarvisExplainTool::Tool) && (scope = JarvisPageScope.active(@session))
+      tool.bind(page_scope: scope)
+      @scope_label = JarvisPageScope.label(scope)
+    end
+
     # An argument the lookup cannot use is answered at once and costs the session nothing
     problem = (tool.respond_to?(:check) && tool.check(@args)) || unknown_key_problem(tool)
     return refuse_arguments(problem) if problem
@@ -215,12 +222,18 @@ class JarvisToolRunner
   end
 
   def own_tool?(tool)
-    [JarvisLookupTools::Tool, JarvisOutboxTools::Tool, JarvisBriefingTool::Tool, JarvisDistributionTools::Tool].any? { |type| tool.is_a?(type) }
+    [JarvisLookupTools::Tool, JarvisExplainTool::Tool, JarvisOutboxTools::Tool, JarvisBriefingTool::Tool, JarvisDistributionTools::Tool].any? { |type| tool.is_a?(type) }
   end
 
   # A lookup Jarvis answers itself: the tool says what the model hears and which rows the table draws from
   def run_own(raw, started)
     duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+    # `explain` can be told no ("not found or no access"): recorded as an error, so it never counts as an answer that was looked up
+    if raw["error"]
+      record(outcome: "error", duration_ms: duration, for_model: raw["error"])
+      return Result.new(for_model: raw["error"])
+    end
+
     rows = raw["rows"]
     store_rows(rows, Time.current) if rows.any?
     # read_briefing draws a card that is not rows: it hands its own figures and the snapshot Jarvis activity shows later

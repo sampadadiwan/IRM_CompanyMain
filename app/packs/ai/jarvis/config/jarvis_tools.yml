@@ -2,7 +2,7 @@
 # and /mcp automatically but never Jarvis; adding it here is a deliberate step.
 #
 # list_ and get_ tools for fund questions only. Left out on purpose: the diagnose / compare / explain / why_no / preview /
-# check tools (heavy, slow path, Phase 2b), documents and notifications (not fund questions), and list_account_entries
+# check tools (ten of them are reached through `explain` below), documents and notifications (not fund questions), and list_account_entries
 # (the ledger is the largest table and a voice answer never needs it).
 tools:
   - list_funds
@@ -80,6 +80,9 @@ jarvis_tools:
   - what_changed
   # add-jarvis-slow-brain D33: "how do I..." over the user guides, the Support Assistant's own search
   - search_user_guides
+  # "Why is it that?" about ratios, calls, notices, distributions and balances (JarvisExplainTool): one lookup in front of the Support
+  # Assistant's explain / diagnose / why_no lookups, which stay off the list above (Dec 22, 2026)
+  - explain
   # add-jarvis-wow D65: reads the user's briefing (JarvisBriefingTool); counted, cached and recorded like any lookup
   - read_briefing
 

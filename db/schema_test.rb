@@ -2598,7 +2598,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.boolean "ckyc_kra_enabled"
     t.string "kpi_reminder_frequency", limit: 10
     t.integer "kpi_reminder_before"
-    t.integer "kpi_days_to_report"
     t.text "custom_dashboards"
     t.text "whatsapp_token"
     t.string "whatsapp_endpoint"
@@ -2657,6 +2656,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.integer "support_questions_per_day"
     t.string "jarvis_slow_brain_model", limit: 80
     t.boolean "jarvis_stage_allowed", default: false, null: false
+    t.integer "kpi_days_to_report"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
   end

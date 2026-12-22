@@ -116,6 +116,8 @@ sequenceDiagram
 
 - **Key point:** the model only ever passes a `call_ref` and column names to the screen tools. It never sends a figure, so the
   table can only show what the server looked up.
+- **Why questions on funds:** `explain` (`JarvisExplainTool`) is one lookup in front of ten of the Support Assistant's explain / diagnose / why_no
+  lookups; see [40 CFO and operations questions](jarvis_40_cfo_ops_questions.md).
 - **Where the tool list comes from:** `app/packs/ai/jarvis/config/jarvis_tools.yml`, intersected with what the user's MCP role is
   offered; names and arguments come from the ontology YAML (`app/packs/ai/mcp_server/ontology/`). `list_account_entries` is
   deliberately not on it.

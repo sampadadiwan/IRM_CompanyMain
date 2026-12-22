@@ -73,6 +73,8 @@ class JarvisDemoSeed
       @folios = COMMITMENTS.to_h { |name, amount| [name, folio(name, amount)] }
       call4 = capital_call(@fund2, "Call 4")
       call5 = capital_call(@fund3, "Call 5")
+      # Only an approved call can be late: on a draft nobody has been asked for the money yet
+      [call4, call5].each { |call| call.update_columns(approved: true) }
       COMMITMENTS.each_key { |name| remit(call4, @folios.fetch(name), LATE_ON_CALL_4[name]) }
       FUND_III.each { |name| remit(call5, fund3_folio(name), 500_000) }
       EXTRA_INVESTORS.each { |name| investor(name) }
@@ -117,7 +119,7 @@ class JarvisDemoSeed
     fund_ix = fund("Fund IX")
     call = capital_call(fund_ix, "Call 1")
     # The call's own totals are what the sweep compares (collected < called); the remittance below is the Rs 50 lakh still owed
-    call.update_columns(due_date: Date.new(2026, 12, 16), call_amount_cents: 5_000_000 * 100, collected_amount_cents: 0)
+    call.update_columns(due_date: Date.new(2026, 12, 16), call_amount_cents: 5_000_000 * 100, collected_amount_cents: 0, approved: true)
     remit(call, commitment(fund_ix, "Anil Kulkarni", COMMITMENTS.fetch("Anil Kulkarni")), 5_000_000)
     expired_kyc("Bhavna Shah", Date.new(2026, 12, 17))
     rule = JarvisHouseRule.find_by(entity_id: @entity.id) || JarvisHouseRule.new(JarvisHouseRule::DEFAULTS.merge(entity: @entity))

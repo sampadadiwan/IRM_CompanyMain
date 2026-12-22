@@ -114,6 +114,22 @@ Built for two firms on the dev copy of production before hand-over:
 - The review-only "What changed since your last review" strip is hidden on the brief (`"brief" => true`); New badges do that job.
 - On screen each table shows `JarvisReviewLayout::CARD_ROWS` and "See all N in the PDF"; the PDF has every stored row.
 
+## Corrected and extended (22 Dec 2026)
+
+This section replaces the rules above where they differ. Background: [40 CFO and operations questions](jarvis_40_cfo_ops_questions.md).
+
+| Part | Rule now |
+|---|---|
+| Overdue calls | `CapitalRemittance.late`: approved calls only, and unverified money is not owed. The tile covers every late call; those over 180 days late are one Data issues line with the amount |
+| Money moved, Going well | By `payment_date`. "Since your last brief" takes payments entered since then and paid no more than `BACKDATE_DAYS` before it |
+| Expired KYC | High only if the investor still owes on an approved call |
+| Distributions | Amount still to pay is shown. Older than 90 days: one Data issues line |
+| Received, not verified (`UnverifiedMoney`) | Medium, with the amount and the investors |
+| Side letters and register items (`Deadlines`) | High when past the date, one flag for each kind. Those ahead are in Coming up. Source: `FundDeadlines` |
+| Approvals and tasks (`MyWork`) | Medium. Approvals only for an approver, by the rule of `list_approvals` |
+| Coming up | A call not approved yet says so |
+| Ask next | Each section's own question first, then the further ones; still at most five |
+
 ## Look
 
 Jarvis output follows the user's Layout setting (Settings › Layout → `[data-density]`, `custom/layout.scss`): tables are the

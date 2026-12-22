@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Payments entered inside the window (the week, or since the last brief): the money-in tile, the "Money moved" table, a "money in" good
-# flag, and the calls those payments finished ("Going well"). Totals are summed in SQL over the whole window; the rows are the newest 200
-# (capital_remittance_payments is large).
+# Money that arrived inside the window (the week, or since the last brief): the money-in tile, the "Money moved" table and a "money in"
+# good flag. Counted by the day it was PAID (Context#money_in): a firm keying in two years of history had not taken ₹205 crore this week.
+# Totals are summed in SQL over the whole window; the rows are the newest 200 (capital_remittance_payments is large).
 module JarvisBrief
   class MoneyMoved
     COLUMNS = ["When", "Who", "What", "Fund", { label: "Amount", num: true }, "Comment"].freeze
@@ -13,13 +13,13 @@ module JarvisBrief
     def initialize(ctx) = @ctx = ctx
 
     def call
-      return if @ctx.payments.empty?
+      return if @ctx.arrived.empty?
 
-      totals = @ctx.scoped(CapitalRemittancePayment).where(created_at: @ctx.window_start..).group(:fund_id).sum(:amount_cents)
+      totals = @ctx.money_in.group(:fund_id).sum(:amount_cents)
       currencies = Fund.where(id: totals.keys).pluck(:id, :currency).to_h
       by_currency = totals.each_with_object(Hash.new(0)) { |(fund_id, cents), sums| sums[currencies[fund_id]] += cents }
       @money_in = @ctx.money_by_currency(by_currency)
-      count = @ctx.scoped(CapitalRemittancePayment).where(created_at: @ctx.window_start..).count
+      count = @ctx.money_in.count
       table(count)
       tile(count)
       good(count)
@@ -35,20 +35,20 @@ module JarvisBrief
     end
 
     def good(count)
-      fresh = @ctx.payments.any? { |payment| @ctx.new_since_marker?(payment.created_at) }
+      fresh = @ctx.arrived.any? { |payment| @ctx.new_since_marker?(payment.created_at) }
       @ctx.flag("low", "Going well", "#{@money_in} came in #{self.class.words(@ctx)} across #{count} #{'payment'.pluralize(count)}.", short: "#{@money_in} came in",
                                                                                                                                       kind: "good", who: "investor", key: "money_in", new: fresh)
     end
 
     def table(count)
-      rows = @ctx.payments.first(ROWS).map do |payment|
+      rows = @ctx.arrived.first(ROWS).map do |payment|
         remittance = payment.capital_remittance
         fresh = @ctx.new_since_marker?(payment.created_at)
-        [-payment.created_at.to_i, { cells: [@ctx.date(payment.created_at), remittance&.investor&.investor_name.to_s, "Payment on #{remittance&.capital_call&.name}",
-                                             payment.fund&.name.to_s, @ctx.money(payment.amount_cents, payment.fund&.currency), fresh ? "New" : ""],
-                                     link: (@ctx.paths.capital_remittance_path(remittance) if remittance) }]
+        { cells: [@ctx.date(payment.payment_date), remittance&.investor&.investor_name.to_s, "Payment on #{remittance&.capital_call&.name}",
+                  payment.fund&.name.to_s, @ctx.money(payment.amount_cents, payment.fund&.currency), fresh ? "New" : ""],
+          link: (@ctx.paths.capital_remittance_path(remittance) if remittance) }
       end
-      @ctx.table(:money, "Money moved #{self.class.words(@ctx)}", COLUMNS, rows.sort_by(&:first).map(&:last))
+      @ctx.table(:money, "Money moved #{self.class.words(@ctx)}", COLUMNS, rows)
       @ctx.tables[:money][:total] = count if @ctx.tables[:money]
     end
   end
