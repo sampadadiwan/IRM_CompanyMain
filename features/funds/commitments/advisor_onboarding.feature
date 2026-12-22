@@ -85,6 +85,7 @@ Scenario: E5 E13 A row that names another fund fails, the rest import
   When the advisor uploads the sheet for "Alpha AIF I"
   Then the onboarding import should have imported 1 row and failed 1
   And onboarding import row 3 should be reported with "this upload is for Alpha AIF I"
+  And the advisor should see the failed rows and the Results file on the upload page
   And there should be no stakeholder "Sheet LP Two"
 
 # X5

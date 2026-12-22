@@ -9,14 +9,20 @@
   <div class="card mb-3">
     <div class="card-header fw-semibold">Add an onboarding partner</div>
     <div class="card-body">
+      <%# The button sits on the input's baseline: the helper text is its own row under both, not inside the input's column %>
       <%= form_with url: fund_onboarding_partners_path(@fund), method: :post, class: "row g-2 align-items-end", data: { turbo: false } do |form| %>
         <div class="col-md-6">
-          <%= form.label :email, "Advisor's email", class: "form-label" %>
+          <%= form.label :email, raw('<i class="ti ti-mail me-1"></i>Advisor\'s email'), class: "form-label" %>
           <%= form.email_field :email, class: "form-control", required: true, placeholder: "priya@advisor-firm.example" %>
-          <small class="text-muted">The advisor must already have an advisor login.</small>
         </div>
         <div class="col-md-3">
-          <%= form.submit "Give Onboard", class: "btn btn-outline-primary" %>
+          <%= button_tag type: "submit", class: "btn btn-outline-primary", data: { "bs-toggle": "tooltip" },
+                         title: "Lets this advisor onboard LPs into this fund, and nothing else. They become the investor advisor of each LP they onboard." do %>
+            <i class="ti ti-user-plus me-1"></i>Give Onboard
+          <% end %>
+        </div>
+        <div class="col-12">
+          <small class="text-muted"><i class="ti ti-info-circle me-1"></i>The advisor must already have an advisor login in their own firm.</small>
         </div>
       <% end %>
     </div>
@@ -38,8 +44,12 @@
               <td><%= grant.granted_by&.full_name %></td>
               <td><%= l(grant.created_at.to_date) %></td>
               <td class="text-end">
-                <%= button_to "Remove Onboard", fund_onboarding_partner_path(@fund, grant), method: :delete, class: "btn btn-outline-danger btn-sm",
-                              form: { data: { turbo: false, turbo_confirm: "Remove Onboard? Their LPs stay with them, but they can onboard no more." } } %>
+                <%= button_to fund_onboarding_partner_path(@fund, grant), method: :delete, class: "btn btn-outline-danger btn-sm",
+                              title: "Remove Onboard. LPs they already onboarded stay with them; they can onboard no more.",
+                              data: { "bs-toggle": "tooltip" },
+                              form: { data: { turbo: false, turbo_confirm: "Remove Onboard? Their LPs stay with them, but they can onboard no more." } } do %>
+                  <i class="ti ti-user-minus me-1"></i>Remove Onboard
+                <% end %>
               </td>
             </tr>
           <% end %>
