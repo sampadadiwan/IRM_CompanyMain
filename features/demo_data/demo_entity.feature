@@ -33,6 +33,7 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     And the demo fund has several quarters of statements, all locked but the newest
     And the demo fund's newest statements show the bank difference and one unmapped entry
     And the demo fund's compliance breaches are "lpa_ic_amount, lpa_ic_note, lpa_single_company"
+    And the demo fund has 3 computed what-if scenarios, 1 of them published
     # Custom notifications: a call's own wording, then the fund's; Call 5's own one is switched off
     And the demo "Call 6" notice uses the wording of the "CapitalCall"
     And the demo "Call 5" notice uses the wording of the "Fund"

@@ -114,6 +114,23 @@ register item. Kabir has sent an explanation, which waits for Arjun's approval.
 The SEBI pack is shared by every firm in a database. If it is missing, the task loads it, marked **"DEMO ONLY — not counsel
 reviewed"**. No AI is called: the facts in the IC notes are entered as if by hand.
 
+## What-if scenarios
+
+Fund I has three scenarios in Scenario Studio (`/fund_scenarios?fund_id=<Fund I>`). **Why:** an empty screen shows nothing,
+and these three use all five assumption types. Each starts from the actuals at the last quarter close. Only the assumptions
+are typed in; the app computes the results, the sensitivity grid and the published ratios.
+
+| Scenario | Assumptions | Shows | State |
+|---|---|---|---|
+| Exit Aster Labs at 3x cost and pay out | Exit 100% in six months, then distribute 90% after 30 days | DPI up, sensitivity grid | Published |
+| Stress: Urban Loom written off, Tandoor marked down | Write-off, revalue by -25% | TVPI down | Draft |
+| Kirana follow-on paid by a capital call | Follow-on, marked up 30% | A capital call added to the flows | Draft |
+
+**Example.** Open the first one, then **Compare** it with the stress case to see the good and bad case side by side.
+
+The published ratios are labelled with the scenario's name, so the fund's reported figures do not change. Investors never
+see scenarios.
+
 ## Custom notifications
 
 The firm has its own wording for every email the company and its funds can send. **Why:** without templates each email has
@@ -197,4 +214,4 @@ The task prints the full list. In short:
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
 checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
-`demo_entity/notification_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
+`demo_entity/notification_desk.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

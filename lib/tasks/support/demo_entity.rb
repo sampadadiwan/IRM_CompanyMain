@@ -7,9 +7,10 @@ require_relative "demo_entity/portfolio_company"
 require_relative "demo_entity/ledger_book"
 require_relative "demo_entity/compliance_desk"
 require_relative "demo_entity/notification_desk"
+require_relative "demo_entity/scenario_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
-# funds and an open-ended one, a portfolio with KPIs, side letters, tasks, deals, and every AI feature switched on.
+# funds and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
 #
 # Why it exists: the older irm:generate* tasks fill tables with unrelated random rows, so totals do not tie, ratios are blank and
 # no screen tells a story. Here one story is played forward in date order (calls → receipts → purchases → quarter closes →
@@ -148,6 +149,7 @@ class DemoEntity
      *@compliance.checks.map { |what, ok| ["Compliance: #{what}", ok] },
      *no_messages_checks,
      *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
+     *@scenarios.checks.map { |what, ok| ["Scenarios: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
      ["the firm has a Gemini key and uses #{MODEL}", setting.gemini_api_key.present? && setting.default_llm_model == MODEL],
@@ -556,10 +558,18 @@ class DemoEntity
   def after_the_story
     shape_kpis
     split_kirana
+    # After the split, which rewrites the holdings the scenarios start from
+    scenarios
     compliance
     side_letters
     desk_work
     deal_pipeline
+  end
+
+  # What-if scenarios on Fund I, starting from its last quarter close
+  def scenarios
+    @scenarios = ScenarioDesk.new(entity: @entity, market:, fund: @fund_one.fund, user: @maker, as_of: @quarters.last, today: @today,
+                                  company: method(:pc), say: method(:say)).run
   end
 
   # From the start of the newest finished quarter. Fund II has not entered its costs, so its expense check says what is missing.
@@ -692,6 +702,7 @@ class DemoEntity
     say("  Every module on except: #{@left_off.map { |flag, why| "#{flag} (#{why})" }.join('; ')}")
     say("  AI on #{MODEL}: Jarvis, Support Assistant, all agents; Gemini key #{@gemini_key.present? ? 'found' : 'MISSING'}")
     say("  Fund I: #{LPS.size + 1} folios, #{@quarters.size - 1} quarters closed (#{@quarters[1]} .. #{@quarters.last}), 8 companies; Fund II: first close")
+    say("  Fund I what-if scenarios: #{[ScenarioDesk::SENSITIVE, ScenarioDesk::STRESS, ScenarioDesk::FOLLOW_ON].map { |name| local(name) }.join('; ')}")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
     say("  Planted issues:")
     issues.each { |where, what| say("    #{where}: #{what}") }
@@ -702,6 +713,7 @@ class DemoEntity
     say("\nDone: #{@entity.name} — entity #{@entity.id}")
     [@fund_one, @fund_two].each { |book| say("  #{book.fund.name}: /funds/#{book.fund.id} — #{book.headline}") }
     say("  Statements: /financial_statements?fund_id=#{@fund_one.fund.id}   Ledger: /fund_ledger_setting?fund_id=#{@fund_one.fund.id}   Compliance: /compliance")
+    say("  Scenarios: /fund_scenarios?fund_id=#{@fund_one.fund.id}")
     say("  Log in as #{[@maker, @approver, @analyst].map(&:email).join(', ')}")
     say("  Checks:")
     results.each { |what, ok| say("    #{ok ? 'ok  ' : 'FAIL'} #{what}") }

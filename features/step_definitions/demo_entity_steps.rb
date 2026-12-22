@@ -24,7 +24,8 @@ module DemoEntityWorld
 
   # The fund-level TVPI of a fund's latest quarter close
   def demo_tvpi(book)
-    FundRatio.where(fund: book.fund, capital_commitment_id: nil, name: "TVPI").order(:end_date).last.value
+    # Without the published scenario's rows: they are projections, dated in the future
+    FundRatio.default.where(fund: book.fund, capital_commitment_id: nil, name: "TVPI").order(:end_date).last.value
   end
 end
 World(DemoEntityWorld)
@@ -62,7 +63,10 @@ end
 
 Then('the demo firm has no GST and no SEBI rules') do
   expect(AccountEntry.where(entity_id: @demo.entity.id).where("name LIKE ?", "%GST%")).to be_none
-  expect(FundCompliancePack.where(entity: @demo.entity).map { |attached| attached.compliance_pack.name }).to all(include("LPA"))
+  packs = FundCompliancePack.where(entity: @demo.entity).map { |attached| attached.compliance_pack.name }
+  expect(packs).not_to be_empty
+  # Not the `all` matcher here or below: in a step, `all` is Capybara's page finder
+  expect(packs.grep_v(/LPA/)).to be_empty
 end
 
 When('the demo entity task builds the firm again') { run_demo_entity(execute: true) }
@@ -107,7 +111,7 @@ end
 Then('the demo fund has several quarters of statements, all locked but the newest') do
   sets = FinancialStatement.where(fund: @demo.fund_one.fund).order(:end_date).to_a
   expect(sets.size).to be_between(4, 7)
-  expect(sets[..-2]).to all(be_locked)
+  expect(sets[..-2].reject(&:locked?)).to be_empty
   expect(sets.last).not_to be_locked
 end
 
@@ -120,6 +124,13 @@ end
 Then("the demo fund's compliance breaches are {string}") do |check_keys|
   run = ComplianceRun.where(fund: @demo.fund_one.fund).order(:run_date, :id).last
   expect(ComplianceResult.where(compliance_run: run, outcome: "breach").pluck(:check_key).sort.join(", ")).to eq(check_keys)
+end
+
+Then('the demo fund has {int} computed what-if scenarios, {int} of them published') do |count, published|
+  scenarios = FundScenario.where(fund: @demo.fund_one.fund).to_a
+  expect(scenarios.size).to eq(count)
+  expect(scenarios.map { |scenario| scenario.current_result&.status }.uniq).to eq(["ok"])
+  expect(scenarios.count(&:published?)).to eq(published)
 end
 
 Then('the demo {string} notice uses the wording of the {string}') do |call, owner_type|
