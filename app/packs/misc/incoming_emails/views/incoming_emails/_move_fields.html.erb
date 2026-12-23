@@ -15,15 +15,13 @@
 
 <%= form_with url: move_incoming_email_path(@incoming_email), method: :patch, data: { turbo: in_popup } do |f| %>
   <% if @investor %>
-    <fieldset class="mb-3">
-      <legend class="form-label fs-3 mb-1">Attach to</legend>
-      <% @targets.each_with_index do |(label, value), index| %>
-        <div class="form-check">
-          <%= f.radio_button :target, value, id: "email_target_#{index}", class: "form-check-input", required: true %>
-          <%= f.label :target, label, for: "email_target_#{index}", class: "form-check-label" %>
-        </div>
-      <% end %>
-    </fieldset>
+    <%# A stakeholder can have dozens of KYCs, so the list is searchable (custom/select2_handler.js) %>
+    <div class="form-group mb-3">
+      <%= f.label :target, "Attach to" %>
+      <%= f.select :target, @targets, { include_blank: "Choose a record" },
+                   class: "form-control select2", style: "width: 100%", required: true %>
+      <small class="form-text text-muted">The stakeholder, or one of their KYCs or commitments.</small>
+    </div>
   <% end %>
 
   <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-primary-subtle mb-3">

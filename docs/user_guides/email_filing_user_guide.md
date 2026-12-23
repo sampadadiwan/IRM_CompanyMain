@@ -75,7 +75,7 @@ A company admin sets the name once, under **Email address for filing** on the co
 
 **How it works** (top right) shows the steps, your firm's address and the matching rules.
 
-**File…** opens a popup: choose the **Stakeholder**, then under **Attach to** pick the stakeholder, a KYC or a commitment, and click **File Email**.
+**File…** opens a popup: choose the **Stakeholder**, then under **Attach to** pick the stakeholder, a KYC or a commitment (type to search the list), and click **File Email**.
 
 ---
 

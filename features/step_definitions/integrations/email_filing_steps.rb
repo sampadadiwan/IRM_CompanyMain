@@ -246,8 +246,10 @@ When("they choose {string} under {string} for {string}") do |label, stakeholder,
   row.has_link?("File…", wait: 0) ? row.click_on("File…") : row.click_on("Move")
   within("#email_move .modal") do
     select stakeholder, from: "Stakeholder" unless page.has_select?("Stakeholder", selected: stakeholder, wait: 1)
-    expect(page).to have_content("Attach to")
-    choose label
+    # Attach to is a select2: open it, search, then click the match
+    find("label", text: "Attach to").sibling(".select2-container").click
+    find(".select2-search__field").set(label)
+    find("li.select2-results__option", text: label, exact_text: true).click
     click_on "File Email"
   end
 end
