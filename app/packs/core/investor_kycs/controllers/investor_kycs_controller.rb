@@ -26,7 +26,7 @@ class InvestorKycsController < ApplicationController
   before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing send_to_fund check_again verification_status] + SignedKycLink::LINK_ACTIONS["investor_kycs"],
                                           if: :api_request?
 
-  before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload send_to_fund check_again reopen verification_status
+  before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates dismiss_update_request processing doc_first_upload send_to_fund check_again reopen verification_status
                                             ckyc_details update_ckyc_details ckyc_register ckyc_update]
   before_action :set_workflowable, only: [:show] # runs after set_investor_kyc so @investor_kyc is available
   after_action :verify_authorized, except: %i[index search generate_all_docs edit_my_kyc investor_pending]
@@ -343,6 +343,8 @@ class InvestorKycsController < ApplicationController
 
   def send_notification
     authorize @investor_kyc
+    # Kept on the KYC too: the fund sees it on the page, with Re-open KYC, until someone acts on it
+    KycUpdateRequest.record(@investor_kyc, user: current_user || @signed_id_user, message: InvestorKyc.update_request_note(params[:message]))
     @investor_kyc.updates_requested_notification(msg: params[:message])
     # A bearer-token caller (the LP mobile app) gets JSON, not a redirect — as ApprovalResponsesController#approve (H34)
     return render(json: { sent: true }, status: :ok) if api_request?
@@ -748,31 +750,16 @@ class InvestorKycsController < ApplicationController
   # Fund admin requests investor to re-fill. Sends a fresh magic link with an optional message.
   def request_updates
     authorize(@investor_kyc)
-    # Taken before the KYC changes, so the review and sign-offs given before the request are reset
-    started_at = Time.current
-    @investor_kyc.update_columns(
-      submission_status: "link_sent",
-      link_sent_at: Time.current,
-      completed_by_investor: false,
-      submitted_at: nil
-    )
-    # rubocop:enable Rails/SkipsModelValidations
-    # update_columns skips callbacks: move the journey back to "Submit KYC" explicitly
-    # Worked examples E10 — openspec/changes/investor-kyc-journey/design.md#worked-examples
-    @investor_kyc.journey_undo_evaluate(note: "Updates requested", started_at:, actor: current_user)
-    # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
-    KycVerificationStore.archive_confirmation(@investor_kyc)
-    msg = params[:message].presence
-    @investor_kyc.investor.notification_users(with_tag: 'KYC').each do |user|
-      InvestorKycNotifier.with(
-        record: @investor_kyc,
-        entity_id: @investor_kyc.entity_id,
-        email_method: :notify_updates_requested,
-        msg: msg,
-        user_id: user.id
-      ).deliver_later(user)
-    end
+    send_back_to_investor(params[:message].presence, email_method: :notify_updates_requested)
     redirect_to investor_kyc_url(@investor_kyc), notice: "Update request sent to investor with a fresh link."
+  end
+
+  # POST /investor_kycs/:id/dismiss_update_request
+  # Takes the investor's request off the page; the KYC stays as it is and nobody is told
+  def dismiss_update_request
+    authorize(@investor_kyc)
+    KycUpdateRequest.clear(@investor_kyc)
+    redirect_to investor_kyc_url(@investor_kyc), notice: "Request dismissed. The KYC is still locked."
   end
 
   # POST /investor_kycs/:id/send_to_fund
@@ -824,19 +811,34 @@ class InvestorKycsController < ApplicationController
   end
 
   # POST /investor_kycs/:id/reopen
-  # Staff re-open a sent KYC so it can be edited and sent again. Silent (no email): use Request Updates to
-  # ask the investor. Goes through the operation, so the journey moves back ("Marked incomplete").
+  # Staff re-open a submitted or verified KYC so the investor can edit it and send it again. A verified KYC is
+  # unverified first. With email_investor=1 (the popup's tick) the investor is emailed a fresh link; without it
+  # nobody is told and the KYC goes back to Draft Saved.
   def reopen
     authorize(@investor_kyc)
-    @investor_kyc.completed_by_investor = false
-    tag_bank_change(@investor_kyc)
-    if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user: false, validate: false).success?
-      # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
-      KycVerificationStore.archive_confirmation(@investor_kyc)
-      redirect_to investor_kyc_url(@investor_kyc), notice: "KYC re-opened. It can be edited and sent again."
-    else
-      redirect_to investor_kyc_url(@investor_kyc), alert: "KYC not re-opened: #{@investor_kyc.errors.full_messages.to_sentence}"
+    # Nothing is left of a verification, whichever way it is re-opened. Never blocked by missing details, as UnVerify isn't
+    email_investor = params[:email_investor] == "1"
+    @investor_kyc.assign_attributes(verified: false, verified_by_id: nil, submission_status: "completed") if @investor_kyc.verified
+    # Without the email this one save also puts the KYC back to Draft Saved. Said here and not left to
+    # InvestorKycAction#save, which only does it when completed_by_investor was ticked (not so on some older KYCs)
+    @investor_kyc.assign_attributes(completed_by_investor: false, submission_status: "draft_saved", submitted_at: nil) unless email_investor
+
+    # 1. Through the same operation as UnVerify, so the audit trail and the journey record it. Once only: each run
+    #    starts the bank and PAN checks. A submitted KYC sent back with an email has nothing to save here
+    if @investor_kyc.changed?
+      tag_bank_change(@investor_kyc)
+      saved = InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user: false, validate: false).success?
+      return redirect_to(investor_kyc_url(@investor_kyc), alert: "KYC not re-opened: #{@investor_kyc.errors.full_messages.to_sentence}") unless saved
     end
+
+    # 2. With the email: Link Sent, and a fresh link to the investor
+    return redirect_to(investor_kyc_url(@investor_kyc), reopened_with_email_flash) if email_investor
+
+    # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
+    KycVerificationStore.archive_confirmation(@investor_kyc)
+    # What the investor asked for is done
+    KycUpdateRequest.clear(@investor_kyc)
+    redirect_to investor_kyc_url(@investor_kyc), notice: "KYC re-opened. It can be edited and sent again."
   end
 
   # GET /investor_kycs/:id/verification_status
@@ -1166,6 +1168,48 @@ class InvestorKycsController < ApplicationController
       return redirect_to(investor_kyc_url(@investor_kyc), alert: message)
     end
     deny_access(exception)
+  end
+
+  # Sends the re-opened KYC back to the investor and says whether anyone could be emailed
+  # @return [Hash] redirect_to's flash options
+  def reopened_with_email_flash
+    if send_back_to_investor(params[:message].presence, email_method: :notify_kyc_reopened).any?
+      { notice: "KYC re-opened. The investor has been emailed a link to edit it." }
+    else
+      { alert: "KYC re-opened, but nobody was emailed: the investor has no approved users who can open this KYC and get KYC emails." }
+    end
+  end
+
+  # The shared part of Request Updates and Re-open KYC: the KYC is open for the investor again, and they are emailed
+  # @param msg [String, nil] the fund's message in the email
+  # @param email_method [Symbol] which InvestorKycMailer email: the two say different things to the investor
+  # @return [Array<User>] who was emailed
+  def send_back_to_investor(msg, email_method:)
+    # Taken before the KYC changes, so the review and sign-offs given before the request are reset
+    started_at = Time.current
+    @investor_kyc.update_columns(
+      submission_status: "link_sent",
+      link_sent_at: Time.current,
+      completed_by_investor: false,
+      submitted_at: nil
+    )
+    # update_columns skips callbacks: move the journey back to "Submit KYC" explicitly
+    # Worked examples E10 — openspec/changes/investor-kyc-journey/design.md#worked-examples
+    @investor_kyc.journey_undo_evaluate(note: "Updates requested", started_at:, actor: current_user)
+    # The last "sent on … by …" no longer describes the KYC: keep it in the history only (R6)
+    KycVerificationStore.archive_confirmation(@investor_kyc)
+    # What the investor asked for is done
+    KycUpdateRequest.clear(@investor_kyc)
+    # Only the investor's contacts who can open this KYC, as for the KYC form email (InvestorKyc#send_kyc_form)
+    @investor_kyc.notification_users.each do |user|
+      InvestorKycNotifier.with(
+        record: @investor_kyc,
+        entity_id: @investor_kyc.entity_id,
+        email_method:,
+        msg:,
+        user_id: user.id
+      ).deliver_later(user)
+    end
   end
 
   # M14 card ①, D5 — tag a KYC about to be saved with who is saving it and how (attr_accessors read by

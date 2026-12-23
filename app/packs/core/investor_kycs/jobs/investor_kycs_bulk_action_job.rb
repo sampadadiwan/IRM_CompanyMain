@@ -43,7 +43,7 @@ class InvestorKycsBulkActionJob < BulkActionJob
     when "bankverification"
       VerifyBankJob.set(wait: rand(DELAY_SECONDS).seconds).perform_later(obj_class: investor_kyc.class.to_s, obj_id: investor_kyc.id)
     when "unverify"
-      # Back to "completed", exactly like the KYC page's UnVerify; Request Updates is what reopens a KYC
+      # Back to "completed", exactly like the KYC page's UnVerify; Re-open KYC is what reopens a KYC
       # for the investor. InvestorKycUpdate's journey hook moves the journey back ("Unverified").
       # Only verified KYCs: an unsubmitted one must not be marked submitted by unverifying it.
       # Worked examples E17 — openspec/changes/investor-kyc-journey/design.md#worked-examples

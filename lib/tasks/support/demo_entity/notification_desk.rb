@@ -29,6 +29,8 @@ class DemoEntity
          ["Our earlier reminders have not been answered. We cannot issue units or pay distributions on {{investor_name}} until the KYC is complete."], { tag: "Final" }],
         ["kyc_required_reminder", "%<firm>s: a reminder to complete your KYC", ["The KYC for {{investor_name}} is still open. Please finish it when you can."], { tag: "First" }],
         ["notify_updates_requested", "%<firm>s: your KYC needs a correction", ["Something in the KYC for {{investor_name}} needs to be corrected or updated. Please open the form, change it and submit it again."]],
+        ["notify_kyc_reopened", "%<firm>s: your KYC is open for changes", ["{{reopen_message}}", "Please open the form, make your changes and submit it again."]],
+        ["notify_kyc_change_requested", "KYC change requested: please re-open", ["{{update_request}}", "Open the KYC and click Re-open KYC, or call the investor if the request is not clear."]],
         ["notify_kyc_updated", "KYC updated: please review", ["The KYC of {{investor_name}} was changed. Check the changes before the next call or payout."]],
         ["notify_kyc_submitted", "KYC submitted: ready to verify", ["{{investor_name}} submitted a KYC. Please verify it within two working days."]],
         ["notify_bank_details_changed", "%<firm>s: your bank details were changed",

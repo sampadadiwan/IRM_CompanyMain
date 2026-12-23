@@ -80,8 +80,8 @@ Feature: KYC document check on Submit, and Send To Fund
     Then the document check bar says "Complete the form first"
     And the Send To Fund button is disabled with the reason "Complete the form first"
 
-  # R3 / R6 — Edge case: fund staff re-open a sent KYC from its page (the form's tick no longer does it); no email,
-  # and the earlier send moves to the KYC's history
+  # R3 / R6 — Edge case: fund staff re-open a sent KYC from its page (the form's tick no longer does it); no email
+  # when its tick is removed, and the earlier send moves to the KYC's history
   Scenario: Fund staff re-open a sent KYC
     Given there is a KYC for the investor with submission_status "link_sent"
     And the KYC doc extractor checks the PAN against the CML for the KYC
@@ -90,6 +90,7 @@ Feature: KYC document check on Submit, and Send To Fund
     When I open the KYC page as the fund admin
     And I click "Re-open KYC"
     Then the "Re-open KYC" popup is open
+    And I untick the email to the investor
     When I press "Re-open KYC" in the open popup
     Then I should see "KYC re-opened"
     And the investor kyc submission_status should be "draft_saved"

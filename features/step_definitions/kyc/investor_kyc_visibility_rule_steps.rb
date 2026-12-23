@@ -86,11 +86,11 @@ Then('the investor kyc should not be in the KYC list of {string}') do |email|
   expect(Pundit.policy_scope!(user, InvestorKyc).exists?(id: @investor_kyc.id)).to be(false)
 end
 
-# InvestorKycMailer#notify_updates_requested's subject: "Action Required: Please update your KYC details".
+# InvestorKycMailer#notify_kyc_change_requested's subject: "<KYC name> has asked to update their KYC".
 Then('the user {string} receives a KYC updates requested notification email') do |email|
   eventually do
     mail = ActionMailer::Base.deliveries.find do |m|
-      m.to.include?(email) && m.subject.to_s.include?('Please update your KYC')
+      m.to.include?(email) && m.subject.to_s.include?('has asked to update their KYC')
     end
     expect(mail).to be_present
   end

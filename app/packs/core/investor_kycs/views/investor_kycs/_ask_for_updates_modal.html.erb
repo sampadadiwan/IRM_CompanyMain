@@ -1,0 +1,53 @@
+<%# "Updates Required" popup (investor / their advisor): asks the fund to unlock a submitted or verified KYC, with a
+    message. Same layout as the fund's own investor_kycs/_request_updates_modal. InvestorKycsController#send_notification.
+    Opened by a button with data-bs-target="#askForUpdatesModal_<kyc id>".
+    Locals: investor_kyc %>
+<% modal_id = "askForUpdatesModal_#{investor_kyc.id}" %>
+<% message_id = "ask_for_updates_message_#{investor_kyc.id}" %>
+<div class="modal fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>Label" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="<%= modal_id %>Label">Request KYC Updates</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: send_notification_investor_kyc_path(investor_kyc), method: :patch do |f| %>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark small">Immediate Actions</div>
+            <div class="text-muted small">The following will happen immediately when you click <strong>Send Request</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--blue">
+              <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+              <div>
+                <div class="action-summary__title"><%= investor_kyc.entity.name %> is notified</div>
+                <div class="action-summary__desc small">By email and in the app, with your message below.</div>
+              </div>
+            </div>
+            <div class="action-summary__item action-summary__item--amber">
+              <span class="action-summary__icon"><i class="ti ti-lock"></i></span>
+              <div>
+                <div class="action-summary__title">The KYC stays locked for now</div>
+                <div class="action-summary__desc small"><%= investor_kyc.full_name %> can be edited once they re-open it.</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="my-3">
+          <div class="mb-1">
+            <%= f.label :message, "Your message", for: message_id, class: "form-label fw-semibold" %>
+            <small class="text-muted d-block mb-2">This will be included in the email. Say what you want to change, if you can.</small>
+            <%= f.text_area :message, id: message_id, rows: 3, class: "form-control",
+                  value: InvestorKyc::DEFAULT_UPDATE_REQUEST_MESSAGE, maxlength: InvestorKyc::UPDATE_REQUEST_MESSAGE_LIMIT %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= f.submit "Send Request", class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
