@@ -1,0 +1,29 @@
+<%# Asks why, when Status is changed to Declined in the grid (deals_list_ag_grid_controller.js askDeclineReason).
+    Cancel or closing it puts the old status back. %>
+<div class="modal fade" id="declineReasonModal" tabindex="-1" aria-labelledby="declineReasonModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" data-action="submit->deals-list-ag-grid#confirmDecline">
+      <div class="modal-header">
+        <h5 class="modal-title" id="declineReasonModalLabel">
+          <i class="ti ti-user-off me-2"></i>Why did <span data-decline-investor>this investor</span> decline?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="grid_decline_reason">Reason</label>
+          <%= select_tag :decline_reason, options_for_select(deal.decline_reasons), include_blank: "Choose a reason", required: true, class: "form-control", id: "grid_decline_reason" %>
+        </div>
+        <div class="form-group">
+          <label for="grid_decline_comment">Comment (optional)</label>
+          <textarea name="decline_comment" id="grid_decline_comment" class="form-control" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="alert alert-danger mb-0 d-none" role="alert" data-decline-error></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-outline-primary"><i class="ti ti-check me-1"></i>Mark Declined</button>
+      </div>
+    </form>
+  </div>
+</div>

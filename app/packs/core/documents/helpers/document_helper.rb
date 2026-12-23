@@ -210,6 +210,18 @@ module DocumentHelper
     folder.level == 1 ? TOP_LEVEL_FOLDER_ICONS.fetch(folder.name, "ti-folder") : "ti-folder"
   end
 
+  # The address a record page's lazy Documents tab loads. record.document_folder creates the folder tree on
+  # first use (WithFolder), so a page must not call it just to build this link: a record without a folder yet
+  # is named instead, and DocumentsController#with_record_folder creates its folder when the tab is opened.
+  def record_documents_path(record)
+    target = if record.document_folder_id
+               { folder_id: record.document_folder_id }
+             else
+               { owner_type: record.class.polymorphic_name, owner_id: record.id }
+             end
+    folder_documents_path(entity_id: record.entity_id, show_root_docs: true, doc_search: true, **target)
+  end
+
   # This method returns all the folders to be displayed in the tree view
   def get_tree_view_folders(params, current_user, entity, documents)
     entity_id = params[:entity_id].present? ? params[:entity_id].to_i : current_user.entity_id

@@ -17,3 +17,15 @@ json.activities deal_investor.deal_activities do |activity|
   json.details activity.details.to_plain_text if activity.details.present?
 end
 json.url deal_investor_url(deal_investor, format: :json)
+# The firm's working notes: never sent to the investor side, which can open the same JSON
+if policy(deal_investor).crm?
+  json.crm true
+  json.decline_reason deal_investor.decline_reason
+  json.decline_comment deal_investor.decline_comment
+  if (next_task = next_tasks.for(deal_investor))
+    json.next_task next_task.title
+    json.next_task_due next_task.due_date
+    json.next_task_overdue_days next_task.overdue_days
+    json.next_task_more next_task.more
+  end
+end

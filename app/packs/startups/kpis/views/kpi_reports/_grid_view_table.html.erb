@@ -91,44 +91,11 @@
             <td class="value_<%= report_kpis.first&.id %>">
               <% if report_kpis.any? %>
                 <% report_kpis.each do |kpi| %>
-                  <%# Turbo Stream targets this div to remove the KPI inline after reject/approve
-                      without a full page reload, preserving the user's grid filters and scroll position %>
-                  <div id="kpi_cell_<%= kpi.id %>" class="<%= kpi.unapproved? ? 'text-warning' : '' %>" <%= "style='border-left: 3px solid #ffc107; padding-left: 5px;'".html_safe if kpi.unapproved? %>>
-                    <% if kpi.unapproved? %>
-                      <small class="badge bg-warning-subtle text-warning mb-1">Pending</small><br>
-                    <% end %>
-                    <% if kpi.rag_status.present? %>
-                      <small class="badge <%= rag_status_badge_class(kpi.rag_status) %> mb-1"><%= kpi.rag_status.titleize %></small><br>
-                    <% end %>
-                    <%= fx_tooltip_wrap(display_kpi(kpi, ikm, params: params), kpi, ikm, portfolio_company, params: params) %>
-                    <br>
-                    <%= kpi_percentage_class(kpi, ikm).html_safe %>
-                    <% if kpi.notes.present? %>
-                      <i class="ti ti-info-circle text-primary float-end fs-4" data-bs-toggle="tooltip" data-bs-placement="top" title="<%= kpi.notes %>"></i>
-                    <% end %>
-                    <div class="d-flex gap-1 mt-1">
-                      <% if policy(kpi).approve? && kpi.unapproved? %>
-                        <%= button_to approve_kpi_path(kpi), method: :patch, class: "btn btn-sm btn-success ti ti-check", form_class: "approveButton",
-                                                    data: { action: "click->confirm#popup", method: :patch, notification: "no",
-                                                            msg: "This will overwrite the current approved value for #{kpi.name} with #{kpi.value}. Proceed? <br><br><small class='text-muted'>Tip: Use 'Approve All Staged' in the Actions menu to approve all pending KPIs at once.</small>" } do %>
-                          Approve
-                        <% end %>
-                      <% end %>
-                      <% if policy(kpi).reject? %>
-                        <%= button_to reject_kpi_path(kpi), method: :delete, class: "btn btn-sm btn-danger ti ti-x", form_class: "rejectButton",
-                                                    data: { action: "click->confirm#popup", method: :delete, notification: "no",
-                                                            rejection_name: kpi.name,
-                                                            rejection_period: "#{kpi.kpi_report&.as_of} (#{kpi.kpi_report&.period&.titleize})",
-                                                            rejection_value: kpi.display_value.presence || kpi.value,
-                                                            msg: "Are you sure you want to reject and delete the unapproved value for #{kpi.name}? This action cannot be undone." } do %>
-                          Reject
-                        <% end %>
-                      <% end %>
-                    </div>
-                  </div>
-                  <% if report_kpis.length > 1 && kpi != report_kpis.last %>
-                    <hr class="my-1">
+                  <%# Named so approving can remove it together with the cell it separates %>
+                  <% if kpi != report_kpis.first %>
+                    <hr id="kpi_separator_<%= kpi.id %>" class="my-1">
                   <% end %>
+                  <%= render "kpi_reports/grid_view_kpi_cell", kpi: kpi, ikm: ikm, portfolio_company: portfolio_company %>
                 <% end %>
               <% else %>
                 N/A

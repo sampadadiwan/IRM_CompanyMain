@@ -184,6 +184,7 @@ class DealInvestorsController < ApplicationController
     @deal_investor = DealInvestor.new(deal_investor_params)
     # Capture the current user for tracking who created the investor
     @deal_investor.created_by_user_id = current_user.id
+    @deal_investor.require_decline_reason = deal_investor_params.key?(:decline_reason)
     @deal_investor.entity_id = @deal_investor.deal.entity_id
     # This is required after the money gem was installed
     @deal_investor.primary_amount = deal_investor_params[:primary_amount].to_d
@@ -223,6 +224,8 @@ class DealInvestorsController < ApplicationController
     authorize @deal_investor
     setup_doc_user(@deal_investor)
     @deal_investor.assign_attributes(deal_investor_params)
+    # The screens that show the decline fields must give a reason (DealInvestor#require_decline_reason)
+    @deal_investor.require_decline_reason = deal_investor_params.key?(:decline_reason)
     @current_user = current_user
     @frame = params[:deal_investor][:turbo_frame] || "deal_investor_form_offcanvas#{@deal_investor.id}"
     @result = DealInvestorUpdate.call(deal_investor: @deal_investor)
@@ -338,7 +341,33 @@ class DealInvestorsController < ApplicationController
     render json: { success: false, error: "Not authorized" }, status: :forbidden
   end
 
+  # POST /deal_investors/nudge_preview — the Bulk Nudge popup: who will be emailed, and the message to edit
+  def nudge_preview
+    set_nudge
+    render partial: "deal_investors/nudge_form", locals: { nudge: @nudge }, formats: [:html]
+  end
+
+  # POST /deal_investors/bulk_nudge — send it
+  def bulk_nudge
+    set_nudge
+    blank = params[:subject].blank? || params[:message].blank?
+    return render json: { success: false, error: "Subject and message can't be blank." }, status: :unprocessable_entity if blank
+
+    sent = @nudge.deliver(subject: params[:subject], message: params[:message])
+    render json: { success: true, sent:, skipped: @nudge.rows.size - sent }
+  end
+
   private
+
+  # The ticked investors of one deal, limited to those this user may see; nudging needs the right to update the deal
+  def set_nudge
+    deal = Deal.find(params[:deal_id])
+    authorize deal, :update?
+
+    deal_investors = policy_scope(DealInvestor).where(deal_id: deal.id, id: Array(params[:ids]).map(&:to_s))
+                                               .includes(:investor).order(:investor_name).to_a
+    @nudge = DealInvestorNudge.new(deal:, deal_investors:, user: current_user)
+  end
 
   # The Deals tab on the stakeholder page: one step-bar card per deal this stakeholder is in.
   # @deal_investors is already policy-scoped, so a user only sees deals they could open anyway.
@@ -376,6 +405,7 @@ class DealInvestorsController < ApplicationController
   # Only allow a list of trusted parameters through.
   def deal_investor_params
     params.require(:deal_investor).permit(:deal_id, :investor_id, :status, :primary_amount, :notes, :tags, :source, :deal_lead,
-                                          :secondary_investment, :entity_id, :investor_advisor, :company_advisor, :pre_money_valuation, :tier, :fee, :deal_activity_id, :kanban_column_id, :form_type_id, properties: {}, documents_attributes: Document::NESTED_ATTRIBUTES)
+                                          :secondary_investment, :entity_id, :investor_advisor, :company_advisor, :pre_money_valuation, :tier, :fee, :deal_activity_id, :kanban_column_id, :form_type_id,
+                                          :decline_reason, :decline_comment, properties: {}, documents_attributes: Document::NESTED_ATTRIBUTES)
   end
 end

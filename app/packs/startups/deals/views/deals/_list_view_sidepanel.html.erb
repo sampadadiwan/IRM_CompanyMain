@@ -1,9 +1,7 @@
 <!-- Sidepanel for DealInvestor Show -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="dealInvestorSidepanel" aria-labelledby="dealInvestorSidepanelLabel">
-  <div class="offcanvas-header border-bottom">
-    <h5 class="offcanvas-title" id="dealInvestorSidepanelLabel">Investor Details</h5>
-    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-  </div>
+<%# No header bar: each thing shown in the panel has its own title, with the close button in it
+    (deal_investors/_sidepanel_close). %>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="dealInvestorSidepanel" aria-label="Investor Details">
   <div class="offcanvas-body p-0">
     <%# Plain div rather than a <turbo-frame src="..."> - the controller
         (deals_list_ag_grid_controller.js #loadSidepanelContent) fetches each

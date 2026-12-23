@@ -64,6 +64,8 @@ resources :deal_investors do
   get 'kanban_search', on: :collection
   patch 'bulk_update_status', on: :collection
   patch 'bulk_advance_activity', on: :collection
+  post 'nudge_preview', on: :collection
+  post 'bulk_nudge', on: :collection
 end
 resources :deals do
   get 'search', on: :collection

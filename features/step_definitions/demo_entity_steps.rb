@@ -133,6 +133,36 @@ Then('the demo fund has {int} computed what-if scenarios, {int} of them publishe
   expect(scenarios.count(&:published?)).to eq(published)
 end
 
+Then('the demo deal {string} has {int} investors and shows {string} as silent and {string} as declined') do |name, count, silent, declined|
+  @deal = Deal.where(entity: @demo.entity).find_by!("name LIKE ?", "#{name}%")
+  rows = @deal.deal_investors.index_by(&:investor_name)
+  expect(rows.size).to eq(count)
+  expect(rows.fetch(silent)).to be_stagnant
+  expect(rows.fetch(declined).decline_reason).to eq("Valuation too high")
+end
+
+# On the real screen, as Meera: the grid's row menu, then each tab of the panel
+Then('the panel of the demo deal investor {string} shows its details, notes, tasks, documents and users') do |name|
+  row = @deal.deal_investors.find_by!(investor_name: name)
+  @named_deal_investors = { name => row }
+  @user = User.find_by!(entity: @demo.entity, first_name: "Meera")
+  log_in(@user)
+  steps %(
+    When I visit the deal list view
+    And I open the row actions menu for "#{name}"
+    And I choose "View" from the row actions menu
+  )
+  within("#dealInvestorSidepanel") do
+    details = find(".show_deal_investor", visible: :all, wait: 20).text(:all)
+    expect(details).to include("Lead", "Kabir Shah", "Existing LP", "Wants a board seat")
+    expect(page).to have_text("Term sheet agreed", wait: 20)
+    { "Tasks" => "Answer the diligence questions", "Documents" => "Signed NDA", "Users" => row.investor.investor_accesses.first.email }.each do |tab, text|
+      find(".nav-link", text: tab, exact_text: true).click
+      expect(page).to have_text(text, wait: 20)
+    end
+  end
+end
+
 Then('the demo {string} notice uses the wording of the {string}') do |call, owner_type|
   capital_call = @demo.fund_one.fund.capital_calls.find_by!("name LIKE ?", "#{call} %")
   expect(capital_call.custom_notification("notify_capital_remittance").owner_type).to eq(owner_type)

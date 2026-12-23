@@ -52,6 +52,12 @@
     </div>
 
     <div class="form-group">
+      <%= form.label :decline_reasons, "Decline Reasons" %>
+      <%= form.text_field :decline_reasons, value: deal.decline_reasons.join(", "), class: "form-control" %>
+      <small class="text-muted d-block">Comma-separated list offered when an investor is marked Declined. Leave blank for the standard list.</small>
+    </div>
+
+    <div class="form-group">
       <%= form.label :status %>
       <%= form.text_field :status, class: "form-control", placeholder: "Open / Closing soon / First close done"  %>
     </div>

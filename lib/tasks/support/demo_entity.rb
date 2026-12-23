@@ -8,6 +8,7 @@ require_relative "demo_entity/ledger_book"
 require_relative "demo_entity/compliance_desk"
 require_relative "demo_entity/notification_desk"
 require_relative "demo_entity/scenario_desk"
+require_relative "demo_entity/deal_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
 # funds and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
@@ -138,6 +139,7 @@ class DemoEntity
                             "Tandoor bought for more than the committee approved"],
      ["Compliance, Fund II", "this year's costs never entered, so the expense cap cannot be checked; quarterly filings overdue"],
      ["Custom notifications, Fund I", "Call 5's own notice is switched off, so the fund's is used; the side letter email skips investors without one"],
+     ["Project Monsoon (deal)", "Ganga Endowment silent for three weeks with an overdue NDA; Vridhi Insurance declined on price"],
      ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]].map { |row| row.map { |text| local(text) } }
   end
 
@@ -150,6 +152,7 @@ class DemoEntity
      *no_messages_checks,
      *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
      *@scenarios.checks.map { |what, ok| ["Scenarios: #{what}", ok] },
+     *@deals.checks.map { |what, ok| ["Deals: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
      ["the firm has a Gemini key and uses #{MODEL}", setting.gemini_api_key.present? && setting.default_llm_model == MODEL],
@@ -683,16 +686,11 @@ class DemoEntity
     Event.create!(entity: @entity, user: @maker, owner: fund, title: local("Advisory committee: cross-fund Kirana round"), start_time: starts, end_time: starts + 1.hour, source: "calendar")
   end
 
-  # Next deal, with three investors at different stages
+  # One closed deal and one open, with every part of each deal investor's panel filled in
   def deal_pipeline
-    deal = Deal.new(entity: @entity, name: "Project Monsoon — cold chain platform", amount_cents: 40 * @cr, currency: market.currency, units: market.entity_units, status: "Open",
-                    start_date: @today - 40.days, tags: "demo")
-    result = CreateDeal.call(deal:, current_user: @maker)
-    raise "Deal: #{deal.errors.full_messages.to_sentence.presence || result[:errors]}" unless result.success?
-
-    { "Bharat Pension Trust" => ["Active", 15], "Silverline Fund of Funds" => ["Pending", 10], "Vridhi Insurance Co Ltd" => ["Declined", 0] }.each do |name, (status, crores)|
-      DealInvestor.create!(entity: @entity, deal:, investor: @investors[local(name)], status:, primary_amount_cents: crores * @cr, pre_money_valuation_cents: 160 * @cr)
-    end
+    robotics = @entity.investors.find_by!(investor_name: local("Meridian Robotics Pvt Ltd"))
+    bought_on = @fund_two.fund.portfolio_investments.where(portfolio_company: robotics).minimum(:investment_date)
+    @deals = DealDesk.new(entity: @entity, market:, investors: @investors, maker: @maker, lead: @analyst, meridian_bought_on: bought_on, today: @today, say: method(:say)).run
   end
 
   # ---------- Output ----------
@@ -703,6 +701,7 @@ class DemoEntity
     say("  AI on #{MODEL}: Jarvis, Support Assistant, all agents; Gemini key #{@gemini_key.present? ? 'found' : 'MISSING'}")
     say("  Fund I: #{LPS.size + 1} folios, #{@quarters.size - 1} quarters closed (#{@quarters[1]} .. #{@quarters.last}), 8 companies; Fund II: first close")
     say("  Fund I what-if scenarios: #{[ScenarioDesk::SENSITIVE, ScenarioDesk::STRESS, ScenarioDesk::FOLLOW_ON].map { |name| local(name) }.join('; ')}")
+    say("  Deals: Project Monsoon (open, #{DealDesk::MONSOON.size} investors) and a closed co-investment (#{DealDesk::MERIDIAN.size} investors)")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
     say("  Planted issues:")
     issues.each { |where, what| say("    #{where}: #{what}") }
@@ -714,6 +713,7 @@ class DemoEntity
     [@fund_one, @fund_two].each { |book| say("  #{book.fund.name}: /funds/#{book.fund.id} — #{book.headline}") }
     say("  Statements: /financial_statements?fund_id=#{@fund_one.fund.id}   Ledger: /fund_ledger_setting?fund_id=#{@fund_one.fund.id}   Compliance: /compliance")
     say("  Scenarios: /fund_scenarios?fund_id=#{@fund_one.fund.id}")
+    @deals.deals.each { |deal| say("  Deal #{deal.name}: /deals/#{deal.id}") }
     say("  Log in as #{[@maker, @approver, @analyst].map(&:email).join(', ')}")
     say("  Checks:")
     results.each { |what, ok| say("    #{ok ? 'ok  ' : 'FAIL'} #{what}") }

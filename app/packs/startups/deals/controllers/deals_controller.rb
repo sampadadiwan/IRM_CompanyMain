@@ -407,7 +407,7 @@ class DealsController < ApplicationController
     # Add enable_notifications and deal_investor_status to the permitted parameters
     params.require(:deal).permit(:name, :amount, :status, :form_type_id, :clone_from_id, :tags,
                                  :start_date, :currency, :units, :activity_list, :archived, :skip_templates,
-                                 :grid_columns, :deal_investor_status, :enable_notifications,
+                                 :grid_columns, :deal_investor_status, :decline_reasons, :enable_notifications,
                                  :analytics_stats, properties: {})
   end
 

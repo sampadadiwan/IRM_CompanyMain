@@ -70,8 +70,9 @@
 
     <%# The deal's Tasks tab is embedded but still gets a Board link: its board is
         the whole deal (the Deal's own tasks plus every DealInvestor's), which is
-        exactly the view that tab is for. Other embedded grids keep the list only. %>
-    <% unless search || (embedded_task_context && deal_board.blank?) %>
+        exactly the view that tab is for. A deal investor's Tasks tab gets one too, scoped
+        to that investor by the owner params, and it opens in the tab. Other embedded grids keep the list only. %>
+    <% unless search || (embedded_task_context && deal_board.blank? && embedded_task_context != "deal_investor_tab") %>
       <%# Kanban board view of the same (filtered) tasks — full-page nav is fine,
           surrounding frames target _top anyway %>
       <%# owner local wins over params so embedded grids (e.g. an obligation's
@@ -89,9 +90,10 @@
                              touch_point_id: params[:touch_point_id],
                              side_letter_id: side_letter_id,
                              due_filter: params[:due_filter],
+                             embedded_task_context: (embedded_task_context if task_board_in_tab?),
                              q: base_query),
                   class: "btn btn-sm btn-outline-secondary d-inline-flex align-items-center",
-                  data: { turbo_frame: "_top" } do %>
+                  data: task_view_link_data do %>
         <i class="ti ti-layout-kanban"></i> Board
       <% end %>
     <% end %>

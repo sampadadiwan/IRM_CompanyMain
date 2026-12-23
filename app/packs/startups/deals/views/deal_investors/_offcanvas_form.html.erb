@@ -7,7 +7,8 @@
   <% card_title = (deal_investor.persisted? && deal_investor.investor_name.presence) || "Potential Investment" %>
   <%# ToggleCard rather than a hand-rolled card: matches the collapsible sections
       the rest of the panel uses, open by default. %>
-  <%= render ToggleCard.new(title: card_title, css_class: "edit_deal_investor", state: "show") do %>
+  <%= render ToggleCard.new(title: card_title, css_class: "edit_deal_investor", state: "show") do |card| %>
+      <% card.with_header { render("deal_investors/sidepanel_close", turbo_tag: turbo_tag) } %>
       <%= form_with(model: deal_investor, validate: true, data: { turbo_frame: turbo_tag }) do |form| %>
         <% if deal_investor.errors.any? %>
           <div class="alert alert-danger">
@@ -67,11 +68,8 @@
           <%= form.label :tags %>
           <%= form.text_field :tags, {class: "form-control"} %>
         </div>
-        <div class="form-group">
-          <%= form.label :status %>
-          <% status_options = deal_investor.deal.deal_investor_status.presence || DealInvestor::STATUS %>
-          <%= form.select :status, status_options, {}, { class: "form-control" } %>
-        </div>
+        <% status_options = deal_investor.deal.deal_investor_status.presence || DealInvestor::STATUS %>
+        <%= render "deal_investors/status_and_decline_fields", form:, deal_investor:, status_options: %>
         <div data-controller="currencyformat">
           <div class="form-group">
             <%= form.label :pre_money_valuation %> <span class="formatted_currency"></span>

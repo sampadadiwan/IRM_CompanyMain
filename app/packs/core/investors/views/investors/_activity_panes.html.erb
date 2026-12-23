@@ -37,7 +37,7 @@
   <div id="docs-tab" class="tab-pane fade">
     <div id="docs" class="associated_entity">
       <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy,
-            src: folder_documents_path(entity_id: investor.entity_id, folder_id: investor.document_folder.id, show_root_docs: true, doc_search: true) do %>
+            src: record_documents_path(investor) do %>
         <%= render "/layouts/loading" %>
       <% end %>
     </div>

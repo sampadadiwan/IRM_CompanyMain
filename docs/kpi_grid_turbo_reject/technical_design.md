@@ -40,7 +40,8 @@ Added `id="kpi_unapproved_stats"` to the wrapper `<div class="row mb-4">`.
 
 Both `approve` and `reject` now have a `format.turbo_stream` block that:
 - Sets `params[:portfolio_company_id]` from the KPI being acted on (scopes the stats partial)
-- Replaces the KPI cell div with `<div id="kpi_cell_...">N/A</div>` (clears pending styles and buttons)
+- `reject`: replaces the KPI cell div with `<div id="kpi_cell_...">N/A</div>` (clears pending styles and buttons)
+- `approve`: replaces it with the approved value, drawn by `kpi_reports/_grid_view_kpi_cell` (the partial the grid itself uses), and removes the cell of an approved value it overwrote
 - Replaces the `kpi_unapproved_stats` div with a fresh render of the stats partial
 
 Using `turbo_stream.replace` (not `.update` or `.remove`) ensures:
@@ -98,7 +99,7 @@ No N+1 risk. The Turbo Stream response renders at most two elements: a static HT
 
 - Tested locally on dev server with Iron13 portfolio company (entity 892, portfolio_company 1749)
 - Verified: reject removes cell inline, shows N/A, stats update with correct scoped count
-- Verified: approve removes cell inline, shows N/A, stats update with correct scoped count
+- Approve shows the approved value inline: `features/startups/kpi_approval.feature`, "Approving an individual KPI"
 - Verified: no full page reload on either action
 - Verified: scroll position and filters preserved
 - Verified: KPI file reorder works after the `form` guard fix

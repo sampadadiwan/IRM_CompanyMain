@@ -6,6 +6,8 @@ class DocumentsController < ApplicationController
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, :set_current_entity, only: %i[signature_progress]
   before_action :set_document, only: %w[show row_actions list_row update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
+  # Before the NDA gate, which reads the folder_id this fills in
+  around_action :with_record_folder, only: [:folder]
   # Changed: Added NDA gate for LP folder access.
   # Why: Module 2 — LPs must accept an NDA before viewing NDA-protected folder contents.
   before_action :ensure_nda_accepted, only: [:folder]
@@ -768,6 +770,23 @@ class DocumentsController < ApplicationController
                                      :signature_enabled, :public_visibility, :send_email, :display_on_page, :embed,
                                      :download, :printing, :orignal, :owner_id, :owner_type, :owner_tag, :approved, :approved_by_id,
                                      :tag_list, :folder_id, :file, :force_esign_order, :as_of, :esign_expiration_days, :esign_reminder_period, :esign_email_reminders, properties: {}, e_signatures_attributes: %i[id user_id label signature_type notes _destroy], stamp_papers_attributes: %i[id tags sign_on_page notes note_on_page _destroy], emails: [])
+  end
+
+  # A record page's Documents tab names the record while it has no folder yet (DocumentHelper#record_documents_path):
+  # its folder is created here, when the tab is opened, not on every first view of the page.
+  def with_record_folder
+    return yield if params[:folder_id].present? || params[:owner_id].blank?
+
+    # The record comes from the browser: through the user's scope and its own show?, and fund-side only like the tab
+    owner = QuickCaptureOwner.resolve(current_user, params[:owner_type], params[:owner_id])
+    allowed = QuickCaptureDocument.accepts?(owner) && helpers.belongs_to_entity_id?(current_user, owner.entity_id)
+    return head(:not_found) unless allowed
+
+    # A GET reads from the replica, which may not have the new folder yet: stay on the primary for this request
+    ActiveRecord::Base.connected_to(role: :writing) do
+      params[:folder_id] = owner.document_folder.id
+      yield
+    end
   end
 
   # @return [void] NDA gate — redirects LP to acceptance screen if folder has an active NDA
