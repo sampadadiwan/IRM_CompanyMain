@@ -26,9 +26,11 @@ class NotificationsController < ApplicationController
       end
     end
 
-    # The cards above the grid total the same list the grid pages through (HTML only - the JSON
-    # list, used by the mobile app, has no cards)
-    @delivery_counts = delivery_counts(@notifications) if request.format.html?
+    # The cards above the grid total the same list the grid pages through. Computed for every request
+    # except JSON (the mobile app's list has no cards): a wildcard Accept (`*/*`, from a bare fetch() or
+    # curl) is not request.format.html?, yet Rails still renders index.html.erb for it, and that view
+    # reads these totals unguarded
+    @delivery_counts = delivery_counts(@notifications) unless request.format.json?
 
     # Every column but the stored email copy (~11 KB of HTML each; only its popup needs it), plus a
     # flag for whether one was kept, which decides the envelope icon. preload, not includes: the
