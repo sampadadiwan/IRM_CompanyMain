@@ -57,10 +57,11 @@ module InvestorOnboardingColumns
     Column.new(attribute: :generate_documents, header: "Generate Document", type: :bool, section: :commitment, help: "Yes generates the Commitment Template's document for the new commitment as soon as the row is imported. Needs a Commitment Template. Skipped, with a warning, when the template generates only for verified KYCs. Blank means No."),
 
     Column.new(attribute: :add_advisor, header: "Add Advisor", type: :bool, section: :advisor, help: "Yes adds an investor advisor. Needs a commitment. Blank means Yes when any advisor column is filled."),
-    Column.new(attribute: :advisor_email, header: "Advisor Email", type: :string, section: :advisor, help: "Needed when an advisor is added."),
+    Column.new(attribute: :advisor_email, header: "Advisor Email", type: :advisor_emails, section: :advisor,
+               help: "Needed when an advisor is added. For several advisors, separate the emails with commas: each must already have an investor advisor login, and the advisor name and firm columns are then ignored. If any one cannot be added, the row is not imported."),
     Column.new(attribute: :advisor_first_name, header: "Advisor First Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
     Column.new(attribute: :advisor_last_name, header: "Advisor Last Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
-    Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "A firm you already work with, or any other name to create a new firm."),
+    Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "The advisor's firm. An advisor firm already on CapHive with this name is used, otherwise a new firm is created."),
     Column.new(attribute: :advisor_notification_topics, header: "Advisor Notification Topics", type: :topics, section: :advisor,
                help: "Which of this stakeholder's emails the advisor gets, comma separated, as for Notification Topics. Blank means every topic."),
 
@@ -71,7 +72,7 @@ module InvestorOnboardingColumns
   # Wizard attributes a sheet cannot fill, each with the reason. The drift guard requires every
   # attribute to be in COLUMNS or here.
   IMPORT_EXCLUDED = {
-    advisor_entity_name: "set from the Advisor Firm column when the name is a new firm",
+    advisor_entity_name: "set from the Advisor Firm column when the name is not a firm the company already works with",
     notification_kind: "imports only send the KYC required email; the ad-hoc kind is a fund-specific wizard choice",
     custom_notification_id: "ad-hoc notifications are not importable (see notification_kind)"
   }.freeze
@@ -152,6 +153,7 @@ module InvestorOnboardingColumns
     when :lookup_fund then read_fund(value)
     when :lookup_form_type then read_form_type(value)
     when :lookup_advisor_firm then read_advisor_firm(value)
+    when :advisor_emails then read_advisor_emails(value)
     when :lookup_kyc_notification then read_kyc_notification(value)
     else raise ArgumentError, "unknown column type #{column.type}"
     end
@@ -227,7 +229,17 @@ module InvestorOnboardingColumns
     form_type.id
   end
 
-  # A firm the company already works with is chosen by id; any other name is a new firm, as "Other"
+  # One email is the wizard's own advisor step, passed on as typed. Several ("a@x.com, b@x.com") name advisors who all have
+  # logins already (InvestorOnboarding#several_advisors?); the same email twice counts once.
+  def read_advisor_emails(value)
+    emails = value.split(",").map(&:strip).compact_blank.uniq(&:downcase)
+    return emails.first || value if emails.size < 2
+
+    self.several_advisor_emails = emails.map(&:downcase)
+    emails.join(", ")
+  end
+
+  # A firm the company already works with is chosen by id; any other name is passed as typed, as "Other"
   # is in the wizard (the name is then matched or created by AddFolioInvestorAdvisor)
   def read_advisor_firm(value)
     firm = advisor_firms.detect { |f| f.name.casecmp?(value) }

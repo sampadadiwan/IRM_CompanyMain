@@ -1,18 +1,21 @@
-# The advisory firm a new advisor user belongs to. A typed name is matched only among known_firms -
-# the advisory firms the adding company already works with (InvestorAdvisor.advisor_firms_for) - and
-# otherwise a new "Investor Advisor" entity is created.
+# The advisory firm a new advisor user belongs to. Advisory firms are common across the fund companies
+# on the platform, so a typed name is matched, in order, among:
+#   1. known_firms - the advisory firms the adding company already works with (InvestorAdvisor.advisor_firms_for)
+#   2. every "Investor Advisor" entity on the platform, whichever company added it (decided 2026-12-23)
+# and only then is a new "Investor Advisor" entity created.
 #
-# It used to match Entity.find_by(name:) across every company on the platform, so a name that happened
-# to belong to another fund manager or a portfolio company put the new advisor's login inside that
-# company. A firm the adding company has never worked with now gets its own entity, even if another
-# company has one of the same name: a duplicate firm is harmless, a login in the wrong company is not.
+# Only "Investor Advisor" entities are ever matched. It once matched Entity.find_by(name:) of any type, so
+# a name that happened to belong to another fund manager or a portfolio company put the new advisor's login
+# inside that company. Keep the entity_type condition.
 class CreateInvestorAdvisorEntity < Trailblazer::Operation
   step :find_or_create_entity
 
   def find_or_create_entity(ctx, name:, primary_email:, known_firms: Entity.none, **)
-    entity = known_firms.find_by(name: name.to_s.strip)
+    name = name.to_s.strip
+    # The company's own firm first: duplicates of a name exist from when each company got its own copy
+    entity = known_firms.find_by(name:) || shared_firm(name)
     if entity.nil?
-      entity = Entity.new(name: name.to_s.strip, primary_email: primary_email, entity_type: "Investor Advisor")
+      entity = Entity.new(name:, primary_email: primary_email, entity_type: "Investor Advisor")
       unless entity.save
         ctx[:entity] = entity
         ctx[:errors] = entity.errors.full_messages.join(", ")
@@ -21,5 +24,12 @@ class CreateInvestorAdvisorEntity < Trailblazer::Operation
     end
     ctx[:entity] = entity
     true
+  end
+
+  private
+
+  # The oldest when several share the name, so every company settles on the same one
+  def shared_firm(name)
+    Entity.where(entity_type: "Investor Advisor", name:).order(:id).first
   end
 end

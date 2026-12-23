@@ -75,9 +75,13 @@ class InvestorOnboarding
   attribute :advisor_first_name, :string
   attribute :advisor_last_name, :string
   # The advisor's firm: one the company already works with (advisor_firms, by id), or NEW_FIRM with a
-  # name typed in advisor_entity_name, which always creates a new firm
+  # name typed in advisor_entity_name, which joins the advisory firm of that name or creates a new one
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  # Import only: the emails of a row that names more than one advisor (InvestorOnboardingColumns#read_advisor_emails).
+  # Not an `attribute`, so the wizard's form cannot post it.
+  attr_accessor :several_advisor_emails
+
   # The advisor's Notification Topics, saved on the access the advisor is given to this stakeholder
   attribute :advisor_notification_topics, :string
   NEW_FIRM = "other".freeze
@@ -119,7 +123,9 @@ class InvestorOnboarding
     validates :commitment_template, presence: { message: "is needed to generate the document: pick the template, or don't ask for the document to be generated" }, if: :generate_documents
   end
 
-  with_options if: :add_advisor do
+  # Several advisors must all exist already, so no name or firm is asked for: nothing is created from them
+  validate :several_advisors_are_advisors, if: :several_advisors?
+  with_options if: :single_advisor? do
     # Names are asked for every time, not only for a new advisor: whether an email already has a
     # login is not something this form reveals (see InvestorOnboardingsController#advisor_lookup)
     validates :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, presence: true
@@ -344,11 +350,42 @@ class InvestorOnboarding
   def delegated_advisor_is_a_colleague
     return unless delegated? && advisor_email.present?
 
-    firm = current_user.advisor_entity || current_user.entity
-    colleague = User.find_by(email: advisor_email.to_s.strip.downcase)
-    return if colleague && firm && colleague.entity_id == firm.id
+    return if colleague?(User.find_by(email: advisor_email.to_s.strip.downcase))
 
     errors.add(:advisor_email, "is not a colleague in your firm. Pick someone from your own firm who already has a login")
+  end
+
+  # Someone on the outside advisor's own firm's employee list
+  def colleague?(advisor)
+    firm = current_user.advisor_entity || current_user.entity
+    advisor.present? && firm.present? && advisor.entity_id == firm.id
+  end
+
+  def several_advisors?
+    add_advisor && several_advisor_emails.present?
+  end
+
+  def single_advisor?
+    add_advisor && !several_advisors?
+  end
+
+  # Every email that cannot be an advisor is named, so one import shows all there is to fix. Whatever else could
+  # stop one (InvestorAdvisor's own rules) is reported when InvestorOnboard adds them, and undoes the row.
+  def several_advisors_are_advisors
+    users = User.where(email: several_advisor_emails).includes(:roles).index_by { |user| user.email.downcase }
+    several_advisor_emails.each do |email|
+      problem = several_advisor_problem(users[email])
+      errors.add(:base, "Investor advisor #{email} #{problem}") if problem
+    end
+  end
+
+  # Why this user cannot be one of several advisors, or nil
+  def several_advisor_problem(advisor)
+    # An outside advisor is told only this, not whether a stranger's email has a login
+    return colleague?(advisor) ? nil : "is not a colleague in your firm who already has a login" if delegated?
+    return "does not have a login. Several advisors can be added only when all of them already have one" if advisor.nil?
+
+    "is not set up as an investor advisor" unless advisor.has_cached_role?(:investor_advisor)
   end
 
   def new_advisor_firm?

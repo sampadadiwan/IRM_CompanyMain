@@ -68,8 +68,8 @@ class ImportInvestorAdvisor < ImportUtil
     saved
   end
 
-  # The advisor's firm: matched by name only among the firms this company already works with, else new
-  # (CreateInvestorAdvisorEntity)
+  # The advisor's firm: matched by name among the firms this company already works with, then among all
+  # advisory firms on the platform, else new (CreateInvestorAdvisorEntity)
   def pre_process_investor_account(user_data, company)
     user = User.find_by(email: user_data["Email"])
     return if user.present?

@@ -165,6 +165,11 @@ Then('the colleague should be the investor advisor of {string} and the advisor s
   expect(InvestorAdvisor.exists?(entity_id: investor.investor_entity_id, user_id: @advisor.id)).to eq(false)
 end
 
+Then('the advisor and the colleague should both be investor advisors of {string}') do |name|
+  investor = Investor.find_by!(investor_name: name)
+  expect(InvestorAdvisor.where(entity_id: investor.investor_entity_id).pluck(:user_id)).to match_array([@advisor.id, @colleague.id])
+end
+
 Then('the advisor should not be the investor advisor of {string}') do |name|
   investor = Investor.find_by!(investor_name: name)
   expect(InvestorAdvisor.exists?(entity_id: investor.investor_entity_id, user_id: @advisor.id)).to eq(false)

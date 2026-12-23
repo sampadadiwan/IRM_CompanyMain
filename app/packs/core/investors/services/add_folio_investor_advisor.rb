@@ -44,8 +44,8 @@ class AddFolioInvestorAdvisor < Trailblazer::Operation
   # Fetches or creates an entity for the investor advisor.
   # If the entity already exists, it returns true.
   # A firm picked from the company's own advisory firms (advisor_entity_id, the onboarding wizard's
-  # dropdown) is used as is; a typed name is matched only among those firms, else a new firm is created
-  # (CreateInvestorAdvisorEntity).
+  # dropdown) is used as is; a typed name is matched among those firms, then among all advisory firms on
+  # the platform, else a new firm is created (CreateInvestorAdvisorEntity).
   def fetch_or_create_advisor_entity(ctx, investor_advisor:, params:, fund:, **)
     return true if ctx[:user].present?
 

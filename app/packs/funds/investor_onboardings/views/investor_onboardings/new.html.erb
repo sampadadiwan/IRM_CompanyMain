@@ -325,19 +325,19 @@
                     <%= form.text_field :advisor_last_name, class: "form-control", data: { "investor-onboarding-target": "advisorLastName" } %>
                   </div>
                 </div>
-                <%# Firms the company already works with, or "Other" for a new firm - a typed name never
-                    matches another company's record (InvestorAdvisor.advisor_firms_for, CreateInvestorAdvisorEntity) %>
+                <%# Firms the company already works with, or "Other" to type a name - it joins the advisory
+                    firm of that name on the platform, else a new firm (InvestorAdvisor.advisor_firms_for, CreateInvestorAdvisorEntity) %>
                 <div class="form-group">
                   <%= form.label :advisor_entity_id, raw('<i class="ti ti-building me-1"></i>Advisor Firm') %>
                   <%= form.select :advisor_entity_id,
-                                  onboarding.advisor_firms.pluck(:name, :id) + (onboarding.delegated? ? [] : [["Other (new firm)", InvestorOnboarding::NEW_FIRM]]),
+                                  onboarding.advisor_firms.pluck(:name, :id) + (onboarding.delegated? ? [] : [["Other (enter name)", InvestorOnboarding::NEW_FIRM]]),
                                   { include_blank: "Select the advisor's firm" },
                                   class: "form-select",
                                   data: { "investor-onboarding-target": "advisorEntitySelect", action: "investor-onboarding#advisorFirmChanged" } %>
-                  <small class="text-muted">Firms whose advisors already work with you. Pick <strong>Other</strong> to add a new firm.</small>
+                  <small class="text-muted">Firms whose advisors already work with you. Pick <strong>Other</strong> to enter a different firm. If an advisor firm with that name is already on CapHive, it is used; otherwise a new one is created.</small>
                 </div>
                 <div class="form-group" data-investor-onboarding-target="advisorEntityNameGroup">
-                  <%= form.label :advisor_entity_name, "New firm's name" %>
+                  <%= form.label :advisor_entity_name, "Firm's name" %>
                   <%= form.text_field :advisor_entity_name, class: "form-control", data: { "investor-onboarding-target": "advisorEntityName" } %>
                 </div>
                 <%# The advisor's topics, saved on their access to this stakeholder (InvestorOnboard#apply_advisor_notification_topics) %>
