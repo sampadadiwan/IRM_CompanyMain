@@ -66,7 +66,7 @@
 
           <%= render "/layouts/alerts" %>
 
-          <%= render "/users/reset_password" if (current_user && current_user.reset_password?) %>
+          <%= render "/users/reset_password" if (current_user && current_user.reset_password? && @signed_id_user.nil?) %>
           <%= render "/layouts/accept_terms" if (current_user && !current_user.accept_terms) %>
 
           <span id="alert"></span>
