@@ -27,14 +27,17 @@ module InvestorOnboardingColumns
   Column = Struct.new(:attribute, :header, :type, :section, :help, keyword_init: true)
 
   COLUMNS = [
-    Column.new(attribute: :investor_name, header: "Stakeholder Name", type: :string, section: :stakeholder, help: "Required. Must be new to your firm."),
-    Column.new(attribute: :primary_email, header: "Primary Email", type: :string, section: :stakeholder, help: "Required. Must be new to your firm."),
-    Column.new(attribute: :category, header: "Category", type: :string, section: :stakeholder, help: "Required. One of your stakeholder categories."),
-    Column.new(attribute: :tag_list, header: "Tags", type: :string, section: :stakeholder, help: "Comma separated."),
+    Column.new(attribute: :investor_name, header: "Stakeholder Name", type: :string, section: :stakeholder,
+               help: "Required. If you already have a stakeholder with both this name and this primary email, the row adds a new KYC (and commitment) to them. If only one of the two matches, the row is not imported."),
+    Column.new(attribute: :primary_email, header: "Primary Email", type: :string, section: :stakeholder,
+               help: "Required. The stakeholder's own email. It gets no login: use the Email column for that. See Stakeholder Name for stakeholders you already have."),
+    Column.new(attribute: :category, header: "Category", type: :string, section: :stakeholder, help: "Required. One of your stakeholder categories. Not changed on a stakeholder you already have."),
+    Column.new(attribute: :tag_list, header: "Tags", type: :string, section: :stakeholder, help: "Comma separated. Not changed on a stakeholder you already have."),
 
-    Column.new(attribute: :add_user, header: "Add User", type: :bool, section: :user, help: "Yes gives the primary email a login. Blank means Yes when any user column is filled."),
+    Column.new(attribute: :add_user, header: "Add User", type: :bool, section: :user, help: "Yes gives the person in First Name, Last Name and Email access to the stakeholder. Blank means Yes when any user column is filled."),
     Column.new(attribute: :first_name, header: "First Name", type: :string, section: :user, help: "Needed when a user is added."),
     Column.new(attribute: :last_name, header: "Last Name", type: :string, section: :user, help: "Needed when a user is added."),
+    Column.new(attribute: :user_email, header: "Email", type: :string, section: :user, help: "Needed when a user is added: the email they sign in with. It can be the same as Primary Email. A user already on the stakeholder is kept as is."),
     Column.new(attribute: :call_code, header: "Country Code", type: :phone, section: :user, help: "E.g. 91. Blank uses the default."),
     Column.new(attribute: :phone, header: "Phone", type: :phone, section: :user, help: "Digits only, up to 15."),
     Column.new(attribute: :notification_topics, header: "Notification Topics", type: :topics, section: :user,
@@ -109,6 +112,8 @@ module InvestorOnboardingColumns
       raise RowError, "#{column.header}: #{e.message}"
     end
     infer_section_toggles(row)
+    # Turns on the import's own rules: the user's email is its own column, and a stakeholder can be reused
+    @from_row = true
     # Whether the row itself said anything about the advisor, for the default advisor (#default_advisor_for_row)
     @advisor_toggle_in_row = row[COLUMNS.find { |c| c.attribute == :add_advisor }.header.downcase.titleize].to_s.strip.present?
     # The wizard pre-fills today (the controller); a sheet that leaves the cell blank gets the same

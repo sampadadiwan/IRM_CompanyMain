@@ -78,6 +78,10 @@ class InvestorOnboarding
   # name typed in advisor_entity_name, which joins the advisory firm of that name or creates a new one
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  # Import only: the user's own email (the Email column). The wizard's user is always the primary email (#access_email).
+  # Not an `attribute`, so the wizard's form cannot post it.
+  attr_reader :user_email
+
   # Import only: the emails of a row that names more than one advisor (InvestorOnboardingColumns#read_advisor_emails).
   # Not an `attribute`, so the wizard's form cannot post it.
   attr_accessor :several_advisor_emails
@@ -100,6 +104,10 @@ class InvestorOnboarding
     define_method(:"#{attr}=") { |value| super(value.to_s.strip.presence) }
   end
 
+  def user_email=(value)
+    @user_email = value.to_s.strip.presence
+  end
+
   validates :investor_name, :primary_email, :category, presence: true
   validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :tag_list, length: { maximum: 120 }
@@ -113,6 +121,7 @@ class InvestorOnboarding
   with_options if: :add_user do
     validates :first_name, :last_name, presence: true
     validates :phone, length: { maximum: 15 }
+    validate :row_names_the_users_email
   end
 
   with_options if: :add_commitment do
@@ -148,7 +157,7 @@ class InvestorOnboarding
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
-    investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
+    investor_name: "Stakeholder name", user_email: "Email", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
@@ -313,6 +322,21 @@ class InvestorOnboarding
     Investor.where(entity_id: entity.id, attr => value).first
   end
 
+  # The email the stakeholder's own user signs in with
+  def access_email
+    @from_row ? user_email : primary_email
+  end
+
+  # The stakeholder a sheet row adds another KYC (and commitment) to: the one with BOTH this name and this primary
+  # email, else nil. Never for the wizard, nor for an outside advisor: they could otherwise make themselves the
+  # advisor of any of the company's stakeholders.
+  def reused_stakeholder
+    return nil if !@from_row || delegated?
+
+    by_name = existing_stakeholder(:investor_name)
+    by_name if by_name && by_name == existing_stakeholder(:primary_email)
+  end
+
   def existing_stakeholder(attr)
     self.class.existing_stakeholder(entity, attr, public_send(attr))
   end
@@ -454,7 +478,18 @@ class InvestorOnboarding
     errors.add(:advisor_entity_id, "is not a firm your company works with") if advisor_firm.nil?
   end
 
+  # Never falls back to the primary email: that would give a login to an address the sheet did not ask for
+  def row_names_the_users_email
+    return unless @from_row
+    return errors.add(:user_email, "can't be blank when a user is added") if user_email.blank?
+
+    errors.add(:user_email, "is invalid") unless user_email.match?(URI::MailTo::EMAIL_REGEXP)
+  end
+
+  # New, or (a sheet row only) one the company already has under this very name and email
   def stakeholder_is_new
+    return if reused_stakeholder
+
     DUPLICATE_MESSAGES.each do |attr, message|
       errors.add(attr, message) if errors[attr].none? && existing_stakeholder(attr)
     end
@@ -489,12 +524,13 @@ class InvestorOnboarding
     errors.add(:add_advisor, "needs a commitment: the advisor is given access to the commitment's fund") if add_advisor && !add_commitment
   end
 
-  # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds
+  # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds. A reused one
+  # may already have users to send it to.
   def notification_has_recipients
     return unless send_notification
-    return if add_user || add_advisor
+    return if add_user || add_advisor || reused_stakeholder&.investor_accesses&.approved&.exists?
 
-    errors.add(:send_notification, "needs someone to send it to: add the primary email as a user, or add an advisor")
+    errors.add(:send_notification, "needs someone to send it to: #{@from_row ? 'add a user' : 'add the primary email as a user'}, or add an advisor")
   end
 
   def adhoc_notification_is_valid

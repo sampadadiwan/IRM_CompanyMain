@@ -20,7 +20,8 @@
 # itself still succeeded.
 class InvestorOnboard
   # warnings: things that did not happen although the onboarding succeeded (e.g. a document not generated)
-  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, keyword_init: true) do
+  # notes: what the uploader should know about an import row that did all it was asked (a stakeholder was reused)
+  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, :notes, keyword_init: true) do
     def success?
       success
     end
@@ -40,6 +41,7 @@ class InvestorOnboard
     @user = onboarding.current_user
     @entity = onboarding.entity
     @warnings = []
+    @notes = []
   end
 
   def call
@@ -77,6 +79,9 @@ class InvestorOnboard
   end
 
   def create_investor
+    @investor = onboarding.reused_stakeholder
+    return reuse_investor if @investor
+
     @investor = Investor.new(entity:, investor_name: onboarding.investor_name, primary_email: onboarding.primary_email,
                              category: onboarding.category, tag_list: onboarding.tag_list, **import_attrs,
                              imported: import_upload.present?)
@@ -85,10 +90,36 @@ class InvestorOnboard
     save_record(@investor, "Stakeholder")
   end
 
+  # A sheet row for a stakeholder the company already has: its name, category and tags are left as they are, and it is
+  # not stamped with the upload, so Delete Imported Data on this upload does not remove it. Always noted on the row,
+  # because uploading a sheet twice would otherwise add the same KYCs again without a word.
+  def reuse_investor
+    return denied("add to the stakeholder #{@investor.investor_name}") unless allowed?(@investor, :update?)
+
+    @notes << "Added to the existing stakeholder #{@investor.investor_name}: a new KYC#{' and commitment' if onboarding.add_commitment}"
+    true
+  end
+
+  # The reused stakeholder's user of that email: kept as is, apart from topics the row gives (as for an advisor)
+  def reuse_user(access)
+    @investor_access = access
+    return denied("add users to this stakeholder") unless allowed?(access, :update?)
+
+    @notes << "#{access.email} is already a user of the stakeholder but is not approved, and was left so" unless access.approved
+    return true if onboarding.notification_topics.blank?
+
+    access.tag_list = InvestorAccess.parse_notification_topics(onboarding.notification_topics)
+    save_record(access, "User")
+  end
+
   def create_user
     return true unless onboarding.add_user
 
-    @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
+    # Only a reused stakeholder can have one already
+    existing = @investor.investor_accesses.find_by(email: onboarding.access_email)
+    return reuse_user(existing) if existing
+
+    @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.access_email,
                                           first_name: onboarding.first_name, last_name: onboarding.last_name,
                                           phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id,
                                           # Canonical spelling ("kyc" -> "KYC"); known topics only (InvestorOnboarding validates)
@@ -290,6 +321,6 @@ class InvestorOnboard
 
   def result(success)
     Result.new(success:, investor: @investor, investor_access: @investor_access, investor_kyc: @investor_kyc,
-               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings)
+               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings, notes: @notes)
   end
 end

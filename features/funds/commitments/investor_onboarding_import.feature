@@ -13,8 +13,8 @@ Background:
 
 Scenario: A full row onboards the stakeholder, user, KYC and commitment like the wizard
   Given an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email    | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id | Committed Amount |
-    | Import LP        | lp@example.com   | Prospective | Imp        | Orter     | Onboard Fund | First Close | F-IMP-1  | 0                |
+    | Stakeholder Name | Primary Email  | Category    | First Name | Last Name | Email          | Fund         | Fund Close  | Folio Id | Committed Amount |
+    | Import LP        | lp@example.com | Prospective | Imp        | Orter     | lp@example.com | Onboard Fund | First Close | F-IMP-1  | 0                |
   When the onboarding sheet is imported
   Then the onboarding import should have imported 1 row and failed 0
   And the stakeholder "Import LP" should have an approved user "lp@example.com"
@@ -167,8 +167,8 @@ Scenario: A column that is not part of the import is rejected up front
 Scenario Outline: Commitment dates are read in the app's locale
   Given the app locale is "<locale>"
   And an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email    | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id | Commitment Date |
-    | Dated LP         | dated@example.com | Prospective | Da         | Ted       | Onboard Fund | First Close | F-DATED  | <cell>          |
+    | Stakeholder Name | Primary Email     | Category    | First Name | Last Name | Email             | Fund         | Fund Close  | Folio Id | Commitment Date |
+    | Dated LP         | dated@example.com | Prospective | Da         | Ted       | dated@example.com | Onboard Fund | First Close | F-DATED  | <cell>          |
   When the onboarding sheet is imported
   Then the onboarding import should have imported 1 row and failed 0
   And the commitment of "Dated LP" should be dated "<date>"
@@ -182,8 +182,8 @@ Scenario Outline: Commitment dates are read in the app's locale
 
 Scenario: Delete Imported Data takes back everything the upload created
   Given an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email  | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id |
-    | Undo LP          | undo@example.com | Prospective | Un         | Do        | Onboard Fund | First Close | F-UNDO   |
+    | Stakeholder Name | Primary Email    | Category    | First Name | Last Name | Email            | Fund         | Fund Close  | Folio Id |
+    | Undo LP          | undo@example.com | Prospective | Un         | Do        | undo@example.com | Onboard Fund | First Close | F-UNDO   |
   When the onboarding sheet is imported
   And the imported data is deleted
   Then there should be no stakeholder "Undo LP"
@@ -192,12 +192,12 @@ Scenario: Delete Imported Data takes back everything the upload created
 Scenario: Import from Excel in the browser, with good and bad rows, from the wizard's button to the results page
   Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
   And an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email         | Category    | First Name | Last Name | Investor Signatory Emails | Fund         | Fund Close  | Folio Id  | Commitment Template |
-    | Browser One      | one@example.com       | Prospective | Bro        | One       | sig1@example.com          | Onboard Fund | First Close | F-BROW-1  | Class A Agreement   |
-    | Browser Two      | two@example.com       | Prospective |            |           |                           |              |             |           |                     |
-    | Browser Three    | three@example.com     | Prospective | Bro        | Three     |                           |              |             |           |                     |
-    | Browser Bad Fund | badfund@example.com   | Prospective |            |           |                           | Not A Fund   |             |           |                     |
-    | Browser One      | duplicate@example.com | Prospective |            |           |                           |              |             |           |                     |
+    | Stakeholder Name | Primary Email         | Category    | First Name | Last Name | Email             | Investor Signatory Emails | Fund         | Fund Close  | Folio Id | Commitment Template |
+    | Browser One      | one@example.com       | Prospective | Bro        | One       | one@example.com   | sig1@example.com          | Onboard Fund | First Close | F-BROW-1 | Class A Agreement   |
+    | Browser Two      | two@example.com       | Prospective |            |           |                   |                           |              |             |          |                     |
+    | Browser Three    | three@example.com     | Prospective | Bro        | Three     | three@example.com |                           |              |             |          |                     |
+    | Browser Bad Fund | badfund@example.com   | Prospective |            |           |                   |                           | Not A Fund   |             |          |                     |
+    | Browser One      | duplicate@example.com | Prospective |            |           |                   |                           |              |             |          |                     |
   And I am signed in as the current user
   When I open the onboarding wizard and click Import from Excel
   Then I see the onboarding upload page with its help and sample
@@ -221,11 +221,11 @@ Scenario: Every field of the wizard is either importable or explicitly excluded
 # sent only the commitment agreement and the commitment notices. An unknown topic fails only its row.
 Scenario: Notification Topics go on the user's and the advisor's access, and an unknown topic fails only its row
   Given an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email          | Category    | First Name | Last Name | Notification Topics | Fund         | Fund Close  | Folio Id | Advisor Email          | Advisor First Name | Advisor Last Name | Advisor Firm   | Advisor Notification Topics |
-    | Topic LP         | topic@example.com      | Prospective | Top        | Ic        | commitment, kyc     | Onboard Fund | First Close | F-TOP-1  | topadv@example.com     | Top                | Adv               | Topic Advisors | Commitment                  |
-    | All LP           | all@example.com        | Prospective | Al         | L         |                     |              |             |          |                        |                    |                   |                |                             |
-    | Typo LP          | typo@example.com       | Prospective | Ty         | Po        | Comitment           |              |             |          |                        |                    |                   |                |                             |
-    | Adv Typo LP      | advtypo@example.com    | Prospective | Ad         | Typo      |                     | Onboard Fund | First Close | F-TOP-2  | advtypo-a@example.com  | Ad                 | Typo              | Topic Advisors | Comitment                   |
+    | Stakeholder Name | Primary Email       | Category    | First Name | Last Name | Email               | Notification Topics | Fund         | Fund Close  | Folio Id | Advisor Email         | Advisor First Name | Advisor Last Name | Advisor Firm   | Advisor Notification Topics |
+    | Topic LP         | topic@example.com   | Prospective | Top        | Ic        | topic@example.com   | commitment, kyc     | Onboard Fund | First Close | F-TOP-1  | topadv@example.com    | Top                | Adv               | Topic Advisors | Commitment                  |
+    | All LP           | all@example.com     | Prospective | Al         | L         | all@example.com     |                     |              |             |          |                       |                    |                   |                |                             |
+    | Typo LP          | typo@example.com    | Prospective | Ty         | Po        | typo@example.com    | Comitment           |              |             |          |                       |                    |                   |                |                             |
+    | Adv Typo LP      | advtypo@example.com | Prospective | Ad         | Typo      | advtypo@example.com |                     | Onboard Fund | First Close | F-TOP-2  | advtypo-a@example.com | Ad                 | Typo              | Topic Advisors | Comitment                   |
   When the onboarding sheet is imported
   Then the onboarding import should have imported 2 rows and failed 2
   And the stakeholder "Topic LP" user "topic@example.com" should have the notification topics "Commitment, KYC"

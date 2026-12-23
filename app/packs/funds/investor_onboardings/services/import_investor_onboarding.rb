@@ -8,9 +8,9 @@
 #   * the row is saved by InvestorOnboard, all or nothing, so a row that fails leaves nothing behind
 #     while the other rows still import
 #
-# Create only. Updating an existing stakeholder, or adding a commitment to one, is what the
-# per-record imports (Investor, InvestorKyc, CapitalCommitment ...) are for - the wizard's duplicate
-# check rejects a name or email the firm already has, and so does this.
+# Unlike the wizard, a row may name a stakeholder the firm already has, by both its name and its primary email: the row
+# then adds a new KYC (and commitment) to it (InvestorOnboarding#reused_stakeholder). The stakeholder itself is never
+# changed, and a row matching only the name or only the email is rejected, as in the wizard.
 class ImportInvestorOnboarding < ImportUtil
   # The cells onboarding cannot do without; every other column is optional, as its section is
   REQUIRED_HEADERS = ["Stakeholder Name", "Primary Email", "Category"].freeze
@@ -53,6 +53,8 @@ class ImportInvestorOnboarding < ImportUtil
 
     result = InvestorOnboard.call(onboarding:, import_upload:)
     if result.success?
+      # Imported as asked, with something to know: "Success with warnings" in the results sheet
+      result.notes.each { |note| warn_row(note) }
       # Saved, but something asked for did not happen (a document not generated): the row says
       # "Success with warnings" in the results sheet, and post_process sums them up for the upload
       result.warnings.each do |warning|
