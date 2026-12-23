@@ -179,3 +179,22 @@ Scenario: E14 An advisor cannot give the LP to someone who is not already a coll
   When the advisor onboards "Ghost LP" into "Alpha AIF I" through the wizard giving the LP to "stranger@elsewhere.example"
   Then the advisor should see "is not a colleague in your firm"
   And there should be no stakeholder "Ghost LP"
+
+# Several advisors on one row, uploaded by an outside advisor: the E14 rule holds for each of them. A stranger who
+# does have an advisor login elsewhere is refused in the same words as one with no login, so nothing is revealed.
+Scenario: An advisor's sheet can name several advisors only from their own firm
+  Given the fund admin gives "priya@wealthwise.example" Onboard on "Alpha AIF I"
+  And "dev@wealthwise.example" is a colleague advisor at "Wealthwise Advisors"
+  And there is an investor advisor "otto@elsewhere.example" named "Otto" "Else" at "Elsewhere Advisors"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email     | Category    | Fund Close  | Folio Id | Advisor Email                                    |
+    | Shared LP        | one@example.com   | Prospective | First Close | F-S1     | priya@wealthwise.example, dev@wealthwise.example |
+    | Stranger LP      | two@example.com   | Prospective | First Close | F-S2     | priya@wealthwise.example, otto@elsewhere.example |
+    | Ghost LP         | three@example.com | Prospective | First Close | F-S3     | priya@wealthwise.example, ghost@nowhere.example  |
+  When the advisor uploads the sheet for "Alpha AIF I"
+  Then the onboarding import should have imported 1 row and failed 2
+  And the advisor and the colleague should both be investor advisors of "Shared LP"
+  And onboarding import row 3 should be reported with "otto@elsewhere.example is not a colleague in your firm who already has a login"
+  And onboarding import row 4 should be reported with "ghost@nowhere.example is not a colleague in your firm who already has a login"
+  And there should be no stakeholder "Stranger LP"
+  And there should be no stakeholder "Ghost LP"

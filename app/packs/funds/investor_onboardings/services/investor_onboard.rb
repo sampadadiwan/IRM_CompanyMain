@@ -155,16 +155,30 @@ class InvestorOnboard
     allowed = delegated? || InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
     return denied("add investor advisors") unless allowed
 
-    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
-    @investor_advisor.import_upload_id = import_upload&.id
+    return add_several_advisors(fund) if onboarding.several_advisors?
+
     # A firm picked from the company's own goes by id; "Other" passes only a name, which
     # AddFolioInvestorAdvisor matches among the platform's advisory firms or creates as a new one
     firm = onboarding.advisor_firm
-    params = { investor_advisor: { advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
-                                   first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
-    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
+    add_folio_advisor(fund, onboarding.advisor_email, "Investor advisor",
+                      advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
+                      first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name)
+  end
+
+  # Import only. All of them have logins (InvestorOnboarding#several_advisors_are_advisors), so no user or firm is
+  # created: with no name or firm passed, one could not be even if a login vanished in between.
+  # map, then all?: every advisor is tried so every failure is reported; a single one still undoes the whole row.
+  def add_several_advisors(fund)
+    onboarding.several_advisor_emails.map { |email| add_folio_advisor(fund, email, "Investor advisor #{email}") }.all?
+  end
+
+  # label: how an error names this advisor. firm_and_name: only used by AddFolioInvestorAdvisor for a new login
+  def add_folio_advisor(fund, email, label, **firm_and_name)
+    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email:, acting_user: user)
+    @investor_advisor.import_upload_id = import_upload&.id
+    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params: { investor_advisor: firm_and_name })
     @investor_advisor = result[:investor_advisor] || @investor_advisor
-    run_operation(result, @investor_advisor, "Investor advisor") && apply_advisor_notification_topics(result[:investor_access])
+    run_operation(result, @investor_advisor, label) && apply_advisor_notification_topics(result[:investor_access])
   end
 
   # The advisor's Notification Topics go on the access AddFolioInvestorAdvisor gave them to this stakeholder:
