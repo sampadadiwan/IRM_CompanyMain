@@ -172,7 +172,7 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>KYC Record Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% mismatches.each do |entry| %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
@@ -212,7 +212,7 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>KYC Record Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% partial_matches.each do |entry| %>
                             <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
@@ -268,7 +268,7 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
+                        <thead><tr><th>Field</th><th>KYC Record Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
                         <tbody>
                           <% verified.each do |entry| %>
                             <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
