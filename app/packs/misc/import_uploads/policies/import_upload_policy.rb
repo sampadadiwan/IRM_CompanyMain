@@ -32,8 +32,15 @@ class ImportUploadPolicy < ApplicationPolicy
     # An outside advisor with Onboard on the fund (OnboardingAuthority) may START the onboarding sheet, and only that.
     # Never edit, delete or delete the data of an upload (their own or another's): those stay with the fund's staff.
     return true if delegated_onboarding_upload?
+    # An employee sheet creates logins and grants roles: only someone who may create users of that firm
+    return false if record.import_type.to_s == "Employee" && !may_create_employees?
 
     upload_allowed?
+  end
+
+  # The New User rule (a company admin of the firm), for the firm the upload runs in
+  def may_create_employees?
+    Pundit.policy(user, User.new(entity_id: record.entity_id)).create?
   end
 
   # The rule create? had before H7. Editing, deleting and deleting the data of an existing upload keep it, so a
