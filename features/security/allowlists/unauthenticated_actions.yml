@@ -188,6 +188,7 @@ Users::TwoFactorController#send_whatsapp: 'Devise sign-in / password / 2FA / tok
 Users::TwoFactorController#verify_enrollment: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
 Users::TwoFactorController#verify_sms_enrollment: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
 Users::TwoFactorController#verify_whatsapp_enrollment: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
+UsersController#accept_terms: 'The terms popup on a page opened from an emailed link (KYC, KPI report): authenticate_terms_user takes the signed_id (signature, expiry, active user, still entitled) or else calls authenticate_user!. It only records that person''s own acceptance. Still CSRF-protected.'
 UsersController#cross_site_login: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
 UsersController#magic_link: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
 UsersController#no_password_login: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
