@@ -276,7 +276,7 @@ export default class extends BaseAgGrid {
           if (params.value === 'Active' || params.value === 'Committed' || params.value === 'Complete') badgeClass = 'bg-success-light';
           if (params.value === 'Pending' || params.value === 'Interested' || params.value === 'In Progress') badgeClass = 'bg-warning-light';
           if (params.value === 'Declined') badgeClass = 'bg-danger-light';
-          return `<span class="badge ${badgeClass}">${escapeHtml(params.value)}</span>`;
+          return this.filterBadge(params, badgeClass);
         }
       },
       ...this.nextTaskColumns(),
@@ -309,7 +309,7 @@ export default class extends BaseAgGrid {
           else if (val === 'Tier 2' || val === '2') badgeClass = 'bg-success-light';
           else if (val === 'Tier 3' || val === '3') badgeClass = 'bg-warning-light';
           else if (val === 'Tier 4' || val === '4') badgeClass = 'bg-danger-light';
-          return `<span class="badge ${badgeClass}">${escapeHtml(params.value)}</span>`;
+          return this.filterBadge(params, badgeClass);
         }
       }
     ];
@@ -506,6 +506,18 @@ export default class extends BaseAgGrid {
     }
 
     return columns;
+  }
+
+  // A Status / Tier badge: one click filters the grid by its value, double-click still edits the cell
+  filterBadge(params, badgeClass) {
+    const text = escapeHtml(params.value);
+    // Group and total rows only show the value
+    if (!params.data) return `<span class="badge ${badgeClass}">${text}</span>`;
+
+    const hint = this.canUpdateRow(params.data) ? 'Click to filter, double-click to edit' : 'Click to filter';
+    return `<button type="button" class="badge border-0 ${badgeClass}" title="${hint}"
+                    data-field="${params.colDef.field}" data-value="${text}"
+                    data-action="click->deals-list-ag-grid#filterByCell">${text}</button>`;
   }
 
   // Next Task / Due: the investor's open task that is due first (DealInvestorNextTasks). An empty cell is the
@@ -1033,7 +1045,8 @@ export default class extends BaseAgGrid {
     });
 
     if (hasFilters) {
-      if (filterModel.status) {
+      // Only when Active investors are the ones shown, not for a filter on another status
+      if (filterModel.status?.values?.includes('Active')) {
         const activeCard = document.querySelector('[data-action*="filterActive"]')?.closest('.analytics-card');
         if (activeCard) {
           activeCard.classList.add('border-primary', 'bg-primary-subtle', 'shadow-sm');
@@ -1655,6 +1668,7 @@ export default class extends BaseAgGrid {
     // api that no longer exists after a Turbo navigation.
     clearTimeout(this._quickSearchTimer);
     clearTimeout(this._pendingPanelActionTimer);
+    clearTimeout(this._cellFilterTimer);
 
     // Bootstrap tooltips attach their own DOM elements/listeners independent of
     // this controller's element; without disposing them here they'd leak (and
@@ -1971,6 +1985,28 @@ export default class extends BaseAgGrid {
         filter: 'Stagnant'
       }
     });
+  }
+
+  // Click on a Status / Tier badge: show only that value, on top of any other filter. A second click removes it
+  filterByCell(event) {
+    clearTimeout(this._cellFilterTimer);
+    // The second click of a double-click: the cell is opening for editing, so leave the rows alone
+    if (event.detail > 1) return;
+
+    const { field, value } = event.currentTarget.dataset;
+    // Wait to see whether a double-click follows
+    this._cellFilterTimer = setTimeout(() => {
+      if (!this.gridOptions?.api) return;
+
+      const filterModel = this.gridOptions.api.getFilterModel();
+      const current = filterModel[field]?.values;
+      if (current?.length === 1 && current[0] === value) {
+        delete filterModel[field];
+      } else {
+        filterModel[field] = { filterType: 'set', values: [value] };
+      }
+      this.gridOptions.api.setFilterModel(filterModel);
+    }, 300);
   }
 
   filterByChart(chartType, value) {

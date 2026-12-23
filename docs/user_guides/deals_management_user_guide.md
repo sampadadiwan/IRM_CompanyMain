@@ -78,6 +78,7 @@ The grid is the heart of the workspace — a fast, spreadsheet-style view of eve
 
 ### Filtering, sorting, grouping
 
+- **Status and Tier** — click a value in either column to show only investors with that value. Click it again to remove the filter. You can combine the two, and double-clicking still edits the cell.
 - **Column filters** — click the filter icon on any column for text, number, date, or set filters.
 - **Multi-column sort** — click headers to sort; hold **Shift** to sort by several columns.
 - **Grouping** — drag a column into the group panel to group investors (e.g. by source or lead).
