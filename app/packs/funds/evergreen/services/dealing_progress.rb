@@ -2,17 +2,38 @@
 # checks and by Close, so the step bar and the Close button never disagree.
 # Worked examples H17, H21, H24, E23 — openspec/changes/open-ended-funds/design.md#worked-examples
 class DealingProgress
-  def initialize(dealing_date)
+  # What #subscriptions? and #redemptions? answer, for a whole list of dates in two queries instead of two per date:
+  # { dealing_date_id => Set["subscription", "redemption"] }. Keep in step with those two methods.
+  def self.kinds_by_date(dealing_dates)
+    settled, open = dealing_dates.partition(&:settled_or_closed?)
+    # An open date has a kind while an order of that kind is still open
+    pairs = DealingOrder.where(dealing_date_id: open.map(&:id), status: DealingOrder::OPEN_STATUSES).distinct.pluck(:dealing_date_id, :kind)
+    # A settled date has a kind when it was dealt: any subscription fill, or a redemption fill with units
+    fills = DealingFill.where(dealing_date_id: settled.map(&:id))
+    pairs += fills.where(kind: "subscription").or(fills.where(kind: "redemption").where("units > 0")).distinct.pluck(:dealing_date_id, :kind)
+    # Every date gets an entry, so a date with nothing on it is known to be empty
+    kinds = dealing_dates.to_h { |dd| [dd.id, Set.new] }
+    pairs.each { |id, kind| kinds[id] << kind }
+    kinds
+  end
+
+  # kinds: this date's entry of .kinds_by_date when a list has already read it; nil asks the database
+  def initialize(dealing_date, kinds: nil)
     @dd = dealing_date
+    @kinds = kinds
   end
 
   attr_reader :dd
 
   def subscriptions?
+    return @kinds.include?("subscription") if @kinds
+
     dd.settled_or_closed? ? dd.subscription_fills.exists? : DealingOrder.exists?(dealing_date_id: dd.id, kind: "subscription", status: DealingOrder::OPEN_STATUSES)
   end
 
   def redemptions?
+    return @kinds.include?("redemption") if @kinds
+
     dd.settled_or_closed? ? dd.redemption_fills.where("units > 0").exists? : DealingOrder.exists?(dealing_date_id: dd.id, kind: "redemption", status: DealingOrder::OPEN_STATUSES)
   end
 

@@ -35,7 +35,7 @@
             <td class="text-end"><i class="ti ti-login text-success me-1"></i><%= @order_counts[src][[dd.id, "subscription"]].to_i %></td>
             <td class="text-end"><%= @counts[src][[dd.id, "subscription"]].to_d.positive? ? evergreen_money(@counts[src][[dd.id, "subscription"]], @fund) : "—" %></td>
             <td class="text-end"><i class="ti ti-logout text-danger me-1"></i><%= @order_counts[src][[dd.id, "redemption"]].to_i %></td>
-            <td><%= eg_dealing_step_badge(dd) %></td>
+            <td><%= eg_dealing_step_badge(dd, kinds: @kinds[dd.id]) %></td>
             <td class="action-col"><%= link_to t_common(:view), evergreen_dealing_date_path(@fund, dd), class: "btn btn-outline-primary ti ti-eye", data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_title: "Open #{EvergreenLabels.lower(eg_t(:transaction_date))} #{l(dd.date)}" }, aria: { label: "Open #{EvergreenLabels.lower(eg_t(:transaction_date))} #{l(dd.date)}" } %></td>
           </tr>
         <% end %>
