@@ -1,0 +1,22 @@
+<%# Meetings read from Granola (granola-notes-sync, card ⑥). Copies needs_filing/index: heading, cards, one table. %>
+<div class="container-fluid mw-100 p-0">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Granola Meetings
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" data-bs-container="body"
+         title="Investor meetings read from Granola every 15 minutes. One with a single investor's contact on it is filed as a note by itself; one CapHive isn't certain about waits here."></i>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <%= user_guide_info_icon %>
+      <% connections = GranolaMeetingPolicy.connections(current_user).not_disconnected.to_a %>
+      <% if connections.one? %>
+        <%= link_to integration_connection_path(connections.first), class: "btn btn-outline-primary" do %><i class="ti ti-plug-connected"></i> Open connection<% end %>
+      <% elsif policy(IntegrationConnection).index? %>
+        <%= link_to integration_connections_path, class: "btn btn-outline-primary" do %><i class="ti ti-plug-connected"></i> Integrations<% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render "granola_meetings/stats", counts: @counts %>
+  <%= render "granola_meetings/panel", connection: @connection, status: @status, counts: @counts, meetings: @meetings, pagy: @pagy %>
+</div>

@@ -99,6 +99,19 @@ get "integrations/plaid/simulated_link", to: "plaid_connections#simulated_link",
 post "integrations/plaid", to: "plaid_connections#create", as: :plaid_connections
 post "integrations/plaid/webhook", to: "plaid_webhooks#create", as: :plaid_webhook
 
+# granola-notes-sync ① — Granola: connected by pasting an API key; edit / update reconnect with a new one
+# granola-notes-sync ⑥ — the meetings read from Granola: the page, and the Meetings tab of a connection
+resources :granola_meetings, only: %i[index], path: "integrations/granola/meetings" do
+  post :rematch_all, on: :collection
+  member do
+    get :file_form
+    post :file
+    post :discard
+    post :rematch
+  end
+end
+resources :granola_connections, only: %i[new create edit update], path: "integrations/granola", constraints: { id: /\d+/ }
+
 resources :tally_connections, only: :create, path: "integrations/tally" do
   member do
     post :upload

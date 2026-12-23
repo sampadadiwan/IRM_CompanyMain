@@ -18,7 +18,8 @@ class IntegrationOauthController < ApplicationController
   # connection, integration-simulated-systems D4)
   def start
     provider = IntegrationProviders.fetch(params[:provider])
-    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).find(params[:connection_id]) : nil
+    # Only a connection of this system can be signed in to it again
+    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).where(provider: provider.key).find(params[:connection_id]) : nil
     @owner = owner_for(provider, connection)
     return start_simulated(provider, connection) if params[:simulated] == "1" || connection&.simulated?
     return refuse_support_session if support_session?

@@ -41,8 +41,9 @@ module EntityEnabled
     # itself still needs permissions.enable_integrations. A connector that is off is still listed on the
     # Integrations page, with "Ask to enable". Add new connectors to the end only.
     # plaid-bank-feed D11 — plaid appended last (bit 15); off for every firm until CS switches it on
+    # granola-notes-sync — granola appended last (bit 16); off for every firm until CS switches it on
     flag :enabled_integrations, %i[slack teams webhook salesforce hubspot dynamics xero xero_ledger quickbooks zoho_books tally
-                                   sharepoint google_drive box plaid]
+                                   sharepoint google_drive box plaid granola]
 
     flag :customization_flags, %i[investor_kyc_custom_cols capital_commitment_custom_cols capital_remittance_custom_cols capital_distribution_payment_custom_cols investor_custom_cols enable_exchange_rate_commitment_adjustment]
 

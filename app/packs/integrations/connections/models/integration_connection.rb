@@ -7,7 +7,8 @@
 class IntegrationConnection < ApplicationRecord
   STATUSES = %w[connected sync_failing needs_reconnect paused disconnected].freeze
   DELIVERABLE = %w[connected sync_failing].freeze
-  OWNER_TYPES = %w[Entity Fund Investor].freeze
+  # User: a person's own account, where the connector accepts one (granola-notes-sync D4)
+  OWNER_TYPES = %w[Entity Fund Investor User].freeze
   SYNC_FAILING_AFTER = 24.hours
   PASS_CLAIM_STALE_AFTER = 30.minutes
 
@@ -266,14 +267,18 @@ class IntegrationConnection < ApplicationRecord
 
   private
 
+  # The firm's company admins; for a person's own connection, that person alone (granola-notes-sync E20)
   def notify_admins(kind, **extra)
-    recipients = entity.employees.active.company_admins
+    recipients = owner_type == "User" ? entity.employees.active.where(id: owner_id) : entity.employees.active.company_admins
     IntegrationConnectionNotifier.with(record: self, entity_id:, kind: kind.to_s, **extra).deliver(recipients) if recipients.exists?
   end
 
   # E35 — Edge case: the owner must belong to this entity
+  # Checked when it is set, not on later saves: a person can move to another firm, and their old connection must still
+  # disconnect (granola-notes-sync E23)
   def owner_in_same_entity
     return if owner.nil? || entity_id.nil?
+    return unless new_record? || owner_id_changed? || owner_type_changed? || entity_id_changed?
 
     owner_entity_id = owner.is_a?(Entity) ? owner.id : owner.try(:entity_id)
     errors.add(:owner, "must belong to the same firm") unless owner_entity_id == entity_id

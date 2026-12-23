@@ -1,0 +1,65 @@
+<%# The meetings list: on its own page, and as the Meetings tab of a connection (integration_connections/show).
+    locals: connection (nil on the page), status, counts, meetings, pagy %>
+<%= turbo_frame_tag granola_frame(connection) do %>
+  <%= render "granola_meetings/pills", connection: connection, status: status, counts: counts %>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <%= form_with url: granola_meetings_path, method: :get, class: "d-flex gap-2", role: "search" do %>
+      <%= hidden_field_tag :status, status, id: nil %>
+      <%= hidden_field_tag :connection_id, connection.id, id: nil if connection %>
+      <%= search_field_tag :q, params[:q], class: "form-control", placeholder: "Search by title", "aria-label": "Search by title", id: "granola_search" %>
+      <button type="submit" class="btn btn-outline-primary" aria-label="Search"><i class="ti ti-search"></i></button>
+    <% end %>
+    <% if status == "ignored" && counts.fetch("ignored", 0).positive? %>
+      <%= button_to rematch_all_granola_meetings_path(connection_id: connection&.id), class: "btn btn-outline-primary", id: "granola_rematch_all",
+            form: { data: { turbo_frame: "_top" } } do %>
+        <span data-bs-toggle="tooltip" data-bs-container="body" title="Checks every ignored meeting again. Use it after adding contacts to your investors"><i class="ti ti-refresh"></i> Re-match all</span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div id="granola_meetings_list">
+    <% if meetings.empty? %>
+      <%= render "granola_meetings/empty", status: status %>
+    <% else %>
+      <% investors = granola_investors(meetings) %>
+      <% notes = status == "accepted" ? granola_notes(meetings) : {} %>
+      <div class="table-responsive">
+        <table class="table table-bordered align-middle" id="granola_meetings_table">
+          <thead class="table-light">
+            <tr>
+              <th>Meeting</th>
+              <th>Date</th>
+              <th>Owner</th>
+              <th>Attendees</th>
+              <% case status %>
+              <% when "pending" %>
+                <th>Why it is here <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-container="body" title="What stopped CapHive from filing it by itself"></i></th>
+                <th>Suggestions <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-container="body" title="Investors matched from the attendees' emails. Tick one or more; each gets its own note"></i></th>
+                <th>Actions</th>
+              <% when "accepted" %>
+                <th>Filed on</th>
+                <th>Filed by</th>
+              <% when "ignored" %>
+                <th>Why it is here</th>
+                <th>Actions</th>
+              <% else %>
+                <th>Discarded by</th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% meetings.each do |meeting| %>
+              <%= render "granola_meetings/row", meeting: meeting, connection: connection, status: status, notes: notes,
+                    matched: investors.values_at(*Array(meeting.fields["investor_ids"])).compact %>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= raw pagy_bootstrap_nav(pagy) if pagy.pages > 1 %>
+    <% end %>
+  </div>
+
+  <%# The Choose… popup loads here %>
+  <%= turbo_frame_tag "granola_file" %>
+<% end %>

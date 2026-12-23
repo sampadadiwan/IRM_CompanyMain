@@ -30,6 +30,7 @@ Feature: Simulator contract checks — mocks can't drift from the systems they i
       | quickbooks  |
       | zoho_books  |
       | tally       |
+      | granola     |
 
   # E12 — Edge case: every mock declares contracts covering its client's requests; a wrong shape is reported
   @integration_stubs @rack_test
