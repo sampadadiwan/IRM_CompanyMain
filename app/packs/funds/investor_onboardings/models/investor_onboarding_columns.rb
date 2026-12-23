@@ -60,7 +60,7 @@ module InvestorOnboardingColumns
     Column.new(attribute: :advisor_email, header: "Advisor Email", type: :string, section: :advisor, help: "Needed when an advisor is added."),
     Column.new(attribute: :advisor_first_name, header: "Advisor First Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
     Column.new(attribute: :advisor_last_name, header: "Advisor Last Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
-    Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "A firm you already work with, or any other name to create a new firm."),
+    Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "The advisor's firm. An advisor firm already on CapHive with this name is used, otherwise a new firm is created."),
     Column.new(attribute: :advisor_notification_topics, header: "Advisor Notification Topics", type: :topics, section: :advisor,
                help: "Which of this stakeholder's emails the advisor gets, comma separated, as for Notification Topics. Blank means every topic."),
 
@@ -71,7 +71,7 @@ module InvestorOnboardingColumns
   # Wizard attributes a sheet cannot fill, each with the reason. The drift guard requires every
   # attribute to be in COLUMNS or here.
   IMPORT_EXCLUDED = {
-    advisor_entity_name: "set from the Advisor Firm column when the name is a new firm",
+    advisor_entity_name: "set from the Advisor Firm column when the name is not a firm the company already works with",
     notification_kind: "imports only send the KYC required email; the ad-hoc kind is a fund-specific wizard choice",
     custom_notification_id: "ad-hoc notifications are not importable (see notification_kind)"
   }.freeze
@@ -227,7 +227,7 @@ module InvestorOnboardingColumns
     form_type.id
   end
 
-  # A firm the company already works with is chosen by id; any other name is a new firm, as "Other"
+  # A firm the company already works with is chosen by id; any other name is passed as typed, as "Other"
   # is in the wizard (the name is then matched or created by AddFolioInvestorAdvisor)
   def read_advisor_firm(value)
     firm = advisor_firms.detect { |f| f.name.casecmp?(value) }

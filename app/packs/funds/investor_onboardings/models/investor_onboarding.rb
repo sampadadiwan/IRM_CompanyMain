@@ -75,7 +75,7 @@ class InvestorOnboarding
   attribute :advisor_first_name, :string
   attribute :advisor_last_name, :string
   # The advisor's firm: one the company already works with (advisor_firms, by id), or NEW_FIRM with a
-  # name typed in advisor_entity_name, which always creates a new firm
+  # name typed in advisor_entity_name, which joins the advisory firm of that name or creates a new one
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
   # The advisor's Notification Topics, saved on the access the advisor is given to this stakeholder

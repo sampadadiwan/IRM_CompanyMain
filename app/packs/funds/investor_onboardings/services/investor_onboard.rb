@@ -158,7 +158,7 @@ class InvestorOnboard
     @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
     @investor_advisor.import_upload_id = import_upload&.id
     # A firm picked from the company's own goes by id; "Other" passes only a name, which
-    # AddFolioInvestorAdvisor matches among the company's firms or creates as a new one
+    # AddFolioInvestorAdvisor matches among the platform's advisory firms or creates as a new one
     firm = onboarding.advisor_firm
     params = { investor_advisor: { advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
                                    first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }

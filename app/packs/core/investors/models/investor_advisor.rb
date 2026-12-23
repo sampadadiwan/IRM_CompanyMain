@@ -44,8 +44,8 @@ class InvestorAdvisor < ApplicationRecord
 
   # The advisory firms a company already works with: the firms of the advisor users on its stakeholders
   # (Stakeholder User rows flagged is_investor_advisor - how folio advisors are recorded in the company)
-  # and of its own Fund Advisors. Only these are matched by name when an advisor is added
-  # (CreateInvestorAdvisorEntity), and they are the Onboard Stakeholder wizard's firm list.
+  # and of its own Fund Advisors. These are matched by name first when an advisor is added, before other
+  # companies' advisory firms (CreateInvestorAdvisorEntity), and are the Onboard Stakeholder wizard's firm list.
   def self.advisor_firms_for(entity)
     user_ids = InvestorAccess.where(entity_id: entity.id, is_investor_advisor: true).where.not(user_id: nil).select(:user_id)
     grant_user_ids = where(entity_id: entity.id).select(:user_id)

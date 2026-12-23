@@ -105,7 +105,7 @@ When('I onboard {string} with email {string} through the wizard with a commitmen
   fill_in("investor_onboarding_advisor_last_name", with: "Vise")
   # Not a firm this company works with yet, so it is "Other" - the name box shows only for that
   expect(page).to have_no_field("investor_onboarding_advisor_entity_name")
-  select("Other (new firm)", from: "investor_onboarding_advisor_entity_id")
+  select("Other (enter name)", from: "investor_onboarding_advisor_entity_id")
   fill_in("investor_onboarding_advisor_entity_name", with: "Vise Advisors")
   click_on("Next")
 

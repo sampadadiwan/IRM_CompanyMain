@@ -290,7 +290,7 @@ Yes. The **KYC Submitted**, **KYC Updated** and **Updates Requested** emails fol
 The advisor sees every KYC in your organisation and gets the KYC emails for all of them, whatever the fund and wherever they are switched in. **Investor Kyc Update** does the same and also lets them edit those KYCs while switched into your organisation. Turn the toggle off to limit them to the funds on their **Access** tabs again.
 
 **What happens when I save a new advisor from a commitment?**
-If the email is new, CapHive creates an Investor Advisor entity for their firm and a user with the Investor Advisor role. It then creates the advisor record under the investor's entity (with investor-level role and *Investor Read* / *Investor Kyc Read*), a fund access right for that user, and an approved Stakeholder User on the investor with email enabled.
+If the email is new, CapHive creates a user with the Investor Advisor role in their firm's Investor Advisor entity. If an advisor firm with that name is already on CapHive, it is used, even if another company added it; otherwise a new one is created. It then creates the advisor record under the investor's entity (with investor-level role and *Investor Read* / *Investor Kyc Read*), a fund access right for that user, and an approved Stakeholder User on the investor with email enabled.
 
 **Who is notified when an advisor is added?**
 When a new advisor record is created, the active company admins currently working in the investor's entity get an in-app notification and email. Adding the same advisor to another fund for that investor reuses the record and sends nothing. The advisor is not sent an invitation; they sign in from the login page with **Log in with an email link instead** or **Reset Password**.

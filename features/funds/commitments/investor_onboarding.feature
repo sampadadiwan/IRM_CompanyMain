@@ -102,9 +102,9 @@ Scenario: The Stakeholder step flags a primary email already in the firm and hol
   When I change the primary email to "new-lp@example.com" and click Next
   Then the wizard should be on the User step
 
-# The advisor's firm: picked from the firms the company already works with, or "Other" for a new one.
-# A typed name never matches another company's record (CreateInvestorAdvisorEntity used to match any
-# entity on the platform by name, putting the new advisor's login inside that company).
+# The advisor's firm: picked from the firms the company already works with, or a name typed under "Other".
+# A typed name joins an advisor firm of that name on the platform, but never a company of another type
+# (CreateInvestorAdvisorEntity once matched any entity, putting the new advisor's login inside a fund manager).
 Scenario: A new advisor firm typed under Other never joins another company of the same name
   Given another company called "Acme Partners" is on CapHive
   When I onboard "Typed LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=new-adv@acme.com;advisor_entity_id=other;advisor_entity_name=Acme Partners"
