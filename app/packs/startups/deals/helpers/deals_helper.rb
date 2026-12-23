@@ -150,6 +150,8 @@ module DealsHelper
     probabilities = {
       'New' => 0.05,
       'Interested' => 0.25,
+      # The status an investor gets on deals without their own status list
+      'Active' => 0.25,
       'In Progress' => 0.50,
       'Committed' => 1.0,
       'Complete' => 1.0

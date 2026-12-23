@@ -193,7 +193,7 @@
           <%= deal_weighted_pipeline(deal) %>
         </div>
         <p class="text-muted small mt-3 mb-0">
-          Compares your deal's target raise against a probability-weighted pipeline total. Each investor's amount is multiplied by their stage probability (New = 5%, Interested = 25%, In Progress = 50%, Committed/Complete = 100%), then summed. When the weighted bar approaches the target bar, the raise is on track.
+          Compares your deal's target raise against a probability-weighted pipeline total. Each investor's amount is multiplied by their stage probability (New = 5%, Interested/Active = 25%, In Progress = 50%, Committed/Complete = 100%; any other status = 0%), then summed. When the weighted bar approaches the target bar, the raise is on track.
         </p>
       </div>
     </div>
