@@ -511,6 +511,13 @@ export default class extends BaseAgGrid {
   // Next Task / Due: the investor's open task that is due first (DealInvestorNextTasks). An empty cell is the
   // point of the column: nobody has planned anything for that investor. Read-only; it follows the Tasks tab.
   nextTaskColumns() {
+    // Two lines in the cell's own font; a line too long for the column ends in "…"
+    const twoLines = (first, second) => `
+      <div class="w-100" style="line-height: 1.5; min-width: 0;">
+        <div class="text-truncate">${first}</div>
+        ${second ? `<div class="text-truncate">${second}</div>` : ''}
+      </div>`;
+
     return [
       {
         field: 'next_task',
@@ -526,9 +533,9 @@ export default class extends BaseAgGrid {
                             data-action="click->deals-list-ag-grid#addNextTask"><i class="ti ti-plus"></i> Add Task</button>`;
           }
           const more = params.data.next_task_more > 0
-            ? ` <span class="text-muted small">+${params.data.next_task_more} more</span>` : '';
-          return `<a href="#" class="text-primary" data-id="${id}" title="${escapeHtml(params.value)}"
-                     data-action="click->deals-list-ag-grid#openTasks">${escapeHtml(params.value)}</a>${more}`;
+            ? `<span class="fw-medium">+${params.data.next_task_more} more</span>` : '';
+          return twoLines(`<a href="#" class="text-primary" data-id="${id}" title="${escapeHtml(params.value)}"
+                     data-action="click->deals-list-ag-grid#openTasks">${escapeHtml(params.value)}</a>`, more);
         }
       },
       {
@@ -546,8 +553,8 @@ export default class extends BaseAgGrid {
           const date = escapeHtml(params.valueFormatted || params.value);
           const days = params.data?.next_task_overdue_days || 0;
           if (days === 0) return date;
-          return `<span class="text-danger">${date}</span>
-                  <span class="badge bg-danger-light">${days} ${days === 1 ? 'day' : 'days'} overdue</span>`;
+          return twoLines(`<span class="text-danger">${date}</span>`,
+                          `<span class="text-danger">${days} ${days === 1 ? 'day' : 'days'} overdue</span>`);
         }
       }
     ];

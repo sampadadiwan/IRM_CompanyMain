@@ -268,6 +268,14 @@
     }
   }
 
+  /* Next Task / Due: AG Grid puts the renderer's content in a span that won't shrink below its text, so a long
+     task name was cut off instead of ending in "…" */
+  .ag-cell[col-id="next_task"] > span,
+  .ag-cell[col-id="next_task_due"] > span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .ag-cell a {
     color: #5d87ff;
     text-decoration: none;
