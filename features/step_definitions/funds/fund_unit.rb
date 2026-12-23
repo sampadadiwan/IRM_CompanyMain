@@ -57,7 +57,9 @@ Given('Given I upload a fund unit settings {string} for the fund') do |file_name
   # Fund Unit Settings lives in the Actions › Fund Setup submenu
   find("#fund_setup_action_menu").hover
   click_on("Fund Unit Settings")
-  # No sleep(1): click_on waits for the settings page's Upload button
+  # Wait for the settings page itself: the fund page's commitments tab has an "Upload" too, and clicking that
+  # one opens the commitments import, which refuses this file and offers no Save
+  expect(page).to have_css("h1", text: "Fund Unit Settings")
   click_on("Upload")
   #sleep((6)
   fill_in('import_upload_name', with: "Test Fund Unit Settings Upload")
