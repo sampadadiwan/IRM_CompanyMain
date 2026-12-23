@@ -83,7 +83,8 @@
 
               <div class="form-group mb-3">
                 <%= file_fields("Upload Address Proof", investor_kyc, form, required: false) %>
-                <small class="text-muted">Passport, utility bill, or bank statement showing your address</small>
+                <%# Same per-region, per-KYC-type wording as the regular form (_form.html.erb); type may be unset here, so default to Individual %>
+                <small class="text-muted"><%= sys_t("investor_kyc.#{(investor_kyc.kyc_type.presence || 'Individual').downcase}_address_proof_docs") %></small>
               </div>
             </div>
 
