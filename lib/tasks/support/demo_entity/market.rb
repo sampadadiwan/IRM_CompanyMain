@@ -35,7 +35,9 @@ class DemoEntity
       "CareFirst Clinics Pvt Ltd" => "Northside Health Clinics Inc.", "CareFirst Clinics" => "Northside Health Clinics", "CareFirst" => "Northside",
       "SkillSprout EdTech" => "BrightPath Learning", "SkillSprout" => "BrightPath", "Meridian Robotics Pvt Ltd" => "Halcyon Robotics Inc.",
       "New Delhi" => "Boston", "Mumbai" => "New York", "Varanasi" => "Chicago", "Chennai" => "Dallas", "Gurugram" => "Denver",
-      "Bengaluru" => "San Francisco", "Hyderabad" => "Atlanta", "Coimbatore" => "Austin", "Ooty" => "Seattle",
+      "Bengaluru" => "San Francisco", "Hyderabad" => "Atlanta", "Coimbatore" => "Austin", "Ooty" => "Seattle", "Bhiwandi" => "Newark",
+      # Advisors on the deals (DealDesk), all invented
+      "Peepal Advisory" => "Harborline Advisory", "Deodar Legal" => "Alder Legal", "Tamarind Law" => "Juniper Law",
       "Indian mid-market" => "mid-market", "PAN, address proof and a cancelled cheque" => "tax number, address proof and a bank statement"
     }.freeze
     ABROAD_PATTERN = Regexp.union(ABROAD.keys.sort_by { |name| -name.length })

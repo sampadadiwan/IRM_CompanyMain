@@ -131,6 +131,43 @@ are typed in; the app computes the results, the sensitivity grid and the publish
 The published ratios are labelled with the scenario's name, so the fund's reported figures do not change. Investors never
 see scenarios.
 
+## Deals
+
+Two deals, with every part of the deal investor panel filled in. **Why:** a deal investor with only a status and an amount
+leaves most of the panel empty.
+
+| Deal | State | Investors |
+|---|---|---|
+| Project Monsoon | Open, started 60 days ago | Five, at different stages |
+| Meridian Robotics co-investment | Closed on the day Fund II bought the company | Two, every step complete |
+
+**The five investors of Project Monsoon**
+
+| Investor | Step it is on | What it shows |
+|---|---|---|
+| Bharat Pension Trust | Due Diligence | The lead investor, on plan |
+| Silverline Fund of Funds | Management Meeting | A task due in two days |
+| Ganga Endowment Fund | NDA Signed | Silent for 24 days, NDA task 20 days late, flagged stagnant |
+| Iyer Family Office | Transaction Documents | Close to closing |
+| Vridhi Insurance | Term Sheet | Declined: "Valuation too high", with a comment |
+
+The script completes steps. The app does the rest:
+
+```mermaid
+flowchart LR
+  A[Script completes a step] --> B[App moves the investor to the next step]
+  B --> C[App creates that step's tasks]
+  B --> D[App moves the board card]
+  C --> E[Next Task on the deal grid]
+```
+
+**Example.** Bharat has finished four steps, so it is on Due Diligence. The app created "Open the data room" and "Answer the
+diligence questions" at that point. The first is due in six days and is shown as Next Task.
+
+- **Last interaction** comes from the notes and finished tasks. The app stamps today on every edit, so the script asks it to
+  work the date out again at the end.
+- **The timeline shows the day you ran the task**, because the audit trail records when a change was really made.
+
 ## Custom notifications
 
 The firm has its own wording for every email the company and its funds can send. **Why:** without templates each email has
@@ -200,6 +237,7 @@ The task prints the full list. In short:
   split, a dollar holding, and one company held by two funds.
 - **KPIs:** budgets missed (red and amber), a missing report, a company that stopped reporting, unapproved figures, a
   restated figure, and a company with no revenue.
+- **Deals:** an investor gone silent with an overdue task, and one that declined on price.
 - **Side letters:** a fee discount awaiting review, an MFN right, a recurring report, an overdue item.
 
 ## Good to know
@@ -214,4 +252,4 @@ The task prints the full list. In short:
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
 checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
-`demo_entity/notification_desk.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
+`demo_entity/notification_desk.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
