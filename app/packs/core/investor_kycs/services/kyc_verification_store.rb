@@ -15,7 +15,8 @@
 #   and moves the KYC journey back (R1), and re-runs the staff custom-field format checks (R5).
 #   update_columns skips the operation and the model callbacks: these keys are bookkeeping, not details.
 class KycVerificationStore
-  AGENT_KEYS = %w[extraction_results document_readings verification].freeze
+  # update_request is not the check's own (KycUpdateRequest writes it), but must survive a form save in the same way
+  AGENT_KEYS = %w[extraction_results document_readings verification update_request].freeze
 
   # Stores the result of a verify run (KycDocExtractorAgent#verify_saved_values).
   #

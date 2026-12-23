@@ -87,6 +87,65 @@ module InvestorKycsHelper
     end
   end
 
+  # What each submission status means, in the reader's terms: [for the investor, for the fund]
+  KYC_STATUS_HELP = {
+    "not_sent" => ["The fund has not asked you to fill in this KYC yet.", "The KYC form has not been emailed to the investor yet."],
+    "link_sent" => ["The fund has emailed you a link to this KYC. It is waiting for you to fill it in and submit it.",
+                    "The KYC form was emailed to the investor. It is waiting for them to fill it in and submit it."],
+    "draft_saved" => ["Your details are saved but not sent to the fund yet. Finish the form and submit it.",
+                      "The KYC has been started but not submitted yet."],
+    "completed" => ["You have submitted this KYC. The fund is now reviewing it, and you don't need to do anything.",
+                    "The KYC has been submitted and is waiting for your team to verify it."],
+    "verified" => ["The fund has checked and approved this KYC. It is locked. To change something, click Updates Required.",
+                   "Your team has verified this KYC. To let the investor change it, click Re-open KYC."]
+  }.freeze
+
+  # The other labels of the KYC page that need explaining: [for the investor, for the fund]
+  KYC_FIELD_HELP = {
+    completed_by_investor: ["Yes once you have filled in this KYC and submitted it to the fund.",
+                            "Yes once the KYC is submitted, by the investor or by your team for them."],
+    verified: ["Yes once the fund has checked your details and documents and approved them. This happens after you submit.",
+               "Yes once a KYC approver in your team has verified this KYC."],
+    expiry_date: ["The date this KYC needs to be renewed by. Valid means it has not passed.",
+                  "The date this KYC needs to be renewed by. Valid means it has not passed."],
+    tax_id_verified: ["Whether your tax ID has been checked. Pending Verification means the check has not finished.",
+                      "Whether the investor's tax ID has been checked. Click the badge for the result of the check."],
+    bank_verified: ["Whether your bank account has been checked. Pending Verification means the check has not finished.",
+                    "Whether the investor's bank account has been checked. Click the badge for the result of the check."]
+  }.freeze
+
+  # The status to show for a KYC. The two flags first: submission_status was added later without filling in existing
+  # KYCs, so thousands of verified ones still read "not_sent" there (as AdvisorKycStatusReport#kyc_status_for)
+  # @return [String] a key of InvestorKyc.submission_statuses
+  def kyc_shown_status(investor_kyc)
+    return "verified" if investor_kyc.verified
+    return "completed" if investor_kyc.completed_by_investor
+
+    investor_kyc.submission_status
+  end
+
+  # The (i) icon beside a label on the KYC page. Needs data-controller="tooltip" around it.
+  # @param field [Symbol] :status or a key of KYC_FIELD_HELP
+  # @param investor_facing [Boolean] the reader is the investor (logged in, or on the emailed link)
+  def kyc_help_icon(investor_kyc, field, investor_facing:)
+    texts = field == :status ? KYC_STATUS_HELP.fetch(kyc_shown_status(investor_kyc)) : KYC_FIELD_HELP.fetch(field)
+    text = investor_facing ? texts.first : texts.last
+    # tabindex: the text can be reached by keyboard and by a tap on a phone
+    tag.i(class: "ti ti-info-circle text-muted ms-1", tabindex: 0, role: "img", title: text, aria: { label: text },
+          data: { bs_toggle: "tooltip", bs_container: "body", kyc_help: field })
+  end
+
+  # The "UnVerify" confirm popup: what stops, and that the investor still can't edit (Re-open KYC does that)
+  # @return [Hash] data attributes for the button (click->confirm#popup)
+  def unverify_confirm_data
+    cards = [
+      [:amber, "ti-user-x", "Verification is removed", "The status goes back to Completed until someone verifies it again."],
+      [:red, "ti-player-pause", "Some work pauses until then", "Payouts to this investor, and documents that need a verified KYC."],
+      [:grey, "ti-lock", "The investor still can't edit it", "Nobody is emailed. To let the investor make changes, use Re-open KYC instead."]
+    ]
+    { action: "click->confirm#popup", title: "UnVerify KYC", msg: action_summary(cards).to_str, method: "put" }
+  end
+
   # The "Generate AML Report" confirm popup: the shared Immediate Actions cards (ReportBuilderHelper#action_summary)
   # saying who gets screened, where the PDF lands, what happens to the AML status and how long it takes.
   # Mirrors InvestorKyc#generate_aml_report → GenerateAmlReportJob → AmlReportAsyncDownloadJob.

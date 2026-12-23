@@ -1,0 +1,34 @@
+<%# The investor's request to change this KYC, until the fund re-opens the KYC or dismisses it (KycUpdateRequest).
+    The fund gets the buttons; the investor sees that their request is waiting.
+    Locals: investor_kyc, update_request, investor_facing %>
+<% if investor_facing %>
+  <div class="alert alert-info d-flex align-items-start gap-2" role="status" id="kyc_update_request">
+    <i class="ti ti-clock mt-1"></i>
+    <div>You asked for changes on <%= l(update_request["at"].to_date) %>. Waiting for <%= investor_kyc.entity.name %> to re-open this KYC.</div>
+  </div>
+<% else %>
+  <% can_reopen = policy(investor_kyc).reopen? %>
+  <div class="alert alert-warning d-flex align-items-start gap-2" role="alert" id="kyc_update_request">
+    <i class="ti ti-lock mt-1"></i>
+    <div class="flex-grow-1">
+      <strong><%= update_request["by"] %> has asked to update this KYC</strong> (<%= l(update_request["at"].to_date) %>)
+      <div class="text-break mt-1">"<%= update_request["message"] %>"</div>
+      <% unless can_reopen %>
+        <div class="small mt-1">A KYC approver must re-open it.</div>
+      <% end %>
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+      <% if can_reopen %>
+        <button type="button" class="btn btn-sm btn-outline-warning" data-workflow-gate-label="Re-open KYC"
+                data-bs-toggle="modal" data-bs-target="#reopenKycModal">
+          <i class="ti ti-lock-open"></i> Re-open KYC
+        </button>
+      <% end %>
+      <% if policy(investor_kyc).dismiss_update_request? %>
+        <%= button_to dismiss_update_request_investor_kyc_path(investor_kyc), method: :post, class: "btn btn-sm btn-outline-secondary" do %>
+          <i class="ti ti-x"></i> Dismiss
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

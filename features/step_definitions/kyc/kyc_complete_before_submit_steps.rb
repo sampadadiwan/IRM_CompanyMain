@@ -55,6 +55,8 @@ When("I press the KYC's {string} button") do |label|
   button = find("#investor_kyc_toggle_verified_btn", text: label)
   mark_page_before_submit
   button.click
+  # UnVerify asks first
+  within("#confirmModal") { click_on("Proceed") } if label == "UnVerify"
   eventually { expect(page_replaced?).to be(true) }
 end
 

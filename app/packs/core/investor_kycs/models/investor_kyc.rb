@@ -426,8 +426,24 @@ class InvestorKyc < ApplicationRecord
     NotifyKycJob.perform_later(id, email_method: "notify_kyc_updated", msg: msg || "KYC updated for #{full_name}")
   end
 
+  # What the investor's "Updates Required" popup is pre-filled with, and what is sent if they clear it
+  DEFAULT_UPDATE_REQUEST_MESSAGE = "Please unlock my KYC so I can change some details.".freeze
+  UPDATE_REQUEST_MESSAGE_LIMIT = 1000
+
+  # The investor's own words, or the default when left blank
+  def self.update_request_note(msg)
+    (msg.to_s.strip.presence || DEFAULT_UPDATE_REQUEST_MESSAGE).truncate(UPDATE_REQUEST_MESSAGE_LIMIT)
+  end
+
+  # The investor (web, advisor dashboard or mobile app) asks the fund to unlock a submitted or verified KYC.
+  # @param msg [String, nil] the investor's own words
   def updates_requested_notification(msg: nil)
-    NotifyKycJob.perform_later(id, email_method: "notify_updates_requested", msg: msg || "Updates requested for KYC: #{full_name}")
+    # 1. Who is asking, and for which KYC, always comes from the record and not from the request
+    text = "Investor #{investor} has requested updates/changes for KYC: #{full_name}.\n\n" \
+           "Message: #{self.class.update_request_note(msg)}"
+    # 2. The in-app alert prints its message as raw HTML (DeliveryMethods::UserAlerts), and both the note and the
+    #    KYC name are typed by the investor: without angle brackets no tag can get through
+    NotifyKycJob.perform_later(id, email_method: "notify_kyc_change_requested", msg: text.delete("<>"))
   end
 
   # The investor's final submit, as distinct from updated_notification's "they changed something".
@@ -452,34 +468,44 @@ class InvestorKyc < ApplicationRecord
   # Deduplicated by user id across both loops, since a legacy advisor account with a nil
   # advisor_entity_id can appear in both.
   def notify_kyc(msg:, email_method:)
-    notified_user_ids = Set.new
+    recipients = kyc_email_recipients
 
-    entity.employees.not_investor_advisor_roles.active.each do |user|
-      # enable_kycs is checked here as well as inside show? because show? lets a company admin
-      # open any KYC without it, while the KYC emails need it for everyone (V6).
-      if user.enable_kycs && InvestorKycPolicy.new(user, self).show?
-        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
-        notified_user_ids << user.id
-      else
-        Rails.logger.debug { "Not sending KYC notification (#{email_method}) to user #{user.id} as they do not have enable_kycs permission or show access" }
-      end
+    # The investor's request to change a locked KYC: only to those who can act on it (re-open the KYC). If nobody
+    # can, everyone who can see the KYC still gets it, so that a request is never lost
+    if email_method.to_s == "notify_kyc_change_requested"
+      can_act = recipients.select { |user| InvestorKycPolicy.new(user, self).receives_update_request? }
+      recipients = can_act if can_act.any?
     end
 
-    entity.investor_advisors.includes(:user).find_each do |investor_advisor|
+    recipients.each do |user|
+      InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
+    end
+  end
+
+  # Everyone on the fund's side who can see this KYC and gets KYC emails: see notify_kyc for the rule
+  # @return [Array<User>] each user once
+  def kyc_email_recipients
+    # enable_kycs is checked here as well as inside show? because show? lets a company admin
+    # open any KYC without it, while the KYC emails need it for everyone (V6).
+    staff = entity.employees.not_investor_advisor_roles.active.select do |user|
+      user.enable_kycs && InvestorKycPolicy.new(user, self).show?
+    end
+
+    advisors = entity.investor_advisors.includes(:user).find_each.filter_map do |investor_advisor|
       user = investor_advisor.user
       # A grant can outlive its user row, so skip rather than abort the job and lose every
       # remaining advisor's notification.
-      next if user.nil? || notified_user_ids.include?(user.id)
-      next unless user.active
+      next if user.nil? || !user.active
 
       # The grant's enable_kycs, not user.enable_kycs: the latter reads whichever entity the
       # advisor is switched into right now, so a switched-out advisor would be emailed or not
       # depending on an unrelated entity's settings (V7, V9).
       next unless investor_advisor.permissions.enable_kycs? && entity.permissions.enable_kycs?
-      next unless InvestorKycPolicy.new(user, self).show?
 
-      InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
+      user if InvestorKycPolicy.new(user, self).show?
     end
+
+    (staff + advisors).uniq(&:id)
   end
 
   after_save :sync_boolean_fields_from_status

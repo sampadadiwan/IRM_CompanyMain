@@ -4,6 +4,8 @@
 <%
   widget = local_assigns.fetch(:widget, false)
   own_rows_only = report.own_rows_only?
+  # Filled by the rows' action buttons; their popups are rendered after the table
+  update_request_kycs = []
   show_aml = !widget && report.aml_used?
   show_extraction = report.extraction_used?
   # Funds of one company need no company column
@@ -93,7 +95,7 @@
             <td><span class="badge <%= row.access_approved ? 'bg-success' : 'bg-danger' %>"><%= row.access_approved ? "Yes" : "No" %></span></td>
           <% end %>
           <% if widget %>
-            <td><%= render "funds/advisor_kyc_action", row:, report: %></td>
+            <td><%= render "funds/advisor_kyc_action", row:, report:, update_request_kycs: %></td>
           <% else %>
             <td><%= kyc ? InvestorKyc.kyc_types[kyc.kyc_type] : "—" %></td>
             <% [kyc&.link_sent_at&.to_date, kyc&.submitted_at&.to_date, kyc&.expiry_date].each do |date| %>
@@ -107,3 +109,7 @@
     </tbody>
   </table>
 </div>
+<%# One popup per KYC (a KYC with two commitments has two rows), outside the table so its styles don't apply %>
+<% update_request_kycs.uniq.each do |kyc| %>
+  <%= render "investor_kycs/ask_for_updates_modal", investor_kyc: kyc %>
+<% end %>

@@ -1,0 +1,16 @@
+<%# To the fund's staff and advisors: the investor asks for their KYC to be unlocked. @message says who is asking, for
+    which KYC, and carries their own words (InvestorKyc#updates_requested_notification). %>
+<% if @custom_notification %>
+
+    <%= render "/custom_notifications/mail" %>
+
+<% else %>
+
+    <p>Dear <%= @user&.full_name.presence || "Team" %>,</p>
+
+    <%# Escaped first, then line breaks kept as the investor typed them %>
+    <%= simple_format(h(@message)) %>
+
+<% end %>
+
+<p class="btn btn-outline-primary"><%= link_to "View KYC", investor_kyc_url(@investor_kyc, subdomain: @investor_kyc.entity.sub_domain) %></p>

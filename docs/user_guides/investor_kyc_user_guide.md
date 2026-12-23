@@ -447,7 +447,16 @@ If the KYC's bank details changed and wait for a second person, **Verify** opens
 
 **Verify works on an incomplete KYC.** Fund staff can verify a KYC even when a required detail is blank; the KYC page and the document check bar still list what is missing, so you can decide. **UnVerify** is never blocked.
 
-Once verified, the KYC is considered compliant and active. A verified KYC cannot be edited, deleted or sent **Request Updates**; click **UnVerify** first, which sets the status back to **Completed**.
+Once verified, the KYC is considered compliant and active. A verified KYC cannot be edited or deleted; click **UnVerify** first, which sets the status back to **Completed**. A popup says what will happen before you confirm.
+
+### Re-opening a KYC for the investor
+
+**Re-open KYC** appears on a submitted or verified KYC. It lets the investor edit the form again and removes the verification if there is one. On a verified KYC you need to be a KYC approver.
+
+- Leave **Email the investor a link** ticked to send them your message with a fresh link. The status becomes **Link Sent**.
+- Untick it to re-open the KYC without telling them. The status becomes **Draft Saved**.
+
+When an investor clicks **Updates Required**, their message shows in an alert at the top of the KYC page, with **Re-open KYC** and **Dismiss**. It stays until someone re-opens the KYC or dismisses the request. Dismissing tells nobody and leaves the KYC locked.
 
 > **If Verify, Edit, or another button is greyed out:** your organisation may have a review workflow assigned to this KYC record. If so, the button stays disabled until that workflow completes successfully. Check the record's Workflow tab to see the review's current status — see the [Workflow Templates guide](workflow_templates_user_guide.md) for details.
 
@@ -455,7 +464,7 @@ Once verified, the KYC is considered compliant and active. A verified KYC cannot
 
 If something needs to be corrected:
 
-1. On an unverified KYC, click **Request Updates**.
+1. On a KYC that is not submitted yet, click **Request Updates**. On a submitted or verified KYC, use **Re-open KYC** instead.
 2. In the **Request KYC Updates** dialog, enter an optional message explaining what needs to be corrected and click **Send Update Request**.
 3. CapHive emails the stakeholder's approved users (filtered by the `KYC` topic) your message and a fresh link, and re-enables the form for editing.
 4. The status resets to **Link Sent** and the **Completed by Investor** flag and submitted time are cleared; existing data and documents are kept.
@@ -541,7 +550,7 @@ For an advisor, "Fund A" means a fund whose **Access** tab lists them under **Se
 |---|---|
 | **KYC Submitted** | The KYC is submitted and its status becomes **Completed**. A final submit sends only this email, never **KYC Updated** as well. |
 | **KYC Updated** | The investor saves the full form (with validation) without it being the final submit. **Save Draft** sends nothing. |
-| **Updates Requested** | The investor clicks **Updates Required** on a submitted or verified KYC. |
+| **KYC Change Requested** | The investor clicks **Updates Required** on a submitted or verified KYC. Of the people above, only those who can re-open the KYC get it; if nobody can, all of them do. |
 
 Each email also appears as an in-app notification. The emails are sent a few seconds after the investor's action, in the background, so the investor's save is never slowed down by a long recipient list.
 
@@ -557,10 +566,15 @@ CapHive sends automated email notifications at key points in the KYC lifecycle:
 | **KYC Reminder** | Investor | Sent as a follow-up if the investor has not completed the form |
 | **KYC Updated** | Everyone who can see the KYC ([who that is](#who-can-see-a-kyc-and-get-its-emails)), including investor advisors | Investor saves the full form without submitting it |
 | **KYC Submitted** | Everyone who can see the KYC, including investor advisors | The KYC is submitted (status becomes **Completed**) |
-| **Updates Requested** | Investor | Admin clicks **Request Updates** and sends a correction request |
-| **Updates Requested** | Everyone who can see the KYC, including investor advisors | Investor clicks **Updates Required** on a submitted or verified KYC |
+| **Updates Requested** | The investor's contacts who can open the KYC | Admin clicks **Request Updates** and sends a correction request |
+| **KYC Re-opened** | The investor's contacts who can open the KYC | Admin clicks **Re-open KYC** with **Email the investor a link** ticked. Carries the message typed in the popup and a fresh link |
+| **KYC Change Requested** | The people who can re-open the KYC (everyone who can see it, if nobody can) | Investor clicks **Updates Required** on a submitted or verified KYC |
 | **Your bank details with <firm> were changed** | The investor's contacts who receive KYC emails and existed before the change (never an address typed into the KYC) | The account number, IFSC or a payout field changed from one value to another ([details](kyc_verification_checks_user_guide#when-the-bank-details-change)) |
 | **Bank details changed for <KYC> — a second approver must verify** | The firm's KYC approvers who can see the KYC, except the person who made the change (email and bell) | The same bank change |
+
+The **KYC Change Requested** email carries the investor's message. If you write your own wording for it (**notify_kyc_change_requested**), put `{{update_request}}` where the message should appear, or it is left out.
+
+**Re-open KYC** and **Request Updates** send different emails, so your own wording for one is never used for the other. For the re-open email (**notify_kyc_reopened**), put `{{reopen_message}}` where the message typed in the popup should appear. Without it, the message is added below your text. A message typed in the **Request Updates** popup is also added below your own wording for that email.
 
 To use your own wording for any of these emails, create a **Custom KYC Notification** from **New KYC** (see [The New KYC dropdown](#the-new-kyc-dropdown) and [Custom Notifications](custom_notifications_user_guide)). Tagged reminder templates add their own **Send Reminder** items to **Bulk Actions** and **KYC Actions**.
 
@@ -603,7 +617,7 @@ Use **Bulk Actions** to act on many KYC records at once. Go to Sidebar → [**Fu
 |---|---|---|
 | **Send KYC Link** | Queues the first "KYC required" email for each KYC that is not yet **Completed** or **Verified** and whose stakeholder has approved users. It only emails KYCs still flagged to have the form sent (set by **Send KYC to Stakeholder** or an import with **Send Kyc Form To User** = `Yes`, and cleared once that email goes out), so for most existing KYCs it sends nothing — use **Send Reminder** instead. | Always |
 | **Verify** | Marks each KYC **Verified** (status **Verified**) without re-running form validation. Nobody is notified, and the **Verified By** user is not recorded. | Always |
-| **Unverify** | Marks each KYC unverified with status **Completed**, the same as the **UnVerify** button on a single KYC. The investor still cannot edit it; use **Request Updates** on the KYC to reopen the form for them. | Always |
+| **Unverify** | Marks each KYC unverified with status **Completed**, the same as the **UnVerify** button on a single KYC. The investor still cannot edit it; use **Re-open KYC** on the KYC to reopen the form for them. | Always |
 | **Generate AML Reports** | Queues an AML check for each KYC, the same as **KYC Actions → Generate AML Report**. KYCs with no full name are reported as errors. | AML is enabled for your organisation |
 | **Check documents** | Runs [Document Checks](document_checks_user_guide) on each unverified KYC: fills empty fields from its documents and records what needs attention on its **Document checks** tab. Verified KYCs are skipped ("Cannot modify verified KYC"). KYCs are processed one at a time, so large selections take a while. | Doc LLM validation is enabled for your organisation |
 | **Send Reminder** | Emails the KYC reminder with a fresh 30-day link to each KYC that is not **Verified** or **Completed**, and sets it to **Link Sent**. KYCs whose stakeholder has no approved users are reported as errors. | Always. If your organisation has custom KYC reminder notifications, you instead see one **Send Reminder** item per custom notification, with the notification's tag after the label |
@@ -708,7 +722,7 @@ Sidebar → [**Funds → KYCs**](/investor_kycs) lists every KYC you are allowed
 Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder and click the **KYC** tab. The tab only appears when KYC is enabled for your entity; it lists that stakeholder's KYC records and has its own **New KYC** button.
 
 **How do I open a single KYC record?**
-Click the KYC's name in either list to open it. The KYC page shows the buttons **Edit**, **Delete**, **Verify** / **UnVerify** and **Request Updates**, a **KYC Actions** dropdown, and tabs for **Documents**, **Kyc Data**, **Audit Trail**, **Document checks** and **Workflow** (each shown when it applies to your entity and role).
+Click the KYC's name in either list to open it. The KYC page shows the buttons **Edit**, **Delete**, **Verify** / **UnVerify**, **Request Updates** (before submission) or **Re-open KYC** (after it), a **KYC Actions** dropdown, and tabs for **Documents**, **Kyc Data**, **Audit Trail**, **Document checks** and **Workflow** (each shown when it applies to your entity and role).
 
 **Where do investors fill in their KYC?**
 From the link in the KYC email (valid for 30 days, no password needed), or after logging in via Sidebar → [**Funds → KYCs**](/investor_kycs) and opening the KYC. A [list of only the KYCs still waiting for them](/investor_kycs/investor_pending) has no menu link. See [Investor Self-Completion](#investor-self-completion).
@@ -884,11 +898,11 @@ Yes. **Mark as Submitted**, **Verify**, **Bulk Verify**, an import's *Verified =
 Nothing is lost: the check finishes on its own and the result is stored. When you come back, the bar at the top of the KYC page shows it with the next step; the popup opens only on the page you submitted from.
 
 **What happens when a fund user clicks Re-open KYC?**
-The KYC goes back to **Draft Saved** so it can be edited and sent again; nobody is emailed (use **Request Updates** to ask the investor). The earlier send, with who sent it, when and any acknowledged issues, stays listed in the **Extraction Report** tab under **Sent to the fund**.
+A submitted or verified KYC can be edited by the investor again, and must be sent again. A verification is removed. With **Email the investor a link** ticked, they get your message and a fresh link and the status becomes **Link Sent**; unticked, nobody is emailed and it becomes **Draft Saved**. The earlier send stays listed in the **Extraction Report** tab.
 
 
 **What happens when I turn on Investor Kyc Read for an employee?**
-From their next page load they see every KYC in your organisation on the KYCs list and can open each one, whatever the fund. From the next KYC that is submitted, saved or flagged with **Updates Required**, they also get those emails for every KYC. Nothing is sent to them about earlier activity. Turn it off to return them to their funds' KYCs only.
+From their next page load they see every KYC in your organisation on the KYCs list and can open each one, whatever the fund. From the next KYC that is submitted or saved, they also get those emails for every KYC. An investor's **Updates Required** goes only to those who can re-open the KYC. Nothing is sent to them about earlier activity. Turn it off to return them to their funds' KYCs only.
 
 **What happens when I turn off Enable Kycs for someone?**
 An employee or advisor stops seeing KYCs on the list and pages straight away, whatever else they have, and stops getting KYC emails. A company admin still sees every KYC, but no longer gets the KYC emails. Turning it back on restores both.
@@ -906,13 +920,16 @@ The status becomes **Link Sent** and each approved user of the stakeholder who c
 **Save Draft** keeps partial data without full validation and sets the status to **Draft Saved**. **Submit KYC** enforces required fields, sets the status to **Completed**, locks the form for the investor, and emails everyone who can see the KYC that it was submitted — your employees and investor advisors, under the rule in [Who Can See a KYC and Get Its Emails](#who-can-see-a-kyc-and-get-its-emails). Only the **KYC Submitted** email is sent, not **KYC Updated** as well.
 
 **What happens when I click Verify?**
-The status becomes **Verified** and CapHive records who verified it. The KYC can no longer be edited, deleted or sent back with **Request Updates**, and document generation for that investor's commitments, calls and distributions is allowed. Nobody is notified; **UnVerify** reverses it and sets the status back to **Completed**.
+The status becomes **Verified** and CapHive records who verified it. The KYC can no longer be edited or deleted, and document generation for that investor's commitments, calls and distributions is allowed. Nobody is notified; **UnVerify** reverses it and sets the status back to **Completed**.
 
 **What happens when I click Request Updates?**
 The KYC goes back to **Link Sent**, the submitted flag and time are cleared, and the stakeholder's approved users (filtered by the `KYC` topic) get an email with your message and a fresh link. Existing data and documents are kept; when the investor resubmits, your team is notified again.
 
 **What happens when the investor clicks Updates Required?**
-On a submitted or verified KYC, the investor can click **Updates Required** to ask your team to change something. Everyone who can see the KYC, including investor advisors, gets an email and in-app notification; the KYC itself is not changed, so unverify and edit it or use **Request Updates**.
+On a submitted or verified KYC, the investor can click **Updates Required** to ask your team to unlock it. A popup opens with a message they can edit, filled in with "Please unlock my KYC so I can change some details." When they click **Send Request**, the people who can re-open the KYC get an email and in-app notification with that message (if nobody can, everyone who can see the KYC gets it); the KYC itself is not changed. Open it and click **Re-open KYC** in the alert at the top of the page, or **Dismiss** the request.
+
+**What is the difference between UnVerify and Re-open KYC?**
+**UnVerify** only removes the verification: the status goes back to **Completed**, nobody is emailed and the investor still cannot edit. **Re-open KYC** also lets the investor edit, and can email them a link. There is no bulk **Re-open KYC**.
 
 **What happens when I delete a KYC?**
 The KYC is soft-deleted together with its AML reports and CKYC/KRA data records, and disappears from both KYC lists. No one is notified, and there is no restore button in the KYC screens, so recreate or re-import it if deleted by mistake.
@@ -930,7 +947,7 @@ For each matching KYC that is not **Completed** or **Verified** and whose stakeh
 Every matching KYC is set to **Verified** and marked completed, without re-running form validation, and is then locked against editing like a manually verified KYC. Nobody is notified and the **Verified By** user is not recorded. **Bulk Actions → Unverify** reverses it.
 
 **What happens when I use Bulk Actions → Unverify on the KYCs list?**
-Every matching KYC is set to unverified with status **Completed**, exactly like the **UnVerify** button on a single KYC, and its journey moves back to **Verify KYC**. Nobody is emailed and the investor still cannot edit it; use **Request Updates** to reopen the form. Run **Bulk Actions → Verify** to verify them again.
+Every matching KYC is set to unverified with status **Completed**, exactly like the **UnVerify** button on a single KYC, and its journey moves back to **Verify KYC**. Nobody is emailed and the investor still cannot edit it; use **Re-open KYC** to let them. Run **Bulk Actions → Verify** to verify them again.
 
 **What happens when I use Bulk Actions → Generate AML Reports on the KYCs list?**
 Each matching KYC gets a background AML check using its full name, exactly as **KYC Actions → Generate AML Report** does; the **AML Status** updates and the report appears under **KYC Actions → View AML Reports**. KYCs with no full name are listed as errors. Investors are not notified and reports are not deleted if you run it again.
@@ -1037,7 +1054,7 @@ Someone edited the KYC's details after it was reviewed (or extracted data into i
 You don't: reminders about a stalled KYC journey task go to the KYC's creator only when that person works for your company. For KYCs the investor created, pick an owner on the journey's steps under the [workflow templates](/workflow_templates) if you want reminders.
 
 **Why did Bulk Actions → Unverify not let the investor edit the KYC again?**
-Bulk **Unverify** now sets the KYCs to **Completed**, the same as **UnVerify** on one KYC, so the form stays locked for the investor. Use **Request Updates** on the KYC to reopen it for them with a fresh link.
+Bulk **Unverify** now sets the KYCs to **Completed**, the same as **UnVerify** on one KYC, so the form stays locked for the investor. Use **Re-open KYC** on the KYC to reopen it for them with a fresh link.
 
 ---
 
