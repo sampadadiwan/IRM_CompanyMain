@@ -48,6 +48,20 @@
               <%= deal_investor.status %>
             </td>
           </tr>
+          <%# Why they declined: the firm's own note, never shown to the investor side %>
+          <% if deal_investor.declined? && policy(deal_investor).crm? %>
+            <tr>
+              <td>
+                Decline Reason
+              </td>
+              <td>
+                <%= deal_investor.decline_reason.presence || "No reason given" %>
+                <% if deal_investor.decline_comment.present? %>
+                  <div class="text-muted"><%= deal_investor.decline_comment %></div>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
 
           <tr>
             <td>

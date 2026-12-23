@@ -139,6 +139,15 @@ class Deal < ApplicationRecord
     self[:deal_investor_status] = normalize_deal_investor_status(value)
   end
 
+  # Why investors decline this deal: its own list, else the standard one. Same shape as deal_investor_status
+  def decline_reasons
+    normalize_deal_investor_status(self[:decline_reasons]).presence || DealInvestor::DECLINE_REASONS
+  end
+
+  def decline_reasons=(value)
+    self[:decline_reasons] = normalize_deal_investor_status(value).uniq
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[name status tags start_date end_date amount_cents currency archived created_at]
   end

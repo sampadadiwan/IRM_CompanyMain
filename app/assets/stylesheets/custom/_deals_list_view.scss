@@ -430,3 +430,15 @@
     }
   }
 }
+
+/* The shared confirmation (e.g. deleting a task card) opened from inside the investor panel: the panel (105555) sits
+   above every popup, so while it is open lift the confirmation and its backdrop over it. */
+body:has(#dealInvestorSidepanel.show) {
+  .modal-backdrop {
+    z-index: 105556;
+  }
+
+  #confirmModal {
+    z-index: 105557;
+  }
+}

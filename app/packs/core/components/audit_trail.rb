@@ -12,6 +12,8 @@ class AuditTrail < ViewComponent::Base
 
   def filtered_changes(audit)
     changes = audit.audited_changes
+    # An investor can open their own deal investor, and so its trail: leave out what only the firm may read
+    changes = changes.except(*DealInvestor::FIRM_ONLY_FIELDS) if audit.auditable_type == "DealInvestor" && !firm_notes_visible?(audit)
     return changes if @only_keys.blank?
 
     changes = changes.slice(*@only_keys).deep_dup
@@ -32,6 +34,11 @@ class AuditTrail < ViewComponent::Base
       end
     end
     changes
+  end
+
+  # A deleted record has no firm to check against, so its notes stay hidden
+  def firm_notes_visible?(audit)
+    audit.auditable.present? && helpers.policy(audit.auditable).crm?
   end
 
   def own_and_associated_audits

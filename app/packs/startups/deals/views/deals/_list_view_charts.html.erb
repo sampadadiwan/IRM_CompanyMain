@@ -245,3 +245,28 @@
     </div>
   </div>
 </div>
+<%# Decline reasons are the firm's own notes: this tab is also shown to investors, who must not see them %>
+<% if policy(deal).show_detail_tabs? && !current_user.curr_role_investor? %>
+  <% decline_counts = deal_decline_reason_counts(deal) %>
+  <div class="row mb-4">
+    <div class="col-lg-4">
+      <div class="card shadow mb-4" id="decline_reasons_card">
+        <div class="card-header py-3">
+          <h6 class="m-0 font-weight-bold text-primary">Decline Reasons</h6>
+        </div>
+        <div class="card-body">
+          <% if decline_counts.any? %>
+            <div class="chart-area" style="height: 300px;">
+              <%= deal_decline_reasons_chart(decline_counts) %>
+            </div>
+          <% else %>
+            <div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px;">No investors have declined</div>
+          <% end %>
+          <p class="text-muted small mt-3 mb-0">
+            Bar chart counting the declined investors by the reason given (<%= pluralize(decline_counts.sum(&:last), "investor") %>). "No reason given" covers investors declined by an import or before reasons were asked for.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

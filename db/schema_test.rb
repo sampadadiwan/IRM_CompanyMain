@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1936,6 +1936,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
     t.date "last_interaction_date"
     t.integer "ai_score"
     t.string "ai_grade", limit: 10
+    t.string "decline_reason", limit: 100
+    t.string "decline_comment", limit: 500
     t.index ["deal_activity_id"], name: "index_deal_investors_on_deal_activity_id"
     t.index ["deal_id", "last_interaction_date"], name: "index_deal_investors_on_deal_id_and_last_interaction_date"
     t.index ["deal_id"], name: "index_deal_investors_on_deal_id"
@@ -2088,6 +2090,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
     t.integer "stagnant_days", default: 7, null: false
     t.json "deal_investor_status"
     t.boolean "enable_notifications", default: true, null: false
+    t.json "decline_reasons"
     t.index ["clone_from_id"], name: "index_deals_on_clone_from_id"
     t.index ["data_room_folder_id"], name: "index_deals_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_deals_on_deleted_at"

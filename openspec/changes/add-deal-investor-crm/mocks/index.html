@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mocks: Deal investor CRM</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="mock.css" rel="stylesheet"></head><body><div class="page">
+<h1 class="h3">Deal investor CRM: screen mocks</h1>
+<p class="mock-sub">Hand-made mocks, not the real app. A green dashed outline marks what is new. The example is the same throughout: the deal <strong>Series B, Horizon Analytics</strong>, seen by <strong>Ravi</strong> on 23/12/2026. The people and figures are made up.</p>
+
+<div class="mock-title">1. Deal grid: Next Task and Due columns</div>
+<div class="mock-sub">Taken from each investor's open tasks: the one due first. Nothing new to type. Click a task to open that investor's Tasks tab.</div>
+<div class="card shadow-sm border-0"><div class="card-body">
+<table class="table table-bordered align-middle grid mb-2"><thead><tr><th><input type="checkbox"></th><th>Company</th><th>Health</th><th>Status</th><th class="is-new">Next Task</th><th class="is-new">Due</th><th>Last Interaction</th></tr></thead><tbody>
+<tr><td><input type="checkbox" checked></td><td>Sekhsaria family office</td><td>40%</td><td><span class="badge bg-success-subtle text-success">Active</span></td><td><a class="text-primary">Send revised term sheet</a> <span class="text-muted small">+2 more</span></td><td><span class="text-danger">18/12/2026</span> <span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-circle"></i> 5 days overdue</span></td><td>11/12/2026</td></tr>
+<tr><td><input type="checkbox" checked></td><td>Waterfield Advisors</td><td>30%</td><td><span class="badge bg-success-subtle text-success">Active</span></td><td><a class="text-primary">Call on board seat</a></td><td>28/12/2026</td><td>19/12/2026</td></tr>
+<tr><td><input type="checkbox" checked></td><td>Metta investors</td><td>40%</td><td><span class="badge bg-info-subtle text-info">Pending</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Add Task</a></td><td class="text-muted">None</td><td>02/12/2026</td></tr>
+</tbody></table>
+<div class="small text-muted"><i class="ti ti-info-circle"></i> Sort by Due to see what is late. Declined investors show no next task.</div></div></div>
+
+<div class="mock-title">2. Declining an investor: pick a reason</div>
+<div class="mock-sub">Opens when Status is changed to Declined in the grid. Cancel puts the old status back. The Edit form shows the same two fields.</div>
+<div class="modal static-modal"><div class="modal-dialog"><div class="modal-content shadow is-new">
+<div class="modal-header"><h5 class="modal-title"><i class="ti ti-user-off me-1"></i>Why did Delta Ventures decline?</h5><button class="btn-close"></button></div>
+<div class="modal-body"><label class="form-label">Reason <span class="text-danger">*</span></label><select class="form-select"><option>Valuation too high</option></select><div class="form-text mb-3">This deal's list: Valuation too high, Timing, Sector fit, Cheque size, Terms, No response, Other.</div>
+<label class="form-label">Comment (optional)</label><textarea class="form-control" rows="2">Would look again below $180M pre-money.</textarea></div>
+<div class="modal-footer"><button class="btn btn-outline-danger">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-check me-1"></i>Mark Declined</button></div></div></div></div>
+
+<div class="mock-title">3. Charts tab: why investors decline</div>
+<div class="mock-sub">Sits with the deal's other charts. Counts investors, not money.</div>
+<div class="row"><div class="col-6"><div class="card shadow-sm border-0 is-new"><div class="card-header bg-white fw-semibold text-primary">Decline Reasons</div><div class="card-body">
+<div class="row g-2 align-items-center">
+<div class="col-4">Valuation too high</div><div class="col-7"><div class="bar" style="width:100%"></div></div><div class="col-1">4</div>
+<div class="col-4">Timing</div><div class="col-7"><div class="bar" style="width:50%"></div></div><div class="col-1">2</div>
+<div class="col-4">No response</div><div class="col-7"><div class="bar" style="width:25%"></div></div><div class="col-1">1</div>
+<div class="col-4 text-muted">No reason given</div><div class="col-7"><div class="bar bg-secondary" style="width:50%"></div></div><div class="col-1">2</div></div>
+<p class="text-muted small mt-3 mb-0">9 declined investors. "No reason given" covers investors declined before this feature.</p></div></div></div></div>
+
+<div class="mock-title">4. Bulk Nudge: preview, then send</div>
+<div class="mock-sub">Replaces today's browser pop-up. Opened from the bar that appears when investors are ticked. Here 3 are ticked and 1 cannot be emailed.</div>
+<div class="modal static-modal"><div class="modal-dialog modal-lg"><div class="modal-content shadow is-new">
+<div class="modal-header"><h5 class="modal-title"><i class="ti ti-send me-1"></i>Nudge 2 investors</h5><button class="btn-close"></button></div>
+<div class="modal-body">
+<table class="table table-bordered align-middle"><thead class="table-light"><tr><th>Investor</th><th>Will be emailed</th><th>Last nudged</th></tr></thead><tbody>
+<tr><td>Sekhsaria family office</td><td>asha@sekhsaria.example, dev@sekhsaria.example</td><td>10/12/2026</td></tr>
+<tr><td>Waterfield Advisors</td><td>priya@waterfield.example</td><td>Never</td></tr>
+<tr><td>Metta investors</td><td colspan="2"><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-mail-off"></i> Skipped</span> No approved user with deal emails on. <a class="text-primary">Open Users</a></td></tr></tbody></table>
+<label class="form-label">Subject</label><input class="form-control mb-3" value="Series B, Horizon Analytics: following up">
+<label class="form-label">Message</label><textarea class="form-control" rows="4">Dear {{investor_name}},
+
+We wanted to follow up on Series B, Horizon Analytics. Please let us know if you have any questions.</textarea><div class="form-text mb-3">{{investor_name}} becomes each investor's own name.</div>
+<div class="border-start border-4 border-primary ps-3 py-1 mb-3"><div class="fw-bold small">Immediate Actions</div><div class="text-muted small">The following will happen when you click <strong>Send Nudge</strong>:</div></div>
+<div class="act-card mb-2" style="background:#eff6ff"><span class="act-icon" style="background:#dbeafe"><i class="ti ti-mail text-primary"></i></span><div><div class="fw-semibold">2 emails are sent, one per investor</div><div class="text-muted small">Investors never see each other. This cannot be undone.</div></div></div>
+<div class="act-card" style="background:#f0fdf4"><span class="act-icon" style="background:#dcfce7"><i class="ti ti-history text-success"></i></span><div><div class="fw-semibold">Each nudge is saved</div><div class="text-muted small">"Last nudged" updates. Status and Last Interaction stay the same, as the investor has not replied.</div></div></div>
+</div><div class="modal-footer"><button class="btn btn-outline-danger">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-send me-1"></i>Send Nudge</button></div></div></div></div>
+</div></body></html>

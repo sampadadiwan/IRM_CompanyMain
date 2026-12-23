@@ -32,9 +32,22 @@ export default class extends Controller {
     }
 
     event.preventDefault()
+    this.visit(frame, this.filteredUrl())
+  }
 
-    const url = this.filteredUrl()
+  // A link (Board / List / Show All) that stays inside the tab it is in: TaskFiltersHelper#task_view_link_data.
+  // Opening it in a new browser tab is left alone.
+  open(event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return
 
+    const frame = this.targetFrame(this.frameValue)
+    if (!frame) return // the link then opens as a page
+
+    event.preventDefault()
+    this.visit(frame, this.element.href)
+  }
+
+  visit(frame, url) {
     // These frames are declared loading="lazy", and Turbo only acts on a src
     // change when the loading style is eager or its private #hasBeenLoaded flag
     // is set - a flag that is false on a frame element re-created rather than

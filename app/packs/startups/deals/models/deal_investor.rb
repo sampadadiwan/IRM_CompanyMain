@@ -44,7 +44,24 @@ class DealInvestor < ApplicationRecord
   validates :company_advisor, :investor_advisor, length: { maximum: 100 }
   validates :deal_lead, :source, :tags, length: { maximum: 255 }
 
+  validates :decline_reason, length: { maximum: 100 }
+  # A browser counts a line break as one character but sends two (\r\n). Store one, so a comment that fits the
+  # box also fits the limit
+  normalizes :decline_comment, with: ->(comment) { comment.gsub("\r\n", "\n").strip }
+  validates :decline_comment, length: { maximum: 500 }
+  # Asked for on the screens only (they set require_decline_reason). Imports and other callers may decline without one
+  validates :decline_reason, presence: { message: "is needed to mark an investor Declined" },
+                             if: -> { require_decline_reason && declined? && will_save_change_to_status? }
+
+  # Set by the controller when the request came from a screen that shows the decline fields
+  attr_accessor :require_decline_reason
+
   STATUS = %w[Active Pending Declined].freeze
+  DECLINED = "Declined".freeze
+  # The firm's own notes, never shown to the investor (DealInvestorPolicy#crm?, AuditTrail)
+  FIRM_ONLY_FIELDS = %w[decline_reason decline_comment].freeze
+  # The reasons a deal offers until it has its own list (Deal#decline_reasons)
+  DECLINE_REASONS = ["Valuation too high", "Timing", "Sector fit", "Cheque size", "Terms", "No response", "Other"].freeze
   # The Deal Investors list's columns before a firm chooses its own — what the hand-built list showed
   # (openspec/changes/grid-columns-inline-settings — D21). Unstyled headings, as before; links and the status badge
   # come from DealInvestorDecorator.
@@ -106,6 +123,7 @@ class DealInvestor < ApplicationRecord
   before_validation :calc_total_amount
   before_save :set_investor_entity_id
   before_save :track_status_change
+  before_save :clear_decline_details, unless: :declined?
   # Changes that mean someone actually worked this investor. deal_activity_id is
   # how a completed step shows up here: PerformActivityAction moves the investor
   # on to the next step and saves.
@@ -185,6 +203,16 @@ class DealInvestor < ApplicationRecord
     return unless self.class.column_names.include?('status_changed_at')
 
     self.status_changed_at = Time.current if status_changed?
+  end
+
+  def declined?
+    status == DECLINED
+  end
+
+  # Back in the deal: the old reason no longer applies (the audit trail keeps it)
+  def clear_decline_details
+    self.decline_reason = nil
+    self.decline_comment = nil
   end
 
   def calc_total_amount

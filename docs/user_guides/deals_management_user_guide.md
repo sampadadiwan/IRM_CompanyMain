@@ -105,7 +105,7 @@ By default the grid shows every standard column. You can trim it down — or reo
    - **Field** — the data column (e.g. Primary Amount, Tier, Tags).
    - **Label** *(optional)* — override the default column heading.
    - **Position** — **Start** places the column before the core investor columns; **End** places it after them.
-4. Click **Save**. The grid now shows only your configured columns, plus the always-visible base columns (Investor Name, Health Score, Status, Stage, Tier, Lead, Advisor, Source) and any activity step columns.
+4. Click **Save**. The grid now shows only your configured columns, plus the always-visible base columns (Investor Name, Health Score, Status, Next Task, Due, Stage, Tier, Lead, Advisor, Source) and any activity step columns.
 
 > **Tip:** Leave the Grid Columns list empty to revert to showing all standard columns.
 
@@ -128,6 +128,53 @@ By default the grid shows every standard column. You can trim it down — or reo
 | notes | Notes |
 | tags | Tags |
 | health_score | Health Score |
+
+---
+
+## Next Task and Due
+
+The investor grid shows what is planned next for each investor, taken from their open tasks. There is nothing extra to fill in.
+
+| Column | What it shows |
+|---|---|
+| **Next Task** | The open task due first, and "+N more" when there are others. Click it to open that investor's **Tasks** tab. **Add Task** appears when nothing is planned |
+| **Due** | That task's due date, in red with the days overdue when it is late. Sort by it to see what is late; investors with no date stay at the bottom |
+
+- Tasks without a due date come after dated ones.
+- Declined investors show no next task.
+- Only your firm sees these columns, never the investor.
+
+---
+
+## Recording Why an Investor Declined
+
+1. In the investor grid, change **Status** to **Declined**. A popup asks why.
+2. Choose a **Reason** and, if useful, add a **Comment** (up to 500 characters).
+3. Click **Mark Declined**. **Cancel** puts the old status back.
+
+- The investor's **Edit** form asks for the same two fields when Status is Declined.
+- Setting the investor back to another status clears the reason and comment.
+- To change the reasons offered, edit the deal and fill in **Decline Reasons**, separated by commas. Leave it blank for the standard list: Valuation too high, Timing, Sector fit, Cheque size, Terms, No response, Other.
+- The **Decline Reasons** chart counts declined investors by reason. "No reason given" covers investors declined by an import or before reasons were asked for.
+- If your deal's **Deal Investor Statuses** list does not include "Declined", it is not offered and no reason is asked for.
+- Only your firm sees reasons and comments, never the investor.
+
+---
+
+## Nudging Investors
+
+1. Tick the investors in the deal grid and click **Bulk Nudge**.
+2. Check the list: who will be emailed, who is skipped, and when each was last nudged.
+3. Edit the **Subject** and **Message**. `{{investor_name}}` becomes each investor's own name.
+4. Click **Send Nudge**.
+
+| Who is emailed | Who is skipped |
+|---|---|
+| The investor's approved users who can see the deal, have emails switched on, and follow the **Deal** notification topic (or have no topics set) | Declined investors, and investors with no such user. **Open Users** takes you to their Users tab to fix it |
+
+- Each investor gets a separate email, so investors never see each other. Addresses in a user's **CC** field are copied.
+- You need permission to update the deal.
+- The header checkbox also ticks rows hidden by a column filter, so check the list before sending.
 
 ---
 
@@ -260,7 +307,7 @@ Click an investor's name to slide out a side panel with their full profile, cont
 | Tab | What it shows |
 |---|---|
 | **Notes** | Notes logged against this investor in this deal |
-| **Tasks** | Tasks for this investor in this deal |
+| **Tasks** | Tasks for this investor in this deal. **Board** shows the same tasks as a Kanban board in the same tab; **List** goes back |
 | **Documents** | This investor's documents for this deal |
 | **Users** | The people who log in for this stakeholder: the same list, and the same actions, as the **Users** tab on the stakeholder's own page. Changes here apply to the stakeholder everywhere, not just this deal. Shown only if you can open that stakeholder's page |
 
@@ -284,7 +331,7 @@ Open the deal from Sidebar → [**Deals**](/deals); the investor grid is on the 
 | Action (exact label) | What it does | Shown when |
 |----------------------|--------------|------------|
 | **Move to Next Activity** | Opens a confirmation ("This will mark the current activity as Complete and advance N selected investor(s) to their next activity"). On **Confirm**, each selected investor's current step is marked **Complete** and the investor moves to the next step still **Incomplete** further down the sequence (completed and skipped steps are passed over). The same things happen as when you complete a step by hand: the tasks listed on the new step are created for you, the Kanban card moves to the column named after the new step, the last-interaction date becomes today, and stage-move emails go out if the deal's **Enable Notifications** and the step's **Notify Employees** / **Notify Investor** flags are on. | At least one row selected |
-| **Bulk Nudge** | Only shows a browser pop-up "Triggering mass nudge for IDs: …" listing internal record numbers. Nothing is saved and no email, task or reminder is sent. | At least one row selected |
+| **Bulk Nudge** | Opens a popup listing who will be emailed, who is skipped and why, and when each was last nudged. Edit the subject and message, then **Send Nudge** emails each investor separately. See [Nudging Investors](#nudging-investors). | At least one row selected |
 
 **Move to Next Activity** applies only to the rows you ticked. The header checkbox selects every row the grid holds, including rows on other grid pages and rows hidden by a column filter, so tick rows individually after filtering. It runs immediately (not in the background) and the grid reloads when it finishes; a pop-up lists investors that were not moved (for example "already at last activity"), and investors with no current step are skipped silently. Read-only users get "Error: Not authorized". There is no bulk undo: setting a step's activity column back to **Incomplete** reopens that step for one investor, but their current step stays on the new one, and tasks already created and emails already sent remain.
 
@@ -304,7 +351,7 @@ You're running a $50M raise and want to focus the week's effort.
 
 1. Click **Stagnant Leads (>7d)** — the grid filters to leads with no recent activity.
 2. Open the **Days in Stage** chart and click the **"30+ days"** bar to isolate the most stalled prospects.
-3. Follow up with those investors by logging notes with reminders (**Bulk Nudge** does not send anything yet), or tick them and use **Move to Next Activity** to advance them all one step.
+3. Follow up with those investors by logging notes with reminders or email them together with **Bulk Nudge**, or tick them and use **Move to Next Activity** to advance them all one step.
 4. For a promising lead, change **Status** from "Interested" to "Due Diligence" inline, and complete their current step so they move to the due-diligence step — the system auto-creates that step's tasks (NDA, data room, call) assigned to you, due in a week.
 5. As you complete each activity column, the investor's **Health Score** climbs from red toward green.
 6. At week's end, click **Download Excel** to share the updated pipeline with your partners.
@@ -333,6 +380,15 @@ Open the deal from Sidebar → [**Deals**](/deals) and tick the checkboxes besid
 
 **Why don't I see the bulk actions bar on the deal investor grid?**
 The bulk bar with **Bulk Nudge** and **Move to Next Activity** stays hidden until at least one investor row is ticked; tick the checkbox beside an investor's name. Investor (LP) logins are sent to the read-only overview page, which has no grid and no bulk actions.
+
+**Why is an investor skipped in Bulk Nudge?**
+Either the investor is declined, or none of their users is approved, able to see this deal, has emails switched on and follows the **Deal** topic. Click **Open Users** in the popup to check. See [Nudging Investors](#nudging-investors).
+
+**Why does an investor show no Next Task?**
+They have no open task in this deal, or they are declined. Click **Add Task** in the cell to plan one. See [Next Task and Due](#next-task-and-due).
+
+**How do I see why investors declined?**
+Open the deal's charts and find **Decline Reasons**. One investor's reason and comment are in their side panel. See [Recording Why an Investor Declined](#recording-why-an-investor-declined).
 
 **Where are the tasks generated by deal steps?**
 Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the deal's **Tasks** tab. Each task is owned by the deal investor it was generated for. See [Automatic Tasks When a Stage Changes](#automatic-tasks-when-a-stage-changes).
@@ -367,7 +423,7 @@ On the deal grid tick the investors, click **Move to Next Activity** in the bar 
 You can't from the grid: there is no bulk status button, only **Bulk Nudge** and **Move to Next Activity**. Change the **Status** cell inline for each investor, or re-import the investors with the new status.
 
 **How do I nudge or follow up with many deal investors in bulk?**
-**Bulk Nudge** on the deal grid does not send anything yet. Log a note with a reminder for each investor from the side panel's **Notes** tab, or use a deal step with **Notify Investor** and move them with **Move to Next Activity**. See [Adding Notes](#adding-notes).
+Tick the investors in the deal grid and click **Bulk Nudge**. Check who will be emailed, edit the message and click **Send Nudge**. Each investor gets a separate email. See [Nudging Investors](#nudging-investors).
 
 **How do I export the pipeline?**
 Click **Download Excel** in the deal header. By default declined investors are excluded; click **Clear Filters** first to include everyone. See [Exporting](#exporting).
@@ -419,7 +475,7 @@ The template and every investor's copy of that step are removed permanently, and
 Each row creates a deal investor with its steps, the optional sheets set step statuses and create notes and reminders, and rows naming an investor already in the deal or an unknown investor fail with a message. You get an in-app alert when the import finishes and the import page under [**Imports**](/import_uploads) lists processed and failed rows.
 
 **What happens when I click Bulk Nudge on the deal investor grid?**
-The bulk **Bulk Nudge** button only shows a browser pop-up "Triggering mass nudge for IDs: …" with internal record numbers of the selected investors. Nothing is saved and no email, task or reminder is sent, so there is nothing to undo. To follow up, log notes with reminders instead.
+A popup shows who will be emailed and who is skipped; nothing is sent until you click **Send Nudge**. Then each investor gets their own email, the nudge is saved and **Last nudged** updates. Their Status and Last Interaction do not change. A sent nudge cannot be undone.
 
 **What happens when I use bulk Move to Next Activity on the deal grid?**
 For each ticked investor the current step is marked Complete and the investor moves to the next incomplete step: its tasks are created for you, the Kanban card moves, and stage-move emails go out if **Enable Notifications** and the step's notify flags are on. The grid reloads; not-moved investors are listed in a pop-up. No bulk undo.

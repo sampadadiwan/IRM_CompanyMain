@@ -279,6 +279,7 @@ export default class extends BaseAgGrid {
           return `<span class="badge ${badgeClass}">${escapeHtml(params.value)}</span>`;
         }
       },
+      ...this.nextTaskColumns(),
       {
         field: 'stagnant',
         headerName: 'Stagnant',
@@ -465,7 +466,7 @@ export default class extends BaseAgGrid {
     // - position="start" cols are inserted before the base block; position="end" after
     if (this.hasDealGridColumnsValue && this.dealGridColumnsValue.length > 0) {
       const baseFields = new Set([
-        'investor_name', 'health_score', 'status', 'stagnant', 'tier',
+        'investor_name', 'health_score', 'status', 'next_task', 'next_task_due', 'stagnant', 'tier',
         'investor_advisor', 'deal_lead', 'source'
       ]);
       const configuredFields = new Set(this.dealGridColumnsValue.map(c => c.field));
@@ -505,6 +506,81 @@ export default class extends BaseAgGrid {
     }
 
     return columns;
+  }
+
+  // Next Task / Due: the investor's open task that is due first (DealInvestorNextTasks). An empty cell is the
+  // point of the column: nobody has planned anything for that investor. Read-only; it follows the Tasks tab.
+  nextTaskColumns() {
+    return [
+      {
+        field: 'next_task',
+        headerName: 'Next Task',
+        width: 240,
+        cellRenderer: (params) => {
+          // Group rows, the investor side (no crm data) and declined investors have nothing to show
+          if (!params.data?.crm || params.data.status === 'Declined') return '';
+
+          const id = params.data.id;
+          if (!params.value) {
+            return `<button type="button" class="btn btn-sm btn-outline-primary" data-id="${id}"
+                            data-action="click->deals-list-ag-grid#addNextTask"><i class="ti ti-plus"></i> Add Task</button>`;
+          }
+          const more = params.data.next_task_more > 0
+            ? ` <span class="text-muted small">+${params.data.next_task_more} more</span>` : '';
+          return `<a href="#" class="text-primary" data-id="${id}" title="${escapeHtml(params.value)}"
+                     data-action="click->deals-list-ag-grid#openTasks">${escapeHtml(params.value)}</a>${more}`;
+        }
+      },
+      {
+        ...this.dateFormatColumn(this, 'next_task_due', 'Due'),
+        width: 170,
+        // Undated and empty cells stay at the bottom, whichever way the column is sorted
+        comparator: (a, b, _nodeA, _nodeB, isDescending) => {
+          if (!a && !b) return 0;
+          if (!a) return isDescending ? -1 : 1;
+          if (!b) return isDescending ? 1 : -1;
+          return a < b ? -1 : (a > b ? 1 : 0);
+        },
+        cellRenderer: (params) => {
+          if (!params.value) return '';
+          const date = escapeHtml(params.valueFormatted || params.value);
+          const days = params.data?.next_task_overdue_days || 0;
+          if (days === 0) return date;
+          return `<span class="text-danger">${date}</span>
+                  <span class="badge bg-danger-light">${days} ${days === 1 ? 'day' : 'days'} overdue</span>`;
+        }
+      }
+    ];
+  }
+
+  addNextTask(event) {
+    event.preventDefault();
+    this.newTaskForInvestor(event.currentTarget.dataset.id);
+  }
+
+  // Opens the investor's panel on its Tasks tab
+  openTasks(event) {
+    event.preventDefault();
+    const id = event.currentTarget.dataset.id;
+    this.showSidepanel(
+      `/deal_investors/${id}?turbo_frame=deal_investor_frame`,
+      () => this.openPanelTab(`tasks-tab-di-${id}`)
+    );
+  }
+
+  // From the Bulk Nudge popup: closes it and opens the skipped investor's Users tab
+  openUsers(event) {
+    event.preventDefault();
+    const id = event.currentTarget.dataset.id;
+    const modalElement = document.getElementById('bulkNudgeModal');
+    // The panel opens once the popup is gone; both lock the page's scroll
+    modalElement.addEventListener('hidden.bs.modal', () => {
+      this.showSidepanel(
+        `/deal_investors/${id}?turbo_frame=deal_investor_frame`,
+        () => this.openPanelTab(`users-tab-di-${id}`)
+      );
+    }, { once: true });
+    bootstrap.Modal.getInstance(modalElement)?.hide();
   }
 
   init(tableName) {
@@ -733,9 +809,69 @@ export default class extends BaseAgGrid {
       if (activity) {
         this.updateActivity(activity.id, value, params);
       }
+    } else if (field === 'status' && value === 'Declined') {
+      this.askDeclineReason(params);
     } else {
       this.updateDealInvestor(id, field, value, params);
     }
+  }
+
+  // Status set to Declined: nothing is saved until a reason is given. Closing the popup any other way
+  // puts the old status back.
+  askDeclineReason(params) {
+    const modalElement = document.getElementById('declineReasonModal');
+    modalElement.querySelector('form').reset();
+    modalElement.querySelector('[data-decline-investor]').textContent = params.data.investor_name;
+    modalElement.querySelector('[data-decline-error]').classList.add('d-none');
+    modalElement.querySelector('button[type=submit]').disabled = false;
+    this._pendingDecline = params;
+
+    modalElement.addEventListener('hidden.bs.modal', () => {
+      if (!this._pendingDecline) return;
+      this.revertCell(this._pendingDecline);
+      this._pendingDecline = null;
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+
+  confirmDecline(event) {
+    event.preventDefault();
+    const params = this._pendingDecline;
+    if (!params) return;
+
+    const formElement = event.currentTarget;
+    const errorElement = formElement.querySelector('[data-decline-error]');
+    const button = formElement.querySelector('button[type=submit]');
+    const form = new FormData(formElement);
+    button.disabled = true;
+
+    // The popup closes only once it is saved: a refusal is shown in it, with what was typed still there
+    this.saveDealInvestor(params.data.id, {
+      status: 'Declined',
+      decline_reason: form.get('decline_reason'),
+      decline_comment: form.get('decline_comment')
+    })
+      .then(() => {
+        this.refreshRowData(params.node);
+        // Closed, or reopened for another investor, while this was saving: leave that popup alone
+        if (this._pendingDecline !== params) return;
+        this._pendingDecline = null; // so closing the popup does not revert
+        bootstrap.Modal.getInstance(document.getElementById('declineReasonModal'))?.hide();
+      })
+      .catch(error => {
+        console.error('Decline failed:', error);
+        if (this._pendingDecline !== params) return;
+        errorElement.textContent = `Not saved. ${error.message}`;
+        errorElement.classList.remove('d-none');
+        button.disabled = false;
+      });
+  }
+
+  // Puts a cell's old value back without triggering another save
+  revertCell(params) {
+    this._suppressCellValueChanged = true;
+    params.node.setDataValue(params.colDef.field, params.oldValue);
+    setTimeout(() => { this._suppressCellValueChanged = false; }, 0);
   }
 
   // Hook for sending Deal Investor Updates to the server
@@ -745,35 +881,42 @@ export default class extends BaseAgGrid {
       return;
     }
 
-    const formData = new FormData();
-    formData.append(`deal_investor[${field}]`, value);
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-    const headers = {
-      'Accept': 'application/json'
-    };
-    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-
-    fetch(`/deal_investors/${id}.json`, {
-      method: 'PATCH',
-      headers: headers,
-      body: formData
-    })
-    .then(response => {
-      if (!response.ok || response.redirected) throw new Error(`DealInvestor update failed: HTTP ${response.status}`);
-      return response.json();
-    })
+    this.saveDealInvestor(id, { [field]: value })
     .then(data => {
       console.log('DealInvestor update success:', data);
       if (field === 'status') this.refreshRowData(params.node);
     })
     .catch(error => {
       console.error('DealInvestor update failed:', error);
+      // The cell goes back to its old value below: say why
+      this.showAccessDenied(`Not saved. ${escapeHtml(error.message)}`);
       // Prevent setDataValue from re-triggering a recursive update loop.
       this._suppressCellValueChanged = true;
       params.node.setDataValue(field, params.oldValue);
       setTimeout(() => { this._suppressCellValueChanged = false; }, 0);
     });
+  }
+
+  // PATCHes the given fields. Rejects with a message fit to show, e.g. "Decline comment is too long".
+  saveDealInvestor(id, fields) {
+    const formData = new FormData();
+    Object.entries(fields).forEach(([name, value]) => formData.append(`deal_investor[${name}]`, value));
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const headers = { 'Accept': 'application/json' };
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
+    return fetch(`/deal_investors/${id}.json`, { method: 'PATCH', headers, body: formData })
+      .then(async response => {
+        if (response.ok && !response.redirected) return response.json();
+        // 422: { field: ["message", ...] }. Anything else has no message for the user
+        const errors = response.status === 422 ? await response.json().catch(() => ({})) : {};
+        const messages = Object.entries(errors).flatMap(([name, list]) => {
+          const label = name === 'base' ? '' : `${name.charAt(0).toUpperCase()}${name.slice(1).replaceAll('_', ' ')} `;
+          return [].concat(list).map(message => `${label}${message}.`);
+        });
+        throw new Error(messages.join(' ') || 'Please refresh the page and try again.');
+      });
   }
 
   updateActivity(id, value, params) {
@@ -848,10 +991,19 @@ export default class extends BaseAgGrid {
 
   refreshRowData(rowNode) {
     fetch(`/deal_investors/${rowNode.data.id}.json`)
-      .then(response => response.json())
+      .then(response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
       .then(data => {
         rowNode.setData(data);
-      });
+      })
+      .catch(error => console.error('DealInvestor row refresh failed:', error));
+  }
+
+  refreshRowById(id) {
+    const node = id && this.gridOptions?.api?.getRowNode(`deal_investor_${id}`);
+    if (node?.data) this.refreshRowData(node);
   }
 
   onSelectionChanged() {
@@ -1058,10 +1210,13 @@ export default class extends BaseAgGrid {
     const container = this.resetSidepanelFrame();
     if (!container) return;
 
+    const investorId = url.match(/\/deal_investors\/(\d+)/)?.[1];
     this._sidepanelHideHandler = () => {
       this.cleanupSidepanelListeners();
       this.resetSidepanelFrame();
       this.clearGridHighlight();
+      // Tasks, notes or the status may have changed in the panel: bring that row up to date
+      this.refreshRowById(investorId);
     };
 
     sidepanelElement.addEventListener('hidden.bs.offcanvas', this._sidepanelHideHandler);
@@ -1213,8 +1368,73 @@ export default class extends BaseAgGrid {
 
   bulkNudge() {
     const selectedRows = this.gridOptions.api.getSelectedRows();
-    const ids = selectedRows.map(row => row.id);
-    alert(`Triggering mass nudge for IDs: ${ids.join(', ')}`);
+    if (selectedRows.length === 0) return;
+
+    this._nudgeIds = selectedRows.map(row => row.id);
+    const modalElement = document.getElementById('bulkNudgeModal');
+
+    // The popup's content comes from the server: only it knows who can be emailed
+    this.postNudge('/deal_investors/nudge_preview')
+      .then(response => {
+        if (!response.ok || response.redirected) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      })
+      .then(html => {
+        modalElement.querySelector('[data-nudge-dialog]').innerHTML = html;
+        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+      })
+      .catch(error => {
+        console.error('Nudge preview failed:', error);
+        this.showAccessDenied('The nudge could not be prepared. You need permission to update this deal.');
+      });
+  }
+
+  sendNudges(event) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const button = formElement.querySelector('button[type=submit]');
+    const errorElement = formElement.querySelector('[data-nudge-error]');
+    // One click, one set of emails
+    button.disabled = true;
+
+    const fields = Object.fromEntries(new FormData(formElement));
+    this.postNudge('/deal_investors/bulk_nudge', fields)
+      .then(response => response.json())
+      .then(data => {
+        if (!data.success) throw new Error(data.error || 'Please try again.');
+        bootstrap.Modal.getInstance(document.getElementById('bulkNudgeModal'))?.hide();
+        this.gridOptions.api.deselectAll();
+        this.showNudgesSent(data.sent);
+      })
+      .catch(error => {
+        // Not re-enabled: some emails may already have gone. Closing and reopening shows "Last nudged"
+        errorElement.textContent = `The nudge may not have been sent to everyone: ${error.message} Close this and check "Last nudged" before trying again.`;
+        errorElement.classList.remove('d-none');
+      });
+  }
+
+  postNudge(url, fields = {}) {
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content
+      },
+      body: JSON.stringify({ deal_id: this.dealIdValue, ids: this._nudgeIds, ...fields })
+    });
+  }
+
+  showNudgesSent(count) {
+    const host = document.getElementById('user_alert');
+    if (!host) return;
+    host.innerHTML = `
+      <div id="page_alerts" class="page_alerts">
+        <div class="alert alert-success alert-dismissible border-0 fade show" role="alert">
+          Nudge sent to ${count} ${count === 1 ? 'investor' : 'investors'}.
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+    `;
   }
 
   bulkUpdateStatus() {
