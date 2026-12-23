@@ -1011,7 +1011,12 @@ export default class extends BaseAgGrid {
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('Failed to load deal investor sidepanel content', error);
-        container.innerHTML = '<div class="p-4 text-danger">Unable to load investor details.</div>';
+        container.innerHTML = `
+          <div class="p-4 text-danger d-flex justify-content-between">
+            Unable to load investor details.
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+        `;
         if (typeof onLoaded === 'function') onLoaded();
       });
   }

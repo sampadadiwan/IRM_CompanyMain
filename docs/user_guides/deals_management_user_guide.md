@@ -257,6 +257,15 @@ Templates can be deleted from the **Deal Steps** list or from a template's detai
 
 Click an investor's name to slide out a side panel with their full profile, contact history, and documents — all without losing your place in the grid. Review the detail, then carry on where you left off.
 
+| Tab | What it shows |
+|---|---|
+| **Notes** | Notes logged against this investor in this deal |
+| **Tasks** | Tasks for this investor in this deal |
+| **Documents** | This investor's documents for this deal |
+| **Users** | The people who log in for this stakeholder: the same list, and the same actions, as the **Users** tab on the stakeholder's own page. Changes here apply to the stakeholder everywhere, not just this deal. Shown only if you can open that stakeholder's page |
+
+For the history of status and step changes, click **Details** in the panel to open the investor's full page.
+
 ---
 
 ## Adding Notes

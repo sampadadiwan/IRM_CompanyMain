@@ -13,7 +13,8 @@
 <%= turbo_frame_tag turbo_tag, **frame_options do %>
 
   <%# collapsed is the correct state here  %>
-  <%= render ToggleCard.new(title: "#{deal_investor.investor_name}", css_class: "show_deal_investor", state: "collapsed") do %>
+  <%= render ToggleCard.new(title: "#{deal_investor.investor_name}", css_class: "show_deal_investor", state: "collapsed") do |card| %>
+    <% card.with_header { render("deal_investors/sidepanel_close", turbo_tag: turbo_tag) } %>
     <div class="card-body show_details">
         <table class="table table-bordered dataTable ">
           <%# Need to pass these params as they need current_user to compute and on turbo load give devise error %>

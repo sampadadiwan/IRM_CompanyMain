@@ -386,7 +386,31 @@
     width: 100% !important;
 
     @media (min-width: 992px) {
-      width: 50% !important;
+      width: 75% !important;
+    }
+
+    /* Users tab cards: Bootstrap's col-xl-4 goes by the browser's width, not this narrower panel's,
+       so keep two per row until the panel has room for three */
+    @media (min-width: 1200px) and (max-width: 1599.98px) {
+      #investor_users_cards > .col-xl-4 {
+        flex: 0 0 auto;
+        width: 50%;
+      }
+    }
+  }
+
+  /* Grey out the page behind the panel, as a modal does. Bootstrap adds this element next to the panel,
+     but the theme's CSS has no size or position for it, so it was there with no height.
+     z-index: just under the panel (105555), so it also covers the header and sidebar. */
+  .offcanvas-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 105554;
+    background-color: #000;
+    backdrop-filter: none;
+
+    &.show {
+      opacity: 0.5;
     }
   }
 
