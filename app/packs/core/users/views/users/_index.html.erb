@@ -14,6 +14,13 @@
         <i class="ti ti-user-plus me-1"></i>New User
       <% end %>
     <% end %>
+    <% if policy(ImportUpload.new(import_type: "Employee", owner: current_user.entity, entity_id: current_user.entity_id)).create? %>
+      <%= link_to new_import_upload_path("import_upload[import_type]": "Employee", sample_upload: "EMPLOYEE_SAMPLE"),
+                  class: "btn btn-outline-primary text-nowrap", id: "upload_employees_btn",
+                  data: { bs_toggle: "tooltip" }, title: "Create logins for many team members from an Excel sheet. No invitation emails are sent." do %>
+        <i class="ti ti-upload me-1"></i><%= t_common(:upload) %>
+      <% end %>
+    <% end %>
   </div>
 </div>
 <%# D21 — the firm's chosen columns (or the list's own, User::LIST_COLUMNS), sorted, searched and paged in the page

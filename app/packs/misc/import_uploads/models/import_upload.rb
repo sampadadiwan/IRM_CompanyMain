@@ -48,9 +48,10 @@ class ImportUpload < ApplicationRecord
               "SHAREHOLDER_POSITION_SAMPLE" => "/sample_uploads/shareholder_positions.xlsx",
               "DOC_CHECK_SAMPLE" => "/sample_uploads/doc_checks.xlsx",
               "FUND_LEDGER_JOURNAL_SAMPLE" => "/sample_uploads/fund_ledger_journals.xlsx",
-              "INVESTOR_ONBOARDING_SAMPLE" => "/sample_uploads/investor_onboardings.xlsx" }.freeze
+              "INVESTOR_ONBOARDING_SAMPLE" => "/sample_uploads/investor_onboardings.xlsx",
+              "EMPLOYEE_SAMPLE" => "/sample_uploads/employees.xlsx" }.freeze
 
-  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck FundLedgerJournal InvestorOnboarding].sort.freeze
+  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck FundLedgerJournal InvestorOnboarding Employee].sort.freeze
 
   DOC_TYPES = %w[Documents FundDocs KycDocs OfferDocs].freeze
 
@@ -176,7 +177,8 @@ class ImportUpload < ApplicationRecord
   end
 
   def imported_data
-    # A retired type (DocQuestion) has no model any more: its old uploads still open, with nothing to list
+    # A retired type (DocQuestion) has no model any more: its old uploads still open, with nothing to list.
+    # Employee has none either: its rows are Users, which an upload neither lists nor deletes (ImportEmployee)
     return ImportUpload.none if model_class.nil?
 
     records = model_class.where(import_upload_id: id)
