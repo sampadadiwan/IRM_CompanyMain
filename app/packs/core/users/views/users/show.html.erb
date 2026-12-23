@@ -311,6 +311,9 @@
     </div>
   </div>
 
+  <%# Their own Granola (granola-notes-sync H1) — own profile only %>
+  <%= render "granola/profile_card" if @user == current_user %>
+
   <%# Advisor health check - support staff only, and only for accounts that are actually set up
       as an investor advisor. Answers "why can this advisor not switch companies?" without a
       console session. %>

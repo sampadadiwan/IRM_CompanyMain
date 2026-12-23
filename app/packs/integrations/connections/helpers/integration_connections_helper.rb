@@ -43,8 +43,17 @@ module IntegrationConnectionsHelper
   # Reconnect signs in again, except for endpoints added by a form (webhook), which re-check the address
   def integration_reconnect_path(connection)
     return reconnect_integration_webhook_path(connection) if connection.connector.connect_by_form?
+    return edit_granola_connection_path(connection) if connection.connector.connect_by_key?
 
     integration_connect_path(connection.provider, connection_id: connection.id)
+  end
+
+  # granola-notes-sync ① — a key connector's Reconnect opens its key form (GET); the others start at once (POST)
+  def integration_reconnect_method(connection) = connection.connector.connect_by_key? ? :get : :post
+
+  # Try a simulated connection (a POST): a key connector has no consent page, so it connects straight away
+  def integration_simulate_path(provider)
+    provider.connect_by_key? ? granola_connections_path(simulated: 1) : integration_connect_path(provider.key, simulated: 1)
   end
 
   def integration_connected_to(connection)

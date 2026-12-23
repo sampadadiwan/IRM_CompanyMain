@@ -1,0 +1,28 @@
+<%# locals: in_popup %>
+<%= form_with url: file_granola_meeting_path(@meeting, connection_id: @connection&.id), data: { turbo: in_popup, turbo_frame: "_top" } do |f| %>
+  <div class="form-group mb-3">
+    <%= f.label :investor_ids, "Investors", for: "granola_investor_ids" %>
+    <%= f.select :investor_ids, options_for_select(@investor_options, @chosen), { include_hidden: false },
+                 multiple: true, class: "form-control select2", style: "width: 100%", id: "granola_investor_ids" %>
+    <small class="form-text text-muted">Only investors you have access to are listed. Each one gets its own note.</small>
+  </div>
+
+  <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-primary-subtle mb-3">
+    <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 bg-white" style="width:36px;height:36px;">
+      <i class="ti ti-notes fs-5 text-primary"></i>
+    </span>
+    <div>
+      <div class="fw-semibold text-dark lh-sm">The meeting's summary becomes a note</div>
+      <div class="text-muted small mt-1">It follows Granola until someone edits it. No one is emailed.</div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2">
+    <% if in_popup %>
+      <button type="button" class="btn btn-outline-secondary" data-action="frame-popup#close"><%= t_common(:cancel) %></button>
+    <% else %>
+      <%= link_to t_common(:cancel), granola_meetings_path, class: "btn btn-outline-secondary" %>
+    <% end %>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "granola_file_submit" do %><i class="ti ti-check me-1"></i>File Meeting<% end %>
+  </div>
+<% end %>

@@ -443,6 +443,8 @@ en:
     my_tasks: My Tasks
     needs_filing: Needs Filing
     needs_filing_hint: "Emails that arrived but are not on a record yet"
+    granola_meetings: Granola Meetings
+    granola_meetings_hint: "Investor meetings read from Granola, filed and waiting"
     new_investment: New Investment
     new_stakeholder: New Stakeholder
     onboard_stakeholder: Onboard Stakeholder

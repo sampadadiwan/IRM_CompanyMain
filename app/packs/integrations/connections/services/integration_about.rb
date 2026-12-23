@@ -134,6 +134,18 @@ module IntegrationAbout
 
       Setting it up: enable Plaid for the firm, set up the Remittance Reconciliation agent, then open a USD fund's capital call › Reconciliation › Connect bank account.
     DESC
+    "granola" => <<~DESC,
+      Brings investor meeting summaries from Granola into CapHive as notes. One way: CapHive only reads, and never changes anything in Granola.
+
+      What it does:
+      • Connect — a company admin pastes the firm's workspace API key; Granola checks it before anything is saved, and it is stored encrypted.
+      • Files — about every 15 minutes, a meeting with one investor's contacts becomes a note on that investor. Uncertain ones wait in Granola Meetings; meetings with nobody your firm knows are ignored.
+      • Follows — a filed note is updated when Granola changes, until someone edits it in CapHive.
+      • Personal — anyone at the firm can connect their own Granola from My profile; their private notes are then included.
+      • Health — if Granola refuses the key, the connection shows Needs reconnecting and the admins (or the person whose key it is) get one email.
+
+      Setting it up: in Granola (Business or Enterprise plan), Connect › Workspace API keys › create a key, then paste it here.
+    DESC
     "sharepoint" => <<~DESC,
       Copies the fund's investor documents into the firm's own SharePoint or OneDrive, filed by fund and investor.
 

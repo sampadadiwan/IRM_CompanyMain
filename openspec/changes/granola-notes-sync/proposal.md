@@ -1,66 +1,206 @@
 # Granola Meeting Notes Sync — Proposal
 
 > **Audience:** Business team, product, QA, support — non-technical.
-> **Companion document:** [Design](design.md)
+> **Companion document:** [Design](design.md) · [Business rules](business-rules.md)
+> **New to this? Start with the [Workflow Journey](#workflow-journey).**
 
-> **Planning phase — no code changes.** This document proposes and explains the change. Do not
-> edit application code while writing it; implementation happens later, in the tasks phase.
+> **Planning phase — no code changes.**
+
+> **Status (2026-12-23): re-based on the Integrations framework.** The first version (2026-09-30) came before
+> Settings › Integrations existed and designed its own connection, sync and alerts. Those parts are gone.
+> See [What changed from the first version](#what-changed-from-the-first-version).
 
 ---
 
 ## Why
 
-Our funds run their investor meetings with Granola, an AI note-taking app that records the call and
-writes a summary. Those summaries never reach CapHive: the investor's Notes tab stays empty unless a
-partner retypes or pastes the meeting in by hand, so the CRM history, the "last interaction" date and
-the quarterly note summaries all miss most of the actual conversations with LPs.
+- Funds record investor meetings in Granola, which writes a summary. The summary never reaches CapHive.
+- The investor's Notes tab stays empty unless a partner copies the meeting in by hand.
+- So the CRM history, "last interaction" and the note summaries miss most real conversations.
 
 ## What Changes
 
-CapHive connects to a fund's Granola account and pulls in meeting notes on its own, filing each one
-as a Note on the investor the meeting was with. Anything CapHive is not sure about waits in a review
-inbox instead of being guessed.
+- Granola becomes one more system in **Settings › Integrations**, like Slack or HubSpot.
+- **One way only: Granola → CapHive.** CapHive reads meetings. It never creates, edits or deletes anything in Granola.
+- An admin connects the firm's **workspace** key. A partner can connect their **own** key from My profile.
+- About every 15 minutes CapHive reads new and changed meetings and compares attendee emails with investor contacts.
+- One certain investor → the summary is **filed** as a note. Not certain → it **waits for review**. No investor → **ignored**.
 
-- A partner can connect **their own** Granola account from their profile, or a fund admin can
-  connect the fund's **shared Granola workspace** from the entity settings. Both can be used at once.
-- Every ~15 minutes CapHive checks each connection for new or changed Granola meetings.
-- A meeting is matched to an investor by comparing the **meeting attendees' email addresses** with
-  the investor contacts (stakeholders) already saved in CapHive.
-- When the attendees point to exactly one investor, the meeting summary is **filed automatically** as
-  a Note on that investor, dated on the meeting date, with the matched contact recorded as the
-  person the meeting was with, tagged `granola`, and linked back to the meeting in Granola.
-- When the match is ambiguous (the attendees belong to more than one investor, or only an email
-  domain matches), the meeting goes into a **Granola Inbox** where a team member picks the investor
-  or discards it.
-- Meetings with no known investor contact (internal meetings, portfolio-company calls, recruiting)
-  are **never filed**. They are kept out of sight under an "Ignored" filter, so that if the contact
-  is added to CapHive later the meeting can be re-matched.
-- If a meeting is updated in Granola after it was filed, CapHive updates the note, **unless someone
-  has already edited that note in CapHive**, in which case CapHive leaves the person's edit alone.
-- The investor's "last interaction" date moves to the **meeting date**, not the date the sync ran.
+### Key concepts
+
+```mermaid
+flowchart LR
+    G["Granola meeting"] --> C["Connection<br/>workspace or personal"]
+    C --> M{"Which investor?"}
+    M -- "exactly one" --> F["Filed<br/>a note"]
+    M -- "not certain" --> R["To review"]
+    M -- "nobody" --> I["Ignored"]
+    R -- "person files" --> F
+    I -- "Re-match" --> F
+```
+
+| Concept | What it means for you | Example |
+|---|---|---|
+| Workspace connection | The firm's key. Reads notes in the Granola spaces that allow API access | Connected by Priya, an admin |
+| Personal connection | One partner's key. Also reads their private folders and private notes | Connected by Raj |
+| Filed | A note now exists on the investor | "Q3 check-in" on Acme Pension |
+| To review | CapHive found several or only likely investors | Attendees from two LPs |
+| Ignored | No attendee is an investor contact. No summary is kept | An internal meeting |
+| Re-match | Look again, after a contact is added | Sam added to Bluewater FO |
+| Needs reconnecting | Granola refused the key; syncing has stopped | Key revoked |
 
 ### Flow Diagram
 
-```
-Current flow:
-  Partner meets LP ─▶ Granola writes summary ─▶ (stays in Granola)
-                                               └─▶ partner maybe copy-pastes into CapHive by hand
+**Before**
 
-New flow:
-  Partner meets LP ─▶ Granola writes summary
-                         │
-                         ▼   (every ~15 min)
-                 CapHive checks Granola
-                         │
-          ┌──────────────┼──────────────────┬─────────────────────┐
-          ▼              ▼                  ▼                     ▼
-   one investor     several investors   no investor          internal only
-   matched          / domain-only       contact in the       (all attendees are
-          │         match                meeting              fund team)
-          ▼              ▼                  ▼                     ▼
-   Note filed on    Granola Inbox        Ignored              Ignored
-   the investor     (team member picks)  (re-matchable later)
+```mermaid
+flowchart LR
+    A["Partner meets LP"] --> B["Granola writes summary"] --> C["Partner copies it<br/>by hand, sometimes"] --> D["Note in CapHive"]
+    classDef manual fill:#f8d7da,stroke:#b02a37,color:#000
+    class C manual
 ```
+
+**After**
+
+```mermaid
+flowchart LR
+    A["Partner meets LP"] --> B["Granola writes summary"] --> C["CapHive reads it<br/>about every 15 min"]
+    C --> D["Note filed"]
+    C --> E["To review"]
+    C --> F["Ignored"]
+    classDef auto fill:#d4edda,stroke:#2e7d32,color:#000
+    class C,D auto
+```
+
+### What changed from the first version
+
+| Topic | First version | Now | Why |
+|---|---|---|---|
+| Where the workspace is connected | Entity settings | Settings › Integrations | Every system is connected there |
+| Broken connection | "Needs attention" | "Needs reconnecting" / "Sync failing" | The framework's words and alerts |
+| Who is alerted | The person who connected | Workspace: all company admins. Personal: its owner | Workspace alerts follow the framework |
+| Sync history | Last sync line | Full **Activity** tab | Comes with the framework |
+| Pause, simulated connection, per-firm switch | None | Included | Comes with the framework |
+| Employees and the review page | Any meeting they own | Meetings from their **own** connection | Access follows the connection |
+| "Edited in CapHive" | A line added when a note is edited | A fixed line on every imported note, and a count in Activity | Notes screens need no change |
+| Contacts used | Every contact | **Approved** contacts and the investor's primary email | Same rule as Smart email filing |
+| Where the key is found | Settings → API | **Connect → Personal / Workspace API keys** | Granola moved it |
+| Granola push messages | "Not possible" | Possible now, left out | They need CapHive to register itself in Granola, and this is one way |
+
+---
+
+## Workflow Journey
+
+### Who is involved
+
+| Person | Role | What they do |
+|---|---|---|
+| CapHive support | Staff | Switches Granola on for the firm |
+| Priya | Company admin | Connects the workspace, reviews meetings |
+| Raj | Partner, not an admin | Connects his own key |
+
+### The journey on one page
+
+```mermaid
+flowchart TD
+    subgraph P0["Before you start"]
+        Z1["Granola switched on for the firm"]
+    end
+    subgraph PA["Part A — once"]
+        A1["A1 Create a key in Granola"] --> A2["A2 Paste it in CapHive"]
+        A2 --> A3{"A3 Key accepted?"}
+        A3 -- "no" --> A1
+        A3 -- "yes" --> A4["A4 Last 90 days read"]
+    end
+    subgraph PB["Part B — every meeting"]
+        B1["B1 Meeting ends"] --> B2{"B2 One investor?"}
+        B2 -- "yes" --> B3["B3 Note filed"]
+        B2 -- "not certain" --> B4["B4 Choose investors"]
+        B4 --> B3
+        B2 -- "none" --> B5["B5 Ignored"]
+    end
+    subgraph PC["Part C — if something changes"]
+        C1["C1 Add the contact"] --> C2["C2 Re-match"]
+        C3["C3 Key revoked"] --> C4["C4 Reconnect"]
+    end
+    Z1 --> A1
+    A4 --> B1
+    B5 --> C1
+    C2 --> B3
+```
+
+### Before you start
+
+| Needed | Why | Where it comes from |
+|---|---|---|
+| Granola Business or Enterprise plan | API keys need it | Granola |
+| Integrations and Granola on for the firm | Off by default | CapHive support, or **Ask to enable** |
+| Investor contacts with emails, approved | Matching uses them | Stakeholder screens |
+
+### Part A — once
+
+| Step | Who | Where | Action | What the system does | What you see |
+|---|---|---|---|---|---|
+| A1 | Priya | Granola › Connect › Workspace API keys | Create a key | — | A key starting `grn_` |
+| A2 | Priya | Settings › Integrations › Granola › **Connect** | Paste the key | Asks Granola if it works | — |
+| A3 | — | Same form | — | Refused: saves nothing | "Granola rejected this API key. Check it and try again." |
+| A4 | — | Connection page | — | Reads the last 90 days | **Connected**, then an Activity entry |
+| A5 | Raj | My profile › Granola | Same with his personal key | Same | A card with status and last sync |
+
+### Part B — every meeting
+
+| Step | Who | Where | Action | What the system does | What you see |
+|---|---|---|---|---|---|
+| B1 | Raj | Granola | Meets Jane of Acme Pension | — | Nothing yet |
+| B2–B3 | — | — | — | Finds Jane → Acme Pension; files the note | Note on Acme Pension, last interaction updated |
+| B4 | Priya | Stakeholders › **Granola Meetings** | Ticks investors, **File** | Reads the summary again, files one note each | Row leaves the list |
+| B4 | Priya | Same | **Discard** | Never asks again | Row leaves the list |
+| B5 | — | **Ignored** tab | — | Keeps title, date and attendees only | One row |
+
+### Part C — if something changes
+
+| Step | Who | Where | Action | What the system does | What you see |
+|---|---|---|---|---|---|
+| C1–C2 | Priya | Stakeholder, then **Ignored** | Adds Sam, clicks **Re-match** | Matches again | Filed, or moved to review |
+| C3–C4 | Priya | Connection page | **Reconnect** with a new key | Continues from the last good sync | Connected |
+
+### What you see
+
+```
+Granola Meetings                           [ To review 2 ] [ Ignored 5 ] [ Filed 41 ] [ Discarded 1 ]
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Co-invest sync     28/09/2026   Owner: Raj Menon              Open in Granola │
+│ jane@acmepension.com, mark@acmepension.com                                    │
+│ Why it waits: attendees belong to 2 investors                                 │
+│ [x] Acme Pension  [x] Acme Co-invest SPV   Other: [ search… ]                 │
+│                                                     [ File ]  [ Discard ]     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Acme Pension › Notes
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 28/09/2026   By Raj Menon   With: Jane Doe                          granola   │
+│ Q3 check-in                                                                   │
+│ • Reaffirmed Fund III                                                         │
+│ Private notes                                                                 │
+│ • Pushy on fees                                                               │
+│ From Granola: Q3 check-in, Sep 28, 2026. Later Granola changes update this    │
+│ note until someone edits it in CapHive.                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### What goes wrong
+
+- Raj revokes his key. The next sync is refused, and the connection shows **Needs reconnecting**.
+- Raj gets one email and one in-app alert. Nothing already filed changes.
+- He clicks **Reconnect** and pastes a new key. Meetings from the gap are read, so nothing is lost.
+
+### Summary: the minimum actions
+
+| # | Action | Who | How often |
+|---|---|---|---|
+| 1 | Switch Granola on for the firm | CapHive support | Once |
+| 2 | Paste the key | Priya or Raj | Once |
+| 3 | Review uncertain meetings | Priya or Raj | When there are any |
 
 ---
 
@@ -68,171 +208,50 @@ New flow:
 
 ### US-1: Connect my own Granola account
 
-**As a** fund partner,
-**I want** to connect my Granola account to CapHive,
-**So that** my investor meetings show up on the right investor without me copying anything.
+**As a** partner, **I want** to connect my key, **so that** my investor meetings file themselves.
 
-**Acceptance criteria:**
-- My profile has a **Granola** section with an **API key** field and a **Connect** button.
-- A wrong or revoked key is rejected on Connect with "Granola rejected this API key. Check it and
-  try again." and nothing is saved.
-- After connecting I see "Connected", the time of the last sync, and **Sync now** and **Disconnect**
-  buttons.
-- On first connect CapHive imports my meetings from the **last 90 days**.
-- The key is never shown again after saving (it appears as `grn_••••••••1a2b`).
+- My profile has a **Granola** card with a key field and **Connect**.
+- Before I connect, it warns that filed meetings, including private notes, are visible to company admins, and that admins also see the title, date and attendees of ignored meetings.
+- The key is checked first and never shown again (`grn_••••1a2b`).
+- The last 90 days are read on first connect.
 
-### US-2: Connect the fund's Granola workspace
+### US-2: Connect the firm's workspace
 
-**As a** fund admin,
-**I want** to connect our shared Granola workspace once for the whole fund,
-**So that** meetings shared into the workspace are filed even for partners who never connect their own account.
+**As a** company admin, **I want** to connect the workspace once, **so that** shared meetings are filed for everyone.
 
-**Acceptance criteria:**
-- Entity settings has a **Granola workspace** section, visible only to fund admins.
-- It works the same way as US-1 (Connect, Sync now, Disconnect, last sync time, 90-day backfill).
-- Private notes are never available through a workspace connection, only the shared meeting summary.
+- Granola has a card in Settings › Integrations with **Connect**, only for company admins.
+- The connection page has Sync now, Pause, Disconnect and Activity, as for other systems, plus a **Meetings** tab with what that connection read.
+- Without Granola on for the firm, **Try a simulated connection** still works.
 
-### US-3: Meeting with one LP is filed automatically
+### US-3: A meeting with one LP is filed automatically
 
-**As a** fund partner,
-**I want** a meeting with an LP's contacts to appear on that LP's Notes tab,
-**So that** the team sees the conversation without me doing anything.
+- A note appears within about 20 minutes of Granola finishing the summary.
+- It has the title, summary, meeting date, contact, tag `granola` and a link to Granola.
+- Reading the same meeting again never creates a second note.
 
-**Acceptance criteria:**
-- The note appears on the investor's Notes tab within ~15 minutes of Granola finishing the summary.
-- The note shows the Granola meeting title, the summary, the meeting date, "With: <contact name>",
-  the tag `granola`, and an **Open in Granola** link.
-- The note's author is the partner who owned the meeting in Granola (see Behavior Rules for the
-  workspace case).
-- The investor's last interaction date becomes the meeting date.
-- Syncing the same meeting again never creates a second note.
+### US-4: Review meetings CapHive couldn't place
 
-### US-4: Review meetings CapHive could not place
+- **Granola Meetings** lists them, newest first, with the reason and likely investors.
+- I can file to one or more investors, or discard.
+- Admins see every connection's meetings. A partner sees those from their own connection.
 
-**As a** fund admin (or the partner who owned the meeting),
-**I want** a single inbox of Granola meetings that need a decision,
-**So that** ambiguous meetings still end up on the right investor, and never on the wrong one.
+### US-5: Granola edits after the meeting
 
-**Acceptance criteria:**
-- A **Granola Inbox** page lists meetings waiting for review, newest first, with title, date,
-  attendees and the candidate investors CapHive found.
-- For each meeting I can choose an investor (candidates first, then any investor) and click **File**,
-  or click **Discard**.
-- Filing creates the note exactly as in US-3. Discarding removes it from the inbox and it will not
-  come back on later syncs.
-- An **Ignored** filter shows meetings with no investor match. **Re-match** runs matching again
-  against the current contacts.
-- The inbox shows a count badge of meetings awaiting review.
+- An unedited note follows Granola. A note edited in CapHive is left alone.
 
-### US-5: Meeting with several LPs
+### US-6: Know when the connection breaks
 
-**As a** fund team member,
-**I want** a meeting whose attendees belong to more than one investor to wait for my decision,
-**So that** a co-investor call or a duplicated LP record does not scatter notes onto the wrong investors.
-
-**Acceptance criteria:**
-- Such a meeting is not filed automatically. It appears in the Granola Inbox with every matched
-  investor listed as a candidate.
-- I can file it to **one or more** of the candidates, and each chosen investor gets its own note.
-
-### US-6: Granola edits after the meeting
-
-**As a** fund partner,
-**I want** late edits in Granola to reach CapHive, without wiping out anything a colleague changed,
-**So that** the note is current but nobody's edit is lost.
-
-**Acceptance criteria:**
-- A note nobody has edited in CapHive is updated when the Granola meeting changes.
-- A note someone has edited in CapHive is left alone. It shows "Edited in CapHive — later Granola
-  changes are not applied."
-
-### US-7: Know when the connection breaks
-
-**As a** fund partner (or admin, for the workspace),
-**I want** to be told when my Granola connection stops working,
-**So that** meetings do not silently stop arriving.
-
-**Acceptance criteria:**
-- If Granola rejects the key during a sync, the connection shows **Needs attention** with the reason,
-  syncing pauses, and the person who connected it gets an email and an in-app notification.
-- Reconnecting with a valid key resumes syncing from where it stopped.
+- One email and one in-app alert, then Reconnect continues from where it stopped.
 
 ---
 
 ## UI Behavior
 
-### Profile → Granola (per-user) / Entity settings → Granola workspace
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Granola                                             │
-│                                                     │
-│  Status:     ● Connected                             │
-│  API key:    grn_••••••••1a2b                        │
-│  Last sync:  30/09/2026 14:15 — 3 filed, 1 to review │
-│                                                     │
-│  [ Sync now ]   [ Disconnect ]                       │
-│                                                     │
-│  Meetings are matched to investors by attendee       │
-│  email. Only meetings with a known investor contact  │
-│  are imported.                                       │
-└─────────────────────────────────────────────────────┘
-
-Not connected:
-┌─────────────────────────────────────────────────────┐
-│  Granola                                             │
-│  API key: [ grn_...                           ]      │
-│  [ Connect ]                                         │
-│  Where do I find my key? (Granola → Settings → API)  │
-└─────────────────────────────────────────────────────┘
-```
-
-**Behavior notes:**
-- **Connect** checks the key with Granola before saving. An invalid key shows the error inline.
-- **Sync now** queues a sync and shows "Sync started". The last sync line refreshes when it finishes.
-- **Disconnect** asks "Stop importing from Granola? Notes already imported are kept." Notes are
-  never deleted by disconnecting.
-- **Needs attention** replaces "Connected" in red, with the reason and a key field to reconnect.
-
-### Granola Inbox
-
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│  Granola Inbox                         [ To review (2) ] [ Ignored ]      │
-│                                                                          │
-│  Q3 check-in — Acme Pension               28/09/2026   owner: R. Menon   │
-│  Attendees: jane@acmepension.com, raj@ourfund.com                        │
-│  Candidates: ☐ Acme Pension Fund   ☐ Acme Pension (Co-invest SPV)        │
-│  Other investor: [ search…            ▾ ]                                │
-│                                           [ File ]  [ Discard ]  ↗Granola │
-│ ──────────────────────────────────────────────────────────────────────── │
-│  Intro call — Bluewater Family Office     27/09/2026   owner: A. Shah    │
-│  Attendees: tom@bluewater.co (domain match only)                         │
-│  Candidates: ☐ Bluewater Family Office                                   │
-│                                           [ File ]  [ Discard ]  ↗Granola │
-└──────────────────────────────────────────────────────────────────────────┘
-```
-
-**Behavior notes:**
-- Filing or discarding removes the row without a page reload.
-- **File** is disabled until at least one investor is chosen.
-- The **Ignored** tab lists unmatched meetings with a **Re-match** button per row and a
-  **Re-match all** button at the top.
-
-### Investor → Notes tab (filed note)
-
-```
-┌─────────────────────────────────────────────────────┐
-│  28/09/2026 · Q3 check-in — Acme Pension   [granola] │
-│  By R. Menon · With: Jane Doe                        │
-│                                                     │
-│  • Reaffirmed commitment to Fund III                  │
-│  • Asked for updated DPI by fund vintage             │
-│  • Next step: send Q3 report by 15 Oct               │
-│                                                     │
-│  Open in Granola ↗                                   │
-└─────────────────────────────────────────────────────┘
-```
+- **Connect form:** one key field. Errors show in the form.
+- **File** is refused with nothing ticked, on the screen and on the server.
+- Filing, discarding and re-matching update the row and counts without a page reload.
+- **Disconnect** keeps notes and history, and says so.
+- The **Granola Meetings** menu link shows only when the user can see a Granola connection.
 
 ---
 
@@ -240,12 +259,13 @@ Not connected:
 
 | Excluded | Covered In |
 |---|---|
-| Filing meetings onto a deal pipeline stakeholder (Deal Investor) | Later phase — v1 files onto the Investor only |
-| Importing the full meeting transcript | Not planned — summary and private notes only; the Granola link opens the transcript |
-| Sending notes from CapHive back to Granola | Not planned — Granola's API is read-only |
-| Creating new investor contacts automatically from unknown attendees | Later phase — the reviewer adds the contact, then clicks Re-match |
-| Instant sync the moment a meeting ends | Not possible today — Granola offers no push notifications, so CapHive checks every ~15 minutes |
-| Deleting CapHive notes when a meeting is deleted in Granola | Not planned — CapHive keeps its copy |
+| Anything sent from CapHive to Granola | Never — one way by decision |
+| Granola push messages (webhooks) | Not planned; needs CapHive to register itself in Granola |
+| Full transcripts, photos, screenshots | Not planned; the link opens them |
+| Filing onto a deal's investor | Later — investor only for now |
+| Creating contacts from unknown attendees | Later — add the contact, then Re-match |
+| Deleting CapHive notes when Granola deletes a meeting | Not planned; CapHive keeps its copy |
+| Tasks from action items | Later |
 
 ---
 
@@ -253,11 +273,11 @@ Not connected:
 
 | Field | Rule | Default |
 |---|---|---|
-| Granola API key | Required to connect; must start with `grn_`; must be accepted by Granola on Connect | — |
-| Per-user connection | At most one per user per entity | — |
-| Workspace connection | At most one per entity; fund admins only | — |
-| Investor chosen when filing from the inbox | At least one investor, from the same entity | — |
-| Backfill window on first connect | Fixed at 90 days | 90 days |
+| API key | Required, starts with `grn_`, accepted by Granola | — |
+| Workspace connection | One live per firm | — |
+| Personal connection | One live per person | — |
+| Investors when filing | At least one, of this firm, that the user can open | — |
+| First read | Meetings created in the 90 days before connecting | 90 days |
 
 ---
 
@@ -265,23 +285,22 @@ Not connected:
 
 | Scenario | What User Sees |
 |---|---|
-| Every external attendee is a contact of the same one investor | Note filed automatically on that investor |
-| Some attendees are that investor's contacts, others are unknown | Filed automatically on the matched investor (the unknown person is usually a colleague at the LP) |
-| Attendees are contacts of two or more different investors | Meeting waits in the Granola Inbox with all of them as candidates |
-| Only an attendee's email domain matches an investor's contacts | Meeting waits in the Granola Inbox (domain matches are never auto-filed) |
-| No attendee matches any investor contact | Meeting is Ignored (hidden under the Ignored filter) |
-| All attendees are fund team members | Meeting is Ignored |
-| The same meeting comes through a partner's key and the workspace key | Filed once. The second copy is recognised and skipped |
-| Meeting changes in Granola, note unedited in CapHive | Note text, date and contact are updated |
-| Meeting changes in Granola, note edited in CapHive | Note left as is, with "Edited in CapHive — later Granola changes are not applied" |
-| A filed note is deleted in CapHive | It is not re-imported on later syncs |
-| A discarded inbox meeting changes in Granola | It stays discarded |
-| Workspace key: Granola meeting owner has a CapHive login in this fund | That person is shown as the note's author |
-| Workspace key: meeting owner has no CapHive login | The admin who connected the workspace is the author, with "Imported from Granola (owner: name)" |
-| Per-user key: meeting has private notes | Private notes are appended under a "Private notes" heading |
-| Granola rejects the key during a sync | Connection shows Needs attention, sync pauses, connector notified by email + in-app |
-| Granola is temporarily down or rate-limits | Retried automatically. Nobody is notified unless it keeps failing for 24 hours |
-| Sync runs, nothing new | Last sync time updates; nothing else changes |
+| All known attendees belong to one investor | Filed, even if other attendees are unknown |
+| Attendees belong to two or more investors | To review: "attendees belong to 2 investors" |
+| Only the company email domain matches | To review: "only the email domain matches" |
+| Only gmail.com or similar matches | Ignored |
+| Only firm staff attended | Ignored |
+| The note's author can't open the investor | To review: "the meeting's owner can't open this investor" |
+| Same meeting from two keys | Filed once |
+| The meeting owner's own key also has it | Their key wins, so their private notes are included |
+| Granola changes, note not edited | Note updated |
+| Granola changes, note edited in CapHive | Note unchanged; Activity counts it as skipped |
+| Filed note deleted in CapHive | Never comes back |
+| Discarded meeting changes | Stays discarded |
+| Meeting owner has no CapHive login | Author is the person who connected; the note names the owner |
+| Granola busy or down | Retried quietly; "Sync failing" after 24 hours |
+| Granola plan lapsed | Needs reconnecting: "Granola says the workspace's subscription is not active" |
+| One meeting can't be saved | The others are; Activity shows Failed with the count, and it is tried again |
 
 ---
 
@@ -289,17 +308,17 @@ Not connected:
 
 | # | Decision | Resolution |
 |---|---|---|
-| 1 | Whose Granola key is used? | Both: per-user keys (profile) and one workspace key per entity (entity settings), usable together |
-| 2 | Auto-file or review? | Auto-file only an unambiguous single-investor match on exact contact email. Everything else goes to review or is ignored |
-| 3 | Meetings with several investors | Always to review. The reviewer may file to several investors, one note each |
-| 4 | Domain-only matches | Review, never auto-filed |
-| 5 | Meetings with no investor contact | Ignored and never shown on any investor, kept only so they can be re-matched |
-| 6 | What content is imported | Meeting title, summary, private notes (per-user key only), meeting date, contact, link to Granola. No transcript |
-| 7 | Granola edits vs CapHive edits | Granola updates apply until someone edits the note in CapHive; after that the CapHive edit wins |
-| 8 | Last interaction date | Meeting date, not sync time |
-| 9 | Deal pipeline stakeholders | Out of scope for v1. Notes go on the Investor |
-| 10 | History on first connect | Last 90 days |
-| 11 | Visibility once imported | Imported notes follow normal CapHive note visibility: the author and fund admins. The Granola Inbox follows the same rule. Fund admins see every meeting, other users see the meetings they own |
+| 1 | Direction | **One way, Granola → CapHive** (confirmed 2026-12-23) |
+| 2 | Foundation | Settings › Integrations framework, no separate plumbing |
+| 3 | Whose key | **Both: workspace first, partners' own keys as phase 5** (confirmed 2026-12-23) |
+| 4 | Auto-file or review | Auto-file only one certain investor |
+| 5 | Several investors | Review; one note each |
+| 6 | Content | Title, summary, private notes (own key), date, contact, link |
+| 7 | Edits | CapHive edits win |
+| 8 | Last interaction | Meeting date, never backwards |
+| 9 | History | 90 days |
+| 10 | Visibility | Notes as today. Meetings page follows the connection |
+| 11 | Seen in Integrations | Every Granola connection, personal ones too for admins, is listed in **Settings › Integrations**, and its page has a **Meetings** tab (confirmed 2026-12-23) |
 
 ---
 
@@ -307,37 +326,29 @@ Not connected:
 
 ### New Capabilities
 
-- `granola-notes-sync`: connecting Granola accounts (per-user and workspace), periodic import of
-  meeting notes, attendee-to-investor matching, auto-filing as investor notes, the review inbox, and
-  update/edit-ownership rules.
+- `integrations/granola`: connecting Granola, reading meetings, matching, filing, review and updates.
 
 ### Modified Capabilities
 
-None. There is no existing notes spec. The last-interaction date rule for imported notes is part of
-the new capability.
+- `integrations/connections`: a connection can belong to a person, who manages it and gets its alerts.
 
 ---
 
 ## Impact
 
-- **Investor Notes tab**: shows imported Granola notes with a `granola` tag and an Open in Granola link.
-- **User profile**: new Granola connection section.
-- **Entity settings**: new Granola workspace section for fund admins.
-- **New Granola Inbox page** for the fund team.
-- **Background jobs**: a new scheduled sync every ~15 minutes.
-- **Notifications**: a new "Granola connection needs attention" email and in-app notification.
-- **External dependency**: Granola's public API (read-only, API-key based).
-- **Investor "last interaction" date**: set from meeting dates for imported notes.
+- **Settings › Integrations**, **My profile**, the Stakeholders menu, and one new page.
+- **Notes**: more notes; the notes screens don't change.
+- **External dependency**: Granola's public API, read only.
+- **No new database tables or columns.**
 
 ---
 
 ## Benefits
 
-1. Investor meetings reach the LP's record without anyone copying notes.
-2. The CRM history, "last interaction" and not-interacted reports reflect real meetings.
-3. The quarterly Note Summarizer agent gets far more material to summarise.
-4. Nothing lands on the wrong investor. Unclear matches wait for a person.
-5. Meetings that aren't about investors (portfolio companies, internal, personal) never enter CapHive.
+1. Investor meetings reach the LP record without copying.
+2. "Last interaction" reflects real meetings.
+3. Nothing lands on the wrong investor by guesswork.
+4. Admins manage Granola exactly as they manage other systems.
 
 ---
 
@@ -345,30 +356,19 @@ the new capability.
 
 | Question | Answer |
 |---|---|
-| Who can connect Granola? | Any fund team member can connect their own account. Only fund admins can connect the workspace |
-| Who can see the Granola Inbox? | Fund admins see every meeting for the fund. Other team members see only meetings they own in Granola — the same rule CapHive already applies to notes |
-| Do investors (LPs) see these notes? | No. Notes are internal, as they are today |
-| Will my private Granola notes become visible to my colleagues? | Fund admins can see them once the meeting is filed, as with any note you write in CapHive. The profile screen warns about this before you connect. Meetings without an investor contact are never imported |
-| What happens to my portfolio-company or internal meetings? | They are not imported. CapHive keeps only a hidden "ignored" record (title, date, attendees) so the meeting can be re-matched if an LP contact is added later |
-| What if a contact's email in CapHive is wrong or missing? | The meeting is Ignored. Fix the contact, then press Re-match in the Ignored tab |
-| Does disconnecting delete imported notes? | No |
-| Can the same meeting be imported twice? | No. Each Granola meeting is recorded once per fund, whichever key brought it in |
-| How quickly do meetings appear? | Within about 15 minutes of Granola finishing the summary, or immediately with Sync now |
-| Does this need a paid Granola plan? | API access depends on the fund's Granola plan. Check with Granola. Connect will say so if the key is rejected |
-| Does this cost anything in CapHive? | No new billing |
-| How does matching work in detail? | See [design.md](design.md) — Key Components |
+| Does CapHive change anything in Granola? | No. It only reads |
+| Do LPs see these notes? | No. Notes stay internal |
+| Workspace or personal key? | Granola notes are private by default. A workspace key reads only spaces that allow it, so partners who keep notes private need their own key |
+| My key works but nothing arrives. Why? | The notes may be outside the key's scope, or the key may be "Notes by ID", which lists nothing. Check the scopes in Granola |
+| Can admins see my ignored meetings? | Yes: title, date and attendees, never the summary. The card says so before you connect |
+| Does disconnecting delete notes? | No |
+| What if I disconnect and connect again? | Meetings already filed are recognised, not duplicated |
+| Does it need anything from CapHive per region? | No app registration or credentials, so IN and US work the same |
 
 ---
 
 ## Design Principle for the Next Phase
 
-Keep it DRY and simple. The deal-ingest email agent already implements this whole pattern: take
-something in, match it to a stakeholder, file it or park it for review. Reuse its shape and do not
-invent a new framework. Areas that risk complexity and need explicit handling in design:
-
-- **Two connection kinds**: model them as one connection record with a kind, not two features.
-- **Duplicate prevention across keys**: one meeting record per fund, keyed by Granola's meeting id.
-- **Edit ownership**: detect "edited in CapHive" without adding callbacks to every note save.
-- **The last-interaction change** touches shared note code. It must not change behaviour for
-  manually created notes.
-- **Secret storage**: the API key reads a partner's whole meeting history and must be encrypted.
+- Use the framework as it is. Add only what an API-key, person-owned connector really needs.
+- Keep Granola's page separate from the CRM Review tab, which creates commitments.
+- Don't touch the notes code.

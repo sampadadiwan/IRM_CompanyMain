@@ -1,0 +1,7 @@
+<%# locals: status %>
+<% if params[:q].present? %>
+  <%= empty_state("No meeting title contains \"#{params[:q]}\".", icon: "search") %>
+<% else %>
+  <% message, hint = GranolaMeetingsHelper::GRANOLA_EMPTY.fetch(status) %>
+  <%= empty_state(message, hint: hint, icon: "notes") %>
+<% end %>
