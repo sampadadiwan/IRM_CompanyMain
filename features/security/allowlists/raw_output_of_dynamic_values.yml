@@ -263,6 +263,7 @@ app/packs/misc/form_types/views/form_types/_custom_form_fields.html.erb | field.
 app/packs/misc/form_types/views/form_types/_custom_field_on_index.html.erb | f.reg_env.html_safe: reg_env is validated against FormCustomField::REGULATORY_ENVS (a fixed list), so it holds no user text.
 app/packs/misc/import_uploads/views/import_uploads/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/misc/incoming_emails/views/incoming_emails/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/misc/incoming_emails/views/needs_filing/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/secondaries/interests/views/interests/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="interests_frame" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/secondaries/interests/views/interests/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -285,7 +286,7 @@ app/packs/startups/deals/views/deal_activities/index.html.erb | raw(pagy_bootstr
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 'app/packs/startups/deals/views/deals/consolidated_access_rights.html.erb | raw(pagy_info(@pagy, item_name: "access group"))': Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/startups/deals/views/warehouse_items/index.html.erb | <%== ( pagy_nav(@pagy) if @pagy.pages > 1 ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
-app/packs/startups/kpis/views/kpi_reports/_grid_view_table.html.erb | kpi_percentage_class(kpi, ikm).html_safe: Helper returns a CSS class name chosen in code.
+app/packs/startups/kpis/views/kpi_reports/_grid_view_kpi_cell.html.erb | kpi_percentage_class(kpi, ikm).html_safe: Helper returns a CSS class name chosen in code.
 app/packs/startups/kpis/views/kpis/_grid_view.html.erb | kpi_percentage_class(kpi, ikm).html_safe: Helper returns a CSS class name chosen in code.
 ? 'app/packs/startups/kpis/views/kpis/_grid_view.html.erb | raw(pagy_bootstrap_nav(@pagy_series, anchor_string: %(data-turbo-frame="kpis_frame" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.

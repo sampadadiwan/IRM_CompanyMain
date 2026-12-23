@@ -30,6 +30,11 @@ export default class extends Controller {
     this.showingOriginal = false
   }
 
+  /** A cell redrawn after an approval arrives in fund currency: show it in the currency being viewed. */
+  cellTargetConnected() {
+    if (this.showingOriginal) this._apply()
+  }
+
   /** @param {Event} _event */
   toggle(_event) {
     this.showingOriginal = !this.showingOriginal

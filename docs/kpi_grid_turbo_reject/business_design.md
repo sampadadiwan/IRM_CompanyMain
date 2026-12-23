@@ -24,7 +24,8 @@ This change makes approve and reject work **inline**: the KPI cell updates on th
 ### After (Fix)
 - Click Approve or Reject on a KPI cell in the grid view
 - Confirmation modal appears → click Proceed
-- The KPI cell content is replaced with "N/A" (no pending badge, no buttons, no yellow border)
+- **Reject**: the cell content is replaced with "N/A" (no pending badge, no buttons, no yellow border)
+- **Approve**: the cell shows the approved value (no pending badge, no buttons, no yellow border). If it replaced an earlier approved value, that old value is removed
 - The stat cards at the top (Total Unapproved, Prev Year, This Month, This Qtr, This Year) update with the new counts
 - Scroll position, filters, and grid state are all preserved
 - If portco flow is enabled, the rejection tracker badge count updates immediately
