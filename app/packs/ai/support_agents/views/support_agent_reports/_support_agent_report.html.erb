@@ -34,7 +34,7 @@
                     <div class="row py-2 px-3 border-bottom mx-0">
                         <div class="col-2"><%= category.to_s.humanize %></div>
                         <div class="col-2"><%= issue["type"]&.humanize %></div>
-                        <div class="col-6"><%= issue["message"] %></div>
+                        <div class="col-6"><%= kyc_regional_label(issue) || issue["message"] %></div>
                         <div class="col-2">
                             <%
                               badge_color = case issue["severity"]&.downcase
