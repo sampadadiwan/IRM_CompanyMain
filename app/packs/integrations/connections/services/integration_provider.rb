@@ -229,6 +229,9 @@ class IntegrationProvider
 
   # Connectors added by a form rather than a sign-in (webhook endpoints, Teams channels)
   def connect_by_form? = false
+  # granola-notes-sync ① — connectors connected by pasting an API key the other system issued (Granola): their own form
+  # checks the key before saving, and Reconnect opens the same form
+  def connect_by_key? = false
   # plaid-bank-feed D2 — connectors whose sign-in is the vendor's own popup (Plaid Link) handled by their own controller,
   # not the OAuth redirect; a simulated connection is made by simulated_form_grant (IntegrationSimulation)
   def link_sign_in? = false
@@ -238,6 +241,10 @@ class IntegrationProvider
 
   # integration-instant-sync — the other system can tell CapHive to sync now (a Flow, workflow or Power Automate call)
   def push_sync? = false
+
+  # granola-notes-sync X12 — true when this connector's refusals say why in plain words ("the subscription is not
+  # active"); Activity, the connection page and last_error then show that instead of "refused CapHive's access"
+  def explains_refusals? = false
 
   # The steps shown on the Instant sync tab: [[title, text]]
   def push_setup_steps = []

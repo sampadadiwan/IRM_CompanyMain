@@ -46,7 +46,12 @@ class IntegrationConnectionsController < ApplicationController
   end
 
   def show
-    @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, @connection.name => nil }
+    # Someone with only their own connection comes from their profile; the Integrations page isn't theirs
+    @bread_crumbs = if policy(IntegrationConnection).index?
+                      { Settings: nil, Integrations: integration_connections_path, @connection.name => nil }
+                    else
+                      { 'My profile': user_path(current_user), @connection.name => nil }
+                    end
   end
 
   # POST …/sync_now — salesforce-connector E3: one pass now (queued; Activity shows it)

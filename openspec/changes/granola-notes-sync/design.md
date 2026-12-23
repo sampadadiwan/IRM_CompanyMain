@@ -1,1169 +1,760 @@
 # Granola Meeting Notes Sync — Design
 
 > **Audience:** Engineering team.
-> **Companion documents:** [Proposal](proposal.md) · [Spec](specs/granola-notes-sync/spec.md)
+> **Companion documents:** [Proposal](proposal.md) · [Spec](specs/integrations/granola/spec.md) · [Business rules](business-rules.md) · [LLD](lld.md)
 
-> **Planning phase — no code changes.** This document explains HOW the proposal will be built.
-> Do not edit application code while writing it; implementation happens later, in the tasks phase.
+> **Planning phase — no code changes.**
 
-> **Design, not code.** Diagrams and tables only; real class, table and path names appear inside
-> them. User-facing behaviour and mockups live in the proposal, requirements in the spec.
+> **Re-based 2026-12-23** on the Integrations framework ([architecture](../../../docs/modules/integrations/architecture.md)). This closes follow-up 4.4 of `integration-connections`. Granola's API was re-read the same day (v1.8.0).
 
 ---
 
 ## Contents
 
-- [Overview](#overview)
-- [Architecture](#architecture)
-  - [Component Boundaries](#component-boundaries)
-  - [Class Diagram](#class-diagram)
-  - [Change Footprint](#change-footprint)
-- [Data Model and States](#data-model-and-states)
-  - [Data Model](#data-model)
-  - [State Transitions](#state-transitions)
-- [Behaviour](#behaviour)
-  - [Pipeline / Flow](#pipeline--flow)
-  - [Sequence Diagrams](#sequence-diagrams)
-  - [Worked Examples](#worked-examples)
-- [Key Components](#key-components)
-  - [Decision Flows](#decision-flows)
-- [Controllers and Routes](#controllers-and-routes)
-- [Policy](#policy)
-- [UI Changes](#ui-changes)
-  - [At a glance](#at-a-glance)
-  - [Journey 1: A partner connects Granola](#journey-1-a-partner-connects-granola)
-  - [Journey 2: A meeting shows up on the investor (no clicks)](#journey-2-a-meeting-shows-up-on-the-investor-no-clicks)
-  - [Journey 3: An admin reviews meetings CapHive couldn't place](#journey-3-an-admin-reviews-meetings-caphive-couldnt-place)
-  - [Journey 4: Rescue an ignored meeting](#journey-4-rescue-an-ignored-meeting)
-  - [Journey 5: The connection breaks](#journey-5-the-connection-breaks)
-  - [Build notes (for implementers)](#build-notes-for-implementers)
-- [Cross-cutting Concerns](#cross-cutting-concerns)
-  - [Transactions and Queries](#transactions-and-queries)
-  - [Exception Handling and Monitoring](#exception-handling-and-monitoring)
-  - [Performance and Security](#performance-and-security)
-- [Design Decisions](#design-decisions)
-- [Testing](#testing)
-- [Risks and Open Questions](#risks-and-open-questions)
+- [1. The idea](#1-the-idea)
+- [2. The same picture with real names](#2-the-same-picture-with-real-names)
+- [3. One card per box](#3-one-card-per-box)
+- [4. Reference](#4-reference)
 
 ---
 
-## Overview
+## 1. The idea
 
-A sidekiq-cron job polls Granola's read-only REST API (`https://public-api.granola.ai/v1`) for each
-connected API key. Every returned meeting is upserted into a `granola_meetings` row, unique per
-entity by Granola note id. A matcher resolves attendee emails to `InvestorAccess` contacts, and the
-meeting is then auto-filed as `Note`s, parked for review, or ignored. This follows the deal-ingest
-pipeline (`AgentIngestedEmail` → `DealStakeholderMatcher` → `DealIngestProcessor` → `WarehouseItem`)
-without its LLM parse step: Granola already produces structured attendees and a summary.
+### What this adds
 
----
+- One **pull** connector, `granola`, in the Integrations framework. **One way: Granola → CapHive.**
+- The framework supplies the connection, schedule, retries, health, alerts, Activity and simulator.
+- New code covers only what is special to Granola: matching attendees, filing notes, and a review page.
 
-## Architecture
-
-### Component Boundaries
-
-The feature is split into six boundaries. Each arrow crossing a boundary is the **only** way the
-two sides talk. Nothing reaches around a boundary: for example, controllers never call Granola
-directly except to verify a key on Connect.
+### The idea in one picture
 
 ```mermaid
 flowchart LR
-    subgraph EXT["External"]
-        GAPI[["Granola public API<br/>read-only, API key"]]
-    end
-    subgraph UI["UI boundary"]
-        UIC["Connection panels<br/>profile + entity settings"]
-        UII["Granola Inbox"]
-        UIN["Investor Notes tab"]
-    end
-    subgraph SCHED["Scheduling boundary"]
-        CRON["sidekiq-cron"]
-        JOBS["Sync / Rematch jobs"]
-    end
-    subgraph SYNC["Sync boundary (core/granola)"]
-        ORCH["Sync orchestration<br/>page, upsert, route"]
-        MATCH["Matching"]
-        FILE["Filing"]
-    end
-    subgraph INTEG["Integration boundary"]
-        CLIENT["Granola client"]
-    end
-    subgraph CRM["CapHive CRM boundary (existing)"]
-        NOTES[("Notes")]
-        INV[("Investors + contacts")]
-        USERS[("Fund users")]
-    end
-    subgraph ALERT["Notification boundary (existing)"]
-        NOTIF["Notifier: email + in-app"]
-    end
-
-    UIC -- "connect / sync now / disconnect" --> SCHED
-    UIC -- "verify key" --> INTEG
-    UII -- "file / discard / rematch" --> SYNC
-    CRON -- "every 15 min" --> JOBS
-    JOBS -- "run pass per connection" --> ORCH
-    ORCH -- "list + get notes" --> CLIENT
-    CLIENT -- "HTTPS" --> GAPI
-    ORCH --> MATCH
-    MATCH -- "read emails" --> INV
-    MATCH -- "read emails" --> USERS
-    ORCH --> FILE
-    FILE -- "create / refresh notes" --> NOTES
-    NOTES -- "last interaction date" --> INV
-    UIN -- "reads" --> NOTES
-    ORCH -- "connection failed" --> NOTIF
+    A["① Connect<br/>paste a key"]
+    B["② Read<br/>new and changed meetings"]
+    C["③ Recognise<br/>do we hold it already?"]
+    D["④ Match<br/>whose meeting is it?"]
+    E["⑤ File<br/>write the note"]
+    F["⑥ Review<br/>a person decides"]
+    A -- "connection" --> B
+    B -- "meeting" --> C
+    C -- "new" --> D
+    C -- "filed, changed" --> E
+    D -- "one investor" --> E
+    D -- "not certain" --> F
+    F -- "chosen" --> E
 ```
 
-| From → To | Contract | Direction rule |
-|---|---|---|
-| UI → Scheduling | Enqueue a sync for one connection | UI never runs a sync inline |
-| UI → Integration | Verify a key once, on Connect | The only UI call to Granola |
-| UI → Sync | File, discard or re-match one meeting | Always through the filer or processor, never writing notes itself |
-| Scheduling → Sync | Run one pass for one connection | One pass at a time per connection |
-| Sync → Integration | List changed notes, fetch one note | Only the client knows URLs, auth and rate limits |
-| Sync → CRM | Read contacts and users; create and refresh notes | Only the filer writes notes. The matcher is read-only |
-| Sync → Notification | Connection needs attention | Raised only by the connection's failure handling |
-
-### Class Diagram
-
-Classes grouped by the boundaries above. Arrows between groups are the boundary contracts.
+### Key concepts
 
 ```mermaid
-classDiagram
-    direction LR
-
-    namespace UI_Boundary {
-        class GranolaConnectionsController {
-            <<Controller>>
-            +create()
-            +update()
-            +destroy()
-            +sync()
-        }
-        class GranolaMeetingsController {
-            <<Controller>>
-            +index()
-            +file()
-            +discard()
-            +rematch()
-            +rematch_all()
-        }
-        class GranolaConnectionPolicy {
-            <<Policy>>
-        }
-        class GranolaMeetingPolicy {
-            <<Policy>>
-        }
-    }
-
-    namespace Scheduling_Boundary {
-        class GranolaSyncAllJob {
-            <<Job, cron 15 min>>
-            +perform()
-        }
-        class GranolaSyncJob {
-            <<Job, queue low>>
-            +perform(connection_id)
-        }
-        class GranolaRematchJob {
-            <<Job, queue low>>
-            +perform(meeting_ids, user_id)
-        }
-    }
-
-    namespace Sync_Boundary {
-        class GranolaSyncService {
-            <<Service>>
-            +call(connection)
-        }
-        class GranolaMeetingProcessor {
-            <<Service>>
-            +call(meeting)
-        }
-        class GranolaAttendeeMatcher {
-            <<Service>>
-            +call(meeting) MatchResult
-        }
-        class MatchResult {
-            <<Value>>
-            tier
-            investor_ids
-            touch_points
-        }
-        class GranolaNoteFiler {
-            <<Service>>
-            +call(meeting, investor_ids, filed_by)
-            +refresh(meeting)
-        }
-        class GranolaConnection {
-            <<Model>>
-            kind
-            status
-            +claim_sync()
-            +record_success(max_updated_at)
-            +record_failure(error)
-        }
-        class GranolaMeeting {
-            <<Model>>
-            status
-            +upsert_from_api(connection, payload)$
-            +mark_needs_review(candidate_ids, tier)
-            +mark_ignored(tier)
-            +resolve(user, resolution)
-        }
-    }
-
-    namespace Integration_Boundary {
-        class GranolaClient {
-            <<Service, HTTP>>
-            +list_notes(updated_after, cursor)
-            +get_note(id)
-            +verify()
-        }
-    }
-
-    namespace CRM_Boundary_existing {
-        class Note {
-            <<Model, modified>>
-            +granola_detached() bool
-            +update_investor()
-        }
-        class Investor {
-            <<Model>>
-            last_interaction_date
-        }
-        class InvestorAccess {
-            <<Model>>
-            email
-        }
-    }
-
-    namespace Notification_Boundary_existing {
-        class GranolaConnectionFailedNotifier {
-            <<BaseNotifier>>
-        }
-    }
-
-    GranolaConnectionsController ..> GranolaSyncJob : enqueue
-    GranolaConnectionsController ..> GranolaClient : verify key
-    GranolaMeetingsController --> GranolaNoteFiler : file
-    GranolaMeetingsController --> GranolaMeetingProcessor : rematch
-    GranolaMeetingsController ..> GranolaRematchJob : rematch all
-    GranolaSyncAllJob ..> GranolaSyncJob : per connection
-    GranolaSyncJob --> GranolaSyncService
-    GranolaRematchJob --> GranolaMeetingProcessor
-    GranolaSyncService --> GranolaClient : list, get
-    GranolaSyncService --> GranolaMeeting : upsert
-    GranolaSyncService --> GranolaMeetingProcessor
-    GranolaMeetingProcessor --> GranolaAttendeeMatcher
-    GranolaAttendeeMatcher --> MatchResult
-    GranolaAttendeeMatcher ..> InvestorAccess : read
-    GranolaMeetingProcessor --> GranolaNoteFiler
-    GranolaNoteFiler --> Note : create, refresh
-    Note --> Investor : last interaction
-    Note --> InvestorAccess : touch point
-    GranolaConnection "1" o-- "*" GranolaMeeting
-    GranolaMeeting "1" o-- "*" Note
-    GranolaConnection ..> GranolaConnectionFailedNotifier : on failure
+flowchart TB
+    subgraph FW["Framework, exists today"]
+        CON["Connection"] --> RUN["Pass"]
+    end
+    subgraph MT["One meeting"]
+        ITEM["Meeting row"] --> LINK["Note link"]
+    end
+    RUN --> ITEM
+    LINK --> NOTE["Note"]
 ```
 
-### Change Footprint
+| Concept | What it is, in one line | Example | Stored in |
+|---|---|---|---|
+| Connection | One Granola key and its health | Workspace, by Priya | `integration_connections` |
+| Owner | Who the connection belongs to | Alpha Capital, or Raj | `owner_type`, `owner_id` |
+| Pass | One read of what changed | Every 15 min | `integration_sync_runs` |
+| Read point | Changes after this time are still to read | 14:15 less 2 min | `settings.cursor_at` |
+| Meeting row | The one row per meeting per firm, no summary | "Co-invest sync", pending | `integration_review_items` |
+| Note link | This note came from that meeting | Note 91 ↔ `not_abc/12` | `integration_record_links` |
+| Fingerprint | Digest of the note's text as last written | — | `integration_record_links.fingerprint` |
+| Holding connection | The one connection that keeps a meeting up to date | Raj's | The row's `integration_connection_id` |
 
-All new code lives in one new sub-domain, `app/packs/core/granola/`. Existing code only gains small
-hooks. Green is new, amber is modified, grey is reused unchanged. Exact file paths are per task in
-[tasks.md](tasks.md).
+#### Holding connection
+
+- **What:** several keys can return one meeting; exactly one connection holds it.
+- **Why:** framework rows are unique per connection, but a meeting must be filed once per firm.
+
+| Held by | Also read by | Result |
+|---|---|---|
+| Nobody | Workspace | Workspace holds it |
+| Workspace | The meeting owner's own connection | Owner's connection takes over |
+| Owner's own connection | Workspace | Workspace skips it |
+| A disconnected connection | Any live one | The live one takes over |
+| Another partner's connection | Workspace | Workspace skips it |
+
+- **Does not cover:** which investor. That is ④.
+
+### Walkthrough: one example, start to finish
+
+| # | When | What happens | Behind the scenes | Result |
+|---|---|---|---|---|
+| 1 | Mon 09:00 | Priya connects the workspace | Connect (①) checks the key | Connected |
+| 2 | Mon 09:01 | Last 90 days are read | Read (②) lists, then fetches each | Activity: read 40 |
+| 3 | — | "Q3 check-in" with Jane | Match (④) finds Acme Pension; File (⑤) writes | **Filed** |
+| 4 | — | "Co-invest sync" with Jane and Mark | Match (④) finds two | **To review** |
+| 5 | Mon 10:00 | Priya ticks both investors | Review (⑥) calls File (⑤) | **Filed**, two notes |
+| 6 | Tue | Raj connects his own key | Recognise (③): his connection takes over his meetings | Private notes added |
+| 7 | Wed | Priya edits the Q3 note; later Granola changes | File (⑤) sees a different fingerprint | Note unchanged |
+| 8 | Thu | The key is revoked | Read (②) is refused | **Needs reconnecting**, one alert |
+
+**What to notice:** nothing is guessed, a person's edit always wins, and steps 1, 2 and 8 are framework behaviour.
+
+### Key ideas
+
+| # | Idea | In one line | Card |
+|---|---|---|---|
+| 1 | One way | The client has GET methods only | [②](#-read) |
+| 2 | No new tables | Two framework tables hold everything | [Data model](#data-model-and-schema-changes) |
+| 3 | One row per meeting | It says filed, waiting, ignored or discarded | [③](#-recognise) |
+| 4 | Summary is not stored twice | Fetched again when a person files | [⑥](#-review) |
+
+**FAQ**
+
+| Question | Answer |
+|---|---|
+| Is AI used? | No. Attendee emails are exact data |
+| Does the notes code change? | No |
+
+---
+
+## 2. The same picture with real names
+
+### Picture
 
 ```mermaid
 flowchart LR
     classDef new fill:#d4edda,stroke:#2e7d32,color:#000
     classDef mod fill:#fff3cd,stroke:#b8860b,color:#000
-    classDef reuse fill:#eceff1,stroke:#90a4ae,color:#000
-
-    DB[("2 new tables<br/>+ 2 columns on notes")]:::new
-    Pack["core/granola pack<br/>models, services, jobs,<br/>controllers, policies, views, notifier"]:::new
-    Tests["4 Cucumber features,<br/>Granola stub, factories"]:::new
-    Guide["User guide"]:::new
-
-    NoteM["Note model<br/>meeting link, edited check,<br/>last-interaction rule"]:::mod
-    NoteV["Notes list + note card"]:::mod
-    Screens["Profile, entity settings,<br/>Investors menu"]:::mod
-    Config["Routes, sidekiq cron"]:::mod
-
-    Pattern["Deal-ingest pattern<br/>(status + review inbox shape)"]:::reuse
-    Enc["Rails encryption"]:::reuse
-    Notif["Standard notifier"]:::reuse
-    Libs["Faraday, Redcarpet,<br/>base job"]:::reuse
-    Touch["Touch-point check,<br/>note visibility rule"]:::reuse
-    Mock["@sync-http WebMock switch"]:::reuse
-
-    Pack --> DB
-    Pack --> NoteM
-    NoteM --> NoteV
-    Screens --> Pack
-    Config --> Pack
-    Pack -.follows.-> Pattern
-    Pack --> Enc
-    Pack --> Notif
-    Pack --> Libs
-    NoteM --> Touch
-    Tests --> Mock
-    Tests -.-> Pack
-    Guide -.-> Screens
+    A["① GranolaConnectionsController<br/>+ GranolaProvider<br/>+ IntegrationConnection<br/><i>checks and saves the key</i>"]:::mod
+    B["② IntegrationPassJob<br/>→ GranolaSync + GranolaClient<br/><i>reads what changed</i>"]:::mod
+    C["③ GranolaMeetingStore<br/><i>one row per meeting per firm</i>"]:::new
+    D["④ GranolaMeetingMatch<br/><i>emails to investors</i>"]:::new
+    E["⑤ GranolaNoteFiler<br/><i>only writer of notes</i>"]:::new
+    F["⑥ GranolaMeetingsController<br/><i>file, discard, re-match</i>"]:::new
+    A -- "connection" --> B
+    B -- "payload" --> C
+    C -- "new" --> D
+    C -- "accepted" --> E
+    D -- "one investor" --> E
+    D -- "reason" --> F
+    F -- "investor ids" --> E
 ```
 
----
+Green is new, amber changes existing framework files. Files are in the [LLD](lld.md#file-map).
 
-## Data Model and States
+### What the framework replaces
 
-### Data Model
+| First version | Now | New code left |
+|---|---|---|
+| `granola_connections` table | `integration_connections` | — |
+| `granola_meetings` table | `integration_review_items` | `ignored` status |
+| `notes.granola_meeting_id`, `notes.granola_digest` | `integration_record_links` | — |
+| `GranolaSyncAllJob`, cron entry | `IntegrationSweepJob` | — |
+| `GranolaSyncJob`, claim, retries | `IntegrationPassJob` | `sync_pass` |
+| Failure handling, 24-hour clock | `IntegrationConnection` health | — |
+| `GranolaConnectionFailedNotifier`, mailer | `IntegrationConnectionNotifier` | Recipient for personal connections |
+| Entity settings panel | Settings › Integrations | Key form |
+| WebMock stub | Simulated system | `GranolaMockApi` |
+| `Note#update_investor` change | Done in the filer | — |
 
-Two new tables, `granola_connections` and `granola_meetings`, plus two new columns on the existing
-`notes` table. Existing tables are shown only with the columns this feature reads or adds.
+### What each box does
 
-```mermaid
-erDiagram
-    entities ||--o{ granola_connections : "has"
-    entities ||--o{ granola_meetings : "has"
-    users ||--o{ granola_connections : "owns (kind=user)"
-    users ||--o{ granola_connections : "connected_by"
-    granola_connections |o--o{ granola_meetings : "imported (nullify on disconnect)"
-    users |o--o{ granola_meetings : "resolved author / resolved_by"
-    granola_meetings |o--o{ notes : "filed as (one per investor)"
-    investors ||--o{ notes : "owner (owner_type=Investor)"
-    investors ||--o{ investor_accesses : "contacts"
-    investor_accesses |o--o{ notes : "touch_point"
+| # | Real parts | What it does | When it runs | What it decides |
+|---|---|---|---|---|
+| ① | `GranolaConnectionsController`, `GranolaProvider`, `IntegrationConnectionPolicy` | Checks the key, creates or reconnects | Request | Who may connect; one live per owner |
+| ② | `IntegrationPassJob`, `GranolaSync`, `GranolaClient` | Lists and fetches meetings | Sweep, Sync now | When to move the read point |
+| ③ | `GranolaMeetingStore` | Finds or writes the meeting row | Per page, per meeting | Skip, take over, or continue |
+| ④ | `GranolaMeetingMatch` | Emails → investors, contact, reason | Per meeting | File, wait or ignore |
+| ⑤ | `GranolaNoteFiler` | Creates and refreshes notes | From ②, ⑥ | Edited, deleted or free to write |
+| ⑥ | `GranolaMeetingsController`, `GranolaMeetingPolicy`, `GranolaRematchJob` | The review page | Request | Who sees which rows |
 
-    granola_connections {
-        bigint id PK
-        bigint entity_id FK
-        string kind "user | workspace"
-        bigint user_id FK "NULL for workspace"
-        bigint connected_by_id FK
-        string scope_key UK "user:ID | workspace, unique with entity_id"
-        text api_key "encrypted"
-        string api_key_last4
-        string status "connected | needs_attention"
-        datetime cursor_at "next updated_after"
-        datetime sync_started_at "single-flight claim"
-        datetime last_synced_at
-        datetime last_success_at
-        datetime failure_notified_at
-        string last_error
-        json last_sync_stats "filed, review, ignored"
-    }
-
-    granola_meetings {
-        bigint id PK
-        bigint entity_id FK
-        bigint granola_connection_id FK "nullable"
-        string granola_note_id UK "unique with entity_id"
-        string title
-        datetime meeting_at "calendar start, else created_at"
-        string owner_email
-        string owner_name
-        json attendees "name, email"
-        text summary_markdown "NULL while ignored"
-        text private_notes_markdown "per-user connections only"
-        string web_url
-        datetime granola_updated_at
-        string status "needs_review | filed | ignored | discarded"
-        string match_tier "exact | domain | none | internal"
-        json candidate_investor_ids
-        json filed_investor_ids "never re-create after delete"
-        bigint user_id FK "resolved author, drives visibility"
-        bigint resolved_by_id FK
-        datetime resolved_at
-    }
-
-    notes {
-        bigint id PK
-        bigint owner_id "Investor"
-        bigint touch_point_id FK "InvestorAccess"
-        date on "meeting date"
-        string tags "granola"
-        bigint granola_meeting_id FK "NEW, nullify"
-        string granola_digest "NEW, SHA256 of details as last synced"
-    }
-
-    investors {
-        bigint id PK
-        date last_interaction_date "max(current, meeting date)"
-    }
-
-    investor_accesses {
-        bigint id PK
-        bigint entity_id
-        bigint investor_id
-        string email "matched against attendees"
-    }
-```
-
-**Indexes:** unique `granola_connections[entity_id, scope_key]`; unique
-`granola_meetings[entity_id, granola_note_id]`; `granola_meetings[entity_id, status, meeting_at]`
-for the inbox; `notes[granola_meeting_id]`.
-
-**Column rationale** (non-obvious columns only):
-
-**`granola_connections`**
-
-| Column | Why |
-|---|---|
-| `kind` + `user_id` | One table for both connection kinds (proposal decision 1). `user_id` NULL means workspace |
-| `scope_key` | MySQL has no partial unique index. `"user:<id>"` / `"workspace"` with a unique index on `[entity_id, scope_key]` enforces "one per user, one workspace per entity" at the DB level |
-| `connected_by_id` | Who gets failure alerts, and the fallback author for workspace notes |
-| `api_key` (encrypted) + `api_key_last4` | Secret is never decrypted for display. Last 4 characters render the masked key |
-| `cursor_at` | Granola `updated_after`. Only advanced after a fully successful pass |
-| `sync_started_at` | Single-flight claim so cron and "Sync now" can't run the same connection twice |
-| `last_success_at` / `failure_notified_at` | Drive the 24h prolonged-outage alert and stop repeat alerts |
-
-**`granola_meetings`**
-
-| Column | Why |
-|---|---|
-| `[entity_id, granola_note_id]` unique | Duplicate guard across a partner's key and the workspace key (spec: "Same meeting via two connections") |
-| `summary_markdown` NULL while ignored | Unmatched meetings (portfolio co, personal) never store content. Re-match re-fetches from Granola |
-| `private_notes_markdown` | Written only when the source connection is `kind=user`. A later workspace pass never blanks it |
-| `filed_investor_ids` | `Note` is **not** soft-deleted (`Trackable` is commented out in `note.rb:2`). This list is how "deleted note not recreated" is enforced: refresh only updates notes that still exist, and never creates for an investor already listed |
-| `user_id` | Resolved author, used for the note's `user` and for inbox visibility, mirroring `NotePolicy::Scope` |
-
-**`notes`**
-
-| Column | Why |
-|---|---|
-| `granola_meeting_id` | Links each filed note back to its meeting; one meeting can produce several notes (one per investor) |
-| `granola_digest` | SHA256 of `details` HTML as the sync last wrote it; a mismatch means a user edited it (see `granola_detached?`) |
-
-**Changes to existing models** (`Note`):
-
-- New association to `GranolaMeeting` (optional).
-- New derived predicate `granola_detached?` (see *Note sync ownership* above).
-- `update_investor`: only for Granola notes on an `Investor` owner,
-  `last_interaction_date` becomes `max(current, on)` instead of `created_at`. Manual notes and
-  `DealInvestor` owners keep today's behaviour.
-
-**FAQ**
-
-| Question | Answer |
-|---|---|
-| Why a digest instead of an `edited_by_user` flag? | A flag set in the notes controller misses edits from every other path (API, MCP tools, console). Comparing digests catches all of them without a callback on `Note`. The digest is taken after save, because ActionText normalises the HTML |
-
-### State Transitions
-
-#### Meeting status lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> filed: exact match, one investor
-    [*] --> needs_review: exact match, 2+ investors / domain match
-    [*] --> ignored: no match / internal only
-    ignored --> filed: re-match finds one investor
-    ignored --> needs_review: re-match finds several / domain
-    needs_review --> filed: reviewer files (1..N investors)
-    needs_review --> discarded: reviewer discards
-    filed --> filed: Granola update refreshes non-detached notes
-    discarded --> [*]
-```
-
-#### Connection status lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> connected: Connect with a key Granola accepts
-    connected --> syncing: claim_sync (cron or Sync now)
-    syncing --> connected: pass completes, cursor advanced
-    syncing --> connected: transient error, retried, cursor kept
-    syncing --> needs_attention: 401 or 403 from Granola
-    needs_attention --> connected: owner reconnects with a valid key
-    connected --> [*]: Disconnect (row deleted, notes kept)
-    needs_attention --> [*]: Disconnect
-    note right of syncing
-        not a stored status - it is the
-        sync_started_at claim (stale after 30 min)
-    end note
-```
-
-#### Note sync ownership
-
-```mermaid
-stateDiagram-v2
-    [*] --> synced: filer creates note, digest stored
-    synced --> synced: Granola update, refresh rewrites and re-digests
-    synced --> detached: user edits details in CapHive
-    detached --> detached: Granola update ignored
-    synced --> deleted: user deletes note
-    detached --> deleted: user deletes note
-    deleted --> [*]: never recreated (investor stays in filed_investor_ids)
-```
-
-`detached` is derived, not stored: `granola_digest` differs from the digest of the current `details`
-HTML.
-
----
-
-## Behaviour
-
-### Pipeline / Flow
-
-```mermaid
-flowchart TD
-    Cron(["sidekiq-cron<br/>every 15 minutes"]) --> AllJob["GranolaSyncAllJob#perform<br/>GranolaConnection.syncable.find_each"]
-    SyncNow(["Sync now / Connect<br/>(GranolaConnectionsController)"]) --> Job
-    AllJob -->|"perform_later(id) per connection"| Job["GranolaSyncJob#perform(connection_id)<br/>queue :low"]
-    Job --> Svc["GranolaSyncService.call(connection)"]
-    Svc --> Claim{"connection.claim_sync!<br/>claim acquired?"}
-    Claim -->|no| Stop(["no-op: another sync running"])
-    Claim -->|yes| List["GranolaClient#list_notes<br/>updated_after: cursor_at − 1 min<br/>30 per page, follow cursor"]
-    List --> Skip{"meeting unchanged<br/>(same granola_updated_at)<br/>or discarded?"}
-    Skip -->|yes| Next
-    Skip -->|no| Get["GranolaClient#get_note(id)"]
-    Get --> Upsert["GranolaMeeting.upsert_from_api!<br/>unique entity_id + granola_note_id"]
-    Upsert --> Proc["GranolaMeetingProcessor.call(meeting)"]
-    Proc --> Filed{"already filed?"}
-    Filed -->|yes| Refresh["GranolaNoteFiler.refresh<br/>update non-detached notes only"]
-    Filed -->|no| Match["GranolaAttendeeMatcher.call<br/>→ tier, investor_ids, touch_points"]
-    Match -->|":exact, 1 investor"| File["GranolaNoteFiler.call<br/>Note.create! per investor<br/>status filed"]
-    Match -->|":exact, 2+ investors<br/>or :domain"| Review["mark_needs_review!<br/>candidate_investor_ids"]
-    Match -->|":none / :internal"| Ignore["mark_ignored!<br/>drops summary + private notes"]
-    Refresh --> Next
-    File --> Next
-    Review --> Next
-    Ignore --> Next
-    Next{"more notes<br/>or pages?"} -->|yes| Skip
-    Next -->|no| Success["connection.record_success!<br/>advance cursor_at"]
-    List -. "AuthError / RetryableError" .-> Failure["connection.record_failure!<br/>needs_attention + notify, or retry_on"]
-
-    Review --> Inbox[["Granola Inbox<br/>GranolaMeetingsController"]]
-    Ignore --> Inbox
-    Inbox -->|"#file (filed_by: current_user)"| File
-    Inbox -->|"#discard → resolve!"| Discarded(["status discarded"])
-    Inbox -->|"#rematch → get_note → upsert"| Proc
-```
-
-### Sequence Diagrams
-
-Happy path: a scheduled sync auto-files a single-investor meeting.
+### One run, end to end
 
 ```mermaid
 sequenceDiagram
-    participant Cron as sidekiq-cron
-    participant AllJob as GranolaSyncAllJob
-    participant Job as GranolaSyncJob
-    participant Svc as GranolaSyncService
-    participant API as Granola API
-    participant GM as GranolaMeeting
-    participant Proc as GranolaMeetingProcessor
-    participant Match as GranolaAttendeeMatcher
+    participant Sweep as IntegrationSweepJob
+    participant Job as IntegrationPassJob
+    participant Sync as GranolaSync
+    participant API as GranolaClient
+    participant Store as GranolaMeetingStore
+    participant Match as GranolaMeetingMatch
     participant Filer as GranolaNoteFiler
-    participant NoteRec as Note (model)
-
-    Cron->>AllJob: every 15 minutes
-    AllJob->>Job: perform_later(connection.id) per syncable connection
-    Job->>Svc: call(connection)
-    Svc->>Svc: connection.claim_sync!
-    Svc->>API: GET /v1/notes?updated_after=cursor&page_size=30
-    API-->>Svc: [{id: not_abc, updated_at}], hasMore=false
-    Svc->>API: GET /v1/notes/not_abc
-    API-->>Svc: note (attendees, calendar_event, summary_markdown)
-    Svc->>GM: upsert_from_api!(connection, payload)
-    Svc->>Proc: call(meeting)
-    Proc->>Match: call(meeting)
-    Match-->>Proc: tier=:exact, investor_ids=[12], touch_points={12=>InvestorAccess 88}
-    Proc->>Filer: call(meeting, investor_ids: [12])
-    Filer->>NoteRec: create!(owner: Investor 12, on:, touch_point:, details:, tags: "granola")
-    NoteRec->>NoteRec: after_save update_investor (last_interaction_date = max(current, on))
-    Filer->>GM: mark_filed!(filed_investor_ids: [12])
-    Svc->>Svc: connection.record_success!(max updated_at)
-```
-
-Error and edge path: the key is revoked mid-sync, and an ambiguous meeting is parked.
-
-```mermaid
-sequenceDiagram
-    participant Job as GranolaSyncJob
-    participant Svc as GranolaSyncService
-    participant API as Granola API
-    participant Conn as GranolaConnection
-    participant Proc as GranolaMeetingProcessor
-    participant GM as GranolaMeeting
-    participant Notifier as GranolaConnectionFailedNotifier
-
-    Job->>Svc: call(connection)
-    Svc->>API: GET /v1/notes/not_xyz
-    API-->>Svc: note, attendees match Investor 12 and Investor 40
-    Svc->>Proc: call(meeting)
-    Proc->>GM: mark_needs_review!(candidate_investor_ids: [12, 40])
-    Svc->>API: GET /v1/notes?cursor=...
-    API-->>Svc: 401 Unauthorized
-    Svc->>Conn: record_failure!(GranolaClient::AuthError)
-    Conn->>Conn: status = needs_attention, cursor_at unchanged
-    Conn->>Notifier: with(record: conn, entity_id:).deliver_later(conn.connected_by)
-    Note over Svc,Conn: Retryable errors (429/5xx/timeout) re-raise instead.<br/>ActiveJob retry_on handles them. Notifier fires only once<br/>last_success_at is more than 24h old.
-```
-
-Connecting a key: verify it first, then start the 90-day backfill.
-
-```mermaid
-sequenceDiagram
-    actor Raj as Raj (fund employee)
-    participant Ctrl as GranolaConnectionsController
-    participant Pol as GranolaConnectionPolicy
-    participant API as Granola API
-    participant Conn as GranolaConnection
-    participant Job as GranolaSyncJob
-
-    Raj->>Ctrl: POST /granola_connections (kind user, api_key)
-    Ctrl->>Pol: create?
-    Pol-->>Ctrl: true (own per-user connection)
-    Ctrl->>API: GET /v1/notes?page_size=1 (verify)
-    alt key rejected (401/403)
-        API-->>Ctrl: 401
-        Ctrl-->>Raj: inline error, nothing saved
-    else key accepted
-        API-->>Ctrl: 200
-        Ctrl->>Conn: save (encrypted key, last4, cursor_at = 90 days ago)
-        Ctrl->>Job: perform_later(connection.id)
-        Ctrl-->>Raj: Connected, backfill started
-    end
-```
-
-Review inbox: a fund admin files an ambiguous meeting to two investors.
-
-```mermaid
-sequenceDiagram
-    actor Priya as Priya (fund admin)
-    participant Ctrl as GranolaMeetingsController
-    participant Pol as GranolaMeetingPolicy
-    participant Filer as GranolaNoteFiler
-    participant GM as GranolaMeeting
-    participant NoteRec as Note (model)
-    participant Inv as Investor
-
-    Priya->>Ctrl: PATCH /granola_meetings/7/file (investor_ids 12, 40)
-    Ctrl->>Pol: file?
-    Pol-->>Ctrl: true (admin, same entity)
-    Ctrl->>Filer: call(meeting, investor_ids, filed_by Priya)
-    Filer->>GM: lock
-    Filer->>Inv: where(entity_id, id in 12, 40)
-    alt an id is outside the entity
-        Filer-->>Ctrl: RecordNotFound
-        Ctrl-->>Priya: flash Investor not found, nothing filed
-    else both found
-        loop each investor not in filed_investor_ids
-            Filer->>NoteRec: create! (owner, on, touch_point, tag granola)
-            NoteRec->>Inv: update_investor (last_interaction_date = max)
-            Filer->>NoteRec: store granola_digest
+    Sweep->>Job: perform_later(connection, schedule)
+    Job->>Job: claim_pass!
+    Job->>Sync: sync_pass(connection, run)
+    loop each page of 30
+        Sync->>API: list_notes(created_after, updated_after, cursor)
+        Sync->>Store: known(ids), firm-wide
+        loop each new or changed meeting
+            Sync->>API: get_note(id)
+            Sync->>Match: call(connection, payload)
+            Match-->>Sync: one investor
+            Sync->>Filer: file(row, payload, investors)
+            Filer->>Filer: lock, note, link, row accepted
         end
-        Filer->>GM: status filed, filed_investor_ids, resolve(Priya, filed)
-        Ctrl-->>Priya: turbo_stream remove row
     end
+    Sync->>Sync: move the read point
+    Sync-->>Job: read, written, skipped, failed
+    Job->>Job: record_success!
 ```
 
-Granola changes a meeting that was already filed, and one of its notes was edited in CapHive.
+### Lifecycles
+
+Meeting row (stored in `integration_review_items.status`):
 
 ```mermaid
-sequenceDiagram
-    participant Svc as GranolaSyncService
-    participant GM as GranolaMeeting
-    participant Proc as GranolaMeetingProcessor
-    participant Filer as GranolaNoteFiler
-    participant N1 as Note on Acme Pension
-    participant N2 as Note on Acme SPV
-
-    Svc->>GM: upsert (new summary, granola_updated_at)
-    Svc->>Proc: call(meeting)
-    Proc->>Filer: refresh(meeting) because status is filed
-    Filer->>N1: granola_detached?
-    N1-->>Filer: false (digest matches)
-    Filer->>N1: update details, on, touch_point, new digest
-    Filer->>N2: granola_detached?
-    N2-->>Filer: true (user edited)
-    Note over Filer,N2: skipped, shows Edited in CapHive line
-    Note over Filer: deleted notes are absent from meeting.notes and never recreated
+stateDiagram-v2
+    [*] --> accepted: one investor
+    [*] --> pending: not certain
+    [*] --> ignored: nobody known
+    ignored --> accepted: re-match or changed
+    ignored --> pending: re-match or changed
+    pending --> accepted: person files
+    pending --> dismissed: person discards
+    accepted --> accepted: Granola changed
+    dismissed --> [*]
 ```
 
-Re-match an ignored meeting after a contact is added.
+- Screen words: pending = To review, accepted = Filed, dismissed = Discarded.
+- The connection's lifecycle is the framework's, unchanged.
 
-```mermaid
-sequenceDiagram
-    actor Priya as Priya (fund admin)
-    participant Ctrl as GranolaMeetingsController
-    participant GM as GranolaMeeting
-    participant API as Granola API
-    participant Proc as GranolaMeetingProcessor
-
-    Priya->>Ctrl: PATCH /granola_meetings/9/rematch
-    alt meeting.granola_connection is gone
-        Ctrl-->>Priya: flash reconnect to re-match
-    else connection present
-        Ctrl->>API: GET /v1/notes/not_9 (ignored rows hold no summary)
-        API-->>Ctrl: note
-        Ctrl->>GM: upsert_from_api
-        Ctrl->>Proc: call(meeting)
-        Proc-->>Ctrl: filed / needs_review / still ignored
-        Ctrl-->>Priya: turbo_stream remove or replace row
-    end
-```
-
-### Worked Examples
-
-**ID legend:** **H** = Happy path · **E** = Edge case · **X** = Error (exception) case. IDs are
-referenced from tasks.md and Cucumber scenario names.
-
-**Shared setup:**
-
-| Record | Name | Key data |
-|---|---|---|
-| Entity | Alpha Capital | — |
-| Fund admin | Priya | priya@alphacap.com |
-| Fund employee | Raj | raj@alphacap.com |
-| Investor + contact | Acme Pension / Jane Doe | jane@acmepension.com |
-| Investor + contact | Acme Co-invest SPV / Mark Lee | mark@acmepension.com |
-| Investor + contact | Bluewater FO / Ann Roy | ann@bluewater.co |
-
-#### Happy Path
-
-| # | Scenario | Given | When | Then | Spec scenario | Feature |
-|---|---|---|---|---|---|---|
-| H1 | Connect a per-user key | Raj has no connection; Granola accepts his key ending `1a2b` | Raj clicks Connect on his profile | Connected; key shown as `grn_••••••••1a2b`; 90-day backfill queued | Valid per-user key | connections |
-| H2 | Auto-file a one-investor meeting | Raj connected; "Q3 check-in" on 28/09/2026 with raj@ and jane@acmepension.com; summary "Reaffirmed Fund III"; private notes "Pushy on fees" | Sync runs | Acme Pension gets 1 note: author Raj, dated 28/09/2026, with Jane Doe, tag granola, title + summary + "Private notes" heading, Open in Granola link; meeting `filed`; last interaction 28/09/2026 | New meeting picked up · Single investor exact match is auto-filed · Note fields · Private notes via per-user connection · Author with per-user connection · Recent meeting | sync |
-| H3 | Re-sync is idempotent | H2 has run | Sync runs again, meeting unchanged | Still exactly 1 note; last-sync time updated; no Granola fetch for that meeting | Nothing new | sync |
-| H4 | Review, then file to two investors | "Co-invest sync" with jane@ and mark@acmepension.com | Sync runs; Priya ticks both candidates and clicks File | After sync: `needs_review` with 2 candidates, no notes. After File: 1 note on each, row gone, resolved by Priya | Multiple investors go to review · File to several investors | inbox |
-| H5 | Domain match filed to one investor | "Intro call" with tom@bluewater.co (not a contact) | Sync runs; Priya picks Bluewater FO and clicks File | After sync: `needs_review`, candidate Bluewater FO. After File: 1 note on Bluewater FO | Domain-only match goes to review · File to one investor | inbox |
-| H6 | Unedited note follows Granola | H2's note untouched in CapHive | Summary changes in Granola to "Reaffirmed Fund III and IV"; sync runs | Note shows the new summary and a new digest | Unedited note refreshed | updates |
-
-#### Edge Cases
-
-| # | Scenario | Given | When | Then | Spec scenario | Feature |
-|---|---|---|---|---|---|---|
-| E1 | Same meeting via two keys | Workspace (Priya) and Raj's key both return the H2 meeting | Both syncs run | One meeting record, one note, author Raj, private notes present | Same meeting via two connections | sync |
-| E2 | Internal-only meeting | Meeting with only raj@ and priya@alphacap.com | Sync runs | `ignored`; no note; no summary stored | Internal-only meeting is ignored | sync |
-| E3 | Stranger on a public domain | Meeting with stranger@gmail.com; a contact also uses gmail.com | Sync runs | `ignored`; no candidate from the gmail.com overlap | Public email domains never domain-match · No match is ignored | sync |
-| E4 | Old meeting doesn't rewind history | Acme Pension last interaction 20/09/2026 | A meeting from 01/08/2026 is filed | Last interaction stays 20/09/2026 | Backfilled old meeting | sync |
-| E5 | Workspace author fallback | Workspace connected by Priya; meeting owner advisor@consult.io has no login; attendee jane@ | Workspace sync runs | Note on Acme Pension authored by Priya, with "Imported from Granola (owner: advisor@consult.io)"; no private notes | Author with workspace connection | sync |
-| E6 | Edited note is protected | H2's note edited by Priya to add "Follow up in Nov" | Summary changes in Granola; sync runs | Note unchanged; shows "Edited in CapHive — later Granola changes are not applied" | Edited note preserved | updates |
-| E7 | Deleted note stays deleted | Priya deleted H2's note | Meeting changes in Granola; sync runs | No note recreated on Acme Pension | Deleted note not recreated | updates |
-| E8 | Discard sticks | A meeting in the Inbox | Priya clicks Discard; later the meeting changes in Granola | Row gone and never returns | Discard | inbox |
-| E9 | Re-match after adding a contact | Meeting with sam@startup.io is `ignored` | Priya adds sam@startup.io to Bluewater FO, clicks Re-match | Meeting filed on Bluewater FO | Re-match after adding a contact | inbox |
-| E10 | Non-admin sees only own meetings | Inbox holds Raj's meeting and one resolved to Priya | Raj opens the Inbox | Only Raj's meeting listed; Priya sees both | Inbox visibility follows note visibility | inbox |
-| E11 | Disconnect keeps notes | H2 has run | Raj clicks Disconnect and confirms | Connection and key gone; Acme Pension's note remains | Disconnect keeps imported notes | connections |
-
-#### Error Cases
-
-| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
-|---|---|---|---|---|---|---|
-| X1 | Invalid key on Connect | Granola rejects `grn_bad` | Raj clicks Connect | Inline "Granola rejected this API key. Check it and try again."; nothing saved; no alert | Rejected key | connections |
-| X2 | Non-admin tries workspace | Raj is not a fund admin | Raj opens entity settings; posts a workspace connection directly | Section not shown; request denied | Workspace connection restricted to fund admins | connections |
-| X3 | Second per-user connection | Raj already connected | Raj submits another key as a new connection | Refused; offered Disconnect or reconnect instead | Only one connection of each kind | connections |
-| X4 | Key revoked mid-sync | Raj connected; Granola now returns 401 | Sync runs; later Raj enters a valid key | Needs attention with reason; cursor unchanged; Raj gets email + in-app alert; cron skips it. After reconnect: connected, resumes from the old cursor | Revoked key · Reconnect resumes | updates |
-| X5 | Granola down for a day | Every call returns 503 | Syncs retry for 24 hours | No alert until 24h without success, then exactly one to Raj; none again until a success and a new failure | Prolonged outage | updates |
-| X6 | Filing to another fund's investor | An investor id from a different entity | Priya submits File with it | "Investor not found"; nothing filed | Cross-entity investor rejected | inbox |
-| X7 | Re-match with connection gone | Raj disconnected; his ignored meeting remains | Priya clicks Re-match | "The Granola connection that imported this meeting has been disconnected — reconnect to re-match" | — (design-only guard) | inbox |
-
-**FAQ**
-
-| Question | Answer |
-|---|---|
-| What is the retry behaviour for a 500 from Granola? | Retried with backoff, 5 attempts. The cursor does not move, so the next cron pass covers it too. The connector is alerted only after 24h without success (X5) |
-
----
-
-## Key Components
-
-Responsibilities are summarised here. The collaborations are in the Class Diagram and the timing is
-in the Sequence Diagrams.
-
-| Component | Responsibility | Notes |
-|---|---|---|
-| `GranolaClient` | The only class that talks HTTP to `public-api.granola.ai/v1` | Bearer key; 10s/30s timeouts; 0.2s spacing between calls (Granola allows 5 req/s); raises `AuthError` (401/403), `RetryableError` (429 honouring Retry-After, 5xx, timeout), `Error` |
-| `GranolaSyncService` | One incremental pass for one connection | Claim, then page through `updated_after`, batch-lookup existing meetings per page, skip unchanged or discarded, fetch, upsert, process. The cursor advances only if every meeting in the pass succeeded |
-| `GranolaAttendeeMatcher` | Attendee emails → `MatchResult` | Deterministic, no LLM. Decision flow below |
-| `GranolaMeetingProcessor` | Routes one meeting by status and match | Discarded: no-op. Filed: refresh. Needs review: update candidates only, never auto-file. New or ignored: match and route |
-| `GranolaNoteFiler` | Creates and refreshes notes, transactionally | Decision flow below. Markdown goes through the existing Redcarpet setup with `escape_html` |
-| `GranolaSyncAllJob` / `GranolaSyncJob` | Scheduling and retries | Cron registered next to `SchedulerPollingJob` in `config/initializers/sidekiq.rb`; the pass runs inside `Chewy.strategy(:atomic)` |
-| `GranolaRematchJob` | Bulk "Re-match all" | Up to 500 most recent ignored meetings in the user's scope |
-
-### Decision Flows
-
-#### Matching
-
-```mermaid
-flowchart TD
-    Start(["attendee emails<br/>normalised, blanks dropped"]) --> Internal["remove emails of users<br/>in this entity"]
-    Internal --> AnyExt{"any external<br/>attendees left?"}
-    AnyExt -->|no| TInternal(["tier internal → ignored"])
-    AnyExt -->|yes| Exact["InvestorAccess in entity<br/>with email in externals"]
-    Exact --> HowMany{"distinct investors<br/>matched exactly"}
-    HowMany -->|1| TExact1(["tier exact, 1 investor → auto-file<br/>touch point = first matching contact"])
-    HowMany -->|2 or more| TExactN(["tier exact, many → needs_review"])
-    HowMany -->|0| Domains["external domains minus<br/>PUBLIC_EMAIL_DOMAINS"]
-    Domains --> DomHit{"any contact in entity<br/>on those domains?"}
-    DomHit -->|yes| TDomain(["tier domain → needs_review"])
-    DomHit -->|no| TNone(["tier none → ignored"])
-```
-
-#### Filing
-
-```mermaid
-flowchart TD
-    In(["GranolaNoteFiler.call<br/>meeting, investor_ids, filed_by"]) --> Lock["lock meeting row<br/>open transaction"]
-    Lock --> Load{"all investor_ids<br/>in meeting's entity?"}
-    Load -->|no| Deny(["RecordNotFound, rollback"])
-    Load -->|yes| Each["for each investor"]
-    Each --> Already{"in filed_investor_ids?"}
-    Already -->|yes| Skip["skip: filed before,<br/>maybe deleted since"]
-    Already -->|no| Author{"connection kind"}
-    Author -->|user| AUser["author = connection user<br/>include private notes"]
-    Author -->|workspace| AWs{"owner email is a<br/>user in entity?"}
-    AWs -->|yes| AOwner["author = that user"]
-    AWs -->|no| AFallback["author = connected_by<br/>add Imported from Granola line"]
-    AUser --> Create
-    AOwner --> Create
-    AFallback --> Create
-    Create["create Note on investor<br/>on = meeting date, tag granola,<br/>touch point, then store digest"] --> Mark
-    Skip --> Mark
-    Mark["meeting status filed<br/>append filed_investor_ids<br/>resolve if filed_by present"] --> Done(["commit"])
-```
-
-**FAQ**
-
-| Question | Answer |
-|---|---|
-| Why not reuse `DealIngestProcessor` / `WarehouseItem`? | `WarehouseItem.deal_id` is NOT NULL and points at `AgentIngestedEmail`, and the deal flow starts with an LLM parse this feature does not need. We copy the shape (string status, resolve, candidate ids), not the tables |
-| Why no LLM? | Granola already gives structured attendee emails. A guess is the one failure this feature must avoid |
-| Why poll instead of webhooks? | Granola has no webhooks. `updated_after` is its documented incremental mechanism |
-| Why never auto-file a meeting already in review? | A reviewer may be looking at it. Moving it out of the inbox silently would be surprising |
-
----
-
-## Controllers and Routes
-
-All routes go in `config/routes/core.rb`.
-
-| Verb and path | Action | Does | Responds with |
-|---|---|---|---|
-| `POST /granola_connections` | `create` | authorize, verify key with Granola, save, queue backfill | redirect back; inline error if rejected |
-| `PATCH /granola_connections/:id` | `update` | reconnect with a new key; keeps `cursor_at` | redirect back |
-| `DELETE /granola_connections/:id` | `destroy` | delete connection; meetings nullified, notes kept | redirect back (after `turbo-confirm`) |
-| `POST /granola_connections/:id/sync` | `sync` | queue `GranolaSyncJob` | "Sync started" flash |
-| `GET /granola_meetings?status=` | `index` | inbox tabs `needs_review` / `ignored`, paginated, candidate names batch-loaded | HTML |
-| `PATCH /granola_meetings/:id/file` | `file` | `GranolaNoteFiler.call` with `filed_by` | turbo_stream remove row |
-| `PATCH /granola_meetings/:id/discard` | `discard` | `resolve!(discarded)` | turbo_stream remove row |
-| `PATCH /granola_meetings/:id/rematch` | `rematch` | re-fetch, upsert, process | turbo_stream remove or replace row |
-| `POST /granola_meetings/rematch_all` | `rematch_all` | queue `GranolaRematchJob` | flash |
-
----
-
-## Policy
-
-**Access control:**
-
-| Role | Connections | Granola Inbox |
-|---|---|---|
-| Fund admin (`company_admin`) | own per-user connection; the entity's workspace connection | every meeting in the entity |
-| Fund employee (non-admin, `enable_investors`) | own per-user connection only | meetings whose resolved author is them |
-| Investor / investor advisor | none | none |
-| Support (`support?`) | as fund admin | as fund admin |
-
-```mermaid
-flowchart TD
-    Req(["request on a GranolaMeeting"]) --> Ent{"meeting.entity_id ==<br/>user.entity_id?"}
-    Ent -->|no| No(["deny"])
-    Ent -->|yes| Inv{"enable_investors and<br/>not investor advisor?"}
-    Inv -->|no| No
-    Inv -->|yes| Adm{"company_admin<br/>or support?"}
-    Adm -->|yes| Yes(["allow"])
-    Adm -->|no| Own{"meeting.user_id ==<br/>user.id?"}
-    Own -->|yes| Yes
-    Own -->|no| No
-```
-
-- `GranolaMeetingPolicy::Scope` applies the same rule as a query, mirroring `NotePolicy::Scope`.
-- `GranolaConnectionPolicy`: a `kind=user` connection is allowed only when `record.user_id == user.id`.
-  `kind=workspace` uses the same admin test as `EntityPolicy#update?` (`entity_policy.rb:56-57`).
-- **Multi-tenancy:** every query scopes by `entity_id`: connections, meetings, matcher contacts and
-  users, and the filer's investor load. An investor id from another entity raises instead of filing.
-
----
-
-## UI Changes
-
-This section walks through the UI as the people using it will. It starts with where Granola shows
-up, then covers each journey with its screen and steps, and ends with notes for whoever builds it.
-User-facing rules (messages, validation) are in the [proposal](proposal.md#behavior-rules).
-
-### At a glance
+### What users see
 
 | Where in CapHive | Today | After this change | Who sees it |
 |---|---|---|---|
-| My profile | No Granola | New **Granola** panel to connect your own account | Any fund employee, on their own profile |
-| Entity settings | No Granola | New **Granola workspace** panel to connect the fund's shared account | Fund admins |
-| Investors menu | — | New **Granola Inbox (3)** link, shown once the fund has a connection | Fund admins and employees |
-| Granola Inbox | Doesn't exist | **New page** listing meetings CapHive couldn't place | Admins see all; employees see their own meetings |
-| Investor → Notes tab | Manual notes only | Granola meetings appear as notes, tagged `granola`, with a link back | Same as notes today |
-| Email + bell alert | — | "Granola connection needs attention" | The person who connected the key |
+| Settings › Integrations | No Granola | Card, connection page, Activity | Company admins |
+| My profile | — | **Granola** card | Fund team members, own profile |
+| Stakeholders menu | Notes, Needs Filing | + **Granola Meetings** | Anyone who can see a Granola connection |
+| Granola Meetings | — | New page | Same |
+| Investor › Notes | Manual notes | + imported notes | As today |
 
-```mermaid
-flowchart LR
-    J1["Journey 1<br/>Connect"] --> J2["Journey 2<br/>Meetings arrive<br/>on investors"]
-    J2 --> J3["Journey 3<br/>Review what<br/>couldn't be placed"]
-    J3 --> J4["Journey 4<br/>Rescue an<br/>ignored meeting"]
-    J1 -.-> J5["Journey 5<br/>Connection breaks"]
-    J5 -.-> J1
-```
+The main journey is in the [proposal](proposal.md#workflow-journey).
 
-### Journey 1: A partner connects Granola
+**Screen standards**
 
-```
-My profile
-┌──────────────────────────────────────────────────────┐
-│  Granola                                              │
-│  ① Status:  ○ Not connected                           │
-│  ② API key: [ grn_...                          ]      │
-│     Where do I find my key? (Granola → Settings → API)│
-│  ③ ⚠ Filed meetings, including your private notes,    │
-│     become visible to fund admins.                    │
-│  ④ [ Connect ]                                        │
-└──────────────────────────────────────────────────────┘
-          after Connect succeeds
-┌──────────────────────────────────────────────────────┐
-│  Granola                                              │
-│  ① Status:  ● Connected                               │
-│  ② API key: grn_••••••••1a2b                          │
-│  ⑤ Last sync: 30/09/2026 14:15 — 3 filed, 1 to review │
-│  ⑥ [ Sync now ]   ⑦ [ Disconnect ]                    │
-└──────────────────────────────────────────────────────┘
-```
+| Screen | Kind | Copies | Breadcrumbs | Tabs | Turbo | Stats cards | Filter + search | Actions | Help | Full width |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Key form | form | `integration_webhooks/new` | Settings › Integrations › Connect Granola | — | none, full submit | — | — | Connect, Cancel | ⓘ on the field: where the key is | FormCard |
+| Connection page | show | `integration_connections/show`, reused | existing; My profile › Granola for a non-admin | Meetings, Activity | existing | existing | existing | existing | existing | existing |
+| Granola Meetings | index | `needs_filing/index` | Stakeholders › Granola Meetings | status pills, lazy | row and counts by stream | 4, equal to rows per status | search by title | File, Discard, Re-match | title ⓘ; empty state per tab | `mw-100` |
+| Profile card | card | `plaid/_bank_feed_card` | My profile | — | none | — | — | Connect, or Open | ⓘ privacy warning | in the page |
 
-| Step | The user… | They see |
+### Design decisions
+
+**At a glance**
+
+| # | Decision | Why, in one line |
 |---|---|---|
-| 1 | Opens **My profile** and finds the Granola panel | ① Not connected, ② empty key field, ③ the visibility warning |
-| 2 | Pastes their key and clicks ④ **Connect** | Wrong key: the error appears under the field and nothing is saved. Right key: the panel switches to Connected |
-| 3 | Waits a few minutes | ⑤ fills in once the first import (last 90 days) finishes. Their meetings start appearing on investors (Journey 2) |
-| 4 | Optionally clicks ⑥ **Sync now** | "Sync started". ⑤ updates on the next visit |
-| 5 | Optionally clicks ⑦ **Disconnect** and confirms | Back to Not connected. Notes already imported stay |
+| D1 | One way, GET only | The user's rule; also the smallest permission |
+| D2 | Meeting row = `IntegrationReviewItem` | Already unique per external id with a status and reviewer |
+| D3 | One holding connection per meeting | Framework uniqueness is per connection |
+| D4 | Personal connections: owner kind `User` | Partners' private notes need their own key |
+| D5 | Own page, not the CRM Review tab | That tab creates commitments |
+| D6 | Own filer, shared fingerprint | `IntegrationCaptureFiler` handles one typed message by its sender |
+| D7 | Note code untouched | Business code never calls integrations |
+| D8 | Polling, no webhooks | Registering one writes to Granola |
+| D9 | Matching follows Smart email filing | One rule for "who is this about" |
 
-A fund admin connects the shared workspace from **Entity settings → Granola workspace**. It's the
-same panel and the same steps. Only admins see it.
+#### D1. One way, GET only
+- **Problem:** Granola's API now also imports, deletes and registers webhooks.
+- **Decision:** `GranolaClient` has `list_notes` and `get_note` only. `revoke` on disconnect does nothing.
+- **Why:**
+  - Confirmed by the user on 2026-12-23.
+  - A bug can't damage a partner's Granola.
+- **Not chosen:** a two-way client "for later" — nobody asked for it.
+- **Where:** `GranolaClient`; proved by E12.
 
-### Journey 2: A meeting shows up on the investor (no clicks)
+#### D2. The meeting row is a review item
+- **Problem:** we must remember every meeting, including ignored and discarded ones.
+- **Decision:** one `IntegrationReviewItem` per meeting, `external_type` "Meeting", plus a new status `ignored`.
+- **Why:**
+  - Unique index, status, reviewer and 4 KB `fields` exist.
+  - 4 KB leaves no room for a summary, so content minimisation is built in.
+- **Not chosen:** a `granola_meetings` table — it repeats this one. `upsert_from!` is not used either: its return and flag rules are for deals.
+- **Where:** `GranolaMeetingStore`.
 
-```
-Investor: Acme Pension → Notes tab
-┌──────────────────────────────────────────────────────┐
-│  28/09/2026 · Q3 check-in — Acme Pension  ① [granola] │
-│  By Raj Menon · ② With: Jane Doe                      │
-│                                                      │
-│  ③ • Reaffirmed commitment to Fund III               │
-│     • Asked for DPI by vintage                       │
-│     Private notes                                    │
-│     • Pushy on fees                                  │
-│                                                      │
-│  ④ Open in Granola ↗                                 │
-│  ⑤ Edited in CapHive — later Granola changes are not  │
-│     applied                          (only if edited) │
-└──────────────────────────────────────────────────────┘
-```
+#### D3. One holding connection
+- **Problem:** Raj's key and the workspace key both return "Q3 check-in".
+- **Decision:** the store looks across all the firm's Granola connections, using the table in [Holding connection](#holding-connection). Taking over creates the row and links on the new connection and deletes the old ones, in one transaction.
+- **Why:**
+  - Only the owner's key returns private notes, so it must win.
+  - Otherwise a workspace read would erase them.
+- **Not chosen:** a firm-wide unique index — it would change the table for every connector.
+- **Where:** `GranolaMeetingStore`, under the lock in [Transactions](#transactions-and-queries).
 
-| Step | What happens | What the user sees |
-|---|---|---|
-| 1 | The partner finishes a call with jane@acmepension.com. Granola writes the summary | Nothing in CapHive yet |
-| 2 | Within ~15 minutes CapHive picks it up and recognises Jane as Acme Pension's contact | A new note on Acme Pension: ① tag, ② the contact met, ③ summary (+ private notes for a personal key), ④ link back |
-| 3 | The summary is edited later in Granola | The note updates on its own, unless someone edited it in CapHive, in which case it stays as is and shows ⑤ |
+#### D4. Connections that belong to a person
+- **Problem:** the framework allows firm, fund and company owners, and only company admins.
+- **Decision:** add `User` to `OWNER_TYPES`. The policy adds one rule: you may manage a connection you own. Alerts go to the owner.
+- **Why:**
+  - Granola notes are private by default; a workspace key misses them.
+  - Confirmed by the user on 2026-12-23, as phase 5.
+- **Not chosen:** firm-owned rows with a user id in settings — access would hang on a JSON value.
+- **Where:** `IntegrationConnection`, `IntegrationConnectionPolicy`. **This changes shared code**, so it is its own phase (5). Phases 1–4 work without it.
 
-### Journey 3: An admin reviews meetings CapHive couldn't place
+#### D5. Own review page
+- **Problem:** the Review tab's Accept form asks for a fund and an amount.
+- **Decision:** a `Granola Meetings` page across connections.
+- **Why:** one inbox for an admin with several connections, and no branches in CRM code.
+- **Also in Integrations:** the connection page has a **Meetings** tab showing the same list for that connection (user, 2026-12-23).
+- **Not chosen:** provider hooks in `IntegrationReviewItemsController` — two unrelated forms behind one action.
+- **Where:** `GranolaMeetingsController`.
 
-```
-Investors menu → Granola Inbox (2)
-┌────────────────────────────────────────────────────────────────────┐
-│  Granola Inbox            ① [ To review (2) ]  [ Ignored ]          │
-│                                                                    │
-│  ② Co-invest sync · 28/09/2026 · owner Raj Menon       ↗ Granola    │
-│     Attendees: jane@acmepension.com, mark@acmepension.com          │
-│  ③ Why here: attendees belong to 2 investors                        │
-│  ④ ☐ Acme Pension   ☐ Acme Co-invest SPV                            │
-│  ⑤ Other investor: [ search…            ▾ ]                         │
-│  ⑥ [ File ] (greyed until an investor is ticked)   ⑦ [ Discard ]    │
-│ ────────────────────────────────────────────────────────────────── │
-│  Intro call · 27/09/2026 · owner Priya Shah            ↗ Granola    │
-│  Why here: email domain match only (tom@bluewater.co)              │
-│  ☐ Bluewater FO                                                    │
-│  [ File ]   [ Discard ]                                            │
-└────────────────────────────────────────────────────────────────────┘
-```
+#### D6. Own filer
+- **Problem:** Slack capture already files notes once and protects edits.
+- **Decision:** reuse its record link and `plain_text_fingerprint`, not the filer.
+- **Why:** capture recreates a deleted note, limits text to 10,000 characters, takes plain text and one owner. Granola needs the opposite of each.
+- **Not chosen:** options on `IntegrationCaptureFiler` — four switches for one caller.
+- **Where:** `GranolaNoteFiler`.
 
-| Step | The user… | They see |
-|---|---|---|
-| 1 | Clicks **Granola Inbox (2)** in the Investors menu | ① the To review tab. Admins see every meeting; employees only their own |
-| 2 | Reads a row | ② meeting and owner, ③ why CapHive didn't file it, ④ the investors it might belong to |
-| 3 | Ticks one or more investors (or searches ⑤ for a different one) | ⑥ File becomes clickable |
-| 4 | Clicks **File** | The row disappears, the count drops to (1), and each ticked investor gets the note from Journey 2 |
-| 5 | Or clicks ⑦ **Discard** | The row disappears for good, even if the meeting changes in Granola later |
+#### D7. Notes code untouched
+- **Problem:** saving a note sets the investor's last interaction to the note's created date.
+- **Decision:** the filer reads the date first and, in the same transaction, sets it to the later of that and the meeting date. The "until someone edits it" sentence is part of the note's text.
+- **Why:** manual notes keep today's behaviour exactly.
+- **Not chosen:** a Granola branch in `Note` — a core model would know about a connector.
+- **Known limit:** editing an imported note by hand sets last interaction to its import date, as for every note today.
+- **Where:** `GranolaNoteFiler`.
 
-### Journey 4: Rescue an ignored meeting
+#### D8. Polling
+- **Problem:** Granola added webhooks after the first version.
+- **Decision:** poll every 15 minutes.
+- **Why:** 15 minutes is enough, and registering an endpoint is a write (D1).
+- **Not chosen:** asking admins to register it by hand — more setup for a few minutes gained.
+- **Where:** `pass_interval`.
 
-| Step | The user… | They see |
-|---|---|---|
-| 1 | Opens the **Ignored** tab | Meetings where no attendee is a known investor contact (title, date, attendees only, with no summary kept) |
-| 2 | Spots a real LP meeting with sam@startup.io, who isn't a contact yet | — |
-| 3 | Adds sam@startup.io as a stakeholder of Bluewater FO | The usual stakeholder screen |
-| 4 | Returns and clicks **Re-match** on that row | The row leaves the Ignored tab and the note appears on Bluewater FO. If it now matches several investors, it moves to **To review** instead |
+#### D9. Matching
+- **Problem:** email filing has since set the house rule for matching people.
+- **Decision:** approved contacts or primary email; staff excluded; merged-away stakeholders excluded; domain from `primary_email_domain`, never `InvestorEmailMatcher::GENERIC_DOMAINS`.
+- **Why:** the same person must lead to the same investor in both features.
+- **Not chosen:** calling `FirmEmailMatch` — it needs a verified email and picks KYCs.
+- **Where:** `GranolaMeetingMatch`.
 
-### Journey 5: The connection breaks
+**FAQ**
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    NotConnected: Not connected
-    Connected: Connected (green)
-    NeedsAttention: Needs attention (red, reason shown)
-    [*] --> NotConnected
-    NotConnected --> Connected: user pastes a valid key
-    Connected --> NeedsAttention: Granola rejects the key during a sync
-    NeedsAttention --> Connected: user pastes a new valid key
-    Connected --> NotConnected: user disconnects
-    NeedsAttention --> NotConnected: user disconnects
-```
-
-| Step | What happens | What the user sees |
-|---|---|---|
-| 1 | The partner revokes the key in Granola, or it expires | — |
-| 2 | The next sync is rejected | Email and bell alert: "Granola connection needs attention", linking to the panel |
-| 3 | They open the panel | Red **Needs attention**, the reason, and a key field |
-| 4 | They paste a new key | Back to Connected, catching up from where it stopped. Nothing is lost |
-
-### Build notes (for implementers)
-
-| Interaction | Screen update |
+| Question | Answer |
 |---|---|
-| File / Discard | Row removed in place (Turbo Stream) and badge count decremented, with no page reload |
-| Re-match | Row replaced in place, or removed if filed |
-| Sync now | Flash only. The last-sync line refreshes on the next load |
-| Connect / Disconnect | Normal form submit, redirect back to the panel |
-
-- Each inbox row is a Turbo Frame. The "Other investor" picker reuses the existing investor select.
-  Disabling File until a tick needs no new Stimulus controller if an existing one fits; otherwise
-  add a tiny one.
-- The key is never rendered in full: `grn_••••••••` plus the last four characters.
-- The Inbox link appears only once the fund has a connection, so funds that don't use Granola never
-  see an empty feature.
+| Which shared files change? | Listed in the [LLD file map](lld.md#file-map); all small |
+| Why not OAuth? | Granola's API uses keys. OAuth is only for its MCP server |
 
 ---
 
-## Cross-cutting Concerns
+## 3. One card per box
 
-### Transactions and Queries
+### ① Connect
 
-**Queries added/changed:**
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| The key check and form | A pasted key | A connection, a queued pass |
 
-| What is read | When | N+1 risk | How it stays cheap |
+- New provider hook `connect_by_key?` (default false). The catalogue card, the Reconnect link and `IntegrationSimulation` use it.
+- `configured?` is true everywhere: there is no app to register.
+- Checking the key is one `list_notes(page_size: 1)`.
+- One live connection per owner, checked under the firm's row lock, as `IntegrationOrganisationChoice.connect!` does.
+
+| Role | Workspace connection | Own personal connection | Another person's |
 |---|---|---|---|
-| Connections that are allowed to sync | Every cron tick | No | Read in batches |
-| Meetings already stored for one page of Granola results | Each page (≤30 meetings) | Avoided | One lookup per page by Granola id, not one per meeting |
-| Fund users whose email is among the attendees | Each meeting | No | One indexed lookup per meeting |
-| Investor contacts whose email is among the attendees | Each meeting | No | One indexed lookup per meeting |
-| Investor contacts on the attendees' email domains | Each meeting, only when there is no exact match | No | Scans only this fund's contacts (thousands, not millions) |
-| Investors chosen for filing | Each file action | No | One lookup, restricted to the fund |
-| Candidate investor names in the inbox | Inbox page load | **Yes**, one per row | Collect every candidate on the page and load names once |
-| Meeting link and "edited" flag on each note | Investor Notes tab | **Yes**, one per note | Preload the meeting with the notes; note text is already preloaded |
+| Company admin | All | All | View, sync, pause, disconnect |
+| Fund team member | None | All | None |
+| Investor, advisor | None | None | None |
+| Support signed in as the user | No connect or reconnect | Same | Same |
 
-**Transaction boundaries:**
+**Worked examples:** H1, H7, H9, E11, E22, X1–X3, X8, X9, X13, X14.
+
+| Question | Answer |
+|---|---|
+| Can CapHive tell a personal key from a workspace key? | No, the API doesn't say. The form asks for the right one |
+
+### ② Read
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| The read point and the HTTP calls | A connection | Payloads, counts |
+
+```mermaid
+flowchart TD
+    S(["sync_pass"]) --> L["list: created_after = connected − 90 days<br/>updated_after = read point"]
+    L --> K{"known and<br/>unchanged?"}
+    K -- "yes" --> N
+    K -- "no" --> Q{"500 fetched?"}
+    Q -- "yes" --> H["stop; read point stays"]
+    Q -- "no" --> G["get_note"] --> P["③ ④ ⑤"] --> N{"more?"}
+    N -- "yes" --> K
+    N -- "no" --> F{"any failed?"}
+    F -- "no" --> M["read point = start − 2 min"]
+    F -- "yes" --> R["raise Rejected with counts"]
+```
+
+- On the first pass there is no read point, so only `created_after` is sent.
+- A stopped pass loses nothing: the next one skips rows it already holds.
+- A failed meeting gives a Failed Activity entry but doesn't count against health.
+- A 404 on `get_note` skips that meeting. Rows with `deleted_at` are skipped.
+
+| Granola answers | Raised | Result |
+|---|---|---|
+| 401 | `Refused` | Needs reconnecting |
+| 403 | `Refused` with a plain reason per code | Same, with the reason |
+| 429 | `Transient` with Retry-After | Framework retry |
+| 5xx, timeout | `Transient` | Framework retry; Sync failing after 24 h |
+| Other 4xx | `Rejected` | Failed entry |
+
+**Worked examples:** H3, E12, E15, E16, E20, X4, X5, X10, X12, X15.
+
+| Question | Answer |
+|---|---|
+| Why 500? | At 5 requests a second that is well inside the 30-minute claim |
+
+### ③ Recognise
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| The meeting row | Granola ids, payload | Skip, take over, or continue |
+
+- `fields`: title, meeting time, owner, first 20 attendees and their count, reason, up to 5 suggested investor ids, link, Granola's `updated_at`.
+- Unchanged means the stored `updated_at` equals the listed one.
+- Dismissed rows are never touched. Pending rows update their suggestions only.
+
+**Worked examples:** E1, E8, E18, E19, E23, E25, E27, E28.
+
+| Question | Answer |
+|---|---|
+| What if a takeover fails part-way? | It is one transaction, so the old connection still holds the meeting |
+
+### ④ Match
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| The decision | Attendee emails | Investors, contact, reason |
+
+```mermaid
+flowchart TD
+    A(["attendee emails"]) --> B["remove firm staff"]
+    B --> C{"anyone left?"}
+    C -- "no" --> I(["ignored"])
+    C -- "yes" --> D["approved contacts or primary email"]
+    D --> E{"how many investors?"}
+    E -- "1" --> W{"author may<br/>add a note?"}
+    W -- "yes" --> F(["file"])
+    W -- "no" --> R(["review"])
+    E -- "2+" --> R
+    E -- "0" --> G{"same company<br/>domain?"}
+    G -- "yes" --> R
+    G -- "no" --> I
+```
+
+- **Author:** the meeting owner if an active user of the firm, else the person who connected if active. With neither, it goes to review.
+- The author check is `NotePolicy#create?`.
+
+**Worked examples:** H2, H4, H5, E2, E3, E5, E13, E14.
+
+| Question | Answer |
+|---|---|
+| Unknown colleague of a known contact? | Still filed; unknown people don't make it uncertain |
+
+### ⑤ File
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Every note written | Row, payload, investors | Notes, links, last interaction |
+
+| Link | Note | Fingerprint | Action |
+|---|---|---|---|
+| None | — | — | Create |
+| Exists | Exists | Same | Update |
+| Exists | Exists | Different | Leave, count skipped |
+| Exists | Gone | — | Leave, count skipped |
+| Exists | Date changed by hand | Same | Leave, count skipped (E26) |
+| Exists | Can't be saved: its contact left the investor | Same | Leave, count skipped (E24) |
+
+- A workspace key never writes over a note that has the owner's private notes: it can't see them.
+
+- Text: title, summary, "Private notes" when returned, source line with the Granola link.
+- Markdown is rendered with HTML escaped and safe links only.
+- The note's contact is the first matched approved contact of that investor, or none.
+
+**Worked examples:** H2, H6, H8, E4–E7, E17, E24, E26.
+
+| Question | Answer |
+|---|---|
+| If a reviewer files, who is the author? | The usual author; the reviewer when there is none. The reviewer's own access is checked, and the row records them |
+
+### ⑥ Review
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| The page and its actions | Rows of connections the user can see | Calls to ⑤ |
+
+| Verb and path | Does | Responds with |
+|---|---|---|
+| `GET /integrations/granola/meetings?status=` | One page of 25 | HTML |
+| `POST …/:id/file` | Fetch the summary, file | Row removed, counts |
+| `POST …/:id/discard` | Dismiss | Row removed, counts |
+| `POST …/:id/rematch` | Fetch, match, route | Row removed or replaced |
+| `POST …/rematch_all` | Queue `GranolaRematchJob` | Flash |
+
+- Granola is called before any lock is taken.
+- If Granola is busy: "Granola is busy. Try again shortly." Nothing changes.
+
+**Worked examples:** H4, H5, E8–E10, E19, E21, X6, X7, X11.
+
+| Question | Answer |
+|---|---|
+| Why isn't the summary shown before filing? | It isn't stored. **Open in Granola** shows it |
+
+---
+
+## 4. Reference
+
+### Class diagram
+
+```mermaid
+classDiagram
+    direction LR
+    namespace Framework {
+        class IntegrationConnection {
+            <<Model, OWNER_TYPES + User>>
+        }
+        class IntegrationPassJob {
+            <<Job>>
+        }
+        class IntegrationReviewItem {
+            <<Model, + ignored>>
+        }
+        class IntegrationRecordLink {
+            <<Model>>
+        }
+        class IntegrationConnectionPolicy {
+            <<Policy, + owner rule>>
+        }
+    }
+    namespace Granola {
+        class GranolaProvider {
+            <<Provider>>
+            +connect_by_key?()
+            +connect!(owner, key, user)
+            +reconnect_with!(connection, key, user)
+            +sync_pass(connection, run)
+        }
+        class GranolaClient {
+            <<HTTP, GET only>>
+            +list_notes()
+            +get_note(id)
+        }
+        class GranolaSync {
+            <<Service>>
+            +call()
+        }
+        class GranolaMeetingStore {
+            <<Service>>
+            +known(ids)
+            +take_over!(row)
+            +save!(payload, status)
+        }
+        class GranolaMeetingMatch {
+            <<Service>>
+            +call()
+        }
+        class GranolaNoteFiler {
+            <<Service>>
+            +file!()
+            +refresh!()
+        }
+        class GranolaMeetingsController {
+            <<Controller>>
+        }
+        class GranolaConnectionsController {
+            <<Controller>>
+        }
+        class GranolaMeetingPolicy {
+            <<Policy>>
+        }
+        class GranolaRematchJob {
+            <<Job>>
+        }
+    }
+    IntegrationPassJob --> GranolaProvider
+    GranolaProvider --> GranolaSync
+    GranolaSync --> GranolaClient
+    GranolaSync --> GranolaMeetingStore
+    GranolaSync --> GranolaMeetingMatch
+    GranolaSync --> GranolaNoteFiler
+    GranolaMeetingStore --> IntegrationReviewItem
+    GranolaNoteFiler --> IntegrationRecordLink
+    GranolaMeetingsController --> GranolaNoteFiler
+    GranolaMeetingsController --> GranolaMeetingPolicy
+    GranolaRematchJob --> GranolaMeetingMatch
+    GranolaConnectionsController --> GranolaProvider
+    GranolaConnectionsController --> IntegrationConnectionPolicy
+    GranolaProvider --> IntegrationConnection
+```
+
+### Data model and schema changes
+
+**No migration.** Existing columns are enough.
+
+| Table | How Granola uses it |
+|---|---|
+| `integration_connections` | `credentials` = the key, encrypted. `settings` = `key_last4`, `cursor_at`. `external_account_id` is not used |
+| `integration_review_items` | `external_type` "Meeting", `external_id` `not_…` (18 characters, limit 64), new status `ignored` (7, limit 10), `record` = first note |
+| `integration_record_links` | `external_type` "Meeting", `external_id` `not_…/<investor id>`, `local` = the note, `origin` "external" |
+| `entities.enabled_integrations` | `granola` appended as the last flag; off for every firm |
+
+**Changes to existing models**
+
+- `IntegrationConnection`: owner kind `User`; alerts to a `User` owner.
+- `IntegrationReviewItem`: status `ignored`.
+- `IntegrationPassJob`: a refusal keeps the connector's plain reason when the connector answers `explains_refusals?` (Granola only). The others still write "refused CapHive's access".
+
+### Component contracts
+
+| From → To | Contract | Direction rule |
+|---|---|---|
+| ① → ② | Connection id | Never syncs in the request |
+| ② → ③ | Ids, then payload | Only ② and ⑥ call Granola |
+| ③ → ④ | New, ignored or pending meeting | ④ reads only |
+| ③ → ⑤ | Accepted row | Refresh only |
+| ④ → ⑤ | Investors and contact | ⑤ is the only writer of notes |
+| ④ → ⑥ | Reason and suggestions on the row | — |
+| ⑥ → ⑤ | Investor ids and the reviewer | Policy checked first |
+
+### Notifications
+
+| Notification | Trigger | Recipients | Channel | Customisable | Default | Sent once? |
+|---|---|---|---|---|---|---|
+| Needs reconnecting | Key refused | Company admins; the owner for a personal connection | Email + in-app | No | On | Per transition |
+| Sync failing | 24 h without success | Same | Email + in-app | No | On | Per transition |
+
+- **Investors:** none. These notes are internal.
+- **New meetings to review:** none. The existing new-items alert speaks of won deals and would fire up to every 15 minutes. The page shows counts instead.
+- No mailer changes: only the recipient list does.
+
+### Cross-cutting concerns
+
+#### Transactions and queries
 
 | Operation | In a transaction? | Why |
 |---|---|---|
-| Filing a meeting (create notes, update last interaction, mark meeting filed) | Yes, with the meeting row locked | A partial file would leave the meeting in review with some notes already created |
-| Refreshing a filed meeting's notes | Yes, per meeting | Note text and stored fingerprint must change together |
-| Storing a meeting fetched from Granola | No | A single row. The unique Granola-id index settles a race between two connections |
-| Advancing a connection's cursor | No | A single row, written only after the whole pass succeeds |
+| File, refresh or take over one meeting | Yes, with the firm's Granola connection rows locked in id order | Two connections can't file one meeting at once |
+| Connect | Yes, firm row locked | One live connection per owner |
+| Read point | Single update | Written only after a complete pass |
+
+No request to Granola is made inside a transaction.
+
+#### Exception handling and monitoring
+
+| Failure | Who is told | Channel |
+|---|---|---|
+| Key rejected on Connect | The user | Form error |
+| Refused in a pass | Admins, or the owner | Alert |
+| Temporary failure | Nobody until 24 h | Activity |
+| One meeting fails | CapHive | Exception mail + Failed entry |
+| Unexpected error | CapHive | `IntegrationJobFailure` |
+
+#### Architecture and design patterns
+
+| # | Pattern | How this design applies it | Existing example reused | Where |
+|---|---|---|---|---|
+| 1 | Pack boundaries | All in `integrations/granola`; depends on notes and investors, never the reverse | `integrations/plaid` | all |
+| 2 | Thin controllers | Authorize, call a service, respond | `TallyConnectionsController` | ①⑥ |
+| 3 | Single responsibility | HTTP, store, match and file are separate | Plaid client and sync | ②–⑤ |
+| 4 | Reuse | Connection, pass, health, links, fingerprint | — | all |
+| 5 | Configuration as data | Per-firm flag, `settings` | entitlements | ① |
+| 6 | State machines | Row and connection statuses | `IntegrationReviewItem` | ③ |
+| 7 | Append-only audit | Activity entries | `IntegrationSyncRun` | ② |
+| 8 | Background work | Pass is idempotent, one at a time | `IntegrationPassJob` | ② |
+| 9 | Notifications | Existing notifier | `IntegrationConnectionNotifier` | — |
+| 10 | UI | Turbo rows, existing screens copied | Needs Filing | ⑥ |
+| 11 | Queries | Batched per page, bounded | — | ③ |
+| 12 | AI | Not needed — exact data | — | — |
+| 13 | Rollout | Per firm; personal connections last | entitlements | — |
+| 14 | YAGNI / DRY | No tables, no webhooks, no transcript | — | — |
+
+#### Performance
+
+**Query budget**
+
+| Page / job | Rows | Queries | Preloads / grouped | Per-row lookups avoided |
+|---|---|---|---|---|
+| Granola Meetings | 25 | ≤ 12 | Suggested investors in one query; counts grouped | Investor name, policy per row |
+| File, discard, re-match | 1 | ≤ 30 | — | — |
+| Pass, per page | 30 | ≤ 3 | Rows by id in one query | One lookup per meeting |
+| Pass, per new meeting | 1 | ≤ 40 (measured 37; mostly the note's own callbacks) | — | — |
+| Sidebar link | — | ≤ 1 | Memoised per request | — |
+| My profile card | 1 | ≤ 2 | — | — |
+
+- Nothing touches the large tables.
+
+#### Security
+
+| # | Item | How this design meets it | Where | Test |
+|---|---|---|---|---|
+| 1 | Authorization | `authorize` on every action; the owner rule is explicit | ①⑥ | X2, X13, X14 |
+| 2 | Tenant isolation | Connections by policy scope; rows through them; investors by scope and firm | ①⑥ | X6 |
+| 3 | Mass assignment | Only `api_key`, `personal`, `simulated`, `investor_ids` are read; the owner is the signed-in user or their firm, never an id | ① | X2 |
+| 4 | No code from data | Provider from the fixed registry | ① | existing |
+| 5 | Injection | Bound parameters | ④ | existing scan |
+| 6 | Background jobs | Take ids, reload, check the switches again | ② | existing |
+| 7 | Files | N/A — attachments are not fetched | — | — |
+| 8 | AI | N/A — no AI | — | — |
+| 9 | Webhooks, tokens | N/A — nothing inbound | — | — |
+| 10 | Rate limiting | 0.2 s between calls, 500 per pass, one pass at a time | ② | E16 |
+| 11 | Audit and logging | Credentials left out of audits; summaries never logged | ① | H7 |
+| 12 | Verification | Brakeman, bundler-audit, security feature | — | sec |
+| 13 | Stored paths | N/A — none | — | — |
+| 14 | File names | N/A — none | — | — |
+| 15 | Hosts and URLs | API host fixed; the note link must be `https` on `granola.ai` | ②⑤ | E17 |
+| 16 | At the endpoint | Same policy behind hidden buttons | ①⑥ | X2, X11 |
+| 17 | Impersonation | No connect or reconnect in a support session | ① | X8 |
+| 18 | Second person on money | N/A — no money | — | — |
+| 19 | Verification flags | N/A — none | — | — |
+| 20 | Security events | Connected, reconnected, disconnected | ① | H7 |
+| 21 | PII and secrets | Key encrypted and filtered; `fields` already in `DevPiiScrubber` | ①③ | H7 |
+| 22 | Emails with access | Links open signed-in pages | — | X4 |
+| 23 | Front end | Escaped markdown, safe links | ⑤ | E17 |
+| 24 | Inbound and switch-on | N/A — nothing inbound | — | — |
+
+- **Privacy:** company admins can see the title, date and attendees of a partner's ignored meetings. The profile card says so before connecting.
+
+### Worked examples
+
+All 52 rows (H1–H9, E1–E28, X1–X15) are in [business-rules.md](business-rules.md).
+
+### Testing
+
+- Cucumber only, against the simulated Granola. Five features under `features/integrations/` and one under `features/security/`.
+- `simulator_contracts.feature` covers the two client methods.
+
+### Risks and open questions
+
+- Fingerprints could differ after a Rails upgrade → notes stop updating; they are never overwritten.
+- One shared email on two investors sends meetings to review → intended.
+- Shared policy change → own phase, with the existing connection features re-run.
+- A non-admin owner reaches more than intended → `update?` (all set-up screens) stays company admin only; an owner has a short list of actions (`manage?`). X14 posts to the set-up screens and checks no investor name comes back.
+- A meeting that can never be saved keeps its sync Failed → the known causes are skipped instead (E24); any other is reported each time.
+
+**Assumptions made while building** (no one was available to ask):
+
+| # | Assumption | Change it by |
+|---|---|---|
+| A1 | Meetings that didn't change are not counted as skipped in Activity | `GranolaSync#read_page` |
+| A2 | A firm may have one real and one simulated workspace connection at the same time | `GranolaProvider#connected?` |
+| A3 | Company admins see the title, date and attendees of meetings read by a partner's key; the partner is told so before connecting | D4 |
+| A4 | While a person is switched into another firm as an advisor, their own Granola is not read | `GranolaProvider#sync_pass` |
+
+| # | Open question | Current thinking | Status |
+|---|---|---|---|
+| 1 | Does Granola change `updated_at` when an old note is shared into a space later? | Not documented. Test with a real key in phase 2. If not, once a day read the last 14 days by `created_after` only | Check in phase 2 |
+| 2 | Are `created_after` and `updated_after` combined? | Assumed yes; not stated. Older rows are also dropped in code | Check in phase 2 |
+
+### Post-deploy steps
+
+| Step id | Environment | What to do | Why | Done when |
+|---|---|---|---|---|
+| granola-pilot | production | Admin › Entities › firm › Enabled integrations › tick **Granola** | Off by default | A pilot admin sees **Connect** |
+| granola-guide-faqs | production | `bin/rails guide_faqs:import_markdown REFRESH=1`, then `bin/rails guide_search:reindex` | New FAQs | FAQ Manager lists them |
 
 **FAQ**
 
 | Question | Answer |
 |---|---|
-| Could two syncs race and double-file? | Each connection runs one pass at a time. Two connections returning the same meeting meet at the unique Granola-id index, and the filer re-checks filed investors under the row lock |
-
-### Exception Handling and Monitoring
-
-| Failure scenario | Who is alerted | Channel | Detail |
-|---|---|---|---|
-| Invalid key on Connect | User | In-app (inline form error) | "Granola rejected this API key. Check it and try again." Nothing saved |
-| Key revoked or expired during sync | User (connector) | Email + in-app | Connection goes to *needs attention* and stops syncing. Uses the standard notifier pattern (same as the KPI import-failed alert) |
-| Granola rate-limits, errors or times out | Nobody at first | — | Retried automatically. The last error is shown on the connection panel |
-| No successful sync for 24h | User (connector) | Email + in-app | Sent once, and reset on the next success |
-| One meeting fails to process | Support | Existing error tracking | Logged with the Granola id. The rest of the pass continues and the cursor stays put, so the meeting is retried |
-| Filing to an investor from another fund | User | In-app (flash) | "Investor not found". Nothing filed |
-| Re-match when the connection is gone | User | In-app (flash) | "The Granola connection that imported this meeting has been disconnected — reconnect to re-match" |
-
-**FAQ**
-
-| Question | Answer |
-|---|---|
-| Could one bad meeting block everything behind it? | The rest of the pass still processes, but the cursor stays put, so the bad meeting is retried each pass. After 24h with no advance, the connector is alerted |
-
-### Performance and Security
-
-- Volume per connection is small: tens of meetings per week per partner. The backfill is the peak
-  (about 90 days of meetings, ≤5 req/s).
-- All work runs on the `:low` queue. Sync is single-flight per connection.
-- There are no queries on large tables. The inbox and notes list preloads are covered above.
-- **Secret:** the API key is encrypted with AR encryption, never rendered (only `api_key_last4`),
-  and filtered from logs (already covered by the `_key` pattern in `filter_parameter_logging.rb:7`).
-- **Tenant isolation:** entity scoping on every query. The filer loads investors by `entity_id`.
-  Policies mirror `NotePolicy` and `EntityPolicy`.
-- **Content minimisation:** ignored meetings store no summary or private notes. Transcripts are
-  never fetched.
-- **HTML injection:** Granola markdown is rendered with `escape_html: true`. ActionText sanitises on
-  top of that.
-- **Private notes exposure:** documented in the proposal FAQ and shown as a warning before connecting.
-
----
-
-## Design Decisions
-
-1. **One `granola_connections` table with a `kind` column.** The alternative was entity-settings
-   columns for the workspace key plus a user table for personal keys. That was rejected because it
-   means two sync paths, two failure paths and two UIs for one behaviour.
-2. **Meeting row unique per entity, not per connection.** The alternative was per connection with
-   dedupe at note level. That was rejected because the same meeting via two keys would show twice in
-   the inbox and race to file.
-3. **Deterministic email matching, no LLM.** The alternative was reusing `DealStakeholderMatcher` /
-   an LLM. That was rejected because attendee emails are exact data, and a guess is the failure this
-   feature must avoid.
-4. **Ignored meetings drop their content.** The alternative was keeping the summary so re-match is
-   offline. That was rejected because it would store partners' non-investor meeting content (the
-   leak risk from the proposal). Re-match does one GET instead.
-5. **Edit detection by digest.** The alternative was a flag set in the controller. That was rejected
-   because it misses non-controller edit paths (see Model FAQ).
-6. **`filed_investor_ids` instead of soft-delete.** `Note` isn't paranoid, and turning `Trackable` back
-   on for notes is out of scope. The alternative was re-creating any missing note, which was rejected
-   because it resurrects notes users deleted on purpose.
-7. **Encrypt the key despite plain-text precedent.** `entity_settings.whatsapp_token` and similar
-   columns are unencrypted. A Granola key reads a partner's entire meeting history, so encryption is
-   worth being the first `encrypts` in the app. The infrastructure is already configured.
-
----
-
-## Testing
-
-Cucumber only. Every scenario is tagged `@sync-http`, so WebMock stubs Granola while local services
-keep working. One fixture-driven Granola stub helper goes under `features/support/`, and jobs run
-inline in steps. Existing entity, investor, contact and login steps are reused, and new steps go in
-one Granola step file. The scenario-to-file mapping is the **Feature** column of the Worked Examples.
-
----
-
-## Risks and Open Questions
-
-- A Granola API change (fields, auth, rate limits) could break the sync. Mitigation: the client is
-  isolated in one class, the failure alerts surface it within 24h, and the Cucumber fixtures pin
-  the contract we rely on.
-- Contacts sharing one email across investors send more meetings to review. Mitigation: that's
-  intended. The inbox badge keeps the queue visible.
-- Digest false positives if ActionText re-serialises HTML differently after a Rails upgrade.
-  Mitigation: at worst, notes stop auto-updating (the safe direction). They are never overwritten.
-- Workspace-only funds get no private notes. That's accepted and stated in the proposal.
-
-| # | Question | Current Thinking | Status |
-|---|---|---|---|
-| 1 | Does `@sync-http` WebMock allow the other HTTP a scenario needs? | Resolved: `webmock_toggle.rb` sets `disable_net_connect!(allow_localhost: true)`, so local Elasticsearch/Redis keep working; only Granola needs stubbing | Resolved |
-| 2 | Is `api_key` filtered from logs? | Resolved: `filter_parameter_logging.rb:7` filters `_key` (and `secret`, `token`), so `api_key` is already covered | Resolved |
-| 3 | Exact Granola error body/status for a plan without API access | Treat as `AuthError` (403). Refine the message once seen | Deferred |
+| Where do I start reviewing? | D3 and D4: the only parts the framework doesn't already do |
+| How is it switched off? | Untick Granola for the firm. Notes stay |

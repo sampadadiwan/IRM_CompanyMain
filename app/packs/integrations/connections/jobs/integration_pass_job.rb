@@ -74,8 +74,9 @@ class IntegrationPassJob < ApplicationJob
   rescue IntegrationProvider::Skip => e # salesforce-connector E18
     run.skip!(e.plain || e.message)
   rescue IntegrationProvider::Refused => e # X2
-    run.fail!("#{label} refused CapHive's access", detail: e.message)
-    connection.mark_needs_reconnect!("#{label} refused CapHive's access")
+    reason = (e.plain if connection.connector.explains_refusals?) || "#{label} refused CapHive's access"
+    run.fail!(reason, detail: e.message)
+    connection.mark_needs_reconnect!(reason)
   rescue IntegrationProvider::Transient => e # E7, X1
     retry_or_fail(connection, run, e, label)
   rescue IntegrationProvider::Rejected => e

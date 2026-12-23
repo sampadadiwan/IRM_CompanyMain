@@ -1,0 +1,9 @@
+<%# locals: connection (or nil), status, counts %>
+<nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row" id="granola_meetings_pills" aria-label="Meetings by status">
+  <% GranolaMeetingsHelper::GRANOLA_STATUSES.each do |key, (label, _colour, tooltip)| %>
+    <%= link_to granola_meetings_path(status: key, connection_id: connection&.id), class: "nav-link #{'active' if key == status}",
+          id: "granola_tab_#{key}", title: tooltip, "aria-current": ("page" if key == status) do %>
+      <%= label %> <span class="badge bg-light text-dark ms-1"><%= counts.fetch(key, 0) %></span>
+    <% end %>
+  <% end %>
+</nav>

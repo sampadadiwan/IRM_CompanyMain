@@ -24,6 +24,7 @@ class IntegrationLiveCheck
     "zoho_books" => { required: %i[client_id client_secret], optional: { accounts_host: "accounts.zoho.in; use the data centre of the test organisation" } },
     "tally" => { required: [] },
     "plaid" => { required: %i[client_id secret], optional: { environment: "production (or sandbox)" } },
+    "granola" => { required: [] },
     "sharepoint" => { required: %i[client_id client_secret] },
     "google_drive" => { required: %i[client_id client_secret] },
     "box" => { required: %i[client_id client_secret] }
@@ -81,6 +82,7 @@ class IntegrationLiveCheck
     base = ENV.fetch("BASE_URL", nil)
     lines = [Line.new(base.present? ? :ok : :warn, "BASE_URL = #{base.presence || '(unset: http://localhost:3000 is used)'}")]
     return lines << Line.new(:info, "connected by a form (an address the firm pastes in); no app registration") if provider.connect_by_form?
+    return lines << Line.new(:info, "connected with an API key the firm pastes in; no app registration") if provider.connect_by_key?
     return lines << Line.new(:info, "books arrive as an uploaded export; no app registration") if provider.uploads_exports?
 
     lines << Line.new(:info, "register this redirect URI with the vendor app: #{provider.redirect_uri}")

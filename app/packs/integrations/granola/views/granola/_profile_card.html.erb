@@ -1,0 +1,37 @@
+<%# A person's own Granola, on their own profile (granola-notes-sync H1, D4). Same shape as plaid/_bank_feed_card.
+    Every action is checked again at the endpoint (GranolaConnectionsController, IntegrationConnectionPolicy). %>
+<% conn_policy = IntegrationConnectionPolicy.new(current_user, IntegrationConnection.new(entity_id: current_user.entity_id)) %>
+<% if conn_policy.connect_personal? %>
+  <% connection = IntegrationConnection.where(entity_id: current_user.entity_id, provider: "granola", owner: current_user).not_disconnected.order(:id).last %>
+  <% if connection || IntegrationProviders.enabled?(current_user.entity, IntegrationProviders.fetch("granola")) %>
+    <div class="card shadow mb-4" id="granola_profile_card">
+      <div class="card-body d-md-flex align-items-center justify-content-between gap-3">
+        <div>
+          <h5 class="mb-1"><i class="ti ti-microphone me-1 text-primary"></i> Granola
+            <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip" data-bs-container="body"
+               title="Reads your own Granola meetings and files those with an investor as notes. CapHive never changes anything in Granola."></i>
+          </h5>
+          <% if connection %>
+            <div class="small text-muted">
+              <%= connection.external_account_name %> · <%= integration_health_badge(connection) %><%= integration_simulated_badge(connection) %>
+              <% if connection.last_success_at %> · Last read <%= l(connection.last_success_at) %><% end %>
+            </div>
+          <% else %>
+            <div class="small text-muted">
+              Not connected. Connect your own Granola to file your investor meetings as notes. Your private notes are included,
+              and company admins see the title, date and attendees of every meeting read.
+            </div>
+          <% end %>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+          <% if connection %>
+            <%= link_to granola_meetings_path(connection_id: connection.id), class: "btn btn-outline-primary btn-sm" do %><i class="ti ti-notes"></i> Meetings<% end %>
+            <%= link_to integration_connection_path(connection), class: "btn btn-outline-primary btn-sm", id: "granola_profile_open" do %><i class="ti ti-external-link"></i> Open connection<% end %>
+          <% else %>
+            <%= link_to new_granola_connection_path(personal: 1), class: "btn btn-outline-primary btn-sm", id: "granola_profile_connect" do %><i class="ti ti-plug"></i> Connect<% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+<% end %>

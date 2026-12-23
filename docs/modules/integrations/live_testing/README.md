@@ -26,6 +26,7 @@ clean-up and sign-off.
 | QuickBooks Online | `quickbooks` | [quickbooks.md](quickbooks.md) | Intuit developer account and sandbox company | | |
 | Zoho Books | `zoho_books` | [zoho_books.md](zoho_books.md) | Zoho Books (India free plan) and a zoho.com account | | |
 | Tally | `tally` | [tally.md](tally.md) | TallyPrime (educational mode is enough) | | |
+| Granola | `granola` | [granola.md](granola.md) | Granola Business workspace (no sandbox) | | |
 | SharePoint / OneDrive | `sharepoint` | [sharepoint.md](sharepoint.md) | Microsoft 365 test tenant | | |
 | Google Drive | `google_drive` | [google_drive.md](google_drive.md) | Two Gmail accounts, or a Workspace 14-day trial for shared drives | | |
 | Box | `box` | [box.md](box.md) | Two free Box accounts | | |

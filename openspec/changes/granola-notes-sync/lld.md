@@ -1,14 +1,9 @@
 # Granola Meeting Notes Sync — Low-Level Design
 
 > **Audience:** The developer who reviews the implementation plan before coding starts.
-> **Companion documents:** [Design](design.md) · [Spec](specs/granola-notes-sync/spec.md) · [Tasks](tasks.md)
+> **Companion documents:** [Design](design.md) · [Spec](specs/) · [Tasks](tasks.md)
 
-> **Planning phase — no code changes.** This document records the implementation-level decisions
-> a reviewing developer must check. It adds to [design.md](design.md): the boundaries, class
-> diagram, sequences and worked examples live there and are not repeated here.
-
-> **Reviewable, not descriptive.** Every section states concrete decisions and ends with
-> **Reviewer checks** to tick.
+> **Built.** This document was brought in line with the code after phase 5.
 
 ---
 
@@ -24,9 +19,10 @@
 - [Background Jobs](#background-jobs)
 - [External Integrations](#external-integrations)
 - [Error Mapping and Logging](#error-mapping-and-logging)
-- [Security Review](#security-review)
+- [Security Detail](#security-detail)
 - [Configuration and Rollout](#configuration-and-rollout)
 - [Test Plumbing](#test-plumbing)
+- [Pattern Conformance](#pattern-conformance)
 - [Project Rules Checklist](#project-rules-checklist)
 - [Sign-off](#sign-off)
 
@@ -34,313 +30,245 @@
 
 ## Review Summary
 
-The decisions most likely to be wrong or contested:
-
-- **Group Company users.** `ApplicationPolicy#belongs_to_entity?` lets a Group Company user reach
-  child-entity records, but the design's inbox scope only filters on `entity_id = user.entity_id`.
-  The LLD keeps the narrower scope for v1, so group users see only their own entity's meetings.
-  **Decide.** See [Security Review](#security-review).
-- **First `encrypts` in the app.** It relies on the existing AR encryption config (built for 2FA)
-  and on per-environment `active_record_encryption` credentials. See
-  [Configuration and Rollout](#configuration-and-rollout).
-- **`scope_key` instead of a partial unique index**, because MySQL has none. See
-  [Schema Detail](#schema-detail).
-- **Single-flight claim via a conditional `update_all`** on `sync_started_at`, not a Redis lock.
-  See [Transactions, Locking and Concurrency](#transactions-locking-and-concurrency).
-- **The edit-detection digest** is computed from `details.body.to_html` after save. It is only
-  stable if ActionText serialisation is. See [Method Contracts](#method-contracts).
-- **Domain-fallback `LIKE '%@domain'`** is a leading-wildcard scan of the entity's contacts. See
-  [Queries and Indexes](#queries-and-indexes).
+- **Shared policy widened** for `User` owners. See [Security Detail](#security-detail).
+- **Take-over** deletes rows on one connection and creates them on another. See [Transactions](#transactions-locking-and-concurrency).
+- **`IntegrationPassJob`** keeps a refusal's plain reason, only for connectors that answer `explains_refusals?`. Existing features assert the generic text for the others.
+- **Group Company question from the first version is settled:** the framework matches the exact firm.
+- **"First `encrypts` in the app" risk is gone:** connections already encrypt credentials in every environment.
 
 ---
 
 ## File Map
 
-| Boundary | File | New / Modified | Responsibility |
+`G` = `app/packs/integrations/granola`, `C` = `app/packs/integrations/connections`.
+
+| Phase | File | New / Modified | Responsibility |
 |---|---|---|---|
-| Sync | `app/packs/core/granola/models/granola_connection.rb` | New | Key storage (encrypted), status, cursor, sync claim |
-| Sync | `app/packs/core/granola/models/granola_meeting.rb` | New | Meeting snapshot, routing status, candidates, filed ids |
-| Integration | `app/packs/core/granola/services/granola_client.rb` | New | All HTTP to Granola, error classes |
-| Sync | `app/packs/core/granola/services/granola_sync_service.rb` | New | One incremental pass per connection |
-| Sync | `app/packs/core/granola/services/granola_meeting_processor.rb` | New | Route a meeting by status and match |
-| Sync | `app/packs/core/granola/services/granola_attendee_matcher.rb` | New | Emails → `MatchResult` (read-only) |
-| Sync | `app/packs/core/granola/services/granola_note_filer.rb` | New | Create / refresh notes (only writer of notes) |
-| Scheduling | `app/packs/core/granola/jobs/granola_sync_all_job.rb` | New | Cron fan-out |
-| Scheduling | `app/packs/core/granola/jobs/granola_sync_job.rb` | New | One pass, retries |
-| Scheduling | `app/packs/core/granola/jobs/granola_rematch_job.rb` | New | Bulk re-match |
-| UI | `app/packs/core/granola/controllers/granola_connections_controller.rb` | New | Connect / reconnect / disconnect / sync now |
-| UI | `app/packs/core/granola/controllers/granola_meetings_controller.rb` | New | Inbox, file, discard, re-match |
-| UI | `app/packs/core/granola/policies/granola_connection_policy.rb` | New | Who may manage which connection |
-| UI | `app/packs/core/granola/policies/granola_meeting_policy.rb` | New | Inbox scope and actions |
-| UI | `app/packs/core/granola/views/granola_connections/_granola_connection.html.erb` | New | Connection panel (3 states) |
-| UI | `app/packs/core/granola/views/granola_meetings/index.html.erb`, `_granola_meeting.html.erb`, `*.turbo_stream.erb` | New | Inbox and row updates |
-| Notification | `app/packs/core/granola/mailers/granola_mailer.rb`, `granola_connection_failed_notifier.rb`, view | New | Needs-attention alert (pattern: `KpiReportImportFailedNotifier`) |
-| CRM | `app/packs/core/notes/models/note.rb` | Modified | `belongs_to :granola_meeting`, `granola_detached?`, `update_investor` branch |
-| CRM | `app/packs/core/notes/views/notes/_note.html.erb` | Modified | Granola link, "Edited in CapHive" line |
-| CRM | `app/packs/core/notes/controllers/notes_controller.rb` | Modified | Add `:granola_meeting` to `preloads` |
-| UI | `app/packs/core/users/views/users/show.html.erb` | Modified | Render the panel on your own profile |
-| UI | `app/packs/core/entities/views/entities/_form_fields.html.erb` | Modified | Render the workspace panel for admins |
-| UI | Investors menu partial (**path to confirm in task 3.4**) | Modified | Inbox link and badge |
-| Config | `config/routes/core.rb` | Modified | Routes |
-| Config | `config/initializers/sidekiq.rb` | Modified | Cron registration inside `unless Rails.env.local?` |
-| Data | `db/migrate/*` ×3, `db/schema.rb`, `db/schema_test.rb` | New / Modified | See Schema Detail |
+| 1 | `G/services/granola_provider.rb` | New | Identity, connect, reconnect, `sync_pass` |
+| 1 | `G/services/granola_client.rb` | New | Two GET calls, errors, spacing |
+| 1 | `G/controllers/granola_connections_controller.rb`, `G/views/granola_connections/{new,edit,_form}.html.erb` | New | Key form; edit / update reconnect |
+| 1 | `G/simulator/granola_mock_api.rb`, `schema.yml`, `seed.yml`, `contracts.yml` | New | Simulated Granola |
+| 1 | `C/services/integration_provider.rb` | Modified | `connect_by_key?` = false |
+| 1 | `C/services/integration_providers.rb`, `integration_mock_apis.rb`, `integration_contract_checks.rb`, `integration_about.rb`, `integration_live_check.rb` | Modified | Register `granola` |
+| 1 | `C/services/integration_simulation.rb` | Modified | `connect_by_key?` uses the form path |
+| 1 | `C/views/integration_connections/_catalogue_card.html.erb` | Modified | Link to the key form |
+| 1 | `C/helpers/integration_connections_helper.rb`, `_header`, `_actions` | Modified | Reconnect opens the key form (a GET link) |
+| 1 | `app/packs/core/entities/models/concerns/entity_enabled.rb` | Modified | Append `granola` last |
+| 1 | `config/routes/integrations.rb` | Modified | Routes, before `integrations/:provider/connect` |
+| 2 | `G/services/granola_sync.rb`, `granola_meeting_store.rb`, `granola_meeting_match.rb`, `granola_note_filer.rb`, `granola_meeting_import.rb`, `granola_note_content.rb` | New | Read, recognise, match, file; one meeting to its place (sync and Re-match share it); the note's HTML |
+| 2 | `C/models/integration_review_item.rb` | Modified | `ignored` in `STATUSES` |
+| 3 | `G/services/granola_meeting_review.rb`, `G/helpers/granola_meetings_helper.rb`, `C/views/integration_connections/show.html.erb` | New / Modified | File, discard, re-match; labels; the Meetings tab |
+| 3 | `G/controllers/granola_meetings_controller.rb`, `G/policies/granola_meeting_policy.rb`, `G/jobs/granola_rematch_job.rb`, `G/views/granola_meetings/*` | New | Review page |
+| 3 | `layouts/sidebars/_sidebar_fund.html.erb`, sidebar locale keys | Modified | Menu link under Needs Filing |
+| 4 | `C/jobs/integration_pass_job.rb`, `C/services/integration_provider.rb`, `_header` | Modified | `explains_refusals?`; the reason in Activity and the banner |
+| 5 | `C/models/integration_connection.rb` | Modified | `User` owner, alert recipients |
+| 5 | `C/policies/integration_connection_policy.rb` | Modified | Owner rule and scope |
+| 5 | `C/controllers/integration_connections_controller.rb` | Modified | Breadcrumbs for a non-admin owner |
+| 5 | `C/controllers/integration_oauth_controller.rb` | Modified | A reconnect only finds a connection of the system asked for |
+| 5 | `G/views/granola/_profile_card.html.erb`, `users/show.html.erb` | New / Modified | My profile card |
 
 **Reviewer checks**
-- [ ] Every class in the design's class diagram has a row here
-- [ ] `core/granola` depends on `core/notes` and never the reverse, apart from the one `belongs_to` on `Note`
+- [ ] Nothing under `core/notes` changes
+- [ ] The CRM Review tab doesn't list `ignored` for CRM connections in a new way
 
 ---
 
 ## Schema Detail
 
-**`granola_connections`** (new)
-
-| Column | Type | Limit | Null | Default | Index / FK | Notes |
-|---|---|---|---|---|---|---|
-| `entity_id` | bigint | — | no | — | FK entities; part of unique | |
-| `kind` | string | 10 | no | — | — | `user` / `workspace` |
-| `user_id` | bigint | — | yes | — | FK users | NULL for workspace |
-| `connected_by_id` | bigint | — | no | — | FK users | alert recipient, fallback author |
-| `scope_key` | string | 40 | no | — | unique `[entity_id, scope_key]` | `user:<id>` / `workspace`, set in `before_validation` |
-| `api_key` | text | — | no | — | — | `encrypts` (ciphertext is longer than plaintext, hence text) |
-| `api_key_last4` | string | 4 | no | — | — | display only |
-| `status` | string | 20 | no | `connected` | — | `connected` / `needs_attention` |
-| `cursor_at` | datetime | — | yes | — | — | next `updated_after` |
-| `sync_started_at` | datetime | — | yes | — | — | claim, stale after 30 min |
-| `last_synced_at`, `last_success_at`, `failure_notified_at` | datetime | — | yes | — | — | |
-| `last_error` | string | 500 | yes | — | — | truncated message |
-| `last_sync_stats` | json | — | yes | — | — | `{filed:, review:, ignored:}` |
-
-**`granola_meetings`** (new)
-
-| Column | Type | Limit | Null | Default | Index / FK | Notes |
-|---|---|---|---|---|---|---|
-| `entity_id` | bigint | — | no | — | FK; unique `[entity_id, granola_note_id]`; `[entity_id, status, meeting_at]` | |
-| `granola_connection_id` | bigint | — | yes | — | FK `on_delete: :nullify` | disconnect keeps meetings |
-| `granola_note_id` | string | 30 | no | — | unique (above) | `not_` + 14 chars |
-| `title`, `owner_email`, `owner_name`, `web_url` | string | 255 | yes | — | — | |
-| `meeting_at` | datetime | — | yes | — | in composite index | calendar start, else `created_at` |
-| `attendees` | json | — | yes | — | — | `[{name, email}]` |
-| `summary_markdown`, `private_notes_markdown` | text | — | yes | — | — | NULL while ignored |
-| `granola_updated_at` | datetime | — | yes | — | — | skip-if-unchanged check |
-| `status` | string | 20 | no | — | in composite index | 4 values |
-| `match_tier` | string | 10 | yes | — | — | 4 values |
-| `candidate_investor_ids`, `filed_investor_ids` | json | — | yes | — | — | arrays of ids |
-| `user_id` | bigint | — | yes | — | FK users | resolved author |
-| `resolved_by_id` | bigint | — | yes | — | FK users | |
-| `resolved_at` | datetime | — | yes | — | — | |
-
-**`notes`** (existing, add 2 columns)
-
-| Column | Type | Limit | Null | Default | Index / FK | Notes |
-|---|---|---|---|---|---|---|
-| `granola_meeting_id` | bigint | — | yes | — | FK `on_delete: :nullify` + index | |
-| `granola_digest` | string | 64 | yes | — | — | SHA256 hex |
-
-**Migration safety:** both new tables start empty. `notes` gets two nullable columns with no
-default, which is an instant/online ALTER on MySQL 8 and needs no backfill. All three migrations
-are reversible. Per the repo's local-migrate caveat, restore `schema.rb` / `schema_test.rb` and
-hand-insert only these additions.
+N/A — no migration. `enabled_integrations` is a bigint flag column; a new flag appended last is 0 for every firm.
 
 **Reviewer checks**
-- [ ] Validation limits match column limits (`kind` 10, `status` 20, `last_error` truncated to 500)
-- [ ] `on_delete: :nullify` on both meeting FKs matches "disconnect keeps notes"
-- [ ] The `notes` ALTER is instant in production (check the MySQL version and the table size)
+- [ ] `granola` is the last flag, so no existing bit moves
+- [ ] `fields` stays under 4 KB with 20 long attendee emails and a 200-character title
 
 ---
 
 ## Method Contracts
 
-**`GranolaClient`**
-
 | Method | Arguments | Returns | Raises | Side effects | Idempotent? |
 |---|---|---|---|---|---|
-| `#initialize(api_key)` | String | client | — | — | — |
-| `#list_notes(updated_after:, cursor: nil, page_size: 30)` | Time, String | `{notes: [Hash], has_more:, cursor:}` | `AuthError`, `RetryableError`, `Error` | 1 HTTP GET, then sleep 0.2s | Yes (read) |
-| `#get_note(id)` | String | Hash (full note, no transcript) | same | 1 HTTP GET | Yes |
-| `#verify!` | — | `true` | same | `list_notes(page_size: 1)` | Yes |
+| `GranolaProvider#connect!` | `owner:, api_key:, user:, simulated:` | connection | `Refused`, `Transient`, `AlreadyConnected` | Row, security event, queued pass | No, refused twice |
+| `GranolaProvider#reconnect_with!` | `connection, api_key:, user:` | connection | `Refused`, `Transient` | `reconnect!`, queued pass | Yes |
+| `GranolaClient#list_notes` | `created_after:, updated_after: nil, cursor: nil, page_size: 30` | notes, more, cursor | the three provider errors | GET | Yes |
+| `GranolaClient#get_note` | `id` | Hash, or nil on 404 | same | GET | Yes |
+| `GranolaSync#call` | connection, client | counts | provider errors; `Rejected` with counts when a meeting failed; `Skip` when paused meanwhile | Rows, notes, read point | Yes |
+| `GranolaMeetingImport#call` | payload | `Outcome(status, written, skipped)` | `RecordInvalid` | Row, notes | Yes |
+| `GranolaMeetingReview#file`, `#discard`, `#rematch` | investor ids | `Result(ok, message)` | — | Row, notes | Refused twice |
+| `GranolaMeetingStore#known` | ids | `{ id => row }` across the firm | — | — | Yes |
+| `GranolaMeetingMatch.call` | connection, payload | `Result(decision, reason, investors, contacts, author)` | — | None | Yes |
+| `GranolaNoteFiler#file!` | row, payload, investors, author, contacts, reviewer | written, skipped | `RecordInvalid` | Notes, links, row, last interaction | Yes, by link |
+| `GranolaNoteFiler#refresh!` | row, payload | written, skipped | — | Unedited notes | Yes |
 
-**`GranolaConnection`**
-
-| Method | Arguments | Returns | Raises | Side effects | Idempotent? |
-|---|---|---|---|---|---|
-| `#claim_sync!` | — | Boolean (claimed?) | — | conditional `update_all(sync_started_at: now)` where nil or < 30 min ago | Yes |
-| `#record_success!(max_updated_at)` | Time or nil | self | — | cursor, `last_success_at`, clears error / claim / `failure_notified_at` | Yes |
-| `#record_failure!(error)` | Exception | self | — | Auth: `needs_attention` + notify. Transient: notify once if `last_success_at` < 24h ago. Always releases the claim | Notifies at most once per episode |
-
-**`GranolaMeeting`**
-
-| Method | Arguments | Returns | Raises | Side effects | Idempotent? |
-|---|---|---|---|---|---|
-| `.upsert_from_api!(connection, payload)` | connection, Hash | meeting | `RecordInvalid` | find-or-init by `[entity_id, granola_note_id]`; resolves author; never blanks private notes from a workspace pass; rescues `RecordNotUnique` once and reloads | Yes |
-| `#mark_needs_review!(ids, tier)` / `#mark_ignored!(tier)` | Array, String | self | — | `mark_ignored!` nils both markdown columns | Yes |
-| `#resolve!(user:, resolution:)` | User, `filed`/`discarded` | self | `ArgumentError` on another value | `resolved_by`, `resolved_at` | Yes |
-
-**`GranolaAttendeeMatcher.call(meeting)`** returns `MatchResult(tier:, investor_ids:, touch_points: {investor_id => InvestorAccess})`.
-It raises nothing and writes nothing.
-
-**`GranolaNoteFiler`**
-
-| Method | Arguments | Returns | Raises | Side effects | Idempotent? |
-|---|---|---|---|---|---|
-| `.call(meeting, investor_ids:, filed_by: nil)` | meeting, Array, User or nil | Array of created notes | `RecordNotFound` (investor outside the entity), `RecordInvalid` | notes, investor `last_interaction_date`, meeting status / filed ids / resolve | Yes: skips ids already in `filed_investor_ids` |
-| `.refresh(meeting)` | meeting | Array of updated notes | `RecordInvalid` | rewrites non-detached notes, re-digests | Yes |
-
-**`Note`** (modified)
-
-| Method | Returns | Notes |
-|---|---|---|
-| `#granola_detached?` | Boolean | `granola_digest != SHA256(details.body.to_html)`. False when either side is blank |
-| `#update_investor` | — | Granola notes on an `Investor`: `last_interaction_date = [current, on].compact.max`. Every other case is unchanged |
+- The fingerprint is `IntegrationCaptureKinds.plain_text_fingerprint` of the **reloaded** note.
+- The read point is written with `update_columns` on freshly loaded settings, so it leaves no audit row.
+- Reconnect must not reset `cursor_at`: the new grant's settings hold only `key_last4`.
 
 **Reviewer checks**
-- [ ] `record_failure!` always releases the claim, so a failed pass can't block the next one for 30 minutes
-- [ ] The digest is set from the **reloaded** body after save, not from the string passed in
-- [ ] `upsert_from_api!` never overwrites `private_notes_markdown` with nil from a workspace payload
+- [ ] `GranolaClient` has no method other than the two GETs
+- [ ] `refresh!` never creates a note
 
 ---
 
 ## Controllers, Params and Responses
 
-| Action | Permitted params | Policy method | Success response | Failure response |
+| Action | Permitted params | Policy | Success | Failure |
 |---|---|---|---|---|
-| `GranolaConnectionsController#create` | `granola_connection: [:kind, :api_key]` (the controller sets entity / user / connected_by) | `create?` | redirect back, "Connected" | `AuthError` → re-render panel, 422, inline message. Duplicate `scope_key` → flash "already connected" |
-| `#update` | `granola_connection: [:api_key]` | `update?` | redirect back; status → connected, cursor kept | as create |
-| `#destroy` | — | `destroy?` | redirect back, "Disconnected" | — |
-| `#sync` | — | `sync?` | redirect back, "Sync started" | — |
-| `GranolaMeetingsController#index` | `status` (`needs_review`/`ignored`, default `needs_review`), `page` | `index?` + `policy_scope` | HTML | — |
-| `#file` | `investor_ids: []` | `file?` | turbo_stream remove row + badge replace | `RecordNotFound` → flash "Investor not found", 422 |
-| `#discard` | — | `discard?` | turbo_stream remove + badge | — |
-| `#rematch` | — | `rematch?` | turbo_stream replace/remove | connection gone → flash, 422 |
-| `#rematch_all` | — | `index?` | flash "Re-match started" | — |
+| `GranolaConnectionsController#new` | `personal`, `connection_id`, `simulated` | as create | form | redirect with the reason |
+| `#create` | `api_key`, `personal`, `simulated` | `connect?` / `connect_personal?`; simulator policy when simulated | redirect to the connection | 422 with form error |
+| `#edit`, `#update` | `api_key` | `reconnect?`; simulator policy for a simulated workspace | redirect | 422 |
+| `GranolaMeetingsController#index` | `status`, `page`, `q` | `index?` + scope | HTML or frame | — |
+| `#file` | `investor_ids: []` | `file?` | stream | 422 + message |
+| `#discard`, `#rematch` | — | `discard?`, `rematch?` | stream | 422 + message |
+| `#rematch_all` | — | `index?` | redirect with flash | — |
+
+- `personal=1` means owner = `current_user`. No user id is ever read.
 
 **Reviewer checks**
-- [ ] `create` never accepts `user_id`, `entity_id` or `connected_by_id` from params
-- [ ] An empty `investor_ids` array on `#file` is rejected server-side, not just by the disabled button
+- [ ] `reconnect?` for a `User` owner requires `owner_id == user.id`, even for an admin
+- [ ] `investor_ids` are loaded through `policy_scope(Investor)` and the firm; a missing one refuses the whole request
 
 ---
 
 ## Queries and Indexes
 
-| Where | Query shape | Index used | Rows expected | Preload / batching |
-|---|---|---|---|---|
-| `GranolaSyncAllJob` | `GranolaConnection.syncable.find_each` | PK scan (tiny table) | tens | `find_each` |
-| Sync, per page | `GranolaMeeting.where(entity_id:, granola_note_id: page_ids).index_by(&:granola_note_id)` | unique `[entity_id, granola_note_id]` | ≤ 30 | one query per page |
-| Matcher | `User.where(entity_id:, email: emails).pluck(:email)` | `users.email` | ≤ attendees | — |
-| Matcher | `InvestorAccess.where(entity_id:, email: externals).pluck(:investor_id, :id, :email)` | `investor_accesses.email` | ≤ attendees | — |
-| Matcher, fallback | `InvestorAccess.where(entity_id:).where("email LIKE ?", "%@#{domain}").distinct.pluck(:investor_id)` | `entity_id` then scan | the entity's contacts (thousands) | only when there's no exact match |
-| Filer | `Investor.where(entity_id:, id: ids)` | PK | ≤ ids | — |
-| Inbox | `policy_scope(GranolaMeeting).where(status:).order(meeting_at: :desc)` | `[entity_id, status, meeting_at]` | page of 25 | candidate names: one `Investor.where(id: all_ids).pluck(:id, :investor_name).to_h` |
-| Badge | `policy_scope(GranolaMeeting).needs_review.count` | same composite | count | — |
-| Notes list | existing query + `includes(:granola_meeting)` | FK index | page | `with_all_rich_text` already loads details |
+| Where | Query shape | Index used | Rows |
+|---|---|---|---|
+| Known rows | connection ids IN, type, external ids IN | `idx_integration_review_items_on_external` | ≤ 30 |
+| Links of a meeting | connection ids IN, type, `external_id LIKE 'not_…/%'` | `idx_integration_links_on_external` | ≤ 10 |
+| Page | connection ids IN, provider `granola`, status, newest first | `idx_integration_review_items_on_status` | 25 |
+| Staff | users of the firm, emails IN | `users.email` | ≤ attendees |
+| Contacts | approved, firm, emails IN | `investor_accesses` email / entity | ≤ attendees |
+| Domains | firm, domains IN | `idx_investors_on_email_domain_entity` | ≤ 5 |
 
 **Reviewer checks**
-- [ ] The LIKE fallback is bounded by `entity_id` and runs only on the no-exact-match path
-- [ ] No `pluck(...).uniq` (use `distinct.pluck`), and no `blank?`/`present?` on relations
+- [ ] The page sorts by row id, as `newest_first` does, not by a JSON value
+- [ ] No query inside the row loop of the page
 
 ---
 
 ## Transactions, Locking and Concurrency
 
-| Operation | Transaction scope | Lock | Race it prevents | Idempotency key |
-|---|---|---|---|---|
-| `GranolaNoteFiler.call` | notes + investor callback + meeting | `meeting.lock!` (SELECT … FOR UPDATE) first | two connections filing the same meeting; double-click on File | `filed_investor_ids` re-read under the lock |
-| `GranolaNoteFiler.refresh` | the meeting's notes | `meeting.lock!` | refresh racing a manual File | digest compare |
-| `upsert_from_api!` | none (single row) | unique index | two connections inserting the same meeting | `[entity_id, granola_note_id]` |
-| `claim_sync!` | none | conditional UPDATE, checked for `== 1` rows | cron and Sync now running the same connection | `sync_started_at` |
+| Operation | Scope | Lock | Race it prevents |
+|---|---|---|---|
+| File, refresh, take over | Notes, links, row, investor date | The firm's `granola` connection rows, `order(:id).lock` | Two connections, or a pass and a reviewer, filing one meeting |
+| Connect | Check + create | `Entity` row | Two live connections for one owner |
+| Refresh | Notes and their text | `lock` on both, in id order | An edit being saved while a sync compares |
+| Pass | — | `claim_pass!` | Two passes on one connection |
+
+- After taking the lock, the row is read again before anything is written.
+- **Take over:** create the row and links on the new connection, then delete the old ones. Notes are not touched except by the refresh that follows.
 
 **Reviewer checks**
-- [ ] No Granola HTTP call happens while `meeting.lock!` is held (fetch first, then lock and write)
-- [ ] Only one row is ever locked per transaction, so there's no lock-ordering risk
+- [ ] No HTTP call while a lock is held
+- [ ] Links whose note was deleted are carried over too, or a deleted note would come back
 
 ---
 
 ## Background Jobs
 
-| Job | Queue | Trigger | Retry / backoff | Discard on | Concurrency guard | Timeout |
-|---|---|---|---|---|---|---|
-| `GranolaSyncAllJob` | `:low` | sidekiq-cron `every 15 minutes` | default | — | — | fast |
-| `GranolaSyncJob(connection_id)` | `:low` | fan-out, Sync now, Connect | `retry_on GranolaClient::RetryableError, wait: :polynomially_longer, attempts: 5` | `ActiveRecord::RecordNotFound` | `claim_sync!` | 30s HTTP read; the claim goes stale after 30 min |
-| `GranolaRematchJob(meeting_ids, user_id)` | `:low` | Re-match all | none (each row is best-effort) | `RecordNotFound` | — | ≤ 500 ids |
+| Job | Queue | Trigger | Retry | Guard |
+|---|---|---|---|---|
+| `IntegrationPassJob` (existing) | `:low` | Sweep, Sync now, connect | 1, 2, 5, 10, 15 min | `claim_pass!` |
+| `GranolaRematchJob(connection_ids, user_id)` | `:low` | Re-match all | None; each row on its own | ≤ 500 newest ignored rows |
 
-The whole `GranolaSyncJob` pass runs inside `Chewy.strategy(:atomic)`.
+- `pass_interval` is 15 minutes; the sweep runs every 5, so a pass starts 15–20 minutes after the last.
 
 **Reviewer checks**
-- [ ] A retry after `retry_on` exhaustion leaves the cursor unchanged and `last_error` set
-- [ ] The cron is registered only inside `unless Rails.env.local?`, like its neighbours
+- [ ] `GranolaRematchJob` checks again that the user may see each connection
 
 ---
 
 ## External Integrations
 
-| Call | Method + path | Auth | Timeouts | Rate limit handling | Error → exception |
-|---|---|---|---|---|---|
-| List notes | `GET https://public-api.granola.ai/v1/notes?updated_after=&cursor=&page_size=30` | `Authorization: Bearer grn_…` | 10s open / 30s read | 0.2s spacing; 429 → `RetryableError` honouring `Retry-After` | 401/403 → `AuthError`; 429/5xx/timeout → `RetryableError`; other → `Error` |
-| Get note | `GET /v1/notes/{not_…}` (no `include=transcript`) | same | same | same | same, plus 404 → `Error` (skip that meeting) |
+| Call | Method + path | Auth | Timeouts | Rate limit |
+|---|---|---|---|---|
+| List | `GET /v1/notes` | Bearer | 5 s / 10 s (framework) | 0.2 s spacing; 429 → `Transient` |
+| Get | `GET /v1/notes/{id}`, never `include=transcript` | same | same | same |
+
+- Host `https://public-api.granola.ai`. Limit: 25 in a burst, 5 a second sustained.
+- HTTP comes from `provider.http_for(connection)`, so simulated connections never reach the network.
+- Granola has no sandbox. Live checks need a test account.
+- API facts used here: [introduction](https://docs.granola.ai/introduction), [list notes](https://docs.granola.ai/api-reference/list-notes.md), [get note](https://docs.granola.ai/api-reference/get-note.md).
 
 **Reviewer checks**
-- [ ] The API key never appears in logs or exception messages (Faraday logger off or filtered)
-- [ ] A 404 on `get_note` (deleted in Granola) skips the meeting without failing the pass
+- [ ] The key check before saving uses the real network, or the mock for a simulated connection
 
 ---
 
 ## Error Mapping and Logging
 
-| Exception | Raised in | Handled by | User sees | Logged / alerted |
-|---|---|---|---|---|
-| `GranolaClient::AuthError` on Connect | client `verify!` | connections controller | inline "Granola rejected this API key…" | none |
-| `GranolaClient::AuthError` in a sync | client | `record_failure!` | panel: Needs attention | warn log; `GranolaConnectionFailedNotifier` |
-| `GranolaClient::RetryableError` | client | `retry_on`, then `record_failure!` | panel shows `last_error` | info log; notifier after 24h |
-| Any error on one meeting | processor / filer | per-meeting rescue in `GranolaSyncService` | — | error log with `entity_id`, `granola_note_id`; error tracker; cursor held |
-| `ActiveRecord::RecordNotFound` on file | filer | meetings controller | "Investor not found" | none |
+| Granola code | Plain reason |
+|---|---|
+| `INVALID_API_KEY`, `MISSING_API_KEY` | "Granola rejected the API key" |
+| `SUBSCRIPTION_INACTIVE` | "Granola says the workspace's subscription is not active" |
+| `ACCOUNT_SUSPENDED` | "Granola says the key owner's account is suspended" |
+| `IP_ALLOWLIST_DENIED` | "Granola's IP allowlist blocks CapHive" |
+| `FORBIDDEN`, other 403 | "Granola doesn't allow this key to read notes" |
+
+- Logs carry connection id and Granola note id. Never titles, attendees or summaries.
 
 **Reviewer checks**
-- [ ] The per-meeting rescue re-raises nothing, but it does prevent the cursor advancing
-- [ ] Log lines carry `entity_id`, `granola_connection_id` and `granola_note_id`
+- [ ] A failed meeting is reported to `ExceptionNotifier` without its payload
 
 ---
 
-## Security Review
+## Security Detail
 
-| Concern | Decision |
-|---|---|
-| Authorization | `GranolaConnectionPolicy`: `kind=user` only when `record.user_id == user.id`; `workspace` uses the `EntityPolicy#update?` admin test. `GranolaMeetingPolicy`: admin/support see everything in the entity, others only `user_id == user.id` |
-| Tenant isolation | Every query filters `entity_id`. The filer loads investors by `entity_id`. **Group Company:** `belongs_to_entity?` admits child-entity records, but the v1 scope uses `entity_id = user.entity_id` only, so group users won't see child funds' meetings. Confirm this is acceptable |
-| Secrets | `encrypts :api_key`; only `api_key_last4` rendered; `_key` is already in `filter_parameters` |
-| Sanitisation | Redcarpet with `escape_html: true`, then ActionText sanitising |
-| Mass assignment | Ownership fields are set in the controller and never permitted |
-| Data minimisation | Ignored meetings keep no summary; transcripts are never fetched |
+| Action | Policy method | Loaded through | Tenant checks | Scenario |
+|---|---|---|---|---|
+| Connect workspace | `connect?` | — | Owner = the user's firm | X2, X8 |
+| Connect personal | `connect_personal?`: employee role, Integrations on, no support session | — | Owner = the user | H1, X8 |
+| See, sync, pause, resume, disconnect | `show?` / `manage?`: `own_record? && (admin or owner is self)` | `policy_scope` | `entity_id` match | H1, X14 |
+| Matches, mappings, events, review items | `update?`: company admin only | `policy_scope` | `entity_id` match | X14 |
+| Reconnect | `reconnect?`: the owner only for a person's connection, even simulated | `policy_scope` | `entity_id` match | X13 |
+| Meetings | `GranolaMeetingPolicy`: may see the connection | Connections in scope | through the connection | E10, X6 |
+
+- `Scope#resolve`: admins as today; others only rows with `owner_type` "User" and their own id, when Integrations is on.
+- `index?` (the Integrations page) stays admin only.
+- Someone who has left the firm (`entity_id` changed or inactive) matches nothing.
 
 **Reviewer checks**
-- [ ] A user from another entity cannot reach any meeting or connection through any route, job or MCP tool (none of these are exposed over MCP in v1)
-- [ ] The Group Company scope decision is agreed
+- [ ] Every predicate built on `show?` and `update?` was read for what a non-admin owner now gains
+- [ ] A connection owned by a user is unreachable for other non-admins
 
 ---
 
 ## Configuration and Rollout
 
-| Item | Value / location |
+| Item | Value |
 |---|---|
-| Credentials | `active_record_encryption` keys must exist in the credentials of **every** environment (production.in, production.us, staging.*). IN and US are independent. No Granola credentials are needed, because keys are per customer |
-| Feature flag | None. The feature is invisible until someone connects a key, and the Inbox link only shows once a connection exists |
-| Cron | `GranolaSyncAllJob` every 15 minutes in `config/initializers/sidekiq.rb` |
-| Deploy order | migrations → code (cron registers on Sidekiq boot) |
-| Rollback | Remove the cron entry and disconnect connections. The tables can stay. Imported notes are ordinary notes and stay |
+| Credentials | None in any region |
+| Feature flag | `granola` in Enabled integrations, off |
+| Cron | None new |
+| Rollback | Untick the flag; notes stay |
 
 **Reviewer checks**
-- [ ] `active_record_encryption` credentials confirmed present in production.in and production.us before deploy
-- [ ] Deploying with zero connections does no work, apart from a no-op cron tick
+- [ ] With the flag off everywhere, deploying changes nothing a user can see except a catalogue card
 
 ---
 
 ## Test Plumbing
 
-| Feature file | Stubs / fixtures | Factories | New step definitions |
-|---|---|---|---|
-| `features/core/granola/granola_connections.feature` | `features/support/granola_api_stub.rb` (WebMock, `@sync-http`) | `granola_connection` | connect / disconnect, panel state |
-| `features/core/granola/granola_sync.feature` | per-scenario note fixtures (attendees, summary, private notes) | `granola_connection`, `investor_access` (existing) | "Granola returns meeting …", "the sync runs" (`perform_now`) |
-| `features/core/granola/granola_inbox.feature` | same | `granola_meeting` | inbox file / discard / re-match |
-| `features/core/granola/granola_updates.feature` | fixtures with a changed `updated_at`; 401 / 503 stubs | same | edit a note, time travel for the 24h rule |
+| Feature | Setup | New steps |
+|---|---|---|
+| `granola_connect`, `_sync`, `_review`, `_updates`, `_personal` | Simulated connection; meetings written as `IntegrationSimulatedRecord` rows | `features/step_definitions/integrations/integrations_granola_steps.rb` |
+| `granola_security` | Two firms | same |
+
+- Faults come from `IntegrationSimulatorFault`. The fetch limit is lowered with a stubbed constant (E16).
+- Run with `pcuc -n 4`; Redis on 6379.
+
+---
+
+## Pattern Conformance
+
+| Class | Pattern | Modelled on |
+|---|---|---|
+| `GranolaProvider` | Provider | `PlaidProvider` |
+| `GranolaClient` | Client | `PlaidClient` |
+| `GranolaSync` | Service | `PlaidFeedSync` |
+| `GranolaMeetingMatch` | Read-only service | `FirmEmailMatch` |
+| `GranolaNoteFiler` | Writer service | `IntegrationCaptureFiler` |
+| `GranolaConnectionsController` | Thin controller | `TallyConnectionsController` |
 
 ---
 
@@ -348,15 +276,17 @@ The whole `GranolaSyncJob` pass runs inside `Chewy.strategy(:atomic)`.
 
 | Rule | Applies? | How it is met |
 |---|---|---|
-| No `blank?`/`present?` on relations | Applies | `exists?` / `none?` in the policy and badge code |
-| Dedup in SQL, batch bulk operations | Applies | `distinct.pluck` in the domain fallback; `find_each` in the cron fan-out |
-| `account_entries` column selection / no big `includes` | N/A | Feature doesn't touch `account_entries` |
-| Dates: `l(...)` on screens, email format in mailers, no human `strftime` | Applies | Panel and inbox use `l(meeting_at)`; the alert email uses a bare `l()` under `EmailDateLocalization` |
-| Date inputs via `f.date_field` / `date_field_tag` | N/A | No date inputs |
-| Entity scoping + Pundit on every action | Applies | See Security Review |
-| MCP ontology | N/A | No MCP tools in v1 |
-| Cucumber only, `TEST_ENV_NUMBER=$RANDOM` | Applies | 4 feature files; `@sync-http` |
-| rubocop incl. `IRM/RelationBlankPresent` | Applies | Run on the whole `core/granola` pack |
+| No `blank?`/`present?` on relations | Applies | `exists?`, `none?` |
+| Dedup in SQL, batch bulk work | Applies | `distinct.pluck`; pages of 30 |
+| `account_entries` columns | N/A | Not touched |
+| Screen dates `l(...)`; emails unchanged | Applies | Source line uses the email format, as Slack capture does |
+| Date inputs | N/A | None |
+| Entity-scoped, Pundit everywhere | Applies | Security Detail |
+| MCP ontology | N/A | No tools |
+| Cucumber only | Applies | Six features |
+| Rubocop on own files | Applies | — |
+| No query in a row loop; Prosopite clean | Applies | Query budget |
+| Screens copy a named screen | Applies | Screen standards |
 
 ---
 

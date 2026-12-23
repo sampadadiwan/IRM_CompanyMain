@@ -64,6 +64,17 @@
                         </a>
                     </li>
                 <% end %>
+                <%# Meetings read from Granola (granola-notes-sync): only for someone with a Granola connection to look at %>
+                <% if GranolaMeetingPolicy.new(current_user, IntegrationReviewItem).index? %>
+                    <li class="sidebar-item">
+                        <a class="sidebar-link" href="/integrations/granola/meetings" data-hint="<%= t('sidebar.granola_meetings_hint') %>">
+                            <div class="round-16 d-flex align-items-center justify-content-center">
+                                <i class="ti ti-microphone sidebar-sub-icon"></i>
+                            </div>
+                            <span class="hide-menu"><%= t('sidebar.granola_meetings') %></span>
+                        </a>
+                    </li>
+                <% end %>
                 <li class="sidebar-item">
                     <a class="sidebar-link" href="/investor_accesses?approved=false" data-hint="<%= t('sidebar.pending_access_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">

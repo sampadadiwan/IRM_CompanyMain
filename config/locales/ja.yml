@@ -415,6 +415,8 @@ ja:
     my_tasks: マイタスク
     needs_filing: 未整理のメール
     needs_filing_hint: "受信済みで、まだ記録に紐付いていないメール"
+    granola_meetings: Granola ミーティング
+    granola_meetings_hint: "Granola から取り込んだ投資家ミーティング"
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
     no_menu_matches: "一致するメニューはありません"

@@ -34,7 +34,7 @@
               <i class="ti ti-flask"></i> Try a simulated connection
             <% end %>
           <% else %>
-            <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-secondary btn-sm align-self-start",
+            <%= button_to integration_simulate_path(provider), class: "btn btn-outline-secondary btn-sm align-self-start",
                   id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
               <i class="ti ti-flask"></i> Try a simulated connection
             <% end %>
@@ -69,6 +69,11 @@
               id: "integration_connect_#{provider.key}" do %>
           <i class="ti ti-plus"></i> <%= provider.form_text[:button] %>
         <% end %>
+      <% elsif !provider.coming_soon? && provider.connect_by_key? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
+        <%# granola-notes-sync ① — a form for the other system's API key, not a sign-in %>
+        <%= link_to new_granola_connection_path, class: "btn btn-outline-primary btn-sm align-self-start", id: "integration_connect_#{provider.key}" do %>
+          <i class="ti ti-plug"></i> Connect
+        <% end %>
       <% elsif IntegrationProviders.connectable?(provider) && provider.respond_to?(:connect_prompt) &&
                policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
         <%# crm-connectors-hubspot-dynamics A5 — the sign-in needs one input first (Dynamics: the org URL) %>
@@ -91,7 +96,7 @@
         <span class="badge bg-secondary-subtle text-secondary align-self-start mb-2"
               data-bs-toggle="tooltip" title="CapHive's <%= provider.label %> app isn't registered for this region yet">Not set up in this region</span>
         <% if IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
-          <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-primary btn-sm align-self-start",
+          <%= button_to integration_simulate_path(provider), class: "btn btn-outline-primary btn-sm align-self-start",
                 id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
             <i class="ti ti-flask"></i> Try a simulated connection
           <% end %>
