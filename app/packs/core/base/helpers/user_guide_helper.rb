@@ -143,7 +143,7 @@ module UserGuideHelper
     'outlook_addin' => 'outlook_setup_user_guide.md',
     # Smart email filing (openspec/changes/smart-email-filing)
     'needs_filing' => 'email_filing_user_guide.md',
-    'granola_meetings' => 'integrations_user_guide.md',
+    'granola_meetings' => 'integrations/granola_user_guide.md',
     'incoming_emails' => 'email_filing_user_guide.md',
     'record_email_addresses' => 'email_filing_user_guide.md',
 

@@ -2,7 +2,7 @@
 
 Xero · fund books keeps a fund's own books in CapHive and the fund's Xero organisation in step: each Xero account moves one way only, either from Xero into CapHive or from CapHive to Xero, as monthly totals.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements**. With the fund ledger on, use the **Xero · fund books** card on the **Ledger** tab (**Overview**). With the ledger off, use the same card on the **Statements** tab. You need the company admin role, and CapHive support must have switched Integrations and **Xero Ledger** on for your firm.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements**. With the fund ledger on, click **⚙ Setup** at the top right and use the **Xero · fund books** card. With the ledger off, use the same card on the **Statements** tab. You need the company admin role, and CapHive support must have switched Integrations and **Xero Ledger** on for your firm.
 
 ## Contents
 
@@ -35,12 +35,12 @@ The mode is fixed when you connect, from the state of the fund at that moment.
 | | **Ledger mode** | **Statements mode** |
 |---|---|---|
 | When | The fund's ledger is on | The ledger is off, but the fund's Financial Statements are set up |
-| Connect from | **Ledger** tab › **Overview** | **Statements** tab |
+| Connect from | **⚙ Setup** | **Statements** tab |
 | You map each Xero account to | A ledger account of the fund | A mapping rule of the fund's statements |
 | From Xero arrives as | One ledger journal per closed month, waiting for a second person's approval | Fund-level account entries under the mapping rule, dated the month end |
 | To Xero posts | The month's approved ledger movement of each To Xero account | Each To Xero rule's monthly total |
 
-If a fund connected in statements mode later switches its ledger on, nothing syncs and the connection says: "*Fund*'s ledger is on now, and this connection brings Xero in as account entries. Disconnect it and connect Xero again from the Ledger tab to sync ledger journals." A ledger-mode connection syncs nothing while the ledger is off.
+If a fund connected in statements mode later switches its ledger on, nothing syncs and the connection says: "*Fund*'s ledger is on now, and this connection brings Xero in as account entries. Disconnect it and connect Xero again from ⚙ Setup to sync ledger journals." A ledger-mode connection syncs nothing while the ledger is off.
 
 ## Before you start
 
@@ -53,7 +53,7 @@ If a fund connected in statements mode later switches its ledger on, nothing syn
 
 ## Connecting a fund
 
-1. Open the fund → **Actions → Account Entries → Financial Statements**, then the **Ledger** tab (ledger on) or the **Statements** tab (ledger off).
+1. Open the fund → **Actions → Account Entries → Financial Statements**, then **⚙ Setup** (ledger on) or the **Statements** tab (ledger off).
 2. On the **Xero · fund books** card, click **Connect Xero**. Sign in to Xero and allow access.
 3. If your sign-in can see several organisations, pick the fund's and click **Connect**. You see "Xero · fund books connected to *organisation*". The connection is named "Xero · *fund*".
 4. On the connection page, click **Sync now** once. The Xero accounts then appear on the **Mapping** tab.
@@ -121,10 +121,10 @@ The connection's **Reconcile** tab compares both sides for every mapped account 
 ### Navigation and getting there
 
 **Where do I connect a fund's books to Xero?**
-Open the fund → **Actions → Account Entries → Financial Statements**. With the ledger on, use **Connect Xero** on the **Xero · fund books** card on the **Ledger** tab; with the ledger off, the same card is on the **Statements** tab.
+Open the fund → **Actions → Account Entries → Financial Statements**. With the ledger on, use **Connect Xero** on the **Xero · fund books** card under **⚙ Setup**; with the ledger off, the same card is on the **Statements** tab.
 
-**Why is there no Xero · fund books card on the fund's Ledger tab?**
-The Ledger tab shows it only while the fund ledger is on. With the ledger off, the card is on the **Statements** tab instead, once Financial Statements are set up for the fund. You also need the company admin role and Integrations switched on for your firm.
+**Why is there no Xero · fund books card under the fund's ⚙ Setup?**
+**⚙ Setup** shows it only while the fund ledger is on. With the ledger off, the card is on the **Statements** tab instead, once Financial Statements are set up for the fund. You also need the company admin role and Integrations switched on for your firm.
 
 **Why does the card say Xero · fund books isn't enabled for your firm?**
 CapHive switches each integration on per firm. Use the card's **ask to enable it** link, which opens the Integrations page, or ask CapHive support to enable **Xero Ledger**.
@@ -153,7 +153,7 @@ On the new connection's **Mapping** tab, choose the other fund's connection unde
 Click **Sync now** on the connection page. The **Activity** tab shows the result, including any month that failed and why.
 
 **How do I switch a fund from statements mode to ledger mode?**
-The mode is fixed when you connect. After switching the fund's ledger on, disconnect the statements-mode connection and connect Xero again from the **Ledger** tab.
+The mode is fixed when you connect. After switching the fund's ledger on, disconnect the statements-mode connection and connect Xero again from **⚙ Setup**.
 
 ### Why use Xero fund books
 
@@ -190,7 +190,7 @@ That month fails on the **Activity** tab with Xero's reason, and the other month
 That month is refused: "… already has entries made in CapHive for this month, so Xero's figure would be counted twice. Remove them, or map the Xero account to another rule".
 
 **What happens when I switch the fund's ledger on after connecting in statements mode?**
-Nothing syncs. The card, Mapping and Reconcile tabs say the ledger is on now and ask you to disconnect and connect Xero again from the **Ledger** tab.
+Nothing syncs. The card, Mapping and Reconcile tabs say the ledger is on now and ask you to disconnect and connect Xero again from **⚙ Setup**.
 
 **What happens when I disconnect the fund's Xero connection?**
 CapHive asks Xero to revoke its access, deletes what it stored and stops syncing. Journals and entries already made in CapHive and in Xero stay as they are, and the Activity history is kept.
