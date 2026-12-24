@@ -207,20 +207,12 @@ namespace :aws do
         check.("Pulumi stack #{stack}-#{region}", :ok, "config complete (#{domain})")
       end
     else
-      # A warning, not a failure — and deliberately consistent with check 4b
-      # below, which tolerates the same fact ("a brand-new DR region
-      # legitimately has no stack yet"). setup_infra runs setup_pulumi_config,
-      # which does `pulumi stack select --create` and writes this file, so a DR
-      # run creates it.
-      #
-      # Still worth flagging: generating it at DR time needs the region's AMIs
-      # to already exist, and IRM-Infra's CI validates the key set of every
-      # Pulumi.*.yaml — a file that does not exist is a file that has never
-      # been validated. Pre-creating it moves both checks before the incident.
-      check.("Pulumi stack #{stack}-#{region}", :warn,
-             "#{stack_file} not found — setup_infra creates it during a DR run, but " \
-             "pre-create it so CI validates it: " \
-             "rake \"aws:setup_pulumi_config[#{stack}, AppServer, DB-Redis-ES, #{region}, #{env_variant}, #{env_name}]\"")
+      # A failure: a recovery cannot create this stack unattended. ensure_pulumi_stack_config stops
+      # without a domain and a key name, which only this file carries. It was a warning until
+      # 2026-12-24, when US had no file and no key pair either, and nothing here said so.
+      check.("Pulumi stack #{stack}-#{region}", :fail,
+             "#{stack_file} not found — register the key pair in #{region}, then: DOMAIN_NAME='*.<domain>' AWS_KEY_NAME=<key> " \
+             "rake \"aws:setup_pulumi_config[#{stack}, AppServer, DB-Redis-ES, #{region}, #{env_variant}, #{env_name}]\" and commit the file")
     end
 
     # --- 4b. Pulumi state backend reachable ----------------------------------
@@ -252,8 +244,8 @@ namespace :aws do
         elsif names.include?("#{stack}-#{region}")
           check.("Pulumi state backend", :ok, "stack #{stack}-#{region} present#{" on #{backend}" unless backend.empty?}")
         else
-          # Not fatal: a brand-new DR region legitimately has no stack yet —
-          # setup_infra creates it. The backend being reachable is the check.
+          # Only a warning here: setup_infra creates the stack itself from the stack file, and a
+          # missing file already fails check 4. The backend being reachable is the check.
           check.("Pulumi state backend", :warn, "reachable#{" (#{backend})" unless backend.empty?} but stack #{stack}-#{region} not found — setup_infra will create it")
         end
       else
@@ -274,6 +266,9 @@ namespace :aws do
       rescue StandardError => e
         check.("Key pair '#{key_name}' in #{region}", :fail, e.message.lines.first.to_s.strip)
       end
+    else
+      # Say so: a skipped check looks like a passed one
+      check.("Key pair in #{region}", :fail, "not checked — the stack file names no key_name")
     end
 
     # --- 6. Route53 hosted zone for the domain --------------------------------
@@ -287,6 +282,8 @@ namespace :aws do
       else
         check.("Hosted zone #{base_domain}", :fail, st.success? ? "zone not found (got '#{out.strip}')" : err.lines.first.to_s.strip)
       end
+    else
+      check.("Hosted zone", :fail, "not checked — the stack file names no domain_name")
     end
 
     # --- 7. Local prerequisites ------------------------------------------------

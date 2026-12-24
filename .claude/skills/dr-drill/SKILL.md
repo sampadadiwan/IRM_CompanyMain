@@ -13,8 +13,10 @@ what does the result prove, is everything gone afterwards.
 |---|---|---|
 | Staging IN (default) | `in, ap-south-2, staging.in, staging` | `staging, in, ap-south-2, staging.in` |
 | Production IN | `in, ap-south-2, production.in, production` | `production, in, ap-south-2, production.in` |
+| Production US | `us, us-east-2, production.us, production` | `production, us, us-east-2, production.us` |
 
-US has no DR stack: say so and stop.
+- **US has no staging**, so every US drill is a production drill. None has passed yet: expect failures.
+- **IN and US are independent.** A pass, a yes or a fact about one says nothing about the other. Never probe live US servers over SSH.
 
 ## Approval
 
@@ -157,7 +159,7 @@ appears in drills that passed).
   connecting: it must be in this run's "Recovered stack endpoints", not in `config/deploy/*.rb` on `main`.
 - **Look, don't repair.** A drill fixed by hand proves nothing. Fix the code, tear down, run again.
 - **To re-check without a rebuild**, on the drill's branch:
-  `DR_DRILL=true LB=true bundle exec cap <stage> recovery:verify` (`staging_in` / `production_in`). Without
+  `DR_DRILL=true LB=true bundle exec cap <stage> recovery:verify` (`staging_in` / `production_in` / `production_us`). Without
   `DR_DRILL=true` it reports a correct drill as broken. Return to the original branch afterwards.
 
 Done when you can name the cause with its transcript line, or say plainly what you ruled out. After two failures

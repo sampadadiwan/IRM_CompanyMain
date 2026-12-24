@@ -76,8 +76,8 @@ not require full DR.
 | Bad deploy or application-level data damage | Not covered by this guide. Use a point-in-time restore from a chosen backup chain: `restore_from_primary <full_key> [incr_key]` on the DB server. | No |
 
 **Region pairs:** IN production runs in ap-south-1 (Mumbai) with ap-south-2
-(Hyderabad) as the DR region. US runs in us-east-1 (rebuild in place, or extend
-with a second region). Staging mirrors the IN topology.
+(Hyderabad) as the DR region. US runs in us-east-1 with us-east-2 as the
+DR region (set up 2026-12-24, no drill yet). Staging mirrors the IN topology.
 
 ## 3. Readiness Verification
 
@@ -481,7 +481,7 @@ flowchart LR
 
 | Step | What happens | Status |
 |---|---|---|
-| 1. Choose the source | Compare the newest complete backup in each region and use the newer one | ✅ Tested on the real buckets; not yet in a drill |
+| 1. Choose the source | Compare the newest complete backup in each region and use the newer one | ✅ Proven from Mumbai by the staging drill of 24 Dec 2026; not yet from the copy |
 | 2. Choose the backup | The newest complete full, plus the newest complete incremental taken against it | ✅ |
 | 3. Load it | Primary and replica database servers restore the same backup, at the same time | ✅ |
 | 4. Record its age | The backup's finish time and the heartbeat are read before the site comes back | ✅ |
@@ -510,7 +510,7 @@ report. See it at any time, without changing anything: `rake "aws:dr_backup_sour
 - **`SOURCE=recovery`** forces the copy. Production drills use it by default: Mumbai is healthy during a drill, so
   otherwise the fallback would never be tested.
 - **Staging always uses Mumbai.** Its backup copy is also in Mumbai, so there is nothing in Hyderabad to read.
-- **US:** the same rule, between `us-east-1` and the `us-east-2` copy. There are no US recovery servers yet.
+- **US:** the same rule, between `us-east-1` and the `us-east-2` copy. No US drill has been run yet.
 
 **How old may the data be?** Measured from the start of the recovery. The older of the backup and the heartbeat counts.
 
