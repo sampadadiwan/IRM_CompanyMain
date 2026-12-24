@@ -9,7 +9,7 @@ migrations, which use the same machinery.
 the sibling `IRM-Infra` repository. No prior DR experience is assumed; every
 step is a single command with its effects documented.
 
-**Last updated:** 2026-12-24 · **Last verified by drill:** staging 2026-12-24, production 2026-08-29 (see
+**Last updated:** 2026-12-24 · **Last verified by drill:** staging, production IN and production US 2026-12-24 (see
 `docs/operations/dr/dr_drills.md`)
 
 ### Related documents
@@ -30,37 +30,85 @@ step is a single command with its effects documented.
 
 ---
 
-## 1. Emergency Quick Reference
+## 1. Emergency Quick Reference: a Real Outage
 
-For a production incident in the IN deployment, the complete sequence is:
+**A drill proves steps 3 to 5. Steps 1, 2 and 6 to 10 happen only in a real outage, and have never been rehearsed.**
 
-```bash
-# Step 1 — Readiness check (read-only, ~30 seconds):
-rake "aws:dr_readiness[production, in, ap-south-2, production.in]"
-
-# Step 2 — Full recovery (one command, unattended; ends with automated
-# verification, so success means the stack has PROVEN it serves traffic):
-RAILS_ENV=production rake "aws:setup_infra[production, AppServer, DB-Redis-ES, ap-south-2, in, production.in, dr_prod_in_<date>]"
-
-# Step 3 — Edge check: exercises the new load balancer directly, before DNS:
-rake "aws:dr_verify_edge[production, ap-south-2]"
-
-# Step 4 — Go live (interactive; requires typed confirmation):
-rake "aws:dns_cutover[production, ap-south-2, in]"
+```mermaid
+flowchart LR
+  A["1 Decide"] --> B["2 Stop the<br/>old site"] --> C["3 Rebuild<br/>~20-25 min"] --> D["4 Read the<br/>report"] --> E["5 Smoke test"]
+  E --> F["6 Switch DNS<br/>users arrive"] --> G["7 Check as<br/>a user"] --> H["8 Backups"] --> I["9 Merge the<br/>branch"] --> J["10 Protect the<br/>new region"]
+  style C fill:#d1e7dd
+  style D fill:#d1e7dd
+  style E fill:#d1e7dd
 ```
 
-Each step is explained in the sections below. Do not run step 4 until the
-verification described in §7 has passed.
+Green: the same as a drill.
 
-**Drills versus real recovery:** `aws:dr_drill` is a rehearsal wrapper around
-the same `aws:setup_infra` engine. It uses a throwaway git branch, records the
-result and measured recovery time in `docs/operations/dr/dr_drills.md`, and can tear the
-infrastructure down afterwards (`TEARDOWN=true`). For a real disaster **or a
-permanent region migration**, call `aws:setup_infra` directly with a branch
-name you intend to merge.
+| # | Step | India (Mumbai lost) | US (us-east-1 lost) |
+|---|---|---|---|
+| 1 | **Decide.** The whole region is down and not coming back soon. One server or one database down is not this: §2 | A person decides | Same |
+| 2 | **Stop the old site if it still answers**, so nobody saves work there: stop its web and background workers, and the old database's backup job. No answer: go on | Servers in `config/deploy/production_in.rb` | `production_us.rb` |
+| 3 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
+| 4 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
+| 5 | **Smoke test** the new site before anyone sees it | Command B | Command B |
+| 6 | **Switch DNS.** From here users are on the new site | By hand, below | By hand, below |
+| 7 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
+| 8 | **Move the new backups the same day** ⚠️ gap 2 below | | |
+| 9 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
+| 10 | **Protect the new region**: monitoring, copies in the other direction, new images (§9) | | |
 
-How to run one, and what it does differently: §12. **Where the database and documents come
-from, and what to do if Mumbai's S3 is down: §11.**
+```bash
+# Optional, 1 min. During an outage the checks that read the lost region show ❌: that does not stop a recovery
+bundle exec rake "aws:dr_readiness[production, in, ap-south-2, production.in]"
+
+# A. Rebuild
+RAILS_ENV=production bundle exec rake "aws:setup_infra[production, AppServer, DB-Redis-ES, ap-south-2, in, production.in, dr_prod_in_<date>]"
+RAILS_ENV=production bundle exec rake "aws:setup_infra[production, AppServer, DB-Redis-ES, us-east-2, us, production.us, dr_prod_us_<date>]"
+
+# B. Smoke test, before DNS
+bundle exec rake "aws:dr_smoke[in, ap-south-2, production.in, production]"
+bundle exec rake "aws:dr_smoke[us, us-east-2, production.us, production]"
+```
+
+### Step 6: switching DNS by hand
+
+In Route 53, open the zone and point **each** of these at the new load balancer (its name is in the run's transcript,
+and in EC2 → Load Balancers in the recovery region). Users move over within about 5 minutes. Checked 24 Dec 2026:
+
+| Zone | Record | Type today | Change |
+|---|---|---|---|
+| `caphive.com` | `app`, `www`, `*` | CNAME | The value, to the new load balancer's name |
+| `caphive.com` | `caphive.com` itself | A, alias | The alias target, to the new load balancer |
+| `caphive.us` | `*` (this is what `app.caphive.us` uses) | CNAME | The value, to the new load balancer's name |
+| `caphive.us` | `caphive.us` itself | A, alias | The alias target, to the new load balancer |
+
+### Known gaps in a real outage
+
+| # | Gap | Effect | Until it is fixed |
+|---|---|---|---|
+| 1 | `aws:dns_cutover` adds an A record for `app.` only | **India: Route 53 refuses it**, because `app.caphive.com` is a CNAME and one name cannot be both. US: only `app.` moves; the other names stay on the lost region | Switch by hand, above |
+| 2 | The new database sends its backups to the **lost** region's bucket | If that region's S3 is down, **no new backups are made** | Same day: point `/irm/production/db_backup/bucket` and `bucket_region` (SSM, recovery region) at a new bucket there. Not the locked copy: it receives the old region's files |
+| 3 | India email is not approved by Amazon in Hyderabad | The new site sends through Mumbai, so no email if Mumbai's email is down | Amazon support case; then `ready: true` in `config/regions.yml` |
+
+### Drill and real recovery: what is different
+
+Both run the same code (`setup_infra`) for the rebuild.
+
+| | Drill (`aws:dr_drill`) | Real recovery (`aws:setup_infra`) |
+|---|---|---|
+| Live site | Running and untouched | Down. Stop what is left of it |
+| Email, WhatsApp, webhooks | Blocked | **Sent for real** |
+| Timed jobs | Off | **On** |
+| New database backups | Never switched on | **Switched on** |
+| Error alerts | Tagged "DR DRILL", no WhatsApp | Page as normal |
+| Backup used | The recovery region's copy | The newer of the two regions, chosen automatically |
+| Smoke test | Runs by itself | You run it (step 5) |
+| DNS | Never changed | **You switch it** (step 6) |
+| Branch | `dr_drill_...`, **never** merged | `dr_prod_...`, **must** be merged |
+| Servers afterwards | Destroyed; power off after 3 hours if forgotten | They are the live site: never run a teardown on them |
+
+How to run a drill: §12. Where the database and documents come from: §11.
 
 ## 2. Scenario Assessment
 
@@ -77,7 +125,7 @@ not require full DR.
 
 **Region pairs:** IN production runs in ap-south-1 (Mumbai) with ap-south-2
 (Hyderabad) as the DR region. US runs in us-east-1 with us-east-2 as the
-DR region (set up 2026-12-24, no drill yet). Staging mirrors the IN topology.
+DR region (drill passed 2026-12-24). Staging mirrors the IN topology.
 
 ## 3. Readiness Verification
 
@@ -334,6 +382,9 @@ A new `dr:verify` check or `setup_infra` step without an entry fails
 
 ## 8. DNS Cutover
 
+> ⚠️ **Do not rely on this command yet: switch by hand (§1, step 6).** For India Route 53 will refuse it, and for US it
+> moves only `app.` (§1, gap 1).
+
 The cutover is deliberately manual and runs last — going live is a human
 decision, and drills never touch DNS. Run it only after §7 passes.
 
@@ -428,9 +479,9 @@ In the first days after a recovery or migration:
     as a separate phase.
 - **Email from the recovery region needs Amazon's approval, which takes time.** Until Amazon grants it and
   `config/regions.yml` marks that region's email ready, the recovered app sends through the original region.
-- **Pulumi state is in S3, in the primary region,** with a copy in the recovery region. Using the
-  copy needs a manual login (`IRM-Infra/PULUMI_STATE.md`). Keeping the DR stacks' state in the
-  recovery region is proposed in OpenSpec `dr-one-command-recovery`.
+- **Pulumi's records of the recovery servers are kept in the recovery region** (production, since 2026-12-24), so a
+  rebuild needs nothing from the lost region. The commands choose the bucket by themselves
+  (`AwsUtils#pulumi_state_home`, `IRM-Infra/PULUMI_STATE.md`). Staging keeps them in Mumbai.
 
 ## 11. Where the Data Comes From: Database Backups and Documents
 
@@ -509,7 +560,7 @@ report. See it at any time, without changing anything: `rake "aws:dr_backup_sour
 - **`SOURCE=recovery`** forces the copy. Production drills use it by default: Mumbai is healthy during a drill, so
   otherwise the fallback would never be tested.
 - **Staging always uses Mumbai.** Its backup copy is also in Mumbai, so there is nothing in Hyderabad to read.
-- **US:** the same rule, between `us-east-1` and the `us-east-2` copy. No US drill has been run yet.
+- **US:** the same rule, between `us-east-1` and the `us-east-2` copy. Proven from the copy by the US drills of 24 Dec 2026.
 
 **How old may the data be?** Measured from the start of the recovery. The older of the backup and the heartbeat counts.
 
@@ -541,8 +592,8 @@ an hour later, the recovered site would break again.
 
 | Situation | Files are read from | New files, changes and deletes | Status |
 |---|---|---|---|
-| Real recovery, production | Hyderabad copy | Saved in Hyderabad | 📝 Today: Mumbai |
-| Production drill | Hyderabad copy | None expected | 📝 Today: Mumbai |
+| Real recovery, production | Hyderabad copy | Saved in Hyderabad | ✅ Reading proven by the drill of 24 Dec 2026; saving not yet |
+| Production drill | Hyderabad copy | None expected | ✅ |
 | Staging drill | Mumbai | None expected | ✅ |
 
 **A drill does not write documents:** its smoke tests are read-only and its timed jobs are off. So writes are not blocked
@@ -552,26 +603,24 @@ an hour later, the recovered site would break again.
 
 | Gap | Effect | Fix | Status |
 |---|---|---|---|
-| The copy does not accept uploads from web pages (no CORS rules) | Uploading fails | A small upload bucket in Hyderabad; the app then files each upload in the copy | 📝 |
-| Files in the copy are locked for 30 days | Uploads need a checksum; deleted files are kept for 30 days | Same bucket; test the app's own saves | 📝 |
+| The copy did not accept uploads from web pages (no CORS rules) | Uploading fails | The live bucket's CORS rules, copied to it | ✅ India and US |
+| Files in the copy are locked for 30 days | Deleted files are kept for 30 days. The app's form upload works; `s3_multipart` does not | Tested on a bucket with the same lock | ✅ |
 | Copying has no time guarantee | The newest few files may be missing | S3 timed copying (aims for 15 minutes) | 📝 |
 | Only files added after copying was switched on are copied | Older files may be missing | Compare both buckets once; copy what is missing | 📝 |
 
 **Going back to Mumbai (📝).** Files added during the recovery exist only in Hyderabad. Copy them back **before** moving
 users, then compare the two buckets.
 
-### If Mumbai's S3 is down today
+### If the lost region's S3 is down too
 
-`aws:setup_infra` cannot finish on its own yet. In order:
+| Part | What happens | Status |
+|---|---|---|
+| Pulumi's records | Read from the recovery region | ✅ |
+| Database | The restore gets no answer and uses the copy | ✅ Copy proven by drills |
+| Documents | The recovery region's own bucket | ✅ |
+| New backups | Fail: they still go to the lost region | ⚠️ §1, gap 2 |
 
-1. **Pulumi state.** Log in to the Hyderabad copy of the state and set `PULUMI_ALLOW_REPLICA=true`
-   (`IRM-Infra/PULUMI_STATE.md`).
-2. **Database.** Nothing to do: the restore finds Mumbai unreachable and uses the Hyderabad copy.
-3. **Documents.** On the recovery branch set `AWS_S3_BUCKET=docs.caphive.com.production.ap-south-2` and
-   `AWS_S3_REGION=ap-south-2` in `.env.production.in`, then deploy. Files open; browser uploads fail (no CORS rules yet).
-4. **Backups.** With that setting, new backups look for a bucket that does not exist. Fix this the same day.
-
-**These steps have not been rehearsed.** That is the reason for the 🔨 and 📝 rows above.
+**Nobody has yet rebuilt with the primary region truly cut off.** Drills use the recovery region's copies while the primary is healthy.
 
 ### Security
 

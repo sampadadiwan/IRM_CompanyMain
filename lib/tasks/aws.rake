@@ -41,7 +41,7 @@ namespace :aws do
     # the stack is created in whichever backend happens to be logged in —
     # creating a production stack on Pulumi Cloud after its state has moved to
     # S3 is exactly the split-brain PULUMI_STATE.md warns about.
-    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}")
+    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}", stack_region: args[:region])
     # The region defaults to AWS_REGION - the LIVE region. Never rebuild that by accident.
     dr_live_stack_guard!(args[:stack], args[:region], drill: false)
     setup_infra(args[:stack], args[:web_server_name], args[:db_server_name], args[:region], args[:env_variant], args[:branch])
@@ -60,7 +60,7 @@ namespace :aws do
     Rake::Task['aws:environment'].invoke(args[:env_name])
     args.with_defaults(region: ENV["AWS_REGION"], web_server_name: "AppServer", db_server_name: "DB-Redis-ES")
     # Same reason as aws:setup_infra: this creates the stack.
-    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}")
+    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}", stack_region: args[:region])
     setup_pulumi_config(args[:stack], args[:web_server_name], args[:db_server_name], args[:region], args[:env_variant])
   end
 
@@ -99,7 +99,7 @@ namespace :aws do
     # Point at this env's state bucket before the checks read anything from
     # Pulumi. Non-fatal: a scorecard reports problems, it does not refuse to
     # run because of one — check 4b below records whatever state we end up in.
-    ensure_pulumi_backend!(env_name, fatal: false)
+    ensure_pulumi_backend!(env_name, stack_region: region, fatal: false)
 
     results = [] # [status, label, detail]
     check = ->(label, status, detail = "") { results << [status, label, detail] }
@@ -229,7 +229,7 @@ namespace :aws do
         # After the S3 migration, "reachable" is not enough: being logged into
         # ANOTHER env's bucket reads a different environment entirely, and the
         # replica bucket is read-only outside a real outage. Report which.
-        expected = (pulumi_state_buckets(env_name)[:primary] rescue nil)
+        expected = (pulumi_state_home(env_name, region).first rescue nil)
         replica  = (pulumi_state_buckets(env_name)[:replica] rescue nil)
         current_bucket = backend.start_with?("s3://") ? backend.sub(%r{\As3://}, "").split("?").first : nil
 
@@ -388,7 +388,7 @@ namespace :aws do
     # environment, and a missing passphrase would fail the drill partway
     # through, after it had already provisioned. Fatal here, unlike the
     # dr_readiness scorecard which only reports. See aws_utils.rb.
-    ensure_pulumi_backend!(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
 
     # Never drill the stack that serves users: the restore deletes its database
     # and TEARDOWN destroys it. A refusal is not a drill, so nothing is logged.
@@ -425,7 +425,7 @@ namespace :aws do
     rescue Errno::EPERM
       true
     end
-    lock = Dr::PulumiLock.classify(pulumi_stack_lock_files(env_name, "#{stack}-#{region}"),
+    lock = Dr::PulumiLock.classify(pulumi_stack_lock_files(env_name, "#{stack}-#{region}", region),
                                    stack: "#{stack}-#{region}", local_host: Socket.gethostname, alive: pid_alive)
     abort "❌ #{lock.message} — not logged as a drill." unless lock.state == :free
     puts "🔓 #{lock.message} (#{stack}-#{region})"
@@ -606,7 +606,7 @@ namespace :aws do
     Rake::Task["aws:environment"].reenable
     Rake::Task["aws:environment"].invoke(env_name)
     region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
-    ensure_pulumi_backend!(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
     dr_smoke_login!(env_name)
     dr_smoke_test(args[:stack], region, env_name)
   end
@@ -642,7 +642,7 @@ namespace :aws do
     Rake::Task["aws:environment"].reenable
     Rake::Task["aws:environment"].invoke(env_name)
     region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
-    ensure_pulumi_backend!(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
     # Same refusal as the drill itself: never the live stack, no override
     dr_live_stack_guard!(stack, region, drill: true)
 
@@ -683,6 +683,12 @@ namespace :aws do
     record_name = args[:record_name] || "#{stack == 'production' ? 'app' : 'dev'}.#{base_domain}"
 
     # ALB endpoint straight from the stack's own outputs (never a stale file)
+    # Run days or minutes after the recovery, maybe from another terminal: load this env's keys and
+    # records here rather than trust whatever the shell was last logged in to
+    env_name = "#{stack}.#{args[:env_variant]}"
+    Rake::Task['aws:environment'].reenable
+    Rake::Task['aws:environment'].invoke(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
     pulumi_output = pulumi_stack_output("#{stack}-#{region}")
     alb = pulumi_output["alb"] or
       raise "Stack #{stack}-#{region} has no 'alb' output — run pulumi up on it first (needs the updated outputs.py)"
@@ -753,7 +759,7 @@ namespace :aws do
     # (the load balancer's address); a recovery has loaded both already
     if args[:env_name]
       Rake::Task['aws:environment'].invoke(args[:env_name])
-      load_pulumi_passphrase!(args[:env_name], region)
+      ensure_pulumi_backend!(args[:env_name], stack_region: region)
     end
 
     # The same checks a recovery ends with (aws_utils #dr_edge_checks): certificate valid for the

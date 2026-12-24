@@ -1864,8 +1864,14 @@ module AwsUtils
 
   PULUMI_STATE_PRIMARY_REGIONS = { "in" => "ap-south-1", "us" => "us-east-1" }.freeze
 
-  # The bucket pair for an env. Single source of truth — aws:provision_pulumi_state_bucket
-  # creates exactly these names, and migrate_state_to_s3.sh expects them.
+  # Envs whose recovery stack keeps its Pulumi records in the recovery region itself, so building it
+  # needs nothing from the region that is down. The replica cannot do that job: deletes are not copied
+  # to it, so every finished run's lock file is still there and Pulumi refuses ("currently locked").
+  PULUMI_RECOVERY_STATE_ENVS = %w[production.in production.us].freeze
+
+  # The buckets for an env. Single source of truth — aws:provision_pulumi_state_bucket creates the
+  # primary and replica, aws:provision_pulumi_recovery_state the recovery one (nil: the env has none),
+  # and migrate_state_to_s3.sh expects the first two names.
   def pulumi_state_buckets(env_name)
     account, geo = env_name.to_s.split(".")
     primary_region = PULUMI_STATE_PRIMARY_REGIONS[geo] or
@@ -1875,8 +1881,18 @@ module AwsUtils
       primary_region: primary_region,
       dr_region: dr_region,
       primary: "irm-pulumi-state-#{account}-primary-#{primary_region}",
-      replica: "irm-pulumi-state-#{account}-replica-#{dr_region}"
+      replica: "irm-pulumi-state-#{account}-replica-#{dr_region}",
+      recovery: ("irm-pulumi-state-#{account}-recovery-#{dr_region}" if PULUMI_RECOVERY_STATE_ENVS.include?(env_name.to_s))
     }
+  end
+
+  # Where the records of the servers in stack_region are kept: [bucket, bucket's region].
+  # No stack_region, or the live one: the primary bucket.
+  def pulumi_state_home(env_name, stack_region = nil)
+    buckets = pulumi_state_buckets(env_name)
+    return [buckets[:recovery], buckets[:dr_region]] if buckets[:recovery] && stack_region == buckets[:dr_region]
+
+    [buckets[:primary], buckets[:primary_region]]
   end
 
   # The lock files Pulumi currently holds for one stack in the S3 backend, as
@@ -1884,15 +1900,15 @@ module AwsUtils
   # running update under .pulumi/locks/<org>/<project>/<stack>/<id>.json and
   # deletes it when the update ends — so a file left behind is a stale lock.
   # Read-only. Used by aws:dr_drill to refuse BEFORE `pulumi up` (Dr::PulumiLock).
-  def pulumi_stack_lock_files(env_name, stack_name)
+  def pulumi_stack_lock_files(env_name, stack_name, stack_region = nil)
     require "aws-sdk-s3" # explicit: aws:dr_drill runs without the Rails environment
-    buckets = pulumi_state_buckets(env_name)
-    s3 = Aws::S3::Client.new(region: buckets[:primary_region])
+    bucket, bucket_region = pulumi_state_home(env_name, stack_region)
+    s3 = Aws::S3::Client.new(region: bucket_region)
     keys = []
-    s3.list_objects_v2(bucket: buckets[:primary], prefix: ".pulumi/locks/").each_page do |page|
+    s3.list_objects_v2(bucket: bucket, prefix: ".pulumi/locks/").each_page do |page|
       keys.concat(page.contents.map(&:key).select { |k| k.include?("/#{stack_name}/") && k.end_with?(".json") })
     end
-    keys.map { |key| s3.get_object(bucket: buckets[:primary], key: key).body.read }
+    keys.map { |key| s3.get_object(bucket: bucket, key: key).body.read }
   end
 
   # Current pulumi backend URL, or nil if it cannot be determined.
@@ -2002,8 +2018,13 @@ module AwsUtils
   #     Cloud with a warning.
   #
   # PULUMI_NO_AUTO_LOGIN=true turns the switch back into an instruction.
-  def ensure_pulumi_backend!(env_name, fatal: true)
+  #
+  # stack_region: the region of the stack about to be read or built. A recovery stack's records are in
+  # its own region (pulumi_state_home); without stack_region this is the live region's bucket.
+  def ensure_pulumi_backend!(env_name, stack_region: nil, fatal: true)
     buckets = pulumi_state_buckets(env_name)
+    home, home_region = pulumi_state_home(env_name, stack_region)
+    recovery = home == buckets[:recovery]
     backend = pulumi_current_backend
 
     if backend.to_s.empty?
@@ -2013,7 +2034,8 @@ module AwsUtils
 
     current_bucket = backend.start_with?("s3://") ? backend.sub(%r{\As3://}, "").split("?").first : nil
 
-    if current_bucket == buckets[:replica]
+    # A recovery stack is never in the replica, so leaving the replica for it is always right
+    if current_bucket == buckets[:replica] && !recovery
       if ENV["PULUMI_ALLOW_REPLICA"] == "true"
         puts "⚠️  Using the REPLICA bucket #{current_bucket} (PULUMI_ALLOW_REPLICA=true)."
         puts "   Only correct during a real #{buckets[:primary_region]} outage — see IRM-Infra/PULUMI_STATE.md."
@@ -2028,10 +2050,16 @@ module AwsUtils
             "   Real failover:    re-run with PULUMI_ALLOW_REPLICA=true"
     end
 
-    if current_bucket != buckets[:primary]
-      target = "\"s3://#{buckets[:primary]}?region=#{buckets[:primary_region]}\""
+    if current_bucket != home
+      target = "\"s3://#{home}?region=#{home_region}\""
 
-      unless pulumi_state_bucket_exists?(buckets[:primary], buckets[:primary_region])
+      unless pulumi_state_bucket_exists?(home, home_region)
+        # Never fall back to the live region's bucket: that is the dependency this removes
+        if recovery
+          raise "Cannot reach #{home} (#{home_region}), where the recovery servers' Pulumi records are kept. " \
+                "If it was never created: EXECUTE=1 rake \"aws:provision_pulumi_recovery_state[#{env_name}]\""
+        end
+
         puts "⚠️  Pulumi backend is #{backend}; #{env_name} has no state bucket yet"
         puts "   (#{buckets[:primary]} does not exist), so it is still on Pulumi Cloud."
         puts "   Migrate with: IRM-Infra/migrate_state_to_s3.sh #{env_name}"
@@ -2039,26 +2067,26 @@ module AwsUtils
       end
 
       if ENV["PULUMI_NO_AUTO_LOGIN"] == "true"
-        raise "Pulumi backend is #{backend}, but #{env_name} state lives in #{buckets[:primary]}.\n" \
+        raise "Pulumi backend is #{backend}, but #{env_name} state lives in #{home}.\n" \
               "   Run: pulumi login #{target}"
       end
 
-      puts "🔀 Switching Pulumi backend: #{backend} → s3://#{buckets[:primary]}"
+      puts "🔀 Switching Pulumi backend: #{backend} → s3://#{home}"
       pulumi_login!(target)
 
       now = pulumi_current_backend.to_s
-      unless now.sub(%r{\As3://}, "").split("?").first == buckets[:primary]
-        raise "Tried to switch to #{buckets[:primary]} but the backend is now '#{now}'."
+      unless now.sub(%r{\As3://}, "").split("?").first == home
+        raise "Tried to switch to #{home} but the backend is now '#{now}'."
       end
     end
 
-    case load_pulumi_passphrase!(env_name, buckets[:primary_region])
+    case load_pulumi_passphrase!(env_name, home_region)
     when :credentials
       puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from config/credentials/#{env_name}.yml.enc"
     when :ssm
-      puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from SSM (#{buckets[:primary_region]})"
+      puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from SSM (#{home_region})"
     end
-    puts "✅ Pulumi backend: s3://#{buckets[:primary]} (#{buckets[:primary_region]})"
+    puts "✅ Pulumi backend: s3://#{home} (#{home_region})"
     :s3
   rescue StandardError => e
     raise if fatal

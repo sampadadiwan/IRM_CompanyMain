@@ -149,4 +149,44 @@ namespace :aws do
     puts "   Never log in to #{dr_bucket} except during a #{primary_region} outage"
     puts "   (failover runbook: IRM-Infra/PULUMI_STATE.md)."
   end
+
+  # The bucket for the RECOVERY servers' Pulumi records, in the recovery region, so a recovery needs
+  # nothing from the region that is down. Creates the bucket and an empty stack in it, and touches no
+  # other bucket. Safe to run again. No cleanup rules, for the same reason as the pair above.
+  #   bundle exec rake "aws:provision_pulumi_recovery_state[production.in]"             # dry run
+  #   EXECUTE=1 bundle exec rake "aws:provision_pulumi_recovery_state[production.in]"
+  desc "Create the recovery region's own Pulumi state bucket (dry run; EXECUTE=1 creates)"
+  task :provision_pulumi_recovery_state, [:env_name] do |_t, args|
+    env_name = args[:env_name] or raise "env_name required: #{AwsUtils::PULUMI_RECOVERY_STATE_ENVS.join(' | ')}"
+    buckets = pulumi_state_buckets(env_name)
+    bucket = buckets[:recovery] or raise "#{env_name} keeps its recovery stack's records with the live ones (AwsUtils::PULUMI_RECOVERY_STATE_ENVS)"
+    region = buckets[:dr_region]
+    account = env_name.split(".").first
+    stack = "#{account}-#{region}"
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    require "aws-sdk-s3"
+    require "aws-sdk-core"
+
+    caller_account = Aws::STS::Client.new(region: region).get_caller_identity.account
+    raise "Credentials are for AWS account #{caller_account}, not #{account}'s" unless caller_account == PULUMI_STATE_ACCOUNTS.fetch(account)
+
+    # The old records must be empty: servers listed there would be unknown to the new bucket
+    old = Aws::S3::Client.new(region: buckets[:primary_region])
+    left = begin
+      body = old.get_object(bucket: buckets[:primary], key: ".pulumi/stacks/IRM-infra/#{stack}.json").body.read
+      Array(JSON.parse(body).dig("checkpoint", "latest", "resources")).size
+    rescue Aws::S3::Errors::NoSuchKey
+      0
+    end
+    raise "#{stack} still lists #{left} resources in #{buckets[:primary]}. Tear that drill down first." if left.positive?
+
+    puts "→ #{env_name}: records of #{stack} go to s3://#{bucket} (#{region})"
+    next puts("ℹ️  Dry run — nothing created. Re-run with EXECUTE=1.") unless ENV["EXECUTE"] == "1"
+
+    s3_ensure_bucket!(client: Aws::S3::Client.new(region: region), bucket: bucket, region: region)
+    ensure_pulumi_backend!(env_name, stack_region: region)
+    run_cmd("pulumi stack select #{stack} --create", "../IRM-Infra")
+    puts "✅ #{stack} now keeps its records in #{region}"
+  end
 end

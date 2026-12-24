@@ -15,7 +15,7 @@ what does the result prove, is everything gone afterwards.
 | Production IN | `in, ap-south-2, production.in, production` | `production, in, ap-south-2, production.in` |
 | Production US | `us, us-east-2, production.us, production` | `production, us, us-east-2, production.us` |
 
-- **US has no staging**, so every US drill is a production drill. None has passed yet: expect failures.
+- **US has no staging**, so every US drill is a production drill. It last passed on 24 Dec 2026.
 - **IN and US are independent.** A pass, a yes or a fact about one says nothing about the other. Never probe live US servers over SSH.
 
 ## Approval
@@ -172,8 +172,8 @@ Read `docs/operations/dr/runs/<branch>.md`; do not infer a pass from the exit co
 - Every check, with each ⚠️ explained, and the smoke test's "N passed, 0 failed".
 - **RPO:** restored-to time against the start, promised 30 min. **RTO:** rebuild time, promised about 10 min.
 - **Restored data age** is read from inside the backup. Production fails above 90 minutes; staging only warns.
-- **What it did not prove, every time:** detection, the decision, the DNS switch, and **losing the primary region**. The
-  drill still reads its backups, documents and Pulumi state from there.
+- **What it did not prove, every time:** detection, the decision, the DNS switch, and **losing the primary region**. A
+  production drill reads its backups, documents and Pulumi records from the recovery region, but the primary is healthy meanwhile.
 
 ## 6. Tear down
 

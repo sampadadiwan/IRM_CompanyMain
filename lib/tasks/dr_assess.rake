@@ -68,7 +68,7 @@ def dr_assess_resolve_env(env_name)
   # Confirm we will read this env's state, not another env's, and make the
   # passphrase available before anything shells out to pulumi. See
   # ensure_pulumi_backend! in aws_utils.rb.
-  ensure_pulumi_backend!(env_name)
+  ensure_pulumi_backend!(env_name, stack_region: region)
 
   cfg.merge(
     env_name: env_name,
