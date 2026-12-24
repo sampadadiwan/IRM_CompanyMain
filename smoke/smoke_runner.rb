@@ -129,6 +129,8 @@ class SmokeRunner
   # @return [Boolean] true when every check passed
   def run
     @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), read-only"
+    # Printed before any check, so a failed sign-in shows whose it was. Never the password.
+    @out.puts "👤 User: #{@site[:email]}"
     # The page addresses look like the live site's either way, so say which servers really answer
     @out.puts "🎯 Testing the servers behind #{@via} (#{@via_ip}), not wherever DNS points." if @via_ip
     HEALTH_CHECKS.each { |name| check("health: #{name}") { health_check(name) } }
