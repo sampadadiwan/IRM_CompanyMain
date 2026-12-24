@@ -70,3 +70,4 @@
 | 2026-12-24 11:50 | staging | in | ap-south-2 | PASSED | 11.9 | dr_drill_in_2026_12_24_1150 | services stopped · 48 resources destroyed |
 | 2026-12-24 12:14 | production | us | us-east-2 | FAILED | 7.7 | dr_drill_production_us_2026_12_24_1214 | kept for diagnosis (failed run) |
 | 2026-12-24 12:34 | production | us | us-east-2 | PASSED | 22.6 | dr_drill_production_us_2026_12_24_1234 | services stopped · 48 resources destroyed |
+| 2026-12-24 17:52 | production | us | us-east-2 | PASSED | 22.9 | dr_drill_production_us_2026_12_24_1752 | services stopped · 48 resources destroyed |
