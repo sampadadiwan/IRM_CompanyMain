@@ -112,7 +112,7 @@ drill gave.
 > | 🧪 Smoke test | 70 passed, 0 failed | ✅ |
 > | 🧹 Teardown | 47 removed, nothing left | ✅ |
 >
-> Then: what each ⚠️ means, what this did not prove, and the link to the report.
+> Then: what each ⚠️ means, what this did not prove, and both report files by full path: the `.html` first, then the `.md`.
 
 | Icon | Means | Icon | Means |
 |---|---|---|---|

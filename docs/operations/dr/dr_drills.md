@@ -71,3 +71,5 @@
 | 2026-12-24 12:14 | production | us | us-east-2 | FAILED | 7.7 | dr_drill_production_us_2026_12_24_1214 | kept for diagnosis (failed run) |
 | 2026-12-24 12:34 | production | us | us-east-2 | PASSED | 22.6 | dr_drill_production_us_2026_12_24_1234 | services stopped · 48 resources destroyed |
 | 2026-12-24 17:52 | production | us | us-east-2 | PASSED | 22.9 | dr_drill_production_us_2026_12_24_1752 | services stopped · 48 resources destroyed |
+| 2026-12-24 21:29 | production | in | ap-south-2 | FAILED | 2.7 | dr_drill_production_in_2026_12_24_2129 | stopped on request, not a fault · 49 resources destroyed |
+| 2026-12-24 21:36 | production | in | ap-south-2 | PASSED | 20.2 | dr_drill_production_in_2026_12_24_2136 | service stop failed · 49 resources destroyed |
