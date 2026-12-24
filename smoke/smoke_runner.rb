@@ -26,9 +26,10 @@ class SmokeRunner
   #
   # Only add `detail: true` when opening the page writes nothing. These do write (through
   # connected_to(role: :writing)), so only their lists are here:
-  #   documents (ViewedBy row), deals (ingest address), kpi_reports (journey).
+  #   deals (ingest address), kpi_reports (journey).
   # Calls, distributions and KYCs are a deliberate exception, for the demo firms only: opening one re-checks
   # its journey, which saves a step that has moved on and may email that step's owner or approvers.
+  # So are documents: opening one records that the demo user viewed it.
   PAGES = [
     { path: "/funds", detail: true, tabs: true },
     { path: "/capital_commitments", detail: true },
@@ -39,7 +40,7 @@ class SmokeRunner
     { path: "/aggregate_portfolio_investments", detail: true },
     { path: "/kpi_reports" },
     { path: "/deals" },
-    { path: "/documents" },
+    { path: "/documents", detail: true, tabs: true },
     { path: "/tasks" }
   ].freeze
 
@@ -53,6 +54,10 @@ class SmokeRunner
   # pausing those too (as Playwright's own `route` does) switches off the browser cache and made each
   # page take 12 s instead of about 1 s.
   GUARDED_TYPES = %w[Document XHR Fetch Ping EventSource Media CSPViolationReport Other].freeze
+
+  # Background posts we know about: still blocked, but not reported as a failure. The PDF viewer posts
+  # reading time on a timer and on leaving the page; the profiler badge exists in development only.
+  EXPECTED_BLOCKS = %r{\A/(?:document_page_reads\z|mini-profiler-resources/)}
 
   # A reserved name that can never resolve, so the guard's self-test cannot reach anyone
   GUARD_TEST_URL = "http://smoke-guard-test.invalid/"
@@ -208,8 +213,7 @@ class SmokeRunner
     else
       @guard_test_blocked = true if url == GUARD_TEST_URL
       # A blocked write to our own site means a page tried to change data just by being opened
-      # (the profiler badge posts its own timings, in development only)
-      @problems << "blocked #{method} #{URI(url).path}" if own?(url) && URI(url).path !~ %r{\A/mini-profiler-resources/}
+      @problems << "blocked #{method} #{URI(url).path}" if own?(url) && !URI(url).path.match?(EXPECTED_BLOCKS)
       cdp.send_message("Fetch.failRequest", params: { requestId: id, errorReason: "BlockedByClient" })
     end
   rescue Playwright::Error
