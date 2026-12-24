@@ -20,7 +20,7 @@
 # sent as base64_file) or FACEAUTH (a live photo, b64_photo), both with the investor's DOB as the
 # auth factor.
 #
-# openspec/changes/ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md
+# openspec/changes/archive/2026-12-24-ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md
 module Ckyc
   class Lookup
     Result = Data.define(:outcome, :message, :request_id) do

@@ -2,7 +2,7 @@
 Feature: CKYC 1.0 lookup by PAN, mobile and OTP
 
   The live CKYC: CERSAI's v1.3 API, asked with the PAN, an OTP sent to the investor's registered mobile.
-  Rules and worked examples: openspec/changes/restore-ckyc-1-0/business-rules.md
+  Rules and worked examples: openspec/changes/archive/2026-12-24-restore-ckyc-1-0/business-rules.md
 
   Background:
     Given an entity with a fund and an investor exists

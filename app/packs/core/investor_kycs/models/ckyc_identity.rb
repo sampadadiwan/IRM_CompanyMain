@@ -4,7 +4,7 @@
 #
 # Digio knows the identity by customer_ref ("CH-<entity_id>-<id>"), fixed at creation (assumption A13).
 #
-# openspec/changes/ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md - CKYC identity per fund and PAN
+# openspec/changes/archive/2026-12-24-ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md - CKYC identity per fund and PAN
 class CkycIdentity < ApplicationRecord
   CUSTOMER_TYPES = %w[individual legal_entity].freeze
   STATUSES = %w[not_registered waiting_to_send in_progress awaiting_decision registered rejected failed].freeze

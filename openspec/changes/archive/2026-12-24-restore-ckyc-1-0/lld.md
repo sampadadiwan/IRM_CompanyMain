@@ -92,7 +92,7 @@ Paths under `app/packs/core/` unless they start with another top folder. Phase: 
 | ④ | `base/services/dev_pii_scrubber.rb` | Mod | 3 | `"phone" => :digits` on `kyc_data` |
 | Tests | see [Test Plumbing](#test-plumbing) | | 1–3 | |
 | Ops | `post_deploy_steps/restore-ckyc-1-0.md` | New | 1 | design's post-deploy table |
-| Docs | `openspec/changes/ckyc-2-0-digio/proposal.md` | Mod | 1 | note: 2.0 parked behind `CKYC_VERSION` |
+| Docs | `openspec/changes/archive/2026-12-24-ckyc-2-0-digio/proposal.md` | Mod | 1 | note: 2.0 parked behind `CKYC_VERSION` |
 
 **Reviewer checks**
 - [ ] Every class in design's class diagram has a row here

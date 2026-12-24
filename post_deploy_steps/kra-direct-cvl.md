@@ -4,7 +4,7 @@ A fund's KRA lookups can now go straight to CVL KRA with the fund's own CVL logi
 every fund stays on Digio until its connection is added and tested (the last production_in step). To take a fund back
 to Digio, delete its connection in Admin › KRA connections.
 
-Full steps: `docs/operations/kra_direct_setup.md`. Design: `openspec/changes/kra-direct-cvl/design.md`.
+Full steps: `docs/operations/kra_direct_setup.md`. Design: `openspec/changes/archive/2026-12-24-kra-direct-cvl/design.md`.
 
 ## production_in
 

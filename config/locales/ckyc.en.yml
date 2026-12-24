@@ -1,4 +1,4 @@
-# CKYC 2.0 (openspec/changes/ckyc-2-0-digio): names on Admin › CKYC connections
+# CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio): names on Admin › CKYC connections
 en:
   activerecord:
     models:

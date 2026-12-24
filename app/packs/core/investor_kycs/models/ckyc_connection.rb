@@ -4,7 +4,7 @@
 # with the key encrypted. The service address and API login belong to a fund's hosted Digio service: only
 # CKYC 2.0 (Ckyc.v2?) still uses them.
 #
-# openspec/changes/ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md
+# openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md
 class CkycConnection < ApplicationRecord
   include WithServerIp
 

@@ -1,4 +1,4 @@
-# Worked examples: openspec/changes/kyc-registry-status-filters/design.md#worked-examples (X3, X4, X5)
+# Worked examples: openspec/changes/archive/2026-12-24-kyc-registry-status-filters/design.md#worked-examples (X3, X4, X5)
 @kyc @security @registry-status
 Feature: CKYC and KRA status on the KYC: other funds and hand edits
   The four registry fields belong to the fund that looked the KYC up, and only a lookup writes them.

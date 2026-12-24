@@ -1,4 +1,4 @@
-# kyc-registry-status-filters: openspec/changes/kyc-registry-status-filters/design.md#worked-examples
+# kyc-registry-status-filters: openspec/changes/archive/2026-12-24-kyc-registry-status-filters/design.md#worked-examples
 # The KYC is @ckyc_kra_kyc ("the investor has an unverified KYC with PAN ... born on ...").
 # A lookup "saved" here is a KycData row written the way a lookup writes it: the callbacks do the rest.
 

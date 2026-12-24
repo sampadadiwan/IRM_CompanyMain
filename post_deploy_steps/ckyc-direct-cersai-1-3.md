@@ -4,7 +4,7 @@ CKYC lookups now go straight to CERSAI, signed with each fund's own key, instead
 answers only the IP a fund registered, so the calls leave through a small proxy on the CKYC host.
 
 A fund's CKYC lookups show "CKYC isn't set up for this fund yet." from the deploy until its key has been added and
-tested (the last step below). Design: `openspec/changes/ckyc-direct-cersai-1-3/design.md`.
+tested (the last step below). Design: `openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/design.md`.
 
 ## production_in
 

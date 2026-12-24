@@ -1,6 +1,6 @@
 # Parked CKYC 2.0 scenarios (restore-ckyc-1-0): uncomment to run them with CKYC_VERSION=2
 # @ckyc-v2
-# # CKYC 2.0 — connections (openspec/changes/ckyc-2-0-digio, business-rules § 1, phase 2)
+# # CKYC 2.0 — connections (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, business-rules § 1, phase 2)
 # @ckyc-http
 # Feature: CKYC connection per fund
 #   As a CapHive admin

@@ -2,7 +2,7 @@
 # the fund whitelisted, so no two funds share a server. `server_ip` is the server's private address; a fund's CKYC
 # and KRA connections hold the same one.
 #
-# openspec/changes/ckyc-server-per-client
+# openspec/changes/archive/2026-12-24-ckyc-server-per-client
 module WithServerIp
   extend ActiveSupport::Concern
 

@@ -21,14 +21,14 @@ namespace :admin do
   resources :quick_link_steps
   resources :users
   resources :entities
-  # CKYC 2.0 hosted connections (openspec/changes/ckyc-2-0-digio, ①)
+  # CKYC 2.0 hosted connections (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, ①)
   resources :ckyc_connections do
     member do
       post :test_connection
       get :certificate
     end
   end
-  # A fund's own login at CVL KRA (openspec/changes/kra-direct-cvl, ①)
+  # A fund's own login at CVL KRA (openspec/changes/archive/2026-12-24-kra-direct-cvl, ①)
   resources :kra_connections do
     member do
       post :test_connection

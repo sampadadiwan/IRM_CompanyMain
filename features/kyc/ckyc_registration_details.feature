@@ -5,7 +5,7 @@
 #
 #   What a CKYC registration needs beyond the KYC, on the KYC's "CKYC details" page: pre-filled from KRA,
 #   the CKYC download and the KYC, checked against CERSAI's district master, with every problem listed at
-#   once. openspec/changes/ckyc-2-0-digio/business-rules.md › 4. Registration details
+#   once. openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 4. Registration details
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

@@ -1245,7 +1245,7 @@ No open questions. All decisions were made with the user during explore (7 Dec 2
 | ckyc-version-unset | staging_in | `grep CKYC_VERSION` in the app's env file; it must be absent | 1.0 must run | absent; app + Sidekiq restarted after deploy |
 | ckyc-1-0-live-check | staging_in | On an entity with a real FI code and CKYC on: New KYC with a colleague's PAN + registered mobile → OTP → download; then on the CKYC data page compare the call log with the document (search_response, request_id, personal_details) | First live use of v1.3 | "CKYC Data found" and the log matches the document; if not, call log sent to engineering before production |
 | ckyc-2-0-steps-skip | staging_in | Answer any open `ckyc-2-0-digio` step with `skip CKYC 2.0 parked (restore-ckyc-1-0)` | 2.0 is off | no open ckyc-2-0-digio steps |
-| qa-checklist | staging_in | Run `openspec/changes/restore-ckyc-1-0/qa-checklist.md` | Sign-off | signed off |
+| qa-checklist | staging_in | Run `openspec/changes/archive/2026-12-24-restore-ckyc-1-0/qa-checklist.md` | Sign-off | signed off |
 | ckyc-version-unset-prod | production_in | Same as `ckyc-version-unset` | 1.0 must run | absent |
 | ckyc-1-0-live-check-prod | production_in | One real lookup with a fund that uses CKYC | Confirms live | "CKYC Data found" |
 | ckyc-2-0-steps-skip-prod | production_in | Same as `ckyc-2-0-steps-skip` | 2.0 is off | none open |

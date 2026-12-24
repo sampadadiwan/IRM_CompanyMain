@@ -161,7 +161,7 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'IntegrationSweepJob', cron: '*/5 * * * *', class: 'IntegrationSweepJob')
     # add-jarvis-outbox card ⑧: hourly at :07 - expire, withdraw what no longer applies, expire proposals, re-queue stuck approvals
     Sidekiq::Cron::Job.create(name: 'AgentOutboxUpkeepJob', cron: '7 * * * *', class: 'AgentOutboxUpkeepJob')
-    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio): India only, and only with CKYC_VERSION=2 (the rule of Ckyc.v2?,
+    # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio): India only, and only with CKYC_VERSION=2 (the rule of Ckyc.v2?,
     # repeated as the app isn't loaded yet). Otherwise their entries are removed, so a server switched back
     # to CKYC 1.0 (restore-ckyc-1-0) stops scheduling them. Registrations: send retries + registry status (⑧);
     # decision expiry at 03:15 IST.

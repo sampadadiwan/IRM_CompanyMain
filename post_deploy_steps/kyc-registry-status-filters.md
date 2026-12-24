@@ -4,7 +4,7 @@ KYCs now carry four read-only fields, CKYC Status, CKYC Number, KRA Status and K
 lookup, so the KYC list can be filtered and saved as a report. The New KYC menu gets CKYC and KRA shortcuts. KYCs looked
 up before this release have no values until the backfill is run.
 
-Full steps and the script: `docs/operations/kyc_registry_status_backfill.md`. Design: `openspec/changes/kyc-registry-status-filters/design.md`.
+Full steps and the script: `docs/operations/kyc_registry_status_backfill.md`. Design: `openspec/changes/archive/2026-12-24-kyc-registry-status-filters/design.md`.
 
 ## production_in
 

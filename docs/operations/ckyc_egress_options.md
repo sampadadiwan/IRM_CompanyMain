@@ -10,7 +10,7 @@ them. This document covers:
 
 The state described was checked on the staging and prod servers on 21 Dec 2026. Prices are
 approximate: before GST, at about ₹92 to the US dollar, Mumbai region on-demand. They match the
-figures already in `openspec/changes/ckyc-server-per-client/`.
+figures already in `openspec/changes/archive/2026-12-24-ckyc-server-per-client/`.
 
 ## 1. What tinyproxy does on the CKYC host
 

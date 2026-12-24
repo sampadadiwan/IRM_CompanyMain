@@ -38,7 +38,7 @@ Rails.application.config.filter_parameters += [
   :aba_routing_number
 ]
 
-# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
+# CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
 # proof of address number), the face check photo, the consent form file and Digio's registration snapshot.
 # \Aphoto\z is anchored so photo_document_id and other *photo* keys stay readable.
 Rails.application.config.filter_parameters += [

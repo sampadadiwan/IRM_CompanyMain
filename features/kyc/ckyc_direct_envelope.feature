@@ -1,7 +1,7 @@
 @ckyc-http @kyc
 Feature: CKYC direct to CERSAI - sealing and opening
   Requests are encrypted to CERSAI and signed with the fund's key; answers are checked and decrypted.
-  Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md
 
   Scenario: H18 Golden signature
     When the fixed CERSAI search request is signed with the key "acme-test"

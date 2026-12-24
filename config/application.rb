@@ -51,10 +51,10 @@ module CapHive
         # DocChecks::RunJob), spread across the documents and investor_kycs packs
         path_str.match?(%r{/doc_checks(/|$)}) ||
         # ckyc/ folders are the Ckyc:: namespace (Ckyc::Client, Ckyc::Record, Ckyc::Submit) in the
-        # investor_kycs pack - openspec/changes/ckyc-2-0-digio
+        # investor_kycs pack - openspec/changes/archive/2026-12-24-ckyc-2-0-digio
         path_str.match?(%r{/ckyc(/|$)}) ||
         # kra/ folders are the Kra:: namespace (Kra::Cvl::Gateway) in the investor_kycs pack
-        # - openspec/changes/kra-direct-cvl
+        # - openspec/changes/archive/2026-12-24-kra-direct-cvl
         path_str.match?(%r{/kra(/|$)}) ||
         # allocation_review/ is the AllocationReview:: namespace (AllocationReview::Diagnosis) in the funds pack
         path_str.match?(%r{/allocation_review(/|$)}) ||

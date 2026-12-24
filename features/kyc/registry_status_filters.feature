@@ -1,4 +1,4 @@
-# Worked examples: openspec/changes/kyc-registry-status-filters/design.md#worked-examples
+# Worked examples: openspec/changes/archive/2026-12-24-kyc-registry-status-filters/design.md#worked-examples
 @kyc @registry-status
 Feature: CKYC and KRA status and number on the KYC
   After every CKYC or KRA lookup the KYC carries the registry's status and number as four read-only fields

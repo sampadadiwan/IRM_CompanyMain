@@ -16,7 +16,7 @@ Given('an entity with a fund and an investor exists') do
   allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_return(JSON.parse(sample_kra_response))
 end
 
-# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC needs a Live, Connected CKYC connection.
+# CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, D10): Enable CKYC needs a Live, Connected CKYC connection.
 # In @ckyc-http scenarios its service is CkycFake, which knows the PANs these features look up.
 def test_server_ip(entity)
   entity.kra_connection&.server_ip || "10.200.#{(entity.id / 250) % 250}.#{(entity.id % 250) + 1}"

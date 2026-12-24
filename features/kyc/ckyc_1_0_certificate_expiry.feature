@@ -33,7 +33,7 @@ Feature: CKYC 1.0 certificate expiry email
     When I open the edit form of the CKYC connection for "Acme Capital"
     Then the connection form offers only the signing certificate
 
-  # CKYC 1.0 direct to CERSAI: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 4
+  # CKYC 1.0 direct to CERSAI: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 4
 
   Scenario: H22 CERSAI's certificate about to expire
     Given "Beta Ventures" has a direct "live" CKYC connection with key "fund-test" that is "Connected"

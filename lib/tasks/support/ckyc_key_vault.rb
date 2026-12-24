@@ -13,7 +13,7 @@
 #     | bin/rails ckyc:keys:backup ENV_NAME=staging.in FUND=<fund>
 #   bin/rails ckyc:keys:restore ENV_NAME=staging.in FUND=<fund> | ssh … 'tar -C /opt/ckyc/<fund>/api-server -xpf -'
 #
-# Nothing is printed except file names, sizes and fingerprints. openspec/changes/ckyc-2-0-digio (task 9.9).
+# Nothing is printed except file names, sizes and fingerprints. openspec/changes/archive/2026-12-24-ckyc-2-0-digio (task 9.9).
 require "active_support"
 require "active_support/encrypted_configuration"
 require "digest"

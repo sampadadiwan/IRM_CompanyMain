@@ -4,7 +4,7 @@ Every CKYC and KRA record now keeps when the registry last updated it and when t
 show on the KYC Data page, and the last-updated date also shows in the KYC Excel's last two columns, CKYC Last
 Updated and KRA Last Updated. Records fetched before this release have no dates until the backfill is run.
 
-Full steps and the script: `docs/operations/kyc_registry_dates_backfill.md`. Design: `openspec/changes/kyc-registry-last-updated/design.md`.
+Full steps and the script: `docs/operations/kyc_registry_dates_backfill.md`. Design: `openspec/changes/archive/2026-12-24-kyc-registry-last-updated/design.md`.
 
 ## production
 

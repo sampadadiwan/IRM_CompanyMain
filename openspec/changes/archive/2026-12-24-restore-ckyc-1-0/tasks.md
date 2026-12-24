@@ -136,7 +136,7 @@
 - [ ] 4.4 Docs: a comment line (no value) for `CKYC_VERSION` next to `CKYC_ALLOWED_HOSTS` in `.env.production.in`
       and `.env.staging.in` ("unset = CKYC 1.0; 2 = CKYC 2.0, test servers only"); a "Parked: CKYC 1.0 is live,
       2.0 runs only with `CKYC_VERSION=2`" note at the top of `docs/modules/investors/ckyc_2_0_architecture.md`;
-      in `openspec/changes/ckyc-2-0-digio/proposal.md` decision 3, note it was superseded by restore-ckyc-1-0.
+      in `openspec/changes/archive/2026-12-24-ckyc-2-0-digio/proposal.md` decision 3, note it was superseded by restore-ckyc-1-0.
       Verify: `git diff --stat` lists only these doc files for this task.
 - [ ] 4.5 `bundle exec rubocop` on every modified Ruby file clean, including `IRM/RelationBlankPresent`.
 - [ ] 4.6 (QA, not the apply agent) Run qa-checklist.md on the deployed staging build, after the

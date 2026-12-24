@@ -1,7 +1,7 @@
 # CKYC 2.0 in CapHive — how it works
 
 > **For:** CapHive operations, customer success, sales, and fund compliance teams. No technical background needed.
-> **Engineers:** see the [feature docs index](../../../openspec/changes/ckyc-2-0-digio/README.md).
+> **Engineers:** see the [feature docs index](../../../openspec/changes/archive/2026-12-24-ckyc-2-0-digio/README.md).
 > **Not live.** CKYC 1.0 is the live path: CapHive calls CERSAI directly from each fund's own host, with no Digio
 > service ([CKYC 1.0 setup](../../operations/ckyc_1_3_setup.md)). This page describes CKYC 2.0 with a Digio service
 > that CapHive would host per fund. That service is no longer on our hosts, and its runbook and setup checklist have
@@ -492,7 +492,7 @@ flowchart LR
 - If CapHive ever fails over to its backup region, CKYC stops until a CKYC server is set up there and CERSAI
   approves its address.
 - The full list, with owners, is in the
-  [feature README](../../../openspec/changes/ckyc-2-0-digio/README.md#open-items-before-go-live).
+  [feature README](../../../openspec/changes/archive/2026-12-24-ckyc-2-0-digio/README.md#open-items-before-go-live).
 
 ## Questions still open with Digio
 
@@ -507,7 +507,7 @@ flowchart LR
 ## Decisions made while building (please confirm)
 
 These were taken without a business decision so the build could continue. Each can be changed. The numbers match
-the full list in the [design](../../../openspec/changes/ckyc-2-0-digio/design.md#assumptions).
+the full list in the [design](../../../openspec/changes/archive/2026-12-24-ckyc-2-0-digio/design.md#assumptions).
 
 | # | Decision | Why | If the business disagrees |
 |---|---|---|---|
