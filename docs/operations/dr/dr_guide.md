@@ -537,11 +537,11 @@ an hour later, the recovered site would break again.
 | Situation | Files are read from | New files, changes and deletes | Status |
 |---|---|---|---|
 | Real recovery, production | Hyderabad copy | Saved in Hyderabad | 📝 Today: Mumbai |
-| Production drill | Hyderabad copy | **Blocked** | 📝 Today: Mumbai, and **not blocked** |
-| Staging drill | Mumbai | **Blocked** | 🔨 Today: **not blocked** |
+| Production drill | Hyderabad copy | None expected | 📝 Today: Mumbai |
+| Staging drill | Mumbai | None expected | ✅ |
 
-> ⚠️ **Until writes are blocked, treat a drill copy as if it were the live site's files.** Do not upload, replace, delete or
-> generate documents in it. The smoke tests do not: they are read-only.
+**A drill does not write documents:** its smoke tests are read-only and its timed jobs are off. So writes are not blocked
+(decided 24 Dec 2026). If you sign in to a drill copy by hand, only look: it uses the real document bucket.
 
 **What must be ready before production can use the copy** (checked 24 Dec 2026):
 
@@ -575,7 +575,7 @@ users, then compare the two buckets.
 | Risk | How it is handled |
 |---|---|
 | Someone deletes the backups | The Hyderabad copies are locked for 30 days, for everyone |
-| A drill changes real files | 🔨 Writes blocked on drill servers |
+| A drill changes real files | Nothing in a drill writes documents; people signing in by hand only look |
 | Client data left behind | Servers and disks are destroyed after a drill, then AWS is checked for leftovers |
 | A drill contacts clients | Email, WhatsApp, SMS and push are held back on drill servers |
 
