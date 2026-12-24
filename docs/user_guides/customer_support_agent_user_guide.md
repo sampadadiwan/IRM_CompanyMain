@@ -2,7 +2,7 @@
 
 The Customer Support Agent is an AI-powered chatbot built into the CapHive platform. It helps Fund Manager (FM) users get instant answers to platform support questions — how to use features, troubleshoot issues, and understand their data — without waiting for the support team.
 
-> **Where to find it:** Sidebar → [**Dashboard**](/entities/dashboard), then the **"Need help? Ask Customer Support Agent"** bubble in the bottom-right corner (fund entities, once CapHive has enabled the agent with chat on). CapHive support staff review feedback and escalations from [**CS Reviews**](/cs_feedback_reviews) in the sidebar, which needs the support role.
+> **Where to find it:** Sidebar → [**Dashboard**](/entities/dashboard), then the **"Need help? Ask Customer Support Agent"** bubble in the bottom-right corner (fund entities). On any other fund-side page, press **S** or open the **+** menu and choose **Ask the Support Assistant**. It shows only once it is [switched on for your organisation](#how-it-is-switched-on). CapHive support staff review feedback and escalations from [**CS Reviews**](/cs_feedback_reviews) in the sidebar, which needs the support role.
 
 When the agent cannot answer a question, it escalates the conversation to the CapHive support team, who review and respond through the CS Feedback Review Dashboard.
 
@@ -52,15 +52,25 @@ This guide is divided into two parts:
 
 ## Getting Started
 
-The Customer Support Agent is automatically available on your CapHive dashboard if your entity (organisation) has the feature enabled. There is nothing to install or configure — simply look for the chat bubble in the bottom-right corner of your dashboard.
+The Customer Support Agent is available once CapHive and your company admin have switched it on for your entity (organisation). You have nothing to install — look for the chat bubble in the bottom-right corner of your dashboard, or press **S** on any fund-side page.
 
 ### Who Can Use It
 
-All FM users within an enabled entity can access the support chat:
+Once it is on, and **Fund Managers** are allowed under **AI Client Integration (MCP)**, every fund manager user with the **employee** role can use the chat:
 - Company Admins
 - Operations Managers
 - Operations Users
 - Any employee-level user
+
+There is no switch for one person.
+
+### How It Is Switched On
+
+1. **CapHive** switches on the **Support Assistant** and **MCP** permissions for your organisation; ask CapHive support.
+2. **Your company admin** opens **Company menu → Company Profile → Edit** and, under **AI Client Integration (MCP)**, ticks **Enable AI Client Integration** and **Fund Managers**. This also lets those users connect external AI tools.
+3. **Your company admin** opens [**Company menu → Agents**](/support_agents). If **Customer Support Agent** is missing, **Setup All Agents** creates it, along with any other missing agents. On its **Edit** page, **Enabled** and **Enable Chat Assistant** must both be ticked.
+
+It is then on for every fund manager user with the employee role; it cannot be switched on for one person only.
 
 ### What You Need
 
@@ -300,13 +310,13 @@ If your latest conversation has been idle for more than 30 minutes, the window o
 Open your dashboard from the sidebar ([**Dashboard**](/entities/dashboard)) and look for the floating bubble in the bottom-right corner that reads **"Need help? Ask Customer Support Agent"**. Click the bubble or its blue chat button to open the chat window. See [Opening the Chat](#opening-the-chat).
 
 **I don't see the chat bubble on my dashboard. Why?**
-The bubble only appears on the fund manager dashboard of a fund entity, and only after CapHive has set up the Customer Support Agent for your organisation with chat turned on. It is also hidden for CapHive support logins. If your colleagues see it and you do not, check you are on [**Dashboard**](/entities/dashboard); otherwise contact CapHive support.
+The bubble only appears on the fund manager dashboard of a fund entity, and only once the assistant is switched on for your organisation. If your colleagues see it and you do not, check you are on [**Dashboard**](/entities/dashboard); if you are, your role is most likely not allowed, so ask your company admin. If your organisation uses Jarvis as its assistant, the assistant icon opens Jarvis and the bubble is not shown.
 
 **Is the support chat available on other pages?**
-No, the Customer Support Agent bubble is only on the dashboard. Chat bubbles on stakeholder, portfolio or report pages are different assistants that answer questions about that data. For reading guides directly, use [**User Guides**](/user_guides) in the sidebar.
+Yes. The bubble is only on the dashboard, but on any fund-side page you can press **S**, or open the **+** menu and choose **Ask the Support Assistant**. Chat bubbles on stakeholder, portfolio or report pages are different assistants that answer questions about that data. For reading guides directly, use [**User Guides**](/user_guides) in the sidebar.
 
 **Who in my organisation can use the support chat?**
-Every fund manager user who lands on the fund manager dashboard can use it: company admins, operations staff and other employees. Investor (LP) logins see the investor dashboard instead, so they do not get this chat.
+Once it is switched on, every fund manager user with the **employee** role can use it, including company admins and operations staff who have that role. Investor (LP) logins see the investor dashboard instead, so they do not get this chat.
 
 **How do I get back to a previous conversation?**
 Open the chat window and click **Conversations** in its header. It lists your past conversations, newest first; click one to open it and keep asking in it. See [Viewing Past Sessions](#viewing-past-sessions).
@@ -335,7 +345,7 @@ Yes. Click **Maximize** in the header for full screen, drag the blue header bar 
 No. The chat panel has no delete option, so past sessions remain in **History**. Start a **New** conversation if you want a clean slate.
 
 **How is the Customer Support Agent turned on for my organisation?**
-CapHive creates the agent for your entity; it is not part of **Setup All Agents**. A company admin can then find it under [**Company menu → Agents**](/support_agents) and use **Edit** to control **Enabled** and **Enable Chat Assistant**, which decide whether the bubble shows.
+CapHive switches on the permission for your organisation, then your company admin allows **Fund Managers** under **AI Client Integration (MCP)** and checks the agent under [**Company menu → Agents**](/support_agents). It is then on for every fund manager user with the employee role, not for one person only. See [How It Is Switched On](#how-it-is-switched-on).
 
 ### Why use the Customer Support Agent
 
