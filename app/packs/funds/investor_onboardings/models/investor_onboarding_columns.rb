@@ -19,20 +19,25 @@ module InvestorOnboardingColumns
 
   # attribute - the InvestorOnboarding attribute the cell fills
   # header   - the column heading in the sheet (matched after ImportUtil#get_headers titleizes it)
-  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), :tax_id, :topics
+  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), :tax_id, :ref, :topics
   #            (comma-separated notification topics, checked against InvestorAccess::NOTIFICATION_TOPICS), or one of the
   #            :lookup_* types, where the cell holds a NAME and the form holds an id
   # section  - :stakeholder, :user, :kyc, :commitment, :advisor or :notify: the wizard step it belongs to
   # help     - one line for the import screen and the sample sheet
   Column = Struct.new(:attribute, :header, :type, :section, :help, keyword_init: true)
 
+  # InvestorKyc's import_ref_id column
+  IMPORT_REF_ID_MAX_LENGTH = 100
+
   COLUMNS = [
     Column.new(attribute: :investor_name, header: "Stakeholder Name", type: :string, section: :stakeholder,
-               help: "Required. If you already have a stakeholder with both this name and this primary email, the row adds a new KYC (and commitment) to them. If only one of the two matches, the row is not imported."),
+               help: "Required. If you already have a stakeholder with both this name and this primary email, the row is skipped as a duplicate; to add another KYC (and commitment) to them, add the optional Import Ref column with a new reference. If only one of the two matches, the row is not imported."),
     Column.new(attribute: :primary_email, header: "Primary Email", type: :string, section: :stakeholder,
                help: "Required. The stakeholder's own email. It gets no login: use the Email column for that. See Stakeholder Name for stakeholders you already have."),
     Column.new(attribute: :category, header: "Category", type: :string, section: :stakeholder, help: "Required. One of your stakeholder categories. Not changed on a stakeholder you already have."),
     Column.new(attribute: :tag_list, header: "Tags", type: :string, section: :stakeholder, help: "Comma separated. Not changed on a stakeholder you already have."),
+    Column.new(attribute: :import_ref_id, header: "Import Ref", type: :ref, section: :stakeholder,
+               help: "Optional, and not in the sample: add the column if you need it. Your own reference for the row, e.g. SHARMA-2, up to #{IMPORT_REF_ID_MAX_LENGTH} characters. A row whose reference was already imported is skipped, so a sheet can be uploaded again safely. Needed to add another KYC or commitment to a stakeholder you already have: without it, that row is skipped."),
 
     Column.new(attribute: :add_user, header: "Add User", type: :bool, section: :user, help: "Yes gives the person in First Name, Last Name and Email access to the stakeholder. Blank means Yes when any user column is filled."),
     Column.new(attribute: :first_name, header: "First Name", type: :string, section: :user, help: "Needed when a user is added."),
@@ -99,10 +104,28 @@ module InvestorOnboardingColumns
     end
   end
 
+  # What says whether a row is a duplicate (InvestorOnboarding#skip_reason_for_row). Plain text cells, so reading them
+  # cannot fail
+  IDENTITY_ATTRIBUTES = %i[import_ref_id investor_name primary_email].freeze
+
+  # Read only those cells of the row; #assign_from_row then reads them all
+  def assign_identity_from_row(row)
+    @from_row = true
+    COLUMNS.each do |column|
+      next unless IDENTITY_ATTRIBUTES.include?(column.attribute)
+
+      value = row[column.header.downcase.titleize].to_s.strip
+      public_send(:"#{column.attribute}=", read_cell(column, value)) if value.present?
+    end
+    self
+  end
+
   # Fill this onboarding from one sheet row, a Hash of titleized header => cell (blank cells are
   # blank strings or nil). Columns missing from the row are left at their defaults.
   # Raises RowError for a cell that cannot be read; every other problem is left to #valid?.
   def assign_from_row(row)
+    # Turns on the import's own rules: the user's email is its own column, and a stakeholder can be reused
+    @from_row = true
     COLUMNS.each do |column|
       value = row[column.header.downcase.titleize].to_s.strip
       next if value.blank?
@@ -112,8 +135,6 @@ module InvestorOnboardingColumns
       raise RowError, "#{column.header}: #{e.message}"
     end
     infer_section_toggles(row)
-    # Turns on the import's own rules: the user's email is its own column, and a stakeholder can be reused
-    @from_row = true
     # Whether the row itself said anything about the advisor, for the default advisor (#default_advisor_for_row)
     @advisor_toggle_in_row = row[COLUMNS.find { |c| c.attribute == :add_advisor }.header.downcase.titleize].to_s.strip.present?
     # The wizard pre-fills today (the controller); a sheet that leaves the cell blank gets the same
@@ -153,6 +174,8 @@ module InvestorOnboardingColumns
     when :decimal then read_decimal(value)
     when :phone then read_phone(value)
     when :tax_id then read_tax_id(value)
+    # A ref typed as a number can come back as 1001.0; a text one such as V1.0 is kept as it is
+    when :ref then value.sub(/\A(\d+)\.0\z/, '\1')
     when :topics then read_topics(value)
     when :kyc_type then read_kyc_type(value)
     when :lookup_fund then read_fund(value)

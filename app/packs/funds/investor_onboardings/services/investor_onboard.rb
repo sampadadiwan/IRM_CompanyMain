@@ -91,8 +91,8 @@ class InvestorOnboard
   end
 
   # A sheet row for a stakeholder the company already has: its name, category and tags are left as they are, and it is
-  # not stamped with the upload, so Delete Imported Data on this upload does not remove it. Always noted on the row,
-  # because uploading a sheet twice would otherwise add the same KYCs again without a word.
+  # not stamped with the upload, so Delete Imported Data on this upload does not remove it. Always noted on the row, so
+  # the uploader sees which rows did not create a stakeholder.
   def reuse_investor
     return denied("add to the stakeholder #{@investor.investor_name}") unless allowed?(@investor, :update?)
 
@@ -149,7 +149,7 @@ class InvestorOnboard
     # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
                                     full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails,
-                                    PAN: onboarding.pan, **import_attrs)
+                                    PAN: onboarding.pan, import_ref_id: onboarding.import_ref_id, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)
