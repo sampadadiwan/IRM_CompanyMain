@@ -53,7 +53,10 @@ module Dr
         if_fails: "The transcript's table names the index and why; re-run one with ONLY=<Index> cap recovery:reindex_search." },
       { match: /Restore traffic and verify/, name: "Bring the site back and verify it",
         does: "Maintenance page off, then every check below runs on every app server. Any failed check fails the recovery.",
-        if_fails: "The failed checks are listed under Needs attention, each with what to do." }
+        if_fails: "The failed checks are listed under Needs attention, each with what to do." },
+      { match: /Smoke test/, name: "Use the site as a signed-in user",
+        does: "Signs in as the demo user through the new load balancer and opens the main pages, records and tabs. Read-only, and not counted in the recovery time.",
+        if_fails: "The FAIL lines in the transcript name the page; screenshots are in tmp/smoke. The stack is kept: re-run with rake aws:dr_smoke." }
     ].freeze
 
     # Every check dr:verify can print. proves: what a pass means; if_fails: where to look.
@@ -109,7 +112,8 @@ module Dr
       { match: /\AMigrations current/, group: "Data", name: "Database schema up to date",
         proves: "Every migration newer than the backup was applied.", if_fails: "cap <stage> recovery:migrate." },
       { match: /\ARestored data freshness/, group: "Data", name: "Restored data age",
-        proves: "Age of the newest user/document row: the data a real recovery would have lost.", if_fails: "Above ~1 hour, check backups were running before the run (rake s3:check_backup_freshness)." },
+        proves: "How old the restored data was when the recovery started, read from inside the backup before the site came back. In production over 90 minutes fails; staging only warns.",
+        if_fails: "Backups had stopped or were stale: rake s3:check_backup_freshness. The site is up; decide whether to accept the loss before any DNS switch." },
       { match: /\ASearch index populated/, group: "Data", name: "Search index populated",
         proves: "Search holds the restored records: either the background rebuild's progress (queued, running, finished) or, with no recent rebuild, every index counted against the database. An incomplete index is a warning: the data is complete, only some search results are missing.", if_fails: "ONLY=<Index> bundle exec cap <stage> recovery:reindex_search." },
       { match: /\AS3 app bucket reachable/, group: "Data", name: "File storage (S3)",

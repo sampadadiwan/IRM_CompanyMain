@@ -202,18 +202,6 @@ namespace :dr do
       check.call("Migrations current", :fail, "pending migrations — run: cap <stage> recovery:migrate")
     end
 
-    guarded.call("Restored data freshness") do
-      # A restore from a STALE backup passes every other check — catch it via
-      # newest row timestamps. Incrementals run hourly, fulls daily, so a
-      # healthy restore should be well under 72h behind.
-      newest = [User, Document].filter_map { |m| m.unscoped.maximum(:updated_at) }.max
-      raise "no rows in users/documents — empty restore?" if newest.nil?
-
-      age_h = ((Time.current - newest) / 3600).round(1)
-      check.call("Restored data freshness", age_h > 72 ? :warn : :ok,
-                 "newest users/documents row is #{age_h}h old#{' — restored from a STALE backup?' if age_h > 72}")
-    end
-
     guarded.call("S3 app bucket reachable") do
       # head_bucket with the app's own env/credentials — proves uploads will work
       bucket = ENV.fetch("AWS_S3_BUCKET")
@@ -396,6 +384,18 @@ namespace :dr do
       Dr::BackupSchedule.old_jobs(on_db_box.call(host, "crontab -l 2>&1; sudo crontab -l -u root 2>&1"))
     end
 
+    guarded.call("Restored data freshness") do
+      # Saved by the restore itself, before the site came back (Dr::RestoredData). Absent on a
+      # server that was never restored, where there is nothing to judge.
+      saved = on_db_box.call(db_host, "sudo cat #{Dr::RestoredData::PATH} 2>/dev/null")
+      if saved.empty?
+        check.call("Restored data freshness", :warn, "not recorded - expected only on a stack that was not just restored")
+      else
+        grade = Dr::RestoredData.grade(saved, production: Rails.env.production?)
+        check.call("Restored data freshness", grade.status, grade.detail)
+      end
+    end
+
     guarded.call("Primary DB box (#{db_host})") do
       state = on_db_box.call(db_host, "systemctl is-active mysql")
       check.call("Primary mysqld (#{db_host})", state == "active" ? :ok : :fail, state)
@@ -455,6 +455,9 @@ namespace :dr do
       end
 
       guarded.call("Replication live round-trip") do
+        # One server is enough, and two at once write the same row and would report a false lag
+        next if ENV["DR_SKIP_ROUND_TRIP"] == "true"
+
         # Strongest possible replication check: write a timestamp through the
         # primary connection, read it back on the :reading role (the replica)
         # a few seconds later — same mechanism the hourly health job uses

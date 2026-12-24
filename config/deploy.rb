@@ -181,6 +181,9 @@ end
 namespace :guides do
   desc 'Import user guide FAQ sections into FAQ Manager and reindex them for search'
   task :import_faqs do
+    # A recovery restores the database right after the deploy, which would throw the import away
+    next puts("Guide FAQs not imported: this deploy is followed by a database restore") if ENV["SKIP_GUIDE_FAQS"] == "true"
+
     # :primary, not :app — the import and the reindex are global, and running them once per
     # app server would repeat the same work (and the same Elasticsearch rebuild) N times.
     on roles(:primary), in: :sequence do
@@ -639,7 +642,8 @@ namespace :recovery do
         # remain: db:restore_primary_remote / db:restore_replica_remote.
         # DR_DRILL=true (set by aws:dr_drill) reaches the remote rake as an
         # env assignment: a drill restores but must never arm backups.
-        execute :rake, "db:restore_all_remote RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}"
+        execute :rake, "db:restore_all_remote RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}" \
+                       "#{" DR_STARTED_AT=#{ENV['DR_STARTED_AT'].to_i}" if ENV['DR_STARTED_AT']}"
       end
     end
   end
@@ -708,13 +712,25 @@ namespace :recovery do
   #   LB=true bundle exec cap staging_in recovery:verify
   desc 'Smoke-test every app server + DB boxes; fails the run if anything is down'
   task :verify do
-    on roles(:app), in: :sequence do
+    round_trip_host = roles(:app).first.hostname
+    printing = Mutex.new
+    failed = Queue.new
+    # All app servers at once (about a minute each). Each scorecard is collected and printed whole:
+    # the run report reads them from this output, and interleaved lines would mix the servers up.
+    on roles(:app) do |host|
       within release_path do
-        # dr:verify exits non-zero on any ❌, which makes execute raise here
         # In a drill (DR_DRILL=true) verify expects the primary NOT armed
-        execute :rake, "dr:verify RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}"
+        options = ["RAILS_ENV=#{fetch(:stage)}"]
+        options << "DR_DRILL=true" if ENV['DR_DRILL'] == 'true'
+        # The replication test writes one shared row, so only one server may run it
+        options << "DR_SKIP_ROUND_TRIP=true" unless host.hostname == round_trip_host
+        scorecard = capture(:rake, "dr:verify #{options.join(' ')} 2>&1; echo VERIFY_EXIT=$?")
+        printing.synchronize { puts scorecard }
+        # dr:verify exits non-zero on any ❌
+        failed << host.hostname unless scorecard.include?("VERIFY_EXIT=0")
       end
     end
+    raise "dr:verify FAILED on #{Array.new(failed.size) { failed.pop }.join(', ')}" unless failed.empty?
   end
 
 
@@ -969,6 +985,26 @@ namespace :IRM do
     end
   end
 
+  # MySQL's package key expired on servers built before it was extended, so apt skips MySQL's
+  # packages (seen on every recovery's servers, 2026-12-24). Run on the LIVE app servers: DR images
+  # are baked from them weekly. Installs nothing else.
+  #   LB=true bundle exec cap staging_in IRM:refresh_mysql_key
+  desc "Renew MySQL's expired apt package key on the app servers"
+  task :refresh_mysql_key do
+    on roles(:app) do |host|
+      installed = "/usr/share/keyrings/mysql-apt-config.gpg"
+      fresh = "/tmp/mysql-key.gpg"
+      fingerprint = ->(file) { capture("gpg --show-keys --with-colons #{file} 2>/dev/null | grep ^fpr | head -1 | cut -d: -f10") }
+      execute "curl -fsSL https://repo.mysql.com/RPM-GPG-KEY-mysql-2025 | gpg --dearmor > #{fresh}"
+      # Only ever the SAME key with a later expiry: a different one is for a person to look at
+      raise "#{host}: MySQL published a different key; not installed" unless fingerprint.call(fresh) == fingerprint.call(installed)
+
+      execute :sudo, "install -m 0644 -o root -g root #{fresh} #{installed}"
+      execute :rm, "-f", fresh
+      info "MySQL package key renewed on #{host}"
+    end
+  end
+
   # Installs an RVM Ruby on the box (if it isn't already) and makes it the RVM
   # default, so every rvm-wrapped command picks it up: capistrano-rvm's own
   # command prefix (rvm_ruby_version defaults to "default" — see
@@ -994,8 +1030,9 @@ namespace :IRM do
       target = (ENV["RUBY_VERSION"] || File.read("./.ruby-version").strip).sub(/\Aruby-/, "")
       rvm = "source ~/.rvm/scripts/rvm &&"
 
-      installed = capture(:bash, "-lc", "'#{rvm} rvm list strings'").split("\n")
-      unless installed.include?("ruby-#{target}")
+      # Look for the Ruby itself: on fresh servers `rvm list strings` missed one that was installed,
+      # which cost every recovery a needless apt-get update (2026-12-24)
+      unless test("[ -x ~/.rvm/rubies/ruby-#{target}/bin/ruby ]")
         info "ruby-#{target} not found on this box — installing via RVM (this can take several minutes)"
         # Same dpkg-lock wait as IRM:setup/apt_update: `rvm install` calls
         # apt-get for build deps under the hood and would otherwise race

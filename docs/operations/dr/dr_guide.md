@@ -90,6 +90,17 @@ What a drill does differently from a real recovery (OpenSpec `fix-dr-drill-hygie
 - **Automatic updates are paused on the new servers** until the run ends, pass or fail
   (`Dr::AutoUpdates`): one restarted SSH and failed the 24 Dec 2026 drill. A real
   recovery does the same. `recovery:verify` warns about a server where they stayed off.
+- **It checks how old the restored data is**, read from inside the backup before the site
+  comes back (`Dr::RestoredData`): the backup's finish time and, in production, the heartbeat
+  the live site saves every 5 minutes. Production warns above 60 minutes and **fails above 90**;
+  staging only warns. It is not 60 because backups pause for an hour around the 23:00 UTC full.
+  In a real recovery a failure here means "decide before the DNS switch": the site is already up.
+- **A forgotten drill switches itself off**: its app and database servers power off after 3 hours.
+  After a teardown, AWS itself is asked what is left in the region.
+- **It ends with the smoke tests**: signed in as the demo user, through the new load
+  balancer, before teardown (`smoke/README.md`). They need that site's `SMOKE_*` login in
+  `.env.secrets`; without it the drill refuses to start. In a real recovery run
+  `rake "aws:dr_smoke[in, <region>, <env>, <stack>]"` before `aws:dns_cutover`.
 - **A failed drill is kept for diagnosis.** Destroy it afterwards with
   `rake "aws:dr_drill_teardown[in, <region>, <env>, <stack>]"` (dry run), then `EXECUTE=1`.
 - **The end-of-run checks prove all of this.** Verify shows "Drill stack marked (no pages)" in a drill, and fails a *real* recovery that is marked as one (it would never page). It also shows "Backup checkpoint fresh": the first backup after the restore must base on the restored data. Teardown happens after the report is written, so its outcome (services stopped · N resources destroyed) goes into the drill's row in `dr_drills.md`.

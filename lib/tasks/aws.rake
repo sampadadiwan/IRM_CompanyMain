@@ -377,6 +377,7 @@ namespace :aws do
     # Never drill the stack that serves users: the restore deletes its database
     # and TEARDOWN destroys it. A refusal is not a drill, so nothing is logged.
     dr_live_stack_guard!(stack, region, drill: true)
+    dr_smoke_login!(env_name)
 
     # --- Refuse a colliding run BEFORE anything is logged ---------------------
     # A refusal here is not a drill: it writes no drill row and no report
@@ -418,6 +419,7 @@ namespace :aws do
     drill_branch = "#{branch_prefix}_#{Time.now.strftime('%Y_%m_%d_%H%M')}"
     started_at = Time.now
     result = "FAILED"
+    recovered_at = nil # when the rebuild was verified: the recovery time stops here
 
     puts "🚨 DR DRILL: rebuilding #{stack} (#{env_variant}) in #{region} on branch #{drill_branch}"
     # Capture the whole run — including the ensure block's summary and report
@@ -437,6 +439,13 @@ namespace :aws do
       # drill box would be a second writer on the live chain.
       ENV["DR_DRILL"] = "true"
       setup_infra(stack, "AppServer", "DB-Redis-ES", region, env_variant, drill_branch)
+      recovered_at = Time.now
+
+      # The recovery is complete: now use the site as a person would, before anything is torn down.
+      # A page that fails fails the drill, and the stack is kept so it can be looked at.
+      dr_phase "After the recovery · Smoke test as a signed-in user"
+      dr_smoke_test(stack, region, env_name)
+      finish_dr_phase
       result = "PASSED"
     rescue StandardError => e
       # Into the transcript, so the log and the report say WHY the run stopped. Without this the
@@ -448,7 +457,9 @@ namespace :aws do
       raise
     ensure
       ENV.delete("DR_DRILL")
-      duration_min = ((Time.now - started_at) / 60).round(1)
+      # Without the smoke test, which a real recovery's users would not wait for
+      recovery_ended = recovered_at || Time.now
+      duration_min = ((recovery_ended - started_at) / 60).round(1)
 
       # Evidence FIRST, housekeeping second. Anything that can raise in here
       # replaces the exception that actually failed the drill and skips
@@ -477,7 +488,7 @@ namespace :aws do
 
       # Evidence report for every outcome, pass or fail
       write_dr_report(stack: stack, region: region, env_variant: env_variant,
-                      branch: drill_branch, result: result, started_at: started_at, drill: true)
+                      branch: drill_branch, result: result, started_at: started_at, drill: true, finished: recovery_ended)
 
       puts "\n#{result == 'PASSED' ? '✅' : '❌'} DR DRILL #{result} — measured rebuild time: #{duration_min} minutes (logged to docs/operations/dr/dr_drills.md)"
       puts "   NOTE: that figure excludes detection, disaster declaration, and DNS cutover/TTL —"
@@ -540,6 +551,7 @@ namespace :aws do
             # pulumi prints "- 46 deleted" in its summary
             out = run_cmd("pulumi destroy --stack #{stack}-#{region} --yes --color=always", "../IRM-Infra").to_s
             destroyed = Dr::DrillTeardown.destroyed_count(out)
+            report_dr_leftovers(region)
           rescue StandardError => e
             destroyed = :failed
             destroy_error = e
@@ -564,6 +576,21 @@ namespace :aws do
       raise destroy_error if destroy_error
     end
     end
+  end
+
+  # The drill's last step, on its own: for a drill stack that was kept, or a real recovery before
+  # aws:dns_cutover. Signs in as the demo user and opens the main pages. Read-only (smoke/README.md).
+  #   rake "aws:dr_smoke[in, ap-south-2, staging.in, staging]"
+  desc "Smoke test a rebuilt DR stack as a signed-in user, before any DNS change"
+  task :dr_smoke, [:env_variant, :region, :env_name, :stack] do |_t, args|
+    args.with_defaults(env_variant: "in", stack: "staging")
+    env_name = args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}"
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
+    ensure_pulumi_backend!(env_name)
+    dr_smoke_login!(env_name)
+    dr_smoke_test(args[:stack], region, env_name)
   end
 
   # Destroys a drill stack that aws:dr_drill left up: a FAILED drill (always kept for diagnosis),
@@ -591,6 +618,7 @@ namespace :aws do
     next puts("\nℹ️  Dry run — nothing destroyed. Re-run with EXECUTE=1.") unless execute
 
     puts "🧹 #{stack}-#{region}: #{Dr::DrillTeardown.destroyed_count(out) || '?'} resources destroyed"
+    report_dr_leftovers(region)
   end
 
   # MANUAL-ONLY by design: DNS cutover is the moment a rebuilt region becomes

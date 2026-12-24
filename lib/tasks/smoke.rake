@@ -16,17 +16,14 @@ namespace :smoke do
     site = args[:site].to_s
     abort "Usage: rake \"smoke:run[<site>]\", site = #{SmokeRunner::SITES.keys.join(' | ')}" unless SmokeRunner::SITES.key?(site)
 
-    # The shell wins over .env.secrets (gitignored)
-    secrets_file = Rails.root.join(".env.secrets")
-    secrets = secrets_file.exist? ? Dotenv.parse(secrets_file) : {}
-    keys = SmokeRunner.login_keys(site)
-    email, password = keys.map { |key| ENV[key] || secrets[key] }
+    begin
+      email, password = SmokeRunner.login(site, Rails.root.join(".env.secrets"))
+    rescue ArgumentError => e
+      abort e.message
+    end
 
-    # Name whichever is missing, never its value
-    missing = keys.zip([email, password]).filter_map { |key, value| key if value.to_s.strip.empty? }
-    abort "Set #{missing.join(' and ')} in .env.secrets or the shell first." if missing.any?
-
+    # SMOKE_VIA: a load balancer to test instead of the one DNS names (aws:dr_smoke sets it)
     # A non-zero exit lets a deploy script or cron notice the failure
-    abort "Smoke tests FAILED on #{site}" unless SmokeRunner.new(site, email: email, password: password).run
+    abort "Smoke tests FAILED on #{site}" unless SmokeRunner.new(site, email: email, password: password, via: ENV["SMOKE_VIA"].presence).run
   end
 end

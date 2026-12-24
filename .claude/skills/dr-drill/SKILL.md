@@ -33,6 +33,7 @@ Run from `~/work/IRM`, on the branch to be drilled.
 - **Committed code.** The servers deploy the pushed `HEAD`; rake on this machine runs the working tree. With
   uncommitted changes the drill tests a mixture. `git status --short` must be empty; note the branch and SHA.
 - **Nothing else running.** No other drill, and no Cucumber run in this checkout: the drill switches branches.
+- **Smoke login:** `SMOKE_EMAIL_*` and `SMOKE_PASSWORD_*` for the site are in `.env.secrets` (check the names, never print values).
 - **Tooling:** `../IRM-Infra/venv/bin/python --version` works; `pulumi version` works.
 - **Readiness:** `bundle exec rake "aws:dr_readiness[<args>]"`. Every ❌ is a blocker.
 - **Leftovers:** `bundle exec rake "aws:dr_drill_teardown[<args>]"` (dry run). If it lists resources, an earlier drill is
@@ -66,12 +67,14 @@ TEARDOWN=true bundle exec rake "aws:dr_drill[<args>]"
 | 5 · install the app | 4–6 min | — |
 | 7 · restore the database | about 2 min | about 6 min |
 | Whole rebuild | 8–13 min | about 10 min |
+| Smoke test (after the rebuild, not counted in RTO) | 1–2 min | — |
 
 Done when the command has exited, not when `PASSED` appears: teardown runs after it.
 
 ## 4. If it failed
 
-The stack is kept so you can look. Find the **first** real error; later ones are usually echoes.
+The stack is kept so you can look. Its app and database servers power off 3 hours after the start; `sudo shutdown -c` on
+a server cancels that. Find the **first** real error; later ones are usually echoes.
 
 ```bash
 grep -anE '▶ Phase|aborted!|❌|Error' docs/operations/dr/runs/<branch>.log | tail -40
@@ -90,6 +93,7 @@ appears in drills that passed).
 | `sidekiq did not come up within 300s` | The app fails to boot | Read `shared/log/sidekiq.log` on that server |
 | `restore_primary exited with status` | Backup, disk or lock | Read the `[primary]` / `[replica]` lines above it |
 | `dr:verify FAILED` | One named check | The report's "Needs attention" says what to do |
+| Smoke test failed | One page did not load for a signed-in user | Read the `FAIL` lines and `tmp/smoke` screenshots. Run `smoke:run[<env>]` on the live site: the same failure there is not the drill's. Re-check with `aws:dr_smoke[<args>]` |
 | Load-balancer checks failed | Certificate or target health | Re-check with `aws:dr_verify_edge` |
 
 - **Getting to a server:** app servers are the IPs in the transcript, user `ubuntu`, key `~/.ssh/<KEYNAME>.pem` from
@@ -107,10 +111,9 @@ with the same cause, stop and discuss.
 
 Read `docs/operations/dr/runs/<branch>.md`; do not infer a pass from the exit code.
 
-- Every check, with each ⚠️ explained.
+- Every check, with each ⚠️ explained, and the smoke test's "N passed, 0 failed".
 - **RPO:** restored-to time against the start, promised 30 min. **RTO:** rebuild time, promised about 10 min.
-- "Restored data age" on the second server reads 0.0h because the first server's checks write to the database. Use
-  the RPO line instead.
+- **Restored data age** is read from inside the backup. Production fails above 90 minutes; staging only warns.
 - **What it did not prove, every time:** detection, the decision, the DNS switch, and **losing the primary region**. The
   drill still reads its backups, documents and Pulumi state from there.
 
@@ -126,8 +129,7 @@ EXECUTE=1 bundle exec rake "aws:dr_drill_teardown[<args>]"   # production: also 
 - The approved drill includes destroying its own stack. Destroying one that this session did not create needs a yes.
 - The certificate validation record is shared with the live stack and must stay: the destroy shows it as `[retain]`.
 
-Pulumi sees only what it tracks. Then look in AWS itself, read-only, in the DR region: servers, disks, elastic IPs, NAT
-gateways, load balancers and VPCs. An empty `IRM-<region>-<stack>` VPC from an old drill was found this way on 24 Dec 2026.
+Pulumi sees only what it tracks, so the teardown then asks AWS itself and prints "AWS confirms nothing is left" or a list. An empty `IRM-<region>-<stack>` VPC from an old drill was found this way on 24 Dec 2026.
 Server images, their snapshots and the `packer-build-*` network belong there. Look inside anything else and ask before
 deleting it.
 

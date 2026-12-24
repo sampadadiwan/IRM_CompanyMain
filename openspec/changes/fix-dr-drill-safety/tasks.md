@@ -13,6 +13,7 @@
 - [x] 2.5 Add `aws:dr_drill_teardown` (Fix 5)
 - [x] 2.6 Correct `dr_guide.md` §1 and §6; write the `dr-drill` skill
 - [x] 2.8 Pause automatic updates on new servers during a run (Fix 6)
+- [x] 2.9 Fail on old restored data; smoke tests; faster verify; power-off and sweep (Fixes 7-10)
 - [x] 2.7 `features/ops/dr_drill_safety.feature` green
 
 ## 3. Regression and cleanup

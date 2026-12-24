@@ -197,6 +197,26 @@ namespace :db do
     puts "#{prefix}✅ Restore complete on #{host}"
   end
 
+  # Saves how fresh the restored data is on the primary, for dr:verify to judge (Dr::RestoredData).
+  # Never raises: old data is a verdict for the checks, not a reason to stop a restore.
+  def dr_record_restored_data(host)
+    # The newest time the live site's heartbeat job saved before the backup was taken
+    beats = User.joins(:roles).where(roles: { name: "support" }).pluck(:json_fields)
+                .filter_map { |fields| fields.is_a?(Hash) && Time.zone.parse(fields["replication_health"].to_s) }
+    # When the recovery command began (aws:setup_infra passes it); a restore by hand counts from now
+    started = ENV["DR_STARTED_AT"].presence&.to_i || Time.current.to_i
+    key_path = File.expand_path("~/.ssh/#{ENV.fetch('KEYNAME')}.pem")
+    Net::SSH.start(host, "ubuntu", keys: [key_path], timeout: 15, verify_host_key: :never) do |ssh|
+      backup = Dr::RestoredData.backup_time(ssh.exec!("sudo cat #{Dr::RestoredData::INFO_PATH}"))
+      record = { started: started, backup: backup, heartbeat: beats.max&.to_i }.to_json
+      # Only digits, names and nulls in the JSON, so single quotes are safe
+      ssh.exec!("echo '#{record}' | sudo tee #{Dr::RestoredData::PATH} >/dev/null")
+      puts "🕒 Restored data recorded: #{record}"
+    end
+  rescue StandardError => e
+    puts "⚠️  Could not record how fresh the restored data is (#{e.class}: #{e.message})"
+  end
+
   # Optional args pick the SOURCE bucket, e.g. restoring from the DR-region
   # replica during a true region loss:
   #   rake "db:restore_primary_remote[docs.altx.com.staging-replica-backup-xtra, ap-south-2]"
@@ -260,6 +280,9 @@ namespace :db do
       failures = Array.new(errors.size) { errors.pop }
       raise "Parallel restore FAILED (#{failures.size}/#{threads.size} restores errored): #{failures.join('; ')}"
     end
+
+    # Now, while the site is still off and nothing has written to the restored data
+    dr_record_restored_data(primary_host)
 
     if has_replica
       # Both boxes now hold the same dataset — point the replica at the

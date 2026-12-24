@@ -132,3 +132,19 @@ Feature: A DR drill can never harm the live environment or its own restore
       | paused 600 | warn  |
       | off        | warn  |
       |            | warn  |
+
+  # H3, E5, E6, X13, X14 — the age of the restored data, from inside the backup (start: 04:00 UTC)
+  Scenario Outline: Old restored data fails in production and only warns on staging
+    Given a "<stack>" recovery started at "04:00" with a backup finished "<backup>" and a heartbeat at "<heartbeat>"
+    Then the restored data is graded "<grade>" mentioning "<says>"
+
+    Examples:
+      | stack      | backup | heartbeat | grade | says         |
+      | production | 03:31  | 03:28     | ok    | 32 min old   |
+      | production | 02:50  | 02:49     | warn  | 71 min old   |
+      | production | 02:25  | 02:24     | fail  | 96 min old   |
+      | production | 03:31  | 01:00     | fail  | 180 min old  |
+      | production | 03:31  | none      | fail  | no heartbeat |
+      | staging    | 03:31  | none      | ok    | 29 min old   |
+      | staging    | 01:00  | none      | warn  | 180 min old  |
+      | staging    | 04:02  | none      | ok    | 0 min old    |

@@ -8,6 +8,7 @@ require "json"
 require "net/http"
 require "uri"
 require "fileutils"
+require "resolv"
 require "playwright"
 
 class SmokeRunner
@@ -24,6 +25,18 @@ class SmokeRunner
   def self.login_keys(site_name)
     suffix = site_name.upcase.tr(".", "_")
     ["SMOKE_EMAIL_#{suffix}", "SMOKE_PASSWORD_#{suffix}"]
+  end
+
+  # The site's sign-in as [email, password], from the shell or else .env.secrets (gitignored).
+  # Raises naming whichever is missing, never its value.
+  def self.login(site_name, secrets_file)
+    secrets = File.exist?(secrets_file) ? Dotenv.parse(secrets_file) : {}
+    keys = login_keys(site_name)
+    values = keys.map { |key| ENV[key] || secrets[key] }
+    missing = keys.zip(values).filter_map { |key, value| key if value.to_s.strip.empty? }
+    raise ArgumentError, "Set #{missing.join(' and ')} in .env.secrets or the shell first." if missing.any?
+
+    values
   end
 
   # redis_check is left out: it tests Rails.cache, which is MySQL-backed in production, not Redis
@@ -98,7 +111,10 @@ class SmokeRunner
 
   class CheckFailed < StandardError; end
 
-  def initialize(site_name, email:, password:, out: $stdout, root: File.expand_path("..", __dir__))
+  # via: a load balancer's DNS name, to test a copy of the site that DNS does not point at yet (a DR
+  # drill or recovery). The site keeps its own name, so its certificate is checked for real.
+  def initialize(site_name, email:, password:, via: nil, out: $stdout, root: File.expand_path("..", __dir__))
+    @via_ip = Resolv.getaddress(via) if via
     @site_name = site_name
     @site = { url: SITES.fetch(site_name), email: email }
     @password = password
@@ -111,7 +127,7 @@ class SmokeRunner
 
   # @return [Boolean] true when every check passed
   def run
-    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), read-only"
+    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}#{" pinned to #{@via_ip}" if @via_ip}), read-only"
     HEALTH_CHECKS.each { |name| check("health: #{name}") { health_check(name) } }
     check("signed out: /funds asks for sign-in") { signed_out_check }
     with_page { |page| browser_checks(page) }
@@ -153,7 +169,7 @@ class SmokeRunner
 
   def get(path)
     uri = URI("#{@site[:url]}#{path}")
-    Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 30) do |http|
+    Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", ipaddr: @via_ip, open_timeout: 10, read_timeout: 30) do |http|
       http.get(uri.request_uri)
     end
   end
@@ -175,7 +191,7 @@ class SmokeRunner
   def with_page
     Playwright.create(playwright_cli_executable_path: File.join(@root, "node_modules/.bin/playwright")) do |playwright|
       # The tests never need a second window; headless Chrome refuses them outright (a visible one ignores this)
-      playwright.chromium.launch(headless: !show_browser?, args: ["--block-new-web-contents"]) do |browser|
+      playwright.chromium.launch(headless: !show_browser?, args: browser_args) do |browser|
         # Before the first tab exists: the guard covers only pages created after it starts
         install_guard(browser)
         # A service worker's requests would bypass the read-only guard, so none may start
@@ -186,6 +202,22 @@ class SmokeRunner
         yield page
       end
     end
+  end
+
+  def browser_args
+    args = ["--block-new-web-contents"]
+    # Chrome looks this one name up here instead of in DNS; every other name resolves as usual
+    args << "--host-resolver-rules=MAP #{URI(@site[:url]).host} #{@via_ip}" if @via_ip
+    args
+  end
+
+  # The pinned copy and the live site share a name, so a pin that did not work would test the live
+  # site and pass. Checked on every page opened, starting with the sign-in page, before the password is typed.
+  def check_pinned(response)
+    return unless @via_ip
+
+    answered = response.server_addr&.fetch("ipAddress", nil)
+    raise CheckFailed, "answered by #{answered || 'an unknown server'}, not the pinned #{@via_ip}" unless answered == @via_ip
   end
 
   # BROWSER=true opens a visible window, to watch the run
@@ -299,7 +331,7 @@ class SmokeRunner
   end
 
   def sign_in(page)
-    page.goto("#{@site[:url]}#{SIGN_IN_PATH}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
+    check_pinned(page.goto("#{@site[:url]}#{SIGN_IN_PATH}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded"))
     page.locator("#user_email").fill(@site[:email])
     page.locator("#user_password").fill(@password)
     @sign_in_posts_left = 1
@@ -322,6 +354,7 @@ class SmokeRunner
     response = page.goto("#{@site[:url]}#{path}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
     raise CheckFailed, "HTTP #{response.status}" unless response.status == 200
 
+    check_pinned(response)
     landed = URI(page.url).path
     raise CheckFailed, "redirected to #{landed}: #{alert_text(page)}" unless landed == path
 

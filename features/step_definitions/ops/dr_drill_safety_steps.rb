@@ -136,6 +136,19 @@ Then("an updates state of {string} is graded {string}") do |state, grade|
   expect(Dr::AutoUpdates.grade(state).status.to_s).to eq(grade)
 end
 
+Given("a {string} recovery started at {string} with a backup finished {string} and a heartbeat at {string}") do |stack, start, backup, heartbeat|
+  at = ->(clock) { clock == "none" ? nil : Time.utc(2026, 12, 24, *clock.split(":").map(&:to_i)).to_i }
+  # The backup's time goes through the real xtrabackup_info format
+  info = "tool_name = xtrabackup\nstart_time = 2026-12-24 00:00:01\nend_time = 2026-12-24 #{backup}:00\nincremental = Y\n"
+  record = { started: at.call(start), backup: Dr::RestoredData.backup_time(info), heartbeat: at.call(heartbeat) }.to_json
+  @dr_data_grade = Dr::RestoredData.grade(record, production: stack == "production")
+end
+
+Then("the restored data is graded {string} mentioning {string}") do |grade, text|
+  expect(@dr_data_grade.status.to_s).to eq(grade), @dr_data_grade.detail
+  expect(@dr_data_grade.detail).to include(text)
+end
+
 After do
   @db_lock&.close
   @db_host&.rmtree

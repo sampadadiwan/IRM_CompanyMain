@@ -879,8 +879,8 @@ module AwsUtils
   # answer first, every problem with what to do, every step and check explained
   # (Dr::ReportCatalog). Both files come from ONE model (Dr::ReportModel), so
   # they cannot disagree. Never raises: a report must never fail a recovery.
-  def write_dr_report(stack:, region:, env_variant:, branch:, result:, started_at:, drill: false)
-    finished = Time.now
+  # finished: when the recovery itself ended. A drill's smoke test runs after that and is not recovery time.
+  def write_dr_report(stack:, region:, env_variant:, branch:, result:, started_at:, drill: false, finished: Time.now)
     dir = Rails.root.join("docs", "operations", "dr", "runs")
     FileUtils.mkdir_p(dir)
 
@@ -974,6 +974,49 @@ module AwsUtils
     @dr_paused_servers = { stack: stack, env_variant: env_variant, app_ips: app_ips, db_hosts: db_hosts.compact.uniq }
     puts "⏸️  Pausing automatic updates on the new servers until this run ends"
     on_new_servers(Dr::AutoUpdates::PAUSE, "PAUSED", "automatic updates paused", "could not confirm the pause")
+  end
+
+  # A forgotten drill must not run up a bill, even if this machine dies: its app and DB servers
+  # power themselves off after DRILL_MAX_MINUTES. Drills only - never a real recovery. Nothing on
+  # disk is lost: to look at a failed drill later, start them again from the EC2 console.
+  DRILL_MAX_MINUTES = 180
+
+  def schedule_drill_shutdown
+    on_new_servers("sudo shutdown -h +#{DRILL_MAX_MINUTES} >/dev/null 2>&1 && echo SCHEDULED", "SCHEDULED",
+                   "will power off in #{DRILL_MAX_MINUTES / 60} hours if this drill is forgotten", "could not schedule the power-off")
+  end
+
+  # What is still in the DR region after a drill's teardown, asked of AWS itself: Pulumi only knows
+  # what it tracks, and an empty network from an old drill went unnoticed until 2026-12-24.
+  # Read-only. Returns one line per leftover; the image-building network belongs there.
+  def dr_leftovers(region)
+    named = "Tags[?Key==`Name`]|[0].Value"
+    {
+      "server" => ["ec2 describe-instances", "Reservations[].Instances[?State.Name!=`terminated`][].[InstanceId,#{named}]"],
+      "disk" => ["ec2 describe-volumes", "Volumes[].[VolumeId,#{named}]"],
+      "public IP" => ["ec2 describe-addresses", "Addresses[].[PublicIp,#{named}]"],
+      "NAT gateway" => ["ec2 describe-nat-gateways", "NatGateways[?State!=`deleted`].[NatGatewayId,State]"],
+      "network" => ["ec2 describe-vpcs", "Vpcs[?IsDefault==`false`].[VpcId,#{named}]"],
+      "load balancer" => ["elbv2 describe-load-balancers", "LoadBalancers[].[LoadBalancerName]"]
+    }.flat_map do |kind, (command, query)|
+      out, err, status = Open3.capture3("aws", *command.split, "--region", region, "--query", query, "--output", "json")
+      next ["#{kind}: could not check (#{err.strip.lines.last.to_s.strip})"] unless status.success?
+
+      Array(JSON.parse(out)).map { |row| "#{kind}: #{Array(row).compact.join(' ')}" }
+    end.grep_v(/packer-build/)
+  end
+
+  # Prints them after a teardown. A server just destroyed can take a few seconds to disappear.
+  def report_dr_leftovers(region)
+    left = dr_leftovers(region)
+    3.times do
+      break if left.empty?
+
+      sleep 10
+      left = dr_leftovers(region)
+    end
+    puts left.empty? ? "🧹 AWS confirms nothing is left in #{region}" : "⚠️  Still in #{region} after the teardown:\n#{left.map { |l| "   - #{l}" }.join("\n")}"
+    left
   end
 
   # Turns them back on. Called from setup_infra's ensure, so it also runs after a failure and must
@@ -1070,6 +1113,8 @@ module AwsUtils
     DR_PHASES.clear
     DR_EVIDENCE.clear
     @dr_run_started_at = Time.now
+    # Reaches the restore, which measures the age of the restored data from here (Dr::RestoredData)
+    ENV["DR_STARTED_AT"] = @dr_run_started_at.to_i.to_s
 
     puts ""
     puts "█" * 78
@@ -1152,6 +1197,7 @@ module AwsUtils
     # at the restore. Best effort: never fails the DR (the restore strips again).
     wait_for_ssh(stack, env_variant, app_server_ips)
     pause_auto_updates(stack, env_variant, app_server_ips, db_hosts)
+    schedule_drill_shutdown if Dr::BackupSchedule.drill?
     strip_old_backup_jobs_early(stack, env_variant, app_server_ips.first, db_hosts)
 
     if branch_name.to_s.strip.empty?
@@ -1197,7 +1243,7 @@ module AwsUtils
     # a no-op once the target is already the RVM default — so this is safe on
     # every DR run, not just the ones that actually need it.
     run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true bundle exec cap #{stack}_#{env_variant} IRM:install_ruby")
-    run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true SKIP_MIGRATE=true bundle exec cap #{stack}_#{env_variant} deploy")
+    run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true SKIP_MIGRATE=true SKIP_GUIDE_FAQS=true bundle exec cap #{stack}_#{env_variant} deploy")
     # Fresh boxes booted BEFORE whenever installed the @reboot crontab, so
     # start the services those entries would have started (xirr_py,
     # prometheus_exporter) — idempotent no-op on already-running boxes
@@ -1265,6 +1311,7 @@ module AwsUtils
 
     puts "👉 Edge check before going live: rake \"aws:dr_verify_edge[#{stack}, #{region}]\" then aws:dns_cutover"
   ensure
+    ENV.delete("DR_STARTED_AT")
     # Pass or fail: a recovered server must not be left without security updates
     resume_auto_updates
   end
@@ -1526,6 +1573,30 @@ module AwsUtils
     domain = YAML.load_file(stack_file).dig("config", "IRM-infra:domain_name") or
       raise "domain_name missing in #{stack_file}"
     "#{stack == 'production' ? 'app' : 'dev'}.#{domain.delete_prefix('*.')}"
+  end
+
+  # Signs in to the rebuilt site as the demo user and opens its main pages and tabs (smoke/README.md),
+  # through its own load balancer because DNS still names the live site. Read-only.
+  # Raises when a page fails.
+  def dr_smoke_test(stack, region, env_name)
+    alb_dns = pulumi_stack_output("#{stack}-#{region}").dig("alb", "dns_name") or
+      raise "Stack #{stack}-#{region} has no IPs → alb → dns_name output"
+
+    out = run_cmd(%(SMOKE_VIA=#{alb_dns} bundle exec rake "smoke:run[#{env_name}]")).to_s
+    summary = out[/\d+ passed, \d+ failed, \d+ skipped/]
+    record_dr_evidence("Main pages opened as a signed-in user", "smoke test through the new load balancer: #{summary}",
+                       "`rake \"aws:dr_smoke[#{env_name.split('.').last}, #{region}, #{env_name}, #{stack}]\"` while the stack is up")
+    summary
+  end
+
+  # Stops a drill at the start, rather than after the whole rebuild, when the smoke test cannot sign in
+  def dr_smoke_login!(env_name)
+    require_relative "../../smoke/smoke_runner"
+    abort "❌ The drill ends with a smoke test, which has no site called #{env_name}" unless SmokeRunner::SITES.key?(env_name)
+
+    SmokeRunner.login(env_name, Rails.root.join(".env.secrets"))
+  rescue ArgumentError => e
+    abort "❌ The drill ends with a smoke test. #{e.message}"
   end
 
   # dr:verify runs ON the app servers, so it never touches what users actually hit: the load

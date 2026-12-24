@@ -149,6 +149,7 @@ When("the DR drill code is exercised in a process that loads only the Rakefile")
     Dr::LiveStack.check(stack_name: "s-r", region: "r", home_region: "h", dns_target: nil, stack_alb: nil, drill: true)
     Dr::DrillLog.last_passed("| 2026-11-08 10:39 | s | in | r | PASSED | 1 | b |", stack: "s", variant: "in")
     Dr::AutoUpdates.grade("on")
+    Dr::RestoredData.grade('{"started":60,"backup":0}', production: false)
     Dr::DrillTeardown.add_teardown_cell("| Date | Branch |\\n|---|---|\\n| x | b |\\n", "b",
                                         Dr::DrillTeardown.summary(passed: true, teardown: true, stop: :stopped, destroyed: 1))
     DrillStack.grade_mark(expected_drill: true, env: { "DR_DRILL_STACK" => "r" })

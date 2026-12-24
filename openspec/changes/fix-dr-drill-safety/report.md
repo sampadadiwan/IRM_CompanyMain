@@ -106,6 +106,10 @@ sequenceDiagram
 | 3 | Only `DR_DRILL` keeps backups off | The drill mark does too | `Dr::BackupSchedule.never_arm?` |
 | 4 | 7-cell rows only | Any row | `Dr::DrillLog.last_passed` |
 | 6 | Updates could run during a recovery | Paused on new servers, on again when the run ends | `Dr::AutoUpdates`, `setup_infra` |
+| 7 | Old data only warned, after 72 h, from row times | Age read from inside the backup; production fails above 90 min | `Dr::RestoredData`, `db:restore_all_remote` |
+| 8 | No page was opened as a user | Smoke tests end the drill | `dr_smoke_test`, `smoke/` |
+| 9 | Servers verified one by one; FAQs imported then overwritten; Ruby re-checked with apt | In parallel; skipped; checked on disk | `config/deploy.rb` |
+| 10 | A forgotten or half-removed drill went unnoticed | Powers off after 3 h; AWS swept after teardown | `schedule_drill_shutdown`, `report_dr_leftovers` |
 | 5 | Failed drills destroyed by hand | Guarded task, dry run by default | `aws:dr_drill_teardown` |
 
 ## Verification
@@ -131,6 +135,11 @@ All in `features/ops/dr_drill_safety.feature`.
 | H2 | Update already running | Service busy for 2 checks | Pause | Waits, then paused |
 | E4 | Paused during a run | Paused 12 min | Verify | OK |
 | X11 | Update mid-deploy | New server | Recovery starts | Timers stopped, started at the end |
+| H3 | Fresh data | Production, 32 min | Verify | OK |
+| E5 | Night-time gap | Production, 71 min | Verify | Warning |
+| E6 | Stale staging backup | 180 min | Verify | Warning, never a failure |
+| X13 | Old data | Production, 96 min, or a new backup holding old data | Verify | Fails |
+| X14 | Age unprovable | Production, no heartbeat | Verify | Fails |
 | X12 | Updates stayed off | Off, or paused 10 h | Verify | Warning |
 
 **Fails against the old code:** the staging drill of 24 Dec 2026, 09:06, failed this way (X11). Also X6 and X7 (reproduced by running the old script on 24 Dec 2026).

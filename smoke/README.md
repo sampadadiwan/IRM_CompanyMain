@@ -15,6 +15,15 @@ bundle exec rake "smoke:run[development]"     # needs the dev server on :3001
 Add `BROWSER=true` in front to watch it run in a visible window. Don't click in that window: only the
 read-only guard stands between your clicks and the live site.
 
+## In a DR drill
+
+`aws:dr_drill` runs these as its last step, after the recovery is verified and before teardown. A failed page fails the
+drill and keeps the stack. The time is not counted in the recovery time.
+
+DNS still names the live site then, so the run is pinned to the new load balancer (`SMOKE_VIA=<its DNS name>`). Every page
+opened must have been answered by that address, checked first on the sign-in page before the password is typed.
+To run it alone on a rebuilt stack: `rake "aws:dr_smoke[in, ap-south-2, staging.in, staging]"`.
+
 ## Setup (once)
 
 Add each site's demo user to `.env.secrets` (gitignored), or export them in the shell. Use single quotes, so characters
