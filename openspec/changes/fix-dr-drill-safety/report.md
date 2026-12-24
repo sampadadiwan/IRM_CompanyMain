@@ -43,6 +43,8 @@
 2. **Clean-up before the checks.** `db_backup_xtra.sh:809` ran `rm -rf /tmp/xb_*` before the armed check and the lock,
    and restores took no lock. `lib/tasks/backup_db.rake:91` did the same over SSH.
 3. **The mark was ignored.** `lib/tasks/backup_db.rake:145` looked only at `DR_DRILL=true`, which a hand-run restore lacks.
+5. **Updates raced the deploy.** A new server catches up on missed updates at a random time after boot. One updated `libc6`
+   and restarted SSH during `deploy:cleanup` (`dr_drill_in_2026_12_24_0906`). Nothing paused them.
 4. **Exact column count.** `aws.rake` `dr_readiness` required 7 cells; rows with a teardown have 8.
 
 **Why it was hard to see:** drills always passed the right region; a wiped restore looks like a download error; and the
@@ -103,6 +105,7 @@ sequenceDiagram
 | 2 | Clean-up, then checks; restores unlocked | Lock, then clean-up; restores take the lock | `db_backup_xtra.sh` `start_work`, `run_baked_restore` |
 | 3 | Only `DR_DRILL` keeps backups off | The drill mark does too | `Dr::BackupSchedule.never_arm?` |
 | 4 | 7-cell rows only | Any row | `Dr::DrillLog.last_passed` |
+| 6 | Updates could run during a recovery | Paused on new servers, on again when the run ends | `Dr::AutoUpdates`, `setup_infra` |
 | 5 | Failed drills destroyed by hand | Guarded task, dry run by default | `aws:dr_drill_teardown` |
 
 ## Verification
@@ -125,8 +128,12 @@ All in `features/ops/dr_drill_safety.feature`.
 | X8 | Restore beside a backup | Lock held | `restore_primary` | Refused, database intact |
 | X9 | Restore by hand on a drill server | Mark, no flag | Restore | Backups stay off |
 | X10 | Row with a teardown | 8-cell row | Readiness | Counted |
+| H2 | Update already running | Service busy for 2 checks | Pause | Waits, then paused |
+| E4 | Paused during a run | Paused 12 min | Verify | OK |
+| X11 | Update mid-deploy | New server | Recovery starts | Timers stopped, started at the end |
+| X12 | Updates stayed off | Off, or paused 10 h | Verify | Warning |
 
-**Fails against the old code:** X6 and X7 (reproduced by running the old script on 24 Dec 2026).
+**Fails against the old code:** the staging drill of 24 Dec 2026, 09:06, failed this way (X11). Also X6 and X7 (reproduced by running the old script on 24 Dec 2026).
 
 ## Security
 

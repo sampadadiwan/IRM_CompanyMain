@@ -106,3 +106,29 @@ Feature: A DR drill can never harm the live environment or its own restore
     Then the last passed "staging" "in" drill was "2026-11-08 14:53"
     And the last passed "production" "in" drill was "2026-08-29 18:52"
     And there is no passed "production" "us" drill
+
+  # H2, X11 — an update restarted SSH in the middle of the 2026-12-24 drill
+  Scenario Outline: Automatic updates are paused, and a running update is left to finish
+    Given a new server whose update service is "<service>" for <polls> checks
+    When automatic updates are paused on it
+    Then the pause says "PAUSED" after <polls> waits
+    And its update timers are "stopped"
+    When automatic updates are turned back on
+    Then its update timers are "started"
+
+    Examples:
+      | service    | polls |
+      | inactive   | 0     |
+      | activating | 2     |
+
+  # E4, X12 — a server left without updates is reported
+  Scenario Outline: Verification reports a server whose updates stayed off
+    Then an updates state of "<state>" is graded "<grade>"
+
+    Examples:
+      | state      | grade |
+      | on         | ok    |
+      | paused 12  | ok    |
+      | paused 600 | warn  |
+      | off        | warn  |
+      |            | warn  |

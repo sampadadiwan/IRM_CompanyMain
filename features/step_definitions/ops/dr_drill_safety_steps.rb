@@ -93,6 +93,49 @@ Then("there is no passed {string} {string} drill") do |stack, variant|
   expect(Dr::DrillLog.last_passed(@dr_safety_log, stack: stack, variant: variant)).to be_nil
 end
 
+Given("a new server whose update service is {string} for {int} checks") do |state, polls|
+  @db_host = Pathname(Dir.mktmpdir("dr_new_server"))
+  @db_host.join("bin").mkpath
+  @db_host.join("polls").write(polls.to_s)
+  # systemctl: records timer changes; "show" reports the state until the checks run out
+  systemctl = <<~BASH
+    case "$1" in
+      stop) echo stopped > #{@db_host}/timers ;;
+      start) echo started > #{@db_host}/timers ;;
+      is-active) grep -q started #{@db_host}/timers ;;
+      show) left=$(cat #{@db_host}/polls)
+            if [ "$left" -gt 0 ]; then echo $((left - 1)) > #{@db_host}/polls; echo #{state}; else echo inactive; fi ;;
+    esac
+  BASH
+  { "sudo" => 'exec "$@"', "systemctl" => systemctl, "sleep" => "echo waited >> #{@db_host}/waits" }
+    .each { |name, body| @db_host.join("bin", name).tap { |f| f.write("#!/bin/bash\n#{body}\n") }.chmod(0o755) }
+end
+
+When("automatic updates are paused on it") do
+  @updates_run = lambda do |script|
+    Open3.capture2e({ "PATH" => "#{@db_host}/bin:#{ENV.fetch('PATH')}" }, "bash", "-c", script.gsub("/run/", "#{@db_host}/")).first
+  end
+  @updates_out = @updates_run.call(Dr::AutoUpdates::PAUSE)
+end
+
+When("automatic updates are turned back on") do
+  expect(@updates_run.call(Dr::AutoUpdates::RESUME)).to include("RESUMED")
+end
+
+Then("the pause says {string} after {int} waits") do |text, waits|
+  expect(@updates_out).to include(text)
+  log = @db_host.join("waits")
+  expect(log.exist? ? log.readlines.size : 0).to eq(waits)
+end
+
+Then("its update timers are {string}") do |state|
+  expect(@db_host.join("timers").read.strip).to eq(state)
+end
+
+Then("an updates state of {string} is graded {string}") do |state, grade|
+  expect(Dr::AutoUpdates.grade(state).status.to_s).to eq(grade)
+end
+
 After do
   @db_lock&.close
   @db_host&.rmtree

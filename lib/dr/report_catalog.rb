@@ -155,7 +155,9 @@ module Dr
       { match: /\AReplica backup cron disarmed/, group: "Backups", name: "Replica not armed",
         proves: "The replica is not allowed to write backups (one writer per chain).", if_fails: "sudo rm /etc/db_backup_enabled on the replica." },
       { match: /\AReplica has no backup writer/, group: "Backups", name: "Replica has no backup writer",
-        proves: "No old backup job on the replica either — it can never write the backup chain.", if_fails: "crontab -l on the replica; remove backup_db.sh lines." }
+        proves: "No old backup job on the replica either — it can never write the backup chain.", if_fails: "crontab -l on the replica; remove backup_db.sh lines." },
+      { match: /\AAutomatic updates/, group: "Database servers", name: "Automatic security updates",
+        proves: "Security updates are on, or paused only until this run ends.", if_fails: "sudo systemctl start apt-daily.timer apt-daily-upgrade.timer on the named server." }
     ].freeze
 
     # What an unrecognised check is shown as: visible, ungrouped, unexplained

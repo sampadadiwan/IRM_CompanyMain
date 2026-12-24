@@ -470,6 +470,18 @@ namespace :dr do
       end
     end
 
+    # --- 5. Security updates: paused during a recovery, and must not stay off (Dr::AutoUpdates) ---
+    guarded.call("Automatic updates") do
+      require "open3"
+      states = { "app server" => Open3.capture2e("bash", "-c", Dr::AutoUpdates::STATE).first }
+      [db_host, replica_host].compact_blank.uniq.each { |host| states["DB #{host}"] = on_db_box.call(host, Dr::AutoUpdates::STATE) }
+      states.each do |server, state|
+        grade = Dr::AutoUpdates.grade(state)
+        # The report shows the detail, not the label, so name the server in it too
+        check.call("Automatic updates (#{server})", grade.status, "#{server}: #{grade.detail}")
+      end
+    end
+
     # --- Scorecard ------------------------------------------------------------
     fails = results.count { |s, _, _| s == :fail }
     warns = results.count { |s, _, _| s == :warn }

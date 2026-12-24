@@ -87,6 +87,9 @@ What a drill does differently from a real recovery (OpenSpec `fix-dr-drill-hygie
 - **It refuses the live stack**: the environment's own region, or any stack the
   app's DNS points at. There is no override for a drill. `aws:setup_infra`
   refuses too, unless `ALLOW_LIVE_STACK=<stack>-<region>` is set to rebuild in place.
+- **Automatic updates are paused on the new servers** until the run ends, pass or fail
+  (`Dr::AutoUpdates`): one restarted SSH and failed the 24 Dec 2026 drill. A real
+  recovery does the same. `recovery:verify` warns about a server where they stayed off.
 - **A failed drill is kept for diagnosis.** Destroy it afterwards with
   `rake "aws:dr_drill_teardown[in, <region>, <env>, <stack>]"` (dry run), then `EXECUTE=1`.
 - **The end-of-run checks prove all of this.** Verify shows "Drill stack marked (no pages)" in a drill, and fails a *real* recovery that is marked as one (it would never page). It also shows "Backup checkpoint fresh": the first backup after the restore must base on the restored data. Teardown happens after the report is written, so its outcome (services stopped · N resources destroyed) goes into the drill's row in `dr_drills.md`.

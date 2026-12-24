@@ -962,6 +962,66 @@ module AwsUtils
                                       verify_host_key: :never, proxy: Net::SSH::Proxy::Command.new(proxy_cmd), &)
   end
 
+  # How long pause/resume keeps retrying a new server that does not answer SSH yet.
+  AUTO_UPDATES_DEADLINE_SECONDS = 120
+
+  # Stops automatic updates on every new app and DB server, so one cannot restart SSH or MySQL in
+  # the middle of the recovery (Dr::AutoUpdates has the incident). Best effort: a recovery must not
+  # stop because an update could not be paused. The observability server is left alone: no later
+  # step depends on it.
+  def pause_auto_updates(stack, env_variant, app_ips, db_hosts)
+    # Remembered first, so resume covers every server even if a pause fails half way
+    @dr_paused_servers = { stack: stack, env_variant: env_variant, app_ips: app_ips, db_hosts: db_hosts.compact.uniq }
+    puts "⏸️  Pausing automatic updates on the new servers until this run ends"
+    on_new_servers(Dr::AutoUpdates::PAUSE, "PAUSED", "automatic updates paused", "could not confirm the pause")
+  end
+
+  # Turns them back on. Called from setup_infra's ensure, so it also runs after a failure and must
+  # never raise: that would hide the error that stopped the run.
+  def resume_auto_updates
+    return unless @dr_paused_servers
+
+    puts "▶️  Turning automatic updates back on"
+    on_new_servers(Dr::AutoUpdates::RESUME, "RESUMED", "automatic updates on",
+                   "automatic updates may still be OFF - run: sudo systemctl start #{Dr::AutoUpdates::TIMERS}")
+    @dr_paused_servers = nil
+  end
+
+  # Runs one script on every remembered server at once and prints one line for each. Never raises.
+  def on_new_servers(script, success_word, success_text, failure_text)
+    require "net/ssh"
+    servers = @dr_paused_servers
+    keys = dr_ssh_keys(servers[:stack], servers[:env_variant])
+    targets = servers[:app_ips].map { |ip| [ip, nil] } + servers[:db_hosts].map { |host| [host, servers[:app_ips].first] }
+    results = targets.map do |host, hop|
+      Thread.new { [host, run_on_new_server(host, hop, keys, script)] }
+    end.map(&:value)
+    results.each do |host, output|
+      ok = output.include?(success_word)
+      puts "  #{ok ? '✓' : '⚠️ '} #{host}: #{ok ? success_text : "#{failure_text} (#{output.strip.lines.last.to_s.strip})"}"
+    end
+  rescue StandardError => e
+    puts "⚠️  #{failure_text} (#{e.class}: #{e.message})"
+  end
+
+  # One server's output, or the error text once the deadline passes. DB servers are reached through
+  # an app server (hop).
+  def run_on_new_server(host, hop, keys, script)
+    # Monotonic: a wall-clock jump must not stretch or cut the deadline
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + AUTO_UPDATES_DEADLINE_SECONDS
+    begin
+      run = ->(ssh) { ssh.exec!(script).to_s }
+      return dr_db_ssh(hop, host, keys, &run) if hop
+
+      Net::SSH.start(host, "ubuntu", keys: keys, keys_only: true, non_interactive: true, timeout: 10, verify_host_key: :never, &run)
+    rescue StandardError => e
+      return "#{e.class}: #{e.message}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+      sleep 10
+      retry
+    end
+  end
+
   # How long the early strip keeps retrying while freshly created boxes boot.
   EARLY_STRIP_DEADLINE_SECONDS = 120
 
@@ -1091,6 +1151,7 @@ module AwsUtils
     # marker-blind backup job — strip it now rather than ~8 minutes from now
     # at the restore. Best effort: never fails the DR (the restore strips again).
     wait_for_ssh(stack, env_variant, app_server_ips)
+    pause_auto_updates(stack, env_variant, app_server_ips, db_hosts)
     strip_old_backup_jobs_early(stack, env_variant, app_server_ips.first, db_hosts)
 
     if branch_name.to_s.strip.empty?
@@ -1203,6 +1264,9 @@ module AwsUtils
     end
 
     puts "👉 Edge check before going live: rake \"aws:dr_verify_edge[#{stack}, #{region}]\" then aws:dns_cutover"
+  ensure
+    # Pass or fail: a recovered server must not be left without security updates
+    resume_auto_updates
   end
 
   # Commits ONLY the files setup_infra just rewrote to a dedicated DR branch and

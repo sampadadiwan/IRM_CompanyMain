@@ -86,6 +86,7 @@ appears in drills that passed).
 | Refused: "users are being sent to this stack" / "live region" | The guard is right | Stop and check the arguments. There is no override |
 | `venv/bin/python: no such file` | IRM-Infra virtualenv missing | Recreate it from `requirements.txt` |
 | `Net::SSH::ConnectionTimeout` | Server still booting, or this machine's network | Check the server is up, then re-run |
+| `Connection reset by peer` mid-deploy | An automatic update restarted SSH (24 Dec 2026). Updates are now paused during a run | Check the transcript says "automatic updates paused" for each server; `journalctl -u apt-daily-upgrade` on the named one |
 | `sidekiq did not come up within 300s` | The app fails to boot | Read `shared/log/sidekiq.log` on that server |
 | `restore_primary exited with status` | Backup, disk or lock | Read the `[primary]` / `[replica]` lines above it |
 | `dr:verify FAILED` | One named check | The report's "Needs attention" says what to do |
@@ -123,9 +124,14 @@ EXECUTE=1 bundle exec rake "aws:dr_drill_teardown[<args>]"   # production: also 
 ```
 
 - The approved drill includes destroying its own stack. Destroying one that this session did not create needs a yes.
-- "destroy FAILED" on a Route 53 certificate record has happened (8 Nov 2026, 14:53): run it again.
+- The certificate validation record is shared with the live stack and must stay: the destroy shows it as `[retain]`.
 
-Done when the dry run lists **no resources**. A drill copy holds real client data and costs money, so check this
+Pulumi sees only what it tracks. Then look in AWS itself, read-only, in the DR region: servers, disks, elastic IPs, NAT
+gateways, load balancers and VPCs. An empty `IRM-<region>-<stack>` VPC from an old drill was found this way on 24 Dec 2026.
+Server images, their snapshots and the `packer-build-*` network belong there. Look inside anything else and ask before
+deleting it.
+
+Done when the dry run lists **no resources** and AWS shows no leftovers. A drill copy holds real client data and costs money, so check this
 even after a clean pass.
 
 ## 7. Record
