@@ -67,3 +67,4 @@
 | 2026-12-24 09:49 | staging | in | ap-south-2 | PASSED | 10.4 | dr_drill_in_2026_12_24_0949 | services stopped · 47 resources destroyed |
 | 2026-12-24 10:22 | staging | in | ap-south-2 | PASSED | 10.3 | dr_drill_in_2026_12_24_1022 | services stopped · 47 resources destroyed |
 | 2026-12-24 10:53 | staging | in | ap-south-2 | PASSED | 11.7 | dr_drill_in_2026_12_24_1053 | services stopped · 48 resources destroyed |
+| 2026-12-24 11:50 | staging | in | ap-south-2 | PASSED | 11.9 | dr_drill_in_2026_12_24_1150 | services stopped · 48 resources destroyed |
