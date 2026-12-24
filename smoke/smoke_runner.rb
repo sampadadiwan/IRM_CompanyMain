@@ -26,8 +26,8 @@ class SmokeRunner
   #
   # Only add `detail: true` when opening the page writes nothing. These do write (through
   # connected_to(role: :writing)), so only their lists are here:
-  #   documents (ViewedBy row), deals (ingest address), investor_kycs and kpi_reports (journey).
-  # Calls and distributions are a deliberate exception, for the demo firms only: opening one re-checks
+  #   documents (ViewedBy row), deals (ingest address), kpi_reports (journey).
+  # Calls, distributions and KYCs are a deliberate exception, for the demo firms only: opening one re-checks
   # its journey, which saves a step that has moved on and may email that step's owner or approvers.
   PAGES = [
     { path: "/funds", detail: true, tabs: true },
@@ -35,7 +35,7 @@ class SmokeRunner
     { path: "/capital_calls", detail: true, tabs: true },
     { path: "/capital_distributions", detail: true, tabs: true },
     { path: "/investors", detail: true, tabs: true },
-    { path: "/investor_kycs" },
+    { path: "/investor_kycs", detail: true, tabs: true },
     { path: "/aggregate_portfolio_investments", detail: true },
     { path: "/kpi_reports" },
     { path: "/deals" },

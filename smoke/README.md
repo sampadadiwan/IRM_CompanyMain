@@ -3,7 +3,7 @@
 Opens the main pages of a **live** site as a demo user and checks they load. About a minute.
 
 It sends no writes of its own. Two things still write on the server, both in the demo firm only: signing in, and
-opening a capital call or distribution (see "What it can write").
+opening a capital call, distribution or KYC (see "What it can write").
 
 ```bash
 bundle exec rake "smoke:run[production.in]"
@@ -35,7 +35,7 @@ Two-factor must stay off for both users. If it is switched on, the run fails and
 ```mermaid
 flowchart LR
   A["Health checks<br/>db, elastic, xirr, replication, disk"] --> B["Signed out:<br/>/funds asks for sign-in"]
-  B --> G["Guard self-test"] --> C["Sign in once"] --> D["Open each list"] --> E["Open the first record<br/>(where listed)"] --> T["Click every tab<br/>funds, investors, calls, distributions"]
+  B --> G["Guard self-test"] --> C["Sign in once"] --> D["Open each list"] --> E["Open the first record<br/>(where listed)"] --> T["Click every tab<br/>funds, investors, KYCs, calls, distributions"]
   D -->|fails| S["Screenshot in tmp/smoke"]
   E -->|fails| S
   T -->|fails| S
@@ -70,13 +70,13 @@ It does not check that figures are right, or that a list has the rows it should.
 | Action | Writes |
 |---|---|
 | Signing in | The user's sign-in fields and session token, and one `sign_in.succeeded` security event |
-| Opening a call or distribution | Re-checks its journey. If it has moved on since the last check: saves the new step, and may email that step's owner or approvers. Otherwise nothing. Accepted for the demo firms (2026-12-24). |
+| Opening a call, distribution or KYC | Re-checks its journey. If it has moved on since the last check: saves the new step, and may email that step's owner or approvers. Otherwise nothing. Accepted for the demo firms (2026-12-24). The KYC page's paid CKYC / KRA lookups are behind buttons, which are never pressed. |
 
 ## Adding a page
 
 1. Add it to `PAGES` in `smoke_runner.rb`.
 2. Before using `detail: true`, check the `show` action and its views for `connected_to(role: :writing)` and `perform_later`.
-   Documents, deals, KYCs and KPI reports write when opened, so only their lists are here.
+   Documents, deals and KPI reports write when opened, so only their lists are here.
 3. Run it against development and look in `log/development.log` for `INSERT` / `UPDATE` beyond the sign-in ones.
 
 Never point the Cucumber suite at a live site: `features/support/env.rb` truncates tables.
