@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4339,9 +4339,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
     t.bigint "ckyc_identity_id"
     t.json "ckyc_details"
     t.string "aba_routing_number", limit: 9
+    t.string "import_ref_id", limit: 100
     t.index ["ckyc_identity_id"], name: "index_investor_kycs_on_ckyc_identity_id"
     t.index ["deleted_at"], name: "index_investor_kycs_on_deleted_at"
     t.index ["document_folder_id"], name: "index_investor_kycs_on_document_folder_id"
+    t.index ["entity_id", "import_ref_id"], name: "index_investor_kycs_on_entity_id_and_import_ref_id"
     t.index ["entity_id"], name: "index_investor_kycs_on_entity_id"
     t.index ["form_type_id"], name: "index_investor_kycs_on_form_type_id"
     t.index ["investor_id"], name: "index_investor_kycs_on_investor_id"

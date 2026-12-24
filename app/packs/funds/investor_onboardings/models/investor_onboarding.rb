@@ -82,6 +82,10 @@ class InvestorOnboarding
   # Not an `attribute`, so the wizard's form cannot post it.
   attr_reader :user_email
 
+  # Import only: the uploader's own reference for the row (the Import Ref column), saved on the KYC. A row whose ref is
+  # already on a KYC is skipped (#skip_reason_for_row). Not an `attribute`, so the wizard's form cannot post it.
+  attr_reader :import_ref_id
+
   # Import only: the emails of a row that names more than one advisor (InvestorOnboardingColumns#read_advisor_emails).
   # Not an `attribute`, so the wizard's form cannot post it.
   attr_accessor :several_advisor_emails
@@ -108,12 +112,17 @@ class InvestorOnboarding
     @user_email = value.to_s.strip.presence
   end
 
+  def import_ref_id=(value)
+    @import_ref_id = value.to_s.strip.presence
+  end
+
   validates :investor_name, :primary_email, :category, presence: true
   validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :tag_list, length: { maximum: 120 }
   # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations, so a
   # longer value would only fail at the database. No format check - PAN, EIN, SSN and GIFT/Mauritius ids all differ.
   validates :pan, length: { maximum: PAN_MAX_LENGTH }
+  validates :import_ref_id, length: { maximum: IMPORT_REF_ID_MAX_LENGTH }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
   validate :esign_emails_are_valid
   validate :notification_topics_are_known
@@ -157,7 +166,7 @@ class InvestorOnboarding
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
-    investor_name: "Stakeholder name", user_email: "Email", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
+    investor_name: "Stakeholder name", user_email: "Email", import_ref_id: "Import Ref", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
@@ -337,6 +346,24 @@ class InvestorOnboarding
     by_name if by_name && by_name == existing_stakeholder(:primary_email)
   end
 
+  # Why a sheet row is a duplicate to skip, or nil to import it. Asked once its ref, name and primary email are read and
+  # before any other cell is (InvestorOnboardingColumns#assign_identity_from_row), so a repeated row is skipped even when
+  # something else on it is no longer valid, e.g. a fund renamed since.
+  #
+  #   ref given, already on a KYC of the company -> skip
+  #   ref given, not used yet                    -> import; an existing stakeholder gets another KYC (#reused_stakeholder)
+  #   no ref, the stakeholder exists             -> skip: nothing says this is another KYC rather than the same row again
+  #   no ref, a new stakeholder                  -> import
+  #
+  # A row matching only the name or only the email is not a duplicate: #stakeholder_is_new refuses it. Nor is an outside
+  # advisor's row for an existing stakeholder: it is refused as before, as they may not add to one.
+  def skip_reason_for_row
+    return ref_already_imported if import_ref_id
+
+    existing = reused_stakeholder
+    "#{existing.investor_name} already exists. To add another KYC or commitment to it, enter a new Import Ref on the row" if existing
+  end
+
   def existing_stakeholder(attr)
     self.class.existing_stakeholder(entity, attr, public_send(attr))
   end
@@ -430,6 +457,15 @@ class InvestorOnboarding
   end
 
   private
+
+  # Deleted KYCs are not looked at, so deleting one (or an upload's data) frees its ref
+  def ref_already_imported
+    kyc = InvestorKyc.where(entity_id: entity.id, import_ref_id:).order(:id).first
+    return if kyc.nil?
+
+    # Named so a ref typed twice by mistake is noticed; an outside advisor is not told whose it is
+    "Import Ref #{import_ref_id} was already imported#{" for #{kyc.investor_name}" unless delegated?}"
+  end
 
   def kyc_required_notification_is_valid
     return unless notify_kyc_required? && kyc_required_notification_id.present?

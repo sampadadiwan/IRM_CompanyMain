@@ -201,12 +201,16 @@ Scenario: An advisor's sheet can name several advisors only from their own firm
 
 # Only the fund's own staff may add to a stakeholder that already exists: an advisor could otherwise make themselves
 # the advisor of any of the company's stakeholders by typing its name and email
+# Row 4 repeats row 2's ref: skipped, without saying whose it is.
 Scenario: An advisor's sheet cannot add to a stakeholder that already exists
   Given the fund admin gives "priya@wealthwise.example" Onboard on "Alpha AIF I"
   And an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email   | Category    | Fund Close  | Folio Id |
-    | Sheet LP One     | one@example.com | Prospective | First Close | F-S1     |
-    | Sheet LP One     | one@example.com | Prospective | First Close | F-S2     |
+    | Stakeholder Name | Primary Email   | Category    | Import Ref | Fund Close  | Folio Id |
+    | Sheet LP One     | one@example.com | Prospective | V1            | First Close | F-S1     |
+    | Sheet LP One     | one@example.com | Prospective | V1.0          | First Close | F-S2     |
+    | Sheet LP Two     | two@example.com | Prospective | V1            | First Close | F-S3     |
   When the advisor uploads the sheet for "Alpha AIF I"
-  Then the onboarding import should have imported 1 row and failed 1
+  Then the onboarding import should have imported 2 rows and failed 1
+  And onboarding import row 4 should be skipped with "Import Ref V1 was already imported"
+  And there should be no stakeholder "Sheet LP Two"
   And onboarding import row 3 should be reported with "Stakeholder name is already the name of a stakeholder in your firm"

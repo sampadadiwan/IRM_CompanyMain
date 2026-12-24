@@ -1,13 +1,16 @@
 # Builds the sample workbook for the onboarding import (public/sample_uploads/investor_onboardings.xlsx)
-# from InvestorOnboarding::COLUMNS, so the sample always has exactly the columns the importer
-# reads. Required columns carry a "*" like the other import samples (stripped on import).
+# from InvestorOnboarding::COLUMNS, so the sample always has the columns the importer
+# reads, apart from NOT_IN_SAMPLE. Required columns carry a "*" like the other import samples (stripped on import).
 #
 # Regenerate after changing COLUMNS:  bin/rails investor_onboarding:sample
 module InvestorOnboardingSampleSheet
   PATH = Rails.public_path.join('sample_uploads/investor_onboardings.xlsx')
 
-  # Header => cell, for three illustrative rows: a minimal one, one using every section, and a second KYC and
-  # commitment for that same stakeholder (same name and primary email)
+  # Optional columns the importer reads but the sample leaves out, to keep it simple. The upload page and the user guide
+  # describe them.
+  NOT_IN_SAMPLE = %i[import_ref_id].freeze
+
+  # Header => cell, for two illustrative rows: a minimal one, and one using every section
   EXAMPLES = [
     { "Stakeholder Name" => "Asha Rao", "Primary Email" => "asha@example.com", "Category" => "Prospective" },
     { "Stakeholder Name" => "Meridian Family Office", "Primary Email" => "ops@meridian.example.com", "Category" => "Prospective",
@@ -15,11 +18,12 @@ module InvestorOnboardingSampleSheet
       "Kyc Type" => "Non Individual", "Pan/Tax Id" => "AABCM1234D", "Investor Signatory Emails" => "ravi@meridian.example.com, cfo@meridian.example.com",
       "Fund" => "Your Fund Name", "Commitment Date" => "2026-12-01", "Committed Amount" => "0",
       "Fund Close" => "First Close", "Folio Id" => "F-001", "Commitment Template" => "Commitment Agreement", "Generate Document" => "Yes", "Advisor Email" => "advisor@example.com",
-      "Advisor First Name" => "Priya", "Advisor Last Name" => "Nair", "Advisor Firm" => "Nair Advisory LLP", "Advisor Notification Topics" => "Commitment", "Send Kyc Email" => "Yes" },
-    { "Stakeholder Name" => "Meridian Family Office", "Primary Email" => "ops@meridian.example.com", "Category" => "Prospective",
-      "Kyc Type" => "Individual", "Fund" => "Your Fund Name", "Commitment Date" => "2026-12-01", "Committed Amount" => "0",
-      "Fund Close" => "First Close", "Folio Id" => "F-002" }
+      "Advisor First Name" => "Priya", "Advisor Last Name" => "Nair", "Advisor Firm" => "Nair Advisory LLP", "Advisor Notification Topics" => "Commitment", "Send Kyc Email" => "Yes" }
   ].freeze
+
+  def self.columns
+    InvestorOnboarding.columns.reject { |c| NOT_IN_SAMPLE.include?(c.attribute) }
+  end
 
   # The header as written in the sheet: required ones starred
   def self.header_for(column)
@@ -27,7 +31,7 @@ module InvestorOnboardingSampleSheet
   end
 
   def self.write(path = PATH)
-    columns = InvestorOnboarding.columns
+    columns = self.columns
     package = Axlsx::Package.new
     package.workbook.add_worksheet(name: "Onboarding") do |sheet|
       sheet.add_row(columns.map { |c| header_for(c) })

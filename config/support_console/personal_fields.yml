@@ -51,7 +51,7 @@ text:
             details, body, status, file_name, filename, document_name, commitment_name, parent_name,
             error, error_text, error_message, error_summary, error_detail, row_errors, rejection_reason,
             validation_result, step_results, template_snapshot, settings_snapshot, warnings, notification_msg,
-            lock_reason, help_text, status_message, diagnostic_code]
+            lock_reason, help_text, status_message, diagnostic_code, import_ref_id]
 
 # Provider replies hold names and dates of birth; only these keys can be read, with JSON_EXTRACT.
 reply_keys:

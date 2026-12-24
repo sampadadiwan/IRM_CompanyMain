@@ -48,8 +48,8 @@
     </div>
 
     <ul class="list-group list-group-flush small mb-4">
-      <li class="list-group-item px-0"><i class="ti ti-plus me-2 text-muted"></i>A stakeholder can be on <strong>several rows</strong>, or already be yours: when both the <em>Stakeholder Name</em> and <em>Primary Email</em> match, the row adds another KYC (and commitment) to them. If only one matches, the row is rejected.</li>
-      <li class="list-group-item px-0"><i class="ti ti-alert-triangle me-2 text-muted"></i><strong>Uploading the same sheet twice</strong> adds the KYCs again, unless the row's <em>Folio Id</em> is already used. Such rows are marked "Success with warnings" in the results.</li>
+      <li class="list-group-item px-0"><i class="ti ti-plus me-2 text-muted"></i>A stakeholder can be on <strong>several rows</strong>, or already be yours: when both the <em>Stakeholder Name</em> and <em>Primary Email</em> match and the row has a new <em>Import Ref</em>, it adds another KYC (and commitment) to them. If only one matches, the row is rejected.</li>
+      <li class="list-group-item px-0"><i class="ti ti-refresh me-2 text-muted"></i><strong>The same sheet can be uploaded again:</strong> a row is skipped when its <em>Import Ref</em> was already imported, or when it has none and the stakeholder already exists. Skipped rows are marked "Skipped" in the results.</li>
       <li class="list-group-item px-0"><i class="ti ti-mail me-2 text-muted"></i><em>Send Kyc Email</em> sends the standard "KYC required" email. Imports never send the ad-hoc fund KYC email.</li>
       <li class="list-group-item px-0"><i class="ti ti-trash me-2 text-muted"></i><strong>Delete Imported Data</strong> removes the stakeholders, users, KYCs, commitments and advisor grants this upload created.</li>
     </ul>

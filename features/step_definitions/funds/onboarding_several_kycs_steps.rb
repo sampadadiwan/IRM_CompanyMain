@@ -31,12 +31,29 @@ Then('the onboarding results should mark only rows {string} with the warning {st
   marked.each { |i| expect(sheet[i].join(" | ")).to include(warning) }
 end
 
+# A skipped row counts as processed (ImportUtil#skip_row), so the results file is where the two are told apart
+When('the queued onboarding import runs with {int} handled, of which {int} skipped, and {int} failed') do |handled, skipped, failed|
+  step "the queued onboarding import runs with #{handled} imported and #{failed} failed"
+  sheet = @import_upload.import_results.download { |file| Roo::Spreadsheet.open(file.path, extension: :xlsx).sheet(0).to_a }
+  expect(sheet.count { |row| row.include?("Skipped") }).to eq(skipped)
+end
+
+Then('onboarding import row {int} should be skipped with {string}') do |number, reason|
+  sheet = @import_upload.import_results.download { |file| Roo::Spreadsheet.open(file.path, extension: :xlsx).sheet(0).to_a }
+  expect(sheet[number - 1].compact.last(2)).to eq(["Skipped", reason])
+end
+
+Then('the upload page should say {string}') do |message|
+  visit(import_upload_path(@import_upload))
+  expect(page).to have_text(message)
+end
+
 Then('the onboarding sample sheet should have Email right after Last Name and a comment on every heading') do
   book = Roo::Excelx.new(InvestorOnboardingSampleSheet::PATH.to_s)
   sheet = book.sheet(0)
   headers = sheet.row(1)
   expect(headers[headers.index("Last Name") + 1]).to eq("Email")
-  helps = InvestorOnboarding.columns.map(&:help)
+  helps = InvestorOnboardingSampleSheet.columns.map(&:help)
   expect((1..headers.size).map { |column| sheet.comment(1, column).to_s.strip }).to eq(helps)
   # The same help for viewers without comments; not the first sheet, which is the one imported
   expect(book.sheet("Column guide").to_a.drop(1).map(&:last)).to eq(helps)
