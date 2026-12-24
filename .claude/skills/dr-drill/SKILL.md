@@ -56,8 +56,8 @@ TEARDOWN=true bundle exec rake "aws:dr_drill[<args>]"
 ```
 
 - The transcript is `docs/operations/dr/runs/<branch>.log` (about 2 MB). Search it; never read it whole.
-- **Follow it** by watching for `▶ Phase`, `❌`, `aborted!`, `DR DRILL (PASSED|FAILED)` and `Teardown recorded`.
-  Tell the user when a phase takes far longer than its usual time.
+- **Follow it with the watcher** and keep the user posted: see "Updates in the session" below. Tell them when a phase
+  takes far longer than its usual time.
 - Leave the checkout alone until it ends: the drill edits and commits config files on its own branch.
 - **Never kill it in phase 2 or during teardown**: that leaves a stale Pulumi lock and half-built resources.
 
@@ -70,6 +70,61 @@ TEARDOWN=true bundle exec rake "aws:dr_drill[<args>]"
 | Smoke test (after the rebuild, not counted in RTO) | 1–2 min | — |
 
 Done when the command has exited, not when `PASSED` appears: teardown runs after it.
+
+## Updates in the session
+
+The user follows the drill through your messages, so each one says **what just finished, what is happening now, and how
+long it usually takes**. Start the watcher as soon as the drill starts, under the Monitor tool, for 30 minutes:
+
+```bash
+ruby .claude/skills/dr-drill/tools/watch.rb <drill output file>
+```
+
+It prints about 20 lines a drill, each with its icon, and stops when the drill ends. `--replay` prints what a finished
+drill gave.
+
+**First message**, once "Drill started" appears:
+
+> 🚀 **Staging drill started** · Mumbai → Hyderabad · about 10 min, then smoke tests and teardown
+> 📄 `tail -f docs/operations/dr/runs/<branch>.log`
+> ✋ Please leave this checkout alone until it finishes.
+
+**Each phase:** one or two lines, starting with the watcher's line. Add a sentence only when it tells them something new.
+
+> 💾 ▰▰▰▰▰▰▰▱▱ **7/9 · Restoring the database** · ⏱️ 6:42 · usually ~2 min
+> 📦 App installed on both servers in 3:27.
+
+**Something wrong:** say it at once, then what you are doing about it.
+
+> ❌ **Stopped at 5/9 · Installing the app** · ⏱️ 7:53
+> 🔍 One server reset the connection. Live staging is fine. I'm finding out why before removing the servers.
+
+**Final message:** a scorecard.
+
+> | | Result | Target |
+> |---|---|---|
+> | 🟢 Drill | Passed | |
+> | ⏱️ Rebuild (RTO) | 10:22 | ~10 min ⚠️ |
+> | 🕒 Data age (RPO) | 18 min | 30 min ✅ |
+> | 🩺 Server checks | 69 of 71, 0 failed | ✅ |
+> | 🧪 Smoke test | 70 passed, 0 failed | ✅ |
+> | 🧹 Teardown | 47 removed, nothing left | ✅ |
+>
+> Then: what each ⚠️ means, what this did not prove, and the link to the report.
+
+| Icon | Means | Icon | Means |
+|---|---|---|---|
+| 🚀 | Started | ✅ ⚠️ ❌ | Passed, needs a look, failed |
+| ▰▱ | Progress through the 9 phases | 🔍 | Investigating |
+| ⏱️ | Time since the start | 🟢 🔴 | The whole drill passed, failed |
+| 🕒 | Age of the restored data | ✋ | You need something from the user |
+
+- **Icons lead a line; they never replace the words.**
+- **Stay quiet on noise.** A notification that changes nothing gets a few words at most. The nginx `proxy_headers_hash`
+  warning and the `🛑 DRILL STACK … contact suppressed` line are both normal.
+- **The smoke test shows the live address** (`https://dev.altconnects.com`) because it uses the live name on the drill's
+  load balancer. Say so when it starts, with the drill's address, so nobody thinks it is testing live.
+- **Report only what the output shows.** "Passed" waits for `DRILL PASSED`; "clean" waits for `AWS confirms nothing is left`.
 
 ## 4. If it failed
 
@@ -143,5 +198,4 @@ even after a clean pass.
 - Add any new failure to the table in step 4 of this file.
 - Leave the commit to the user. The `dr_drill_*` branch stays.
 
-Report: passed or failed, RTO and RPO against the promise, checks passed, warnings, what was not proven, teardown
-confirmed, and the link to the report.
+Report with the final scorecard from "Updates in the session".
