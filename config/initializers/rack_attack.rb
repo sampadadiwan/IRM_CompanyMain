@@ -213,7 +213,7 @@ module Rack
       req.ip if req.post? && req.path == "/document_page_reads"
     end
 
-    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
+    # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
     # registry service (lookup, OTP, download, consent, face check, register, update, duplicate decision).
     # People are capped by the OTP limits per identity; this stops a script, per IP, signed in or not. 30 a
     # minute leaves room for a fund's office behind one address (POST /kyc_datas is a KRA lookup too).

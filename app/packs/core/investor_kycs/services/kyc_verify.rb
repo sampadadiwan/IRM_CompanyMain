@@ -44,7 +44,7 @@ class KycVerify
 
   # CKYC 1.0 calls go straight to CERSAI's v1.3 API, signed with the fund's own key (Ckyc::Cersai::Gateway), and come
   # back in the hash shape Digio's v1.3 answers had, which is what CkycKraService reads
-  # (openspec/changes/ckyc-direct-cersai-1-3). CKYC_PATH and the api_* CKYC methods below are the old route through a
+  # (openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3). CKYC_PATH and the api_* CKYC methods below are the old route through a
   # fund's DigiCKYC service: kept, not called.
   CKYC_PATH = "/digio-ckyc/v4/client/kyc/ckyc".freeze
 

@@ -8,7 +8,7 @@
 # A 4xx with a JSON body is a normal "no" from the registry (not found, wrong OTP, validation) and
 # is returned for the caller to explain.
 #
-# openspec/changes/ckyc-2-0-digio/design.md#-registry-client · lld.md#external-integrations
+# openspec/changes/archive/2026-12-24-ckyc-2-0-digio/design.md#-registry-client · lld.md#external-integrations
 module Ckyc
   class Client
     class Error < StandardError; end

@@ -5,7 +5,7 @@
 #
 #   CKYC lookups and registrations are paid calls that carry an investor's PAN, contacts and documents.
 #   Only users who may edit the KYC can start them, and never across firms.
-#   openspec/changes/ckyc-2-0-digio/business-rules.md › 7. Screens, access and notifications
+#   openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 7. Screens, access and notifications
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

@@ -789,7 +789,7 @@ erDiagram
 |---|---|---|---|---|
 | `check-server-ips-staging`, `check-server-ips-production` | staging_in, production_in | On an app server: `bin/rails ckyc:proxy:check` | Confirms the backfill ran and each server answers | Every client with a connection is listed with its server IP and `OK`. If a client shows no IP, open its connection in Admin, enter the IP and click Test connection |
 | `second-server-test` | staging_in | Create a second server, give it to a test client, run Test connection for both clients and read `/var/log/tinyproxy/tinyproxy.log` on both servers | Proves routing on real machines; unit of proof is which log the request appears in | Each client's test appears only in its own server's log. Delete the test server and release its Elastic IP afterwards |
-| `eip-limit` | production_in | Follow `openspec/changes/ckyc-server-per-client/prod-eip-limit.md` | A second client's server needs a free Elastic IP | Applied quota is 20 or more |
+| `eip-limit` | production_in | Follow `openspec/changes/archive/2026-12-24-ckyc-server-per-client/prod-eip-limit.md` | A second client's server needs a free Elastic IP | Applied quota is 20 or more |
 | `us-none` | production_us | Nothing | CKYC and KRA are India only | Read |
 
 - `CKYC_EGRESS_PROXY` stays in the env files for this release, because the migration reads it. It is removed in a later change.

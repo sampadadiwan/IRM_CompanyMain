@@ -2,7 +2,7 @@
 
 Each client's CKYC and KRA requests now leave through the client's own server, named by **Server IP** on its CKYC and
 KRA connections. The deploy's migration fills that field on existing connections from `CKYC_EGRESS_PROXY`, so these
-steps confirm it did. Design: `openspec/changes/ckyc-server-per-client/design.md`.
+steps confirm it did. Design: `openspec/changes/archive/2026-12-24-ckyc-server-per-client/design.md`.
 
 Only this release's migration read `CKYC_EGRESS_PROXY`; the app does not. The variable was removed from the env files
 once the migration had run on staging and production.
@@ -33,7 +33,7 @@ the test server and release its Elastic IP.
 ## production_in
 
 ### eip-limit — Raise the Elastic IP limit
-Follow `openspec/changes/ckyc-server-per-client/prod-eip-limit.md`. Each new client's server needs one Elastic IP.
+Follow `openspec/changes/archive/2026-12-24-ckyc-server-per-client/prod-eip-limit.md`. Each new client's server needs one Elastic IP.
 Done when the applied quota is 20 or more. Can be done before this deploy.
 
 ### check-server-ips-production — Check every connection has its server

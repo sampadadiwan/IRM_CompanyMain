@@ -1,4 +1,4 @@
-# CKYC 2.0 reference data (openspec/changes/ckyc-2-0-digio, tasks 5.1).
+# CKYC 2.0 reference data (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, tasks 5.1).
 #
 #   bin/rails ckyc:import_districts            # dry run: counts what would be loaded
 #   EXECUTE=1 bin/rails ckyc:import_districts  # replaces ckyc_districts from db/data/ckyc

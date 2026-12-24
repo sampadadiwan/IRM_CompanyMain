@@ -3,7 +3,7 @@
 # that the signature, FI code and IP are accepted, so both pass. Records the outcome on the connection and returns
 # [ok, message].
 #
-# openspec/changes/ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md - Connection test
+# openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/specs/kyc/ckyc-connection/spec.md - Connection test
 module Ckyc
   class ConnectionTest
     # PAN searched by the test; CERSAI's testbed sheet may name a better one (CKYC_TEST_PAN)

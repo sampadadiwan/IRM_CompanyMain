@@ -4,7 +4,7 @@ KRA lookups no longer go through Digio. After the deploy, a fund with KRA switch
 connection is usable: Connected, Live, with a Server IP. Every other fund sees "KRA isn't set up for this fund yet".
 KRA records fetched before stay as they are. PAN and bank verification still use Digio, so keep its keys.
 
-Full steps: `docs/operations/kra_direct_setup.md`. Design: `openspec/changes/remove-kra-digio/design.md`.
+Full steps: `docs/operations/kra_direct_setup.md`. Design: `openspec/changes/archive/2026-12-24-remove-kra-digio/design.md`.
 
 ## production_in
 

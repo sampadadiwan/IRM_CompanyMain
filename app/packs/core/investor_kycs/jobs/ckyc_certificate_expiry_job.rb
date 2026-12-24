@@ -1,11 +1,11 @@
 # Nightly: alerts CapHive operations once per certificate when a fund's CKYC certificate is within
-# 30 days of expiry (openspec/changes/ckyc-2-0-digio, ① · business-rules E6). The expiry date alerted
+# 30 days of expiry (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, ① · business-rules E6). The expiry date alerted
 # for is remembered in expiry_alerts, so a renewed certificate (new date) alerts again.
 # Runs under both versions: on CKYC 1.0 the fund's .cer is pasted into the connection's signing
 # certificate (restore-ckyc-1-0 D18, docs/operations/ckyc_1_3_setup.md).
 #
 # CKYC 1.0 also depends on CERSAI's own certificate, which ships in config/ckyc: one email names every
-# fund with a connection (openspec/changes/ckyc-direct-cersai-1-3, business-rules § 4).
+# fund with a connection (openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3, business-rules § 4).
 class CkycCertificateExpiryJob < ApplicationJob
   queue_as :low
 

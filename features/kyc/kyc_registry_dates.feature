@@ -2,7 +2,7 @@
 Feature: When the investor's record was last updated and created at CKYC and KRA
   A fetched CKYC or KRA record keeps the registry's own "last updated" and "created" dates, from the same fetch,
   and the KYC Data page shows each one on its own row, or "Not available".
-  Worked examples: openspec/changes/kyc-registry-last-updated/design.md#worked-examples
+  Worked examples: openspec/changes/archive/2026-12-24-kyc-registry-last-updated/design.md#worked-examples
 
   # H1 — Happy path: KRA's last-modified and created dates are kept and shown; its later status date is not used
   @kra-http @rack_test

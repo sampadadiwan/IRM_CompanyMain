@@ -5,6 +5,8 @@ download, pre-fill) and registration (register, update, track status, possible d
 
 Branch `ckyc-2-0-digio` in IRM and IRM-Infra.
 
+**Parked 2026-12-24:** archived unfinished and not synced to the main specs; CKYC 1.0 is the live path. Expected to reopen in about 1–2 months (Feb 2027): move this folder back to `openspec/changes/archive/2026-12-24-ckyc-2-0-digio/` or start a new change from it. The 6 open tasks in [tasks.md](tasks.md) wait on Digio UAT access and re-issued credentials, the IRM-Infra `ckyc_host` stack and a real-device photo test.
+
 **Status:** built and tested against a fake of Digio's service (190 Cucumber scenarios). Not yet tried against
 Digio's real service: see [Open items](#open-items-before-go-live).
 

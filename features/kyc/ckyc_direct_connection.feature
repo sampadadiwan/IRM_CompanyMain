@@ -2,7 +2,7 @@
 Feature: CKYC 1.0 direct to CERSAI: a fund's connection and its test
 
   CapHive staff add the fund's signing key and certificate, and test the connection with one PAN search signed with
-  that key. Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 1
+  that key. Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 1
 
   Background:
     Given CERSAI is faked

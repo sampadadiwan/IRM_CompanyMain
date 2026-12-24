@@ -1,7 +1,7 @@
 # KRA direct to CVL: setup
 
 How to get KRA lookups going straight to CVL (CDSL Ventures) for a fund. The design is in
-[openspec/changes/kra-direct-cvl/](../../openspec/changes/kra-direct-cvl/); direct CKYC has its own doc,
+[openspec/changes/archive/2026-12-24-kra-direct-cvl/](../../openspec/changes/archive/2026-12-24-kra-direct-cvl/); direct CKYC has its own doc,
 [ckyc_direct_infra_setup.md](ckyc_direct_infra_setup.md), and both use the same CKYC host and the same proxy.
 
 **Status (16 Dec 2026):** built and tested against a fake CVL. Not deployed, and **no real call to CVL has been made yet**.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# CKYC 2.0 via a CapHive-hosted Digio service (openspec/changes/ckyc-2-0-digio, business-rules.md).
+# CKYC 2.0 via a CapHive-hosted Digio service (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, business-rules.md).
 # The hosted service is faked by CkycFake (features/support/ckyc_fake.rb, @ckyc-http). Names follow
 # business-rules › Shared setup: Acme Capital / Beta Ventures, Ravi (CapHive super user).
 

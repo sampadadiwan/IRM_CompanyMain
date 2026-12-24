@@ -2,7 +2,7 @@
 Feature: CKYC 1.0 direct to CERSAI: how the request travels
 
   CERSAI answers only the IP a fund registered, so production sends through a proxy on the CKYC host. TLS still runs
-  from the app to CERSAI. Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 5
+  from the app to CERSAI. Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 5
 
   Background:
     Given an entity with a fund and an investor exists

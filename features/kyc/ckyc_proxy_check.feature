@@ -2,7 +2,7 @@ Feature: CKYC and KRA server check
 
   Each client's CKYC and KRA requests leave through tinyproxy on the client's own server. A job checks every server
   every 5 minutes and tells CapHive operations which client is down, and when it is back.
-  Rules and worked examples: openspec/changes/ckyc-server-per-client/design.md
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-server-per-client/design.md
 
   Background:
     Given the CKYC app runs in the India region

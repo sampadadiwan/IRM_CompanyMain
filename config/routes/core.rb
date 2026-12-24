@@ -252,7 +252,7 @@ resources :aml_reports do
   get :show_deleted, on: :collection
 end
 
-# CKYC 2.0 possible duplicates (openspec/changes/ckyc-2-0-digio, ⑨)
+# CKYC 2.0 possible duplicates (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, ⑨)
 resources :ckyc_submissions, only: [] do
   member do
     get :matches

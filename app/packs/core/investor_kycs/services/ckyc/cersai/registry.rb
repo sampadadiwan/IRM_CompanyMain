@@ -3,7 +3,7 @@ module Ckyc
     # Where CKYC 1.0 calls go and whose signature we trust, per connection environment. Fixed in code on
     # purpose: nothing on a connection or in a request can change either (design D6).
     #
-    # openspec/changes/ckyc-direct-cersai-1-3
+    # openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3
     class Registry
       HOSTS = { "uat" => "testbed.ckycindia.in", "live" => "www.ckycindia.in" }.freeze
       BASE_PATH = "/Search/ckycverificationservice".freeze

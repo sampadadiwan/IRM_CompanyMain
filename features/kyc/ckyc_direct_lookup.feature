@@ -3,7 +3,7 @@ Feature: CKYC 1.0 lookup direct to CERSAI
 
   A fund user looks up an investor in CKYC: a PAN search, an OTP to the registered mobile and the download, each
   signed with the fund's key and sent to CERSAI. CERSAI is faked at its real addresses.
-  Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 2 and § 3
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 2 and § 3
 
   Background:
     Given an entity with a fund and an investor exists

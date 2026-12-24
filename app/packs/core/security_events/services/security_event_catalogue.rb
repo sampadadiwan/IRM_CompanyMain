@@ -85,9 +85,9 @@ module SecurityEventCatalogue
     "passkey.sudo_ended" => { category: "credential", label: "Passkey confirmation ended", detail_keys: %w[nickname] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
     # CKYC 2.0: a fund's hosted CKYC connection created, its service or API secret replaced, or CKYC switched on
-    # (openspec/changes/ckyc-2-0-digio, Security item 20)
+    # (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 20)
     "ckyc_connection.changed" => { category: "credential", label: "CKYC connection changed", detail_keys: %w[change environment entity] },
-    # A fund's CVL KRA login created, changed or deleted (openspec/changes/kra-direct-cvl, Security item 20)
+    # A fund's CVL KRA login created, changed or deleted (openspec/changes/archive/2026-12-24-kra-direct-cvl, Security item 20)
     "kra_connection.changed" => { category: "credential", label: "KRA connection changed", detail_keys: %w[change environment entity] },
     # Integrations (openspec/changes/integration-connections, design Security item 20)
     "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated via], alert: true },
