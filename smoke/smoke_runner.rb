@@ -114,6 +114,7 @@ class SmokeRunner
   # via: a load balancer's DNS name, to test a copy of the site that DNS does not point at yet (a DR
   # drill or recovery). The site keeps its own name, so its certificate is checked for real.
   def initialize(site_name, email:, password:, via: nil, out: $stdout, root: File.expand_path("..", __dir__))
+    @via = via
     @via_ip = Resolv.getaddress(via) if via
     @site_name = site_name
     @site = { url: SITES.fetch(site_name), email: email }
@@ -127,7 +128,9 @@ class SmokeRunner
 
   # @return [Boolean] true when every check passed
   def run
-    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}#{" pinned to #{@via_ip}" if @via_ip}), read-only"
+    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), read-only"
+    # The page addresses look like the live site's either way, so say which servers really answer
+    @out.puts "🎯 Testing the servers behind #{@via} (#{@via_ip}), not wherever DNS points." if @via_ip
     HEALTH_CHECKS.each { |name| check("health: #{name}") { health_check(name) } }
     check("signed out: /funds asks for sign-in") { signed_out_check }
     with_page { |page| browser_checks(page) }

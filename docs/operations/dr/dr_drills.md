@@ -4,6 +4,9 @@
 > stack passing `recovery:verify`. It is *not* end-to-end RTO: it excludes
 > incident detection, the decision to declare a disaster, and DNS cutover plus
 > TTL propagation. Per-run evidence reports are in `docs/operations/dr/runs/`.
+>
+> How to run a drill: [dr_guide.md §12](dr_guide.md#12-running-a-drill). Where its data comes from:
+> [§11](dr_guide.md#11-where-the-data-comes-from-database-backups-and-documents).
 
 | Date | Stack | Variant | Region | Result | Rebuild (min) | Branch | Teardown |
 |---|---|---|---|---|---|---|---|
@@ -61,3 +64,4 @@
 | 2026-11-08 15:14 | staging | in | ap-south-2 | FAILED | 13.4 | dr_drill_in_2026_11_08_1514 | kept for diagnosis (failed run); step 9 re-verified 68/68 at 10:04 UTC after the fix (dr_drill_in_2026_11_08_1514_reverify) · services stopped · 46 resources destroyed |
 | 2026-12-24 09:06 | staging | in | ap-south-2 | FAILED | 7.9 | dr_drill_in_2026_12_24_0906 | kept for diagnosis (failed run) |
 | 2026-12-24 09:22 | staging | in | ap-south-2 | PASSED | 12.4 | dr_drill_in_2026_12_24_0922 | services stopped · 47 resources destroyed |
+| 2026-12-24 09:49 | staging | in | ap-south-2 | PASSED | 10.4 | dr_drill_in_2026_12_24_0949 | services stopped · 47 resources destroyed |
