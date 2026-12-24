@@ -3,7 +3,7 @@
 Opens the main pages of a **live** site as a demo user and checks they load. About a minute.
 
 It sends no writes of its own. A few things still write on the server, in the demo firm only: signing in, and
-opening a capital call, distribution, KYC or document (see "What it can write").
+opening a capital call, distribution, KYC, document or Documents tab (see "What it can write").
 
 ```bash
 bundle exec rake "smoke:run[production.in]"
@@ -75,7 +75,7 @@ A page **passes** only if all of these hold:
 A tab passes when its content arrives without a 4xx/5xx and is not blank. Tabs are read from the page, so each site is
 tested on the tabs its demo user really has.
 
-`SKIP` means it was **not** tested: the demo firm has no such record, or opening a Documents tab would create a folder.
+`SKIP` means it was **not** tested: the demo firm has no such record.
 
 It does not check that figures are right, or that a list has the rows it should.
 
@@ -95,6 +95,7 @@ It does not check that figures are right, or that a list has the rows it should.
 | Signing in | The user's sign-in fields and session token, and one `sign_in.succeeded` security event |
 | Opening a call, distribution or KYC | Re-checks its journey. If it has moved on since the last check: saves the new step, and may email that step's owner or approvers. Otherwise nothing. Accepted for the demo firms (2026-12-24). The KYC page's paid CKYC / KRA lookups are behind buttons, which are never pressed. |
 | Opening a document | Records that the demo user viewed it (Viewed By). The PDF viewer's reading-time post is blocked. |
+| Opening a Documents tab | Creates the record's document folder (and any missing parent folders) if it has none yet. Happens once per record. Accepted for the demo firms (2026-12-24). |
 
 ## Adding a page
 

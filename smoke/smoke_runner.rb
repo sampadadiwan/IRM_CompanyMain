@@ -51,6 +51,7 @@ class SmokeRunner
   # Calls, distributions and KYCs are a deliberate exception, for the demo firms only: opening one re-checks
   # its journey, which saves a step that has moved on and may email that step's owner or approvers.
   # So are documents: opening one records that the demo user viewed it.
+  # And Documents tabs: opening one creates the record's folder, if it has none yet.
   PAGES = [
     { path: "/funds", detail: true, tabs: true },
     { path: "/capital_commitments", detail: true },
@@ -101,12 +102,6 @@ class SmokeRunner
       const frames = [...pane.querySelectorAll('turbo-frame[src]')].filter(f => f.offsetParent !== null)
       return frames.every(f => f.hasAttribute('complete') && !f.hasAttribute('busy'))
     }
-  JS
-
-  # A Documents tab names the record instead of a folder while it has none; opening it creates one
-  CREATES_FOLDER_JS = <<~JS
-    href => [...document.querySelectorAll(`${href} turbo-frame[src]`)]
-      .some(f => { const u = new URL(f.src, location.origin); return u.pathname === '/documents/folder' && u.searchParams.has('owner_id') })
   JS
 
   class CheckFailed < StandardError; end
@@ -322,8 +317,6 @@ class SmokeRunner
 
   def click_tab(page, tab)
     href = tab["href"]
-    return { skipped: "opening it would create the record's folder" } if page.evaluate(CREATES_FOLDER_JS, arg: href)
-
     link = page.locator(%(main a[href="#{href}"][data-bs-toggle="pill"], main a[href="#{href}"][data-bs-toggle="tab"])).first
     # A grouped tab sits in a dropdown that has to be opened first, as a user would
     link.locator("xpath=ancestor::*[contains(@class,'dropdown')][.//a[@data-bs-toggle='dropdown']][1]//a[@data-bs-toggle='dropdown']").first.click if tab["inMenu"]
