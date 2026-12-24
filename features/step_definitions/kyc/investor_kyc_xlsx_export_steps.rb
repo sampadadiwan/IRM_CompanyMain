@@ -89,3 +89,84 @@ end
 Then('the exported xlsx should not have a {string} column') do |header|
   expect(@export_sheet.row(1)).not_to include(header)
 end
+
+Given('the entity has the registries {string} turned on') do |registries|
+  { enable_ckyc: registries.include?("CKYC"), enable_kra: registries.include?("KRA") }.each do |flag, on|
+    on ? @entity.permissions.set(flag) : @entity.permissions.unset(flag)
+  end
+  @entity.save!(validate: false)
+end
+
+Given('there is an {word} for the investor with PAN {string}') do |form_type_name, pan|
+  form_type = @entity.form_types.find_by!(name: form_type_name, tag: "Default")
+  kyc_type = form_type_name == "IndividualKyc" ? "individual" : "non_individual"
+  @investor_kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type:, form_type:, PAN: pan)
+end
+
+def registry_lookup_for(kyc, source, pan, updated)
+  kyc.kyc_datas.create!(entity: @entity, source:, PAN: pan, birth_date: Date.new(1985, 8, 16), phone: "9820012345", status: "Success",
+                        registry_updated_on: updated.presence && Date.parse(updated))
+end
+
+Given('the KYC with PAN {string} has a {word} lookup last updated on {string}') do |pan, source, updated|
+  registry_lookup_for(InvestorKyc.find_by!(entity: @entity, PAN: pan), source, pan, updated)
+end
+
+Given('the KYC with PAN {string} has a {word} lookup for PAN {string} last updated on {string}') do |pan, source, lookup_pan, updated|
+  registry_lookup_for(InvestorKyc.find_by!(entity: @entity, PAN: pan), source, lookup_pan, updated)
+end
+
+def exported_cell_for_pan(header, pan)
+  pan_col = exported_custom_field_column("PAN")
+  row = (2..@export_sheet.last_row).find { |r| @export_sheet.cell(r, pan_col + 1) == pan }
+  raise "No exported row for PAN #{pan}" unless row
+
+  [row, exported_custom_field_column(header) + 1]
+end
+
+Then('the exported xlsx ends with the columns {string}') do |columns|
+  expected = columns.split(",").map(&:strip)
+  expect(@export_sheet.row(1).last(expected.size)).to eq(expected)
+end
+
+Then('the exported xlsx column {string} for PAN {string} should be the date {string}') do |header, pan, expected|
+  row, col = exported_cell_for_pan(header, pan)
+  expect(@export_sheet.cell(row, col)).to eq(Date.strptime(expected, "%d-%b-%Y"))
+  expect(@export_sheet.excelx_format(row, col)).to eq("dd-mmm-yyyy")
+end
+
+Then('the exported xlsx column {string} for PAN {string} should be empty') do |header, pan|
+  row, col = exported_cell_for_pan(header, pan)
+  expect(@export_sheet.cell(row, col)).to be_nil
+end
+
+Then('the exported xlsx column {string} comes right after {string}') do |header, previous|
+  expect(exported_custom_field_column(header)).to eq(exported_custom_field_column(previous) + 1)
+end
+
+def kyc_data_queries_in_export
+  count = 0
+  counter = lambda do |*, payload|
+    count += 1 if payload[:sql].match?(/\bkyc_data\b/) && !payload[:cached] && payload[:name] != "SCHEMA"
+  end
+  ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { step 'I download the "IndividualKyc" xlsx export' }
+  count
+end
+
+def add_kycs_with_registry_lookups(range)
+  sources = %w[ckyc kra]
+  range.each do |i|
+    pan = format("ABCDE%04dF", i)
+    step %(there is an IndividualKyc for the investor with PAN "#{pan}")
+    sources.each { |source| registry_lookup_for(@investor_kyc, source, pan, "2025-11-01") }
+  end
+end
+
+Then('the KYC xlsx export reads the lookups in the same number of queries for 2 and 20 KYCs') do
+  add_kycs_with_registry_lookups(1..2)
+  with_two = kyc_data_queries_in_export
+  expect(with_two).to be_positive
+  add_kycs_with_registry_lookups(3..20)
+  expect(kyc_data_queries_in_export).to eq(with_two)
+  expect(@export_sheet.last_row).to eq(21)
+end

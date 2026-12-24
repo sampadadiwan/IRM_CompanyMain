@@ -659,6 +659,24 @@ class InvestorKyc < ApplicationRecord
              .maximum("documents.created_at")
   end
 
+  # kyc-registry-last-updated D8: the "CKYC / KRA Last Updated" Excel columns. Two plucks whatever the number of
+  # KYCs (E15), never the large response / response_data columns. { "ckyc" => { kyc_id => Date or nil }, ... }
+  # with a key per requested source; a KYC without a row is simply absent (E11).
+  def self.registry_updated_on(kyc_scope, sources)
+    dates = sources.index_with { {} }
+    return dates if sources.empty?
+
+    # unscope(:order): same DISTINCT / ORDER BY reason as last_aml_report_generated_at
+    pans = kyc_scope.unscope(:order).pluck(:id, :PAN).to_h { |id, pan| [id, KycData.normalize_value_for(:PAN, pan)] }
+    # H3: rows in id order, so the newest row per KYC and source is the one left in the hash.
+    # E12: a lookup made for a PAN the KYC no longer has is not its record.
+    KycData.where(investor_kyc_id: pans.keys, source: sources).order(:id)
+           .pluck(:investor_kyc_id, :source, :PAN, :registry_updated_on).each do |kyc_id, source, pan, date|
+      dates[source][kyc_id] = date if pan == pans[kyc_id]
+    end
+    dates
+  end
+
   # Lets a fund manually correct an AML status set by the automated IDFy check (e.g. a false
   # positive from a name match). Once overridden, AmlReportAsyncDownloadJob stops auto-writing
   # aml_status so a later IDFy run can't silently revert the decision.
