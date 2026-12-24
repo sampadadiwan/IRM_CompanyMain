@@ -92,6 +92,21 @@
 
     <% end %>
 
+    <%# kyc-registry-last-updated (H1 H2, E1): as the registry said when this record was fetched; each date on its own
+        row, never filled in from the other %>
+    <% { "Record last updated at #{registry}" => [kyc_data.registry_updated_on, "registry-updated-on"],
+         "Record created at #{registry}" => [kyc_data.registry_created_on, "registry-created-on"] }.each do |label, (date, testid)| %>
+    <tr>
+      <td>
+        <%= label %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="As <%= registry %> reported it when this record was fetched"></i>
+      </td>
+      <td data-testid="<%= testid %>">
+        <%= date ? l(date) : "Not available" %>
+      </td>
+    </tr>
+    <% end %>
+
     <% { "Constitution Type" => kyc_data.constitution_type, "Residential Status" => kyc_data.residential_status }.compact.each do |label, value| %>
     <tr>
       <td>

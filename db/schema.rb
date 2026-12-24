@@ -4810,6 +4810,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.integer "otp_resend_count", default: 0, null: false
     t.datetime "otp_sent_at"
     t.integer "api_version", default: 1, null: false
+    t.date "registry_updated_on"
+    t.date "registry_created_on"
     t.index ["entity_id"], name: "index_kyc_data_on_entity_id"
     t.index ["investor_kyc_id"], name: "index_kyc_data_on_investor_kyc_id"
   end

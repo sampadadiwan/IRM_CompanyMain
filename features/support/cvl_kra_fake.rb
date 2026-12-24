@@ -6,7 +6,7 @@ class CvlKraFake
   Call = Data.define(:url, :path, :headers, :payload)
 
   attr_reader :calls
-  attr_accessor :inquiry_name
+  attr_accessor :inquiry_name, :inquiry_fields
 
   def self.seal(hash)
     cipher = OpenSSL::Cipher.new("aes-192-cbc").encrypt
@@ -39,6 +39,8 @@ class CvlKraFake
     @status = "007"
     @record = {}
     @inquiry_name = "RAHUL K MEHTA"
+    # Extra APP_PAN_INQ fields, e.g. the record dates APP_MODDT / APP_ENTRYDT / APP_STATUSDT
+    @inquiry_fields = {}
   end
 
   def install
@@ -95,7 +97,7 @@ class CvlKraFake
       validity = 1.day.from_now.in_time_zone("Asia/Kolkata").strftime("%Y%m%d%H%M%S")
       { "success" => "1", "token" => TOKEN, "validity" => validity, "error_code" => "", "error_message" => "" }
     when "GetPanStatus"
-      resdtls("APP_PAN_INQ" => { "APP_PAN_NO" => payload["pan"], "APP_NAME" => inquiry_name, "APP_STATUS" => @status })
+      resdtls("APP_PAN_INQ" => { "APP_PAN_NO" => payload["pan"], "APP_NAME" => inquiry_name, "APP_STATUS" => @status }.merge(inquiry_fields))
     else
       pan = payload.dig("APP_REQ_ROOT", "APP_PAN_INQ", "APP_PAN_NO")
       resdtls("KYC_DATA" => self.class.kyc_data(pan:, **@record))
