@@ -1,0 +1,93 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/check_smoke_tests - runs the smoke tests (smoke/README.md) against IN and US production and shows
+# one desktop notification with the result.
+#
+#   bin/check_smoke_tests run    run both sites now (cron: India morning and US morning)
+#   bin/check_smoke_tests cron   print the crontab lines to install
+#
+# It ALWAYS notifies, pass or fail, so a morning without a notification means it did not run (machine
+# asleep, or nobody logged in to the desktop). A failure stays on screen until dismissed.
+
+require 'cgi'
+require 'fileutils'
+require 'open3'
+
+# Plain Ruby, like bin/check_grafana_health: Rails is not booted here, so there is no Time.zone
+# rubocop:disable Rails/TimeZone
+
+REPO_ROOT = File.expand_path('..', __dir__)
+SITES = %w[production.in production.us].freeze
+LOG_DIR = File.join(REPO_ROOT, 'log', 'smoke_tests')
+CRON_LOG = File.join(REPO_ROOT, 'log', 'smoke_tests_cron.log')
+LOG_RETENTION_DAYS = 14
+# A normal run takes a minute or two; one stuck this long is stopped and reported as a failure
+TIMEOUT_SECONDS = 600
+
+# @return [Hash] site, passed, summary ("70 passed, 0 failed, 1 skipped"), failures, log
+def run_site(site)
+  output, status = Open3.capture2e('timeout', TIMEOUT_SECONDS.to_s, 'bundle', 'exec', 'rake', "smoke:run[#{site}]", chdir: REPO_ROOT)
+  log = File.join(LOG_DIR, "#{site}_#{Time.now.strftime('%Y%m%d_%H%M%S')}.log")
+  File.write(log, output)
+  summary = output[/^\d+ passed, \d+ failed, \d+ skipped$/]
+  failures = output.lines.grep(/^\s+FAIL /).map { |line| line.strip.squeeze(' ') }
+  # No summary line: it stopped before the end, so say why instead of guessing
+  failures << (status.exitstatus == 124 ? 'timed out' : "stopped early: #{output.lines.last.to_s.strip}") unless summary
+  { site:, passed: status.success? && !summary.nil?, summary: summary || 'did not finish', failures:, log: }
+end
+
+# cron does not set these the way a desktop session does, and notify-send shows nothing without them
+def notify(urgency, title, body)
+  ENV['DISPLAY'] ||= ':0'
+  ENV['DBUS_SESSION_BUS_ADDRESS'] ||= "unix:path=/run/user/#{Process.uid}/bus"
+  # The desktop reads the body as markup, so "<" and "&" in a message must be escaped
+  system('notify-send', '-u', urgency, title, CGI.escapeHTML(body)) || warn('notify-send failed: no notification shown')
+end
+
+def notify_result(results)
+  bad = results.reject { |result| result[:passed] }
+  lines = results.flat_map do |result|
+    region = result[:site].delete_prefix('production.').upcase
+    # Three failures are enough for a popup; the log has the rest
+    ["#{region}: #{result[:summary]}", *result[:failures].first(3), *("Log: #{result[:log]}" unless result[:passed])]
+  end
+  title = bad.empty? ? 'Smoke tests PASSED (IN + US)' : "Smoke tests FAILED (#{bad.map { |r| r[:site].delete_prefix('production.').upcase }.join(' + ')})"
+  notify(bad.empty? ? 'normal' : 'critical', title, lines.join("\n"))
+end
+
+def prune_old_logs
+  Dir.glob(File.join(LOG_DIR, '*.log')).each do |file|
+    File.delete(file) if Time.now - File.mtime(file) > LOG_RETENTION_DAYS * 24 * 60 * 60
+  end
+end
+
+def cmd_run
+  FileUtils.mkdir_p(LOG_DIR)
+  # Two separate sites, so both can run at once
+  results = SITES.map { |site| Thread.new { run_site(site) } }.map(&:value)
+  results.each { |result| puts "#{Time.now}: #{result[:site]} #{result[:passed] ? 'PASS' : 'FAIL'} #{result[:summary]} (#{result[:log]})" }
+  notify_result(results)
+  prune_old_logs
+  exit(results.all? { |result| result[:passed] } ? 0 : 1)
+end
+
+def cmd_cron
+  invoke = "cd #{REPO_ROOT} && /bin/bash -lc 'bundle exec ruby bin/check_smoke_tests run >> #{CRON_LOG} 2>&1'"
+  puts <<~CRON
+    # Smoke tests against IN + US production, twice a day. Always notifies, pass or fail.
+    # 08:30 IST: India morning. 18:30 IST: US East morning (08:00 in winter, 09:00 in summer).
+    # See bin/check_smoke_tests and smoke/README.md.
+    30 8 * * * #{invoke}
+    30 18 * * * #{invoke}
+  CRON
+end
+
+case ARGV[0]
+when 'run' then cmd_run
+when 'cron' then cmd_cron
+else
+  warn "Usage: #{$PROGRAM_NAME} [run|cron]"
+  exit 1
+end
+# rubocop:enable Rails/TimeZone

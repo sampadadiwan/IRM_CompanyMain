@@ -1,0 +1,356 @@
+# frozen_string_literal: true
+
+# Read-only smoke tests for a live CapHive site. See smoke/README.md.
+#
+# Deliberately outside features/: Cucumber loads every .rb there, and its env.rb truncates tables.
+# Deliberately does not load Rails: it knows the site only through its URL, like a user's browser.
+require "json"
+require "net/http"
+require "uri"
+require "fileutils"
+require "playwright"
+
+class SmokeRunner
+  # One account per site; the two regions are independent, so each has its own password variable
+  SITES = {
+    "production.in" => { url: "https://app.caphive.com", email: "demo.fund.caphive@gmail.com", password_key: "SMOKE_PASSWORD_PRODUCTION_IN" },
+    "production.us" => { url: "https://app.caphive.us", email: "fm1@demoalternatives.com", password_key: "SMOKE_PASSWORD_PRODUCTION_US" },
+    "development" => { url: "http://localhost:3001", email: "fm1@demofund.com", password_key: "SMOKE_PASSWORD_DEVELOPMENT" }
+  }.freeze
+
+  # redis_check is left out: it tests Rails.cache, which is MySQL-backed in production, not Redis
+  HEALTH_CHECKS = %w[db elastic xirr replication disk].freeze
+
+  # Lists to open. `detail: true` also opens the first record linked from the list;
+  # `tabs: true` then clicks every tab on that record's page.
+  #
+  # Only add `detail: true` when opening the page writes nothing. These do write (through
+  # connected_to(role: :writing)), so only their lists are here:
+  #   deals (ingest address), kpi_reports (journey).
+  # Calls, distributions and KYCs are a deliberate exception, for the demo firms only: opening one re-checks
+  # its journey, which saves a step that has moved on and may email that step's owner or approvers.
+  # So are documents: opening one records that the demo user viewed it.
+  PAGES = [
+    { path: "/funds", detail: true, tabs: true },
+    { path: "/capital_commitments", detail: true },
+    { path: "/capital_calls", detail: true, tabs: true },
+    { path: "/capital_distributions", detail: true, tabs: true },
+    { path: "/investors", detail: true, tabs: true },
+    { path: "/investor_kycs", detail: true, tabs: true },
+    { path: "/aggregate_portfolio_investments", detail: true },
+    { path: "/kpi_reports" },
+    { path: "/deals" },
+    { path: "/documents", detail: true, tabs: true },
+    { path: "/tasks" }
+  ].freeze
+
+  SIGN_IN_PATH = "/users/sign_in"
+  PAGE_TIMEOUT_MS = 45_000
+  # How long lazy tabs and grids get to finish after the page itself has loaded
+  SETTLE_TIMEOUT_MS = 20_000
+
+  # Every request type that could carry a write: form posts (Document), fetch/XHR, sendBeacon (Ping)
+  # and the rest. Scripts, styles, images and fonts are left out because browsers only ever GET them;
+  # pausing those too (as Playwright's own `route` does) switches off the browser cache and made each
+  # page take 12 s instead of about 1 s.
+  GUARDED_TYPES = %w[Document XHR Fetch Ping EventSource Media CSPViolationReport Other].freeze
+
+  # Background posts we know about: still blocked, but not reported as a failure. The PDF viewer posts
+  # reading time on a timer and on leaving the page; the profiler badge exists in development only.
+  EXPECTED_BLOCKS = %r{\A/(?:document_page_reads\z|mini-profiler-resources/)}
+
+  # A reserved name that can never resolve, so the guard's self-test cannot reach anyone
+  GUARD_TEST_URL = "http://smoke-guard-test.invalid/"
+
+  # Every tab on the page's own tab bar, dropdown ones included. Read from the page, so each site is
+  # tested on the tabs its user really has. Bars nested inside a tab are not followed.
+  TABS_JS = <<~JS
+    () => [...document.querySelectorAll('main a[data-bs-toggle="pill"], main a[data-bs-toggle="tab"]')]
+      .filter(a => /^#./.test(a.getAttribute('href') || '') && !a.closest('.tab-pane, .modal, .offcanvas'))
+      .map(a => ({ href: a.getAttribute('href'),
+                   label: a.dataset.tabLabel || a.textContent.replace(/\\s+/g, ' ').trim(),
+                   inMenu: !!a.closest('.dropdown-menu') }))
+  JS
+
+  # The open pane is ready once each section on screen has finished loading
+  TAB_READY_JS = <<~JS
+    href => {
+      const pane = document.querySelector(href)
+      if (!pane || !pane.classList.contains('active')) return false
+      const frames = [...pane.querySelectorAll('turbo-frame[src]')].filter(f => f.offsetParent !== null)
+      return frames.every(f => f.hasAttribute('complete') && !f.hasAttribute('busy'))
+    }
+  JS
+
+  # A Documents tab names the record instead of a folder while it has none; opening it creates one
+  CREATES_FOLDER_JS = <<~JS
+    href => [...document.querySelectorAll(`${href} turbo-frame[src]`)]
+      .some(f => { const u = new URL(f.src, location.origin); return u.pathname === '/documents/folder' && u.searchParams.has('owner_id') })
+  JS
+
+  class CheckFailed < StandardError; end
+
+  def initialize(site_name, password:, out: $stdout, root: File.expand_path("..", __dir__))
+    @site_name = site_name
+    @site = SITES.fetch(site_name)
+    @password = password
+    @out = out
+    @root = root
+    @results = []
+    @problems = []
+    @sign_in_posts_left = 0
+  end
+
+  # @return [Boolean] true when every check passed
+  def run
+    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), read-only"
+    HEALTH_CHECKS.each { |name| check("health: #{name}") { health_check(name) } }
+    check("signed out: /funds asks for sign-in") { signed_out_check }
+    with_page { |page| browser_checks(page) }
+    report
+  end
+
+  private
+
+  # Runs one check and records the outcome; one broken page never hides the ones after it
+  def check(name)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    @problems = []
+    note = yield
+    raise CheckFailed, @problems.uniq.join("; ") if @problems.any?
+
+    skipped = note.is_a?(Hash) ? note[:skipped] : nil
+    record(skipped ? :skip : :pass, name, started, skipped || (note if note.is_a?(String)))
+    true
+  rescue CheckFailed, Playwright::Error, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => e
+    # A failed request noticed on the way says more than the timeout it led to
+    causes = @problems.uniq.reject { |problem| e.message.include?(problem) }
+    record(:fail, name, started, [*causes, e.message.lines.first.to_s.strip].join("; "))
+    false
+  end
+
+  def record(status, name, started, note)
+    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    @results << status
+    @out.puts format("  %-4s %-48s %5.1fs  %s", status.to_s.upcase, name, seconds, note).rstrip
+  end
+
+  def report
+    counts = @results.tally
+    @out.puts "#{counts.fetch(:pass, 0)} passed, #{counts.fetch(:fail, 0)} failed, #{counts.fetch(:skip, 0)} skipped"
+    counts.fetch(:fail, 0).zero?
+  end
+
+  # ---- Plain HTTP checks ----
+
+  def get(path)
+    uri = URI("#{@site[:url]}#{path}")
+    Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 30) do |http|
+      http.get(uri.request_uri)
+    end
+  end
+
+  def health_check(name)
+    response = get("/health_check/#{name}_check.json")
+    raise CheckFailed, "HTTP #{response.code}" unless response.code == "200"
+  end
+
+  def signed_out_check
+    response = get("/funds")
+    return if response.code == "302" && URI(response["location"].to_s).path == SIGN_IN_PATH
+
+    raise CheckFailed, "expected a redirect to sign-in, got HTTP #{response.code} #{response['location']}"
+  end
+
+  # ---- Browser ----
+
+  def with_page
+    Playwright.create(playwright_cli_executable_path: File.join(@root, "node_modules/.bin/playwright")) do |playwright|
+      # The tests never need a second window; headless Chrome refuses them outright (a visible one ignores this)
+      playwright.chromium.launch(headless: !show_browser?, args: ["--block-new-web-contents"]) do |browser|
+        # Before the first tab exists: the guard covers only pages created after it starts
+        install_guard(browser)
+        # A service worker's requests would bypass the read-only guard, so none may start
+        context = browser.new_context(viewport: { width: 1680, height: 1100 }, serviceWorkers: "block")
+        page = context.new_page
+        verify_guard(page)
+        watch(page)
+        yield page
+      end
+    end
+  end
+
+  # BROWSER=true opens a visible window, to watch the run
+  def show_browser?
+    %w[1 true yes].include?(ENV["BROWSER"].to_s.strip.downcase)
+  end
+
+  # The read-only guard: only GET and HEAD leave the browser, plus the single sign-in POST. Chrome
+  # holds each guarded request until we answer, so if this code breaks the request is never sent.
+  def install_guard(browser)
+    # On the whole browser, not one tab, so a window the page opens is guarded too
+    cdp = browser.new_browser_cdp_session
+    # Answered on another thread: this callback runs on the one that reads Chrome's replies
+    cdp.on("Fetch.requestPaused", ->(event) { Thread.new { guard(cdp, event) } })
+    cdp.send_message("Fetch.enable", params: { patterns: GUARDED_TYPES.map { |type| { urlPattern: "*", resourceType: type } } })
+  end
+
+  # Refuses to go on unless the guard really stops a write. Without this, a guard that silently did
+  # nothing would look exactly like a clean run.
+  def verify_guard(page)
+    @guard_test_blocked = false
+    page.evaluate("url => { fetch(url, { method: 'POST', mode: 'no-cors' }).catch(() => {}) }", arg: GUARD_TEST_URL)
+    50.times { @guard_test_blocked ? break : sleep(0.1) }
+    raise "The read-only guard is not working; stopped before opening the site" unless @guard_test_blocked
+  end
+
+  def guard(cdp, event)
+    id = event["requestId"]
+    method = event["request"]["method"]
+    url = event["request"]["url"]
+    if %w[GET HEAD].include?(method) || sign_in_post?(method, url)
+      cdp.send_message("Fetch.continueRequest", params: { requestId: id })
+    else
+      @guard_test_blocked = true if url == GUARD_TEST_URL
+      # A blocked write to our own site means a page tried to change data just by being opened
+      @problems << "blocked #{method} #{URI(url).path}" if own?(url) && !URI(url).path.match?(EXPECTED_BLOCKS)
+      cdp.send_message("Fetch.failRequest", params: { requestId: id, errorReason: "BlockedByClient" })
+    end
+  rescue Playwright::Error
+    nil # the page moved on and Chrome already dropped this request
+  end
+
+  def sign_in_post?(method, url)
+    return false unless @sign_in_posts_left.positive? && method == "POST"
+    return false unless url == "#{@site[:url]}#{SIGN_IN_PATH}"
+
+    @sign_in_posts_left -= 1
+    true
+  end
+
+  # Collects JavaScript errors and server errors (including those in lazy tabs) for the current check
+  def watch(page)
+    page.on("pageerror", ->(error) { @problems << "JS error: #{error.message.lines.first.to_s.strip}" })
+    page.on("response", lambda { |response|
+      # A tab's own request must succeed; elsewhere a 4xx can be harmless (a missing icon)
+      limit = response.request.headers.key?("turbo-frame") ? 400 : 500
+      @problems << "HTTP #{response.status} from #{URI(response.url).path}" if response.status >= limit && own?(response.url)
+    })
+  end
+
+  def own?(url)
+    url.start_with?("#{@site[:url]}/")
+  end
+
+  def browser_checks(page)
+    # Without a session every page would fail for the same reason, so stop here
+    return unless check("sign in") { sign_in(page) }
+
+    PAGES.each do |spec|
+      opened = check(spec[:path]) { open_page(page, spec[:path]) }
+      screenshot(page, spec[:path]) unless opened
+      next unless opened && spec[:detail]
+
+      link = first_record_path(page, spec[:path])
+      name = "#{spec[:path]}/:id"
+      if link
+        opened = check(name) { open_page(page, link) || link }
+        screenshot(page, name) unless opened
+        click_tabs(page, name) if opened && spec[:tabs]
+      else
+        # Not a pass: the demo firm has nothing to open, so the page was not tested
+        check(name) { { skipped: "no record to open" } }
+      end
+    end
+  end
+
+  def click_tabs(page, page_name)
+    tabs = page.evaluate(TABS_JS)
+    # A page expected to have tabs but showing none is broken, not finished
+    return check("#{page_name} > tabs") { raise CheckFailed, "no tabs found on the page" } if tabs.empty?
+
+    tabs.each do |tab|
+      name = "#{page_name} > #{tab['label']}"
+      check(name) { click_tab(page, tab) } || screenshot(page, name)
+    end
+  end
+
+  def click_tab(page, tab)
+    href = tab["href"]
+    return { skipped: "opening it would create the record's folder" } if page.evaluate(CREATES_FOLDER_JS, arg: href)
+
+    link = page.locator(%(main a[href="#{href}"][data-bs-toggle="pill"], main a[href="#{href}"][data-bs-toggle="tab"])).first
+    # A grouped tab sits in a dropdown that has to be opened first, as a user would
+    link.locator("xpath=ancestor::*[contains(@class,'dropdown')][.//a[@data-bs-toggle='dropdown']][1]//a[@data-bs-toggle='dropdown']").first.click if tab["inMenu"]
+    link.click(timeout: SETTLE_TIMEOUT_MS)
+    page.wait_for_function(TAB_READY_JS, arg: href, timeout: SETTLE_TIMEOUT_MS)
+    raise CheckFailed, "the tab failed to load" if page.query_selector("#{href} .turbo-frame-error")
+    raise CheckFailed, "the tab is empty" if page.locator(href).inner_text.strip.empty?
+
+    nil
+  end
+
+  def sign_in(page)
+    page.goto("#{@site[:url]}#{SIGN_IN_PATH}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
+    page.locator("#user_email").fill(@site[:email])
+    page.locator("#user_password").fill(@password)
+    @sign_in_posts_left = 1
+    page.expect_navigation(timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded") do
+      page.locator("form.user-login-form button[type=submit]").click
+    end
+    path = URI(page.url).path
+    raise CheckFailed, "two-factor is on for this user; the smoke user must not need a code" if path.start_with?("/two_factor")
+    raise CheckFailed, "sign-in was refused: check the password" if path == SIGN_IN_PATH
+
+    settle(page)
+    nil
+  ensure
+    @sign_in_posts_left = 0
+  end
+
+  # Opens a page and checks it is the page asked for, not a redirect: Access Denied and "record not
+  # found" both send the user to the dashboard with a 200, so the status alone proves nothing.
+  def open_page(page, path)
+    response = page.goto("#{@site[:url]}#{path}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
+    raise CheckFailed, "HTTP #{response.status}" unless response.status == 200
+
+    landed = URI(page.url).path
+    raise CheckFailed, "redirected to #{landed}: #{alert_text(page)}" unless landed == path
+
+    # The app's own layout rendered, rather than a bare error page
+    raise CheckFailed, "the page has no sidebar or content" unless page.locator("#main-wrapper main").count == 1
+
+    settle(page)
+    raise CheckFailed, "a tab or section failed to load" if page.query_selector("turbo-frame .turbo-frame-error")
+
+    nil
+  end
+
+  # Waits for the tabs and grids on screen to load. Reaching the limit is a failure: something hung.
+  def settle(page)
+    page.wait_for_load_state(state: "load", timeout: SETTLE_TIMEOUT_MS)
+    page.wait_for_function("() => !document.querySelector('turbo-frame[busy]')", timeout: SETTLE_TIMEOUT_MS)
+  end
+
+  def alert_text(page)
+    alert = page.query_selector("#page_alerts")
+    alert ? alert.inner_text.strip.gsub(/\s+/, " ") : "no message"
+  end
+
+  # "/funds" => "/funds/11": the first record the list links to
+  def first_record_path(page, list_path)
+    hrefs = page.eval_on_selector_all("main a[href]", "links => links.map(a => new URL(a.href).pathname)")
+    hrefs.find { |href| href.match?(%r{\A#{Regexp.escape(list_path)}/\d+\z}) }
+  end
+
+  # Kept locally only (tmp/ is gitignored); it shows the demo firm's screen as it failed
+  def screenshot(page, name)
+    dir = File.join(@root, "tmp/smoke")
+    FileUtils.mkdir_p(dir)
+    file = File.join(dir, "#{@site_name}-#{name.gsub(/[^a-z_]+/, '-').gsub(/\A-|-\z/, '')}.png")
+    page.screenshot(path: file)
+    @out.puts "       screenshot: #{file}"
+  rescue Playwright::Error => e
+    @out.puts "       no screenshot: #{e.message.lines.first.to_s.strip}"
+  end
+end
