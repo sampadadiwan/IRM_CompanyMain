@@ -57,6 +57,8 @@ class JarvisDeepRun < ApplicationRecord
   # @return [Boolean] whether the user's front door and Support Assistant gate let a deep answer be offered at all
   def self.available_for?(user, agent = support_agent_for(user))
     return false unless %w[both jarvis].include?(user.entity&.entity_setting&.jarvis_front_door)
+    # Jarvis X4 — never under "Login as", where the Support Assistant itself is now allowed
+    return false unless AiSelfGpUser.allowed?(user)
 
     agent.present? && SupportAgentPolicy.new(user, agent).support_assistant?
   end

@@ -10,6 +10,8 @@
 class AgentChatSession < ApplicationRecord
   belongs_to :support_agent
   belongs_to :analyst, class_name: 'User'
+  # CapHive support signed in as the analyst ("Login as"): the conversation is support's, not the analyst's
+  belongs_to :support_user, class_name: 'User', optional: true
   belongs_to :chattable, polymorphic: true, optional: true
 
   has_many :agent_chat_messages, dependent: :destroy
@@ -31,6 +33,9 @@ class AgentChatSession < ApplicationRecord
   # H49 — the conversations their user has not deleted. Deleting only marks one (soft_delete!): it leaves the
   # user's window, its link and its PDF, and stays for CapHive support with its messages and read log.
   scope :kept, -> { where(deleted_at: nil) }
+  # The user's own conversations. Under "Login as" they are the support user's as that client, so the client never
+  # sees support's conversations and support never sees the client's.
+  scope :owned_by, ->(user) { where(analyst_id: user.id, support_user_id: user.support_user_id) }
 
   # H49 — marks the conversation deleted. Its messages stay: today's question count reads them (X70).
   def soft_delete!
@@ -39,6 +44,14 @@ class AgentChatSession < ApplicationRecord
 
   def deleted?
     deleted_at.present?
+  end
+
+  # The same rule as the owned_by scope, for one conversation
+  #
+  # @param user [User]
+  # @return [Boolean]
+  def owned_by?(user)
+    analyst_id == user.id && support_user_id == user.support_user_id
   end
 
   # @return [Boolean]

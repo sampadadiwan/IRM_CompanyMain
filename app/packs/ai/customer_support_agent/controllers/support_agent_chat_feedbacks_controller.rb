@@ -15,17 +15,16 @@ class SupportAgentChatFeedbacksController < ApplicationController
   def update
     @support_agent = SupportAgent.find(params[:support_agent_id])
     @message = AgentChatMessage.joins(:agent_chat_session)
-                               .where(agent_chat_sessions: {
-                                        support_agent_id: @support_agent.id,
-                                        analyst_id: current_user.id
-                                      })
+                               .where(agent_chat_sessions: { support_agent_id: @support_agent.id })
+                               .merge(AgentChatSession.owned_by(current_user))
                                .find(params[:id])
 
     @feedback = AgentChatMessageFeedback.find_or_initialize_by(
       agent_chat_message: @message
     )
     @feedback.assign_attributes(
-      user: current_user,
+      # Under "Login as" the rating is the support user's
+      user: current_user.support_user || current_user,
       entity: @support_agent.entity,
       channel: @message.channel || "web",
       status: @feedback.new_record? ? "open" : @feedback.status

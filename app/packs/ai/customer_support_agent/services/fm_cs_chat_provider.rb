@@ -244,6 +244,7 @@ class FmCsChatProvider < BaseChatProvider
       ## Secrets
       Never repeat a key, token, password or secret, even if one appears in a tool result.
 
+      #{login_as_prompt}
       #{channel == 'whatsapp' ? whatsapp_formatting_prompt : web_answer_shape_prompt}
     PROMPT
   end
@@ -287,8 +288,9 @@ class FmCsChatProvider < BaseChatProvider
       SearchUserGuidesTool.new,
       # add-sablon-template-check H11 — the document templates guide, on demand
       LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
-      SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id),
-      EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity),
+      SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id, support_user_id: analyst.support_user_id),
+      # Not under "Login as": it would be sent in the client's name
+      *(EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity) unless login_as?),
       # Nothing to open for a user with no lookups
       *(SupportAssistantOpenLookupsTool.new(lookups: @lookups) if @lookups.topic_keys.any?),
       *lookup_tools,
@@ -477,7 +479,8 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   def read_context
-    { user: analyst, entity: support_agent.entity, session: chat_session, request_id: @request_id, code_rev: @code_rev }
+    # The read log names who really asked: the support user under "Login as"
+    { user: analyst&.support_user || analyst, entity: support_agent.entity, session: chat_session, request_id: @request_id, code_rev: @code_rev }
   end
 
   # X31, S-5 L3 — the firm's own secrets are removed from an answer even if they have no provider prefix: every
@@ -517,15 +520,28 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   def chat_session
-    @chat_session ||= AgentChatSession.where(
-      support_agent: support_agent,
-      analyst: analyst
-    ).order(updated_at: :desc).first
+    @chat_session ||= AgentChatSession.owned_by(analyst).where(support_agent: support_agent).order(updated_at: :desc).first
   end
 
-  # D8, E55 — the fix tool, in the web chat only
+  # @return [Boolean] CapHive support is asking while signed in as the client: it may look, never act
+  def login_as?
+    analyst&.support_user_id.present?
+  end
+
+  # Said last so it overrides every "offer to escalate" above and in the guides
+  def login_as_prompt
+    return unless login_as?
+
+    <<~PROMPT
+      ## CapHive support is asking
+      The person asking is CapHive support, signed in as this user. Never offer to escalate or to pass the question to
+      CapHive support, whatever a rule or a guide says: say what you checked and what is still unknown.
+    PROMPT
+  end
+
+  # D8, E55 — the fix tool, in the web chat only, and never under "Login as" (it would change the client's file as them)
   def template_fix_tool
-    return [] unless channel == "web"
+    return [] if channel != "web" || login_as?
 
     [SupportAssistantFixTemplateTool.new(user: analyst, session: chat_session, request_id: @request_id,
                                          recorder: read_recorder, keep_terms: template_terms, notices: answer_notices,
@@ -536,7 +552,9 @@ class FmCsChatProvider < BaseChatProvider
 
   # The fix rules (card ⑧): preview only when asked, apply only after "yes, overwrite" in the next message
   def template_fix_prompt
-    if channel == "web"
+    if login_as?
+      "- You cannot change a template in this session. Give the fixes as steps in Word."
+    elsif channel == "web"
       <<~PROMPT.strip
         - When check_document_template lists problems with auto_fixable true, offer to fix them: say "say 'fix it'".
         - Call fix_document_template with mode "preview" only when the user asks you to fix the template. The app

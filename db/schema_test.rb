@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -267,6 +267,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
     t.string "wa_state", limit: 30
     t.json "wa_metadata"
     t.datetime "deleted_at"
+    t.bigint "support_user_id"
     t.index ["analyst_id"], name: "index_agent_chat_sessions_on_analyst_id"
     t.index ["channel"], name: "index_agent_chat_sessions_on_channel"
     t.index ["chattable_type", "chattable_id"], name: "index_agent_chat_sessions_on_chattable"
@@ -274,6 +275,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
     t.index ["status"], name: "index_agent_chat_sessions_on_status"
     t.index ["support_agent_id", "chattable_type", "chattable_id", "analyst_id"], name: "index_agent_chat_sessions_lookup"
     t.index ["support_agent_id"], name: "index_agent_chat_sessions_on_support_agent_id"
+    t.index ["support_user_id"], name: "index_agent_chat_sessions_on_support_user_id"
   end
 
   create_table "agent_execution_logs", force: :cascade do |t|
@@ -6973,6 +6975,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
   add_foreign_key "agent_chat_messages", "agent_chat_sessions"
   add_foreign_key "agent_chat_sessions", "support_agents"
   add_foreign_key "agent_chat_sessions", "users", column: "analyst_id"
+  add_foreign_key "agent_chat_sessions", "users", column: "support_user_id"
   add_foreign_key "agent_execution_logs", "agent_schedules"
   add_foreign_key "agent_execution_logs", "entities"
   add_foreign_key "agent_execution_logs", "support_agents"

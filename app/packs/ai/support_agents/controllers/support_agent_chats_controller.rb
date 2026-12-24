@@ -67,7 +67,7 @@ class SupportAgentChatsController < ApplicationController
     @support_agent = SupportAgent.find(params[:support_agent_id])
     authorize @support_agent, :show?
     # Only the user's own conversation with this agent, and not one already deleted
-    session = AgentChatSession.kept.find_by!(id: params[:id], support_agent: @support_agent, analyst_id: current_user.id)
+    session = own_sessions.find_by!(id: params[:id], support_agent: @support_agent)
     session.soft_delete!
     return head(:no_content) if request.headers["Turbo-Frame"].blank?
 
@@ -95,20 +95,22 @@ class SupportAgentChatsController < ApplicationController
     placeholder = nil
     busy = false
     limit_reached = false
-    # The user's row is locked while checking and saving, so two posts at once (a fast double press,
+    # Under "Login as" the questions count against the support user, never the client
+    asker = current_user.support_user || current_user
+    # The asker's row is locked while checking and saving, so two posts at once (a fast double press,
     # a retry, a second tab) cannot both pass the checks and start two paid turns
-    current_user.with_lock do
+    asker.with_lock do
       if (asked = already_asked)
         # E2 — a second press of Ask with the same request id adds nothing and is not counted again: the
         # window shows the first
         @session = asked.agent_chat_session
-      elsif SupportAssistantLimits.daily_limit_reached?(current_user, @support_agent)
+      elsif SupportAssistantLimits.daily_limit_reached?(asker, @support_agent)
         # E40, X70 — 50 questions per user per day, this chat only (the LP chat has no such cap). Checked under
         # the lock (parallel posts at 49 cannot all pass) and from a counter deleting conversations cannot lower
         limit_reached = true
       else
         @session = GenericChatAgent.session_for(support_agent: @support_agent, target: @target, analyst: current_user, channel: "web",
-                                                session_id: params[:session_id].presence,
+                                                session_id: params[:session_id].presence, support_user_id: current_user.support_user_id,
                                                 new_session: ActiveModel::Type::Boolean.new.cast(params[:new_session]))
         # One turn at a time per conversation: the box is disabled while one runs, so only another
         # tab or a direct post gets here
@@ -116,7 +118,7 @@ class SupportAgentChatsController < ApplicationController
         unless busy
           placeholder = save_turn(message)
           # X70 — counted with the save, inside the same lock
-          SupportAssistantLimits.count_question(current_user, @support_agent)
+          SupportAssistantLimits.count_question(asker, @support_agent)
         end
       end
     end
@@ -232,7 +234,13 @@ class SupportAgentChatsController < ApplicationController
 
   # X7, E13 — only the current user's conversations with this agent about this record; H49 — none deleted.
   def window_sessions
-    AgentChatSession.kept.where(chattable: @target, support_agent: @support_agent, analyst_id: current_user.id)
+    own_sessions.where(chattable: @target, support_agent: @support_agent)
+  end
+
+  # Under "Login as" the Support Assistant's conversations are the support user's (AgentChatSession.owned_by); the
+  # other agents' chats keep their one list per user.
+  def own_sessions
+    background? ? AgentChatSession.kept.owned_by(current_user) : AgentChatSession.kept.where(analyst_id: current_user.id)
   end
 
   def window_locals

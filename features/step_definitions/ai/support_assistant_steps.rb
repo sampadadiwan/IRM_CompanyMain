@@ -162,6 +162,26 @@ Given("Meera is signed in as CapHive support") do
   Warden.on_next_request { |proxy| proxy.raw_session[:support_user_id] = support_user.id }
 end
 
+Given("CapHive turns on the Support Assistant for Golden Angels") do
+  enable_support_assistant!(@entity)
+end
+
+# X7 — the client's own sign-in after support's: a new browser session, so the "Login as" mark is gone with the old one
+When("Meera signs in herself and opens the Support Assistant") do
+  Capybara.current_session.reset!
+  log_in(@user)
+  sa_open_window
+end
+
+Then("Meera's Support Assistant does not show support's question {string}") do |question|
+  # The question was saved, as support's (else its absence below would prove nothing)
+  asked = AgentChatMessage.where(role: "user", content: question).map(&:agent_chat_session)
+  expect(asked.map { |session| [session.analyst_id, session.support_user_id.present?] }).to eq([[@user.id, true]])
+  # Neither in the open thread nor in the Conversations list (hidden parts included)
+  expect(sa_window_html.text).not_to include(question)
+  expect(sa_window_html.css("[data-ai-chat-answer]")).to be_empty
+end
+
 # H41 — CapHive support's own login in the firm: the support role, nobody impersonated
 Given("Meera's login is CapHive support's own login in the firm") do
   @user.add_role(:support)

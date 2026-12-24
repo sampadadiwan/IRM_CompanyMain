@@ -129,6 +129,21 @@ class SupportAgentPolicy < ApplicationPolicy
     show?
   end
 
+  # Whether the Support Assistant is switched on for this user in this firm. Also asked by the page helper before it
+  # looks for the agent, so a firm without it costs no query.
+  #
+  # @return [Boolean]
+  def self.support_assistant_on?(user, entity)
+    return false if entity.nil?
+    # H41, X7 — CapHive support, on its own login or using "Login as", has it whatever the firm's switches say
+    return true if user.support?
+    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
+    return false unless entity.permissions.enable_support_assistant?
+
+    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
+    McpGovernance.allowed?(user: user, entity: entity)
+  end
+
   # The Support Assistant (the upgraded Customer Support chat): every switch must be on. Checked when
   # the dashboard draws the window, on each question, again when its job starts, and on WhatsApp.
   # Refusals are silent — the window simply isn't offered (no half-on mode).
@@ -139,16 +154,12 @@ class SupportAgentPolicy < ApplicationPolicy
     return false unless record.agent_type == "CustomerSupportAgent" && record.enabled && record.chat_enabled?
     # X8 — the agent's firm is the user's own firm (no group-company reach-through for a chat)
     return false unless record.entity_id == user.entity_id
-    # X7, H41, X64 — the GP-acting-as-themselves rule (no "Login as", no investor persona, no RM), shared with
-    # Jarvis (JarvisSessionPolicy) so the two can never drift apart (jarvis design D3). Refusals stay silent.
-    return false unless AiSelfGpUser.allowed?(user)
+    # X64 — the GP team's assistant only: no investor persona, no RM. "Login as" is allowed (X7): support's
+    # conversations are its own (AgentChatSession.owned_by). Not AiSelfGpUser, which still refuses it for Jarvis
+    # and the outbox.
+    return false if user.curr_role_investor? || user.has_cached_role?(:rm)
 
-    entity = record.entity
-    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
-    return false unless entity.permissions.enable_support_assistant?
-
-    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
-    McpGovernance.allowed?(user: user, entity: entity)
+    self.class.support_assistant_on?(user, record.entity)
   end
 
   private

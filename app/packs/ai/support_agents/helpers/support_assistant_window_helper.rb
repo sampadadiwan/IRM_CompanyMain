@@ -7,8 +7,8 @@
 # @see openspec/changes/add-support-assistant/business-rules.md § 12
 module SupportAssistantWindowHelper
   # The firm's Customer Support agent when this user may use the Support Assistant here, else nil.
-  # Checked once per page. The firm's permission is read first (the entity is already loaded), so a firm
-  # without the Support Assistant costs no query; the rest is the same gate as everywhere (card ②).
+  # Checked once per page. The switches are read first (the entity is already loaded), so a firm without
+  # the Support Assistant costs no agent query; the rest is the same gate as everywhere (card ②).
   #
   # @return [SupportAgent, nil]
   def support_assistant_window_agent
@@ -16,9 +16,9 @@ module SupportAssistantWindowHelper
 
     @support_assistant_window_agent = begin
       user = current_user
-      # X1, X7 — no permission, or support using "Login as": nothing on the page, no query. X59 — a user acting as
-      # an investor (investor persona) sees the LP side, where the Support Assistant is not offered
-      if user && user.support_user_id.blank? && !user.curr_role_investor? && user.entity&.permissions&.enable_support_assistant?
+      # X1 — not switched on for this user: nothing on the page (CapHive support always has it, X7). X59 — a user
+      # acting as an investor (investor persona) sees the LP side, where the Support Assistant is not offered
+      if user && !user.curr_role_investor? && SupportAgentPolicy.support_assistant_on?(user, user.entity)
         agent = SupportAgent.find_by(entity_id: user.entity_id, agent_type: "CustomerSupportAgent", enabled: true)
         agent if agent && policy(agent).support_assistant?
       end

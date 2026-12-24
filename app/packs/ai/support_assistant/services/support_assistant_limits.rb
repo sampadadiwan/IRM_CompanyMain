@@ -90,10 +90,10 @@ module SupportAssistantLimits
 
   # @return [Integer] E40 — the user's questions saved since midnight in this assistant's conversations (any channel)
   def saved_today(user, agent)
-    AgentChatMessage.joins(:agent_chat_session)
-                    .where(agent_chat_sessions: { support_agent_id: agent.id, analyst_id: user.id },
-                           role: "user", created_at: Time.zone.today.all_day)
-                    .count
+    sessions = AgentChatSession.where(support_agent_id: agent.id)
+    # What support asked under "Login as" counts for the support user, not for the client
+    asked = sessions.where(analyst_id: user.id, support_user_id: nil).or(sessions.where(support_user_id: user.id))
+    AgentChatMessage.where(agent_chat_session_id: asked.select(:id), role: "user", created_at: Time.zone.today.all_day).count
   end
 
   # The day boundary is Time.zone.today, as for saved_today

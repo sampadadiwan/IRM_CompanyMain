@@ -59,13 +59,15 @@ class GenericChatAgent < SupportAgentService
   # record and channel), else the latest unless idle past SESSION_IDLE_TIMEOUT, else a new one.
   # Shared by this operation and the Support Assistant's chat window, which saves the question first.
   #
+  # @param support_user_id [Integer, nil] CapHive support signed in as the analyst: the conversation is support's
   # @return [AgentChatSession]
-  def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false)
+  def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false, support_user_id: nil)
     # H49 — a deleted conversation is never continued: a question naming one starts a new conversation
     sessions = AgentChatSession.kept.where(
       chattable: target,
       support_agent: support_agent,
       analyst_id: analyst&.id,
+      support_user_id: support_user_id,
       channel: channel
     )
     # ai-chat-kit decision 6 — the chat window names the conversation a question belongs to: a
@@ -77,7 +79,7 @@ class GenericChatAgent < SupportAgentService
     # Starts a new session if the previous one has been idle for more than 30 minutes,
     # preventing unbounded context growth across unrelated support queries.
     if new_session || existing_session.nil? || (requested_session.nil? && session_expired?(existing_session))
-      AgentChatSession.create!(chattable: target, support_agent: support_agent, analyst_id: analyst&.id, channel: channel)
+      AgentChatSession.create!(chattable: target, support_agent: support_agent, analyst_id: analyst&.id, support_user_id: support_user_id, channel: channel)
     else
       existing_session
     end
@@ -105,6 +107,8 @@ class GenericChatAgent < SupportAgentService
                          self.class.session_for(support_agent: @support_agent, target: ctx[:target], analyst: analyst,
                                                 channel: ctx[:channel] || "web", session_id: ctx[:session_id],
                                                 new_session: ctx[:new_session])
+    # Support under "Login as": the lookups run as they do on the client's screens in that session
+    analyst.support_user_id = ctx[:chat_session].support_user_id if analyst
     ctx[:escalation_notice] = ESCALATION_NOTICE if ctx[:chat_session].escalated?
 
     true
@@ -327,6 +331,9 @@ class GenericChatAgent < SupportAgentService
       # one email per open issue
       ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. " \
                           "Your conversation is already with the Caphive support team, who may contact you directly."
+    elsif session&.support_user_id
+      # CapHive support is the one asking: nothing is passed to the support team in the client's name
+      ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. Try a narrower question."
     elsif session && analyst && entity
       CustomerSupportEscalationService.escalate!(
         session: session,
