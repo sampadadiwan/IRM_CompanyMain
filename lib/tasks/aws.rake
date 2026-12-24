@@ -332,6 +332,7 @@ namespace :aws do
     fails = results.count { |s, _, _| s == :fail }
     warns = results.count { |s, _, _| s == :warn }
     puts "\n#{fails.zero? ? '🟢' : '🔴'} #{results.size} checks: #{results.size - fails - warns} ok, #{warns} warnings, #{fails} failures"
+    report_email_senders(env_name, region)
     abort "❌ NOT DR-ready — fix the failures above (see docs/operations/dr/dr_guide.md §1)" if fails.positive?
   end
 
@@ -588,6 +589,8 @@ namespace :aws do
       rescue StandardError => e
         puts "⚠️  Could not record the teardown in dr_drills.md: #{e.message}"
       end
+      # Last, so it is not buried in the drill's output
+      report_email_senders(env_name, region)
       raise destroy_error if destroy_error
     end
     end

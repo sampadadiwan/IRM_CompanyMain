@@ -65,6 +65,9 @@ def handle(line)
   when /Still in \S+ after the teardown/ then say "⚠️ Leftovers after teardown: read the end of the output"
   when /Teardown recorded in dr_drills.md: (.+)/
     say "🧾 Logged: #{Regexp.last_match(1)}"
+  when /(✅|⚠️)\s+EMAIL: (.+)/ then say "**#{Regexp.last_match(1)} EMAIL: #{Regexp.last_match(2)}**"
+  when /📄 Full transcript saved/
+    # The drill's own last line
     return true
   when /^rake aborted!/
     say "🛑 The drill command stopped"

@@ -70,4 +70,38 @@ module EmailService
 
     Grade.new(status: ready ? :fail : :warn, detail: problems.join("; "))
   end
+
+  # The lines printed at the end of a readiness check or a drill: which of the live region's senders the
+  # recovery region can use. Copying needs the live region, so a gap must be closed BEFORE an outage.
+  # live/recovery: [name, verified?] pairs; live is nil when that region cannot be reached.
+  def sender_report(live:, recovery:, region:)
+    usable = recovery.select(&:last).map(&:first)
+    usable_domains = usable.grep_v(/@/)
+    return ["⚠️  EMAIL: the live region cannot be reached, so nothing can be compared. #{region} can send from: #{usable.join(', ').presence || 'nothing'}"] if live.nil?
+
+    addresses, domains = live.select(&:last).map(&:first).partition { |name| name.include?("@") }
+    not_copied = domains - usable_domains
+    # A verified domain also covers its addresses and subdomains
+    lost = addresses.reject { |address| usable.include?(address) || covered?(address.split("@").last, usable_domains) }
+    [domain_line(domains, not_copied, region), address_line(lost, region)].compact
+  end
+
+  def covered?(domain, usable_domains) = usable_domains.any? { |name| domain == name || domain.end_with?(".#{name}") }
+
+  def domain_line(domains, not_copied, region)
+    return "✅ EMAIL: all #{domains.size} sending domains are copied to #{region}" if not_copied.empty?
+
+    "⚠️  EMAIL: #{not_copied.size} of #{domains.size} sending domains are NOT copied to #{region}. Copy them now: it cannot be " \
+      "relied on once the live region is down. Domains: #{not_copied.sort.join(', ')}"
+  end
+
+  # An address cannot be copied: its owner must click Amazon's link for each region. Domains only, not
+  # the addresses: this text ends up in logs, and the addresses are people's.
+  def address_line(lost, region)
+    return if lost.empty?
+
+    names = lost.map { |address| address.split("@").last }.tally.map { |domain, count| count > 1 ? "#{domain} (#{count})" : domain }
+    "⚠️  EMAIL: #{lost.size} single email address(es) will NOT be able to send from #{region} after a recovery: only whole " \
+      "domains are copied. Domains: #{names.sort.join(', ')}"
+  end
 end

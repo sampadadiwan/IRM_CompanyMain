@@ -1006,6 +1006,30 @@ module AwsUtils
     end.grep_v(/packer-build/)
   end
 
+  # In bold at the end of a readiness check or a drill: which senders a recovery would keep and lose
+  # (EmailService.sender_report). Only informs: it never fails the run.
+  def report_email_senders(env_name, region)
+    require "aws-sdk-sesv2"
+    # Not AWS_REGION: by the end of a drill that can be the recovery region
+    home = YAML.safe_load_file(AppRegion::CONFIG).fetch(env_name).fetch("home")
+    live = begin
+      email_identities(home)
+    rescue Seahorse::Client::NetworkingError, Aws::SESV2::Errors::ServiceError
+      nil # that region is down
+    end
+    puts ""
+    EmailService.sender_report(live: live, recovery: email_identities(region), region: region).each { |line| puts "\e[1m#{line}\e[0m" }
+  rescue StandardError => e
+    puts "⚠️  EMAIL: could not check the senders: #{e.message.lines.first.to_s.strip}"
+  end
+
+  # [name, verified?] of every domain and address in a region. Gives up quickly on a region that is down.
+  def email_identities(region)
+    Aws::SESV2::Client.new(region: region, http_open_timeout: 5, http_read_timeout: 15, retry_limit: 1)
+                      .list_email_identities.flat_map(&:email_identities)
+                      .map { |identity| [identity.identity_name, identity.verification_status == "SUCCESS"] }
+  end
+
   # Prints them after a teardown. A server just destroyed can take a few seconds to disappear.
   def report_dr_leftovers(region)
     left = dr_leftovers(region)
