@@ -286,6 +286,24 @@ namespace :aws do
       check.("Hosted zone", :fail, "not checked — the stack file names no domain_name")
     end
 
+    # --- 6b. Email in the DR region --------------------------------------------
+    # Set up in advance by IRM-Infra's email stack; Amazon's approval takes days, so it cannot wait
+    begin
+      require "aws-sdk-sesv2"
+      verified = lambda do |ses|
+        ses.list_email_identities.flat_map(&:email_identities)
+           .select { |i| i.identity_type == "DOMAIN" && i.verification_status == "SUCCESS" }.map(&:identity_name)
+      end
+      dr_email = Aws::SESV2::Client.new(region: region)
+      entry = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region, "email") || {}
+      tracking = dr_email.list_configuration_sets.flat_map(&:configuration_sets).include?(entry["configuration_set"])
+      grade = EmailService.grade_readiness(approved: dr_email.get_account.production_access_enabled, ready: entry["ready"] == true, tracking: tracking,
+                                           live: verified.call(Aws::SESV2::Client.new(region: ENV.fetch("AWS_REGION"))), recovery: verified.call(dr_email))
+      check.("Email in #{region}", grade.status, grade.detail)
+    rescue StandardError => e
+      check.("Email in #{region}", :fail, "check errored: #{e.message.lines.first.to_s.strip}")
+    end
+
     # --- 7. Local prerequisites ------------------------------------------------
     {
       ".env.#{stack}.#{env_variant}" => Rails.root.join(".env.#{stack}.#{env_variant}"),

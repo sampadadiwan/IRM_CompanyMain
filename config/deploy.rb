@@ -1,4 +1,6 @@
 # config/deploy.rb
+require_relative "../lib/metrics_exporter"
+
 set :rails_env, fetch(:stage)
 
 # DR/drill deploys happen BEFORE the database restore, so capistrano-rails'
@@ -792,13 +794,24 @@ namespace :IRM do
       # xirr_py: keep image tag in sync with config/schedule.rb's @reboot line
       execute "sudo docker ps --format '{{.Names}}' | grep -qx xirr_py || " \
               "sudo docker run -d --rm --name xirr_py -p 8000:80 -v /tmp:/tmp thimmaiah/xirr_py:v2.6"
-      # prometheus_exporter: same command as schedule.rb's @reboot bundle line;
-      # nohup + log redirect so it survives this SSH session ending
-      execute "pgrep -f prometheus_exporter >/dev/null || " \
-              "(cd /home/ubuntu/IRM/current && RAILS_ENV=#{fetch(:stage)} nohup bundle exec prometheus_exporter -b 0.0.0.0 " \
-              ">> /home/ubuntu/IRM/shared/log/prometheus_exporter.log 2>&1 &)"
+      # prometheus_exporter: what schedule.rb's @reboot bundle line starts
+      start_metrics_exporter(current_path)
     end
   end
+
+  # Runs on one server; says so when the exporter did not come up, without stopping the deploy
+  def start_metrics_exporter(dir)
+    state = capture(MetricsExporter.start_command(dir: dir, rails_env: fetch(:stage)))
+    state.include?("NOT_STARTED") ? warn("prometheus_exporter did not start - see #{MetricsExporter::LOG}") : info("prometheus_exporter: #{state.strip}")
+  end
+
+  # A drill holds back the scheduler that starts the exporter at boot (Dr::QuietStart), so start it
+  # as soon as its gems are installed: before the deploy's first Rails command, which needs it.
+  desc 'Start prometheus_exporter early in a DR drill deploy'
+  task :start_drill_exporter do
+    on(roles(:app)) { start_metrics_exporter(release_path) } if ENV["DR_DRILL"] == "true"
+  end
+  after 'bundler:install', 'IRM:start_drill_exporter'
 
 
   # The cross-region hand-off credential carries an ABSOLUTE expiry stamped by the issuing

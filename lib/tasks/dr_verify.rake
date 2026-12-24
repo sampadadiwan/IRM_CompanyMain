@@ -203,10 +203,20 @@ namespace :dr do
     end
 
     guarded.call("S3 app bucket reachable") do
-      # head_bucket with the app's own env/credentials — proves uploads will work
-      bucket = ENV.fetch("AWS_S3_BUCKET")
-      Aws::S3::Client.new(region: ENV.fetch("AWS_REGION")).head_bucket(bucket: bucket)
-      check.call("S3 app bucket reachable", :ok, bucket)
+      # head_bucket on the buckets the app itself uses — proves they exist and answer
+      buckets = [DocumentStore.current.documents, DocumentStore.current.uploads].uniq
+      buckets.each { |bucket| Aws::S3::Client.new(region: bucket.region).head_bucket(bucket: bucket.name) }
+      check.call("S3 app bucket reachable", :ok, buckets.map(&:name).join(", "))
+    end
+
+    guarded.call("Documents in this region") do
+      grade = DocumentStore.grade
+      check.call("Documents in this region", grade.status, grade.detail)
+    end
+
+    guarded.call("Email from this region") do
+      grade = EmailService.grade
+      check.call("Email from this region", grade.status, grade.detail)
     end
 
     guarded.call("Document download") do

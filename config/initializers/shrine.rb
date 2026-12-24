@@ -8,17 +8,20 @@ when :s3, :s3_multipart
   require "shrine/storage/s3"
 
   # Note AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY will no longer be set, the EC2 instance will use IAM roles for this.
-  s3_options = {
-    bucket: ENV.fetch('AWS_S3_BUCKET', nil).to_s, # required
-    region: ENV.fetch('AWS_S3_REGION', nil).to_s, # required
-    access_key_id: Rails.application.credentials[:AWS_ACCESS_KEY_ID].to_s,
-    secret_access_key: Rails.application.credentials[:AWS_SECRET_ACCESS_KEY].to_s
-  }
+  s3_options = lambda do |bucket|
+    {
+      bucket: bucket.name, # required
+      region: bucket.region, # required
+      access_key_id: Rails.application.credentials[:AWS_ACCESS_KEY_ID].to_s,
+      secret_access_key: Rails.application.credentials[:AWS_SECRET_ACCESS_KEY].to_s
+    }
+  end
 
-  # both `cache` and `store` storages are needed
+  # both `cache` and `store` storages are needed. The buckets are those of the region this server
+  # runs in; in the live region both are the same bucket (config/regions.yml)
   Shrine.storages = {
-    cache: Shrine::Storage::S3.new(prefix: "cache", **s3_options),
-    store: Shrine::Storage::S3.new(**s3_options)
+    cache: Shrine::Storage::S3.new(prefix: "cache", **s3_options.call(DocumentStore.current.uploads)),
+    store: Shrine::Storage::S3.new(**s3_options.call(DocumentStore.current.documents))
   }
 when :app
   require "shrine/storage/file_system"

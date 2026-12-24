@@ -54,15 +54,16 @@ class SesNotificationsController < ActionController::API
   #
   # Fails closed. If SES_SNS_TOPIC_ARN is unset nothing is accepted, because an endpoint
   # that cannot tell our topic from a stranger's should not be processing events at all.
-  # ses:setup_bounce_tracking prints the value to configure.
+  # ses:setup_bounce_tracking prints the value to configure. A recovery region's topic is accepted
+  # too, from config/regions.yml (EmailService.bounce_topics).
   def verify_sns_topic!
-    expected = ENV.fetch("SES_SNS_TOPIC_ARN", nil).presence
-    if expected.blank?
+    expected = EmailService.bounce_topics
+    if expected.empty?
       Rails.logger.error("Rejected SES notification: SES_SNS_TOPIC_ARN is not configured, so the sending topic cannot be verified")
       return render json: { error: "topic_not_configured" }, status: :forbidden
     end
 
-    return if @sns_message["TopicArn"] == expected
+    return if expected.include?(@sns_message["TopicArn"])
 
     Rails.logger.warn("Rejected SES notification from unexpected topic #{@sns_message['TopicArn'].inspect} (expected #{expected.inspect})")
     render json: { error: "unexpected_topic" }, status: :forbidden

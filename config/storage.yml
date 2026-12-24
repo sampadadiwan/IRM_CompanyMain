@@ -10,8 +10,8 @@ amazon:
   service: S3
   access_key_id: <%= Rails.application.credentials[:AWS_ACCESS_KEY_ID] %> 
   secret_access_key: <%= Rails.application.credentials[:AWS_SECRET_ACCESS_KEY] %> 
-  region: <%= ENV["AWS_S3_REGION"] %>
-  bucket: <%= ENV["AWS_S3_BUCKET"] %>
+  region: <%= DocumentStore.current.documents.region %>
+  bucket: <%= DocumentStore.current.documents.name %>
 
 # Remember not to checkin your GCS keyfile to a repository
 # google:

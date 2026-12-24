@@ -6,6 +6,12 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 Dotenv::Rails.load
+# Which region's document buckets and email this server uses. Decided here so that a server which
+# cannot tell stops before it serves anyone; a deploy boots the app first, so it fails before going live.
+require_relative "../lib/document_store"
+require_relative "../lib/email_service"
+DocumentStore.current
+EmailService.current
 
 module CapHive
   class Application < Rails::Application

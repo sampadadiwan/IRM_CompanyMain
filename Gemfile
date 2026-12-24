@@ -94,6 +94,8 @@ gem "aws-sdk-ssm", require: false
 gem "aws-sdk-budgets", require: false
 gem "aws-sdk-s3", require: false
 gem "aws-sdk-sns"
+# Email from a recovery region (lib/ses_api_delivery.rb), and the ses:bounce_stats rake task
+gem "aws-sdk-sesv2", require: false
 # Cost-audit rake task (lib/tasks/aws_cost_audit.rake) — all share aws-sdk-core
 gem "aws-sdk-costexplorer", require: false
 gem "aws-sdk-cloudwatch", require: false
@@ -243,11 +245,6 @@ end
 group :development do
   gem 'packs-rails'
   # gem 'stimpack'
-  # SES suppression list + configuration-set inspection for the ses:bounce_stats
-  # rake task (lib/tasks/ses_bounce_stats.rake). Diagnostic only — the app sends
-  # via the SES SMTP interface and never calls the SES API, so this is not needed
-  # in production. (That task's time series comes from aws-sdk-cloudwatch, above.)
-  gem "aws-sdk-sesv2", require: false
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem 'annotate'
   gem "letter_opener", group: :development

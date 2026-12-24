@@ -1,0 +1,77 @@
+# What the app uses in each AWS region: document buckets and email. A server finds its own region when
+# it starts and uses that entry (lib/app_region.rb), so a recovery in another region needs no setting
+# changed. Laptops and tests use .env instead. Names only: never put a secret here.
+#
+#   home       the live region. Its values must equal AWS_S3_BUCKET / AWS_S3_REGION in .env.<env>
+#   documents  where files are kept
+#   uploads    where the browser sends a file first. A copy bucket refuses these (30-day lock)
+#   ready      false: the region's buckets are not set up yet, so its servers use the home region's
+#
+# Before setting ready to true: both buckets exist, the app's keys can use them, and the documents
+# were compared with the live bucket.
+#
+#   email      only for a recovery region; the live region's email settings stay in .env. Sent through
+#              Amazon's email API: Hyderabad has no SMTP server. Set up by IRM-Infra (email_region.py)
+#
+# Before setting email's ready to true: its IRM-Infra email stack exists, Amazon has granted that
+# region production access, and a test NOTIFICATION email arrived (only those use bounce tracking).
+
+production.in:
+  home: ap-south-1
+  regions:
+    ap-south-1:
+      documents: docs.caphive.com.production
+      uploads: docs.caphive.com.production
+      ready: true
+    ap-south-2:
+      documents: docs.caphive.com.production.ap-south-2
+      uploads: docs.caphive.com.production.ap-south-2-uploads
+      ready: false
+      email:
+        configuration_set: irm-bounce-tracking-ap-south-2-production
+        bounce_topic: arn:aws:sns:ap-south-2:825199636520:irm-ses-notifications-ap-south-2-production
+        ready: false
+
+production.us:
+  home: us-east-1
+  regions:
+    us-east-1:
+      documents: docs.caphive.us.production.us-east-1
+      uploads: docs.caphive.us.production.us-east-1
+      ready: true
+    us-east-2:
+      documents: docs.caphive.us.production.us-east-2
+      uploads: docs.caphive.us.production.us-east-2-uploads
+      ready: false
+      email:
+        configuration_set: irm-bounce-tracking-us-east-2-production
+        bounce_topic: arn:aws:sns:us-east-2:825199636520:irm-ses-notifications-us-east-2-production
+        ready: false
+
+staging.in:
+  home: ap-south-1
+  regions:
+    ap-south-1:
+      documents: docs.altx.com.staging
+      uploads: docs.altx.com.staging
+      ready: true
+    ap-south-2:
+      documents: docs.altx.com.staging.ap-south-2
+      uploads: docs.altx.com.staging.ap-south-2-uploads
+      ready: false
+      email:
+        configuration_set: irm-bounce-tracking-ap-south-2-staging
+        bounce_topic: arn:aws:sns:ap-south-2:174852986003:irm-ses-notifications-ap-south-2-staging
+        ready: false
+
+staging.us:
+  home: us-east-1
+  regions:
+    us-east-1:
+      documents: docs.altx.com.staging.us-east-1
+      uploads: docs.altx.com.staging.us-east-1
+      ready: true
+    us-east-2:
+      documents: docs.altx.com.staging.us-east-2
+      uploads: docs.altx.com.staging.us-east-2-uploads
+      ready: false

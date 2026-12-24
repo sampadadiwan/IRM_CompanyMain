@@ -297,9 +297,9 @@ before first boot.
 
 - [ ] Logins and one critical business flow work end to end on the real domain
 - [ ] ALB target group reports both app servers healthy
-- [ ] Email delivers (if SES is not yet provisioned in this region:
-  `pulumi config set manage_ses true && pulumi up`, plus a sandbox-exit
-  request if the region has never sent mail)
+- [ ] Email delivers. It is set up in advance, by IRM-Infra's email stack for this region (`email_region.py`), and
+  `aws:dr_readiness` says if anything is missing. Never set `manage_ses` on a recovery stack: it would overwrite the
+  live region's email DNS record
 - [ ] Monitoring repointed: `rake aws:generate_prometheus_yml`,
   `rake grafana:provision`
 
@@ -426,9 +426,8 @@ In the first days after a recovery or migration:
     `ONLY=FolderIndex bundle exec cap <stage> recovery:reindex_search`.
   - The reindex adds its own time to the recovery; each drill report shows it
     as a separate phase.
-- **SES in a never-used region starts in sandbox mode.** Leaving the sandbox
-  requires an AWS support request that takes days; transactional email may
-  need a temporary relay through another region.
+- **Email from the recovery region needs Amazon's approval, which takes time.** Until Amazon grants it and
+  `config/regions.yml` marks that region's email ready, the recovered app sends through the original region.
 - **Pulumi state is in S3, in the primary region,** with a copy in the recovery region. Using the
   copy needs a manual login (`IRM-Infra/PULUMI_STATE.md`). Keeping the DR stacks' state in the
   recovery region is proposed in OpenSpec `dr-one-command-recovery`.
