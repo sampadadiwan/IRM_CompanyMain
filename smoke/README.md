@@ -30,6 +30,12 @@ SMOKE_PASSWORD_PRODUCTION_US=...
 
 Two-factor must stay off for both users. If it is switched on, the run fails and says so.
 
+## Twice a day, with a notification
+
+`bin/check_smoke_tests run` tests IN and US together and shows one desktop notification, pass or fail. Install the cron
+lines it prints with `bin/check_smoke_tests cron` (08:30 and 18:30 IST: India morning and US East morning). Logs are kept
+for 14 days in `log/smoke_tests/`. Cron runs whatever branch this checkout is on.
+
 ## What it checks
 
 ```mermaid
