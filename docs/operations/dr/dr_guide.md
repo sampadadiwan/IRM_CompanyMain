@@ -481,8 +481,8 @@ flowchart LR
 
 | Step | What happens | Status |
 |---|---|---|
-| 1. Choose the source | Compare the newest complete backup in each region and use the newer one | 🔨 Today: always the primary region's bucket |
-| 2. Choose the backup | The newest full, plus the newest incremental after it | ✅ |
+| 1. Choose the source | Compare the newest complete backup in each region and use the newer one | ✅ Tested on the real buckets; not yet in a drill |
+| 2. Choose the backup | The newest complete full, plus the newest complete incremental taken against it | ✅ |
 | 3. Load it | Primary and replica database servers restore the same backup, at the same time | ✅ |
 | 4. Record its age | The backup's finish time and the heartbeat are read before the site comes back | ✅ |
 | 5. Reconnect the replica | It follows the new primary | ✅ |
@@ -490,7 +490,8 @@ flowchart LR
 | 7. Start new backups | A real recovery turns them on. A drill never does | ✅ They go to the primary region's bucket |
 | 8. Send new backups to a Hyderabad bucket | So they do not depend on Mumbai | 📝 |
 
-**Choosing the source (🔨).** The choice is made once per run, before any database is deleted, and shown in the report.
+**Choosing the source (`Dr::BackupSource`).** The choice is made once per run, before any database is deleted, and shown in the
+report. See it at any time, without changing anything: `rake "aws:dr_backup_source[production.in]"`.
 
 | Primary region | Backup used |
 |---|---|
@@ -501,6 +502,11 @@ flowchart LR
 
 - **Why not simply "use Mumbai if it is fresh"?** Backups stop when the live site does. Two hours into an outage Mumbai's
   newest is two hours old, yet it may still be the best there is. So the two are compared with each other.
+- **Complete means:** no piece missing, every file closed by its end piece, and the last-written files present. If the primary
+  region answers, its listing is compared with the copy's too. A half-uploaded backup is passed over for the one before.
+- **An incremental is only used with its own full:** the full's end position must equal the incremental's start position.
+- **One gap:** with the primary region down, a file missing *entirely* from the copy may only show when the restore fails.
+  Re-run with the backup before it, by name: `restore_from_primary <full_key> [incr_key]` (§2).
 - **`SOURCE=recovery`** forces the copy. Production drills use it by default: Mumbai is healthy during a drill, so
   otherwise the fallback would never be tested.
 - **Staging always uses Mumbai.** Its backup copy is also in Mumbai, so there is nothing in Hyderabad to read.
@@ -561,9 +567,7 @@ users, then compare the two buckets.
 
 1. **Pulumi state.** Log in to the Hyderabad copy of the state and set `PULUMI_ALLOW_REPLICA=true`
    (`IRM-Infra/PULUMI_STATE.md`).
-2. **Database.** The run stops at phase 7. From an app server, restore from the copy:
-   `rake "db:restore_all_remote[docs.caphive.com.production-backup-xtra-ap-south2, ap-south-2]"`, then continue by hand
-   with phases 7–9 of §5 (`recovery:migrate`, `recovery:reindex_search_later`, `nginx:switch_app`, `recovery:verify`).
+2. **Database.** Nothing to do: the restore finds Mumbai unreachable and uses the Hyderabad copy.
 3. **Documents.** On the recovery branch set `AWS_S3_BUCKET=docs.caphive.com.production.ap-south-2` and
    `AWS_S3_REGION=ap-south-2` in `.env.production.in`, then deploy. Files open; browser uploads fail (no CORS rules yet).
 4. **Backups.** With that setting, new backups look for a bucket that does not exist. Fix this the same day.

@@ -24,14 +24,15 @@ require "time"
 require "active_support"
 require "active_support/core_ext/enumerable"       # Array#pluck (Dr::ReportModel)
 require "active_support/core_ext/object/blank"     # #presence / #present? (aws.rake, Dr::ReportModel)
-require "active_support/core_ext/string/exclude"   # String#exclude? (Dr::DrillTeardown)
+require "active_support/core_ext/string/inflections" # String#demodulize (Dr::BackupSource)
+require "active_support/core_ext/string/exclude" # String#exclude? (Dr::DrillTeardown)
 require "active_support/core_ext/string/output_safety" # ERB::Util.html_escape (Dr::ReportRender)
 
 lib = File.expand_path("..", __dir__)
 # Order matters only where one module names another at load time: none do (lookups happen at
 # call time), but keep the dependency order readable.
 %w[dr/backup_schedule dr/backup_lock dr/serving_checks dr/old_backup_jobs dr/pulumi_lock dr/drill_teardown
-   dr/live_stack dr/drill_log dr/auto_updates dr/restored_data
+   dr/live_stack dr/drill_log dr/auto_updates dr/restored_data dr/backup_source
    dr/report_catalog dr/report_model dr/report_render drill_stack].each do |file|
   require File.join(lib, file)
 end

@@ -50,7 +50,8 @@ namespace :db do
   # BUCKET_OVERRIDE/AWS_REGION_OVERRIDE, its highest-priority config source.
   # label: prefixes every output line (e.g. "[primary]") so two restores
   # streaming in parallel stay readable.
-  def run_baked_restore(host, disarm_after: false, bucket: nil, bucket_region: nil, label: nil)
+  # full/incr: the exact backup to restore. Without them the script picks the newest itself.
+  def run_baked_restore(host, disarm_after: false, bucket: nil, bucket_region: nil, label: nil, full: nil, incr: nil)
     require 'net/ssh'
     raise "No DB host resolved — check credentials DB_HOST/DB_HOST_REPLICA" if host.to_s.empty?
 
@@ -152,7 +153,7 @@ namespace :db do
 
       # Stream the restore live so the operator sees xtrabackup progress
       ssh.open_channel do |ch|
-        ch.exec("sudo #{env_prefix}#{script} restore_primary") do |c, success|
+        ch.exec("sudo #{env_prefix}#{script} #{full ? ['restore_from_primary', full, incr].compact.join(' ') : 'restore_primary'}") do |c, success|
           raise "Could not start restore on #{host}" unless success
 
           c.on_data { |_, data| emit.call(data) }
@@ -162,7 +163,7 @@ namespace :db do
       end
       ssh.loop
 
-      raise "restore_primary exited with status #{exit_code} on #{host}" unless exit_code&.zero?
+      raise "The restore exited with status #{exit_code} on #{host}" unless exit_code&.zero?
 
       # Whatever script ran (a baked copy older than reset_lsn_state keeps the
       # cloned live box's checkpoint), no pre-restore LSN checkpoint may survive:
@@ -195,6 +196,25 @@ namespace :db do
       end
     end
     puts "#{prefix}✅ Restore complete on #{host}"
+  end
+
+  # The backup this recovery restores (Dr::BackupSource). Raises when no complete one can be read,
+  # which must happen BEFORE a restore starts: the script deletes the database first.
+  # bucket/region given by hand: that bucket only, still checked for a complete backup.
+  def dr_choose_backup(bucket: nil, region: nil)
+    mode = bucket.present? ? "given" : Dr::BackupSource.mode(stack: Rails.env, drill: Dr::BackupSchedule.never_arm?)
+    sites = if bucket.present?
+              [Dr::BackupSource::Site.new(role: "given", bucket: bucket, region: region.presence || ENV.fetch("AWS_S3_REGION"))]
+            else
+              Dr::BackupSource.sites(mode)
+            end
+    keys = { access_key_id: Rails.application.credentials[:AWS_ACCESS_KEY_ID],
+             secret_access_key: Rails.application.credentials[:AWS_SECRET_ACCESS_KEY] }.compact
+    choice = Dr::BackupSource.choose(sites, Dr::BackupSource::S3Reader.new(keys))
+    choice.notes.each { |note| puts "   ↪ #{note}" }
+    # The run report reads this line (AwsUtils.setup_infra)
+    puts "🗄️ Backup chosen (#{mode}): #{choice.summary}"
+    choice
   end
 
   # Saves how fresh the restored data is on the primary, for dr:verify to judge (Dr::RestoredData).
@@ -254,11 +274,14 @@ namespace :db do
     replica_host = Rails.application.credentials[:DB_HOST_REPLICA]
     has_replica = replica_host.present? && replica_host != primary_host
 
+    # One choice for both servers, made before either one deletes its database
+    choice = dr_choose_backup(bucket: args[:bucket], region: args[:bucket_region])
+    source = { bucket: choice.site.bucket, bucket_region: choice.site.region, full: choice.full, incr: choice.incr }
+
     errors = Queue.new # thread-safe collector — either restore failing must fail the task
     threads = []
     threads << Thread.new do
-      run_baked_restore(primary_host,
-                        bucket: args[:bucket], bucket_region: args[:bucket_region], label: "primary")
+      run_baked_restore(primary_host, label: "primary", **source)
     rescue StandardError => e
       # Keep the top of the backtrace: e.message alone hides WHERE it raised
       errors << "primary (#{primary_host}): #{e.message} [at #{e.backtrace&.first}]"
@@ -266,8 +289,7 @@ namespace :db do
 
     if has_replica
       threads << Thread.new do
-        run_baked_restore(replica_host, disarm_after: true,
-                          bucket: args[:bucket], bucket_region: args[:bucket_region], label: "replica")
+        run_baked_restore(replica_host, disarm_after: true, label: "replica", **source)
       rescue StandardError => e
         errors << "replica (#{replica_host}): #{e.message} [at #{e.backtrace&.first}]"
       end

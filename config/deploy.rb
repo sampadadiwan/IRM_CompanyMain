@@ -643,7 +643,8 @@ namespace :recovery do
         # DR_DRILL=true (set by aws:dr_drill) reaches the remote rake as an
         # env assignment: a drill restores but must never arm backups.
         execute :rake, "db:restore_all_remote RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}" \
-                       "#{" DR_STARTED_AT=#{ENV['DR_STARTED_AT'].to_i}" if ENV['DR_STARTED_AT']}"
+                       "#{" DR_STARTED_AT=#{ENV['DR_STARTED_AT'].to_i}" if ENV['DR_STARTED_AT']}" \
+                       "#{" SOURCE=#{ENV['SOURCE']}" if %w[auto primary recovery].include?(ENV['SOURCE'])}"
       end
     end
   end

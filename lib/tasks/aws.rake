@@ -593,6 +593,20 @@ namespace :aws do
     dr_smoke_test(args[:stack], region, env_name)
   end
 
+  # Shows which backup a recovery would restore right now, and why. Lists two buckets; changes nothing.
+  #   rake "aws:dr_backup_source[production.in]"                     # what a real recovery would use
+  #   SOURCE=recovery rake "aws:dr_backup_source[production.in]"     # as if the primary region were lost
+  desc "Show which database backup a recovery would restore, and from which region (read-only)"
+  task :dr_backup_source, [:env_name] do |_t, args|
+    env_name = args[:env_name] || raise("Pass the environment, for example production.in")
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    mode = Dr::BackupSource.mode(stack: env_name.split(".").first, drill: false)
+    choice = Dr::BackupSource.choose(Dr::BackupSource.sites(mode), Dr::BackupSource::S3Reader.new)
+    choice.notes.each { |note| puts "   ↪ #{note}" }
+    puts "🗄️ Backup chosen (#{mode}): #{choice.summary}"
+  end
+
   # Destroys a drill stack that aws:dr_drill left up: a FAILED drill (always kept for diagnosis),
   # one run without TEARDOWN=true, or one whose destroy failed. Loads the keys, state backend and
   # passphrase that a hand-run `pulumi destroy` needs. Refuses a stack that is serving users.

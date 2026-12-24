@@ -146,7 +146,8 @@ appears in drills that passed).
 | `Net::SSH::ConnectionTimeout` | Server still booting, or this machine's network | Check the server is up, then re-run |
 | `Connection reset by peer` mid-deploy | An automatic update restarted SSH (24 Dec 2026). Updates are now paused during a run | Check the transcript says "automatic updates paused" for each server; `journalctl -u apt-daily-upgrade` on the named one |
 | `sidekiq did not come up within 300s` | The app fails to boot | Read `shared/log/sidekiq.log` on that server |
-| `restore_primary exited with status` | Backup, disk or lock | Read the `[primary]` / `[replica]` lines above it |
+| `The restore exited with status` | Backup, disk or lock | Read the `[primary]` / `[replica]` lines above it |
+| `No complete backup can be read` | Nothing was deleted | The message says why for each region. `rake "aws:dr_backup_source[<env>]"` shows the choice without a drill |
 | `dr:verify FAILED` | One named check | The report's "Needs attention" says what to do |
 | Smoke test failed | One page did not load for a signed-in user | Read the `FAIL` lines and `tmp/smoke` screenshots. Run `smoke:run[<env>]` on the live site: the same failure there is not the drill's. Re-check with `aws:dr_smoke[<args>]` |
 | Load-balancer checks failed | Certificate or target health | Re-check with `aws:dr_verify_edge` |

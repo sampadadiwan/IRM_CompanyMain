@@ -848,7 +848,7 @@ module AwsUtils
   end
 
   # The point the database was recovered to: the backup chain the primary restore used, as the
-  # baked script prints it ("Found latest full backup: 2026-11-07_230001-full", then
+  # baked script prints it ("FULL     2026-11-07_230001-full", then
   # "INCREMENTAL     2026-11-08_070001-incr"). The newest key's timestamp is the recovery point.
   # nil when the run never reached the restore.
   def parse_recovery_point(transcript_path)
@@ -859,7 +859,7 @@ module AwsUtils
       line = raw.gsub(/\e\[[0-9;]*m/, "")
       next unless line.include?("[primary]")
 
-      full ||= line[/Found latest full backup: (\S+-full)/, 1]
+      full ||= line[/(?:Found latest full backup:|\bFULL)\s+(\S+-full)/, 1]
       incr ||= line[/INCREMENTAL\s+(\S+-incr)/, 1]
       break if full && incr
     end
@@ -1115,6 +1115,8 @@ module AwsUtils
     @dr_run_started_at = Time.now
     # Reaches the restore, which measures the age of the restored data from here (Dr::RestoredData)
     ENV["DR_STARTED_AT"] = @dr_run_started_at.to_i.to_s
+    # A mistyped SOURCE stops here, not at the restore after everything is built
+    Dr::BackupSource.sites(Dr::BackupSource.mode(stack: stack, drill: ENV["DR_DRILL"] == "true"))
 
     puts ""
     puts "█" * 78
@@ -1255,12 +1257,14 @@ module AwsUtils
 
     dr_phase "Phase 7/9 · Restore the database from S3 backups"
     # Load the DB from backups (and replay migrations in non-interactive mode)
-    restore_tasks.each do |task|
-      run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} #{task}")
-    end
-    backup_bucket = "#{ENV.fetch('AWS_S3_BUCKET', nil)}-backup-xtra"
+    restored = restore_tasks.map do |task|
+      run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} #{task}").to_s
+    end.join
+    # Which region and backup the restore really used (dr_choose_backup in backup_db.rake)
+    chosen = restored[/Backup chosen (\(\w+\): .+)/, 1]
+    backup_bucket = chosen.to_s[/(\S+)\)\s*\z/, 1] || "#{ENV.fetch('AWS_S3_BUCKET', nil)}-backup-xtra"
     record_dr_evidence("Data restored from real backups",
-                       "source bucket `#{backup_bucket}` (full + incremental chain; keys named in the transcript)",
+                       chosen || "source bucket `#{backup_bucket}` (full + incremental chain; keys named in the transcript)",
                        "`aws s3 ls s3://#{backup_bucket}/` — compare object timestamps against the run window")
 
     dr_phase "Phase 8/9 · Start the search rebuild (background)"
