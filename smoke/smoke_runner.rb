@@ -21,18 +21,20 @@ class SmokeRunner
   # redis_check is left out: it tests Rails.cache, which is MySQL-backed in production, not Redis
   HEALTH_CHECKS = %w[db elastic xirr replication disk].freeze
 
-  # Lists to open. `detail: true` also opens the first record linked from the list.
+  # Lists to open. `detail: true` also opens the first record linked from the list;
+  # `tabs: true` then clicks every tab on that record's page.
   #
-  # Only add `detail: true` when the page writes nothing. These do write when opened (through
+  # Only add `detail: true` when opening the page writes nothing. These do write (through
   # connected_to(role: :writing)), so only their lists are here:
-  #   documents (ViewedBy row), deals (ingest address), and investor_kycs, kpi_reports,
-  #   capital_calls, capital_distributions (journey evaluation records history).
+  #   documents (ViewedBy row), deals (ingest address), investor_kycs and kpi_reports (journey).
+  # Calls and distributions are a deliberate exception, for the demo firms only: opening one re-checks
+  # its journey, which saves a step that has moved on and may email that step's owner or approvers.
   PAGES = [
-    { path: "/funds", detail: true },
+    { path: "/funds", detail: true, tabs: true },
     { path: "/capital_commitments", detail: true },
-    { path: "/capital_calls" },
-    { path: "/capital_distributions" },
-    { path: "/investors", detail: true },
+    { path: "/capital_calls", detail: true, tabs: true },
+    { path: "/capital_distributions", detail: true, tabs: true },
+    { path: "/investors", detail: true, tabs: true },
     { path: "/investor_kycs" },
     { path: "/aggregate_portfolio_investments", detail: true },
     { path: "/kpi_reports" },
@@ -54,6 +56,32 @@ class SmokeRunner
 
   # A reserved name that can never resolve, so the guard's self-test cannot reach anyone
   GUARD_TEST_URL = "http://smoke-guard-test.invalid/"
+
+  # Every tab on the page's own tab bar, dropdown ones included. Read from the page, so each site is
+  # tested on the tabs its user really has. Bars nested inside a tab are not followed.
+  TABS_JS = <<~JS
+    () => [...document.querySelectorAll('main a[data-bs-toggle="pill"], main a[data-bs-toggle="tab"]')]
+      .filter(a => /^#./.test(a.getAttribute('href') || '') && !a.closest('.tab-pane, .modal, .offcanvas'))
+      .map(a => ({ href: a.getAttribute('href'),
+                   label: a.dataset.tabLabel || a.textContent.replace(/\\s+/g, ' ').trim(),
+                   inMenu: !!a.closest('.dropdown-menu') }))
+  JS
+
+  # The open pane is ready once each section on screen has finished loading
+  TAB_READY_JS = <<~JS
+    href => {
+      const pane = document.querySelector(href)
+      if (!pane || !pane.classList.contains('active')) return false
+      const frames = [...pane.querySelectorAll('turbo-frame[src]')].filter(f => f.offsetParent !== null)
+      return frames.every(f => f.hasAttribute('complete') && !f.hasAttribute('busy'))
+    }
+  JS
+
+  # A Documents tab names the record instead of a folder while it has none; opening it creates one
+  CREATES_FOLDER_JS = <<~JS
+    href => [...document.querySelectorAll(`${href} turbo-frame[src]`)]
+      .some(f => { const u = new URL(f.src, location.origin); return u.pathname === '/documents/folder' && u.searchParams.has('owner_id') })
+  JS
 
   class CheckFailed < StandardError; end
 
@@ -86,10 +114,13 @@ class SmokeRunner
     note = yield
     raise CheckFailed, @problems.uniq.join("; ") if @problems.any?
 
-    record(note == :skipped ? :skip : :pass, name, started, (note if note.is_a?(String)))
+    skipped = note.is_a?(Hash) ? note[:skipped] : nil
+    record(skipped ? :skip : :pass, name, started, skipped || (note if note.is_a?(String)))
     true
   rescue CheckFailed, Playwright::Error, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => e
-    record(:fail, name, started, e.message.lines.first(3).join(" ").strip)
+    # A failed request noticed on the way says more than the timeout it led to
+    causes = @problems.uniq.reject { |problem| e.message.include?(problem) }
+    record(:fail, name, started, [*causes, e.message.lines.first.to_s.strip].join("; "))
     false
   end
 
@@ -130,26 +161,33 @@ class SmokeRunner
 
   def with_page
     Playwright.create(playwright_cli_executable_path: File.join(@root, "node_modules/.bin/playwright")) do |playwright|
-      # The guard watches one tab, so Chrome is told to refuse any new window a page tries to open
-      playwright.chromium.launch(headless: true, args: ["--block-new-web-contents"]) do |browser|
+      # The tests never need a second window; headless Chrome refuses them outright (a visible one ignores this)
+      playwright.chromium.launch(headless: !show_browser?, args: ["--block-new-web-contents"]) do |browser|
+        # Before the first tab exists: the guard covers only pages created after it starts
+        install_guard(browser)
         # A service worker's requests would bypass the read-only guard, so none may start
         context = browser.new_context(viewport: { width: 1680, height: 1100 }, serviceWorkers: "block")
         page = context.new_page
-        install_guard(context, page)
+        verify_guard(page)
         watch(page)
         yield page
       end
     end
   end
 
+  # BROWSER=true opens a visible window, to watch the run
+  def show_browser?
+    %w[1 true yes].include?(ENV["BROWSER"].to_s.strip.downcase)
+  end
+
   # The read-only guard: only GET and HEAD leave the browser, plus the single sign-in POST. Chrome
   # holds each guarded request until we answer, so if this code breaks the request is never sent.
-  def install_guard(context, page)
-    cdp = context.new_cdp_session(page)
+  def install_guard(browser)
+    # On the whole browser, not one tab, so a window the page opens is guarded too
+    cdp = browser.new_browser_cdp_session
     # Answered on another thread: this callback runs on the one that reads Chrome's replies
     cdp.on("Fetch.requestPaused", ->(event) { Thread.new { guard(cdp, event) } })
     cdp.send_message("Fetch.enable", params: { patterns: GUARDED_TYPES.map { |type| { urlPattern: "*", resourceType: type } } })
-    verify_guard(page)
   end
 
   # Refuses to go on unless the guard really stops a write. Without this, a guard that silently did
@@ -190,7 +228,9 @@ class SmokeRunner
   def watch(page)
     page.on("pageerror", ->(error) { @problems << "JS error: #{error.message.lines.first.to_s.strip}" })
     page.on("response", lambda { |response|
-      @problems << "HTTP #{response.status} from #{URI(response.url).path}" if response.status >= 500 && own?(response.url)
+      # A tab's own request must succeed; elsewhere a 4xx can be harmless (a missing icon)
+      limit = response.request.headers.key?("turbo-frame") ? 400 : 500
+      @problems << "HTTP #{response.status} from #{URI(response.url).path}" if response.status >= limit && own?(response.url)
     })
   end
 
@@ -210,12 +250,40 @@ class SmokeRunner
       link = first_record_path(page, spec[:path])
       name = "#{spec[:path]}/:id"
       if link
-        check(name) { open_page(page, link) || link } || screenshot(page, name)
+        opened = check(name) { open_page(page, link) || link }
+        screenshot(page, name) unless opened
+        click_tabs(page, name) if opened && spec[:tabs]
       else
         # Not a pass: the demo firm has nothing to open, so the page was not tested
-        check(name) { :skipped }
+        check(name) { { skipped: "no record to open" } }
       end
     end
+  end
+
+  def click_tabs(page, page_name)
+    tabs = page.evaluate(TABS_JS)
+    # A page expected to have tabs but showing none is broken, not finished
+    return check("#{page_name} > tabs") { raise CheckFailed, "no tabs found on the page" } if tabs.empty?
+
+    tabs.each do |tab|
+      name = "#{page_name} > #{tab['label']}"
+      check(name) { click_tab(page, tab) } || screenshot(page, name)
+    end
+  end
+
+  def click_tab(page, tab)
+    href = tab["href"]
+    return { skipped: "opening it would create the record's folder" } if page.evaluate(CREATES_FOLDER_JS, arg: href)
+
+    link = page.locator(%(main a[href="#{href}"][data-bs-toggle="pill"], main a[href="#{href}"][data-bs-toggle="tab"])).first
+    # A grouped tab sits in a dropdown that has to be opened first, as a user would
+    link.locator("xpath=ancestor::*[contains(@class,'dropdown')][.//a[@data-bs-toggle='dropdown']][1]//a[@data-bs-toggle='dropdown']").first.click if tab["inMenu"]
+    link.click(timeout: SETTLE_TIMEOUT_MS)
+    page.wait_for_function(TAB_READY_JS, arg: href, timeout: SETTLE_TIMEOUT_MS)
+    raise CheckFailed, "the tab failed to load" if page.query_selector("#{href} .turbo-frame-error")
+    raise CheckFailed, "the tab is empty" if page.locator(href).inner_text.strip.empty?
+
+    nil
   end
 
   def sign_in(page)
