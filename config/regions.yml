@@ -24,7 +24,7 @@ production.in:
       ready: true
     ap-south-2:
       documents: docs.caphive.com.production.ap-south-2
-      ready: false
+      ready: true
       email:
         configuration_set: irm-bounce-tracking-ap-south-2-production
         bounce_topic: arn:aws:sns:ap-south-2:825199636520:irm-ses-notifications-ap-south-2-production
