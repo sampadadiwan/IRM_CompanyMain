@@ -11,12 +11,20 @@ require "fileutils"
 require "playwright"
 
 class SmokeRunner
-  # One account per site; the two regions are independent, so each has its own password variable
+  # The sites are independent, so each has its own user. The sign-ins are not in the code: see .login_keys
   SITES = {
-    "production.in" => { url: "https://app.caphive.com", email: "demo.fund.caphive@gmail.com", password_key: "SMOKE_PASSWORD_PRODUCTION_IN" },
-    "production.us" => { url: "https://app.caphive.us", email: "fm1@demoalternatives.com", password_key: "SMOKE_PASSWORD_PRODUCTION_US" },
-    "development" => { url: "http://localhost:3001", email: "fm1@demofund.com", password_key: "SMOKE_PASSWORD_DEVELOPMENT" }
+    "production.in" => "https://app.caphive.com",
+    "production.us" => "https://app.caphive.us",
+    "staging.in" => "https://dev.altconnects.com",
+    "development" => "http://localhost:3001"
   }.freeze
+
+  # The names a site's sign-in is stored under in .env.secrets:
+  # "staging.in" => ["SMOKE_EMAIL_STAGING_IN", "SMOKE_PASSWORD_STAGING_IN"]
+  def self.login_keys(site_name)
+    suffix = site_name.upcase.tr(".", "_")
+    ["SMOKE_EMAIL_#{suffix}", "SMOKE_PASSWORD_#{suffix}"]
+  end
 
   # redis_check is left out: it tests Rails.cache, which is MySQL-backed in production, not Redis
   HEALTH_CHECKS = %w[db elastic xirr replication disk].freeze
@@ -90,9 +98,9 @@ class SmokeRunner
 
   class CheckFailed < StandardError; end
 
-  def initialize(site_name, password:, out: $stdout, root: File.expand_path("..", __dir__))
+  def initialize(site_name, email:, password:, out: $stdout, root: File.expand_path("..", __dir__))
     @site_name = site_name
-    @site = SITES.fetch(site_name)
+    @site = { url: SITES.fetch(site_name), email: email }
     @password = password
     @out = out
     @root = root

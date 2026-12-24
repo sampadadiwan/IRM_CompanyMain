@@ -8,6 +8,7 @@ opening a capital call, distribution, KYC or document (see "What it can write").
 ```bash
 bundle exec rake "smoke:run[production.in]"
 bundle exec rake "smoke:run[production.us]"
+bundle exec rake "smoke:run[staging.in]"
 bundle exec rake "smoke:run[development]"     # needs the dev server on :3001
 ```
 
@@ -16,19 +17,22 @@ read-only guard stands between your clicks and the live site.
 
 ## Setup (once)
 
-Add the demo users' passwords to `.env.secrets` (gitignored), or export them in the shell:
+Add each site's demo user to `.env.secrets` (gitignored), or export them in the shell. Use single quotes, so characters
+like `#` and `$` are read correctly:
 
 ```
-SMOKE_PASSWORD_PRODUCTION_IN=...
-SMOKE_PASSWORD_PRODUCTION_US=...
+SMOKE_EMAIL_PRODUCTION_IN='...'
+SMOKE_PASSWORD_PRODUCTION_IN='...'
 ```
 
-| Site | User |
-|---|---|
-| `production.in` | `demo.fund.caphive@gmail.com` |
-| `production.us` | `fm1@demoalternatives.com` |
+| Site | Address | Names end in |
+|---|---|---|
+| `production.in` | app.caphive.com | `_PRODUCTION_IN` |
+| `production.us` | app.caphive.us | `_PRODUCTION_US` |
+| `staging.in` | dev.altconnects.com | `_STAGING_IN` |
+| `development` | localhost:3001 | `_DEVELOPMENT` |
 
-Two-factor must stay off for both users. If it is switched on, the run fails and says so.
+Two-factor must stay off for these users. If it is switched on, the run fails and says so.
 
 ## Twice a day, with a notification
 
