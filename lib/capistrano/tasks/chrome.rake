@@ -26,6 +26,10 @@ namespace :chrome do
 
       deb = "/tmp/google-chrome-stable.deb"
       execute :wget, "-q", "-O", deb, "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+      # Refresh the package index first. A server built from an image copied to another region uses that region's
+      # Ubuntu mirror but carries the old region's index, so apt finds none of Chrome's dependencies
+      # (US DR drill, Dec 24, 2026: "libvulkan1 is not installable")
+      execute :sudo, "apt-get -o DPkg::Lock::Timeout=600 update -qq"
       # Waits for the dpkg lock: a freshly booted server's unattended upgrades hold it for some minutes
       execute :sudo, "DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -o DPkg::Lock::Timeout=600 install -y #{deb}"
       execute :rm, "-f", deb
