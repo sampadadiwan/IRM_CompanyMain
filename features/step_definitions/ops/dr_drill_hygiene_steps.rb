@@ -145,6 +145,9 @@ When("the DR drill code is exercised in a process that loads only the Rakefile")
     abort "RAILS_INITIALIZED" if Rails.application.initialized?
     Dr::PulumiLock.classify([], stack: "s", local_host: Socket.gethostname, alive: ->(_) { false })
     Dr::BackupSchedule.drill?({ "DR_DRILL" => "true" })
+    Dr::BackupSchedule.never_arm?({ "DR_DRILL_STACK" => "r" })
+    Dr::LiveStack.check(stack_name: "s-r", region: "r", home_region: "h", dns_target: nil, stack_alb: nil, drill: true)
+    Dr::DrillLog.last_passed("| 2026-11-08 10:39 | s | in | r | PASSED | 1 | b |", stack: "s", variant: "in")
     Dr::DrillTeardown.add_teardown_cell("| Date | Branch |\\n|---|---|\\n| x | b |\\n", "b",
                                         Dr::DrillTeardown.summary(passed: true, teardown: true, stop: :stopped, destroyed: 1))
     DrillStack.grade_mark(expected_drill: true, env: { "DR_DRILL_STACK" => "r" })

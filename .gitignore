@@ -11,6 +11,7 @@
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/client-onboarding/
+!.claude/skills/dr-drill/
 .gitnexus/
 app/.tmp
 app/.gitnexus

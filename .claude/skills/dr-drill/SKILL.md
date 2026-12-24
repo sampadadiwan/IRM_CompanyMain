@@ -1,0 +1,139 @@
+---
+name: dr-drill
+description: "Drive a disaster-recovery drill end to end: readiness, the drill, diagnosis if it fails, proof, teardown, record. Use when asked to run or rehearse a DR drill, continue or diagnose a failed one, or tear down a leftover drill stack. For a real outage, follow docs/operations/dr/dr_guide.md §1 instead."
+---
+
+# DR drill
+
+A drill rebuilds an environment in its DR region from real backups, proves it serves, and destroys it.
+`aws:dr_drill` does the rebuild; you do the judgement around it: is it safe to start, why did it stop,
+what does the result prove, is everything gone afterwards.
+
+| Drill | `<args>` for `aws:dr_drill` and `aws:dr_drill_teardown` | `<args>` for `aws:dr_readiness` |
+|---|---|---|
+| Staging IN (default) | `in, ap-south-2, staging.in, staging` | `staging, in, ap-south-2, staging.in` |
+| Production IN | `in, ap-south-2, production.in, production` | `production, in, ap-south-2, production.in` |
+
+US has no DR stack: say so and stop.
+
+## Approval
+
+- **A drill creates about 46 AWS resources, pushes a branch and restores real data.** Start one only when the
+  user's own words ask for that drill. "Review", "plan" or "is it ready" is a request for steps 1–2 only.
+- **Production is a separate yes**, given after they have seen the step 2 summary, for one run. A yes to staging
+  does not carry over, and a re-run after a failure needs a new one. Only then set `CONFIRM_PRODUCTION=true`.
+- **Outside every drill:** `aws:dns_cutover`, `aws:setup_infra`, `pulumi cancel`, and any change on a live server.
+  If one looks necessary, stop, explain and ask.
+- **Fixing code between runs:** make the fix in the working tree, show it, and let the user commit. See "committed code" below.
+
+## 1. Preflight
+
+Run from `~/work/IRM`, on the branch to be drilled.
+
+- **Committed code.** The servers deploy the pushed `HEAD`; rake on this machine runs the working tree. With
+  uncommitted changes the drill tests a mixture. `git status --short` must be empty; note the branch and SHA.
+- **Nothing else running.** No other drill, and no Cucumber run in this checkout: the drill switches branches.
+- **Tooling:** `../IRM-Infra/venv/bin/python --version` works; `pulumi version` works.
+- **Readiness:** `bundle exec rake "aws:dr_readiness[<args>]"`. Every ❌ is a blocker.
+- **Leftovers:** `bundle exec rake "aws:dr_drill_teardown[<args>]"` (dry run). If it lists resources, an earlier drill is
+  still up. Reusing it is faster but proves less, so ask: destroy it first, or reuse it?
+
+Done when each line has a result and every ❌ is fixed or reported as the reason to stop.
+
+## 2. Tell the user
+
+One short table: environment and region, branch and SHA, readiness result with each warning, newest backup's age,
+days since the last pass, and what it does (about 10–15 min to rebuild, then a few minutes to destroy). For
+production, ask for the separate yes here.
+
+## 3. Run
+
+Start it in the background:
+
+```bash
+TEARDOWN=true bundle exec rake "aws:dr_drill[<args>]"
+```
+
+- The transcript is `docs/operations/dr/runs/<branch>.log` (about 2 MB). Search it; never read it whole.
+- **Follow it** by watching for `▶ Phase`, `❌`, `aborted!`, `DR DRILL (PASSED|FAILED)` and `Teardown recorded`.
+  Tell the user when a phase takes far longer than its usual time.
+- Leave the checkout alone until it ends: the drill edits and commits config files on its own branch.
+- **Never kill it in phase 2 or during teardown**: that leaves a stale Pulumi lock and half-built resources.
+
+| Phase | Staging | Production (29 Aug 2026) |
+|---|---|---|
+| 2 · servers and network | 2–3 min | — |
+| 5 · install the app | 4–6 min | — |
+| 7 · restore the database | about 2 min | about 6 min |
+| Whole rebuild | 8–13 min | about 10 min |
+
+Done when the command has exited, not when `PASSED` appears: teardown runs after it.
+
+## 4. If it failed
+
+The stack is kept so you can look. Find the **first** real error; later ones are usually echoes.
+
+```bash
+grep -anE '▶ Phase|aborted!|❌|Error' docs/operations/dr/runs/<branch>.log | tail -40
+```
+
+These lines are harmless: `http request failed: SSL peer certificate or SSH remote key was not OK` (retried; it
+appears in drills that passed).
+
+| Seen before | Cause | Do |
+|---|---|---|
+| Refused: "locked by …" / "stale lock" | Another run, or a killed one | Wait. Stale: show the user the printed `pulumi cancel` command and ask |
+| Refused: "users are being sent to this stack" / "live region" | The guard is right | Stop and check the arguments. There is no override |
+| `venv/bin/python: no such file` | IRM-Infra virtualenv missing | Recreate it from `requirements.txt` |
+| `Net::SSH::ConnectionTimeout` | Server still booting, or this machine's network | Check the server is up, then re-run |
+| `sidekiq did not come up within 300s` | The app fails to boot | Read `shared/log/sidekiq.log` on that server |
+| `restore_primary exited with status` | Backup, disk or lock | Read the `[primary]` / `[replica]` lines above it |
+| `dr:verify FAILED` | One named check | The report's "Needs attention" says what to do |
+| Load-balancer checks failed | Certificate or target health | Re-check with `aws:dr_verify_edge` |
+
+- **Getting to a server:** app servers are the IPs in the transcript, user `ubuntu`, key `~/.ssh/<KEYNAME>.pem` from
+  `.env.<env>`. The database servers accept SSH only from an app server. Prove an IP is the drill's before
+  connecting: it must be in this run's "Recovered stack endpoints", not in `config/deploy/*.rb` on `main`.
+- **Look, don't repair.** A drill fixed by hand proves nothing. Fix the code, tear down, run again.
+- **To re-check without a rebuild**, on the drill's branch:
+  `DR_DRILL=true LB=true bundle exec cap <stage> recovery:verify` (`staging_in` / `production_in`). Without
+  `DR_DRILL=true` it reports a correct drill as broken. Return to the original branch afterwards.
+
+Done when you can name the cause with its transcript line, or say plainly what you ruled out. After two failures
+with the same cause, stop and discuss.
+
+## 5. Prove it
+
+Read `docs/operations/dr/runs/<branch>.md`; do not infer a pass from the exit code.
+
+- Every check, with each ⚠️ explained.
+- **RPO:** restored-to time against the start, promised 30 min. **RTO:** rebuild time, promised about 10 min.
+- "Restored data age" on the second server reads 0.0h because the first server's checks write to the database. Use
+  the RPO line instead.
+- **What it did not prove, every time:** detection, the decision, the DNS switch, and **losing the primary region**. The
+  drill still reads its backups, documents and Pulumi state from there.
+
+## 6. Tear down
+
+`TEARDOWN=true` does this after a pass. Otherwise (failed, kept, or "destroy FAILED"), once diagnosis is finished:
+
+```bash
+bundle exec rake "aws:dr_drill_teardown[<args>]"             # shows what would go
+EXECUTE=1 bundle exec rake "aws:dr_drill_teardown[<args>]"   # production: also CONFIRM_PRODUCTION=true
+```
+
+- The approved drill includes destroying its own stack. Destroying one that this session did not create needs a yes.
+- "destroy FAILED" on a Route 53 certificate record has happened (8 Nov 2026, 14:53): run it again.
+
+Done when the dry run lists **no resources**. A drill copy holds real client data and costs money, so check this
+even after a clean pass.
+
+## 7. Record
+
+- The run's row in `docs/operations/dr/dr_drills.md` is right. After a manual teardown, add "· N resources destroyed" to it.
+- You are back on the original branch, with only the drill log and this run's report changed.
+- Add any new failure to the table in step 4 of this file.
+- Leave the commit to the user. The `dr_drill_*` branch stays.
+
+Report: passed or failed, RTO and RPO against the promise, checks passed, warnings, what was not proven, teardown
+confirmed, and the link to the report.

@@ -88,7 +88,10 @@ namespace :db do
       stale = ssh.exec!("sudo du -shc /tmp/xb_* 2>/dev/null | tail -1 | awk '{print $1}'").to_s.strip
       unless stale.empty?
         puts "#{prefix}🧹 Clearing #{stale} of staging left by a previous failed restore (/tmp/xb_*)"
-        ssh.exec!("sudo rm -rf /tmp/xb_*")
+        # Only while holding the script's own lock: if a backup or another
+        # restore is running, that staging is in use, not stale
+        cleared = ssh.exec!("sudo flock -n #{Dr::BackupSchedule::WRITER_LOCK} sh -c 'rm -rf /tmp/xb_*' && echo OK").to_s
+        puts "#{prefix}⚠️  Not cleared: a backup or restore is running on #{host} and is using it" unless cleared.include?("OK")
       end
 
       # Old backup jobs cloned from the live box go FIRST, before anything
@@ -142,7 +145,8 @@ namespace :db do
       end
       # A drill must never arm: the live box is alive and writes the same
       # bucket, so an armed drill box would be a second writer on the live chain
-      drill = Dr::BackupSchedule.drill?
+      # (never_arm? also covers a restore run by hand on a drill server)
+      drill = Dr::BackupSchedule.never_arm?
       script_env << "DB_BACKUP_NO_ARM=1" if drill
       env_prefix = script_env.empty? ? "" : "env #{script_env.join(' ')} "
 

@@ -42,6 +42,8 @@ namespace :aws do
     # creating a production stack on Pulumi Cloud after its state has moved to
     # S3 is exactly the split-brain PULUMI_STATE.md warns about.
     ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}")
+    # The region defaults to AWS_REGION - the LIVE region. Never rebuild that by accident.
+    dr_live_stack_guard!(args[:stack], args[:region], drill: false)
     setup_infra(args[:stack], args[:web_server_name], args[:db_server_name], args[:region], args[:env_variant], args[:branch])
   end
 
@@ -299,19 +301,7 @@ namespace :aws do
 
     # --- 8. Drill recency -------------------------------------------------------
     drill_log = Rails.root.join("docs/operations/dr/dr_drills.md")
-    last_pass = nil
-    if File.exist?(drill_log)
-      File.readlines(drill_log).each do |line|
-        # | Date | Stack | Variant | Region | Result | RTO | Branch |
-        cols = line.split("|").map(&:strip).reject(&:empty?)
-        next unless cols.size == 7 # skips the title line, header row, and separator row
-
-        row_date, row_stack, row_variant, _region, row_result, = cols
-        next unless row_result == "PASSED" && row_stack == stack && row_variant == env_variant
-
-        last_pass = [last_pass, Time.parse(row_date)].compact.max rescue last_pass
-      end
-    end
+    last_pass = File.exist?(drill_log) ? Dr::DrillLog.last_passed(File.read(drill_log), stack: stack, variant: env_variant) : nil
     if last_pass.nil?
       check.("DR drill recency (#{env_variant})", :warn, "no PASSED drill on record — run TEARDOWN=true rake \"aws:dr_drill[#{env_variant}]\"")
     else
@@ -383,6 +373,10 @@ namespace :aws do
     # through, after it had already provisioned. Fatal here, unlike the
     # dr_readiness scorecard which only reports. See aws_utils.rb.
     ensure_pulumi_backend!(env_name)
+
+    # Never drill the stack that serves users: the restore deletes its database
+    # and TEARDOWN destroys it. A refusal is not a drill, so nothing is logged.
+    dr_live_stack_guard!(stack, region, drill: true)
 
     # --- Refuse a colliding run BEFORE anything is logged ---------------------
     # A refusal here is not a drill: it writes no drill row and no report
@@ -570,6 +564,33 @@ namespace :aws do
       raise destroy_error if destroy_error
     end
     end
+  end
+
+  # Destroys a drill stack that aws:dr_drill left up: a FAILED drill (always kept for diagnosis),
+  # one run without TEARDOWN=true, or one whose destroy failed. Loads the keys, state backend and
+  # passphrase that a hand-run `pulumi destroy` needs. Refuses a stack that is serving users.
+  #   rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"             # dry run
+  #   EXECUTE=1 rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"
+  # production also needs CONFIRM_PRODUCTION=true
+  desc "Destroy a DR drill stack left up after a drill (dry run; EXECUTE=1 destroys)"
+  task :dr_drill_teardown, [:env_variant, :region, :env_name, :stack] do |_t, args|
+    args.with_defaults(env_variant: "in", stack: "staging")
+    stack = args[:stack]
+    execute = ENV["EXECUTE"] == "1"
+    env_name = args[:env_name] || "#{stack}.#{args[:env_variant]}"
+    abort "❌ Tearing down a production drill needs CONFIRM_PRODUCTION=true" if execute && stack == "production" && ENV["CONFIRM_PRODUCTION"] != "true"
+
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
+    ensure_pulumi_backend!(env_name)
+    # Same refusal as the drill itself: never the live stack, no override
+    dr_live_stack_guard!(stack, region, drill: true)
+
+    out = run_cmd("pulumi destroy --stack #{stack}-#{region} #{execute ? '--yes' : '--preview-only'} --color=always", "../IRM-Infra")
+    next puts("\nℹ️  Dry run — nothing destroyed. Re-run with EXECUTE=1.") unless execute
+
+    puts "🧹 #{stack}-#{region}: #{Dr::DrillTeardown.destroyed_count(out) || '?'} resources destroyed"
   end
 
   # MANUAL-ONLY by design: DNS cutover is the moment a rebuilt region becomes

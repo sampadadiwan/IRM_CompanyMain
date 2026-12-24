@@ -205,8 +205,7 @@ TMPDIR="${MYSQL_TMPDIR}/xb_$$"
 STAGING_FULL="${TMPDIR}/staging_full"
 TEST_RESTORE="${TMPDIR}/test_restore"
 PRIMARY_RESTORE="${TMPDIR}/primary_restore"
-
-mkdir -p "$TMPDIR"
+# $TMPDIR is created by start_work, once this run holds the lock
 
 retry() {
   local max=$1; shift; local cmd=("$@"); local n=0
@@ -747,6 +746,8 @@ incr_backup() {
     fi
 }
 
+# Removes ALL staging folders, not just this run's - so call it only while holding
+# the lock (start_work / the end of main), when no other run can be using one.
 cleanup() {
   echo "→ Cleaning up temporary directory: $TMPDIR"
   rm -rf "$TMPDIR"
@@ -781,12 +782,18 @@ EOF
 # base. Incrs skip when a writer is active (the next one fires in 30 min);
 # fulls wait up to 30 min then fail loudly — a stuck lock must surface, not
 # silently cost the nightly full.
+# Restores take the same lock: a cron tick must not start beside one, and a
+# restore must not start under a running backup. They wait up to 5 min, BEFORE
+# MySQL is stopped or anything is deleted.
 WRITER_LOCK="/var/lock/db_backup_xtra_writer.lock"
 acquire_writer_lock() {
   exec 9>"$WRITER_LOCK"
   case "$1" in
     wait)
       flock -w 1800 9 || { echo "ERROR: backup writer lock not acquired within 30 min — another backup still running?" >&2; exit 1; }
+      ;;
+    restore)
+      flock -w 300 9 || { echo "ERROR: a backup or another restore is running on this host (lock $WRITER_LOCK) — nothing was changed; retry when it finishes" >&2; exit 1; }
       ;;
     skip)
       flock -n 9 || { echo "ℹ️ Another backup writer is active — skipping this incremental."; exit 0; }
@@ -805,22 +812,29 @@ require_armed() {
   fi
 }
 
-main() {
-  cleanup # Initialize: Clean up any previous temporary files
+# Takes the lock, THEN clears staging left by earlier failed runs. The order is
+# the point: this used to clear first, so every cron tick - even on an unarmed
+# host, even one about to skip - deleted the files of a running restore or full.
+start_work() {
+  acquire_writer_lock "$1"
+  cleanup
   mkdir -p "$TMPDIR"
+}
 
+main() {
   case "${1:-}" in
     full)
       require_armed
-      acquire_writer_lock wait
+      start_work wait
       full_backup
       ;;
     incr)
       require_armed
-      acquire_writer_lock skip
+      start_work skip
       incr_backup
       ;;
     restore_test)
+      start_work restore
       restore_latest_chain
       if validate_restore "$PRIMARY_RESTORE"; then
         echo "✅ Test restore succeeded."
@@ -830,6 +844,7 @@ main() {
       fi
       ;;
     restore_primary)
+      start_work restore
       stop_mysql_server
       # Free space from earlier attempts BEFORE downloading/decompressing —
       # the download is what fills the disk, so this has to come first.
@@ -853,6 +868,7 @@ main() {
       if [[ "$incr_key" == "nil" ]]; then
           incr_key=""
       fi
+      start_work restore
       prepare_restore_from_keys "$full_key" "$incr_key"
       if validate_restore "$PRIMARY_RESTORE"; then
         echo "✅ Test restore from specific backup succeeded."
@@ -871,6 +887,7 @@ main() {
       if [[ "$incr_key" == "nil" ]]; then
           incr_key=""
       fi
+      start_work restore
       stop_mysql_server
       prune_parked_datadirs # same reason as restore_primary above
       purge_datadir

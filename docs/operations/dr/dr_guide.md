@@ -82,7 +82,13 @@ What a drill does differently from a real recovery (OpenSpec `fix-dr-drill-hygie
 - **It never contacts users** (OpenSpec `fix-dr-drill-contacts-users`). On a drill server, and only there, email is intercepted, requests to WhatsApp (WATI), SMS (Twilio) and push (Expo) are answered locally, no timed jobs are registered, and the drill deploy clears the cron. Verify shows "Drill cannot contact users" with a count of what was held back. Every drill server logs `🛑 DRILL STACK (<region>): all outgoing contact suppressed` at boot.
   - **The real app is never affected:** all of this keys on `DR_DRILL_STACK`, which only a drill branch's `.env` has. A test fails if any committed `.env` file carries it.
   - **Side effect:** sign-in codes are suppressed too. To sign in to a drill copy by hand, use a user without a second login step.
-- **It never arms backups** (`DR_DRILL=true`); see §10.
+- **It never arms backups** (`DR_DRILL=true`); see §10. A restore run by hand on
+  a drill server does not arm them either (its `DR_DRILL_STACK` mark is enough).
+- **It refuses the live stack**: the environment's own region, or any stack the
+  app's DNS points at. There is no override for a drill. `aws:setup_infra`
+  refuses too, unless `ALLOW_LIVE_STACK=<stack>-<region>` is set to rebuild in place.
+- **A failed drill is kept for diagnosis.** Destroy it afterwards with
+  `rake "aws:dr_drill_teardown[in, <region>, <env>, <stack>]"` (dry run), then `EXECUTE=1`.
 - **The end-of-run checks prove all of this.** Verify shows "Drill stack marked (no pages)" in a drill, and fails a *real* recovery that is marked as one (it would never page). It also shows "Backup checkpoint fresh": the first backup after the restore must base on the restored data. Teardown happens after the report is written, so its outcome (services stopped · N resources destroyed) goes into the drill's row in `dr_drills.md`.
 
 `docs/operations/dr/dr_drills.md` and the drill-recency check in `aws:dr_readiness` both key
@@ -218,21 +224,25 @@ sudo /usr/local/bin/db_backup_xtra.sh restore_primary
 
 # Primary region's S3 unreachable — restore from the DR-region replica bucket.
 # From an app server:
-rake "db:restore_primary_remote[<bucket>-replica-backup-xtra, <dr-region>]"
+# (replica bucket names differ per environment: AWS_S3_BUCKET_REPLICA_XTRA in
+#  .env.<env>, else "<AWS_S3_BUCKET_REPLICA>-backup-xtra")
+rake "db:restore_primary_remote[<replica-backup-bucket>, <dr-region>]"
 # Or directly on the DB server:
-sudo env BUCKET_OVERRIDE=<bucket>-replica-backup-xtra AWS_REGION_OVERRIDE=<dr-region> \
+sudo env BUCKET_OVERRIDE=<replica-backup-bucket> AWS_REGION_OVERRIDE=<dr-region> \
      /usr/local/bin/db_backup_xtra.sh restore_primary
 
 # Both boxes in parallel, then replication reset (what §5 runs internally):
 rake "db:restore_all_remote"                       # from an app server
 ```
 
-The existing MySQL data directory is **deleted**, not preserved. Restores only
-ever run on new infrastructure or in DR — never in place on a box holding data
-worth keeping — so the replaced datadir is by definition either a virgin MySQL
-or a previous restore of the same backup chain, and keeping it bought no
-recoverability. The removal happens only *after* the replacement backup has been
-downloaded and prepared, so a failed download aborts before anything is touched.
+> ⚠️ **The existing MySQL data directory is deleted FIRST, before the backup is
+> downloaded** (`purge_datadir`: the disk cannot hold both). If the download then
+> fails, this box has no local database and the restore must be re-run. Never
+> run `restore_primary` on a box whose data you may still need: promote the
+> replica instead (`dr:fix:promote_replica`).
+
+A restore takes the same lock as the backups. If a backup is running it waits up
+to 5 minutes, then stops with "nothing was changed".
 
 If MySQL fails to start on the restored data, there is no local rollback copy by
 design: re-run the restore, or restore an earlier point in the chain with

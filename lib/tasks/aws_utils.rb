@@ -416,6 +416,52 @@ module AwsUtils
     parsed["IPs"] or raise "Stack #{stack_name} has no 'IPs' output — has `pulumi up` been run on it?"
   end
 
+  # Stops a drill or rebuild aimed at the stack that is serving users (Dr::LiveStack decides).
+  # Called by aws:dr_drill and aws:setup_infra before anything is changed. Read-only.
+  def dr_live_stack_guard!(stack, region, drill:)
+    stack_name = "#{stack}-#{region}"
+    alb = dr_stack_alb(stack_name)
+    # A stack with no load balancer cannot be serving anyone, so DNS need not be asked
+    dns = alb.nil? ? nil : dr_app_dns_target(stack, region)
+    result = Dr::LiveStack.check(stack_name: stack_name, region: region, home_region: ENV.fetch("AWS_REGION", nil),
+                                 dns_target: dns, stack_alb: alb, drill: drill, override: ENV.fetch("ALLOW_LIVE_STACK", nil))
+    abort "❌ #{result.message}" unless result.allowed
+
+    puts "🛡️  #{result.message}"
+  end
+
+  # The stack's load balancer DNS name; nil when the stack does not exist or was destroyed;
+  # :unknown when Pulumi could not answer, or the stack is up but reports no load balancer
+  # (stacks last applied before outputs.py exported it).
+  def dr_stack_alb(stack_name)
+    pulumi_stack_output(stack_name).dig("alb", "dns_name") || :unknown
+  rescue StandardError => e
+    e.message.match?(/no stack named|has no 'IPs' output/) ? nil : :unknown
+  end
+
+  # Where the app's DNS record sends users now (same record aws:dns_cutover changes);
+  # nil when there is no record; :unknown when Route 53 could not answer.
+  def dr_app_dns_target(stack, region)
+    domain = YAML.load_file("../IRM-Infra/Pulumi.#{stack}-#{region}.yaml").dig("config", "IRM-infra:domain_name").to_s.delete_prefix("*.")
+    return :unknown if domain.empty?
+
+    zone, _err, ok = Open3.capture3("aws", "route53", "list-hosted-zones-by-name", "--dns-name", domain, "--max-items", "1",
+                                    "--query", "HostedZones[0].[Id,Name]", "--output", "text")
+    zone_id, zone_name = zone.split
+    # Route 53 answers with the NEXT zone when the asked one does not exist
+    return :unknown unless ok.success? && zone_name == "#{domain}."
+
+    record = "#{stack == 'production' ? 'app' : 'dev'}.#{domain}."
+    out, _err, ok = Open3.capture3("aws", "route53", "list-resource-record-sets", "--hosted-zone-id", zone_id.sub("/hostedzone/", ""),
+                                   "--query", "ResourceRecordSets[?Name=='#{record}']", "--output", "json")
+    return :unknown unless ok.success?
+
+    records = JSON.parse(out)
+    records.filter_map { |r| r.dig("AliasTarget", "DNSName") || r.dig("ResourceRecords", 0, "Value") }.first
+  rescue StandardError
+    :unknown
+  end
+
   # Pulumi stack naming convention: <stack>-<region> (e.g. production-ap-south-2).
   # env_variant (in/us) deliberately does NOT appear in the stack name — the region
   # already implies the variant. The variant only selects app-repo file names
