@@ -4,7 +4,8 @@ Feature: A DR drill copy never contacts users, and the real app is untouched
   be invisible to users: no email, WhatsApp, SMS or push notification, and no timed job that
   would send one. Drill servers carry DR_DRILL_STACK (written only into a drill branch's .env),
   and only there does the app stop every outgoing channel at one choke point each: a mail
-  interceptor, a guard on outgoing web requests to the messaging providers, and no timed jobs.
+  interceptor, a guard that lets web requests reach only AWS and the drill's own network, and no
+  timed jobs.
   The real app never has the flag, so none of this switches on for it.
 
   These scenarios exercise DrillStack's pieces directly; activating them process-wide would
@@ -17,8 +18,8 @@ Feature: A DR drill copy never contacts users, and the real app is untouched
     Then that email is not delivered
     And 1 outgoing message has been suppressed
 
-  # H2 / H3 / H4 — Happy path: WhatsApp, push and SMS requests never leave a drill server
-  Scenario Outline: A request to a messaging provider is answered locally on a drill copy
+  # H2 / H3 / H4 — Happy path: no request to an outside service leaves a drill server
+  Scenario Outline: A request to an outside service is answered locally on a drill copy
     Given an in-memory cache for the drill suppression count
     When a guarded request is sent to "<host>"
     Then it is answered locally with a 200 and no connection is made
@@ -29,6 +30,12 @@ Feature: A DR drill copy never contacts users, and the real app is untouched
       | live-server-1234.wati.io |
       | exp.host                 |
       | verify.twilio.com        |
+      | hooks.slack.com          |
+      | api.hubapi.com           |
+      | api.digio.in             |
+      | app.caphive.us           |
+      | email.us-east-1.amazonaws.com |
+      | s3.amazonaws.com.evil.example |
 
   # E3 — Edge case: everything a drill itself needs still goes out
   Scenario Outline: Requests to other hosts pass through the guard
@@ -36,10 +43,18 @@ Feature: A DR drill copy never contacts users, and the real app is untouched
     Then it is passed through to the real connection
 
     Examples:
-      | host                           |
-      | s3.ap-south-1.amazonaws.com    |
-      | github.com                     |
-      | api.twilio.com.evil.example    |
+      | host                        |
+      | s3.ap-south-1.amazonaws.com |
+      | ssm.us-east-2.amazonaws.com |
+      | 10.0.3.214                  |
+      | localhost                   |
+      | 127.0.0.1                   |
+
+  # H7 — the curl library (DocuSign) does not go through Ruby's own web client
+  Scenario: A curl request to an outside service is refused, and one to AWS is not
+    Given an in-memory cache for the drill suppression count
+    Then a guarded curl request to "https://demo.docusign.net/x" is refused
+    And a guarded curl request to "https://s3.us-east-2.amazonaws.com/x" is allowed
 
   # H5 — Happy path: no timed jobs on a drill copy
   Scenario: Timed jobs are not registered on a drill stack

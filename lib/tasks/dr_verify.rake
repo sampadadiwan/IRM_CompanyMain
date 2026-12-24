@@ -209,6 +209,13 @@ namespace :dr do
       check.call("S3 app bucket reachable", :ok, bucket)
     end
 
+    guarded.call("Document download") do
+      # The newest documents in the RESTORED database, fetched from the file store the app uses
+      rows = Document.unscoped.where(deleted_at: nil).where.not(file_data: nil).order(id: :desc).limit(50).pluck(:id, :file_data)
+      grade = Dr::DocumentDownload.grade(rows) { |data| FileUploader.uploaded_file(data).read }
+      check.call("Document download", grade.status, grade.detail)
+    end
+
     guarded.call("Drill marker") do
       # Read from THIS server's own environment (.env loaded by the app): a
       # drill's servers must be marked, a real recovery's must not be
@@ -226,7 +233,7 @@ namespace :dr do
         crontab = `crontab -l 2>/dev/null`
         grade = DrillStack.grade_silence(
           mail_intercepted: DrillStack.mail_intercepted?,
-          requests_guarded: Net::HTTP <= DrillStack::OutboundGuard,
+          requests_guarded: DrillStack.requests_guarded?,
           timed_jobs: Sidekiq::Cron::Job.all.size,
           crontab_installed: crontab.include?("Begin Whenever generated tasks"),
           suppressed: DrillStack.suppressed_count

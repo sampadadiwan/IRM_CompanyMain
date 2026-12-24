@@ -1031,11 +1031,13 @@ module AwsUtils
   end
 
   # Runs one script on every remembered server at once and prints one line for each. Never raises.
-  def on_new_servers(script, success_word, success_text, failure_text)
+  # only: :app_ips or :db_hosts, else every new server. Returns whether every one of them succeeded.
+  def on_new_servers(script, success_word, success_text, failure_text, only: nil)
     require "net/ssh"
     servers = @dr_paused_servers
     keys = dr_ssh_keys(servers[:stack], servers[:env_variant])
     targets = servers[:app_ips].map { |ip| [ip, nil] } + servers[:db_hosts].map { |host| [host, servers[:app_ips].first] }
+    targets.select! { |host, _hop| servers[only].include?(host) } if only
     results = targets.map do |host, hop|
       Thread.new { [host, run_on_new_server(host, hop, keys, script)] }
     end.map(&:value)
@@ -1043,8 +1045,36 @@ module AwsUtils
       ok = output.include?(success_word)
       puts "  #{ok ? '✓' : '⚠️ '} #{host}: #{ok ? success_text : "#{failure_text} (#{output.strip.lines.last.to_s.strip})"}"
     end
+    results.any? && results.all? { |_host, output| output.include?(success_word) }
   rescue StandardError => e
     puts "⚠️  #{failure_text} (#{e.class}: #{e.message})"
+    false
+  end
+
+  # A drill must reach nobody, and must not write to the live backups, from its very first second.
+  # Stops the drill here, before anything is installed, if that cannot be shown for every server.
+  def prove_quiet_start!(stack, region)
+    puts "🤫 Checking that no copied app, job or alert has run on the new servers"
+    quiet = on_new_servers(Dr::QuietStart::CHECK, "QUIET", "nothing has started since it was built", "NOT quiet")
+    raise "A drill server is not held back, so it could contact people or write to live backups. The drill stopped." unless quiet
+
+    # Asked of AWS itself: the monitoring server may only talk inside its own network
+    out, err, status = Open3.capture3("aws", "ec2", "describe-security-groups", "--region", region, "--filters",
+                                      "Name=group-name,Values=observability-sg-#{region}-#{stack}-*",
+                                      "--query", "SecurityGroups[].IpPermissionsEgress[].[IpRanges[].CidrIp,Ipv6Ranges[].CidrIpv6]", "--output", "json")
+    ranges = status.success? ? JSON.parse(out).flatten : []
+    closed = ranges.any? && ranges.all? { |range| range.start_with?("10.") }
+    raise "The drill's monitoring server can reach the internet, or could not be checked (#{ranges.join(', ')}#{err.strip}). The drill stopped." unless closed
+
+    puts "  ✓ monitoring can only reach its own network (#{ranges.join(', ')})"
+    record_dr_evidence("Drill servers silent from the start",
+                       "no copied app, job or scheduler ran before the drill's own version; monitoring cut off from the internet",
+                       "transcript, phase 3")
+  end
+
+  def release_from_hold!(group, script)
+    released = on_new_servers(script, "RELEASED", "released from the hold", "NOT released", only: group)
+    raise "A drill server could not be released from its hold. The drill stopped." unless released
   end
 
   # One server's output, or the error text once the deadline passes. DB servers are reached through
@@ -1131,6 +1161,8 @@ module AwsUtils
     dr_phase "Phase 2/9 · Provision infrastructure (pulumi up)"
     puts "⬆️ Running pulumi up for stack: #{stack}. (This could take a long time, please be patient)"
     # Run pulumi to setup the aws infra
+    # A drill's DR_DRILL=true reaches Pulumi through the environment: its servers start with the app,
+    # jobs and scheduler held back, and monitoring cut off from the internet (drill_quiet.py)
     run_cmd("pulumi up --stack #{stack}-#{region} --yes --color=always", "../IRM-Infra")
 
     if (upd = pulumi_update_record("#{stack}-#{region}"))
@@ -1200,7 +1232,9 @@ module AwsUtils
     wait_for_ssh(stack, env_variant, app_server_ips)
     pause_auto_updates(stack, env_variant, app_server_ips, db_hosts)
     schedule_drill_shutdown if Dr::BackupSchedule.drill?
+    prove_quiet_start!(stack, region) if Dr::BackupSchedule.drill?
     strip_old_backup_jobs_early(stack, env_variant, app_server_ips.first, db_hosts)
+    release_from_hold!(:db_hosts, Dr::QuietStart::RELEASE_DB) if Dr::BackupSchedule.drill?
 
     if branch_name.to_s.strip.empty?
       # ------------------- LEGACY INTERACTIVE MODE -------------------
@@ -1232,6 +1266,8 @@ module AwsUtils
     end
 
     dr_phase "Phase 5/9 · Deploy the application to both app servers"
+    # Nothing starts here: the deploy below starts the app, now marked as a drill
+    release_from_hold!(:app_ips, Dr::QuietStart::RELEASE_APP) if Dr::BackupSchedule.drill?
     # Deploy the app
     run_cmd("branch=#{branch_name} LB=true bundle exec cap #{stack}_#{env_variant} recovery:delete_old_assets")
     # SKIP_MIGRATE: deploy-time migrations are meaningless before the restore

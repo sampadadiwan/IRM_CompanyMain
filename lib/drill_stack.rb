@@ -11,6 +11,7 @@
 #
 # Plain Ruby, required at boot by config/initializers/exception_notification.rb and
 # lib/critical_error_whatsapp.rb (the notifier must not autoload at the moment it fires).
+require "ipaddr"
 require "net/http"
 
 module DrillStack
@@ -18,14 +19,18 @@ module DrillStack
   # A drill runs the real app on a copy of real data. On a drill stack, and ONLY there, every
   # outgoing channel is stopped at one choke point each, so no user ever hears from the copy:
   # - email: MailInterceptor (every mailer passes ActionMailer's interceptors);
-  # - WhatsApp (WATI), push (Expo), SMS (Twilio, via Faraday's Net::HTTP adapter):
-  #   OutboundGuard on Net::HTTP#request, matching these providers' hosts only;
+  # - everything sent over the web (WhatsApp, SMS, push, Slack, HubSpot, e-signing, webhooks ...):
+  #   OutboundGuard on Net::HTTP#request and CurlGuard on the curl library. Only this stack's own
+  #   network and AWS are let through (ALLOWED_HOSTS): a list of what to block would miss the next
+  #   integration somebody adds;
   # - timed jobs: register_timed_jobs? is false (config/initializers/sidekiq.rb), and the drill
   #   deploy clears the whenever crontab (config/deploy.rb).
   # The real app never has DR_DRILL_STACK, so activate! does nothing there.
 
-  # Hosts of the providers that reach a person outside email. Exact host or a subdomain of it.
-  BLOCKED_HOSTS = [/(\A|\.)wati\.io\z/, /\Aexp\.host\z/, /(\A|\.)twilio\.com\z/].freeze
+  # What a drill copy may still call: itself, and AWS (documents, backups, settings)
+  ALLOWED_HOSTS = [/\Alocalhost\z/, /\.amazonaws\.com\z/].freeze
+  # The AWS services that send messages to people are not among them
+  AWS_MESSAGING = /\A(email|email-smtp|sns|sms-voice|social-messaging)\./
   # Rails.cache key counting what a drill copy held back (shown by dr:verify)
   SUPPRESSED_KEY = "dr:drill_suppressed"
 
@@ -37,9 +42,9 @@ module DrillStack
     end
   end
 
-  # Prepended to Net::HTTP on drill stacks: a request to a messaging provider is answered
-  # locally (a 200 saying "suppressed") instead of being sent. Everything else - S3, GitHub, AWS -
-  # passes through, so the drill itself keeps working.
+  # Prepended to Net::HTTP on drill stacks: a request to an outside service is answered
+  # locally (a 200 saying "suppressed") instead of being sent. S3 and the stack's own servers
+  # pass through, so the drill itself keeps working.
   module OutboundGuard
     def request(req, body = nil, &block)
       return super unless DrillStack.blocked_host?(address)
@@ -53,18 +58,44 @@ module DrillStack
 
     private
 
-    # No socket to a messaging provider at all: Net::HTTP.start would otherwise open one
+    # No socket to an outside service at all: Net::HTTP.start would otherwise open one
     # (and a TLS handshake) before any request is made
     def connect
       super unless DrillStack.blocked_host?(address)
     end
   end
 
+  class Blocked < StandardError; end
+
+  # Prepended to Ethon::Easy on drill stacks: the curl library, used by DocuSign and by one Faraday
+  # adapter, does not pass through Net::HTTP. Every request sets its address here first.
+  module CurlGuard
+    def url=(value)
+      host = URI.parse(value.to_s).host
+      if DrillStack.blocked_host?(host)
+        DrillStack.record_suppressed("request to #{host}")
+        raise Blocked, "DR drill: a request to #{host} was held back"
+      end
+      super
+    end
+  end
+
   module_function
 
+  # Everything is blocked unless it is known to be needed
   def blocked_host?(host)
     name = host.to_s.downcase
-    BLOCKED_HOSTS.any? { |pattern| name.match?(pattern) }
+    return false if name.empty? || own_network?(name)
+
+    name.match?(AWS_MESSAGING) || ALLOWED_HOSTS.none? { |pattern| name.match?(pattern) }
+  end
+
+  # An address inside this server or its private network
+  def own_network?(name)
+    address = IPAddr.new(name)
+    address.private? || address.loopback? || address.link_local?
+  rescue IPAddr::Error
+    false
   end
 
   # A 200 response with a small JSON body, so callers proceed without retrying or raising
@@ -93,6 +124,11 @@ module DrillStack
     !drill?(env)
   end
 
+  # Both ways out are guarded (dr:verify)
+  def requests_guarded?
+    Net::HTTP <= OutboundGuard && (!defined?(Ethon::Easy) || Ethon::Easy <= CurlGuard) ? true : false
+  end
+
   # Switches the silence on, only on a drill stack. Called once at boot by
   # config/initializers/drill_stack.rb. Returns whether it switched anything on.
   def activate!(env = ENV)
@@ -100,6 +136,7 @@ module DrillStack
 
     ActionMailer::Base.register_interceptor(MailInterceptor)
     Net::HTTP.prepend(OutboundGuard) unless Net::HTTP <= OutboundGuard
+    Ethon::Easy.prepend(CurlGuard) if defined?(Ethon::Easy) && !(Ethon::Easy <= CurlGuard)
     # Safeguard: say so loudly, so a real server that somehow got the flag shows it at once
     message = boot_message(env)
     Rails.logger&.warn(message)
@@ -108,8 +145,8 @@ module DrillStack
   end
 
   def boot_message(env = ENV)
-    "🛑 DRILL STACK (#{region(env)}): all outgoing contact suppressed — email, WhatsApp, SMS and push are held back " \
-      "and timed jobs are off. If this is NOT a DR drill server, remove DR_DRILL_STACK from .env and redeploy."
+    "🛑 DRILL STACK (#{region(env)}): all outgoing contact suppressed — email, WhatsApp, SMS, push and every other outside service " \
+      "are held back and timed jobs are off. If this is NOT a DR drill server, remove DR_DRILL_STACK from .env and redeploy."
   end
 
   # Is the drill mail interceptor registered? Reads the mail gem's PUBLIC registry
@@ -125,12 +162,12 @@ module DrillStack
     grade = Dr::BackupSchedule::Grade
     live = []
     live << "mail delivery is live" unless mail_intercepted
-    live << "WhatsApp/SMS/push requests are not guarded" unless requests_guarded
+    live << "requests to outside services are not guarded" unless requests_guarded
     live << "#{timed_jobs} timed jobs registered" if timed_jobs.positive?
     live << "the cron (whenever) is installed" if crontab_installed
     return grade.new(:fail, "#{live.join('; ')} — this drill copy could contact real users") if live.any?
 
-    grade.new(:ok, "nothing can reach users: mail intercepted, messaging hosts guarded, no timed jobs (#{suppressed} held back so far)")
+    grade.new(:ok, "nothing can reach users: mail intercepted, every outside service blocked, no timed jobs (#{suppressed} held back so far)")
   end
 
   # The drill's region ("ap-south-2"), or nil on every real environment

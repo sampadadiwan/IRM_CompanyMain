@@ -45,6 +45,7 @@ def handle(line)
     say "#{@phase} · ⏱️ #{Regexp.last_match(1)}" if @phase
     @phase = nil
   when /🗄️ Backup chosen \((\w+)\): (.+)/ then say "🗄️ Restoring #{Regexp.last_match(2)}"
+  when /✓ monitoring can only reach its own network/ then say "🤫 Nothing from live has run on the new servers, and monitoring is cut off"
   when /✓ \S+: automatic updates paused/
     @paused += 1
     say "⏸️ Automatic updates paused on all #{@paused} servers" if @paused == 4
