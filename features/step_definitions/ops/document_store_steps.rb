@@ -30,14 +30,12 @@ When("a production process without RAILS_ENV starts in {string}") do |region|
   end
 end
 
-Then("its documents and uploads use the bucket and region from .env") do
+Then("its documents use the bucket and region from .env") do
   today = DocumentStore::Bucket.new(name: @store_env.fetch("AWS_S3_BUCKET"), region: @store_env.fetch("AWS_S3_REGION"))
-  expect([@store_choice.documents, @store_choice.uploads]).to eq([today, today])
+  expect(@store_choice.documents).to eq(today)
 end
 
-Then("documents are in {string} and uploads go to {string}") do |documents, uploads|
-  expect([@store_choice.documents.name, @store_choice.uploads.name]).to eq([documents, uploads])
-end
+Then("its documents are in {string}") { |documents| expect(@store_choice.documents.name).to eq(documents) }
 
 Then("the region check is {string}") { |status| expect(DocumentStore.grade(@store_choice).status.to_s).to eq(status) }
 

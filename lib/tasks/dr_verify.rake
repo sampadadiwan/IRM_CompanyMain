@@ -203,10 +203,10 @@ namespace :dr do
     end
 
     guarded.call("S3 app bucket reachable") do
-      # head_bucket on the buckets the app itself uses — proves they exist and answer
-      buckets = [DocumentStore.current.documents, DocumentStore.current.uploads].uniq
-      buckets.each { |bucket| Aws::S3::Client.new(region: bucket.region).head_bucket(bucket: bucket.name) }
-      check.call("S3 app bucket reachable", :ok, buckets.map(&:name).join(", "))
+      # head_bucket on the bucket the app itself uses — proves it exists and answers
+      bucket = DocumentStore.current.documents
+      Aws::S3::Client.new(region: bucket.region).head_bucket(bucket: bucket.name)
+      check.call("S3 app bucket reachable", :ok, bucket.name)
     end
 
     guarded.call("Documents in this region") do

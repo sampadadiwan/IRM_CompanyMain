@@ -17,10 +17,10 @@ when :s3, :s3_multipart
     }
   end
 
-  # both `cache` and `store` storages are needed. The buckets are those of the region this server
-  # runs in; in the live region both are the same bucket (config/regions.yml)
+  # both `cache` and `store` storages are needed. Both are in the bucket of the region this server
+  # runs in (config/regions.yml)
   Shrine.storages = {
-    cache: Shrine::Storage::S3.new(prefix: "cache", **s3_options.call(DocumentStore.current.uploads)),
+    cache: Shrine::Storage::S3.new(prefix: "cache", **s3_options.call(DocumentStore.current.documents)),
     store: Shrine::Storage::S3.new(**s3_options.call(DocumentStore.current.documents))
   }
 when :app
