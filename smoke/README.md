@@ -15,6 +15,10 @@ bundle exec rake "smoke:run[development]"     # needs the dev server on :3001
 Add `BROWSER=true` in front to watch it run in a visible window. Don't click in that window: only the
 read-only guard stands between your clicks and the live site.
 
+## After a deploy
+
+`cap <env> deploy` ends by asking whether to run these. Enter means no. DR deploys are never asked (`config/deploy/deploy.md`).
+
 ## In a DR drill
 
 `aws:dr_drill` runs these as its last step, after the recovery is verified and before teardown. A failed page fails the

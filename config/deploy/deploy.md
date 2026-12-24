@@ -55,7 +55,7 @@ transcript) are printed by headless Chrome. Without it each download fails with 
 
 # After every deploy: post-deploy steps
 
-The last thing `cap <env> deploy` does is `post_deploy:checklist`. It lists the deployed release's
+Near its end, `cap <env> deploy` runs `post_deploy:checklist`. It lists the deployed release's
 manual steps that this environment hasn't logged as done (`post_deploy_steps/*.md`), and asks you
 to answer each one: `done`, or `skip <reason>`. Answers are logged on the env's primary server
 (`shared/post_deploy_log.jsonl`); skipped steps are asked again on the next deploy.
@@ -64,3 +64,17 @@ to answer each one: `done`, or `skip <reason>`. Answers are logged on the env's 
 - Answer later (e.g. after a CI deploy, which has no terminal and fails the checklist):
   `bundle exec cap <env> post_deploy:checklist`
 - Format and rules: `post_deploy_steps/README.md`
+
+# Last: smoke tests
+
+After the checklist, the deploy asks `Run the read-only smoke tests against <site>? [y/N]`. `y` runs them from your
+machine (`smoke/README.md`; needs the site's sign-in in `.env.secrets`).
+
+| Case | What happens |
+|---|---|
+| `y` | Runs them. If they fail, the cap command fails too, but the release stays live |
+| Enter, or anything else | Not run |
+| DR deploy (`SKIP_MIGRATE=true` or `DR_DRILL=true`) | Never asked, not run. A drill runs its own at the end |
+| No terminal (CI) | Never asked, not run |
+
+To be asked again without deploying: `bundle exec cap <env> smoke_tests:offer`.
