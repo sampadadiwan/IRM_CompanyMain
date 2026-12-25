@@ -252,6 +252,8 @@ end
 
 # The deals page has cards, not a table, until the user picks the grid
 Then("the deal cards should be {string} and come from the app being tested") do |names|
+  # Wait for the number of cards first: right after a click a single look at the page can take many seconds, on either app
+  expect(page).to have_css(".investment-opportunity-card .company-title", count: rl_list(names).size, wait: 45)
   gcs_eventually { all(".investment-opportunity-card .company-title", wait: 0).map { |title| title.text.squish }.sort == rl_list(names).sort }
   drawn_by_rust = page.has_css?("#rendered-by-rust", visible: :all, wait: 0)
   expect(drawn_by_rust ? "Rust" : "Rails").to eq(RustBackend.enabled? ? "Rust" : "Rails")

@@ -30,13 +30,12 @@ Feature: Access Rights list
     When I search the table for "Banyan"
     Then the "access_rights_table" list should have the rows "Banyan Trust, Banyan Trust" in any order
 
-  # The Rust app leaves the list to Rails when one of its rights is a user's or has permissions: the rule for Edit is not in Rust
   Scenario: A right given to a user can be edited
     Given the core lists have these access rights:
       | to             | for         |
       | user: Asha Rao | Acacia Fund |
     When I open the "/access_rights" page
-    Then the page should come from Rails
+    Then the page should come from the app being tested
     And the "access_rights_table" list should have the rows "Banyan Trust, Banyan Trust, Co-Investor, Co-Investor, Asha Rao, Asha Rao" in any order
     And the row "Acacia Fund" of the "access_rights_table" list should have the buttons "Edit, Delete"
 

@@ -1,6 +1,5 @@
 # The same file runs on Rails, or on the Rust app with RUST=true (features/support/rust_backend.rb).
 # Not here: pages, the default order, and search and sort across pages (features/funds/fund_unit_pagination.feature).
-# The Rust app draws one fund's units (fund_id); it leaves the list of all funds to Rails.
 @core
 Feature: Fund units list
   The units each folio holds. The columns are fixed: no columns button.
@@ -36,13 +35,13 @@ Feature: Fund units list
     And the page should come from the app being tested
     When I clear the list filter
     Then the "fund_units" list should show "GR1, GR2, GR3, IN1" and not "ZZ9"
-    And the page should come from Rails
+    And the page should come from the app being tested
 
   Scenario: An employee sees only the units of the funds they were given
     Given I am signed in as a plain employee of my firm
     And I was given access to the fund "Income Fund" to look only
     When I open the "/fund_units" page
-    Then the page should come from Rails
+    Then the page should come from the app being tested
     And the "fund_units" list should show "IN1" and not "GR1, GR2, GR3, ZZ9"
     And the row "IN1" of the "fund_units" list should have the buttons "Show"
     When I open the "/fund_units?fund_id={fund}" page
