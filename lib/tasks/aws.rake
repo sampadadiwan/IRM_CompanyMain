@@ -656,12 +656,13 @@ namespace :aws do
   # MANUAL-ONLY by design: DNS cutover is the moment a rebuilt region becomes
   # live — it must be an explicit human decision, so this task is never called
   # by aws:setup_infra or aws:dr_drill (drills have no DNS name to flip).
-  # It shows the current record and asks for confirmation before the UPSERT.
+  # It moves EVERY record on the load balancer the app uses now (app, www, *, the bare domain), in one
+  # change, after showing them and asking; the way back is saved first (Dr::DnsSwitch).
   # Prerequisite: a `pulumi up` on the target stack (output.json must carry
   # the ALB endpoint).
-  # ex: rake "aws:dns_cutover[production, ap-south-2, in]"           # -> app.caphive.com
-  #     rake "aws:dns_cutover[production, ap-south-2, in, custom.caphive.com]"
-  desc "MANUAL: point the app DNS record at a stack's ALB (Route53 alias, asks confirmation)"
+  # ex: rake "aws:dns_cutover[production, ap-south-2, in]"           # -> the whole site
+  #     rake "aws:dns_cutover[production, ap-south-2, in, custom.caphive.com]"   # -> that name only
+  desc "MANUAL: point the site's DNS records at a stack's load balancer (asks confirmation)"
   task :dns_cutover, [:stack, :region, :env_variant, :record_name] do |t, args|
     require 'yaml'
     require 'json'
@@ -693,51 +694,37 @@ namespace :aws do
     alb = pulumi_output["alb"] or
       raise "Stack #{stack}-#{region} has no 'alb' output — run pulumi up on it first (needs the updated outputs.py)"
 
-    # Hosted zone for the base domain
-    zone_id, err, status = Open3.capture3(
-      "aws", "route53", "list-hosted-zones-by-name",
-      "--dns-name", base_domain, "--max-items", "1",
-      "--query", "HostedZones[0].Id", "--output", "text"
-    )
-    zone_id = zone_id.strip.sub("/hostedzone/", "")
-    raise "Could not find hosted zone for #{base_domain}: #{err}" if !status.success? || zone_id.empty? || zone_id == "None"
+    zone_id, records = dr_dns_zone(base_domain)
+    old_lb = Dr::DnsSwitch.target_of(records, record_name)
+    next puts("✅ #{record_name} already points at #{alb['dns_name']}. Nothing to change.") if Dr::LiveStack.same_lb?(old_lb, alb["dns_name"])
 
-    # Show where the record points today, so the operator sees the change
-    current, _err, _status = Open3.capture3(
-      "aws", "route53", "list-resource-record-sets",
-      "--hosted-zone-id", zone_id,
-      "--query", "ResourceRecordSets[?Name=='#{record_name}.']",
-      "--output", "json"
-    )
-    puts "🔎 Current record for #{record_name}:"
-    puts current.strip.empty? ? "  (none)" : current
-    puts "\n➡️  Will UPSERT alias: #{record_name} -> #{alb['dns_name']} (ALB zone #{alb['zone_id']})"
-    puts "Type 'yes' to proceed with the DNS cutover, anything else aborts:"
+    # Everything on the old load balancer moves (app, www, *, the bare domain); a record named by hand moves alone
+    new_lb = { new_lb: alb["dns_name"], new_zone_id: alb["zone_id"] }
+    changes = old_lb ? Dr::DnsSwitch.changes(records, old_lb: old_lb, **new_lb) : []
+    changes = changes.select { |c| Dr::DnsSwitch.same_name?(c.dig("ResourceRecordSet", "Name"), record_name) } if args[:record_name]
+    # A new site has nothing to move yet: add its first record
+    changes = [Dr::DnsSwitch.create(record_name, **new_lb)] if changes.empty?
+
+    puts "➡️  Point these DNS records, now at #{old_lb || 'nothing'},\n    to #{alb['dns_name']} (#{stack}-#{region}):"
+    changes.each { |c| puts "   • #{c.dig('ResourceRecordSet', 'Name').sub('\\052', '*')} (#{c.dig('ResourceRecordSet', 'Type')})" }
+    puts "Users go to the new site from then on. Type 'yes' to switch, anything else changes nothing:"
     raise "Aborted by operator." unless STDIN.gets.to_s.strip.downcase == "yes"
 
-    change_batch = {
-      "Comment" => "DR/landing-zone cutover to #{stack}-#{region} via rake aws:dns_cutover",
-      "Changes" => [{
-        "Action" => "UPSERT",
-        "ResourceRecordSet" => {
-          "Name" => record_name,
-          "Type" => "A",
-          "AliasTarget" => {
-            "DNSName" => alb["dns_name"],
-            "HostedZoneId" => alb["zone_id"],
-            "EvaluateTargetHealth" => false
-          }
-        }
-      }]
-    }
+    # The way back, on disk before anything changes
+    undo_file = Rails.root.join("tmp", "dns_undo_#{base_domain}_#{Time.now.strftime('%Y_%m_%d_%H%M%S')}.json")
+    File.write(undo_file, JSON.pretty_generate("Comment" => "Undo of aws:dns_cutover", "Changes" => Dr::DnsSwitch.undo(records, changes)))
+
+    # One batch: Route 53 applies all of it or none
+    change_batch = { "Comment" => "Switch to #{stack}-#{region} via rake aws:dns_cutover", "Changes" => changes }
     _out, err, status = Open3.capture3(
       "aws", "route53", "change-resource-record-sets",
       "--hosted-zone-id", zone_id,
       "--change-batch", change_batch.to_json
     )
-    raise "DNS cutover failed: #{err}" unless status.success?
+    raise "DNS cutover failed, nothing was changed: #{err}" unless status.success?
 
-    puts "✅ #{record_name} now aliases the #{stack}-#{region} ALB. Propagation is TTL-bound; verify with: dig #{record_name}"
+    puts "✅ #{changes.size} records now point at #{stack}-#{region}. Users move over within about 5 minutes; check with: dig #{record_name}"
+    puts "↩️  To go back: aws route53 change-resource-record-sets --hosted-zone-id #{zone_id} --change-batch file://#{undo_file}"
   end
 
   # Pre-cutover EDGE check: hits the recovered stack's ALB directly (no DNS

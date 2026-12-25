@@ -439,27 +439,30 @@ module AwsUtils
     e.message.match?(/no stack named|has no 'IPs' output/) ? nil : :unknown
   end
 
-  # Where the app's DNS record sends users now (same record aws:dns_cutover changes);
+  # Where the app's address sends users now (the records aws:dns_cutover moves);
   # nil when there is no record; :unknown when Route 53 could not answer.
   def dr_app_dns_target(stack, region)
-    domain = YAML.load_file("../IRM-Infra/Pulumi.#{stack}-#{region}.yaml").dig("config", "IRM-infra:domain_name").to_s.delete_prefix("*.")
-    return :unknown if domain.empty?
-
-    zone, _err, ok = Open3.capture3("aws", "route53", "list-hosted-zones-by-name", "--dns-name", domain, "--max-items", "1",
-                                    "--query", "HostedZones[0].[Id,Name]", "--output", "text")
-    zone_id, zone_name = zone.split
-    # Route 53 answers with the NEXT zone when the asked one does not exist
-    return :unknown unless ok.success? && zone_name == "#{domain}."
-
-    record = "#{stack == 'production' ? 'app' : 'dev'}.#{domain}."
-    out, _err, ok = Open3.capture3("aws", "route53", "list-resource-record-sets", "--hosted-zone-id", zone_id.sub("/hostedzone/", ""),
-                                   "--query", "ResourceRecordSets[?Name=='#{record}']", "--output", "json")
-    return :unknown unless ok.success?
-
-    records = JSON.parse(out)
-    records.filter_map { |r| r.dig("AliasTarget", "DNSName") || r.dig("ResourceRecords", 0, "Value") }.first
+    host = dr_app_host(stack, region)
+    _zone_id, records = dr_dns_zone(host.split(".", 2).last)
+    # US has no app. record, only *: looking for app. alone would call a serving US stack unused
+    Dr::DnsSwitch.target_of(records, host)
   rescue StandardError
     :unknown
+  end
+
+  # A domain's Route 53 zone: [zone id, all its records]. Raises when it cannot be read.
+  def dr_dns_zone(domain)
+    out, err, ok = Open3.capture3("aws", "route53", "list-hosted-zones-by-name", "--dns-name", domain, "--max-items", "1",
+                                  "--query", "HostedZones[0].[Id,Name]", "--output", "text")
+    zone_id, zone_name = out.split
+    # Route 53 answers with the NEXT zone when the asked one does not exist
+    raise "Could not find hosted zone for #{domain}: #{err}" unless ok.success? && zone_name == "#{domain}."
+
+    zone_id = zone_id.delete_prefix("/hostedzone/")
+    out, err, ok = Open3.capture3("aws", "route53", "list-resource-record-sets", "--hosted-zone-id", zone_id, "--output", "json")
+    raise "Could not read the DNS records of #{domain}: #{err}" unless ok.success?
+
+    [zone_id, JSON.parse(out)["ResourceRecordSets"]]
   end
 
   # Pulumi stack naming convention: <stack>-<region> (e.g. production-ap-south-2).

@@ -52,7 +52,7 @@ Green: the same as a drill.
 | 3 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
 | 4 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
 | 5 | **Smoke test** the new site before anyone sees it | Command B | Command B |
-| 6 | **Switch DNS.** From here users are on the new site | By hand, below | By hand, below |
+| 6 | **Switch DNS.** From here users are on the new site | Command C | Command C |
 | 7 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
 | 8 | **Move the new backups the same day** ⚠️ gap 2 below | | |
 | 9 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
@@ -69,11 +69,15 @@ RAILS_ENV=production bundle exec rake "aws:setup_infra[production, AppServer, DB
 # B. Smoke test, before DNS
 bundle exec rake "aws:dr_smoke[in, ap-south-2, production.in, production]"
 bundle exec rake "aws:dr_smoke[us, us-east-2, production.us, production]"
+
+# C. Switch DNS: shows every record it will move, asks for yes, and prints how to go back
+bundle exec rake "aws:dns_cutover[production, ap-south-2, in]"
+bundle exec rake "aws:dns_cutover[production, us-east-2, us]"
 ```
 
-### Step 6: switching DNS by hand
+### Step 6: what the DNS switch moves, or how to do it by hand
 
-In Route 53, open the zone and point **each** of these at the new load balancer (its name is in the run's transcript,
+Command C has never been run for real. If it fails nothing has changed: do it by hand. In Route 53, open the zone and point **each** of these at the new load balancer (its name is in the run's transcript,
 and in EC2 → Load Balancers in the recovery region). Users move over within about 5 minutes. Checked 24 Dec 2026:
 
 | Zone | Record | Type today | Change |
@@ -87,7 +91,7 @@ and in EC2 → Load Balancers in the recovery region). Users move over within ab
 
 | # | Gap | Effect | Until it is fixed |
 |---|---|---|---|
-| 1 | `aws:dns_cutover` adds an A record for `app.` only | **India: Route 53 refuses it**, because `app.caphive.com` is a CNAME and one name cannot be both. US: only `app.` moves; the other names stay on the lost region | Switch by hand, above |
+| 1 | `aws:dns_cutover` was rewritten on 25 Dec 2026 and not yet run against Route 53 | It may be refused; it changes everything or nothing | By hand, above |
 | 2 | The new database sends its backups to the **lost** region's bucket | If that region's S3 is down, **no new backups are made** | Same day: point `/irm/production/db_backup/bucket` and `bucket_region` (SSM, recovery region) at a new bucket there. Not the locked copy: it receives the old region's files |
 | 3 | India email is not approved by Amazon in Hyderabad | The new site sends through Mumbai, so no email if Mumbai's email is down | Amazon support case; then `ready: true` in `config/regions.yml` |
 
@@ -382,8 +386,7 @@ A new `dr:verify` check or `setup_infra` step without an entry fails
 
 ## 8. DNS Cutover
 
-> ⚠️ **Do not rely on this command yet: switch by hand (§1, step 6).** For India Route 53 will refuse it, and for US it
-> moves only `app.` (§1, gap 1).
+> It moves every record on the old load balancer, not only `app.` (§1, step 6). What comes next: [dr_automation_plan.md](dr_automation_plan.md).
 
 The cutover is deliberately manual and runs last — going live is a human
 decision, and drills never touch DNS. Run it only after §7 passes.
@@ -392,9 +395,8 @@ decision, and drills never touch DNS. Run it only after §7 passes.
 rake "aws:dns_cutover[production, <dr-region>, in]"
 ```
 
-The task shows where the record currently points, requires a typed `yes`, and
-then aliases `app.<domain>` (production) or `dev.<domain>` (staging) to the new
-ALB. Traffic shifts as DNS TTLs expire. Confirm with `dig app.<domain>` — it
+The task lists the records it will move, requires a typed `yes`, saves the way back, and then moves them in one
+change. Traffic shifts as DNS TTLs expire. Confirm with `dig app.<domain>` — it
 should resolve to the new ALB.
 
 ## 9. Post-Recovery Actions
