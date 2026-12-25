@@ -46,13 +46,19 @@ Scenario: Fix another firm's template
   Then the lookup "fix_document_template" returned "not found or no access"
   And the answer shows no overwrite warning
 
-# X18 — Security: CapHive support signed in as the firm gets no Support Assistant, so no fix
+# X18 — Security: CapHive support signed in as the firm gets the Support Assistant, but it is never given the
+# template fix, so support cannot overwrite the client's template
 @support_assistant
 Scenario: Support session cannot fix
   Given the Support Assistant is on for my firm
   And Meera is signed in as CapHive support
+  And the model will answer "I can explain the problems, but not change the template."
   When Meera opens her dashboard
-  Then the dashboard does not offer the Support Assistant
+  Then the dashboard offers the Support Assistant
+  When Meera asks the Support Assistant "Fix the FATCA check template"
+  Then the Support Assistant answers "I can explain the problems, but not change the template."
+  And the model was not offered "fix_document_template"
+  And there is no before-fix copy of "FATCA check"
 
 # X19 — Security: an apply in the same turn as its preview is refused; only the warning is shown
 @support_assistant
