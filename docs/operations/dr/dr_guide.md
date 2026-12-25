@@ -45,10 +45,18 @@ flowchart LR
 
 Green: the same as a drill.
 
+**One command does all of it except 9 and 10, asking you twice.** It has not been used in a real outage yet; the steps
+below are the same work by hand, if it fails. How it works: [dr_automation_plan.md](dr_automation_plan.md), step 4.
+
+```bash
+DRY_RUN=1 bundle exec rake "aws:dr_recover[production.in]"   # is it really down? Changes nothing
+bundle exec rake "aws:dr_recover[production.in]"             # the recovery. Stopped halfway? Run it again
+```
+
 | # | Step | India (Mumbai lost) | US (us-east-1 lost) |
 |---|---|---|---|
 | 1 | **Decide.** The whole region is down and not coming back soon. One server or one database down is not this: §2 | A person decides | Same |
-| 2 | **Stop the old site if it still answers**, so nobody saves work there: stop its web and background workers, and the old database's backup job. No answer: go on | Servers in `config/deploy/production_in.rb` | `production_us.rb` |
+| 2 | **Stop the old site if it still answers**, so nobody saves work there: stop its web and background workers, and the old database's backup job. No answer: go on. After DNS has moved: command D | Servers in `config/deploy/production_in.rb` | `production_us.rb` |
 | 3 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
 | 4 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
 | 5 | **Smoke test** the new site before anyone sees it | Command B | Command B |
@@ -73,6 +81,10 @@ bundle exec rake "aws:dr_smoke[us, us-east-2, production.us, production]"
 # C. Switch DNS: shows every record it will move, asks for yes, and prints how to go back
 bundle exec rake "aws:dns_cutover[production, ap-south-2, in]"
 bundle exec rake "aws:dns_cutover[production, us-east-2, us]"
+
+# D. Stop the old site's servers, never delete them. Without EXECUTE=1 it only lists them
+EXECUTE=1 WAIT=true bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
+EXECUTE=1 WAIT=true bundle exec rake "aws:dr_stop_old_site[production.us, us-east-1]"
 ```
 
 ### Step 6: what the DNS switch moves, or how to do it by hand
@@ -401,7 +413,7 @@ should resolve to the new ALB.
 
 ## 9. Post-Recovery Actions
 
-In the first days after a recovery or migration:
+In the first days after a recovery or migration. What is left at any moment: `rake "aws:dr_protect[<env>]"` (read-only).
 
 1. **Re-establish DR for the new primary region.** Run
    `rake "aws:provision_s3_buckets[<env>]"` (backup replication now flows in

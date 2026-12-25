@@ -32,7 +32,7 @@ lib = File.expand_path("..", __dir__)
 # Order matters only where one module names another at load time: none do (lookups happen at
 # call time), but keep the dependency order readable.
 %w[dr/backup_schedule dr/backup_lock dr/serving_checks dr/old_backup_jobs dr/pulumi_lock dr/drill_teardown
-   dr/live_stack dr/dns_switch dr/drill_log dr/auto_updates dr/restored_data dr/backup_bucket dr/backup_source dr/quiet_start dr/document_download
+   dr/live_stack dr/dns_switch dr/old_site dr/recovery_journal dr/region_swap dr/drill_log dr/auto_updates dr/restored_data dr/backup_bucket dr/backup_source dr/quiet_start dr/document_download
    dr/report_catalog dr/report_model dr/report_render drill_stack].each do |file|
   require File.join(lib, file)
 end

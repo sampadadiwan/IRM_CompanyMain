@@ -1,6 +1,6 @@
 # Automating the Parts of a Real Outage That a Drill Does Not Cover
 
-**Status:** plan, 25 Dec 2026. Branch `dr-automation`. Steps 0 and 1 are written; the buckets of step 1 are not created yet. Steps 2 to 5 are not started.
+**Status:** plan, 25 Dec 2026. Branch `dr-automation`. Steps 0 to 4 are written, and the check of step 5. None has run in a real recovery yet; the buckets of step 1 are not created.
 **Read first:** [dr_guide.md](dr_guide.md) §1, the ten steps of a real outage. This replaces the open parts of
 `openspec/changes/dr-one-command-recovery`, and reuses its decisions.
 
@@ -45,14 +45,14 @@ Green is what drills prove today. Yellow is a person.
 
 | Guide step | Today | After | Built in |
 |---|---|---|---|
-| 1 Decide | A person, with no facts in front of them | Facts screen, then a typed name | Step 4 |
-| 2 Stop the old site | By hand | One command, and it keeps trying | Step 3 |
+| 1 Decide | A person, with no facts in front of them | Facts screen, then a typed name | **Step 4, written** |
+| 2 Stop the old site | By hand | One command, and it keeps trying | **Step 3, written** |
 | 3 to 5 Rebuild, report, smoke test | ✅ Proven by drills | Unchanged | — |
 | 6 Switch DNS | By hand | One command with a way back | **Step 0, written** |
-| 7 Check as a user | By hand | Extra checks in the same smoke test | Step 2 |
+| 7 Check as a user | By hand | Extra checks in the same smoke test | **Step 2, written** |
 | 8 New backups | They go to the lost region | They go to the recovery region | **Step 1, written** |
-| 9 Merge the branch | By hand | A pull request; a person merges it | Step 4 |
-| 10 Protect the new region | A list of things to do | One command per direction | Step 5 |
+| 9 Merge the branch | By hand | A pull request; a person merges it | **Step 4, written** |
+| 10 Protect the new region | A list of things to do | A command that lists what is left | Step 5, **check written** |
 
 ---
 
@@ -120,52 +120,74 @@ look in the new, empty bucket, after deleting the database.
 
 ## Step 2 · Check as a user
 
-The smoke test (`smoke/smoke_runner.rb`) gains checks, off unless asked for:
+The smoke test (`smoke/smoke_runner.rb`) has one more check, off unless asked for:
 
 | Check | Drill | Before DNS | After DNS |
 |---|---|---|---|
 | Open the main pages (today's test) | ✅ | ✅ | ✅ |
-| Upload a document in the demo firm and open it | ✅ | ✅ | ✅ |
-| That file is in the recovery region's bucket | ✅ | ✅ | ✅ |
-| Send one email to an address of ours, and see Amazon accept it | Blocked, as now | ✅ | ✅ |
+| Upload a document in the demo firm, open it again and compare | — | ✅ | ✅ |
+| That file is in the recovery region's bucket | — | ✅ | ✅ |
+| Send one email to the support inbox, and see Amazon accept it | Blocked, as now | ✅ | — |
 
-- Uploaded test files stay for 30 days, because the bucket is locked. Keep them tiny and clearly named.
-- India's email check waits for Amazon's approval of Hyderabad.
+- The drill stays as it is, so it does not upload.
+- Test files stay for 30 days, because the bucket is locked. They are one line long and named "Recovery check <time>".
+- India's email check really tests Mumbai's email until Amazon approves Hyderabad.
+- Alone: `UPLOAD=true rake "aws:dr_smoke[...]"` and `cap production_in recovery:test_email`.
+
+**Proven** on a development copy: the upload passes, and fails when the file goes to another bucket.
 
 ## Step 3 · Stop the old site
 
 **The danger is the old region coming back.** Its servers would start on their own, send emails and run timed jobs from old
 data, while users work on the new site.
 
+```bash
+bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"              # dry run
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"    # add WAIT=true to keep trying for 3 days
+```
+
 | Case | What happens |
 |---|---|
-| Region answers | Stop the app servers, then the database servers. Confirm each |
-| Region does not answer | Go on with the recovery, and keep trying until it does |
-| New site has not passed its checks | Refuse, unless told to stop the old site first |
-| Asked to stop a site users are on | Refuse |
+| Region answers | Stops the app servers, then the database servers, and waits for each |
+| Region does not answer | The recovery goes on, and a background process tries every minute |
+| Users are still sent to that region, or it cannot tell | Refuses, unless told `STOP_LIVE=<site>` |
 
 - **Stop, never delete.** The disks keep the last minutes of data that no backup caught.
-- The records of what was stopped are saved, so it can be started again.
+- What was stopped is saved in `tmp/dr_recovery/`, and the command to start it again is printed.
+- **Left running, and listed:** monitoring, the support console, and the CKYC servers, one of them a client's. The recovery
+  region has no copy of the CKYC servers: a gap.
+- The background process needs the computer to stay on. If it was switched off, run the command again.
 
-**Test:** on staging: stop, confirm, start.
+**Proven:** it refuses to stop today's live India servers. **Not proven:** stopping a real server. Test on staging.
 
 ## Step 4 · One command
 
 ```bash
-bundle exec rake "aws:dr_recover[production.in]"     # or production.us
+DRY_RUN=1 bundle exec rake "aws:dr_recover[production.in]"   # the facts only
+bundle exec rake "aws:dr_recover[production.in]"             # or production.us
 ```
 
 | Moment | What it shows or does |
 |---|---|
-| Facts | Does the site answer? Does AWS answer in that region? How old is the newest backup? What would be lost? |
+| Facts | Does the site answer? Does AWS answer in that region? How old is the newest backup? Are documents and email ready? Which code? |
 | 👤 Declare | Type `production.in`. Anything else stops here, with nothing changed |
 | Rebuild | Calls `setup_infra`, the function the drill calls |
-| 👤 Let users in | Shows the report's failures and the data's age, then asks for `yes` |
-| Region swap | On the recovery branch: the live and recovery regions change places in the settings |
+| 👤 Let users in | Shows the result of the user checks, then asks for `yes` |
+| Move users | Stops the old site, switches DNS, waits for the address to lead to the new site, checks again there |
+| Region swap | On the recovery branch: the live and recovery regions change places in `.env.<site>` and `config/regions.yml` |
 | Pull request | Opened for a person to merge. Drill branches still never reach `main` |
 
+- **Stopped halfway? Run it again.** Finished steps are kept in `tmp/dr_recovery/<site>.json` and skipped, so the restore,
+  which deletes the database, never runs twice. After 24 hours it asks for `RESTART=1` instead.
+- **It refuses** while the site still answers, unless told `SITE_IS_UP=<site>`.
 - **No teardown code in it at all.**
-- **Which code is deployed?** The commit users were on, not whatever `main` holds. Each live deploy must record it.
+- **Which code is deployed?** The commit users were on. Each deploy now records it on GitHub as the tag
+  `live/production.in`. Until the first deploy after this is merged, a recovery uses the checkout it is run from, and says so.
+- `STOP_FIRST=true` stops the old site before the rebuild (decision 1 below).
+
+**Proven** in a throwaway copy, with AWS and the servers replaced by stand-ins: wrong name, failed rebuild, "no", failed
+DNS change, continuing after each, a dead region, and the exact settings changed. The facts screen ran for real on both
+sites. **Not proven:** a whole run with real servers.
 
 ## Step 5 · Protect the new region, and going back
 
@@ -175,12 +197,19 @@ flowchart LR
   D -->|"later, if wanted"| E["Planned move back:<br/>the same command,<br/>other direction"]
 ```
 
-| Part | Change |
-|---|---|
-| Monitoring and alerts | Watch the new servers |
-| Weekly server images | Copied to the other region |
-| Documents | Copy the other way **after** late files from the old region have arrived, then compare both sides |
-| Email domains | Clients' domains stay verified in both regions |
+`rake "aws:dr_protect[production.in]"` reads what is in place and lists what is left. Today it is all ✅ for both sites.
+
+| Part | Change | State |
+|---|---|---|
+| Settings, old servers, copies of documents and backups | Checked | ✅ Written |
+| Documents: copy the other way | **After** late files from the old region have arrived, then compare both sides | ⬜ Question below |
+| Backups: copy the other way | From the new backup bucket to the other region | ⬜ |
+| Monitoring and alerts | Watch the new servers | ⬜ |
+| Weekly server images | Copied to the other region | Follows the region swap, once merged and deployed. Not tested |
+| Email domains | Clients' domains verified in both regions | ✅ Copied today; a new domain must be copied by hand |
+
+**To settle before writing the copy.** Hyderabad's bucket is locked. Amazon may only copy from a locked bucket to another
+locked one, and a lock on Mumbai's documents could never be removed. To be tested with two empty buckets first.
 
 ---
 
@@ -200,7 +229,7 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 | What if | Then |
 |---|---|
 | The rebuild stops halfway | Run the command again: it continues |
-| The smoke test fails | DNS is not switched. You see the page that failed and decide |
+| The smoke test fails | You see what failed before the question. Users move only if you type `yes` |
 | The new site is bad after the switch | Undo the DNS change; only useful while the old site still works |
 
 ## Security
@@ -215,7 +244,7 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 
 ## Notifications
 
-- **During a recovery:** normal error alerts are on. The team gets a message at declare, at DNS switch, and at the end.
+- **During a recovery:** normal error alerts are on. A message to the team at declare, DNS switch and the end is not built.
 - **Clients:** nothing is sent automatically. The wording and who sends it still need an owner.
 
 ## Proving it

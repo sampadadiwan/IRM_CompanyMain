@@ -104,11 +104,26 @@ class SmokeRunner
     }
   JS
 
+  # The New Document link in the Actions menu of the demo firm's first folder that has one
+  NEW_DOCUMENT_JS = <<~JS
+    async () => {
+      const folders = [...document.querySelectorAll('main a[data-folder-id]')].slice(0, 5)
+      for (const folder of folders) {
+        const html = await (await fetch(folder.getAttribute('href'))).text()
+        const link = new DOMParser().parseFromString(html, 'text/html').querySelector('a[href*="/documents/new"]')
+        if (link) return link.getAttribute('href')
+      }
+      return null
+    }
+  JS
+
   class CheckFailed < StandardError; end
 
   # via: a load balancer's DNS name, to test a copy of the site that DNS does not point at yet (a DR
   # drill or recovery). The site keeps its own name, so its certificate is checked for real.
-  def initialize(site_name, email:, password:, via: nil, out: $stdout, root: File.expand_path("..", __dir__))
+  # upload_to: "bucket (region)". Also uploads one small document as the demo user, which must land in
+  # that bucket. The only thing here that writes; for a recovery, before and after users move to it.
+  def initialize(site_name, email:, password:, via: nil, upload_to: nil, out: $stdout, root: File.expand_path("..", __dir__))
     @via = via
     @via_ip = Resolv.getaddress(via) if via
     @site_name = site_name
@@ -119,11 +134,16 @@ class SmokeRunner
     @results = []
     @problems = []
     @sign_in_posts_left = 0
+    @upload_bucket, @upload_region = upload_to.to_s.match(/\A(\S+) \((\S+)\)\z/)&.captures
+    raise ArgumentError, "upload_to must look like \"bucket (region)\", not #{upload_to}" if upload_to && @upload_bucket.nil?
+
+    # Writes the guard lets through, each once: rules that take the request's URI
+    @allowed_posts = []
   end
 
   # @return [Boolean] true when every check passed
   def run
-    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), read-only"
+    @out.puts "Smoke tests: #{@site_name} (#{@site[:url]}), #{@upload_bucket ? "read-only except one document uploaded to #{@upload_bucket}" : 'read-only'}"
     # Printed before any check, so a failed sign-in shows whose it was. Never the password.
     @out.puts "👤 User: #{@site[:email]}"
     # The page addresses look like the live site's either way, so say which servers really answer
@@ -248,12 +268,14 @@ class SmokeRunner
     id = event["requestId"]
     method = event["request"]["method"]
     url = event["request"]["url"]
-    if %w[GET HEAD].include?(method) || sign_in_post?(method, url)
+    if %w[GET HEAD].include?(method) || sign_in_post?(method, url) || allowed_post?(method, url)
       cdp.send_message("Fetch.continueRequest", params: { requestId: id })
     else
       @guard_test_blocked = true if url == GUARD_TEST_URL
       # A blocked write to our own site means a page tried to change data just by being opened
       @problems << "blocked #{method} #{URI(url).path}" if own?(url) && !URI(url).path.match?(EXPECTED_BLOCKS)
+      # The upload went somewhere else: a recovered server using the wrong region's bucket shows up here
+      @problems << "the file was being sent to #{URI(url).host}#{URI(url).path}, not #{@upload_bucket}" if @uploading && URI(url).host.end_with?("amazonaws.com")
       cdp.send_message("Fetch.failRequest", params: { requestId: id, errorReason: "BlockedByClient" })
     end
   rescue Playwright::Error
@@ -266,6 +288,16 @@ class SmokeRunner
 
     @sign_in_posts_left -= 1
     true
+  end
+
+  def allowed_post?(method, url)
+    # The browser asking whether it may upload; it changes nothing
+    return upload_bucket?(URI(url)) || (own?(url) && URI(url).path == "/s3/params") if @uploading && method == "OPTIONS"
+    return false unless method == "POST"
+
+    rule = @allowed_posts.find { |allowed| allowed.call(URI(url)) }
+    # delete answers nil when another thread used the rule first, so each is good for one request
+    rule && !@allowed_posts.delete(rule).nil?
   end
 
   # Collects JavaScript errors and server errors (including those in lazy tabs) for the current check
@@ -302,6 +334,75 @@ class SmokeRunner
         check(name) { { skipped: "no record to open" } }
       end
     end
+    upload_checks(page) if @upload_bucket
+  end
+
+  # ---- One upload, as a user would ----
+
+  def upload_checks(page)
+    text = "Recovery check #{Time.now.utc.strftime('%Y-%m-%d %H:%M:%S')} UTC. Safe to delete."
+    path = nil
+    saved = check("upload a document") { path = upload_document(page, text) }
+    screenshot(page, "upload") unless saved
+    check("open the uploaded document") { read_back(page, path, text) } if saved
+  ensure
+    @allowed_posts.clear
+  end
+
+  # Browser -> S3 directly -> the form's Save. Proves the bucket's browser rules, the app's keys and the save
+  def upload_document(page, text)
+    @uploading = true
+    name = text[/\A.+UTC/]
+    open_page(page, "/documents")
+    link = URI(new_document_link(page) || raise(CheckFailed, "no folder of the demo firm offers New Document"))
+    open_page(page, link.path, query: "#{link.query}&#{URI.encode_www_form('document[name]' => name)}")
+    # Nobody may be told about a test file
+    send_email = page.locator("#document_send_email")
+    send_email.set_checked(false, force: true)
+    raise CheckFailed, "the form would email people about this file" if send_email.checked?
+
+    @allowed_posts << ->(uri) { upload_bucket?(uri) }
+    file = File.join(@root, "tmp/smoke/recovery-check.txt")
+    FileUtils.mkdir_p(File.dirname(file))
+    File.write(file, text)
+    page.locator("#document_form .uppy-FileInput-input").set_input_files(file)
+    # Filled in by the page once S3 has accepted the file
+    page.wait_for_function("() => document.querySelector('#document_form input[type=hidden][name=\"document[file]\"]').value !== ''", timeout: SETTLE_TIMEOUT_MS)
+
+    @allowed_posts << ->(uri) { own?(uri.to_s) && uri.path == "/documents.html" }
+    page.expect_navigation(timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded") { page.locator("#document_form input[type=submit][value=Save]").click }
+    saved_at = URI(page.url).path
+    raise CheckFailed, "not saved, ended on #{saved_at}: #{alert_text(page)}" unless saved_at.match?(%r{\A/documents/\d+\z})
+
+    settle(page)
+    saved_at
+  ensure
+    @uploading = false
+  end
+
+  def new_document_link(page)
+    page.evaluate(NEW_DOCUMENT_JS)
+  end
+
+  # The same link the document's own page uses, fetched from S3 and compared
+  def read_back(page, path, text)
+    url = page.evaluate("async path => (await (await fetch(path + '.json')).json()).s3_url", arg: path).to_s
+    uri = URI(url)
+    raise CheckFailed, "its link is to #{uri.host}#{uri.path}, not #{@upload_bucket}" unless upload_bucket?(uri)
+
+    response = Net::HTTP.get_response(uri)
+    raise CheckFailed, "S3 answered HTTP #{response.code}" unless response.code == "200"
+    raise CheckFailed, "the file came back different" unless response.body.force_encoding("UTF-8") == text
+
+    "#{path}, from #{@upload_bucket}"
+  end
+
+  # AWS writes a bucket in the path when its name has dots (ours do), else in the host name
+  def upload_bucket?(uri)
+    host = "s3.#{@upload_region}.amazonaws.com"
+    uri.scheme == "https" &&
+      ((uri.host == host && uri.path.start_with?("/#{@upload_bucket}/")) || (uri.host == host && uri.path == "/#{@upload_bucket}") ||
+        uri.host == "#{@upload_bucket}.#{host}")
   end
 
   def click_tabs(page, page_name)
@@ -348,8 +449,8 @@ class SmokeRunner
 
   # Opens a page and checks it is the page asked for, not a redirect: Access Denied and "record not
   # found" both send the user to the dashboard with a 200, so the status alone proves nothing.
-  def open_page(page, path)
-    response = page.goto("#{@site[:url]}#{path}", timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
+  def open_page(page, path, query: nil)
+    response = page.goto(["#{@site[:url]}#{path}", query].compact.join("?"), timeout: PAGE_TIMEOUT_MS, waitUntil: "domcontentloaded")
     raise CheckFailed, "HTTP #{response.status}" unless response.status == 200
 
     check_pinned(response)

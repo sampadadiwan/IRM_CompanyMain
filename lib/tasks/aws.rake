@@ -616,6 +616,7 @@ namespace :aws do
   # The drill's last step, on its own: for a drill stack that was kept, or a real recovery before
   # aws:dns_cutover. Signs in as the demo user and opens the main pages. Read-only (smoke/README.md).
   #   rake "aws:dr_smoke[in, ap-south-2, staging.in, staging]"
+  # UPLOAD=true also saves one small document there, which must land in that region's bucket.
   desc "Smoke test a rebuilt DR stack as a signed-in user, before any DNS change"
   task :dr_smoke, [:env_variant, :region, :env_name, :stack] do |_t, args|
     args.with_defaults(env_variant: "in", stack: "staging")
@@ -625,7 +626,7 @@ namespace :aws do
     region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
     ensure_pulumi_backend!(env_name, stack_region: region)
     dr_smoke_login!(env_name)
-    dr_smoke_test(args[:stack], region, env_name)
+    dr_smoke_test(args[:stack], region, env_name, upload: ENV["UPLOAD"] == "true")
   end
 
   # Shows which backup a recovery would restore right now, and why. Lists two buckets; changes nothing.
@@ -711,37 +712,7 @@ namespace :aws do
     alb = pulumi_output["alb"] or
       raise "Stack #{stack}-#{region} has no 'alb' output — run pulumi up on it first (needs the updated outputs.py)"
 
-    zone_id, records = dr_dns_zone(base_domain)
-    old_lb = Dr::DnsSwitch.target_of(records, record_name)
-    next puts("✅ #{record_name} already points at #{alb['dns_name']}. Nothing to change.") if Dr::LiveStack.same_lb?(old_lb, alb["dns_name"])
-
-    # Everything on the old load balancer moves (app, www, *, the bare domain); a record named by hand moves alone
-    new_lb = { new_lb: alb["dns_name"], new_zone_id: alb["zone_id"] }
-    changes = old_lb ? Dr::DnsSwitch.changes(records, old_lb: old_lb, **new_lb) : []
-    changes = changes.select { |c| Dr::DnsSwitch.same_name?(c.dig("ResourceRecordSet", "Name"), record_name) } if args[:record_name]
-    # A new site has nothing to move yet: add its first record
-    changes = [Dr::DnsSwitch.create(record_name, **new_lb)] if changes.empty?
-
-    puts "➡️  Point these DNS records, now at #{old_lb || 'nothing'},\n    to #{alb['dns_name']} (#{stack}-#{region}):"
-    changes.each { |c| puts "   • #{c.dig('ResourceRecordSet', 'Name').sub('\\052', '*')} (#{c.dig('ResourceRecordSet', 'Type')})" }
-    puts "Users go to the new site from then on. Type 'yes' to switch, anything else changes nothing:"
-    raise "Aborted by operator." unless STDIN.gets.to_s.strip.downcase == "yes"
-
-    # The way back, on disk before anything changes
-    undo_file = Rails.root.join("tmp", "dns_undo_#{base_domain}_#{Time.now.strftime('%Y_%m_%d_%H%M%S')}.json")
-    File.write(undo_file, JSON.pretty_generate("Comment" => "Undo of aws:dns_cutover", "Changes" => Dr::DnsSwitch.undo(records, changes)))
-
-    # One batch: Route 53 applies all of it or none
-    change_batch = { "Comment" => "Switch to #{stack}-#{region} via rake aws:dns_cutover", "Changes" => changes }
-    _out, err, status = Open3.capture3(
-      "aws", "route53", "change-resource-record-sets",
-      "--hosted-zone-id", zone_id,
-      "--change-batch", change_batch.to_json
-    )
-    raise "DNS cutover failed, nothing was changed: #{err}" unless status.success?
-
-    puts "✅ #{changes.size} records now point at #{stack}-#{region}. Users move over within about 5 minutes; check with: dig #{record_name}"
-    puts "↩️  To go back: aws route53 change-resource-record-sets --hosted-zone-id #{zone_id} --change-batch file://#{undo_file}"
+    dr_switch_dns("#{stack}-#{region}", base_domain, record_name, alb, only_this_name: args[:record_name].present?)
   end
 
   # Pre-cutover EDGE check: hits the recovered stack's ALB directly (no DNS

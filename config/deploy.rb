@@ -174,6 +174,8 @@ namespace :deploy do
   # Last: offer the smoke tests (lib/capistrano/tasks/smoke_tests.rake). Registered after the checklist, so it
   # runs after it: a manual step may be what makes a page work.
   after 'deploy:ensure_permissions', 'smoke_tests:offer'
+  # What a recovery would deploy (lib/capistrano/tasks/live_release.rake)
+  after 'deploy:finished', 'live_release:record'
 end
 
 # User guide FAQs. The Markdown under docs/user_guides ships with the release, but the guide
@@ -659,6 +661,18 @@ namespace :recovery do
     on roles(:primary) do
       within release_path do
         execute :rake, "db:first_full_backup RAILS_ENV=#{fetch(:stage)}"
+      end
+    end
+  end
+
+  desc "Send one test email from the first app server, the way the app sends (TO=address, default SUPPORT_EMAIL_TO)"
+  task :test_email do
+    on roles(:primary) do
+      within release_path do
+        to = ENV["TO"].to_s
+        raise "TO does not look like an email address" unless to.empty? || to.match?(/\A[\w.+-]+@[\w.-]+\z/)
+
+        execute :rake, "\"dr:test_email[#{to}]\" RAILS_ENV=#{fetch(:stage)}"
       end
     end
   end

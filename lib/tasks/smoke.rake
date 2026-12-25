@@ -22,8 +22,10 @@ namespace :smoke do
       abort e.message
     end
 
+    # SMOKE_UPLOAD_TO: "bucket (region)", also upload one document there (aws:dr_smoke with UPLOAD=true sets it)
     # SMOKE_VIA: a load balancer to test instead of the one DNS names (aws:dr_smoke sets it)
     # A non-zero exit lets a deploy script or cron notice the failure
-    abort "Smoke tests FAILED on #{site}" unless SmokeRunner.new(site, email: email, password: password, via: ENV["SMOKE_VIA"].presence).run
+    runner = SmokeRunner.new(site, email: email, password: password, via: ENV["SMOKE_VIA"].presence, upload_to: ENV["SMOKE_UPLOAD_TO"].presence)
+    abort "Smoke tests FAILED on #{site}" unless runner.run
   end
 end

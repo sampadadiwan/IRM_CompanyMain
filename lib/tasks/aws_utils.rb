@@ -450,6 +450,44 @@ module AwsUtils
     :unknown
   end
 
+  # Points every DNS record of the site at another stack's load balancer, in one change; saves the way
+  # back first. confirmed: the operator has already said yes (aws:dr_recover)
+  def dr_switch_dns(stack_name, base_domain, record_name, alb, only_this_name: false, confirmed: false)
+    zone_id, records = dr_dns_zone(base_domain)
+    old_lb = Dr::DnsSwitch.target_of(records, record_name)
+    return puts("✅ #{record_name} already points at #{alb['dns_name']}. Nothing to change.") if Dr::LiveStack.same_lb?(old_lb, alb["dns_name"])
+
+    # Everything on the old load balancer moves (app, www, *, the bare domain); a record named by hand moves alone
+    new_lb = { new_lb: alb["dns_name"], new_zone_id: alb["zone_id"] }
+    changes = old_lb ? Dr::DnsSwitch.changes(records, old_lb: old_lb, **new_lb) : []
+    changes = changes.select { |c| Dr::DnsSwitch.same_name?(c.dig("ResourceRecordSet", "Name"), record_name) } if only_this_name
+    # A new site has nothing to move yet: add its first record
+    changes = [Dr::DnsSwitch.create(record_name, **new_lb)] if changes.empty?
+
+    puts "➡️  Point these DNS records, now at #{old_lb || 'nothing'},\n    to #{alb['dns_name']} (#{stack_name}):"
+    changes.each { |c| puts "   • #{c.dig('ResourceRecordSet', 'Name').sub('\\052', '*')} (#{c.dig('ResourceRecordSet', 'Type')})" }
+    unless confirmed
+      puts "Users go to the new site from then on. Type 'yes' to switch, anything else changes nothing:"
+      raise "Aborted by operator." unless STDIN.gets.to_s.strip.downcase == "yes"
+    end
+
+    # The way back, on disk before anything changes
+    undo_file = Rails.root.join("tmp", "dns_undo_#{base_domain}_#{Time.now.strftime('%Y_%m_%d_%H%M%S')}.json")
+    File.write(undo_file, JSON.pretty_generate("Comment" => "Undo of aws:dns_cutover", "Changes" => Dr::DnsSwitch.undo(records, changes)))
+
+    # One batch: Route 53 applies all of it or none
+    change_batch = { "Comment" => "Switch to #{stack_name} via rake aws:dns_cutover", "Changes" => changes }
+    _out, err, status = Open3.capture3(
+      "aws", "route53", "change-resource-record-sets",
+      "--hosted-zone-id", zone_id,
+      "--change-batch", change_batch.to_json
+    )
+    raise "DNS cutover failed, nothing was changed: #{err}" unless status.success?
+
+    puts "✅ #{changes.size} records now point at #{stack_name}. Users move over within about 5 minutes; check with: dig #{record_name}"
+    puts "↩️  To go back: aws route53 change-resource-record-sets --hosted-zone-id #{zone_id} --change-batch file://#{undo_file}"
+  end
+
   # A domain's Route 53 zone: [zone id, all its records]. Raises when it cannot be read.
   def dr_dns_zone(domain)
     out, err, ok = Open3.capture3("aws", "route53", "list-hosted-zones-by-name", "--dns-name", domain, "--max-items", "1",
@@ -1723,11 +1761,21 @@ module AwsUtils
   # Signs in to the rebuilt site as the demo user and opens its main pages and tabs (smoke/README.md),
   # through its own load balancer because DNS still names the live site. Read-only.
   # Raises when a page fails.
-  def dr_smoke_test(stack, region, env_name)
+  # upload: also save one document as the demo user, which must land in this region's bucket (never in a drill)
+  # public: at the site's real address, once DNS has moved
+  def dr_smoke_test(stack, region, env_name, upload: false, public: false)
     alb_dns = pulumi_stack_output("#{stack}-#{region}").dig("alb", "dns_name") or
       raise "Stack #{stack}-#{region} has no IPs → alb → dns_name output"
 
-    out = run_cmd(%(SMOKE_VIA=#{alb_dns} bundle exec rake "smoke:run[#{env_name}]")).to_s
+    settings = []
+    settings << "SMOKE_VIA=#{alb_dns}" unless public
+    if upload
+      documents = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region)
+      raise "#{region} is not ready to keep documents (config/regions.yml)" unless documents["ready"]
+
+      settings << "SMOKE_UPLOAD_TO='#{documents['documents']} (#{region})'"
+    end
+    out = run_cmd(%(#{settings.join(' ')} bundle exec rake "smoke:run[#{env_name}]").strip).to_s
     summary = out[/\d+ passed, \d+ failed, \d+ skipped/]
     record_dr_evidence("Main pages opened as a signed-in user", "smoke test through the new load balancer: #{summary}",
                        "`rake \"aws:dr_smoke[#{env_name.split('.').last}, #{region}, #{env_name}, #{stack}]\"` while the stack is up")

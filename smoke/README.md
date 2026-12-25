@@ -28,6 +28,13 @@ DNS still names the live site then, so the run is pinned to the new load balance
 opened must have been answered by that address, checked first on the sign-in page before the password is typed.
 To run it alone on a rebuilt stack: `rake "aws:dr_smoke[in, ap-south-2, staging.in, staging]"`.
 
+## In a real recovery: also upload a document
+
+`aws:dr_recover` runs this test twice, before and after users move, with one more check: the demo user uploads a small
+text file ("Recovery check <time>"), opens it again and compares it. It fails if the file goes to any bucket but the
+recovery region's. Nobody is emailed about it. This is the only write the test allows, and drills do not do it.
+Alone: `UPLOAD=true bundle exec rake "aws:dr_smoke[in, ap-south-2, production.in, production]"`.
+
 ## Setup (once)
 
 Add each site's demo user to `.env.secrets` (gitignored), or export them in the shell. Use single quotes, so characters
