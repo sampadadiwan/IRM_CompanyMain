@@ -123,6 +123,8 @@ namespace :rust do
       unit = ERB.new(File.read("config/deploy/services/irm_rs.service.erb")).result(binding)
       upload! StringIO.new(unit), "/tmp/irm-rs.service"
       execute :sudo, "mv /tmp/irm-rs.service /etc/systemd/system/#{RustRouter::SERVICE}.service"
+      # Created here as ubuntu: systemd would create it as root, which the log rotation (run by ubuntu) cannot empty
+      execute :touch, "#{shared_path}/log/#{RustRouter::SERVICE}.log"
       execute :sudo, "systemctl daemon-reload"
     end
   end
