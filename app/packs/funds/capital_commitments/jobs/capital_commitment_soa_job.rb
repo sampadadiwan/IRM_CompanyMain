@@ -81,6 +81,8 @@ class CapitalCommitmentSoaJob < DocGenJob
     @user_id = user_id
     @template_id = template_id
 
+    # A run started by another job (an allocation) shares its cache: start from entries as they are now
+    UnitOfWorkCache.clear(:fund_reporting_entries)
     Chewy.strategy(:sidekiq) do
       generate(@start_date, @end_date, @user_id) if valid_inputs
     end

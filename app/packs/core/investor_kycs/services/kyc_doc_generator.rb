@@ -322,7 +322,9 @@ class KycDocGenerator
 
     if fund_id.present?
       # make sure to filter by fund id
-      fraes = AccountEntry.fund_entries.where(fund_id: fund_id, reporting_date: end_date, rule_for: "Reporting")
+      fraes = fund_reporting_entries(fund_id, end_date) do
+        AccountEntry.fund_entries.where(fund_id: fund_id, reporting_date: end_date, rule_for: "Reporting").to_a
+      end
       fraes.group_by { |ae| [ae.name, ae.entry_type] }.each do |name_entry_type, aes|
         total_amount_cents = aes.sum(&:amount_cents)
         ae = AccountEntry.new(name: name_entry_type[0], entry_type: name_entry_type[1], amount_cents: total_amount_cents, fund_id: fund_id, reporting_date: aes[0].reporting_date)
