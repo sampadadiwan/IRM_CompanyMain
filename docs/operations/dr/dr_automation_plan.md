@@ -13,7 +13,8 @@ flowchart LR
   F["Facts<br/>is it really down?"] --> D{{"👤 Declare<br/>type the site name"}}
   D --> R["Rebuild<br/>the same code as a drill"] --> C["Check as a user"] --> B["First full<br/>backup"]
   B --> G{{"👤 Let users in<br/>type yes"}}
-  G --> S["Stop the<br/>old site"] --> N["Switch DNS"] --> C2["Check again<br/>real address"] --> P["Report and<br/>pull request"]
+  G --> N["Switch DNS"] --> C2["Check again<br/>real address"] --> P["Report and<br/>pull request"]
+  P -.->|"later, by a person"| S["Stop the<br/>old servers"]
   style R fill:#d1e7dd
   style D fill:#fff3cd
   style G fill:#fff3cd
@@ -29,7 +30,6 @@ Green is what drills prove today. Yellow is a person.
 | Recovery region | Where the site is rebuilt | Hyderabad, `ap-south-2` |
 | Locked copy | S3's copy of the backups; nothing in it can be deleted for 30 days | `docs.caphive.com.production-backup-xtra-ap-south2` |
 | Full / incremental | The nightly complete backup / the changes since it, every 30 min | an incremental is useless without its full |
-| Fencing | Making sure the old site cannot act once the new one is live | its servers are stopped |
 | Region swap | Telling the settings which region is live now | `config/regions.yml`, `.env.production.in` |
 
 ## Rules for all of it
@@ -46,13 +46,13 @@ Green is what drills prove today. Yellow is a person.
 | Guide step | Today | After | Built in |
 |---|---|---|---|
 | 1 Decide | A person, with no facts in front of them | Facts screen, then a typed name | **Step 4, written** |
-| 2 Stop the old site | By hand | One command, and it keeps trying | **Step 3, written** |
-| 3 to 5 Rebuild, report, smoke test | ✅ Proven by drills | Unchanged | — |
-| 6 Switch DNS | By hand | One command with a way back | **Step 0, written** |
-| 7 Check as a user | By hand | Extra checks in the same smoke test | **Step 2, written** |
-| 8 New backups | They go to the lost region | They go to the recovery region | **Step 1, written** |
-| 9 Merge the branch | By hand | A pull request; a person merges it | **Step 4, written** |
-| 10 Protect the new region | A list of things to do | A command that lists what is left | Step 5, **check written** |
+| 2 to 4 Rebuild, report, smoke test | ✅ Proven by drills | Unchanged | — |
+| 5 Switch DNS | By hand | One command with a way back | **Step 0, written** |
+| 6 Check as a user | By hand | Extra checks in the same smoke test | **Step 2, written** |
+| 7 New backups | They go to the lost region | They go to the recovery region | **Step 1, written** |
+| 8 Merge the branch | By hand | A pull request; a person merges it | **Step 4, written** |
+| 9 Protect the new region | A list of things to do | A command that lists what is left | Step 5, **check written** |
+| 10 Stop the old servers | By hand | A separate command, run by a person | **Step 3, written** |
 
 ---
 
@@ -136,29 +136,32 @@ The smoke test (`smoke/smoke_runner.rb`) has one more check, off unless asked fo
 
 **Proven** on a development copy: the upload passes, and fails when the file goes to another bucket.
 
-## Step 3 · Stop the old site
+## Step 3 · Stop the old servers, later
 
-**The danger is the old region coming back.** Its servers would start on their own, send emails and run timed jobs from old
-data, while users work on the new site.
+**The recovery sets up new servers and sends users to them. It does not touch the old ones.** Stopping them is a clean-up
+job for a person, once the lost region is back.
+
+**Why do it at all?** The old servers don't know they were replaced. When their region returns they would send emails and
+run timed jobs from old data, beside the new site. If they never come back, there is nothing to do.
 
 ```bash
-bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"              # dry run
-EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"    # add WAIT=true to keep trying for 3 days
+bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"              # only lists them
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
 ```
 
 | Case | What happens |
 |---|---|
-| Region answers | Stops the app servers, then the database servers, and waits for each |
-| Region does not answer | The recovery goes on, and a background process tries every minute |
+| Users have moved | Stops the app servers, then the database servers, and waits for each |
+| The region does not answer | Says so. Run it again later |
 | Users are still sent to that region, or it cannot tell | Refuses, unless told `STOP_LIVE=<site>` |
 
 - **Stop, never delete.** The disks keep the last minutes of data that no backup caught.
-- What was stopped is saved in `tmp/dr_recovery/`, and the command to start it again is printed.
+- **Starting them again does not restore the site as it was:** the app servers get new public addresses, on both live sites.
 - **Left running, and listed:** monitoring, the support console, and the CKYC servers, one of them a client's. The recovery
   region has no copy of the CKYC servers: a gap.
-- The background process needs the computer to stay on. If it was switched off, run the command again.
 
-**Proven:** it refuses to stop today's live India servers. **Not proven:** stopping a real server. Test on staging.
+**Proven:** it refuses to stop today's live India servers. **Not proven:** stopping a real server. Not tested on staging on
+purpose: staging would lose its address, and its Redis does not restart by itself. If it fails, use the AWS console.
 
 ## Step 4 · One command
 
@@ -173,7 +176,8 @@ bundle exec rake "aws:dr_recover[production.in]"             # or production.us
 | 👤 Declare | Type `production.in`. Anything else stops here, with nothing changed |
 | Rebuild | Calls `setup_infra`, the function the drill calls |
 | 👤 Let users in | Shows the result of the user checks, then asks for `yes` |
-| Move users | Stops the old site, switches DNS, waits for the address to lead to the new site, checks again there |
+| Move users | Switches DNS, waits for the address to lead to the new site, checks again there |
+| Old servers | Not touched. The summary says whether any are running, and gives the command to stop them |
 | Region swap | On the recovery branch: the live and recovery regions change places in `.env.<site>` and `config/regions.yml` |
 | Pull request | Opened for a person to merge. Drill branches still never reach `main` |
 
@@ -183,7 +187,6 @@ bundle exec rake "aws:dr_recover[production.in]"             # or production.us
 - **No teardown code in it at all.**
 - **Which code is deployed?** The commit users were on. Each deploy now records it on GitHub as the tag
   `live/production.in`. Until the first deploy after this is merged, a recovery uses the checkout it is run from, and says so.
-- `STOP_FIRST=true` stops the old site before the rebuild (decision 1 below).
 
 **Proven** in a throwaway copy, with AWS and the servers replaced by stand-ins: wrong name, failed rebuild, "no", failed
 DNS change, continuing after each, a dead region, and the exact settings changed. The facts screen ran for real on both
@@ -193,7 +196,7 @@ sites. **Not proven:** a whole run with real servers.
 
 ```mermaid
 flowchart LR
-  A["Users on Hyderabad"] --> B["Mumbai returns<br/>servers stay stopped"] --> C["Copy new documents<br/>and backups to Mumbai"] --> D["Mumbai is<br/>the standby"]
+  A["Users on Hyderabad"] --> B["Mumbai returns<br/>stop its old servers"] --> C["Copy new documents<br/>and backups to Mumbai"] --> D["Mumbai is<br/>the standby"]
   D -->|"later, if wanted"| E["Planned move back:<br/>the same command,<br/>other direction"]
 ```
 
@@ -220,9 +223,9 @@ locked one, and a lock on Mumbai's documents could never be removed. To be teste
 | 10:20 | The facts screen: site down, Mumbai not answering, newest backup 10:00. **You type `production.in`** |
 | 10:43 | Rebuilt and checked in Hyderabad. The first full backup starts |
 | 10:46 | The report: 10 minutes of changes lost, nothing failed. **You type `yes`** |
-| 10:47 | Mumbai still does not answer, so stopping it keeps retrying. DNS switched |
+| 10:47 | DNS switched |
 | 10:52 | Users are in. The checks pass on the real address. Pull request opened |
-| 14:30 | Mumbai returns. Its servers are stopped at once |
+| 14:30 | Mumbai returns. **You run the command that stops its old servers** |
 
 Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 
@@ -230,6 +233,7 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 |---|---|
 | The rebuild stops halfway | Run the command again: it continues |
 | The smoke test fails | You see what failed before the question. Users move only if you type `yes` |
+| The old site half works and damages data | A person stops it first: the same command with `STOP_LIVE=<site>` |
 | The new site is bad after the switch | Undo the DNS change; only useful while the old site still works |
 
 ## Security
@@ -239,7 +243,7 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 | Recovery started by mistake | A typed site name, and a refusal while the live site is healthy unless you insist |
 | Wrong stack changed | The same "is it live?" check as the drill |
 | Data lost | Old servers are stopped, never deleted. Backups stay locked for 30 days |
-| Two live sites | The old one is stopped, and stopped again when its region returns |
+| Old servers wake up and act on old data | The closing summary and `aws:dr_protect` both say if any are running. **Until a person stops them, they can send emails and run timed jobs** |
 | Client data in logs | Counts and domains only, never addresses |
 
 ## Notifications
@@ -252,7 +256,6 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 | After | Proof |
 |---|---|
 | Steps 0 to 2 | One India and one US production drill, each with its own yes |
-| Step 3 | Stop and start on staging |
 | Step 4 | A drill whose servers are **blocked from the live region**, so a forgotten dependency fails the drill, not a recovery |
 | Step 4 | Staging switched over for real, once, if you agree |
 
@@ -260,8 +263,7 @@ Times are estimates, from the 20-minute rebuild of 24 Dec 2026.
 
 | # | Question | Recommended |
 |---|---|---|
-| 1 | The old site half works: stop it before the rebuild, or after the new one passes? | After, if it is only slow. Before, if it is damaging data |
-| 2 | May staging be switched over for real once? | Yes: nothing else rehearses DNS and stopping together |
-| 3 | Who else may declare an outage, from which computer? | One more person, with the keys and both repositories set up. Today only one laptop can do it |
+| 1 | May staging be switched over for real once? | Yes: nothing else rehearses moving users |
+| 2 | Who else may declare an outage, from which computer? | One more person, with the keys and both repositories set up. Today only one laptop can do it |
 
 **Order:** 0, 1, 2, 3, 4, 5. Steps 0 and 1 close the two gaps that would hurt most today.

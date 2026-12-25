@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 module Dr
-  # Stopping the site users have left (aws:dr_stop_old_site). A lost region comes back by itself, and its
-  # servers would then send email and run timed jobs from old data beside the new site.
+  # Stopping the site users have left (aws:dr_stop_old_site, run by a person, never by the recovery itself).
+  # A lost region comes back by itself, and its servers would then send email and run timed jobs from old
+  # data beside the new site.
   #
   # Stopped, never deleted: their disks hold the last minutes that no backup caught.
   # Pure: callers describe the servers, ask DNS and stop them.

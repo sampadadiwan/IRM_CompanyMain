@@ -7,12 +7,11 @@
 #
 # A person decides twice: typing the site's name starts it, typing yes lets users in. Stopped halfway?
 # Run it again: finished steps are skipped (Dr::RecoveryJournal, tmp/dr_recovery/).
-# There is no teardown here, on purpose.
+# It sets up new servers and sends users to them. It never touches the old ones: aws:dr_stop_old_site is a
+# separate command, for a person to run once the lost region is back.
 #
 # Settings, all optional:
 #   SITE_IS_UP=<site>   go on although the site still answers (it is damaging data, or a planned move)
-#   STOP_FIRST=true     stop the old site before the rebuild, not after: a longer outage, but no more
-#                       work is saved there
 #   RELEASE=<commit>    deploy this commit instead of the one that was live
 #   RESTART=1           forget an unfinished recovery of another day
 module DrRecover
@@ -121,6 +120,7 @@ namespace :aws do
     groups.each { |group| dr_stop_servers(dr_old_region_client(region), group.map(&:id)) }
     puts "✅ Stopped #{ids.size} servers of #{site_name} in #{region}. Nothing was deleted: their disks stay"
     puts "↩️  To start them again: aws ec2 start-instances --region #{region} --instance-ids #{ids.reverse.join(' ')}"
+    puts "   The app servers would come back with NEW public addresses. Check that Redis is running too."
     :stopped
   rescue Seahorse::Client::NetworkingError
     puts "📵 #{region} stopped answering halfway; run it again"
@@ -145,7 +145,6 @@ namespace :aws do
   # servers (monitoring, client CKYC boxes) are named and left alone.
   #   bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"              # dry run
   #   EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
-  # WAIT=true keeps trying, for up to 3 days, until the region answers.
   desc "Stop (never delete) the servers of a site users have left (dry run; EXECUTE=1 stops them)"
   task :dr_stop_old_site, [:site_name, :region] do |_t, args|
     site_name = args[:site_name] or raise "Pass the site, for example production.in"
@@ -155,17 +154,24 @@ namespace :aws do
 
     Rake::Task["aws:environment"].reenable
     Rake::Task["aws:environment"].invoke(site_name)
-    deadline = Time.now + 3.days
-    loop do
-      # Asked again every time: users may have been sent back meanwhile
-      result = dr_stop_old_site(site_name, region, users_go_to: dr_app_dns_target(plan.stack, plan.region),
-                                                   confirmed: ENV["STOP_LIVE"].presence, execute: ENV["EXECUTE"] == "1")
-      break if result == :stopped || ENV["EXECUTE"] != "1"
+    execute = ENV["EXECUTE"] == "1"
+    result = dr_stop_old_site(site_name, region, users_go_to: dr_app_dns_target(plan.stack, plan.region),
+                                                 confirmed: ENV["STOP_LIVE"].presence, execute: execute)
+    abort "Not stopped." if execute && result != :stopped
+  end
 
-      abort "Not stopped." unless result == :unreachable && ENV["WAIT"] == "true" && Time.now < deadline
+  # After users have moved: the old servers do not know they were replaced. One line for the closing summary
+  def dr_old_servers_reminder(plan)
+    servers = dr_site_servers(plan.home)
+    command = "EXECUTE=1 bundle exec rake \"aws:dr_stop_old_site[#{plan.site_name}, #{plan.home}]\""
+    why = "they would send emails and run timed jobs from old data"
+    return "👉 #{plan.home} does not answer now. When it is back, stop the old servers, or #{why}: #{command}" if servers.nil?
 
-      sleep 60
-    end
+    running = Dr::OldSite.to_stop(servers).flatten.size
+    running.zero? ? "✅ No old servers are running in #{plan.home}" : "👉 #{running} old servers still run in #{plan.home}. Stop them, or #{why}: #{command}"
+  rescue StandardError => e
+    # Users are already on the new site: a failed lookup must not stop the last steps
+    "👉 Could not look for old servers in #{plan.home} (#{e.class}). Stop any that run: #{command}"
   end
 
   # What a person needs to know before declaring an outage. Prints; returns whether the site answers
@@ -291,11 +297,6 @@ namespace :aws do
     original_branch = `git rev-parse --abbrev-ref HEAD`.strip
 
     with_dr_transcript("#{branch}#{"-#{Time.now.strftime('%H%M')}" if journal.done?('rebuild')}") do
-      if ENV["STOP_FIRST"] == "true" && !journal.done?("old_site_stopped")
-        stopped = dr_stop_old_site(site_name, plan.home, users_go_to: nil, confirmed: site_name, execute: true)
-        journal.step("old_site_stopped") { "before the rebuild" } if stopped == :stopped
-      end
-
       if journal.done?("rebuild")
         run_cmd("git checkout #{branch}")
       else
@@ -311,30 +312,16 @@ namespace :aws do
         lines = dr_user_checks(plan)
         puts "\n#{'─' * 70}\nThe new site is ready. Its report: docs/operations/dr/runs/#{branch}.html"
         lines.each { |line| puts "  #{line}" }
-        answer = DrRecover.ask("Type yes to stop the old site and send users to the new one. Anything else changes nothing; run this again to be asked again:")
+        answer = DrRecover.ask("Type yes to send users to the new site. Anything else changes nothing; run this again to be asked again:")
         abort "Users were not moved. The new site keeps running." unless answer.casecmp?("yes")
         journal.step("users_in") { "by #{ENV['USER']}" }
       end
 
-      unless journal.done?("old_site_stopped")
-        stopped = dr_stop_old_site(site_name, plan.home, users_go_to: nil, confirmed: site_name, execute: true)
-        journal.step("old_site_stopped") { "before DNS" } if stopped == :stopped
-      end
       alb = pulumi_stack_output("#{plan.stack}-#{plan.region}").fetch("alb")
       journal.step("dns") do
         dr_switch_dns("#{plan.stack}-#{plan.region}", plan.host.split(".", 2).last, plan.host, alb, confirmed: true)
         plan.host
       end
-      unless journal.done?("old_site_stopped") || journal.done?("keeps_trying")
-        # The region is down. It comes back when nobody is watching, so this keeps trying by itself
-        log = DrRecover::DIR.join("#{site_name}-stopping.log")
-        pid = Process.spawn({ "EXECUTE" => "1", "WAIT" => "true" }, "bundle", "exec", "rake", "aws:dr_stop_old_site[#{site_name},#{plan.home}]",
-                            in: File::NULL, out: [log.to_s, "a"], err: %i[child out], pgroup: true)
-        Process.detach(pid)
-        journal.step("keeps_trying") { "pid #{pid}, #{log}" }
-        puts "⏳ Trying every minute to stop the old site, until #{plan.home} answers (process #{pid}, log #{log}). Keep this computer on."
-      end
-
       unless journal.done?("checked_live")
         dr_wait_for_dns(plan.host, alb["dns_name"])
         lines = dr_user_checks(plan, public: true)
@@ -345,7 +332,7 @@ namespace :aws do
       minutes = (Time.now.to_i - journal["started"]) / 60
       puts "\n#{'█' * 70}\n  #{site_name} is live in #{plan.region}, #{minutes} minutes after this command first ran\n#{'█' * 70}"
       puts "  #{journal['notes']['checked_live']}"
-      puts "  Old site: #{journal.done?('old_site_stopped') ? 'stopped' : "NOT stopped yet: #{journal['notes']['keeps_trying']}"}"
+      puts "  #{dr_old_servers_reminder(plan)}"
       puts "  👉 Merge before the next deploy: #{link}"
       puts "  👉 Then protect the new region: bundle exec rake \"aws:dr_protect[#{site_name}]\""
       journal.finish

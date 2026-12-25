@@ -32,12 +32,14 @@ step is a single command with its effects documented.
 
 ## 1. Emergency Quick Reference: a Real Outage
 
-**A drill proves steps 3 to 5. Steps 1, 2 and 6 to 10 happen only in a real outage, and have never been rehearsed.**
+**Set up new servers in the other region, then point users at them.** The old servers are not touched.
+
+**A drill proves steps 2 to 4. Steps 1 and 5 to 10 happen only in a real outage, and have never been rehearsed.**
 
 ```mermaid
 flowchart LR
-  A["1 Decide"] --> B["2 Stop the<br/>old site"] --> C["3 Rebuild<br/>~20-25 min"] --> D["4 Read the<br/>report"] --> E["5 Smoke test"]
-  E --> F["6 Switch DNS<br/>users arrive"] --> G["7 Check as<br/>a user"] --> H["8 Backups"] --> I["9 Merge the<br/>branch"] --> J["10 Protect the<br/>new region"]
+  A["1 Decide"] --> C["2 Rebuild<br/>~20-25 min"] --> D["3 Read the<br/>report"] --> E["4 Smoke test"]
+  E --> F["5 Switch DNS<br/>users arrive"] --> G["6 Check as<br/>a user"] --> H["7 Backups"] --> I["8 Merge the<br/>branch"] --> J["9 Protect the<br/>new region"] --> B["10 Stop the<br/>old servers"]
   style C fill:#d1e7dd
   style D fill:#d1e7dd
   style E fill:#d1e7dd
@@ -45,7 +47,7 @@ flowchart LR
 
 Green: the same as a drill.
 
-**One command does all of it except 9 and 10, asking you twice.** It has not been used in a real outage yet; the steps
+**One command does steps 1 to 7 and opens the pull request for step 8, asking you twice.** It has not been used in a real outage yet; the steps
 below are the same work by hand, if it fails. How it works: [dr_automation_plan.md](dr_automation_plan.md), step 4.
 
 ```bash
@@ -56,15 +58,15 @@ bundle exec rake "aws:dr_recover[production.in]"             # the recovery. Sto
 | # | Step | India (Mumbai lost) | US (us-east-1 lost) |
 |---|---|---|---|
 | 1 | **Decide.** The whole region is down and not coming back soon. One server or one database down is not this: §2 | A person decides | Same |
-| 2 | **Stop the old site if it still answers**, so nobody saves work there: stop its web and background workers, and the old database's backup job. No answer: go on. After DNS has moved: command D | Servers in `config/deploy/production_in.rb` | `production_us.rb` |
-| 3 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
-| 4 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
-| 5 | **Smoke test** the new site before anyone sees it | Command B | Command B |
-| 6 | **Switch DNS.** From here users are on the new site | Command C | Command C |
-| 7 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
-| 8 | **Check that new backups arrive** in the recovery region's own bucket ⚠️ gap 2 below | | |
-| 9 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
-| 10 | **Protect the new region**: monitoring, copies in the other direction, new images (§9) | | |
+| 2 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
+| 3 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
+| 4 | **Smoke test** the new site before anyone sees it | Command B | Command B |
+| 5 | **Switch DNS.** From here users are on the new site | Command C | Command C |
+| 6 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
+| 7 | **Check that new backups arrive** in the recovery region's own bucket ⚠️ gap 2 below | | |
+| 8 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
+| 9 | **Protect the new region**: monitoring, copies in the other direction, new images (§9) | | |
+| 10 | **Stop the old servers when the lost region is back.** They don't know they were replaced: they would send emails and run timed jobs from old data | Command D | Command D |
 
 ```bash
 # Optional, 1 min. During an outage the checks that read the lost region show ❌: that does not stop a recovery
@@ -82,12 +84,12 @@ bundle exec rake "aws:dr_smoke[us, us-east-2, production.us, production]"
 bundle exec rake "aws:dns_cutover[production, ap-south-2, in]"
 bundle exec rake "aws:dns_cutover[production, us-east-2, us]"
 
-# D. Stop the old site's servers, never delete them. Without EXECUTE=1 it only lists them
-EXECUTE=1 WAIT=true bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
-EXECUTE=1 WAIT=true bundle exec rake "aws:dr_stop_old_site[production.us, us-east-1]"
+# D. Only after users have moved. Stops the old servers, never deletes them. Without EXECUTE=1 it only lists them
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.us, us-east-1]"
 ```
 
-### Step 6: what the DNS switch moves, or how to do it by hand
+### Step 5: what the DNS switch moves, or how to do it by hand
 
 Command C has never been run for real. If it fails nothing has changed: do it by hand. In Route 53, open the zone and point **each** of these at the new load balancer (its name is in the run's transcript,
 and in EC2 → Load Balancers in the recovery region). Users move over within about 5 minutes. Checked 24 Dec 2026:
@@ -113,14 +115,14 @@ Both run the same code (`setup_infra`) for the rebuild.
 
 | | Drill (`aws:dr_drill`) | Real recovery (`aws:setup_infra`) |
 |---|---|---|
-| Live site | Running and untouched | Down. Stop what is left of it |
+| Live site | Running and untouched | Down, and not touched by the recovery. Stop it when its region is back (step 10) |
 | Email, WhatsApp, webhooks | Blocked | **Sent for real** |
 | Timed jobs | Off | **On** |
 | New database backups | Never switched on | **Switched on** |
 | Error alerts | Tagged "DR DRILL", no WhatsApp | Page as normal |
 | Backup used | The recovery region's copy | The newer of the two regions, chosen automatically |
-| Smoke test | Runs by itself | You run it (step 5) |
-| DNS | Never changed | **You switch it** (step 6) |
+| Smoke test | Runs by itself | You run it (step 4) |
+| DNS | Never changed | **You switch it** (step 5) |
 | Branch | `dr_drill_...`, **never** merged | `dr_prod_...`, **must** be merged |
 | Servers afterwards | Destroyed; power off after 3 hours if forgotten | They are the live site: never run a teardown on them |
 
@@ -398,7 +400,7 @@ A new `dr:verify` check or `setup_infra` step without an entry fails
 
 ## 8. DNS Cutover
 
-> It moves every record on the old load balancer, not only `app.` (§1, step 6). What comes next: [dr_automation_plan.md](dr_automation_plan.md).
+> It moves every record on the old load balancer, not only `app.` (§1, step 5). What comes next: [dr_automation_plan.md](dr_automation_plan.md).
 
 The cutover is deliberately manual and runs last — going live is a human
 decision, and drills never touch DNS. Run it only after §7 passes.
