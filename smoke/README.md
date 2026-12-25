@@ -65,11 +65,21 @@ for 14 days in `log/smoke_tests/`. Cron runs whatever branch this checkout is on
 ```mermaid
 flowchart LR
   A["Health checks<br/>db, elastic, xirr, replication, disk"] --> B["Signed out:<br/>/funds asks for sign-in"]
-  B --> G["Guard self-test"] --> C["Sign in once"] --> D["Open each list"] --> E["Open the first record<br/>(where listed)"] --> T["Click every tab<br/>funds, investors, KYCs, calls, distributions, documents"]
+  B --> F["A stylesheet and a sample zip load;<br/>/.env and /wp-login.php are not found,<br/>or refused by AWS"]
+  F --> G["Guard self-test"] --> C["Sign in once"] --> D["Open each list"] --> E["Open the first record<br/>(where listed)"] --> T["Click every tab<br/>funds, investors, KYCs, calls, distributions, documents"]
   D -->|fails| S["Screenshot in tmp/smoke"]
   E -->|fails| S
   T -->|fails| S
+  D --> L["Funds, commitments, calls, investors:<br/>search, sort, page 2"]
+  E --> W["/cable connects;<br/>investors download as Excel"]
 ```
+
+| List check | Passes when |
+|---|---|
+| Search for a value from the first row | Every row shown contains it |
+| Search for nonsense | No rows (an ignored search would show them all) |
+| Sort up, then down | The order changes |
+| Page 2 | It shows rows page 1 did not |
 
 A page **passes** only if all of these hold:
 
@@ -84,7 +94,7 @@ tested on the tabs its demo user really has.
 
 `SKIP` means it was **not** tested: the demo firm has no such record.
 
-It does not check that figures are right, or that a list has the rows it should.
+It does not check that figures are right, that a list has the rows it should, or that each user sees only their own.
 
 ## Why it is safe on production
 

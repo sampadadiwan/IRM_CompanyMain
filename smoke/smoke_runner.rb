@@ -42,7 +42,8 @@ class SmokeRunner
   # redis_check is left out: it tests Rails.cache, which is MySQL-backed in production, not Redis
   HEALTH_CHECKS = %w[db elastic xirr replication disk].freeze
 
-  # Lists to open. `detail: true` also opens the first record linked from the list;
+  # Lists to open. `list:` also searches, sorts and pages the list: `column` is the table column (from 0)
+  # that `q[<attribute>_cont]` searches. `detail: true` also opens the first record linked from the list;
   # `tabs: true` then clicks every tab on that record's page.
   #
   # Only add `detail: true` when opening the page writes nothing. These do write (through
@@ -53,11 +54,11 @@ class SmokeRunner
   # So are documents: opening one records that the demo user viewed it.
   # And Documents tabs: opening one creates the record's folder, if it has none yet.
   PAGES = [
-    { path: "/funds", detail: true, tabs: true },
-    { path: "/capital_commitments", detail: true },
-    { path: "/capital_calls", detail: true, tabs: true },
+    { path: "/funds", list: { attribute: "name", column: 0 }, detail: true, tabs: true },
+    { path: "/capital_commitments", list: { attribute: "folio_id", column: 1 }, detail: true },
+    { path: "/capital_calls", list: { attribute: "name", column: 0 }, detail: true, tabs: true },
     { path: "/capital_distributions", detail: true, tabs: true },
-    { path: "/investors", detail: true, tabs: true },
+    { path: "/investors", list: { attribute: "investor_name", column: 0 }, detail: true, tabs: true },
     { path: "/investor_kycs", detail: true, tabs: true },
     { path: "/aggregate_portfolio_investments", detail: true },
     { path: "/kpi_reports" },
@@ -67,6 +68,16 @@ class SmokeRunner
   ].freeze
 
   SIGN_IN_PATH = "/users/sign_in"
+  # Scanners ask for these; the site must answer "not found", or AWS must refuse them first. Only two:
+  # where nothing in front stops them, they reach Rails and count towards its ban on addresses with
+  # too many 404s
+  PROBE_PATHS = %w[/.env /wp-login.php].freeze
+  # A file served straight from public/
+  SAMPLE_ZIP = "/sample_uploads/import_fund_docs.zip"
+  # A list with an Excel download that is built while the request waits, so nothing is queued
+  XLSX_PATH = "/investors.xlsx"
+  # A search nothing can match
+  NO_MATCH = "zzzz-no-such-record"
   PAGE_TIMEOUT_MS = 45_000
   # How long lazy tabs and grids get to finish after the page itself has loaded
   SETTLE_TIMEOUT_MS = 20_000
@@ -101,6 +112,32 @@ class SmokeRunner
       if (!pane || !pane.classList.contains('active')) return false
       const frames = [...pane.querySelectorAll('turbo-frame[src]')].filter(f => f.offsetParent !== null)
       return frames.every(f => f.hasAttribute('complete') && !f.hasAttribute('busy'))
+    }
+  JS
+
+  # The rows of the list's own table: the record each one links to, and the text of one column
+  ROWS_JS = <<~JS
+    column => [...document.querySelectorAll('main table tbody tr')].filter(r => r.querySelector('td.action-col a'))
+      .map(r => ({ href: r.querySelector('td.action-col a').getAttribute('href'), text: r.cells[column].innerText.trim() }))
+  JS
+
+  # Live updates: Action Cable greets a signed-in browser with "welcome". Nothing is subscribed to
+  CABLE_JS = <<~JS
+    () => new Promise(resolve => {
+      const socket = new WebSocket(location.origin.replace(/^http/, 'ws') + '/cable', ['actioncable-v1-json'])
+      const done = answer => { socket.close(); resolve(answer) }
+      socket.onmessage = event => done(JSON.parse(event.data).type)
+      socket.onerror = () => done('could not connect')
+      setTimeout(() => done('no answer in 10s'), 10000)
+    })
+  JS
+
+  # The download's status and first two bytes: an .xlsx is a zip, so it starts "PK"
+  DOWNLOAD_JS = <<~JS
+    async path => {
+      const response = await fetch(path)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      return { status: response.status, start: String.fromCharCode(...bytes.slice(0, 2)) }
     }
   JS
 
@@ -150,6 +187,8 @@ class SmokeRunner
     @out.puts "🎯 Testing the servers behind #{@via} (#{@via_ip}), not wherever DNS points." if @via_ip
     HEALTH_CHECKS.each { |name| check("health: #{name}") { health_check(name) } }
     check("signed out: /funds asks for sign-in") { signed_out_check }
+    check("static: a stylesheet and a sample zip") { static_check }
+    check("probes are refused or not found") { probe_check }
     with_page { |page| browser_checks(page) }
     report
   end
@@ -204,6 +243,32 @@ class SmokeRunner
     return if response.code == "302" && URI(response["location"].to_s).path == SIGN_IN_PATH
 
     raise CheckFailed, "expected a redirect to sign-in, got HTTP #{response.code} #{response['location']}"
+  end
+
+  # The sign-in page's own stylesheet, and a file from public/
+  def static_check
+    stylesheet = get(SIGN_IN_PATH).body[%r{href="(/assets/[^"]+\.css)"}, 1]
+    raise CheckFailed, "the sign-in page links no stylesheet" unless stylesheet
+
+    response = get(stylesheet)
+    raise CheckFailed, "HTTP #{response.code} from #{stylesheet}" unless response.code == "200" && response["content-type"].to_s.start_with?("text/css")
+
+    zip = get(SAMPLE_ZIP)
+    raise CheckFailed, "HTTP #{zip.code} from #{SAMPLE_ZIP}, or not a zip" unless zip.code == "200" && zip.body.start_with?("PK")
+  end
+
+  def probe_check
+    wrong = PROBE_PATHS.filter_map do |path|
+      response = get(path)
+      "#{path} answered HTTP #{response.code} from #{response['server'] || 'an unnamed server'}" unless probe_refused?(response)
+    end
+    raise CheckFailed, wrong.join(", ") if wrong.any?
+  end
+
+  # A 403 counts only from the AWS load balancer ("awselb/2.0"). One from our own servers can mean
+  # Rack::Attack has banned the address this runs from
+  def probe_refused?(response)
+    response.code == "404" || (response.code == "403" && response["server"].to_s.start_with?("awselb"))
   end
 
   # ---- Browser ----
@@ -321,6 +386,8 @@ class SmokeRunner
     PAGES.each do |spec|
       opened = check(spec[:path]) { open_page(page, spec[:path]) }
       screenshot(page, spec[:path]) unless opened
+      # Before the record is opened: the link below is read from the unfiltered list
+      list_checks(page, spec[:path], spec[:list]) if opened && spec[:list]
       next unless opened && spec[:detail]
 
       link = first_record_path(page, spec[:path])
@@ -334,7 +401,80 @@ class SmokeRunner
         check(name) { { skipped: "no record to open" } }
       end
     end
+    check("live updates: /cable connects") { cable_check(page) }
+    check("Excel download: #{XLSX_PATH}") { download_check(page) }
     upload_checks(page) if @upload_bucket
+  end
+
+  # ---- Lists: search, sort, page 2 ----
+  # `pluck` needs ActiveSupport, and this class is deliberately plain Ruby
+  # rubocop:disable Rails/Pluck
+
+  # Nothing is compared with fixed data, so it works on any demo firm
+  def list_checks(page, path, list)
+    first_page = rows(page, list)
+    check("#{path} > search") { search_check(page, path, list, first_page) } || screenshot(page, "#{path} search")
+    check("#{path} > sort") { sort_check(page, path, list) } || screenshot(page, "#{path} sort")
+    check("#{path} > page 2") { page_check(page, path, list, first_page) } || screenshot(page, "#{path} page")
+    # Back to the plain list, for the caller's record link
+    open_page(page, path)
+  end
+
+  def rows(page, list)
+    page.evaluate(ROWS_JS, arg: list[:column])
+  end
+
+  def rows_for(page, path, list, params)
+    open_page(page, path, query: URI.encode_www_form(params))
+    rows(page, list)
+  end
+
+  def search_check(page, path, list, first_page)
+    wanted = first_page.first&.fetch("text")
+    return { skipped: "no row to search for" } if wanted.to_s.empty?
+
+    param = "q[#{list[:attribute]}_cont]"
+    found = rows_for(page, path, list, param => wanted)
+    raise CheckFailed, "searching #{wanted.inspect} found nothing" if found.empty?
+
+    others = found.reject { |row| row["text"].downcase.include?(wanted.downcase) }
+    raise CheckFailed, "searching #{wanted.inspect} also showed #{others.first['text'].inspect}" if others.any?
+
+    # A search that is silently ignored shows every row
+    raise CheckFailed, "a search that matches nothing still showed rows" if rows_for(page, path, list, param => NO_MATCH).any?
+  end
+
+  def sort_check(page, path, list)
+    ascending = rows_for(page, path, list, "q[s]" => "#{list[:attribute]} asc")
+    # One row, or all the same value, has no order to check
+    return { skipped: "too few different rows to sort" } if ascending.map { |row| row["text"] }.uniq.size < 2
+
+    descending = rows_for(page, path, list, "q[s]" => "#{list[:attribute]} desc")
+    raise CheckFailed, "sorting up and down shows the same order" if ascending.map { |row| row["href"] } == descending.map { |row| row["href"] }
+  end
+
+  def page_check(page, path, list, first_page)
+    open_page(page, path)
+    return { skipped: "only one page" } if page.query_selector(%(main a[href*="page=2"])).nil?
+
+    second = rows_for(page, path, list, "page" => 2)
+    raise CheckFailed, "page 2 is empty" if second.empty?
+    raise CheckFailed, "page 2 repeats rows of page 1" if second.map { |row| row["href"] }.intersect?(first_page.map { |row| row["href"] })
+  end
+
+  # rubocop:enable Rails/Pluck
+
+  # ---- Live updates and downloads ----
+
+  def cable_check(page)
+    open_page(page, "/funds")
+    answer = page.evaluate(CABLE_JS)
+    raise CheckFailed, "expected a welcome, got #{answer}" unless answer == "welcome"
+  end
+
+  def download_check(page)
+    answer = page.evaluate(DOWNLOAD_JS, arg: XLSX_PATH)
+    raise CheckFailed, "HTTP #{answer['status']}, starting #{answer['start'].inspect}" unless answer["status"] == 200 && answer["start"] == "PK"
   end
 
   # ---- One upload, as a user would ----
