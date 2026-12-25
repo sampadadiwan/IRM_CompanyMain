@@ -136,10 +136,10 @@ class DocxFormattingPreserver
       abstract_tabs[abid] = {}
       abn.xpath("w:lvl", ns).each do |lvl|
         ilvl  = wattr(lvl, "ilvl")
-        pPr   = lvl.at_xpath("w:pPr", ns)
+        pPr   = child(lvl, "pPr")
         next unless pPr
 
-        tabs = pPr.at_xpath("w:tabs", ns)
+        tabs = child(pPr, "tabs")
         next unless tabs
 
         positions = tabs.xpath("w:tab", ns).filter_map do |tab|
@@ -153,7 +153,7 @@ class DocxFormattingPreserver
     num_to_abstract = {}
     num_doc.xpath("//w:num", ns).each do |num|
       nid = wattr(num, "numId")
-      ab  = num.at_xpath("w:abstractNumId", ns)
+      ab  = child(num, "abstractNumId")
       num_to_abstract[nid] = wattr(ab, "val") if nid && ab
     end
 
@@ -180,7 +180,7 @@ class DocxFormattingPreserver
     num_to_abstract = {}
     num_doc.xpath("//w:num", ns).each do |num|
       nid = wattr(num, "numId")
-      ab  = num.at_xpath("w:abstractNumId", ns)
+      ab  = child(num, "abstractNumId")
       num_to_abstract[nid] = wattr(ab, "val") if nid && ab
     end
 
@@ -189,14 +189,14 @@ class DocxFormattingPreserver
     tally = Hash.new { |h, k| h[k] = Hash.new(0) }
 
     body_doc.xpath("//w:body//w:p", ns).each do |para|
-      pPr = para.at_xpath("w:pPr", ns)
+      pPr = child(para, "pPr")
       next unless pPr
 
-      numPr = pPr.at_xpath("w:numPr", ns)
+      numPr = child(pPr, "numPr")
       next unless numPr
 
-      nid_el  = numPr.at_xpath("w:numId",  ns)
-      ilvl_el = numPr.at_xpath("w:ilvl",   ns)
+      nid_el  = child(numPr, "numId")
+      ilvl_el = child(numPr, "ilvl")
       next unless nid_el && ilvl_el
 
       nid   = wattr(nid_el,  "val")
@@ -206,7 +206,7 @@ class DocxFormattingPreserver
       abstract_id = num_to_abstract[nid]
       next unless abstract_id
 
-      ind = pPr.at_xpath("w:ind", ns)
+      ind = child(pPr, "ind")
       next unless ind
 
       left    = wattr(ind, "left")
@@ -258,19 +258,19 @@ class DocxFormattingPreserver
         next unless dom
 
         # Get or create pPr under w:lvl
-        pPr = lvl.at_xpath("w:pPr", ns)
+        pPr = child(lvl, "pPr")
         if pPr.nil?
           frag = Nokogiri::XML::DocumentFragment.parse("<w:pPr xmlns:w=\"#{W_NS}\"/>")
           pPr  = frag.first_element_child
           # Insert pPr after w:start / w:numFmt / w:lvlText (before w:rPr if any)
-          rPr = lvl.at_xpath("w:rPr", ns)
+          rPr = child(lvl, "rPr")
           rPr ? rPr.add_previous_sibling(pPr) : lvl.add_child(pPr)
         end
 
         # Remove existing ind and tabs so we can re-add in OOXML canonical order
         # (w:tabs must precede w:ind inside w:pPr)
-        pPr.at_xpath("w:tabs", ns)&.remove
-        pPr.at_xpath("w:ind",  ns)&.remove
+        child(pPr, "tabs")&.remove
+        child(pPr, "ind")&.remove
 
         # Add w:tabs first, then w:ind
         tabs_frag = Nokogiri::XML::DocumentFragment.parse(
@@ -312,7 +312,7 @@ class DocxFormattingPreserver
     num_to_abstract = {}
     num_doc.xpath("//w:num", ns).each do |num|
       nid = wattr(num, "numId")
-      ab  = num.at_xpath("w:abstractNumId", ns)
+      ab  = child(num, "abstractNumId")
       num_to_abstract[nid] = wattr(ab, "val") if nid && ab
     end
 
@@ -332,14 +332,14 @@ class DocxFormattingPreserver
     end
 
     body_doc.xpath("//w:body//w:p", ns).each do |para|
-      pPr = para.at_xpath("w:pPr", ns)
+      pPr = child(para, "pPr")
       next unless pPr
 
-      numPr = pPr.at_xpath("w:numPr", ns)
+      numPr = child(pPr, "numPr")
       next unless numPr
 
-      nid_el  = numPr.at_xpath("w:numId",  ns)
-      ilvl_el = numPr.at_xpath("w:ilvl",   ns)
+      nid_el  = child(numPr, "numId")
+      ilvl_el = child(numPr, "ilvl")
       next unless nid_el && ilvl_el
 
       nid  = wattr(nid_el,  "val")
@@ -349,7 +349,7 @@ class DocxFormattingPreserver
       abstract_id = num_to_abstract[nid]
       next unless abstract_id
 
-      ind = pPr.at_xpath("w:ind", ns)
+      ind = child(pPr, "ind")
       if ind
         # Has direct ind — strip firstLine. Cover both the standard namespaced
         # form (w:firstLine) and the rare unqualified form that some editors
@@ -420,11 +420,11 @@ class DocxFormattingPreserver
       sid    = wattr(style, "styleId")
       next unless sid
 
-      based  = style.at_xpath("w:basedOn", ns)
-      rPr    = style.at_xpath("w:rPr", ns)
+      based  = child(style, "basedOn")
+      rPr    = child(style, "rPr")
 
       if stype == "paragraph"
-        pPr = style.at_xpath("w:pPr", ns)
+        pPr = child(style, "pPr")
         raw_para[sid] = {
           based_on: based ? wattr(based, "val") : "__defaults__",
           pPr: pPr,
@@ -491,9 +491,8 @@ class DocxFormattingPreserver
   def extract_props(xml_el, tags)
     return {} unless xml_el
 
-    ns = { "w" => W_NS }
     tags.each_with_object({}) do |tag, h|
-      node = xml_el.at_xpath("w:#{tag}", ns)
+      node = child(xml_el, tag)
       h[tag] = node.dup if node
     end
   end
@@ -505,10 +504,10 @@ class DocxFormattingPreserver
   def patch_document!(body_doc)
     ns = { "w" => W_NS }
     body_doc.xpath("//w:body//w:p", ns).each do |para|
-      pPr = para.at_xpath("w:pPr", ns)
+      pPr = child(para, "pPr")
       next unless pPr
 
-      style_el  = pPr.at_xpath("w:pStyle", ns)
+      style_el  = child(pPr, "pStyle")
       style_id  = style_el ? wattr(style_el, "val") : "Normal"
       resolved  = @style_cache[style_id] || @style_cache["Normal"] || { pPr: {}, rPr: {} }
 
@@ -517,14 +516,14 @@ class DocxFormattingPreserver
       # Injecting a style's w:ind (e.g. Bod style has w:firstLine="720") causes
       # LibreOffice to combine it with the list-level left, shifting the first line
       # further right than the wrap lines.
-      list_para = pPr.at_xpath("w:numPr", ns)
+      list_para = child(pPr, "numPr")
       bake_tags = list_para ? PARA_TAGS - %w[ind tabs] : PARA_TAGS
       bake_props!(pPr, resolved[:pPr], bake_tags)
 
       if list_para
         # Strip firstLine from any existing direct w:ind on list paragraphs —
         # prevents original-template firstLine values from persisting.
-        pPr.at_xpath("w:ind", ns)&.tap do |i|
+        child(pPr, "ind")&.tap do |i|
           i.attribute_with_ns("firstLine", W_NS)&.remove
           i.attribute_with_ns("firstLine", nil)&.remove
         end
@@ -547,7 +546,7 @@ class DocxFormattingPreserver
         # paragraph — the number's own tab stop already positions the first line,
         # and Word/LibreOffice never place a tab as a run's first child except as
         # this duplication artifact — so it's safe to strip unconditionally.
-        para.xpath("w:r", ns).each do |run|
+        children(para, "r").each do |run|
           first_content = run.xpath("w:*", ns).find { |c| c.name != "rPr" }
           first_content.remove if first_content&.name == "tab"
         end
@@ -557,11 +556,11 @@ class DocxFormattingPreserver
       para_rPr_defaults = resolved[:rPr]
 
       # Bake missing run-level properties into each run
-      para.xpath("w:r", ns).each do |run|
-        rPr = run.at_xpath("w:rPr", ns)
+      children(para, "r").each do |run|
+        rPr = child(run, "rPr")
 
         # Inherit paragraph-style rPr as base, then override with character style
-        char_style_el = rPr&.at_xpath("w:rStyle", ns)
+        char_style_el = child(rPr, "rStyle")
         char_style_id = char_style_el ? wattr(char_style_el, "val") : nil
         char_rPr      = (@char_cache[char_style_id] || { rPr: {} })[:rPr]
 
@@ -599,16 +598,16 @@ class DocxFormattingPreserver
   #      ind[@left] with a larger value, producing cramped spacing.
   def normalize_num_tabs!(pPr)
     ns  = { "w" => W_NS }
-    ind = pPr.at_xpath("w:ind", ns)
+    ind = child(pPr, "ind")
     return unless ind
 
     left_pos = wattr(ind, "left")&.to_i
     return unless left_pos
 
     # Fetch list-level num-tab positions from numbering.xml cache
-    numPr   = pPr.at_xpath("w:numPr", ns)
-    nid_el  = numPr&.at_xpath("w:numId", ns)
-    ilvl_el = numPr&.at_xpath("w:ilvl", ns)
+    numPr   = child(pPr, "numPr")
+    nid_el  = child(numPr, "numId")
+    ilvl_el = child(numPr, "ilvl")
     nid     = nid_el  ? wattr(nid_el,  "val") : nil
     ilvl    = ilvl_el ? wattr(ilvl_el, "val") : nil
     level_tab_positions = nid && ilvl ? (@level_tab_cache["#{nid}_#{ilvl}"] || []) : []
@@ -617,7 +616,7 @@ class DocxFormattingPreserver
     clear_positions = level_tab_positions.reject { |p| p == left_pos }
 
     # Get or create the w:tabs element
-    tabs_el = pPr.at_xpath("w:tabs", ns)
+    tabs_el = child(pPr, "tabs")
     if tabs_el.nil?
       frag    = Nokogiri::XML::DocumentFragment.parse("<w:tabs xmlns:w=\"#{W_NS}\"/>")
       tabs_el = frag.first_element_child
@@ -657,9 +656,8 @@ class DocxFormattingPreserver
   # For each tag in +tags+: if +target_el+ doesn't already have it, add the
   # resolved node from +defaults+.
   def bake_props!(target_el, defaults, tags)
-    ns = { "w" => W_NS }
     tags.each do |tag|
-      next if target_el.at_xpath("w:#{tag}", ns) # already explicit
+      next if child(target_el, tag) # already explicit
 
       node = defaults[tag]
       next unless node
@@ -671,8 +669,7 @@ class DocxFormattingPreserver
   # Replace Microsoft font names with metric-compatible Liberation equivalents
   # so LibreOffice finds the font instead of substituting an arbitrary one.
   def apply_font_map!(rPr)
-    ns = { "w" => W_NS }
-    fonts_el = rPr.at_xpath("w:rFonts", ns)
+    fonts_el = child(rPr, "rFonts")
     return unless fonts_el
 
     %w[ascii hAnsi eastAsia cs].each do |attr|
@@ -688,6 +685,30 @@ class DocxFormattingPreserver
   # -----------------------------------------------------------------------
   # Helpers
   # -----------------------------------------------------------------------
+
+  # The first direct child <w:name> of an element, or nil (also for a nil element). Same node as
+  # el.at_xpath("w:name"), but walks the few children instead of building an XPath context: this runs
+  # several times for every paragraph and run of the document.
+  def child(el, name)
+    node = el&.first_element_child
+    node = node.next_element while node && !word_element?(node, name)
+    node
+  end
+
+  # Every direct child <w:name>, in document order
+  def children(el, name)
+    found = []
+    node = el.first_element_child
+    while node
+      found << node if word_element?(node, name)
+      node = node.next_element
+    end
+    found
+  end
+
+  def word_element?(node, name)
+    node.name == name && node.namespace&.href == W_NS
+  end
 
   # nil for a missing element: a list level, its w:pPr or its w:ind are all optional in Word, and a nil here
   # used to fail the whole document with "undefined method '[]' for nil".
