@@ -20,7 +20,8 @@ When('I create a report and custom grid view for {string}') do |report|
   fill_in('report_name', with: "PI Report")
   fill_in('report_category', with: "Portfolio Investments")
   click_on('Save')
-  #sleep(0.5)
+  # Wait for the saved report's page: a fast /reports (RUST=true) can be drawn before the save is done
+  expect(page).to have_current_path(%r{\A/reports/\d+})
   visit("/reports")
   #sleep(0.5)
   find('.more-options.text-dark').click
