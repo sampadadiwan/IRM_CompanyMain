@@ -21,8 +21,9 @@ Environment=ROCKET_IDENT=false
 Environment=TRUSTED_PROXIES=10.0.0.0/16
 # While this file exists every request gets the maintenance page (nginx:switch_maintenance)
 Environment=MAINTENANCE_FILE=<%= RustRouter::MAINTENANCE %>
-# off = every page is Rails'; deploy with RUST_LISTS=on to let Rust draw the lists
-Environment=RUST_LISTS=<%= ENV["RUST_LISTS"] == "on" ? "on" : "off" %>
+# What irm-rs.log holds (irm-rs/docs/LOGGING.md): off, info (one line a request), debug (all of a request), trace.
+# Change it with IRM_LOG=info and nginx:update, or a DEPLOY_RUST=true deploy
+Environment=IRM_LOG=<%= ENV["IRM_LOG"] || (fetch(:stage).to_s == "staging" ? "debug" : "info") %>
 StandardOutput=append:/home/ubuntu/IRM/shared/log/irm-rs.log
 StandardError=append:/home/ubuntu/IRM/shared/log/irm-rs.log
 Restart=always

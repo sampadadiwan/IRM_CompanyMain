@@ -1,8 +1,7 @@
 # The irm-rs router (../irm-rs, docs/ROUTER.md) as an OPTIONAL replacement for nginx. Staging only.
 #
 #   bundle exec cap staging_in deploy                                  # as always: Rails only
-#   DEPLOY_RUST=true bundle exec cap staging_in deploy                 # Rails, then Rust takes port 80 and nginx stops
-#   DEPLOY_RUST=true RUST_LISTS=on bundle exec cap staging_in deploy   # the same, with Rust drawing the list pages
+#   DEPLOY_RUST=true bundle exec cap staging_in deploy                 # Rails, then Rust: port 80, the list pages, nginx stops
 #
 #   bundle exec cap staging_in rust:nginx_back                         # stop Rust, start nginx again
 #
@@ -129,13 +128,12 @@ namespace :rust do
     end
   end
 
-  # nginx:update's half for Rust: reinstall the service and restart, keeping the lists setting the server has
+  # nginx:update's half for Rust: reinstall the service and restart
   task :update do
     serving = false
     on(roles(:app)) { serving = test("[ -f #{RustRouter::NGINX_OFF} ]") }
     next unless serving
 
-    on(roles(:primary)) { ENV["RUST_LISTS"] = capture("sed -n 's/^Environment=RUST_LISTS=//p' /etc/systemd/system/#{RustRouter::SERVICE}.service").strip } unless ENV["RUST_LISTS"]
     invoke "rust:install_unit"
     invoke "rust:restart"
   end

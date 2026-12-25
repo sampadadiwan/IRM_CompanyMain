@@ -21,7 +21,7 @@ flowchart LR
   end
   subgraph after["With DEPLOY_RUST=true"]
     A2[ALB] -->|":80"| R[irm-rs] -->|"127.0.0.1:3000"| P2[Puma]
-    R -.->|"list pages, RUST_LISTS=on"| D[(MySQL)]
+    R -.->|"list pages"| D[(MySQL)]
   end
 ```
 
@@ -31,9 +31,11 @@ No infrastructure changes: the ALB, its target group and the security groups sta
 
 ```mermaid
 flowchart TD
-  A["Request arrives at irm-rs :80"] --> C{"/cable?<br/>(live updates)"}
+  A["Request arrives at irm-rs :80"] --> F{"A file in Rails'<br/>public folder?"}
+  F -->|yes| F1["irm-rs sends it<br/>(Puma is not asked)"]
+  F -->|no| C{"/cable?<br/>(live updates)"}
   C -->|yes| C1["Join the browser's connection<br/>to Puma's, both ways"]
-  C -->|no| L{"A list page, RUST_LISTS=on,<br/>and irm-rs can draw it?"}
+  C -->|no| L{"A list page<br/>irm-rs can draw?"}
   L -->|yes| R["irm-rs reads MySQL<br/>and draws the page"]
   L -->|no| P["Send to Puma unchanged"]
   R --> O["On the way out: compress HTML,<br/>cache header on /assets, /css, /vendor"]
@@ -42,19 +44,19 @@ flowchart TD
 
 ### Example: Meera opens the funds list
 
-| Step | `RUST_LISTS` off (the default) | `RUST_LISTS=on` |
-|---|---|---|
-| 1. Browser asks for `/funds` | ALB sends it to port 80 | The same |
-| 2. irm-rs receives it | No list pages are loaded, so it goes to Puma | irm-rs has a page for `/funds` |
-| 3. Who is this? | Rails reads the session cookie | irm-rs reads the **same** cookie, so no second sign-in |
-| 4. The page | Rails draws it | irm-rs draws it from the same database |
-| 5. Answer | irm-rs compresses it and sends it | The same |
+| Step | What happens |
+|---|---|
+| 1. Browser asks for `/funds` | ALB sends it to port 80 |
+| 2. irm-rs receives it | It has a page for `/funds` |
+| 3. Who is this? | It reads the **same** session cookie as Rails, so no second sign-in |
+| 4. The page | irm-rs draws it from the same database |
+| 5. Answer | irm-rs compresses it and sends it |
 
 ### The other requests her browser makes
 
 | Request | Who answers | Note |
 |---|---|---|
-| The page's css and js (`/assets/...`) | Rails, through irm-rs | irm-rs tells the browser to keep them, so they are asked for once |
+| The page's css and js (`/assets/...`), images, anything in `public/` | irm-rs, from the disk | The ready-made `.gz` is used, and the browser is told to keep `/assets`, `/css`, `/vendor` |
 | Live updates (`/cable`) | Rails | irm-rs only carries the bytes |
 | Open one fund, edit it, save | Rails | irm-rs draws list pages only |
 | Download the list as `.xlsx` | Rails | Also `.pdf`, `.json`, `.csv` and API calls |
@@ -73,11 +75,8 @@ flowchart TD
 | Command | What happens |
 |---|---|
 | `bundle exec cap staging_in deploy` | Rails only. If irm-rs is already serving, it is restarted, not rebuilt |
-| `DEPLOY_RUST=true bundle exec cap staging_in deploy` | Rails, then irm-rs is built, installed and takes port 80. Rails draws every page |
-| `DEPLOY_RUST=true RUST_LISTS=on bundle exec cap staging_in deploy` | The same, and irm-rs draws the list pages |
+| `DEPLOY_RUST=true bundle exec cap staging_in deploy` | Rails, then irm-rs is built, installed and takes port 80. It draws the list pages; Rails draws the rest |
 | `bundle exec cap staging_in rust:nginx_back` | irm-rs stops, nginx serves again |
-
-`RUST_LISTS=on` is not remembered: a later `DEPLOY_RUST=true` deploy without it turns the lists off.
 
 Needed on your machine: Docker, and the `irm-rs` checkout (`RUST_DIR`, default `../irm-rs`; `RUST_REF`, default `HEAD`). Only committed code is built. The first build takes about 5 minutes.
 
@@ -110,9 +109,8 @@ deploy (its other steps must still run): look for `RAILS IS DEPLOYED, BUT RUST F
 | IRM | `lib/capistrano/tasks/rust.rake` | The tasks and the hook after a deploy |
 | IRM | `config/deploy/services/irm_rs.service.erb` | The systemd service and its settings |
 | IRM | `config/deploy.rb`, `lib/tasks/nginx.rake`, `lib/capistrano/tasks/nginx_security.rake` | The `nginx:` tasks (§7) |
-| irm-rs | `lib/front.rs` | HTML compression, browser caching of `/assets`, `/css`, `/vendor`, maintenance mode |
+| irm-rs | `lib/front.rs` | Files of `public/`, HTML compression, browser caching, maintenance mode |
 | irm-rs | `lib/rails_upstream.rs` | `TRUSTED_PROXIES` takes a network range |
-| irm-rs | `config/application.rs` | `RUST_LISTS=off` leaves the list pages to Rails |
 
 ## 6. Security
 
@@ -123,6 +121,23 @@ deploy (its other steps must still run): look for `RAILS IS DEPLOYED, BUT RUST F
 | Puma's new port | Listens on `127.0.0.1`, not reachable from outside the server |
 | Visitor's address | `X-Forwarded-For` is believed only from `10.0.0.0/16` |
 | Lists | irm-rs reads the database with Rails' own database user. A read-only user (ROUTER.md §5) is **not set up** |
+
+## Logs
+
+`/home/ubuntu/IRM/shared/log/irm-rs.log`, rotated with the other logs. Each request has one id, the same as in Rails' log.
+
+| Level | Shows | Where |
+|---|---|---|
+| `debug` | Date, visitor's address, route, queries, views, why it went to Rails, timings | Staging (default) |
+| `info` | One line a request, warnings, errors | Default elsewhere |
+
+Change it without a rebuild: `IRM_LOG=info bundle exec cap staging_in nginx:update`. A later `DEPLOY_RUST=true` deploy goes back to the default unless `IRM_LOG` is set again. Full description: `irm-rs/docs/LOGGING.md`.
+
+## Refused requests
+
+irm-rs answers scanners with 404 itself, so Rails never sees them: hidden files (`/.env`, `/.git`), `..`, other products' pages (`wp-login.php`, `phpinfo`), secret and settings files (`appsettings.json`, `server.key`), and archives asked for at the top of the site (`/admin.zip`). Files that exist in `public/` and downloads under `/rails/`, `/system/`, `/uploads/` are served as usual.
+
+Because these no longer reach Rails, they no longer count toward its "too many 404s" IP ban. irm-rs has **no IP ban** of its own. It also ignores `Range` requests on files in `public/` (there is no video or audio there today).
 
 ## 7. The `nginx:` tasks
 
@@ -139,7 +154,7 @@ flowchart TD
 |---|---|
 | `nginx:switch_maintenance` | Stops Sidekiq and Puma as before; irm-rs shows the maintenance page to every request |
 | `nginx:switch_app` | Ends maintenance, starts Puma and Sidekiq |
-| `nginx:update` | Installs the nginx config without reloading, then reinstalls and restarts the irm-rs service (lists setting kept) |
+| `nginx:update` | Installs the nginx config without reloading, then reinstalls and restarts the irm-rs service |
 | `nginx:security_upgrade` | Patches nginx, leaves it stopped |
 | `nginx:security_audit` | No change (read only) |
 | `rake "nginx:switch[...]"` on the server | Turns maintenance on or off. Works only once this code is deployed |
@@ -152,10 +167,9 @@ The disaster recovery checks (`dr_assess`, `dr_fix`) still look for nginx, so on
 
 | Missing | What to do |
 |---|---|
-| nginx's error pages | A plain "Temporarily unavailable" page |
+| nginx's 503 page | Rails' `500.html` is shown when Puma is down, as before |
 | `nginx.access.log` | Requests are in `shared/log/irm-rs.log` |
 | Protection from slow downloads | A slow reader keeps a Puma thread busy |
-| Uploads over 2 GB | nginx allows 4 GB |
 | A restart without dropped requests | One copy only: a few seconds of errors |
 
 Production is refused by the flag. It also needs the marketing website (second host name, redirects, `www`, HSTS), which irm-rs does not serve. Production's live nginx config has not been compared (SSH was closed).
