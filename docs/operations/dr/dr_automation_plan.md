@@ -1,6 +1,6 @@
 # Automating the Parts of a Real Outage That a Drill Does Not Cover
 
-**Status:** plan, 25 Dec 2026. Branch `dr-automation`. Step 0 is written; steps 1 to 5 are not started.
+**Status:** plan, 25 Dec 2026. Branch `dr-automation`. Steps 0 and 1 are written; the buckets of step 1 are not created yet. Steps 2 to 5 are not started.
 **Read first:** [dr_guide.md](dr_guide.md) §1, the ten steps of a real outage. This replaces the open parts of
 `openspec/changes/dr-one-command-recovery`, and reuses its decisions.
 
@@ -50,7 +50,7 @@ Green is what drills prove today. Yellow is a person.
 | 3 to 5 Rebuild, report, smoke test | ✅ Proven by drills | Unchanged | — |
 | 6 Switch DNS | By hand | One command with a way back | **Step 0, written** |
 | 7 Check as a user | By hand | Extra checks in the same smoke test | Step 2 |
-| 8 New backups | They go to the lost region | They go to the recovery region | Step 1 |
+| 8 New backups | They go to the lost region | They go to the recovery region | **Step 1, written** |
 | 9 Merge the branch | By hand | A pull request; a person merges it | Step 4 |
 | 10 Protect the new region | A list of things to do | One command per direction | Step 5 |
 
@@ -94,11 +94,29 @@ flowchart LR
 | 4 | Make the freshness alert and the choice of backup look there after the region swap | Otherwise a second recovery would restore old data |
 
 **Watch out:**
-- The obvious name, `docs.caphive.com.production.ap-south-2-backup-xtra`, **is taken** by an older locked copy full of
-  backups. Use a different name, and find out whether that copy is still needed.
-- `xtrabackup:seed_ssm_params` would set the old bucket again. It must learn the new rule.
+- The obvious name, `docs.caphive.com.production.ap-south-2-backup-xtra`, **is taken**: Mumbai copies its backups to
+  two locked Hyderabad buckets, both up to date on 25 Dec 2026. The new bucket has `recovery` in its name. Only one of
+  the two copies is used by a restore; whether to keep paying for both is a separate question.
+- `xtrabackup:seed_ssm_params` follows the same rule, so running it cannot put the old bucket back.
 
-**Test:** upload a small backup and read it back, from this computer and on a drill's database server.
+**What was built**
+
+| Part | How |
+|---|---|
+| One rule for the bucket's name | `Dr::BackupBucket`, from `backups` in `config/regions.yml` |
+| Create the bucket and point the setting at it | `xtrabackup:provision_recovery_bucket[production.in]`: a dry run unless `EXECUTE=1`. It stores, reads back and removes a test file first |
+| First full backup | Started in the background at the very end of a recovery, because a running backup makes database changes wait. Never in a drill |
+| Restoring again after users moved | The new site's own backups are compared too, so older data cannot replace newer |
+| Restoring one server by hand | A complete backup is chosen **before** the database is deleted |
+| Alert | On a recovered server it watches the new bucket. Before, it would have watched the lost region's |
+| Readiness | Warns until the bucket and the setting are in place |
+
+**Order matters:** merge this code to `main` first, then create the buckets. Older code restoring one server by hand would
+look in the new, empty bucket, after deleting the database.
+
+**Still open:** the new bucket has no copy in another region until step 5.
+
+**Test:** the bucket task proves store and read from this computer. Not proven yet: a real full backup from a recovered server.
 
 ## Step 2 · Check as a user
 

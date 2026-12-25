@@ -42,7 +42,7 @@ namespace :partial do
   def partial_banner(action)
     info "=" * 70
     info "🔧 partial:#{action} on #{fetch(:stage)} (#{fetch(:env_variant)})"
-    info "   Source bucket: #{ENV['BUCKET'].to_s.empty? ? "environment default (<AWS_S3_BUCKET>-backup-xtra)" : ENV['BUCKET']}"
+    info "   Source bucket: #{ENV['BUCKET'].to_s.empty? ? "the newest complete backup (named below)" : ENV['BUCKET']}"
     info "   Follow with: LB=true bundle exec cap #{fetch(:stage)}_#{fetch(:env_variant)} recovery:verify"
     info "=" * 70
   end

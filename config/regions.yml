@@ -10,6 +10,10 @@
 # Before setting ready to true: the bucket exists, the app's keys can use it, replication from the live
 # bucket is working, and it has the live bucket's CORS rule (replication does not copy settings).
 #
+#   backups    only for a recovery region: where its database sends NEW backups once users are on it.
+#              Not the locked copy, which still receives the live region's. The name must end in
+#              -backup-xtra (the servers' permissions). Created by xtrabackup:provision_recovery_bucket
+#
 #   email      only for a recovery region; the live region's email settings stay in .env. Sent through
 #              Amazon's email API: Hyderabad has no SMTP server. Set up by IRM-Infra (email_region.py)
 #
@@ -25,6 +29,7 @@ production.in:
     ap-south-2:
       documents: docs.caphive.com.production.ap-south-2
       ready: true
+      backups: docs.caphive.com.production.recovery-ap-south-2-backup-xtra
       email:
         configuration_set: irm-bounce-tracking-ap-south-2-production
         bounce_topic: arn:aws:sns:ap-south-2:825199636520:irm-ses-notifications-ap-south-2-production
@@ -39,6 +44,7 @@ production.us:
     us-east-2:
       documents: docs.caphive.us.production.us-east-2
       ready: true
+      backups: docs.caphive.us.production.recovery-us-east-2-backup-xtra
       email:
         configuration_set: irm-bounce-tracking-us-east-2-production
         bounce_topic: arn:aws:sns:us-east-2:825199636520:irm-ses-notifications-us-east-2-production

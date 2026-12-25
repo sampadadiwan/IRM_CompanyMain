@@ -90,17 +90,18 @@ class DbBackupFreshnessJob < ApplicationJob
 
   private
 
-  # The two buckets every check and every report covers, in order. Extracted
+  # The buckets every check and every report covers, in order. Extracted
   # so #collect_failures and #collect_report can never drift apart about which
   # bucket — or which override — they are looking at.
   def bucket_specs
-    [
-      {
-        bucket: "#{ENV.fetch('AWS_S3_BUCKET')}-backup-xtra",
-        region: ENV.fetch('AWS_S3_REGION'),
-        label: "primary",
-        grace: 0.seconds
-      },
+    live = Dr::BackupBucket.live(**(@env_name ? { site_name: @env_name } : {}))
+    here = @env_name ? live : Dr::BackupBucket.here
+    specs = [{ bucket: here.bucket, region: here.region, label: "primary", grace: 0.seconds }]
+    # A recovered site in its recovery region: the live region's settings still describe the copy of
+    # the LOST site's backups, which has rightly stopped growing. Its own have no second copy yet.
+    return specs if here != live
+
+    specs + [
       {
         # By convention the replica backup bucket is "#{AWS_S3_BUCKET_REPLICA}-backup-xtra"
         # (what rake aws:provision_s3_buckets creates). Some environments deviate —

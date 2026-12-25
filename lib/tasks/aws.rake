@@ -191,6 +191,23 @@ namespace :aws do
              "missing #{missing.size}: #{missing.join(', ')} — run xtrabackup:seed_ssm_params[#{env_name}, #{region}]")
     end
 
+    # --- 3b. A recovered site's own backups have somewhere to go -------------
+    # Only a warning: a drill never makes backups, so this must not stop one
+    if (backups = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region, "backups"))
+      begin
+        stored, = Open3.capture3("aws", "ssm", "get-parameter", "--name", "#{prefix}/bucket", "--with-decryption",
+                                 "--region", region, "--query", "Parameter.Value", "--output", "text")
+        Aws::S3::Client.new(region: region).head_bucket(bucket: backups)
+        right = stored.strip == backups
+        check.("New backups after a recovery", right ? :ok : :warn,
+               right ? "to #{backups}" : "the stored setting names #{stored.strip.presence || 'nothing'}, not #{backups} — " \
+                                         "run xtrabackup:provision_recovery_bucket[#{env_name}]")
+      rescue StandardError => e
+        check.("New backups after a recovery", :warn, "#{backups} cannot be used (#{e.class.name.split('::').last}) — " \
+                                                      "run xtrabackup:provision_recovery_bucket[#{env_name}]")
+      end
+    end
+
     # --- 4. Pulumi stack config complete for the DR region -------------------
     stack_file = "../IRM-Infra/Pulumi.#{stack}-#{region}.yaml"
     stack_cfg = {}
@@ -1113,73 +1130,7 @@ namespace :aws do
     # ADDITIVE, though — appended to existing configs that lack it, with every
     # existing rule resent verbatim (put_bucket_lifecycle_configuration always
     # replaces the whole config, so appending requires resending them).
-
-    # Strips nil members from an SDK rule struct converted via to_h so it can
-    # be resent in a put request. Empty hashes are kept — `filter: {}` is
-    # meaningful ("whole bucket") and required on a rule.
-    def lifecycle_rule_to_request_h(value)
-      case value
-      when Hash  then value.transform_values { |v| lifecycle_rule_to_request_h(v) }.reject { |_, v| v.nil? }
-      when Array then value.map { |v| lifecycle_rule_to_request_h(v) }
-      else value
-      end
-    end
-
-    def ensure_lifecycle!(client:, bucket:, days:)
-      # Versioned buckets: when expiration (or any delete) removes an object,
-      # S3 leaves a zero-byte delete marker on top; noncurrent_version_expiration
-      # then purges the real bytes, and the markers linger FOREVER — thousands
-      # of "ghost" 0 GB snapshot prefixes cluttering every restore listing.
-      # expired_object_delete_marker removes markers whose versions are all
-      # gone. It cannot share an expiration block with `days`, hence its own rule.
-      marker_rule = {
-        id: "irm-expired-delete-marker-cleanup",
-        status: "Enabled",
-        filter: {}, # whole bucket
-        expiration: { expired_object_delete_marker: true }
-      }
-
-      begin
-        existing = client.get_bucket_lifecycle_configuration(bucket: bucket).rules
-        if existing.any? { |r| r.expiration&.expired_object_delete_marker }
-          puts "✅ Lifecycle already configured on '#{bucket}' (incl. delete-marker cleanup) — leaving as-is."
-        else
-          client.put_bucket_lifecycle_configuration(
-            bucket: bucket,
-            lifecycle_configuration: {
-              rules: existing.map { |r| lifecycle_rule_to_request_h(r.to_h) } + [marker_rule]
-            }
-          )
-          puts "🧹 Appended expired-delete-marker cleanup rule to '#{bucket}' (#{existing.size} existing rule(s) preserved verbatim)."
-        end
-        return
-      rescue Aws::S3::Errors::NoSuchLifecycleConfiguration
-        # No lifecycle yet — apply the retention + marker-cleanup rules below
-      end
-
-      client.put_bucket_lifecycle_configuration(
-        bucket: bucket,
-        lifecycle_configuration: {
-          rules: [{
-            id: "irm-backup-retention-#{days}d",
-            status: "Enabled",
-            filter: {}, # whole bucket
-            # Current backups expire after the retention window. A nightly full
-            # means ~#{days} restore points are always available.
-            expiration: { days: days },
-            # The buckets are versioned (required for replication), so expired/
-            # deleted objects linger as noncurrent versions and keep costing
-            # money — purge those 30 days after they become noncurrent.
-            noncurrent_version_expiration: { noncurrent_days: 30 },
-            # xbcloud uploads via multipart; failed uploads leave invisible,
-            # billed parts behind — abort them after a week.
-            abort_incomplete_multipart_upload: { days_after_initiation: 7 }
-          }, marker_rule]
-        }
-      )
-      puts "🗓️  Lifecycle applied to '#{bucket}': expire after #{days}d, purge noncurrent versions after 30d, clean expired delete markers."
-    end
-
+    # (ensure_lifecycle! is in aws_utils.rb)
     retention_days = ENV.fetch("DB_BACKUP_RETENTION_DAYS", "180").to_i
     ensure_lifecycle!(client: s3[:db_backup_xtra], bucket: db_backup_xtra_bucket, days: retention_days)
     ensure_lifecycle!(client: s3[:replica_db_backup_xtra], bucket: replica_db_backup_xtra_bucket, days: retention_days)

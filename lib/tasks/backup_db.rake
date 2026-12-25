@@ -217,6 +217,13 @@ namespace :db do
     choice
   end
 
+  # The chosen backup by name, for run_baked_restore. Chosen here and never left to the script, which
+  # deletes the database first and would then look in the bucket for NEW backups: empty after a recovery.
+  def dr_restore_source(args)
+    choice = dr_choose_backup(bucket: args[:bucket], region: args[:bucket_region])
+    { bucket: choice.site.bucket, bucket_region: choice.site.region, full: choice.full, incr: choice.incr }
+  end
+
   # Saves how fresh the restored data is on the primary, for dr:verify to judge (Dr::RestoredData).
   # Never raises: old data is a verdict for the checks, not a reason to stop a restore.
   def dr_record_restored_data(host)
@@ -240,19 +247,17 @@ namespace :db do
   # Optional args pick the SOURCE bucket, e.g. restoring from the DR-region
   # replica during a true region loss:
   #   rake "db:restore_primary_remote[docs.altx.com.staging-replica-backup-xtra, ap-south-2]"
-  # No args = the env's default bucket (<AWS_S3_BUCKET>-backup-xtra).
+  # No args = the newest complete backup (Dr::BackupSource), as for db:restore_all_remote.
   desc "DR: restore the REAL primary by running the baked backup script on the DB server"
   task :restore_primary_remote, [:bucket, :bucket_region] => :environment do |t, args|
-    run_baked_restore(Rails.application.credentials[:DB_HOST],
-                      bucket: args[:bucket], bucket_region: args[:bucket_region])
+    run_baked_restore(Rails.application.credentials[:DB_HOST], **dr_restore_source(args))
     # Backup cron is now armed on the primary (restore_primary side effect) —
     # backups resume automatically on the next cron tick
   end
 
   desc "DR: restore the replica via the baked script, then re-point replication"
   task :restore_replica_remote, [:bucket, :bucket_region] => :environment do |t, args|
-    run_baked_restore(Rails.application.credentials[:DB_HOST_REPLICA], disarm_after: true,
-                      bucket: args[:bucket], bucket_region: args[:bucket_region])
+    run_baked_restore(Rails.application.credentials[:DB_HOST_REPLICA], disarm_after: true, **dr_restore_source(args))
     # Replica now holds the same dataset as the restored primary — connect the
     # replication stream from the correct binlog position
     AwsUtils.reset_replication('2')
@@ -275,8 +280,7 @@ namespace :db do
     has_replica = replica_host.present? && replica_host != primary_host
 
     # One choice for both servers, made before either one deletes its database
-    choice = dr_choose_backup(bucket: args[:bucket], region: args[:bucket_region])
-    source = { bucket: choice.site.bucket, bucket_region: choice.site.region, full: choice.full, incr: choice.incr }
+    source = dr_restore_source(args)
 
     errors = Queue.new # thread-safe collector — either restore failing must fail the task
     threads = []
@@ -311,6 +315,31 @@ namespace :db do
       # freshly restored primary and start the stream
       AwsUtils.reset_replication('2')
       puts "DB replication reset completed."
+    end
+  end
+
+  # Run by aws:setup_infra at the end of a real recovery. Safe to repeat: while one runs, the unit's
+  # name is taken; later, it only makes one more full.
+  desc "DR: start a full backup on the primary in the background, so 30-minute backups have one to build on"
+  task first_full_backup: :environment do
+    require "net/ssh"
+    raise "This is a drill server: it must never write backups" if Dr::BackupSchedule.never_arm?
+
+    unit = "irm-first-full-backup"
+    host = Rails.application.credentials[:DB_HOST]
+    key_path = File.expand_path("~/.ssh/#{ENV.fetch('KEYNAME')}.pem")
+    Net::SSH.start(host, "ubuntu", keys: [key_path], timeout: 15, verify_host_key: :never) do |ssh|
+      # The script skips quietly on a server that is not armed: say so instead
+      raise "Backups are not armed on #{host} (#{Dr::BackupSchedule::ARMED_MARKER} is missing)" unless ssh.exec!("test -f #{Dr::BackupSchedule::ARMED_MARKER} && echo yes").to_s.strip == "yes"
+
+      # systemd keeps it running after this connection closes. The PATH and log are the schedule's own
+      path = Dr::BackupSchedule::CRON_LINES.find { |line| line.start_with?("PATH=") }
+      started = ssh.exec!("systemctl is-active --quiet #{unit} && echo RUNNING || " \
+                          "sudo systemd-run --unit=#{unit} --collect --setenv=#{path} " \
+                          "/bin/bash -c '#{Dr::BackupSchedule::SCRIPT_PATH} full >> /var/log/db_backup.log 2>&1' 2>&1 && echo STARTED").to_s
+      raise "Could not start the backup on #{host}: #{started.strip}" unless started.match?(/^(RUNNING|STARTED)$/)
+
+      puts "💾 First full backup #{started.include?('RUNNING') ? 'is already running' : 'started'} on #{host}. Progress: /var/log/db_backup.log there"
     end
   end
 

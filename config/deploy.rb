@@ -654,6 +654,15 @@ namespace :recovery do
     end
   end
 
+  desc "Start the recovered site's first full backup, in the background (never in a drill)"
+  task :first_full_backup do
+    on roles(:primary) do
+      within release_path do
+        execute :rake, "db:first_full_backup RAILS_ENV=#{fetch(:stage)}"
+      end
+    end
+  end
+
   # Rebuilds every search index the live app maintains from the restored
   # MySQL; an incomplete index is a warning, never a failure. Elasticsearch is
   # not backed up, so a recovered environment starts with empty search.

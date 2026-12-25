@@ -94,8 +94,9 @@ namespace :xtrabackup do
     script_content = File.read(original_script_path)
 
     # Replace placeholders with credentials
-    script_content.gsub!('__BUCKET__', ENV.fetch("AWS_S3_BUCKET", nil) + "-backup-xtra")
-    script_content.gsub!('__AWS_REGION__', ENV["AWS_S3_REGION"].to_s)
+    backups = Dr::BackupBucket.here
+    script_content.gsub!('__BUCKET__', backups.bucket)
+    script_content.gsub!('__AWS_REGION__', backups.region)
     script_content.gsub!('__AWS_ACCESS_KEY_ID__', Rails.application.credentials.dig("AWS_ACCESS_KEY_ID").to_s)
     script_content.gsub!('__AWS_SECRET_ACCESS_KEY__', Rails.application.credentials.dig("AWS_SECRET_ACCESS_KEY").to_s)
     script_content.gsub!('__MYSQL_PASSWORD__', Rails.application.credentials.dig("DB_PASS").to_s)
@@ -158,34 +159,89 @@ namespace :xtrabackup do
     rails_env = env_name.split(".").first # production.in -> production
     prefix = "/irm/#{rails_env}/db_backup"
 
+    # Where a database running in this region sends its backups: a recovery region has its own bucket
+    backups = Dr::BackupBucket.for_region(region, site_name: env_name)
     params = {
       "mysql_user"    => creds[:DB_USER] || ENV.fetch("DB_USER"),
       "mysql_password" => creds[:DB_PASS] || ENV.fetch("DB_PASS"),
-      # Same bucket naming as generate_backup_script (line ~97): <bucket>-backup-xtra
-      "bucket"        => "#{ENV.fetch('AWS_S3_BUCKET')}-backup-xtra",
-      # Region of the BUCKET (stays fixed in DR) — not the instance's region
-      "bucket_region" => ENV.fetch("AWS_S3_REGION"),
+      "bucket"        => backups.bucket,
+      "bucket_region" => backups.region,
       "database_name" => "IRM_#{rails_env}"
     }
 
     params.each do |key, value|
       raise "Empty value for #{prefix}/#{key} — check credentials/.env for #{env_name}" if value.to_s.empty?
 
-      # Argument-array form: the secret never passes through a shell
-      _out, err, status = Open3.capture3(
-        "aws", "ssm", "put-parameter",
-        "--name", "#{prefix}/#{key}",
-        "--value", value.to_s,
-        "--type", "SecureString",
-        "--overwrite",
-        "--region", region
-      )
-      raise "Failed to seed #{prefix}/#{key} in #{region}: #{err}" unless status.success?
-
-      puts "✅ Seeded #{prefix}/#{key} (#{region})" # value deliberately not printed
+      put_backup_setting(prefix, key, value, region)
     end
 
     puts "🎉 SSM backup config seeded for #{env_name} in #{region}."
+  end
+
+  def put_backup_setting(prefix, key, value, region)
+    # Argument-array form: the secret never passes through a shell
+    _out, err, status = Open3.capture3(
+      "aws", "ssm", "put-parameter",
+      "--name", "#{prefix}/#{key}",
+      "--value", value.to_s,
+      "--type", "SecureString",
+      "--overwrite",
+      "--region", region
+    )
+    raise "Failed to seed #{prefix}/#{key} in #{region}: #{err}" unless status.success?
+
+    puts "✅ Seeded #{prefix}/#{key} (#{region})" # value deliberately not printed
+  end
+
+  # Prepares, long before any outage, the bucket a recovered site sends its own backups to
+  # (config/regions.yml `backups`), and points the recovery region's stored setting at it for good.
+  # Drills are not affected: a restore names its bucket, and a drill never starts backups.
+  # Safe to run again. Merge the code that reads `backups` first: without it, a restore by hand
+  # that names no bucket would look for a backup in this empty one.
+  #
+  #   bundle exec rake "xtrabackup:provision_recovery_bucket[production.in]"             # dry run
+  #   EXECUTE=1 bundle exec rake "xtrabackup:provision_recovery_bucket[production.in]"
+  desc "Create the recovery region's bucket for new backups and point its setting there (dry run; EXECUTE=1)"
+  task :provision_recovery_bucket, [:env_name] do |_t, args|
+    require "aws-sdk-s3"
+    env_name = args[:env_name] or raise "env_name required, e.g. production.in"
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+
+    site = YAML.safe_load_file(AppRegion::CONFIG).fetch(env_name)
+    region, entry = site["regions"].find { |name, values| name != site["home"] && values["backups"] }
+    raise "config/regions.yml lists no `backups` for a recovery region of #{env_name}" unless region
+
+    account = env_name.split(".").first
+    caller_account = Aws::STS::Client.new(region: region).get_caller_identity.account
+    raise "Credentials are for AWS account #{caller_account}, not #{account}'s" unless caller_account == PULUMI_STATE_ACCOUNTS.fetch(account)
+
+    bucket = entry["backups"]
+    prefix = "/irm/#{account}/db_backup"
+    now = %w[bucket bucket_region].map do |key|
+      Open3.capture3("aws", "ssm", "get-parameter", "--name", "#{prefix}/#{key}", "--with-decryption", "--region", region,
+                     "--query", "Parameter.Value", "--output", "text").first.strip
+    end
+    puts "→ #{env_name}: a site recovered in #{region} will send its backups to s3://#{bucket}"
+    puts "  Stored setting now: #{now.first} (#{now.last})"
+    next puts("ℹ️  Dry run — nothing created or changed. Re-run with EXECUTE=1.") unless ENV["EXECUTE"] == "1"
+
+    client = Aws::S3::Client.new(region: region)
+    s3_ensure_bucket!(client: client, bucket: bucket, region: region)
+    ensure_lifecycle!(client: client, bucket: bucket, days: ENV.fetch("DB_BACKUP_RETENTION_DAYS", "180").to_i)
+
+    # Prove it stores and returns a file BEFORE anything is pointed at it; the test file is removed
+    # for good (by version), so the bucket stays empty
+    key = "setup-test/#{Time.now.utc.strftime('%Y%m%d%H%M%S')}"
+    version = client.put_object(bucket: bucket, key: key, body: key).version_id
+    raise "s3://#{bucket} did not return the test file it was given" unless client.get_object(bucket: bucket, key: key).body.read == key
+
+    client.delete_object(bucket: bucket, key: key, version_id: version)
+    puts "✅ A test file was stored, read back and removed"
+
+    put_backup_setting(prefix, "bucket", bucket, region)
+    put_backup_setting(prefix, "bucket_region", region, region)
+    puts "ℹ️  To undo the setting: put back #{now.first} and #{now.last}"
   end
 
   # Retention cleanup for the xtrabackup S3 buckets, runnable by hand or from

@@ -1359,6 +1359,9 @@ module AwsUtils
                        "`recovery:verify` passed on every app server at #{Time.now.utc.iso8601} (per-check scorecard in the transcript)",
                        "re-run `LB=true bundle exec cap #{stack}_#{env_variant} recovery:verify`")
 
+    # Last, because a running backup makes database changes wait. Never in a drill
+    dr_start_first_full_backup(stack, env_variant, branch_name) unless Dr::BackupSchedule.drill?
+
     dr_summary(stack: stack, region: region, env_variant: env_variant,
                branch: branch_name, result: "COMPLETE — STACK VERIFIED SERVING",
                extra: {
@@ -1381,6 +1384,15 @@ module AwsUtils
     ENV.delete("DR_STARTED_AT")
     # Pass or fail: a recovered server must not be left without security updates
     resume_auto_updates
+  end
+
+  # A recovered site's own backup bucket starts empty, and a 30-minute backup needs a full to build
+  # on. A failure must not undo a recovery that is serving, so it only warns.
+  def dr_start_first_full_backup(stack, env_variant, branch_name)
+    run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} recovery:first_full_backup")
+  rescue StandardError => e
+    puts "⚠️  The first full backup was NOT started (#{e.message}). Until one is made this site has no usable backup:"
+    puts "    bundle exec cap #{stack}_#{env_variant} recovery:first_full_backup"
   end
 
   # Commits ONLY the files setup_infra just rewrote to a dedicated DR branch and
@@ -1593,6 +1605,72 @@ module AwsUtils
       )
     end
     puts "🔒 Encryption + public-access-block ensured on '#{bucket}'." if encrypt || block_public
+  end
+
+  # Strips nil members from an SDK rule struct converted via to_h so it can
+  # be resent in a put request. Empty hashes are kept — `filter: {}` is
+  # meaningful ("whole bucket") and required on a rule.
+  def lifecycle_rule_to_request_h(value)
+    case value
+    when Hash  then value.transform_values { |v| lifecycle_rule_to_request_h(v) }.reject { |_, v| v.nil? }
+    when Array then value.map { |v| lifecycle_rule_to_request_h(v) }
+    else value
+    end
+  end
+
+  def ensure_lifecycle!(client:, bucket:, days:)
+    # Versioned buckets: when expiration (or any delete) removes an object,
+    # S3 leaves a zero-byte delete marker on top; noncurrent_version_expiration
+    # then purges the real bytes, and the markers linger FOREVER — thousands
+    # of "ghost" 0 GB snapshot prefixes cluttering every restore listing.
+    # expired_object_delete_marker removes markers whose versions are all
+    # gone. It cannot share an expiration block with `days`, hence its own rule.
+    marker_rule = {
+      id: "irm-expired-delete-marker-cleanup",
+      status: "Enabled",
+      filter: {}, # whole bucket
+      expiration: { expired_object_delete_marker: true }
+    }
+
+    begin
+      existing = client.get_bucket_lifecycle_configuration(bucket: bucket).rules
+      if existing.any? { |r| r.expiration&.expired_object_delete_marker }
+        puts "✅ Lifecycle already configured on '#{bucket}' (incl. delete-marker cleanup) — leaving as-is."
+      else
+        client.put_bucket_lifecycle_configuration(
+          bucket: bucket,
+          lifecycle_configuration: {
+            rules: existing.map { |r| lifecycle_rule_to_request_h(r.to_h) } + [marker_rule]
+          }
+        )
+        puts "🧹 Appended expired-delete-marker cleanup rule to '#{bucket}' (#{existing.size} existing rule(s) preserved verbatim)."
+      end
+      return
+    rescue Aws::S3::Errors::NoSuchLifecycleConfiguration
+      # No lifecycle yet — apply the retention + marker-cleanup rules below
+    end
+
+    client.put_bucket_lifecycle_configuration(
+      bucket: bucket,
+      lifecycle_configuration: {
+        rules: [{
+          id: "irm-backup-retention-#{days}d",
+          status: "Enabled",
+          filter: {}, # whole bucket
+          # Current backups expire after the retention window. A nightly full
+          # means ~#{days} restore points are always available.
+          expiration: { days: days },
+          # The buckets are versioned (required for replication), so expired/
+          # deleted objects linger as noncurrent versions and keep costing
+          # money — purge those 30 days after they become noncurrent.
+          noncurrent_version_expiration: { noncurrent_days: 30 },
+          # xbcloud uploads via multipart; failed uploads leave invisible,
+          # billed parts behind — abort them after a week.
+          abort_incomplete_multipart_upload: { days_after_initiation: 7 }
+        }, marker_rule]
+      }
+    )
+    puts "🗓️  Lifecycle applied to '#{bucket}': expire after #{days}d, purge noncurrent versions after 30d, clean expired delete markers."
   end
 
   # Idempotent: create_role is guarded, put_role_policy is an upsert.

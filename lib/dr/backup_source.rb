@@ -7,7 +7,8 @@ module Dr
   # then given that backup by name, so they can never restore different ones.
   #
   # Modes (SOURCE=... overrides the default):
-  #   auto     - compare both regions (a real production recovery)
+  #   auto     - compare both regions (a real production recovery), and the backups the recovered
+  #              site has made itself: a restore after users moved must not bring back older data
   #   recovery - only the recovery region's copy, never contacting the primary (production drills:
   #              the primary is healthy during a drill, so the fallback would otherwise go untested)
   #   primary  - only the primary region (staging: its copy is in the same region)
@@ -23,7 +24,7 @@ module Dr
     # How many nightly fulls to go back through before giving up on a region
     FULLS_TO_TRY = 3
 
-    # role: "primary" / "recovery"
+    # role: "primary" / "recovery" / "new site"
     Site = Data.define(:role, :bucket, :region)
     # incr is nil when only the full is usable. notes: what was passed over, and why
     Choice = Data.define(:site, :full, :incr, :notes) do
@@ -50,7 +51,9 @@ module Dr
 
     # The regions this mode may read, primary first
     def sites(mode, env: ENV)
-      primary = Site.new(role: "primary", bucket: "#{env.fetch('AWS_S3_BUCKET')}-backup-xtra", region: env.fetch("AWS_S3_REGION"))
+      primary = Site.new(role: "primary", **BackupBucket.live(env: env).to_h)
+      here = BackupBucket.here(env: env)
+      new_site = Site.new(role: "new site", **here.to_h) unless here.bucket == primary.bucket
       copy = env["AWS_S3_BUCKET_REPLICA_XTRA"].presence || (env["AWS_S3_BUCKET_REPLICA"].present? && "#{env['AWS_S3_BUCKET_REPLICA']}-backup-xtra")
       # Staging names its own bucket as its copy. Buckets are compared, not regions: once a recovery
       # points the documents at the recovery region, both settings name that region.
@@ -58,7 +61,7 @@ module Dr
       recovery = Site.new(role: "recovery", bucket: copy, region: env["AWS_S3_REPLICA_REGION"]) if separate
       raise ArgumentError, "SOURCE=recovery, but this environment has no backup copy in another region" if mode == "recovery" && recovery.nil?
 
-      { "primary" => [primary], "recovery" => [recovery] }.fetch(mode) { [primary, recovery].compact }
+      { "primary" => [primary], "recovery" => [recovery] }.fetch(mode) { [primary, recovery, new_site].compact }
     end
 
     # reader: folders(site) => backup names; objects(site, name) => { object name => bytes };
@@ -70,7 +73,7 @@ module Dr
       choices = sites.filter_map do |site|
         # The copy is also compared with the primary, when that is one of the regions being read
         # and it answered: a dead region is waited for once, not again for every backup
-        original = (sites - unreadable).find { |other| other.role == "primary" } unless site.role == "primary"
+        original = (sites - unreadable).find { |other| other.role == "primary" } if site.role == "recovery"
         newest_complete(site, reader, notes, original)
       rescue StandardError => e
         unreadable << site

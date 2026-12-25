@@ -54,7 +54,7 @@ Green: the same as a drill.
 | 5 | **Smoke test** the new site before anyone sees it | Command B | Command B |
 | 6 | **Switch DNS.** From here users are on the new site | Command C | Command C |
 | 7 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
-| 8 | **Move the new backups the same day** ⚠️ gap 2 below | | |
+| 8 | **Check that new backups arrive** in the recovery region's own bucket ⚠️ gap 2 below | | |
 | 9 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
 | 10 | **Protect the new region**: monitoring, copies in the other direction, new images (§9) | | |
 
@@ -92,7 +92,7 @@ and in EC2 → Load Balancers in the recovery region). Users move over within ab
 | # | Gap | Effect | Until it is fixed |
 |---|---|---|---|
 | 1 | `aws:dns_cutover` was rewritten on 25 Dec 2026 and not yet run against Route 53 | It may be refused; it changes everything or nothing | By hand, above |
-| 2 | The new database sends its backups to the **lost** region's bucket | If that region's S3 is down, **no new backups are made** | Same day: point `/irm/production/db_backup/bucket` and `bucket_region` (SSM, recovery region) at a new bucket there. Not the locked copy: it receives the old region's files |
+| 2 | The new database sends its backups to the **lost** region's bucket, until `xtrabackup:provision_recovery_bucket[<env>]` has been run once for that site | If that region's S3 is down, **no new backups are made** | Run it with `EXECUTE=1`; on the day too, then `cap production_<in or us> recovery:first_full_backup` |
 | 3 | India email is not approved by Amazon in Hyderabad | The new site sends through Mumbai, so no email if Mumbai's email is down | Amazon support case; then `ready: true` in `config/regions.yml` |
 
 ### Drill and real recovery: what is different
