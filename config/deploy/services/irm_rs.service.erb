@@ -1,0 +1,32 @@
+[Unit]
+Description=irm-rs router in front of Puma (<%= fetch(:stage) %>)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/irm-rs/current
+ExecStart=/home/ubuntu/irm-rs/current/irm-rs.bin
+Environment=RAILS_ENV=<%= fetch(:stage) %>
+# Puma's local port, added to shared/puma.rb by rust:deploy (this program cannot use Puma's socket file)
+Environment=RAILS_UPSTREAM=http://127.0.0.1:3000
+Environment=ROCKET_ADDRESS=0.0.0.0
+Environment=ROCKET_PORT=80
+# Port 80 without running as root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+# Longer than the ALB's 60s idle timeout, or the ALB reuses a connection we have just closed (502)
+Environment=ROCKET_KEEP_ALIVE=75
+Environment=ROCKET_IDENT=false
+# The VPC: the ALB's addresses change, so it is trusted by network
+Environment=TRUSTED_PROXIES=10.0.0.0/16
+# While this file exists every request gets the maintenance page (nginx:switch_maintenance)
+Environment=MAINTENANCE_FILE=<%= RustRouter::MAINTENANCE %>
+# off = every page is Rails'; deploy with RUST_LISTS=on to let Rust draw the lists
+Environment=RUST_LISTS=<%= ENV["RUST_LISTS"] == "on" ? "on" : "off" %>
+StandardOutput=append:/home/ubuntu/IRM/shared/log/irm-rs.log
+StandardError=append:/home/ubuntu/IRM/shared/log/irm-rs.log
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

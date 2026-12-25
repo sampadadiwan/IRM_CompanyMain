@@ -568,9 +568,12 @@ namespace :monit do
 end
 
 namespace :nginx do
+  # Where irm-rs serves instead of nginx (its marker file is there, lib/capistrano/tasks/rust.rake), each task
+  # below acts on irm-rs
   desc 'Switch nginx configuration to maintenance or IRM_production'
   task :switch_maintenance do
     on roles(:app) do
+      next execute(:touch, RustRouter::MAINTENANCE) if test("[ -f #{RustRouter::NGINX_OFF} ]")
 
       # Copy the maintenance page to /etc/nginx/sites-available/maintenance
       within release_path do
@@ -587,6 +590,8 @@ namespace :nginx do
 
   task :switch_app do
     on roles(:app) do
+      next execute(:rm, "-f", RustRouter::MAINTENANCE) if test("[ -f #{RustRouter::NGINX_OFF} ]")
+
       within release_path do
         execute :rake, "\"nginx:switch[IRM_#{fetch(:stage)}]\" RAILS_ENV=#{fetch(:stage)}"
       end
@@ -623,9 +628,14 @@ namespace :nginx do
       # nginx -t before reload. execute raises on a non-zero exit, so a bad
       # config aborts here and the running server keeps its old config.
       execute :sudo, "nginx -t"
+      # nginx is stopped where irm-rs serves: the config waits for rust:nginx_back, there is nothing to reload
+      next if test("[ -f #{RustRouter::NGINX_OFF} ]")
+
       execute :sudo, "nginx -s reload"
       info "nginx reloaded with the new configuration"
     end
+    # The same for irm-rs where it serves: its settings are its service file
+    invoke "rust:update"
   end
 end
 
