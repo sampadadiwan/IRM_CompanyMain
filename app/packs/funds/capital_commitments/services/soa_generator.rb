@@ -337,9 +337,12 @@ class SoaGenerator
   end
 
   def fund_units(capital_commitment, start_date, end_date)
-    transfer_in_amount = Money.new(0)
-    transfer_amount = Money.new(0)
-    transfer_out_amount = Money.new(0)
+    # Start in the fund's currency: a bare Money.new(0) is in the server's default currency, and
+    # adding another currency's unit amounts to it raises Money::Bank::UnknownRate
+    fund_currency = capital_commitment.fund.currency
+    transfer_in_amount = Money.new(0, fund_currency)
+    transfer_amount = Money.new(0, fund_currency)
+    transfer_out_amount = Money.new(0, fund_currency)
     capital_commitment.fund_units.where(issue_date: ..end_date, transfer: %w[out in]).order(issue_date: :asc).find_each do |fu|
       transfer_amount += fu.amount
       if fu.transfer == "in"
