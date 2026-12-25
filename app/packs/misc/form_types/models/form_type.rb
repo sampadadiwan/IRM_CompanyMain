@@ -171,6 +171,10 @@ class FormType < ApplicationRecord
   after_rollback { UnitOfWorkCache.clear(:form_type) }
   def update_models
     cn = name.constantize
+    # Some lists let a firm choose its columns but have no custom fields (compliance duties, task templates, ...):
+    # their table has no form_type_id, so there is nothing to link
+    return unless cn.column_names.include?("form_type_id")
+
     cn.where(entity_id:, form_type_id: nil).update_all(form_type_id: id)
     # We do not enforce the json_fields via the FormTypeJob anymore, its not required.
     # FormTypeJob.perform_later(id) unless self.name == "AccountEntry" # Dont run for AccountEntry as it has too many records
