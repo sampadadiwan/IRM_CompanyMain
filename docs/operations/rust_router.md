@@ -1,6 +1,6 @@
 # Running the Rust router instead of nginx (staging)
 
-Status, 2026-12-25: **built, never run on a server.** Staging only. Design of the router itself: `irm-rs/docs/ROUTER.md`.
+Status, 2026-12-25: **serving staging.** Staging only: production runs without it. Day-to-day note for developers: [working_with_rust.md](../engineering/working_with_rust.md). Design of the router itself: `irm-rs/docs/ROUTER.md`.
 
 ## 1. Key concepts
 
