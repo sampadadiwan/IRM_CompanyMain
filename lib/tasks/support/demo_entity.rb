@@ -2,6 +2,7 @@ require_relative "evergreen_demo_portfolio"
 require_relative "evergreen_demo_fund"
 require_relative "portco_demo"
 require_relative "demo_entity/market"
+require_relative "demo_entity/statement_formulas"
 require_relative "demo_entity/fund_book"
 require_relative "demo_entity/portfolio_company"
 require_relative "demo_entity/ledger_book"
@@ -9,6 +10,7 @@ require_relative "demo_entity/compliance_desk"
 require_relative "demo_entity/notification_desk"
 require_relative "demo_entity/scenario_desk"
 require_relative "demo_entity/deal_desk"
+require_relative "demo_entity/template_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
 # funds and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
@@ -92,6 +94,7 @@ class DemoEntity
       build
       # A fund that deals in units every month, next to the two closed-ended ones
       build_open_fund if @open_fund
+      document_templates
       # Last: the open-ended fund has templates too
       custom_notifications
     end
@@ -151,6 +154,7 @@ class DemoEntity
      *@compliance.checks.map { |what, ok| ["Compliance: #{what}", ok] },
      *no_messages_checks,
      *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
+     *@templates.checks.map { |what, ok| ["Templates: #{what}", ok] },
      *@scenarios.checks.map { |what, ok| ["Scenarios: #{what}", ok] },
      *@deals.checks.map { |what, ok| ["Deals: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
@@ -198,6 +202,11 @@ class DemoEntity
     EvergreenDemoFund.new(entity: @entity, currency: market.currency, profile: market.open_fund_profile, execute: true, out: @out).run
     @evergreen = @entity.funds.order(:id).last
     @evergreen.update!(name: "#{@name} Open-ended Fund")
+  end
+
+  # Agreement, notice and statement templates on every fund; the open-ended one has a statement of its own
+  def document_templates
+    @templates = TemplateDesk.new(entity: @entity, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
   end
 
   def custom_notifications
@@ -703,6 +712,8 @@ class DemoEntity
     say("  Fund I what-if scenarios: #{[ScenarioDesk::SENSITIVE, ScenarioDesk::STRESS, ScenarioDesk::FOLLOW_ON].map { |name| local(name) }.join('; ')}")
     say("  Deals: Project Monsoon (open, #{DealDesk::MONSOON.size} investors) and a closed co-investment (#{DealDesk::MERIDIAN.size} investors)")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
+    say("  Document templates on Fund I and Fund II: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::STATEMENTS].map(&:first).join(', ')}")
+    say("  Document templates on the open-ended fund: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::OPEN_FUND_STATEMENTS].map(&:first).join(', ')}") if @open_fund
     say("  Planted issues:")
     issues.each { |where, what| say("    #{where}: #{what}") }
   end

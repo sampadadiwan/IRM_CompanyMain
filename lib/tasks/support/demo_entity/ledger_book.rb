@@ -127,7 +127,7 @@ class DemoEntity
       end
       rule("Running Total", @market.fees_to_date, account("Management fee (incl. GST)"))
       # The close's working figures: compared with the statements, never added to them
-      [["Expense", nil], ["NAV", nil], CAPITAL, BANK_STATEMENT].each { |type, name| rule(type, name, nil) }
+      [["Expense", nil], ["NAV", nil], [StatementFormulas::TYPE, nil], CAPITAL, BANK_STATEMENT].each { |type, name| rule(type, name, nil) }
       # This fund pays an invoice in the quarter after it arrives, so it is owed first; the chart's default is paid at once
       FundLedgerAccountSetting.joins(:account).where(fund: @fund, financial_statement_accounts: { account_type: "expense" })
                               .where.not(financial_statement_accounts: { id: account("Management fee (incl. GST)").id })

@@ -88,15 +88,17 @@ class DemoEntity
     # The fund, its two unit classes (LP units pay fee and carry, GP units pay neither) and the quarter-close formulas
     def open(name:, start:, details:, management_fee: 2, carry: 20)
       @fund = Fund.create!(entity: @entity, name:, currency: @market.currency, unit_types: "Class A,Class B", category: @market.fund_category,
-                           start_date: start, first_close_date: start, details: "#{details} — #{NOTE}")
+                           start_date: start, first_close_date: start,
+                           # First month of the financial year, counted from 0: "year to date" would otherwise follow the server's country
+                           json_fields: { "month_offset_for_fy" => @market.year_start_month - 1 }, details: "#{details} — #{NOTE}")
       [["Class A", management_fee, carry, false], ["Class B", 0, 0, true]].each do |unit, fee, carry_pct, gp|
         FundUnitSetting.create!(entity: @entity, fund: @fund, name: unit, management_fee: fee, carry: carry_pct, gp_units: gp,
                                 # A fraction, as compute_hurdle reads it: 0.08 is 8% a year
                                 json_fields: { "hurdle_rate" => 0.08 })
       end
-      formulas.each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
+      [*formulas, *StatementFormulas.all].each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
         FundFormula.create!(fund: @fund, entity: @entity, name: formula_name, rule_type:, entry_type:, roll_up:, formula:,
-                            rule_for: "Accounting", sequence: i * 10, enabled: true, description: formula_name)
+                            rule_for: entry_type == StatementFormulas::TYPE ? "Reporting" : "Accounting", sequence: i * 10, enabled: true, description: formula_name)
       end
       @say.call("  Fund #{@fund.id} #{@fund.name}")
       self
@@ -264,7 +266,8 @@ class DemoEntity
        ["folio FMVs add up to the portfolio's FMV (#{money(fmv)})", close?(value("Portfolio FMV"), fmv)],
        ["collected total equals the verified receipts", close?(fund.collected_amount_cents, verified_receipts)],
        ["every folio holds the units its receipts and payouts give it", fund.capital_commitments.all? { |folio| units_right?(folio) }],
-       ["every folio has a TVPI", folio_ratios.distinct.count(:capital_commitment_id) == fund.capital_commitments.count]]
+       ["every folio has a TVPI", folio_ratios.distinct.count(:capital_commitment_id) == fund.capital_commitments.count],
+       *StatementFormulas.checks(fund, @last_close)]
     end
 
     # Invoices or income booked on the fund itself, up to a date

@@ -194,6 +194,66 @@ and tells the sender.
 - **The open-ended fund's investor emails that have an on/off switch are still off** (`EvergreenDemoFund` sets them so). Switch
   them on in the fund's settings to use their templates.
 
+## Document templates
+
+Every fund has Word templates. **Why:** without a template, "Generate" on a fund, call or folio has nothing to work from.
+
+| Template | Tag | Needs a verified KYC | Fund I and II | Open-ended fund |
+|---|---|---|---|---|
+| Contribution Agreement | Commitment Template | Yes | Yes | Yes |
+| Drawdown Notice | Call Template | No | Yes | Yes |
+| ILPA Drawdown Notice | Call Template | Yes | Yes | Yes |
+| PCAP Statement | Investor Statement Template | Yes | Yes | – |
+| ILPA Statement | Investor Statement Template | No | Yes | – |
+| Statement of Account | Investor Statement Template | Yes | – | Yes |
+
+- **Why the open-ended fund differs:** it has no quarter close, so the PCAP and ILPA figures do not exist for it. Its statement
+  is about units and NAV per unit, and is the app's own sample, `public/sample_uploads/Evergreen Statement Template.docx`.
+- **No client names.** The five files came from CapHive's own demo fund. Names, addresses, mailboxes, a signature and the files'
+  author properties were removed. The fund, firm, email and currency are merge fields. **Example:** the notice of "Acme Capital
+  Fund I" says "Acme Capital Fund I" and "USD" when built with `CURR=USD`.
+- **The agreement is written for an Indian AIF**, whatever `CURR` is.
+- The seed only attaches the templates. It generates no documents.
+
+### Where the statement figures come from
+
+`StatementFormulas` adds "Reporting" formulas that run at each quarter close, after the accounting ones. Each makes one entry per
+folio, and the engine adds the folios up for the fund. A field finds its entry by name:
+
+```mermaid
+flowchart LR
+  A["Calls, payouts, sales,<br/>fees and invoices"] --> B["Quarter close<br/>(accounting formulas)"]
+  B --> C["Statement formulas<br/>entry type Reporting"]
+  A --> C
+  C --> D["Quarterly Management Fees<br/>(folio entry)"]
+  C --> E["Quarterly Management Fees<br/>(fund total)"]
+  D --> F["reporting_quarterly_management_fees"]
+  E --> G["reporting_fund_quarterly_management_fees"]
+```
+
+| Line | Comes from |
+|---|---|
+| Opening and closing balance | `Closing Capital` at the last quarter end, the last year end and now |
+| Contributions | Amounts **called**, paid or not: `Closing Capital` counts them too |
+| Distributions | Payouts completed; a bounced payout is left out |
+| Management Fees | Fee plus GST |
+| Setup Fees | Fund Set-up Costs |
+| Other Expenses | Trustee Fees |
+| Income from Temporary Investments | Interest on Fixed Deposits |
+| Miscelleneous Income (the template's spelling) | Equalisation interest from the second close |
+| Realised gain | The folio's share of sales less their cost |
+| Unrealised gain | What is left to reach the closing balance |
+| Carry, catch-up | `Estimated Carry`; catch-up is zero |
+
+- **The rule:** opening + contributions − distributions − expenses + other income + gains = closing. **Example:** opening 100,
+  called 20, paid out 5, expenses 3, income 1, gains 7 gives closing 120.
+- **Why entry type `Reporting`:** the quarter close adds up every "Expense" and "Income" entry. A summary with one of those types
+  would be counted twice. The ledger's mapping leaves `Reporting` out for the same reason.
+- **Why unrealised gain is what is left:** a folio's share of the portfolio changes when someone tops up, joins late or sells. The
+  final checks test the fund's total gain by another route: value over cost of what is held, plus the gain on what was sold.
+- **Costs the firm never has** (e.g. Insurance) show zero, not a blank.
+- **Year to date** follows the fund's own financial year: April for `CURR=INR`, January otherwise.
+
 ## Checks at the end
 
 The task compares the app's figures with the raw records by another route: cash against the bank position, folio FMVs
@@ -252,4 +312,4 @@ The task prints the full list. In short:
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
 checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
-`demo_entity/notification_desk.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
+`demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
