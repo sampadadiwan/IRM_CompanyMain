@@ -68,6 +68,12 @@ Environment=MALLOC_ARENA_MAX=2
 <% if yjit_stage? %>
 Environment=LD_PRELOAD=libjemalloc.so.2
 <% end %>
+<%# Staging only while we measure it; production needs its own go-ahead. %>
+<% if fetch(:stage).to_s == "staging" %>
+# Give freed memory back to the server within about a second. By default jemalloc returns it
+# only while the process keeps allocating, so an idle Sidekiq kept 300 MB or more after a large document.
+Environment=MALLOC_CONF=background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0
+<% end %>
 
 # Login shell for the same environment every previous launcher had (cap's
 # `bash -lc`, monit's `su -`). Every step hands over its PID rather than forking:

@@ -569,11 +569,10 @@ class DocxFormattingPreserver
 
         if rPr.nil?
           # No run properties element at all — build a minimal one.
-          # Nokogiri re-parents nodes automatically on prepend_child; no adopt needed.
-          frag = Nokogiri::XML::DocumentFragment.parse(
-            "<w:rPr xmlns:w=\"#{W_NS}\"/>"
-          )
-          rPr = frag.first_element_child
+          # Made in the run's own document: parsing a fragment here built a separate XML document for every
+          # such run, about 35,000 of them (150 MB) in one large agreement.
+          rPr = run.document.create_element("rPr")
+          rPr.namespace = run.namespace
           run.prepend_child(rPr)
         end
 
@@ -662,7 +661,8 @@ class DocxFormattingPreserver
       node = defaults[tag]
       next unless node
 
-      target_el.add_child(node.dup)
+      # Copied straight into the target's document, so no spare copy is left behind in styles.xml's
+      target_el.add_child(node.dup(1, target_el.document))
     end
   end
 
