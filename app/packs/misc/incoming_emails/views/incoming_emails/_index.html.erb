@@ -3,7 +3,9 @@
   <h1 class="h3 mb-0 text-gray-800"><%= @owner ? "Emails" : "Incoming Emails" %></h1>
   <div class="d-flex flex-wrap align-items-center gap-2">
     <%= user_guide_info_icon %>
-    <% unless @owner %>
+    <% if @owner %>
+      <%= render "record_email_addresses/button", owner: @owner %>
+    <% else %>
       <%= link_to incoming_emails_path(filter: true), class: "btn btn-outline-primary", title: "Find emails by sender, subject, stakeholder, date and more",
                   data: { bs_toggle: "tooltip", bs_container: "body" } do %>
         <i class="ti ti-filter"></i> Filter

@@ -82,7 +82,7 @@ A company admin sets the name once, under **Email address for filing** on the co
 ## Email to This Record
 
 1. Open a stakeholder, KYC, commitment or fund.
-2. Click **+** at the top right, then **Email to this record**.
+2. Click **+** at the top right, then **Email to this record**. The same button is at the top of the record's **Emails** tab.
 3. Click **Copy**, or **Open in email** to start a new email to it.
 
 Anyone who has the address can send to it, so share it only with people who should. If it reaches the wrong person, click **Get a new address**; the old one stops filing at once.
