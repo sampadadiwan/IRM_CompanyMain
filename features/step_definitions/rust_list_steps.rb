@@ -3,8 +3,12 @@
 
 module RustListSteps
   # The first cell of every data row, as the reader sees it
-  def rl_names(table_id)
-    all("table##{table_id} tbody tr td:first-child", wait: 0).map { |cell| cell.text.squish }
+  def rl_names(table_id) = rl_texts("table##{table_id} tbody tr td:first-child")
+
+  # The text of every visible match, read in one go. Reading them one by one can wait out the whole 15 seconds on a row that a refresh of the
+  # list has just taken away
+  def rl_texts(css)
+    page.evaluate_script("Array.from(document.querySelectorAll(#{css.to_json})).filter(e => e.offsetParent !== null).map(e => e.innerText)").map(&:squish)
   end
 
   # Waits until the list shows the expected names; says what it showed when it never does
@@ -91,4 +95,36 @@ end
 Then("the row {string} of the {string} list should have the buttons {string}") do |name, table_id, labels|
   row = find("table##{table_id} tbody tr", text: name)
   expect(row.all("td:last-child a, td:last-child button").map { |b| b.text.squish }.reject(&:empty?)).to eq(rl_list(labels))
+end
+
+# --- Lists sorted, searched and paged by the server (their search box: "I search the table for {string}") -------
+
+# The text of every data row
+def rl_rows(table_id) = rl_texts("table##{table_id} tbody tr")
+
+# Which of the names have a row, in the order the list shows them
+def rl_shown(table_id, names)
+  rl_rows(table_id).filter_map { |row| names.find { |name| row.include?(name) } }
+end
+
+Then("the {string} list should show {string} and not {string}") do |table_id, shown, hidden|
+  names = rl_list(shown)
+  gcs_eventually { (rl_shown(table_id, names).uniq - names).empty? && rl_shown(table_id, names).uniq.size == names.size && rl_shown(table_id, rl_list(hidden)).empty? }
+rescue Capybara::ExpectationNotMet
+  raise Capybara::ExpectationNotMet, "rows were #{rl_rows(table_id).inspect}"
+end
+
+# The heading's own sort link; the list comes back from the server
+When("I sort the {string} list with its {string} link") do |table_id, heading|
+  find("table##{table_id} thead th a.sort_link", text: heading, match: :first).click
+end
+
+Then("the {string} list should show {string} in this order") do |table_id, names|
+  gcs_eventually { rl_shown(table_id, rl_list(names)) == rl_list(names) }
+rescue Capybara::ExpectationNotMet
+  raise Capybara::ExpectationNotMet, "rows were #{rl_rows(table_id).inspect}"
+end
+
+When("I open page {int} with the list's page links") do |number|
+  find(".pagination").find("a", text: /\A#{number}\z/).click
 end

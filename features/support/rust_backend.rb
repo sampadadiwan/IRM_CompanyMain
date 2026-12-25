@@ -22,6 +22,9 @@ module RustBackend
     build!
     # Rails first (Capybara starts it with the first session): irm-rs reads the page's list of scripts from it once, when it starts
     Capybara.current_session
+    # Its first page takes long. Wait for it here: irm-rs would ask again later, and that request could take the login a scenario has queued
+    # for "the next request" (Warden's login_as)
+    Net::HTTP.start("localhost", Capybara.server_port, read_timeout: 120) { |http| http.get("/users/sign_in") }
     port = Capybara.server_port + 100
     raise "Port #{port} is taken: another run may be using it" if answers?(port)
 

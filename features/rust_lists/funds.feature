@@ -35,11 +35,11 @@ Feature: Funds list
   Scenario: Filter, then clear the filter
     When I open the "/funds?filter=true" page
     And I filter the list where "name" "cont" "Income"
-    Then the page should come from the app being tested
-    And the "funds" list should have the rows "Income Fund" in any order
+    Then the "funds" list should have the rows "Income Fund" in any order
+    And the page should come from the app being tested
     When I clear the list filter
-    Then the page should come from the app being tested
-    And the "funds" list should have the rows "Growth Fund I, Income Fund, Venture Fund" in any order
+    Then the "funds" list should have the rows "Growth Fund I, Income Fund, Venture Fund" in any order
+    And the page should come from the app being tested
 
   Scenario: Change the columns
     Given my firm has no saved "Fund" columns
