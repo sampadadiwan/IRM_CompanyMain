@@ -9,9 +9,16 @@
       <%= link_to "Check the payments", schedule_loan_terms_version_path(@version), class: "btn btn-outline-primary btn-sm" %>
     </div>
   <% end %>
+  <% if @version.version_no == 1 && @version.loan_terms_draft_id %>
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" id="described_note">
+      <span>Filled in from a description.<% if @version.partly_modelled? %> <span class="badge bg-warning-subtle text-warning">Partly modelled</span> Something that was agreed isn't calculated.<% end %></span>
+      <%= link_to "See where each term came from", loan_terms_draft_path(@version.loan_terms_draft_id), class: "btn btn-outline-primary btn-sm" %>
+    </div>
+  <% end %>
   <%= render "loan_terms_versions/form", version: @version, loan: @loan %>
 </div>
 <div class="modal fade" id="payment_list_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
   <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-upload"></i> Upload a payment list: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <%= render "loan_terms_versions/upload_form", version: @version, loan: @loan, import: nil %>
 </div></div></div>
+<% if loan_describe_offered?(@loan) %><%= render "loan_terms_drafts/describe_modal", loan: @loan, description: nil %><% end %>

@@ -4,6 +4,8 @@
   <h1 class="h3 mb-0 text-gray-800">Dues<%= loan_tip("Every payment borrowers owe this fund. Loans with nothing lent yet are left out") %></h1>
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <% if loan_editor? %>
+      <%# phase9-agents.md H-GA %>
+      <% if loan_agent_offered?(LoanReceiptsAgent, @fund) %><%= loan_agent_link("Read bank statement", new_fund_loan_statement_reading_path(@fund), icon: "ti-file-search", id: "read_bank_statement") %><% end %>
       <%= link_to new_fund_loan_receipt_upload_path(@fund), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "upload_receipts", data: { bs_toggle: "tooltip", bs_title: "Record many receipts at once, from a file" } do %>
         <i class="ti ti-upload"></i> Upload receipts
       <% end %>

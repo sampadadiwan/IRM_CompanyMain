@@ -343,7 +343,7 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | W4 | After a part write-off, the rest of the loan keeps its value, up to the principal still owed | Valued at ₹1.60 cr, ₹3.00 cr of ₹4.00 cr written off: value becomes ₹1.00 cr | Recommended, **Auditor** | |
 | W5 | A write-off can't be undone after more money arrives, or once it is in a distribution to investors | Reverse the receipt first | Recommended | |
 | W6 | On a loan in another currency, the whole loss shows as price, none as currency | – | Recommended, **Auditor** | |
-| W7 | CapHive doesn't say whether the borrower still owes a written-off amount by law. It says the fund stops counting it as owed, and that later money is recorded as a recovery. To let the borrower off for good, use Restructure and Forgive | – | Recommended, **Legal** | |
+| W7 | CapHive doesn't say whether the borrower still owes a written-off amount by law. It says the fund stops counting it as owed, and that later money is recorded as a recovery. To let the borrower off for good, use Restructure and Forgive | – | Recommended | **Legal** |
 | W8 | The popups that ask for a write-off, a new value, a default, a waiver or a restructure say "Send for approval only asks. Nothing changes until an approver agrees". The approver's own popup says what happens on Approve | – | Recommended | |
 | W9 | A ratio file can't change a loan ratio, and can't use the label "Loan ratio" on a row of its own. That row is refused with the reason; the other rows are saved | Recovery rate "n/a" uploaded with the label "Board pack" would show it to investors as 0 | Recommended | |
 | W10 | The receipt screens say "Tax withheld", as the Income tab and the upload template already did. The tooltip says it is called TDS in India | – | Recommended | |
@@ -420,6 +420,19 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | AG8 | CapHive never writes to a borrower. It drafts a reminder to copy | – | Recommended | |
 | AG9 | Limits: 30 AI runs per person an hour and 200 per firm a day, shared by the four agents | – | Recommended | |
 | AG10 | Later: watching news or filings for events, and downside or early-repayment scenarios | The product document asks for both | Recommended, left for later | |
+| AG11 | Describe in words is for a loan's first terms only | A later change starts from the approved terms, on the ordinary form | Recommended | |
+| AG12 | Used terms only fill in the form. Sending for approval stays a separate step | – | Recommended | |
+| AG13 | The rate added to the loan (PIK) can change on set dates, but only on a payment date | 4% until 01/04/2028, then 5% | Recommended | **Auditor** |
+| AG14 | A sentence the AI neither used nor explained must be confirmed by a person before the terms can be used | "1 sentence was not used" | Recommended | |
+| AG15 | Term sheets over 40 pages, 60,000 characters or 10 MB are refused, not cut short | – | Recommended | |
+| AG16 | Switching a loan agent on or off is recorded under Security Events | – | Recommended | |
+| AG17 | The AI is shown how up to three of the firm's own approved loans were set up, without amounts, dates or names. It never sees another firm's | Rate type and rate, repayment type | Recommended | **Legal** |
+| AG18 | A borrower is matched only when the whole name is in the bank's text. With several loans, the amount must be exactly what one of them owes | Otherwise the row says Check this | Recommended | |
+| AG19 | Digits in bank narrations are hidden before the AI sees them, and the statement file is deleted once read | "NEFT ##### KAVERILOGIS" | Recommended | **Legal** |
+| AG20 | The weekly review's email goes to the people who get the morning loans summary, at most once a day for each fund | FundOps and FundAccounting staff who can see the fund | Recommended | |
+| AG21 | Scheduled reviews aren't counted against the AI limit | One AI call a week for each fund | Recommended | |
+| AG22 | Known limit: the summary check makes sure each figure and name is real, not that they belong together. The figures are always shown under it | A summary could pair Kaveri with Orion's amount | Recommended | **Auditor** |
+| AG23 | Whoever can edit a loan or fund can stop its agent's run | – | Recommended | |
 
 **Hiding loan ratios from investors**
 

@@ -228,8 +228,8 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | drafts: `failure_reason` | Added | string | 120 | yes | – | – | Shown to the user |
 | rounds: `loan_terms_draft_id`, `round_no` | Added | bigint, integer | – | no | – | FK, unique pair | Order; one writer per round |
 | rounds: `kind`, `input` | Added | string, text | 12, 2,000 chars | no, yes | – | – | What the person said |
-| rounds: `changes`, `terms_before` | Added | json | – | yes | – | – | Before and after; exact undo |
-| rounds: `status` | Added | string | 10 | no | `proposed` | – | proposed, applied, declined, undone |
+| rounds: `changes_offered`, `terms_before` | Added | json | – | yes | – | – | Before and after; exact undo |
+| rounds: `status` | Added | string | 10 | no | `proposed` | – | running, proposed, applied, declined, undone, failed, no_match |
 
 **`loan_covenants`** and **`loan_covenant_tests`** (new): promises and results.
 

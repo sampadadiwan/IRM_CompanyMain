@@ -28,6 +28,13 @@ module LoanTermsAction
     Result.new(version:, errors: saved ? [] : version.errors.full_messages)
   end
 
+  # A loan made by one fund lends the whole amount, so its limit follows the terms until they are approved
+  def keep_commitment(version, loan)
+    return unless version.version_no == 1 && loans_of(version).where.not(id: loan.id).none?
+
+    loan.update!(commitment_cents: [LoanTerms.cents(version.terms.dig("principal", "face_value")), 0].max, partly_modelled: version.partly_modelled?)
+  end
+
   def submit(version, user:)
     transition(version, from: "draft", announce: "submitted", user:) do
       problems = restructure_problems(version) + problems_for(version)
@@ -149,7 +156,7 @@ module LoanTermsAction
     loans_of(version).order(:id).lock.each do |loan|
       loan.status = "approved" if loan.status.in?(%w[draft submitted])
       loan.commitment_cents = LoanTerms.cents(version.terms.dig("principal", "face_value"))
-      loan.partly_modelled = LoanTerms.partly_modelled?(version.terms)
+      loan.partly_modelled = version.partly_modelled?
       loan.save!
       # Another fund's loan on these terms may have been written off: nothing of it is owed again
       LoanDuesRebuilder.call(loan, version, from: first ? nil : version.effective_from) unless loan.closed_by_write_off?

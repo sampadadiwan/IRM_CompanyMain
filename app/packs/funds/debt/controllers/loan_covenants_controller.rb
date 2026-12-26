@@ -12,6 +12,7 @@ class LoanCovenantsController < ApplicationController
   def new
     load_loan
     @covenant = new_covenant
+    fill_in_proposed if params[:report_id].present?
     @sent = LoanCovenantEditor.form_values(@covenant)
   end
 
@@ -46,6 +47,16 @@ class LoanCovenantsController < ApplicationController
     @loan = policy_scope(Loan).find(params[:loan_id])
     @fund = @loan.fund
     authorize @loan, :update?
+  end
+
+  # H-GC: a proposal of the Loan Covenants agent, for a person to check and save. It is read from this loan's own report
+  def fill_in_proposed
+    @proposal = LoanAgentResult.proposal(params[:report_id], params[:proposal], owner: @loan, user: current_user)
+    return unless @proposal && @proposal["offer"].in?(%w[covenant clause])
+
+    @covenant.assign_attributes(name: @proposal["name"], plain_words: @proposal["plain_words"], kind: @proposal["kind"], next_test_on: @proposal["test_on"])
+    @covenant.frequency = @proposal["frequency"] if @proposal["frequency"]
+    @covenant.assign_attributes(compare: @proposal["compare"], unit: @proposal["unit"], limit_value: @proposal["limit"]) if @proposal["kind"] == "figure"
   end
 
   def new_covenant = LoanCovenant.new(loan: @loan, entity_id: @loan.entity_id, kind: "figure", compare: "at_most", unit: "x", frequency: "quarterly")

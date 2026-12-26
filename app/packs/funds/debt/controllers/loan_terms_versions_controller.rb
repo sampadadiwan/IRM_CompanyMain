@@ -17,7 +17,7 @@ class LoanTermsVersionsController < ApplicationController
     return redirect_to(edit_loan_terms_version_path(latest)) if latest.editable?
     return redirect_to(loan_path(@loan), alert: "New terms are already waiting for approval.") if latest.submitted?
 
-    version = LoanTermsVersion.new(latest.slice(:entity_id, :investment_instrument_id, :terms, :schedule_source, :rating, :seniority, :security_note)
+    version = LoanTermsVersion.new(latest.slice(:entity_id, :investment_instrument_id, :terms, :schedule_source, :rating, :seniority, :security_note, :loan_terms_draft_id)
                                          .merge(version_no: latest.version_no + 1))
     result = LoanTermsAction.save(version, {}, user: current_user)
     result.ok? ? redirect_to(edit_loan_terms_version_path(version)) : redirect_to(loan_path(@loan), alert: result.error)
@@ -30,7 +30,7 @@ class LoanTermsVersionsController < ApplicationController
   # Save draft keeps whatever was typed (E5); Next also checks it
   def update
     result = LoanTermsAction.save(@version, version_params, user: current_user)
-    keep_commitment if result.ok?
+    LoanTermsAction.keep_commitment(@version, @loan) if result.ok?
     @errors = result.errors
     return redirect_to(loan_path(@loan), notice: "Draft saved.") if result.ok? && params[:save_draft]
 
@@ -61,7 +61,7 @@ class LoanTermsVersionsController < ApplicationController
       terms["lines"] = @import.lines
       terms["maturity_on"] = @import.lines.last["due_on"]
       result = LoanTermsAction.save(@version, { terms:, schedule_source: "uploaded", effective_from: from }, user: current_user)
-      keep_commitment if result.ok?
+      LoanTermsAction.keep_commitment(@version, @loan) if result.ok?
       return redirect_to(schedule_loan_terms_version_path(@version)) if result.ok?
 
       @import.errors.concat(result.errors)
@@ -136,13 +136,6 @@ class LoanTermsVersionsController < ApplicationController
     # A linked agreement must be one of the loan's own documents
     attrs["source_document_id"] = @loan.documents.where(id: sent[:source_document_id]).pick(:id)
     attrs.merge("terms" => LoanTerms.normalize(sent[:terms]), "schedule_source" => "built")
-  end
-
-  # A loan made by one fund lends the whole amount, so its limit follows the terms until they are approved
-  def keep_commitment
-    return unless @version.version_no == 1 && LoanTermsAction.loans_of(@version).where.not(id: @loan.id).none?
-
-    @loan.update!(commitment_cents: [LoanTerms.cents(@version.terms.dig("principal", "face_value")), 0].max, partly_modelled: LoanTerms.partly_modelled?(@version.terms))
   end
 
   def load_schedule

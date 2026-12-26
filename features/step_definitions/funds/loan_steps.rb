@@ -14,7 +14,7 @@ module LoanSteps
   def ln_loan = Loan.order(:id).last
 
   def ln_user(name)
-    { "Meera" => @meera, "Rahul" => @rahul, "Dev" => @dev, "Vikram" => @vikram, "Leela" => @leela, "Anita" => @anita }.fetch(name)
+    { "Meera" => @meera, "Rahul" => @rahul, "Dev" => @dev, "Vikram" => @vikram, "Leela" => @leela, "Anita" => @anita, "Outsider" => @outsider, "Advisor" => @advisor }.fetch(name)
   end
 
   def ln_sign_in(name)
@@ -198,6 +198,16 @@ Given('I am working on loans as {word}') do |name|
   when "Anita"
     # Edits the fund, but has no Approver role (X4)
     @anita = ln_make_user("Anita", "Das", @fund.entity, roles: %i[company_admin])
+  when "Outsider"
+    # In the firm, but was never given this fund (phase9-agents.md X-GD)
+    @outsider = ln_make_user("Omar", "Khan", @fund.entity, roles: %i[employee])
+  when "Advisor"
+    # An advisor working inside the firm, who may see the fund itself
+    @advisor = ln_make_user("Asha", "Pillai", @fund.entity, roles: %i[employee])
+    @advisor.update_columns(advisor_entity_id: FactoryBot.create(:entity, name: "Pillai Advisory", entity_type: "Investor Advisor").id)
+    access = AccessRight.new(entity_id: @fund.entity_id, owner: @fund, user_id: @advisor.id)
+    access.permissions.set(:read)
+    access.save!
   when "Vikram"
     other = FactoryBot.create(:entity, name: "Zenith Ventures", entity_type: "Investment Fund", currency: "INR")
     other.permissions.set(:enable_debt_funds)

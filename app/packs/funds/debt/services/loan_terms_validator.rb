@@ -65,6 +65,7 @@ class LoanTermsValidator
   def steps(rows)
     from = Array(rows).map do |row|
       required_rate("Changed rate", row["rate_pct"])
+      rate("Changed PIK rate", row["pik_rate_pct"])
       LoanTerms.date(row["from"])
     end
     return if from.empty?
@@ -73,6 +74,18 @@ class LoanTermsValidator
     @errors << "Changed rates must be in date order" if from != from.sort.uniq
     outside = @issue && @maturity && from.any? { |d| d <= @issue || d >= @maturity }
     @errors << "Changed rates must start between the issue date and maturity" if outside
+    # H45: a period adds PIK at one rate
+    pik_from = Array(rows).filter_map { |row| LoanTerms.date(row["from"]) if row["pik_rate_pct"].present? }
+    @errors << "The PIK rate can only change on a payment date" if @issue && !pik_from.all? { |d| payment_date?(d) }
+  end
+
+  # Counted from the issue date, as LoanScheduleBuilder does
+  def payment_date?(day)
+    return true if Array(@t.dig("repayment", "dates")).any? { |r| LoanTerms.date(r["on"]) == day } && @t.dig("repayment", "type") == "custom"
+
+    every = LoanTerms::FREQUENCIES[@t.dig("interest", "frequency")] or return false
+    months = ((day.year - @issue.year) * 12) + day.month - @issue.month
+    (months % every).zero? && @issue >> months == day
   end
 
   def repayment

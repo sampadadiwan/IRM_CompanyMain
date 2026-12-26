@@ -1,0 +1,47 @@
+<%# H-GA, E-GA–E-GC: every row of the statement where money came in, those a person can use first. Locals: result %>
+<% others, rows = result.rows.partition { |row| row["status"] == "none" } %>
+<% usable = result.usable.size %>
+<% currency = @fund.currency %>
+<div class="card shadow-sm border-0 mb-3"><div class="card-body">
+  <%= form_with url: preview_fund_loan_receipt_upload_path(@fund), method: :post, id: "proposed_receipts_form", data: { controller: "loan-pick", turbo: false } do %>
+    <%= hidden_field_tag :report_id, result.report.id, id: nil %>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h5 class="mb-0">Proposed <span class="badge bg-info-subtle text-info">Nothing is saved yet</span><%= loan_tip("Tick the rows that are right. The next page shows how each one is split, and saves them only when you choose Save all") %></h5>
+      <% if @can_use && usable.positive? %>
+        <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "check_proposed", disabled: true, data: { loan_pick_target: "button" } do %><i class="ti ti-checks"></i> Check these receipts (<span data-loan-pick-target="count">0</span>)<% end %>
+      <% end %>
+    </div>
+    <% if rows.empty? %>
+      <%= empty_state("No row looks like a loan payment.", icon: "receipt-off", compact: true, hint: "Receipts can still be recorded from each loan’s page.") %>
+    <% else %>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="proposed_receipts">
+        <thead><tr>
+          <th><% if @can_use && usable.positive? %><input type="checkbox" class="form-check-input border-white" id="pick_all" aria-label="Tick every row that can be recorded" data-loan-pick-target="all" data-action="loan-pick#toggleAll"><% end %></th>
+          <th>Row</th><th>Received on</th><th class="text-end">Amount</th><th>The bank’s text</th><th>Loan</th><th>What it pays</th><th>Match</th></tr></thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <% can_pick = @can_use && row["status"].in?(LoanStatementMatcher::USABLE) %>
+            <tr id="statement_row_<%= row["row"] %>">
+              <td><% if can_pick %><%= check_box_tag "rows[]", row["row"], false, id: "pick_#{row["row"]}", class: "form-check-input", "aria-label": "Row #{row["row"]}", data: { loan_pick_target: "box", action: "loan-pick#changed" } %><% end %></td>
+              <td><%= row["row"] %></td>
+              <td class="text-nowrap"><%= l(Date.iso8601(row["on"])) %></td>
+              <td class="text-end text-nowrap"><%= loan_money(row["cents"], currency) %></td>
+              <td class="text-break"><%= row["narration"] %><% if row["reference"] %><div class="text-muted"><%= row["reference"] %></div><% end %></td>
+              <td><% if row["loan_id"] %><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted"><%= row["loan"] %></div><% else %><%= Array(row["names"]).to_sentence.presence || "–" %><% end %></td>
+              <td><% loan_statement_lines(row, currency).each do |line| %><div><%= line %></div><% end %></td>
+              <td><%= loan_statement_badge(row["status"]) %><% if row["by_ai"] %><div class="text-muted mt-1">Borrower suggested by AI</div><% end %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  <% end %>
+  <% if others.any? %>
+    <details class="mt-3" id="not_loans"><summary>Not a loan (<%= others.size %>)<%= loan_tip("Money that came in with no borrower in its text. If one is a loan payment, record it from the loan’s page") %></summary>
+      <div class="table-responsive mt-2"><table class="table table-bordered align-middle mb-0">
+        <thead><tr><th>Row</th><th>Received on</th><th class="text-end">Amount</th><th>The bank’s text</th></tr></thead>
+        <tbody><% others.each do |row| %><tr><td><%= row["row"] %></td><td class="text-nowrap"><%= l(Date.iso8601(row["on"])) %></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], currency) %></td><td class="text-break"><%= row["narration"] %></td></tr><% end %></tbody>
+      </table></div>
+    </details>
+  <% end %>
+</div></div>

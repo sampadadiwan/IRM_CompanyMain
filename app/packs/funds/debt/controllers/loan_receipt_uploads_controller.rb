@@ -1,5 +1,6 @@
 # ③ Receipts from a file: download the template, upload, check every row's split, then save them all or none.
 # Worked examples H29, X21 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
+# H-GB — phase9-agents.md#7-worked-examples
 class LoanReceiptUploadsController < ApplicationController
   include LoanContext
 
@@ -11,7 +12,7 @@ class LoanReceiptUploadsController < ApplicationController
   # Reads and splits the file; nothing is saved. The checked rows travel to Save in a signed field, so they can't be
   # changed on the way, and belong to this user and fund only
   def preview
-    @import = LoanReceiptImport.call(params[:file], loans:, user: current_user)
+    @import = params[:report_id].present? ? check_proposed : LoanReceiptImport.call(params[:file], loans:, user: current_user)
     @token = verifier.generate(LoanReceiptImport.pack(@import.rows), purpose:, expires_in: 2.hours) if @import.ok?
     redraw(@import.ok? ? :ok : :unprocessable_content)
   end
@@ -46,6 +47,19 @@ class LoanReceiptUploadsController < ApplicationController
     loan_breadcrumbs("Upload receipts")
   end
 
+  # H-GB: the rows ticked on the Loan Receipts agent's report of this fund. Only their numbers are sent; what to save is
+  # read from the report, and a row recorded since is left out with a reason
+  def check_proposed
+    @report = policy_scope(SupportAgentReport, policy_scope_class: LoanAgentReportPolicy::Scope).where(owner: @fund).find(params[:report_id])
+    authorize @report, :use?, policy_class: LoanAgentReportPolicy
+    picked = Array(params[:rows]).map(&:to_i)
+    offered = LoanAgentResult.new(@report, current_user).usable.index_by { |row| row["row"] }
+    gone = picked - offered.keys
+    return LoanReceiptImport::Result.new(rows: [], errors: gone.map { |row| "Row #{row}: it is already recorded, or can't be recorded from here" }) if gone.any?
+
+    LoanReceiptImport.check(offered.values_at(*picked), loans:, user: current_user)
+  end
+
   def loans = policy_scope(Loan).where(fund_id: @fund.id)
 
   def verifier = Rails.application.message_verifier(:loan_receipt_upload)
@@ -54,7 +68,7 @@ class LoanReceiptUploadsController < ApplicationController
 
   def redraw(status)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace("loan_receipt_upload", partial: "loan_receipt_uploads/upload", locals: { fund: @fund, import: @import, token: @token }), status: }
+      format.turbo_stream { render turbo_stream: turbo_stream.replace("loan_receipt_upload", partial: "loan_receipt_uploads/upload", locals: { fund: @fund, import: @import, token: @token, report: @report }), status: }
       format.html { render :new, status: }
     end
   end

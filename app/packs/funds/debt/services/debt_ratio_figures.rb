@@ -148,7 +148,7 @@ class DebtRatioFigures
     return yearly_from_list(version) if version.uploaded?
 
     cash = floating?(loan) ? floating_rate(loan, version) : fixed_rate(loan)
-    cash.is_a?(Missing) ? cash : owed(loan) * (cash + (LoanTerms.number(interest_terms(loan)["pik_rate_pct"]) || 0)) / 100
+    cash.is_a?(Missing) ? cash : owed(loan) * (cash + (LoanTerms.pik_rate_on(interest_terms(loan), on) || 0)) / 100
   end
 
   # The last step-up on or before the date
@@ -157,7 +157,7 @@ class DebtRatioFigures
     step = Array(interest["steps"]).rfind { |s| LoanTerms.date(s["from"]) <= on }
     rate = LoanTerms.number(step ? step["rate_pct"] : interest["rate_pct"])
     # All of the interest is added to the loan, so there is no cash rate
-    rate ||= 0.to_d if LoanTerms.number(interest["pik_rate_pct"])
+    rate ||= 0.to_d if LoanTerms.pik_rate_on(interest, on)
     rate || Missing.new("interest rate")
   end
 

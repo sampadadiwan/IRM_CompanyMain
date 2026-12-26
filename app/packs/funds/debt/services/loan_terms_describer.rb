@@ -37,7 +37,7 @@ class LoanTermsDescriber
 
   def steps
     rows = Array(@i["steps"])
-    "The rate becomes #{rows.map { |r| "#{pct(r['rate_pct'])} from #{day(r['from'])}" }.to_sentence}." if rows.any?
+    "The rate becomes #{rows.map { |r| "#{pct(r['rate_pct'])}#{" (and PIK #{pct(r['pik_rate_pct'])})" if r['pik_rate_pct'].present?} from #{day(r['from'])}" }.to_sentence}." if rows.any?
   end
 
   def pik = @i["pik_rate_pct"] && "Another #{pct(@i['pik_rate_pct'])} a year is added to the loan instead of being paid (PIK)."

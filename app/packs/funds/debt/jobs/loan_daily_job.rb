@@ -131,9 +131,7 @@ class LoanDailyJob < ApplicationJob
   # { user => funds they can see }: the firm's own staff tagged FundOps or FundAccounting, never an investor or advisor
   def readers(funds)
     funds.each_with_object({}) do |fund, people|
-      recipients = EvergreenRecipients.new(fund)
-      tagged = recipients.tagged(EvergreenRecipients::OPS) | recipients.tagged(EvergreenRecipients::ACCOUNTING)
-      tagged.reject { |user| LoanPolicy.outsider?(user) }.each { |user| (people[user] ||= []) << fund }
+      LoanSummaryReaders.of(fund).each { |user| (people[user] ||= []) << fund }
     end
   end
 

@@ -27,6 +27,7 @@ class Loan < ApplicationRecord
   has_many :loan_credit_decisions, -> { order(:id) }, dependent: :restrict_with_error, inverse_of: :loan
   # Terms belong to the instrument, so two funds in one loan share them
   has_many :loan_terms_versions, primary_key: :investment_instrument_id, foreign_key: :investment_instrument_id, inverse_of: false
+  has_many :loan_terms_drafts, -> { order(:id) }, dependent: :destroy, inverse_of: :loan
   has_many :notes, as: :owner, dependent: :destroy
   has_many :tasks, as: :owner, dependent: :destroy
 

@@ -2,13 +2,18 @@
 <%
   list = LoanCovenantList.new([loan], user: current_user)
   can_change = policy(loan).record? && loan.status != "closed"
+  # phase9-agents.md H-GC, H-GD
+  can_read = can_change && loan_agent_offered?(LoanCovenantsAgent, loan.fund)
   # One query for all histories, newest first; the counting result before the one it replaced
   history = policy_scope(LoanCovenantTest).where(loan_covenant_id: list.rows.map { |r| r.covenant.id }).includes(:user, :kpi_report, document: %i[folder owner]).order(test_on: :desc, id: :desc).group_by(&:loan_covenant_id)
 %>
 <div class="card shadow-sm border-0 mb-4" id="loan_covenants_panel"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h5 class="mb-0">Covenants<%= loan_tip("What the borrower promised in the agreement, and whether it is keeping to it. A result exactly at the limit passes") %></h5>
-    <% if can_change %><%= loan_covenant_link("Add covenant", "ti-plus", new_loan_loan_covenant_path(loan), id: "add_covenant") %><% end %>
+    <div class="d-flex flex-wrap gap-2">
+      <% if can_read %><%= link_to new_loan_loan_document_reading_path(loan), class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap", id: "read_document_link", data: { turbo_frame: "loan_agent_frame" } do %><i class="ti ti-file-search"></i> Read a document<% end %><% end %>
+      <% if can_change %><%= loan_covenant_link("Add covenant", "ti-plus", new_loan_loan_covenant_path(loan), id: "add_covenant") %><% end %>
+    </div>
   </div>
   <% if list.rows.empty? %>
     <%= empty_state("No covenants yet.", icon: "checklist", compact: true, hint: ("Add covenant records a promise in the agreement: a figure to stay within, a document to send, or something not to do." if can_change)) %>
@@ -45,6 +50,7 @@
 </div></div>
 <% if can_change %>
   <%= render "loan_covenants/modal" %>
+  <%= render "loan_agent_reports/modal" if can_read %>
   <% list.current.each do |row| %>
     <div class="modal fade" id="end_<%= dom_id(row.covenant) %>" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
       <div class="modal-header"><h5 class="modal-title mb-0">Stop testing <%= row.covenant.name %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>

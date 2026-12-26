@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -5161,6 +5161,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.index ["fund_id"], name: "index_loan_settings_on_fund_id", unique: true
   end
 
+  create_table "loan_terms_drafts", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.bigint "user_id", null: false
+    t.text "description", null: false
+    t.bigint "source_document_id"
+    t.string "status", limit: 10, default: "drafting", null: false
+    t.integer "current_round_no", default: 0, null: false
+    t.json "terms"
+    t.json "sources"
+    t.json "questions"
+    t.json "known_figures"
+    t.json "locked_paths"
+    t.json "sent_context"
+    t.string "failure_reason", limit: 120
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_loan_terms_drafts_on_entity_id"
+    t.index ["loan_id"], name: "index_loan_terms_drafts_on_loan_id"
+    t.index ["source_document_id"], name: "index_loan_terms_drafts_on_source_document_id"
+    t.index ["user_id"], name: "index_loan_terms_drafts_on_user_id"
+  end
+
+  create_table "loan_terms_rounds", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_terms_draft_id", null: false
+    t.integer "round_no", null: false
+    t.string "kind", limit: 12, null: false
+    t.text "input"
+    t.json "changes_offered"
+    t.json "terms_before"
+    t.string "status", limit: 10, default: "proposed", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_loan_terms_rounds_on_entity_id"
+    t.index ["loan_terms_draft_id", "round_no"], name: "index_loan_terms_rounds_on_loan_terms_draft_id_and_round_no", unique: true
+    t.index ["user_id"], name: "index_loan_terms_rounds_on_user_id"
+  end
+
   create_table "loan_terms_versions", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "investment_instrument_id", null: false
@@ -5184,10 +5224,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.string "rejection_reason", limit: 500
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "loan_terms_draft_id"
     t.index ["approved_by_id"], name: "index_loan_terms_versions_on_approved_by_id"
     t.index ["entity_id"], name: "index_loan_terms_versions_on_entity_id"
     t.index ["investment_instrument_id", "status"], name: "idx_loan_terms_status"
     t.index ["investment_instrument_id", "version_no"], name: "idx_loan_terms_version_no", unique: true
+    t.index ["loan_terms_draft_id"], name: "index_loan_terms_versions_on_loan_terms_draft_id"
     t.index ["maturity_on"], name: "index_loan_terms_versions_on_maturity_on"
     t.index ["source_document_id"], name: "index_loan_terms_versions_on_source_document_id"
   end
@@ -7976,9 +8018,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   add_foreign_key "loan_receipts", "users"
   add_foreign_key "loan_settings", "entities"
   add_foreign_key "loan_settings", "funds"
+  add_foreign_key "loan_terms_drafts", "documents", column: "source_document_id", on_delete: :nullify
+  add_foreign_key "loan_terms_drafts", "entities"
+  add_foreign_key "loan_terms_drafts", "loans"
+  add_foreign_key "loan_terms_drafts", "users"
+  add_foreign_key "loan_terms_rounds", "entities"
+  add_foreign_key "loan_terms_rounds", "loan_terms_drafts"
+  add_foreign_key "loan_terms_rounds", "users"
   add_foreign_key "loan_terms_versions", "documents", column: "source_document_id"
   add_foreign_key "loan_terms_versions", "entities"
   add_foreign_key "loan_terms_versions", "investment_instruments"
+  add_foreign_key "loan_terms_versions", "loan_terms_drafts"
   add_foreign_key "loan_terms_versions", "users", column: "approved_by_id"
   add_foreign_key "loans", "aggregate_portfolio_investments"
   add_foreign_key "loans", "entities"

@@ -1,0 +1,72 @@
+<%# ① Describe in words: what was written, what was made of it, and what is still open. Worked examples H41–H46 %>
+<% running = @draft.running_round %>
+<% last = @draft.rounds.max_by(&:round_no) %>
+<% blockers = @readiness.blockers %>
+<% editable = @editable && !running && @draft.current_round_no.positive? %>
+<%= turbo_frame_tag "loan_terms_draft", target: "_top" do %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Describe in words: <%= @loan.borrower_name %>, <%= @loan.name %></h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <% if @editable %><%= link_to edit_loan_terms_version_path(@version), class: "btn btn-outline-secondary", id: "back_to_form" do %><i class="ti ti-arrow-left"></i> Back to the form<% end %><% end %>
+      <% if editable && (undoable = @draft.undoable_round) %>
+        <%= render layout: "loan_terms_drafts/action", locals: { draft: @draft, step: :undo, id: "undo_round", size: "", css: "btn-outline-primary" } do %><i class="ti ti-arrow-back-up"></i> Undo: <%= LoanTermsRound::KINDS[undoable.kind].downcase_first %><% end %>
+      <% end %>
+      <% if editable %><button type="button" class="btn btn-outline-success" id="use_terms" <% if blockers.any? %>disabled<% else %>data-bs-toggle="modal" data-bs-target="#use_modal"<% end %>><i class="ti ti-check"></i> Use these terms</button><% end %>
+    </div>
+  </div>
+
+  <% if running %>
+    <div data-controller="auto-refresh" data-auto-refresh-url-value="<%= loan_terms_draft_path(@draft) %>" data-auto-refresh-active-value="true" data-auto-refresh-interval-value="3000">
+      <div class="alert alert-info" id="draft_status"><i class="ti ti-loader"></i> <%= running.kind == "draft" ? "Reading what was agreed." : "Working on your request." %> This page updates by itself.</div>
+    </div>
+  <% elsif @draft.current_round_no.zero? %>
+    <%# E37, X31 %>
+    <div class="alert alert-danger" id="draft_status"><%= @draft.failure_reason || LoanTermsDraftJob::FAILED %></div>
+    <% if @editable %><button type="button" class="btn btn-outline-primary mb-4" data-bs-toggle="modal" data-bs-target="#describe_modal" id="try_again"><i class="ti ti-refresh"></i> Try again</button><% end %>
+  <% elsif @editable %>
+    <% if last.status == "failed" || last.abandoned? %>
+      <div class="alert alert-danger" id="round_status">That didn't work. The terms below are unchanged. Try again, or change the term yourself.</div>
+    <% elsif last.status == "no_match" %>
+      <%# X27 %>
+      <div class="alert alert-warning" id="round_status"><%= last.figure ? "No reading of these terms gives #{loan_money(last.figure["cents"], @loan.currency)}. Nothing was changed" : "CapHive found nothing to change. Say it another way, or change the term yourself" %></div>
+    <% end %>
+    <% if blockers.any? %>
+      <div class="alert alert-info" id="blockers"><i class="ti ti-info-circle"></i> Before you can use these terms: <%= blockers.to_sentence %>.</div>
+    <% elsif @draft.status == "used" %>
+      <div class="alert alert-success" id="used_note"><i class="ti ti-check"></i> These terms are in the form.</div>
+    <% end %>
+  <% else %>
+    <div class="alert alert-info" id="read_only_note"><i class="ti ti-info-circle"></i> This is how the first terms were described. It can't be changed here<%= loan_tip("The terms were sent or approved, Describe in words is off for your firm, or you can't edit this fund") %>.</div>
+  <% end %>
+  <% if @draft.cash_not_modelled? || LoanTerms.partly_modelled?(@draft.terms) %>
+    <div class="alert alert-warning" id="partly_modelled"><span class="badge bg-warning-subtle text-warning">Partly modelled</span> Something that was agreed changes the payments but isn't calculated.</div>
+  <% end %>
+
+  <div class="row">
+    <div class="col-lg-5">
+      <%= render "loan_terms_drafts/sentences", draft: @draft, editable: @editable && !running %>
+      <% if editable %><%= render "loan_terms_drafts/fix", draft: @draft, readiness: @readiness %><% end %>
+    </div>
+    <div class="col-lg-7">
+      <% if (round = @draft.proposal) && !running %><%= render "loan_terms_drafts/proposal", draft: @draft, round:, loan: @loan, figures: @figures, editable: %><% end %>
+      <% if @draft.current_round_no.positive? %>
+        <%= render "loan_terms_drafts/questions", draft: @draft, loan: @loan, editable: %>
+        <%= render "loan_terms_drafts/terms", draft: @draft, loan: @loan, figures: @figures, editable: %>
+      <% end %>
+      <%= render "loan_terms_drafts/history", draft: @draft, loan: @loan %>
+    </div>
+  </div>
+</div>
+<% if @editable %>
+  <%= render "loan_terms_drafts/describe_modal", loan: @loan, description: (@draft.description unless @draft.file_only?) %>
+<% end %>
+<% if editable && blockers.empty? %>
+  <div class="modal fade" id="use_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0">Use these terms: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><%= loan_use_terms_summary(@draft, @version) %></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+      <%= render layout: "loan_terms_drafts/action", locals: { draft: @draft, step: :use, id: "confirm_use", size: "", css: "btn-outline-success" } do %><i class="ti ti-check"></i> Use these terms<% end %></div>
+  </div></div></div>
+<% end %>
+<% end %>

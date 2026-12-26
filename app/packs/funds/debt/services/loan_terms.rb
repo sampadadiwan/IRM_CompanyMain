@@ -21,7 +21,7 @@ module LoanTerms
     :issue_on, :maturity_on, :penal_rate_pct, :grace_days, :weekend_rule,
     { principal: %i[face_value issue_price_pct],
       interest: [:type, :rate_pct, :benchmark, :spread_pct, :floor_pct, :cap_pct, :pik_rate_pct, :frequency, :method, :charged_on,
-                 { steps: %i[from rate_pct] }],
+                 { steps: %i[from rate_pct pik_rate_pct] }],
       moratorium: %i[until treatment],
       repayment: [:type, { dates: %i[on amount] }],
       fees: %i[upfront exit],
@@ -58,6 +58,12 @@ module LoanTerms
   end
 
   def cents(value) = ((number(value) || 0) * 100).round
+
+  # The PIK rate on a day: the last change that names one, else the rate agreed at the start (H45)
+  def pik_rate_on(interest, day)
+    step = Array(interest["steps"]).rfind { |s| s["pik_rate_pct"].present? && date(s["from"]) <= day }
+    number(step ? step["pik_rate_pct"] : interest["pik_rate_pct"])
+  end
 
   def partly_modelled?(terms) = terms.to_h["recorded_only"].present?
 

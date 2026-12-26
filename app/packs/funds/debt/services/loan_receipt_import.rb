@@ -24,6 +24,10 @@ class LoanReceiptImport
   # @param rows [Array<Hash>] as `pack` made them, unchanged since the check
   def self.save(rows, loans:, user:) = new(loans, user).save(rows)
 
+  # Rows a person ticked in the Loan Receipts agent's report, checked exactly as rows of a file are (H-GB)
+  # @param rows [Array<Hash>] the report's own: row, loan_id, on, cents, reference
+  def self.check(rows, loans:, user:) = new(loans, user).check(rows)
+
   # Plain values for the signed field that carries the checked rows from the preview to Save
   def self.pack(rows)
     rows.map { |r| { "number" => r.number, "loan_id" => r.loan.id, **r.attrs.stringify_keys, "received_on" => r.attrs[:received_on].iso8601, "cash_cents" => r.attrs[:cash_cents].to_s, "tax_cents" => r.attrs[:tax_cents].to_s } }
@@ -46,6 +50,24 @@ class LoanReceiptImport
     result
   rescue Zip::Error, Roo::Error, ArgumentError, Nokogiri::XML::SyntaxError
     failed("The file can't be read. Save it again as .xlsx")
+  end
+
+  def check(rows)
+    return failed("Choose at least one row") if rows.empty?
+    return failed("Choose up to #{MAX_ROWS} rows at a time") if rows.size > MAX_ROWS
+
+    # One object for each loan, so later rows see what earlier ones did
+    loans = @loans.where(id: rows.pluck("loan_id")).includes(:fund).index_by(&:id)
+    @references = {}
+    rows.sort_by { |r| [r["on"], r["row"]] }.each do |r|
+      loan = loans[r["loan_id"]]
+      next add_error(r["row"], "the loan is no longer available") if loan.nil?
+
+      repeated(r["row"], loan, r["reference"]) if r["reference"]
+      @rows << Row.new(number: r["row"], loan:, attrs: { received_on: Date.iso8601(r["on"]), cash_cents: r["cents"], tax_cents: 0, reference: r["reference"], excess_use: "on_account", client_token: SecureRandom.uuid })
+    end
+    post(dry: true) if @errors.empty?
+    result
   end
 
   def save(packed)

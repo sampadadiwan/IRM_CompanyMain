@@ -14,6 +14,8 @@ class LoanTermsVersion < ApplicationRecord
   belongs_to :investment_instrument
   belongs_to :source_document, class_name: "Document", optional: true
   belongs_to :approved_by, class_name: "User", optional: true
+  # The description the terms were filled in from, if any
+  belongs_to :loan_terms_draft, optional: true
   attr_readonly :entity_id, :investment_instrument_id, :version_no
 
   before_validation :copy_list_columns
@@ -41,6 +43,9 @@ class LoanTermsVersion < ApplicationRecord
   def submitted? = status == "submitted"
   def status_label = STATUSES[status]
   def uploaded? = schedule_source == "uploaded"
+
+  # Something agreed isn't calculated: a term that is only recorded, or a sentence of the description (E38)
+  def partly_modelled? = LoanTerms.partly_modelled?(terms) || (!uploaded? && loan_terms_draft&.cash_not_modelled?) || false
 
   # Read by WithApprovalMakers, as FundLedgerJournal does
   def approved = status.in?(%w[active superseded])

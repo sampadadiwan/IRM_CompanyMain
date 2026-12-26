@@ -160,7 +160,7 @@
 | ☐ | E38 | Affects cash, not modelled | "Holder shares insurance proceeds" | The draft is ready | Quoted; the loan is marked Partly modelled on every screen | | |
 | ☐ | E39 | Locked term | Meera typed 13.5% herself | A nudge would change it | "You set this to 13.5%. Change it?"; unchanged unless she agrees | | |
 | ☐ | E40 | Several readings match | Two readings give ₹30.00 lakh | Meera enters the figure | Both are offered with their later payments; neither is chosen for her | | |
-| ☐ | E41 | Two people editing | Meera and Dev have the same draft open | Dev accepts a change based on an older round | "These terms changed since you opened them"; nothing is overwritten | | |
+| ☐ | E41 | Two people editing | Meera and Anita have the same draft open | Meera accepts a change based on an older round | "These terms changed since you opened them"; nothing is overwritten | | |
 | ☐ | E42 | Still open | 1 question open, 1 assumption unconfirmed | Meera opens Submit | Disabled: "Answer 1 question and confirm 1 assumption" | | |
 | ☐ | E43 | Limit steps down | At most 4.0x to 31/03/2028, then 3.5x | 3.7x is recorded for 30/06/2028 | Breach of 3.5x | | |
 | ☐ | E44 | Waiver ends | Kaveri's waiver ends on 30/06/2027 | The June result is 4.2x | A new breach; the waiver doesn't cover it | | |

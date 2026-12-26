@@ -1,0 +1,29 @@
+<%# Open questions, assumptions to confirm, and what was settled %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body" id="questions">
+  <h5 class="mb-3">Check these</h5>
+  <% if draft.questions.empty? %><p class="mb-0">Nothing is open.</p><% end %>
+  <% draft.questions.sort_by { |q| q["status"] == "open" ? 0 : 1 }.each_with_index do |q, i| %>
+    <% open = q["status"] == "open" %>
+    <div class="border-top py-3" data-question="<%= q["id"] %>" data-status="<%= q["status"] %>">
+      <% if q["kind"] == "question" %>
+        <div class="mb-2"><% if open %><span class="badge bg-warning-subtle text-warning"><i class="ti ti-help-circle"></i> Question</span><% else %><span class="badge bg-success-subtle text-success"><i class="ti ti-check"></i> Answered</span><% end %>
+          <span class="ms-1"><%= q["text"] %></span><% unless open %> <strong><%= loan_term_value(q["path"], LoanTermPaths.get(draft.terms, q["path"]), loan.currency) %></strong><% end %></div>
+        <% if open && editable %>
+          <%= form_with url: answer_loan_terms_draft_path(draft), method: :post, class: "row g-2", data: { turbo_frame: "_top" } do %>
+            <%= hidden_field_tag "loan_terms_draft[round_no]", draft.current_round_no, id: nil %>
+            <%= hidden_field_tag "loan_terms_draft[question_id]", q["id"], id: nil %>
+            <div class="col-sm-8"><%= loan_term_field(q["path"], nil, id: "answer_#{i}") %></div>
+            <div class="col-sm-4"><%= button_tag type: "submit", class: "btn btn-outline-primary" do %><i class="ti ti-check"></i> Answer<% end %></div>
+          <% end %>
+        <% end %>
+      <% else %>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div><% if open %><span class="badge bg-info-subtle text-info"><i class="ti ti-help-circle"></i> <%= q["kind"] == "check" ? "Read" : "Assumed" %></span><% else %><span class="badge bg-success-subtle text-success"><i class="ti ti-check"></i> Settled</span><% end %>
+            <% if q["path"] %><strong class="ms-1"><%= LoanTermPaths.label(q["path"]) %>: <%= loan_term_value(q["path"], LoanTermPaths.get(draft.terms, q["path"]), loan.currency) %>.</strong><% end %>
+            <span><%= q["text"] || ("The text doesn’t say this." if q["path"]) %></span></div>
+          <% if open && editable %><%= render layout: "loan_terms_drafts/action", locals: { draft:, step: :confirm, fields: { question_id: q["id"] }, id: "confirm_#{q["id"].parameterize}", css: "btn-outline-primary" } do %><i class="ti ti-check"></i> Confirm<% end %><% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div></div>

@@ -11,10 +11,15 @@ class LoanCovenantTestsController < ApplicationController
   after_action :verify_authorized
 
   def new
+    # H-GD: a result the Loan Covenants agent read in one of this loan's documents
+    @proposal = LoanAgentResult.proposal(params[:report_id], params[:proposal], owner: @loan, user: current_user) if params[:report_id].present?
+    @proposal = nil unless @proposal && @proposal["offer"] == "result" && @proposal["covenant_id"] == @covenant.id
     # The date the button was for, or the first one waiting for a result
-    @on = LoanTerms.date(params[:test_on]) || LoanCovenantRecorder.open_dates(@covenant).first || @covenant.next_test_on
+    @on = LoanTerms.date(@proposal&.dig("test_on") || params[:test_on]) || LoanCovenantRecorder.open_dates(@covenant).first || @covenant.next_test_on
     load_form
     @sent = prefilled
+    # Over whatever is recorded, whose form then asks why it changes (X-GF)
+    @sent = @sent.merge(value: LoanCovenantEditor.form_text(LoanTerms.number(@proposal["value"])), document_id: @proposal["document_id"], answer: "figure") if @proposal
   end
 
   # With `preview`, says what these answers would record and saves nothing (loan_terms_controller.js sends the form)

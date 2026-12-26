@@ -270,7 +270,7 @@ Proves [`funds/debt-terms-ai-drafting`](specs/funds/debt-terms-ai-drafting/spec.
 | E38 | Affects cash, not modelled | "Holder shares insurance proceeds" | The draft is ready | Quoted; the loan is marked Partly modelled on every screen | AI: Sentence not modelled | `funds/debt/loan_terms_ai.feature` |
 | E39 | Locked term | Meera typed 13.5% herself | A nudge would change it | "You set this to 13.5%. Change it?"; unchanged unless she agrees | AI: Edited term is locked | `funds/debt/loan_terms_ai.feature` |
 | E40 | Several readings match | Two readings give ₹30.00 lakh | Meera enters the figure | Both are offered with their later payments; neither is chosen for her | AI: Known figure matched | `funds/debt/loan_terms_ai.feature` |
-| E41 | Two people editing | Meera and Dev have the same draft open | Dev accepts a change based on an older round | "These terms changed since you opened them"; nothing is overwritten | AI: Nudge in words | `funds/debt/loan_terms_ai.feature` |
+| E41 | Two people editing | Meera and Anita have the same draft open | Meera accepts a change based on an older round | "These terms changed since you opened them"; nothing is overwritten | AI: Nudge in words | `funds/debt/loan_terms_ai.feature` |
 | E42 | Still open | 1 question open, 1 assumption unconfirmed | Meera opens Submit | Disabled: "Answer 1 question and confirm 1 assumption" | AI: Incomplete definition blocked | `funds/debt/loan_terms_ai.feature` |
 
 ### Error cases

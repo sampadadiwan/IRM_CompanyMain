@@ -262,7 +262,8 @@ class LoanScheduleBuilder
 
   # H4: interest added to principal instead of paid. period_start: when `from` is later than the period's own start
   def pik_for(opening, inside, from, to, period_start = from)
-    rate = LoanTerms.number(terms_on(period_start).dig("interest", "pik_rate_pct"))
+    # A change starts on a payment date (LoanTermsValidator), so the whole period has one rate (H45)
+    rate = LoanTerms.pik_rate_on(terms_on(period_start)["interest"].to_h, period_start)
     return 0.to_d unless rate&.positive?
 
     ([[from, opening]] + inside).sum { |on, amount| fraction(on, to, period_start, to) * amount * rate / 100 }

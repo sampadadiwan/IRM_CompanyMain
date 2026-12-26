@@ -55,7 +55,7 @@
           <% @loans.each do |loan| %>
             <% terms = @terms[loan.investment_instrument_id] %>
             <tr id="<%= dom_id(loan) %>">
-              <td><%= link_to loan.borrower_name, loan_path(loan) %> <%= loan_badge(loan) %>
+              <td><%= link_to loan.borrower_name, loan_path(loan) %> <%= loan_badge(loan) %><% if loan.partly_modelled %> <span class="badge bg-warning-subtle text-warning">Partly modelled</span><% end %>
                 <div><%= loan.name %></div>
                 <div class="text-muted"><%= loan_in_short(terms) %></div></td>
               <td class="text-end"><%= loan_book_money(loan, loan.commitment_cents) %></td>

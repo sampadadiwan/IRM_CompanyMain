@@ -187,6 +187,8 @@ resources :funds, only: [] do
   # One row per fund, or none while the defaults are used
   resource :loan_setting, only: %i[edit update]
   resources :loan_dues, only: %i[index]
+  # ⑨ A bank statement for the Loan Receipts agent to read
+  resources :loan_statement_readings, only: %i[new create]
   # ⑦ The periods of a fund's loans: the list with the next one to close, its popups and the loan report
   resources :loan_period_closes, only: %i[index new create] do
     collection do
@@ -237,6 +239,8 @@ resources :loans, only: %i[show destroy] do
     post :cancel, on: :member
   end
   resource :loan_income, only: %i[show]
+  # ⑨ One of the loan's documents for the Loan Covenants agent to read
+  resources :loan_document_readings, only: %i[new create]
   # The Credit tab of the loan page
   get :credit, on: :member, to: "loan_credits#pane"
   resources :loan_covenants, only: %i[new create edit update], shallow: true do
@@ -255,7 +259,24 @@ resources :loans, only: %i[show destroy] do
     end
   end
   resources :loan_terms_versions, only: %i[create], shallow: true
+  # Describe in words: a loan's first terms from a description or a term sheet
+  resources :loan_terms_drafts, only: %i[create show], shallow: true do
+    member do
+      post :ask
+      post :answer
+      post :confirm
+      post :change
+      post :figure
+      post :forget_figure
+      post :accept
+      post :decline
+      post :undo
+      post :use
+    end
+  end
 end
+# ⑨ What a run of a loan agent proposes
+resources :loan_agent_reports, only: %i[show]
 resources :loan_terms_versions, only: %i[edit update] do
   collection { get :payment_list_template }
   member do

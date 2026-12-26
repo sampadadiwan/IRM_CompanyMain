@@ -804,8 +804,53 @@ class SupportAgentsSetupService
         json_fields: {}
       },
       fields: []
+    },
+
+    # ── Loan agents (openspec/changes/debt-fund-management/phase9-agents.md) ─────
+    # needs_permission: only offered to, and created for, a firm with debt funds
+    {
+      tag: "LoanSetupAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Setup", with_steps: false, enabled: false, json_fields: {} },
+      fields: []
+    },
+    # enabled: false — a company admin switches each one on
+    {
+      tag: "LoanReceiptsAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Receipts", with_steps: true, enabled: false, json_fields: {} },
+      fields: []
+    },
+    {
+      tag: "LoanCovenantsAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Covenants", with_steps: true, enabled: false, json_fields: {} },
+      fields: []
+    },
+    # Mondays, before the working day. keep: a firm's own changes to the schedule stay when the setup runs again
+    {
+      tag: "LoanReviewAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: {
+        name: "Loan Review", with_steps: true, enabled: false, json_fields: {}, keep_schedule: true,
+        schedule: {
+          frequency: "weekly", run_on_day: 1, run_at_time: "07:00", timezone: "Asia/Kolkata",
+          enabled: false, notify_on_failure: true, notify_on_success: false,
+          notify_on_partial_success: true, notify_caphive_on_error: true
+        }
+      },
+      fields: []
     }
   ].freeze
+
+  # The configs for one firm: those that need a permission are left out until the firm has it
+  def self.configs_for(entity)
+    SUPPORT_AGENT_FORM_CONFIGS.select { |cfg| cfg[:needs_permission].nil? || entity.permissions.set?(cfg[:needs_permission]) }
+  end
 
   # agent_type strings whose support_agents flag name doesn't follow the simple underscore convention.
   AGENT_TYPE_TO_FLAG = {
@@ -831,7 +876,7 @@ class SupportAgentsSetupService
     log "=== Setting up SupportAgents for #{@entity.name} (ID=#{@entity_id}) ==="
     log ""
 
-    SUPPORT_AGENT_FORM_CONFIGS.each { |cfg| setup_config(cfg) }
+    self.class.configs_for(@entity).each { |cfg| setup_config(cfg) }
 
     cleanup_deprecated_deal_management_fields
     backfill_extend_only_json_fields
@@ -953,7 +998,7 @@ class SupportAgentsSetupService
         name: agent_cfg[:name],
         form_type_id: ft.id,
         with_steps: agent_cfg[:with_steps],
-        enabled: true,
+        enabled: agent_cfg.fetch(:enabled, true),
         llm_model: DEFAULT_LLM_MODEL,
         category: cfg[:category],
         json_fields: agent_cfg[:json_fields] || {}
@@ -971,7 +1016,7 @@ class SupportAgentsSetupService
       log "    [agent] Updated #{tag} (ID=#{sa.id}) — merged json_fields#{', set category' if updates.key?(:category)}"
     end
 
-    setup_schedule(sa, agent_cfg[:schedule]) if agent_cfg[:schedule]
+    setup_schedule(sa, agent_cfg[:schedule]) if agent_cfg[:schedule] && !(agent_cfg[:keep_schedule] && sa.agent_schedule)
     enable_entity_flag!(tag) if cfg[:enable_entity_flag]
   end
 

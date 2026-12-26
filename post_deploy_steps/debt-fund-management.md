@@ -8,8 +8,8 @@ everywhere, so no firm sees a change until support switches the first one on. Th
 
 What the deploy does by itself:
 
-- **Migrations** (six, `20261226100000` to `20261229100000`): new tables for loans, receipts, credit decisions,
-  period closes and the fund's own borrowing. They run with the deploy; no backfill.
+- **Migrations** (seven, `20261226100000` to `20261230100000`): new tables for loans, receipts, credit decisions,
+  period closes, the fund's own borrowing and loans described in words. They run with the deploy; no backfill.
 - **Schedule:** adds one job, `LoanDailyJob`, on the `low` queue. India: 01:30 UTC (07:00 IST). US: 11:00 UTC
   (07:00 Eastern in summer, 06:00 in winter). It skips every firm without the permission or without loans.
 
@@ -73,6 +73,31 @@ When product names an India pilot firm, and after `loan-ratio-label` is done her
 
 Done when the fund shows **Portfolio ▾ → Loans**. Skip with a reason until an India pilot firm is named.
 
+### loan-setup-agent-in — Set up the Loan Setup agent for the India pilot firm
+After `enable-pilot-firm-in`, and only if the firm agrees that loan descriptions and term sheets go to its AI provider:
+
+1. `/admin/entities` › the firm › Edit › Support agents › tick **Loan Setup Agent**.
+2. Ask the firm's company admin to open **Company menu → Agents** and click **Setup All Agents**. It adds **Loan Setup**,
+   switched off, and is safe to run again.
+3. The admin then opens **Loan Setup**, clicks **Edit**, checks the AI model, switches on **Enabled** and saves.
+
+Done when **Describe in words** shows on the **Terms** step of **Add loan**, and Security Events lists "Loan agent
+switched on". Skip with a reason if the firm doesn't want it.
+
+### loan-agents-in — Set up the other loan agents for the India pilot firm
+After `enable-pilot-firm-in`, for each agent the firm wants, and only if it agrees that what the agent reads goes to its AI
+provider (bank texts without amounts, a loan's document, or the review's figures):
+
+1. `/admin/entities` › the firm › Edit › Support agents › tick **Loan Receipts Agent**, **Loan Covenants Agent** or
+   **Loan Review Agent**.
+2. Ask the firm's company admin to open **Company menu → Agents** and click **Setup All Agents**. It adds the three,
+   switched off, and is safe to run again.
+3. The admin opens each one, clicks **Edit**, checks the AI model, switches on **Enabled** and saves. For **Loan Review**,
+   the admin also switches on the weekly run on the **Schedule** tab (Mondays 07:00 India time).
+
+Done when **Dues** shows **Read bank statement**, a loan's **Credit** tab shows **Read a document**, and **Run Now** on
+**Loan Review** puts a **Review of** link on the loans **Overview**. Skip with a reason if the firm doesn't want them.
+
 ## production_us
 
 ### enable-pilot-firm-us — Switch on loans for the US pilot firm
@@ -84,3 +109,28 @@ When product names a US pilot firm, and after `loan-ratio-label` is done here:
    approved), and that staff are tagged **FundOps** or **FundAccounting** (otherwise nobody gets the morning summary).
 
 Done when the fund shows **Portfolio ▾ → Loans**. Skip with a reason until a US pilot firm is named.
+
+### loan-setup-agent-us — Set up the Loan Setup agent for the US pilot firm
+After `enable-pilot-firm-us`, and only if the firm agrees that loan descriptions and term sheets go to its AI provider:
+
+1. `/admin/entities` › the firm › Edit › Support agents › tick **Loan Setup Agent**.
+2. Ask the firm's company admin to open **Company menu → Agents** and click **Setup All Agents**. It adds **Loan Setup**,
+   switched off, and is safe to run again.
+3. The admin then opens **Loan Setup**, clicks **Edit**, checks the AI model, switches on **Enabled** and saves.
+
+Done when **Describe in words** shows on the **Terms** step of **Add loan**, and Security Events lists "Loan agent
+switched on". Skip with a reason if the firm doesn't want it.
+
+### loan-agents-us — Set up the other loan agents for the US pilot firm
+After `enable-pilot-firm-us`, for each agent the firm wants, and only if it agrees that what the agent reads goes to its AI
+provider (bank texts without amounts, a loan's document, or the review's figures):
+
+1. `/admin/entities` › the firm › Edit › Support agents › tick **Loan Receipts Agent**, **Loan Covenants Agent** or
+   **Loan Review Agent**.
+2. Ask the firm's company admin to open **Company menu → Agents** and click **Setup All Agents**. It adds the three,
+   switched off, and is safe to run again.
+3. The admin opens each one, clicks **Edit**, checks the AI model, switches on **Enabled** and saves. For **Loan Review**,
+   the admin also switches on the weekly run on the **Schedule** tab (Mondays 07:00 India time; choose a US time zone).
+
+Done when **Dues** shows **Read bank statement**, a loan's **Credit** tab shows **Read a document**, and **Run Now** on
+**Loan Review** puts a **Review of** link on the loans **Overview**. Skip with a reason if the firm doesn't want them.

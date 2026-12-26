@@ -15,26 +15,28 @@ Loans is for closed-ended funds that lend money (debt, credit or private credit 
 5. [Turning loans on](#turning-loans-on)
 6. [The screens](#the-screens)
 7. [Adding a loan and getting its terms approved](#adding-a-loan-and-getting-its-terms-approved)
-8. [Changing the terms later](#changing-the-terms-later)
-9. [Lending the money: draws](#lending-the-money-draws)
-10. [Receiving money: receipts](#receiving-money-receipts)
-11. [Charges](#charges)
-12. [Floating rates](#floating-rates)
-13. [The Income tab](#the-income-tab)
-14. [Covenants and waivers](#covenants-and-waivers)
-15. [When a loan is in trouble](#when-a-loan-is-in-trouble)
-16. [Restructuring a loan](#restructuring-a-loan)
-17. [Period close](#period-close)
-18. [Loan report and Distribute interest](#loan-report-and-distribute-interest)
-19. [The fund's own borrowing](#the-funds-own-borrowing)
-20. [Loan ratios](#loan-ratios)
-21. [Loans in compliance limits](#loans-in-compliance-limits)
-22. [Purchases, sales and income made by a loan](#purchases-sales-and-income-made-by-a-loan)
-23. [Refused actions, and what to do instead](#refused-actions-and-what-to-do-instead)
-24. [Who can do what](#who-can-do-what)
-25. [Notifications](#notifications)
-26. [Frequently Asked Questions](#frequently-asked-questions)
-27. [Related Guides](#related-guides)
+8. [Describing a loan in words](#describing-a-loan-in-words)
+9. [Changing the terms later](#changing-the-terms-later)
+10. [Lending the money: draws](#lending-the-money-draws)
+11. [Receiving money: receipts](#receiving-money-receipts)
+12. [Charges](#charges)
+13. [Floating rates](#floating-rates)
+14. [The Income tab](#the-income-tab)
+15. [Covenants and waivers](#covenants-and-waivers)
+16. [When a loan is in trouble](#when-a-loan-is-in-trouble)
+17. [Restructuring a loan](#restructuring-a-loan)
+18. [Period close](#period-close)
+19. [Loan report and Distribute interest](#loan-report-and-distribute-interest)
+20. [The fund's own borrowing](#the-funds-own-borrowing)
+21. [Loan ratios](#loan-ratios)
+22. [Loans in compliance limits](#loans-in-compliance-limits)
+23. [Loan agents](#loan-agents)
+24. [Purchases, sales and income made by a loan](#purchases-sales-and-income-made-by-a-loan)
+25. [Refused actions, and what to do instead](#refused-actions-and-what-to-do-instead)
+26. [Who can do what](#who-can-do-what)
+27. [Notifications](#notifications)
+28. [Frequently Asked Questions](#frequently-asked-questions)
+29. [Related Guides](#related-guides)
 
 ---
 
@@ -190,6 +192,38 @@ flowchart LR
 - **Approve** and **Reject** are on the loan's page. The reason for rejecting is shown to the preparer.
 - Anyone with the **Approver** role who can edit the fund can approve, including the person who prepared the terms.
 - Approved terms can't be edited. The first approved schedule is kept as the **Original**, so you can always compare.
+
+## Describing a loan in words
+
+Instead of filling in the **Terms** step field by field, you can describe the loan or upload its term sheet, and an AI agent called **Loan Setup** fills in the terms for you to check. It is offered only for a new loan, and only when the agent is switched on for your firm.
+
+1. In **Add loan**, on the **Terms** step, click **Describe in words**.
+2. Write what was agreed, or choose a term sheet (PDF or Word), and click **Draft terms**.
+3. Read what CapHive made of it, and settle what is open.
+4. Click **Use these terms**. They go into the form, and you carry on with **Next** as usual.
+
+| On the page | What it tells you |
+|---|---|
+| **What you wrote** | Each sentence, marked **Used** or **Not modelled**. A sentence that changes the payments but can't be calculated marks the loan **Partly modelled** |
+| **Check these** | Questions the text leaves open, and what was assumed. Answer or **Confirm** each one |
+| **Terms so far** | Every term and the sentence it came from. For a PDF, the page and the words too. The pencil lets you type a term yourself |
+| **What these terms pay** | The first payments and the last, worked out by CapHive and not by the AI |
+| **Tell CapHive what to fix** | A correction in your own words, or a real payment to match |
+| **Proposed change** | What a correction would change, before and after. Nothing changes until you click **Accept** |
+| **History** | Every step, who took it, and whether it was undone |
+
+**Example.** Meera writes: "₹10 cr NCD issued 1 Apr 2026 for 3 years. 12% a year paid quarterly, plus 4% PIK. Six-month interest moratorium. Cash rate steps up to 13% from 1 Apr 2028. Principal is repaid at maturity. Holder may nominate one director."
+
+| Step | What happens |
+|---|---|
+| The draft | The terms are filled in. The last sentence is **Not modelled: no effect on the payments**. Three questions are open |
+| She answers that moratorium interest is **Waived**, that interest is charged on **What is still owed**, and that payments are **Equal instalments** | The first payment, on 01/01/2027, is ₹30.60 lakh |
+| The borrower's own list says ₹30.00 lakh. She chooses **First payment**, types 3000000 and clicks **Match** | CapHive proposes charging interest on **The full loan amount**: before ₹30.60 lakh, after ₹30.00 lakh |
+| She clicks **Accept**, then **Use these terms** | The form is filled in. Nothing is sent for approval yet |
+
+- A term you typed yourself is locked. A later correction asks "You set this to 13.5%. Change it?" before touching it.
+- If two people have the page open, a change from the older page is refused: "These terms changed since you opened them".
+- The text you give is sent to your firm's AI provider, with up to three of your firm's own loans as examples, without their names, amounts or dates.
 
 ## Changing the terms later
 
@@ -434,6 +468,56 @@ If your firm uses [Compliance Monitoring](compliance_monitoring_user_guide), a l
 
 They can be used only in limit checks. Anything else is refused: "Loans can only be used in a limit check".
 
+## Loan agents
+
+Three AI agents save typing on loans. Each one only **proposes**: you check it and save it on the ordinary screen. (The fourth, **Loan Setup**, is in [Describing a loan in words](#describing-a-loan-in-words).)
+
+| Agent | What it reads | What it gives you | Where |
+|---|---|---|---|
+| **Loan Receipts** | A bank statement you choose (.xlsx or .csv) | Money coming in, matched to the payments borrowers owe | **Dues → Read bank statement** |
+| **Loan Covenants** | One document already on the loan | Covenants from an agreement, or results from the borrower's accounts, each with its page and words | The loan → **Credit → Read a document** |
+| **Loan Review** | The fund's own loan figures | A weekly report: who is late, money coming in and going out, income, covenants, loans about to end | The link **Review of …** on **Overview** |
+
+```mermaid
+flowchart LR
+  A["You choose a statement<br/>or a document"] --> B["The agent proposes"]
+  B --> C["You check each one"]
+  C --> D["You save it on<br/>the ordinary screen"]
+```
+
+**Read a bank statement**
+
+1. Open **Dues** and click **Read bank statement**.
+2. Choose the file from your bank and click **Read statement**. Up to 2 MB and 1,000 rows.
+3. Look at the **Match** column:
+
+| Match | What it means |
+|---|---|
+| **Matched** | The money pays what is due in full |
+| **Part payment** | It pays some of it. The rest stays unpaid |
+| **More than is due** | The extra is kept on account |
+| **Check this** | You decide. Record it from the loan's page |
+| **Already recorded** | A receipt for this money is on a loan already |
+| **Not a loan** | Listed at the bottom, closed. No borrower fits the text |
+
+4. Tick the rows that are right and click **Check these receipts**. You see how each one is split.
+5. Click **Save all**. Only now are the receipts recorded.
+
+For example, a row "NEFT KAVERI LOGISTICS PVT LTD" of ₹24,00,000 is matched to Kaveri's payment due 14/02/2027.
+
+**Read a document**
+
+1. Put the document on the loan first: **Activity → Documents**.
+2. Open **Credit** and click **Read a document**. Choose the document and what it is.
+3. Compare each proposal with the words beside it, then click **Use**. The ordinary **Add covenant** or **Record result** form opens, filled in.
+4. Correct anything that is wrong, and save.
+
+CapHive leaves out a proposal when its words aren't in the document, and tells you how many it left out. It never works a figure out: when a certificate gives only debt and earnings, it lists the two and you work out the ratio.
+
+**The weekly review**
+
+When it is switched on, the review runs every Monday at 07:00 India time, unless your company admin changes the schedule. People tagged **FundOps** or **FundAccounting** get one email for each fund, only when there is something to report. Beside each late borrower is a reminder you can copy into your own email.
+
 ## Purchases, sales and income made by a loan
 
 A lock marks an entry a loan made. It can't be edited or deleted in the fund's investments, because the loan and the holding would then disagree.
@@ -474,6 +558,9 @@ You can still add what-if (proforma) entries by hand, enter values on the ordina
 | Action | Needs |
 |---|---|
 | See loans | Read access to the fund. Never investors, and never an advisor working inside your firm |
+| Switch a loan agent on or off, and run the loan review now | Company admin, in **Company menu → Agents** |
+| Read a bank statement or a document, and use what is proposed | Update access to the fund |
+| Open a loan agent's report | Read access to the fund. Never investors or advisors |
 | Add loans; record draws, receipts, charges, covenants, rates and borrowing; move to Watch; dismiss a suggestion; prepare a close | Update access to the fund |
 | Approve terms, credit decisions, waivers, restructures and closes | Update access and the **Approver** role. You may approve your own request |
 | Undo a write-off or a restructure | Update access and the **Approver** role |
@@ -494,6 +581,7 @@ A fund snapshot can't be changed.
 | A close is submitted, or reopening is asked for | The fund's approvers | Email and in-app |
 | The close or reopening is decided | The person who asked | In-app |
 | Every morning, about 07:00, only if something needs attention | Staff tagged **FundOps** or **FundAccounting** | One email for the day |
+| The weekly loan review, only if there is something to report | Staff tagged **FundOps** or **FundAccounting** | One email for each fund, and in-app |
 
 **Borrowers and investors are never told anything** by these screens. Send reminders to borrowers yourself.
 
@@ -528,6 +616,12 @@ Open the loan and choose **Activity ▾ → History**. It lists changes to the l
 
 **How do I add a loan?**
 Click **Add loan** on **Overview**. Choose the borrower, name and currency, enter the terms, check the payments CapHive worked out and click **Looks right**, then send it for approval. An approver must approve the terms before money can be lent.
+
+**How do I add a loan from a term sheet, or by describing it?**
+In **Add loan**, on the **Terms** step, click **Describe in words**. Write what was agreed or choose a PDF or Word term sheet, and click **Draft terms**. Answer the questions, check each term, then click **Use these terms** to fill in the form.
+
+**How do I correct a term the AI got wrong?**
+Click the pencil beside the term and type the right value, or write the correction under **Tell CapHive what to fix**. A correction in words shows before and after first, and changes nothing until you click **Accept**. **Undo** takes back the last step.
 
 **How do I approve or reject loan terms?**
 Open the loan from the email or from **Loan book → Waiting for approval** and click **Approve** or **Reject**. You need the **Approver** role and update access to the fund. A rejection needs a reason, which the preparer sees.
@@ -589,10 +683,22 @@ Open **Period close** and follow the checklist: check the payments, enter a valu
 **How do I distribute loan interest to investors?**
 Click **Distribute interest** on **Period close**. It opens a new distribution filled in with the cash interest received and not yet distributed. Check it and carry on as with any [distribution](capital_distributions_user_guide).
 
+**How do I turn on the loan agents?**
+CapHive support first allows them for your firm. Then a company admin opens **Company menu → Agents**, clicks **Setup All Agents**, opens **Loan Receipts**, **Loan Covenants** or **Loan Review**, clicks **Edit** and switches on **Enabled**. For the weekly review, also switch on its schedule on the **Schedule** tab.
+
+**How do I record receipts from a bank statement?**
+Open the fund's **Loans → Dues** and click **Read bank statement**. Choose the file, tick the rows that are right, click **Check these receipts**, then **Save all**. Nothing is recorded before **Save all**.
+
+**How do I get covenants out of a loan agreement?**
+Put the agreement on the loan under **Activity → Documents**. Then open **Credit → Read a document**, choose it and pick **Loan agreement or term sheet**. Click **Use** on a proposal, check it, and save.
+
 ### Why use loans
 
 **Why use Loans instead of adding the loan as an ordinary portfolio investment?**
 An ordinary investment shows what was paid and what it is worth. A loan also knows what is due, when, and whether it was paid, and it adds the income and sales by itself. You get days late, accrued interest, covenants and loan ratios without a separate spreadsheet.
+
+**Why does Describe in words ask questions instead of filling everything in?**
+Because a guess would change every payment. A term is filled in only when a sentence says it. What is missing becomes a question, and what was taken for granted must be confirmed, so nothing reaches the form that nobody agreed.
 
 **Why do loan terms need approval?**
 Every payment, late day and rupee of income is worked out from the terms, so one wrong rate would be wrong everywhere. A second look catches it before any money is lent.
@@ -612,7 +718,19 @@ So that figures you have reported can't change afterwards. Closing locks the dat
 **Why does CapHive only suggest Watch or Default?**
 Being late has many causes, and default changes the fund's reported income. So the days late are counted for you, and a person decides. Default also needs an approver.
 
+**What does the AI see when I use a loan agent?**
+For a bank statement, only the bank's texts where no borrower's name was found, with numbers hidden, and your borrowers' names. Never an amount. For a document, its text. For the review, the figures on it. It goes to the AI provider your firm has chosen.
+
+**Can a loan agent record a receipt or change a loan by itself?**
+No. It fills in the ordinary form or check, and a person saves. It also never decides whether a covenant is kept: CapHive compares the saved figure with the limit.
+
 ### What happens when I …
+
+**What happens when I click Use these terms?**
+The terms go into the form of the **Terms** step and replace what was there. Nothing is sent for approval: you check the payments, then submit as usual. An uploaded term sheet is already saved with the loan's documents.
+
+**What happens to a sentence that CapHive can't calculate?**
+It stays on the page, quoted and marked **Not modelled**. If it changes what the borrower pays, such as a share of insurance proceeds, the loan shows **Partly modelled** in **Loan book** and on its own page, so nobody relies on the payments alone.
 
 **What happens when I approve new loan terms?**
 Every payment is scheduled, the first schedule is kept as the original, and the loan becomes ready to lend. The preparer gets an in-app message. No money moves until you record a draw.
@@ -663,6 +781,33 @@ The loan screens disappear and the morning summary stops for that fund. The loan
 No. Only your own staff are told: approvers, the people who asked for a decision, and staff tagged **FundOps** or **FundAccounting**. Remind late borrowers yourself.
 
 ### Troubleshooting and edge cases
+
+**Why don't I see Describe in words?**
+It is offered only on a new loan's **Terms** step, before the terms are sent for approval, to someone who can edit the fund. The **Loan Setup** agent must also be on. Ask your company admin to open **Company menu → Agents**, open **Loan Setup**, click **Edit** and switch on **Enabled**. If it isn't listed, **Setup All Agents** adds it. You can always type the terms.
+
+**Why does it say No reading of these terms gives my figure?**
+No reasonable reading of the text gives exactly that payment, so nothing was changed. Check the amount, typed in full (3000000, not 30 lakh), and which payment it is. If both are right, a term is probably different from what the text says: correct it yourself.
+
+**Why couldn't my term sheet be read?**
+A scanned copy is a picture, with no text in it. Paste the text instead, or type the terms. A file must be a PDF or Word (.docx) file, up to 10 MB and 40 pages.
+
+**Why don't I see Read bank statement or Read a document?**
+The agent is off for your firm, or you can't edit this fund. Ask your company admin to switch on **Loan Receipts** or **Loan Covenants** under **Company menu → Agents**. You can always type a receipt, a covenant or a result yourself.
+
+**Why does a bank statement row say Check this?**
+The bank's text names two borrowers, names none, or the payment isn't clear, for example when a borrower has two loans. The row says why. Record it from the right loan with **Record receipt**.
+
+**Why couldn't my loan document be read?**
+A scanned copy is a picture, with no text in it. The AI may also not have answered: try again later, or enter the figures yourself. PDF, Word (.docx) and text files can be read.
+
+**Why does the loan review have no summary?**
+The AI didn't answer, or it wrote a number or a name that isn't in the figures, so CapHive left its words out. The figures on the page are complete without it.
+
+**Why didn't I get the loan review email?**
+It is sent only by the weekly run, only when something is late, due or ending, and only to staff tagged **FundOps** or **FundAccounting** who can see the fund. The agent and its schedule must both be on.
+
+**Why does it say I've reached the limit?**
+Each person can ask the AI for loans 30 times an hour, and a firm 200 times a day. Wait, or type the terms: nothing you have done is lost.
 
 **Why does a payment say Waiting for rate?**
 The loan's rate follows a benchmark, and the rate for the start of that period isn't recorded. Click **Record rate** on the loan, or add it in **Benchmark rates**. The payment is then worked out by itself.

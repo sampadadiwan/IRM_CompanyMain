@@ -20,7 +20,8 @@
 <div class="row" data-controller="loan-terms" data-loan-terms-preview-url-value="<%= preview_loan_terms_version_path(version) %>" data-action="input->loan-terms#changed change->loan-terms#changed">
   <div class="col-lg-8">
     <%= render FormCard.new(title: "What was agreed?") do %>
-      <div class="d-flex justify-content-end mb-3">
+      <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+        <% if loan_describe_offered?(loan) %><button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#describe_modal" id="describe_in_words"><i class="ti ti-sparkles"></i> Describe in words</button><% end %>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#payment_list_modal" id="open_payment_list"><i class="ti ti-upload"></i> Upload a payment list</button>
       </div>
       <%= form_with(model: version, url: loan_terms_version_path(version), scope: :loan_terms_version, method: :patch, id: "loan_terms_form", data: { loan_terms_target: "form" }, html: { novalidate: true }) do |form| %>
@@ -83,7 +84,7 @@
             <div class="col-md-6 form-group"><%= form.label :source_reference, "Where it is agreed" %><%= form.text_field :source_reference, class: "form-control", maxlength: 250, placeholder: "Loan agreement, clause 4.2" %></div>
           </div>
           <div class="mb-3">
-            <label class="mb-2">Rate changes on fixed dates<%= loan_tip("Step-up: the rate becomes this from the date") %></label>
+            <label class="mb-2">Rate changes on fixed dates<%= loan_tip("Step-up: the rate becomes this from the date. Leave the PIK rate empty if it stays the same") %></label>
             <div data-loan-terms-target="rows" data-list="steps">
               <% Array(value.("interest", "steps")).each_with_index do |row, i| %><%= render "loan_terms_versions/row_step", index: i, row: %><% end %>
             </div>

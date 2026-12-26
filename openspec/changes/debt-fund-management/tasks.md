@@ -39,15 +39,15 @@
 
 > **Order:** built last, with section 9. It is the PRD's Investment Setup agent, so it runs on the support agents framework. Phase 4 follows phase 2.
 
-- [ ] 3.1 Add drafts, rounds and the AI switch with its security event; verify a direct request is refused while off
-- [ ] 3.2 Build `LoanTermsDrafter`, from typed text or an uploaded term sheet, with its schema and source checks; verify an unknown term is dropped
-- [ ] 3.3 Build `LoanTermsReviser` and `LoanKnownFigureMatcher`: nudges, locks, undo, known figures; verify code checks each figure
-- [ ] 3.4 Build the page: sentences, terms, questions, before and after, readiness; verify Submit stays blocked until complete
-- [ ] 3.5 Add rate limits, log filtering and scrubbing; verify the description is absent from logs
-- [ ] 3.6 Write `loan_terms_ai.feature` and its security rows covering H41–H46, E37–E42, X27–X33
-- [ ] 3.7 UI review of the Describe page
-- [ ] 3.8 N+1 check
-- [ ] 3.9 Run the features green before phase 4
+- [x] 3.1 Add drafts, rounds and the AI switch with its security event; verify a direct request is refused while off
+- [x] 3.2 Build `LoanTermsDrafter`, from typed text or an uploaded term sheet, with its schema and source checks; verify an unknown term is dropped
+- [x] 3.3 Build `LoanTermsReviser` and `LoanKnownFigureMatcher`: nudges, locks, undo, known figures; verify code checks each figure
+- [x] 3.4 Build the page: sentences, terms, questions, before and after, readiness; verify Submit stays blocked until complete
+- [x] 3.5 Add rate limits, log filtering and scrubbing; verify the description is absent from logs
+- [x] 3.6 Write `loan_terms_ai.feature` and its security rows covering H41–H46, E37–E42, X27–X33
+- [x] 3.7 UI review of the Describe page
+- [x] 3.8 N+1 check
+- [x] 3.9 Run the features green before phase 4
 
 ## 4. Credit and ratios
 
@@ -101,8 +101,8 @@
 
 ## 8. Whole-change checks
 
-- [ ] 8.1 Coverage: every H/E/X ID in business-rules.md has exactly one scenario, and every ID comment has a row
-- [ ] 8.2 Security checklist: all 24 rows of design.md › Security built as written, tests green; Brakeman and bundler-audit clean
+- [x] 8.1 Coverage: every H/E/X ID in business-rules.md has exactly one scenario, and every ID comment has a row
+- [x] 8.2 Security checklist: all 24 rows of design.md › Security built as written, tests green; Brakeman and bundler-audit clean
 - [x] 8.3 User guide "Managing loans" with FAQs checked against the code; verify `UserGuideLint` passes
 - [ ] 8.4 Write `post_deploy_steps/debt-fund-management.md`; run `bin/rails post_deploy:lint` and `features/core/post_deploy_steps.feature` green
 - [ ] 8.5 (QA, not the apply agent) Run qa-checklist.md on staging and record the sign-off
@@ -112,5 +112,5 @@
 > Starts once sections 1, 2, 4, 5 and 6 are green. Agents propose with sources; CapHive's code calculates; a person approves.
 
 - [x] 9.1 Write the agents' design for approval: each PRD agent as a `SupportAgentService` class with steps, a `SupportAgentReport`, a schedule and a firm switch. Cover setup, receipt matching, collections, forecast and income, treasury, and the six covenant agents; say which can be one agent
-- [ ] 9.2 Rework section 3's drafter and reviser as the setup agent, then build section 3
-- [ ] 9.3 Build the approved agents, each with its own rows in business-rules.md, features, security row, UI review and N+1 check
+- [x] 9.2 Rework section 3's drafter and reviser as the setup agent, then build section 3
+- [x] 9.3 Build the approved agents, each with its own rows in business-rules.md, features, security row, UI review and N+1 check

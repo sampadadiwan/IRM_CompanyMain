@@ -224,3 +224,53 @@ No arrow goes from an agent to a loan. Agents have no way to save, send or appro
 | What if AI is off or fails? | Every form works without it |
 | Can it decide a covenant is breached? | No. CapHive compares the saved figure with the limit |
 | Which AI is used? | The firm's own provider, as for its other agents |
+
+## 13. As built
+
+Loan Receipts, Loan Covenants and Loan Review. Choices made beyond the sections above.
+
+### Where things are
+
+| Part | Files (`app/packs/funds/debt`) |
+|---|---|
+| Shared | `LoanAgentService` (when it is on, one report per run, steps), `LoanAgentAi` (one question), `LoanAgentResult`, `LoanAgentReportPolicy`, `LoanAgentReportsController` |
+| Receipts | `LoanReceiptsAgent`, `LoanStatementReader`, `LoanStatementMatcher`, `LoanStatementRecords`, `LoanNarrationReader`, `LoanStatementReadingsController` |
+| Covenants | `LoanCovenantsAgent`, `LoanCovenantReader`, `LoanCovenantProposals`, `LoanDocumentPages`, `LoanDocumentQuotes`, `LoanDocumentReadingsController` |
+| Review | `LoanReviewAgent`, `LoanReviewFigures`, `LoanReviewFacts`, `LoanReviewWriter`, `LoanSummaryCheck`, `LoanSummaryReaders`, `LoanReviewNotifier`, `LoanReviewMailer` |
+| Tests | `features/funds/debt/loan_agents.feature`; X-GD in `features/security/debt_fund_isolation.feature` |
+
+### Choices
+
+| Subject | As built | Why |
+|---|---|---|
+| Two switches | CapHive support allows the agent for the firm; a company admin switches it on | As for every other agent |
+| Run Now | Only Loan Review has it. The other two say where they are used | They need a file or a document |
+| Reports | A page of its own, `loan_agent_reports/:id`, with its own policy. The agent's page only links to it | Anyone who can open the agent's page could read other agents' reports |
+| One report each | Every statement and document gets a new report. A fund has one review, written again each week | A review is about now |
+| Statement file | Kept outside the fund's documents, and deleted once read | Investors may see fund documents |
+| Borrower's name | The whole name must be in the bank's text, in any case. "PVT LTD" and the like are ignored. A name cut short goes to the AI | Half a name could be another borrower |
+| Texts sent to AI | Digits are hidden | A text can hold an amount or an account number |
+| Several loans of a borrower | Matched only when the amount is exactly what one of them owes; otherwise Check this | A guess would be somebody's money |
+| Two rows with one reference | The second is Check this | One payment, or a mistake |
+| Reading dates | Day or month first, as the app shows dates to the person who asked | 03/04 is two dates |
+| Ticked rows | Only row numbers are sent; the rest is read from the report. Up to 200, as for a file. A row recorded since is refused | Nothing can be changed on the way |
+| Kind of document | The person says which: an agreement gives covenants, accounts give results | The agent can't mix the two up |
+| Figures | The figure must be in the quoted words too, not only the quote in the document. Left out and counted apart | A true quote can carry a wrong number |
+| First test date | From the document; or the end of this month or quarter, marked as suggested; else blank | Halves and years depend on the borrower |
+| X-GF | Use stays, with "A result is saved for this date already". The form asks why it changes | The form's check is the rule |
+| Long documents | The first 150 pages or 300,000 characters are read, and the report says so | Cost |
+| Scheduled review | Read with the access of the first person who gets the email, else a company admin who sees the fund | Figures come from access-checked services |
+| Email | Only from the scheduled run, once a fund a day. Income and undrawn loans alone don't cause one | Whoever runs it by hand is looking at it |
+| Recipients | The morning summary's rule moved to `LoanSummaryReaders`; both use it | One rule |
+| AI limit | A scheduled review isn't counted, as `LoanAiLimit` counts by person. One run by hand is | One call per fund a week |
+| Summary check | Also refuses lakh, crore, number words above twelve, and any capitalised word that isn't in the figures | Strict: a refused summary costs nothing |
+| Switching on or off | A security event, as for Loan Setup | |
+| Stopping a run | Anyone who can edit that loan or fund | Not only a company admin starts one |
+
+### Measured
+
+| Limit | Result |
+|---|---|
+| Report page, 15 | Receipts 14, covenants 15 |
+| Statement, 10 and 1,000 rows | 47 queries both times |
+| Review, 3 loans and 14 | 11 queries both times, without the income report |

@@ -2,7 +2,7 @@
 <div class="container-fluid mw-100 p-3">
   <%= render "loan_terms_versions/heading", version: @version, loan: @loan, current: :finish %>
   <div class="row"><div class="col-12"><div class="card shadow-sm border-0 mb-3"><div class="card-body">
-    <h5 class="mb-3">Send for approval</h5>
+    <h5 class="mb-3">Send for approval<% if @version.partly_modelled? %> <span class="badge bg-warning-subtle text-warning">Partly modelled</span><%= loan_tip("Something that was agreed changes the payments but isn't calculated") %><% end %></h5>
     <p id="who_approves">
       <% if @approvers.any? %><%= @approvers.first(5).to_sentence(last_word_connector: " or ", two_words_connector: " or ") %> can approve these terms.
       <% else %>Nobody can approve these terms yet. Ask your company admin to give someone the Approver role and edit access to this fund.<% end %>

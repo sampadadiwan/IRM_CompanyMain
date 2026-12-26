@@ -1,0 +1,3 @@
+<%# Above a form filled in from a proposal: the words it came from, to compare with (H-GC, H-GD). Locals: proposal %>
+<div class="px-3 pt-3"><div class="alert alert-info mb-0" id="proposal_source"><strong>Proposed<%= " from page #{proposal["page"]}" if proposal["page"] %>.</strong> Check it before you save.
+  <div class="mt-1">“<%= proposal["quote"] %>”</div></div></div>

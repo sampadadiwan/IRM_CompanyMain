@@ -5,4 +5,5 @@
     <%= render "loan_dues/dues" %>
   <% end %>
   <%= render "loan_receipts/modal" if loan_editor? %>
+  <%= render "loan_agent_reports/modal" if loan_editor? && loan_agent_offered?(LoanReceiptsAgent, @fund) %>
 <% end %>
