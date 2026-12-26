@@ -59,7 +59,7 @@ module AccountEntryAllocation
 
       sum_cents = account_entries.sum(:amount_cents)
 
-      AccountEntrySqlite.fund_entries.create!(
+      fund_rollup = AccountEntrySqlite.fund_entries.new(
         name: name,
         entity_id: fund.entity_id,
         fund_id: fund.id,
@@ -73,6 +73,9 @@ module AccountEntryAllocation
         amount_cents: sum_cents,
         allocation_run_id: ctx[:allocation_run_id]
       )
+      # E3 - saved one by one, not through insert_all, so it is converted here from its own total
+      fund_rollup.tracking_amount_cents = ctx[:tracking_amounts].cents_for(fund_rollup.attributes) if ctx[:tracking_amounts]
+      fund_rollup.save!
     end
   end
 end

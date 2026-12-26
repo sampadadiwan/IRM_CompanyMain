@@ -16,6 +16,9 @@ module AccountEntryAllocation
       bulk_records = ctx[:bulk_insert_records] || []
 
       if bulk_records.present?
+        # Tracking amounts, worked out before the rows are saved (nil: tracking currency does not apply)
+        ctx[:tracking_amounts]&.fill(bulk_records)
+
         # Insert the bulk records in batches
         # inserting all at once exceeds the max_allowed_packet of 64 mb and gives the error - Mysql2::Error::ConnectionError: Got a packet bigger than 'max_allowed_packet' bytes
         # 10k AE records is around 12.5mb which avoids the error
@@ -58,6 +61,8 @@ module AccountEntryAllocation
 
         # Insert the bulk records if present
         if ctx[:bulk_insert_cumulative_records].present?
+          # E3 - roll-ups are converted from their own amount
+          ctx[:tracking_amounts]&.fill(ctx[:bulk_insert_cumulative_records])
           AccountEntrySqlite.insert_all(ctx[:bulk_insert_cumulative_records])
 
           # Calculate the expected number of inserted records

@@ -34,6 +34,8 @@ module AccountEntryAllocation
       end
 
       if bulk_records.present?
+        # E3 - roll-ups are converted from their own amount
+        ctx[:tracking_amounts]&.fill(bulk_records)
         count = AccountEntrySqlite.insert_all(bulk_records)
         Rails.logger.debug { "#{fund_formula.name}: Inserted #{count} roll_up records" }
       end
