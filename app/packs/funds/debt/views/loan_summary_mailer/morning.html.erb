@@ -1,7 +1,9 @@
 <%# The morning summary (H24): one table per fund, most urgent first. Links need sign-in %>
 <%
   # The list gives the day and a path; an email needs words around the day and a full address
-  date_words = { "overdue" => "unpaid since", "approval" => "sent on", "waiting_for_rate" => "needed for", "due_soon" => "on" }
+  date_words = { "overdue" => "unpaid since", "approval" => "sent on", "waiting_for_rate" => "needed for", "due_soon" => "on",
+                 "in_default" => "since", "covenant_breach" => "to be fixed by", "suggestion" => "as of", "covenant_missing" => "tested on",
+                 "covenant_untestable" => "tested on", "covenant_warning" => "tested on" }
   site = root_url(subdomain: @entity.sub_domain).chomp("/")
 %>
 <p>Dear <%= @user.full_name %>,</p>

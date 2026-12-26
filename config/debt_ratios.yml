@@ -1,0 +1,119 @@
+# Standard loan ratios: top figure ÷ bottom figure. Figures and filters come from the lists in DebtRatioDefinitions.
+# Changing what a ratio counts? Raise its version: saved ratios keep the version they used.
+# Worked examples H58, H61, H62, E53, E54 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
+average_coupon:
+  name: Average coupon
+  version: 1
+  question: What interest rate do our loans charge, on average?
+  top: { figure: yearly_interest, filter: all, label: Yearly interest on all loans }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: percent, precision: 1 }
+  help: Interest a year at the rates in force, added interest (PIK) included, divided by principal. Loans that have stopped paying still count here.
+
+running_yield:
+  name: Running yield
+  version: 1
+  question: What are we really earning on today's value of the loans?
+  top: { figure: yearly_interest, filter: accruing, label: Yearly interest on loans still earning }
+  bottom: { figure: fair_value, filter: all, label: Fair value of all loans }
+  display: { as: percent, precision: 1 }
+  help: Loans in non-accrual add no interest, but their value still counts. An overdue loan counts until it is put in non-accrual.
+
+pik_share:
+  name: PIK share
+  version: 1
+  question: How much of our interest is added to loans instead of paid in cash?
+  top: { figure: pik_interest, filter: accruing, label: Interest added to loans this quarter }
+  bottom: { figure: interest_income, filter: accruing, label: All interest that fell due this quarter }
+  display: { as: percent, precision: 0 }
+  help: From the start of the quarter to this date. A rising figure means more income without cash.
+
+collection_efficiency:
+  name: Collection efficiency
+  version: 1
+  question: Of what borrowers had to pay this quarter, how much came in?
+  top: { figure: received_on_dues, filter: all, label: Received against those payments }
+  bottom: { figure: dues_in_period, filter: all, label: Payments due this quarter }
+  display: { as: percent, precision: 0 }
+  help: From the start of the quarter to this date. Tax withheld counts as received. Money for older payments isn't counted.
+
+at_risk_30:
+  name: At risk 30+ days
+  version: 1
+  question: How much of what we lent is with borrowers 30 or more days late?
+  top: { figure: principal, filter: overdue_30, label: Principal of loans 30 or more days overdue }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: percent, precision: 0 }
+  help: The loan's whole principal counts, not only the late payment. Days are counted from its oldest unpaid payment.
+
+at_risk_90:
+  name: At risk 90+ days
+  version: 1
+  question: How much of what we lent is with borrowers 90 or more days late?
+  top: { figure: principal, filter: overdue_90, label: Principal of loans 90 or more days overdue }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: percent, precision: 0 }
+  help: The loan's whole principal counts, not only the late payment. Days are counted from its oldest unpaid payment.
+
+non_accrual_share:
+  name: Non-accrual share
+  version: 1
+  question: How much of what we lent has stopped earning interest in our books?
+  top: { figure: principal, filter: non_accrual, label: Principal of loans in non-accrual }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: percent, precision: 0 }
+  help: A loan goes into non-accrual when its default is approved, and leaves when it is approved as performing again.
+
+loss_rate:
+  name: Loss rate
+  version: 1
+  question: Of everything we ever lent, how much have we lost?
+  top: { figure: written_off_net, filter: all, label: "Written off, less money received after the write-off" }
+  bottom: { figure: principal_lent, filter: all, label: Total ever lent }
+  display: { as: percent, precision: 1 }
+  help: Repaid loans count in the total lent. A fall in value isn't a loss until it is written off.
+
+recovery_rate:
+  name: Recovery rate
+  version: 1
+  question: When a loan defaulted, how much of it did we get back?
+  top: { figure: recovered, filter: settled_after_default, label: Principal received since default }
+  bottom: { figure: principal_at_default, filter: settled_after_default, label: Principal owed at default }
+  display: { as: percent, precision: 0 }
+  help: Only defaulted loans that are fully settled count, so a recent default doesn't read as nothing recovered.
+
+average_life:
+  name: Average life
+  version: 1
+  question: How long until our principal comes back, on average?
+  top: { figure: principal_years, filter: all, label: Principal x years until it is due }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: years, precision: 1 }
+  help: Uses each loan's payment dates. Overdue principal counts as 0 years.
+
+largest_borrower:
+  name: Largest borrower
+  version: 1
+  question: How much of what we lent is with one borrower?
+  top: { figure: largest_borrower, filter: all, label: Principal owed by the largest borrower }
+  bottom: { figure: principal, filter: all, label: Principal still owed }
+  display: { as: percent, precision: 0 }
+  help: All loans to the same borrower are added together.
+
+average_spread:
+  name: Average spread
+  version: 1
+  question: How much do floating-rate loans pay above their benchmark?
+  top: { figure: principal_spread, filter: floating, label: Principal x spread }
+  bottom: { figure: principal, filter: floating, label: Principal of floating-rate loans }
+  display: { as: percent, precision: 1 }
+  help: Shows n/a when no loan has a floating rate.
+
+distribution_yield:
+  name: Distribution yield
+  version: 1
+  question: What income did investors receive in the last 12 months, for what they paid in?
+  top: { figure: income_distributed, label: Income paid to investors in 12 months }
+  bottom: { figure: average_paid_in, label: Average paid in by investors }
+  display: { as: percent, precision: 1 }
+  help: Income only, not principal returned. The average uses the paid-in total at each of the last 12 month-ends.

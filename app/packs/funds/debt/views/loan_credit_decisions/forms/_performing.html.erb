@@ -1,0 +1,3 @@
+<%# Return to performing: no date to choose, as it applies from the day it takes effect. Locals: form, loan, decision %>
+<p id="performing_now"><%= loan.borrower_name %> is <strong><%= loan.credit_label %></strong><% if loan.in_default? && loan.non_accrual_from %>, and interest hasn’t counted as income since <%= l(loan.non_accrual_from) %><% end %>.
+  <% if loan.overdue_cents.positive? %><%= loan_money(loan.overdue_cents, loan.currency) %> is still overdue.<% else %>Nothing is overdue.<% end %></p>

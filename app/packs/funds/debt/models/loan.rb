@@ -3,6 +3,7 @@
 # The position columns have one writer, LoanPositionRefresher. Every amount is in the loan's own currency; convert with
 # LoanFundCurrency before adding loans together (H17).
 # Worked examples H1–H17, E1–E14, X1–X17 — openspec/changes/debt-fund-management/business-rules.md#1-terms-schedule-and-draws--phase-1
+# H54–H57, E48, E49 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class Loan < ApplicationRecord
   include Trackable.new(audit_except: %i[position_at], associated_with: :fund)
   include WithFolder
@@ -11,6 +12,8 @@ class Loan < ApplicationRecord
                "active" => "Active", "closed" => "Closed" }.freeze
   # A loan the list hides unless asked for
   CLOSED_STATUSES = %w[closed].freeze
+  # How the loan is doing, apart from where it is in its life. Only an approved decision (LoanCreditDecider) changes it
+  CREDIT_STATUSES = { "performing" => "Performing", "watch" => "Watch", "default" => "In default", "restructured" => "Restructured" }.freeze
 
   belongs_to :entity
   belongs_to :fund
@@ -20,6 +23,8 @@ class Loan < ApplicationRecord
   has_many :loan_draws, -> { order(:drawn_on, :id) }, dependent: :restrict_with_error, inverse_of: :loan
   has_many :loan_dues, -> { order(:due_on, :id) }, dependent: :destroy, inverse_of: :loan
   has_many :loan_receipts, -> { order(:received_on, :id) }, dependent: :restrict_with_error, inverse_of: :loan
+  has_many :loan_covenants, -> { order(:id) }, dependent: :restrict_with_error, inverse_of: :loan
+  has_many :loan_credit_decisions, -> { order(:id) }, dependent: :restrict_with_error, inverse_of: :loan
   # Terms belong to the instrument, so two funds in one loan share them
   has_many :loan_terms_versions, primary_key: :investment_instrument_id, foreign_key: :investment_instrument_id, inverse_of: false
   has_many :notes, as: :owner, dependent: :destroy
@@ -37,6 +42,7 @@ class Loan < ApplicationRecord
 
   validates :name, :borrower_name, presence: true, length: { maximum: 100 }
   validates :status, inclusion: { in: STATUSES.keys }
+  validates :credit_status, inclusion: { in: CREDIT_STATUSES.keys }
   validates :commitment_cents, numericality: { greater_than_or_equal_to: 0 }
   validate :same_firm
   validate :currency_with_cents, on: :create
@@ -50,12 +56,45 @@ class Loan < ApplicationRecord
 
   def status_label = STATUSES[status]
 
+  def credit_label = CREDIT_STATUSES[credit_status]
+
+  def in_default? = credit_status == "default"
+
   def drawn_cents = loan_draws.sum(&:amount_cents)
 
   def undrawn_cents = commitment_cents - drawn_cents
 
-  # Principal repaid ahead of the schedule, as [date, cents], for the schedule builder (E26)
-  def early_repayments = loan_receipts.live.where("early_principal_cents > 0").reload.map { |r| [r.received_on, r.early_principal_cents] }
+  # Principal no longer owed ahead of the schedule, as [date, cents], for the schedule builder: repaid early (E26), or
+  # written off (H57)
+  def early_repayments
+    loan_receipts.live.where("early_principal_cents > 0").reload.map { |r| [r.received_on, r.early_principal_cents] } + write_offs.map { |d| [d.effective_on, d.amount_cents] }
+  end
+
+  # Principal given up by approved write-offs, up to a date or in all
+  def written_off_cents(on: nil) = write_offs.select { |d| on.nil? || d.effective_on <= on }.sum(0.to_d, &:amount_cents)
+
+  # Its payments were given up, so they are never worked out again (H57). No query while the loan is open
+  def closed_by_write_off? = status == "closed" && write_offs.any?
+
+  # When interest doesn't count: [[from, to], …], to is the day it counts again, or nil while it still doesn't (H55, E49)
+  def non_accrual_periods
+    @non_accrual_periods ||= credit_history.each_with_object([]) do |decision, periods|
+      running = periods.any? && periods.last.last.nil?
+      case decision.kind
+      # A second default changes nothing, and Watch → Performing ends nothing
+      when "default" then periods << [decision.effective_on, nil] unless running
+      when "performing" then periods.last[1] = [decision.effective_on, periods.last.first].max if running
+      end
+    end
+  end
+
+  def non_accrual_on?(date) = non_accrual_periods.any? { |from, to| date >= from && (to.nil? || date < to) }
+
+  # After a decision is approved or undone on this same object: what is remembered about it is read again
+  def forget_credit_history
+    @credit_history = @non_accrual_periods = nil
+    loan_credit_decisions.reset
+  end
 
   # The terms in force, and the latest version whatever its status (one query, reused)
   def active_version = versions.find { |v| v.status == "active" }
@@ -66,6 +105,7 @@ class Loan < ApplicationRecord
 
   def reload(*)
     @versions = nil
+    @credit_history = @non_accrual_periods = nil
     super
   end
 
@@ -80,6 +120,16 @@ class Loan < ApplicationRecord
   def self.ransackable_associations(_auth = nil) = []
 
   private
+
+  # Approved decisions that change what is owed or earned, oldest first: one query, reused, and none when preloaded
+  def credit_history
+    @credit_history ||= begin
+      decisions = loan_credit_decisions.loaded? ? loan_credit_decisions.to_a : loan_credit_decisions.where(status: "approved", kind: %w[default performing write_off]).to_a
+      decisions.select(&:approved?).sort_by { |d| [d.effective_on, d.id] }
+    end
+  end
+
+  def write_offs = credit_history.select { |d| d.kind == "write_off" }
 
   def set_names
     self.borrower_name = portfolio_company&.investor_name.to_s.truncate(100) if borrower_name.blank?

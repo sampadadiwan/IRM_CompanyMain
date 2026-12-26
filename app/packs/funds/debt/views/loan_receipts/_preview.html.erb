@@ -13,7 +13,7 @@
             <td class="text-end"><%= loan_amount(m.due.unpaid_cents - m.total, loan.currency) %></td></tr>
         <% end %></tbody>
       </table></div>
-    <% else %>
+    <% elsif plan.recovery.nil? && !plan.settlement %>
       <p class="mb-2">No payment is due by this date.</p>
     <% end %>
     <% if plan.excess.positive? && !sent.key?(:apply) %>
@@ -27,7 +27,9 @@
         <% end %>
       </div>
     <% end %>
-    <% loan_receipt_effects(loan, plan, sent).each do |icon, text| %><div><i class="ti <%= icon %> me-1"></i> <%= text %></div><% end %>
+    <%# H57: a settlement and a recovery have their own words; every other receipt says what it always has %>
+    <% lines = plan.settlement || plan.recovery ? loan_write_off_receipt_effects(loan, plan) : loan_receipt_effects(loan, plan, sent) %>
+    <% lines.each do |icon, text| %><div><i class="ti <%= icon %> me-1"></i> <%= text %></div><% end %>
   </div>
   <div class="text-muted">If this turns out to be wrong, choose Reverse beside the receipt on the loan’s page. Receipts can’t be edited.</div>
 <% end %>

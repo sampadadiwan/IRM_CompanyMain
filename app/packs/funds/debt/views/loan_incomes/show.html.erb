@@ -10,6 +10,11 @@
         <%= link_to "Benchmark rates", fund_benchmark_rates_path(@fund), class: "alert-link" %>
       </div>
     <% end %>
+    <% @statement.stops.each do |from, to| %>
+      <div class="alert alert-info" data-income-stop="<%= from.iso8601 %>">
+        <i class="ti ti-calendar-pause me-1"></i><%= loan_stop_note(from, to) %>
+      </div>
+    <% end %>
     <%= render "loan_incomes/months" %>
     <%= render "loan_incomes/balances" %>
   <% else %>

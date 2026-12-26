@@ -1,0 +1,17 @@
+<%# What these answers would record. Nothing is saved. Locals: loan, covenant, outcome %>
+<% if outcome.result.nil? %>
+  <div class="text-muted">Fill this in to see the result.</div>
+<% else %>
+  <% label = LoanCovenantsHelper::COVENANT_PROMISE_WORDS.dig(covenant.kind, outcome.result) || LoanCovenantList::RESULTS.fetch(outcome.result) %>
+  <div><%= loan_covenant_badge(outcome.result, label) %>
+    <% if outcome.value %><%= loan_covenant_figure(covenant, outcome.value, loan.currency) %> against <%= loan_covenant_limit(covenant, outcome.limit, loan.currency).downcase_first %>: <%= loan_covenant_room(covenant, outcome.value, outcome.limit, loan.currency).downcase_first %>.<% end %></div>
+  <% case outcome.result %>
+  <% when "breach" %>
+    <div class="mt-1"><%= outcome.fix_by ? "To be fixed by #{l(outcome.fix_by)}." : "Enter the date to fix it by." %> Saving tells the fund’s FundOps staff, and CapHive suggests Watch.</div>
+  <% when "warning" %>
+    <div class="mt-1">Still within the limit. Two early warnings running make CapHive suggest Watch.</div>
+  <% when "untestable" %>
+    <div class="mt-1">Not a pass. It stays on the list until someone records a result.</div>
+  <% end %>
+  <% if outcome.next_on %><div class="text-muted mt-1"><%= covenant.kind == "document" ? "Next due" : "Next test" %> <%= l(outcome.next_on) %>.</div><% end %>
+<% end %>

@@ -150,4 +150,8 @@
       <%= button_to t_common(:delete), @fund_ratio, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  if policy(@fund_ratio).destroy? %>
     </div>
   <% end %>
+  <%# Loan ratios only: any other ratio has no such working, and its page stays as it was %>
+  <% if (loan_working = DebtRatioWorking.for(@fund_ratio)) %>
+    <%= render "fund_ratios/loan_working", fund_ratio: @fund_ratio, working: loan_working %>
+  <% end %>
 </div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4826,6 +4826,89 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.index ["investor_kyc_id"], name: "index_kyc_data_on_investor_kyc_id"
   end
 
+  create_table "loan_covenant_tests", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_covenant_id", null: false
+    t.date "test_on", null: false
+    t.boolean "current", default: true
+    t.decimal "value", precision: 20, scale: 4
+    t.decimal "limit_used", precision: 20, scale: 4
+    t.decimal "warning_used", precision: 20, scale: 4
+    t.string "result", limit: 10, null: false
+    t.date "fix_by"
+    t.date "waived_until"
+    t.string "note", limit: 500
+    t.bigint "document_id"
+    t.bigint "kpi_report_id"
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_loan_covenant_tests_on_document_id"
+    t.index ["entity_id"], name: "index_loan_covenant_tests_on_entity_id"
+    t.index ["kpi_report_id"], name: "index_loan_covenant_tests_on_kpi_report_id"
+    t.index ["loan_covenant_id", "test_on", "current"], name: "idx_loan_covenant_tests_counting", unique: true
+    t.index ["user_id"], name: "index_loan_covenant_tests_on_user_id"
+  end
+
+  create_table "loan_covenants", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.string "name", limit: 100, null: false
+    t.string "plain_words", limit: 250
+    t.string "kind", limit: 12, default: "figure", null: false
+    t.string "compare", limit: 10
+    t.decimal "limit_value", precision: 20, scale: 4
+    t.decimal "warning_value", precision: 20, scale: 4
+    t.string "unit", limit: 10
+    t.json "limit_steps"
+    t.string "frequency", limit: 12, null: false
+    t.date "next_test_on"
+    t.string "kpi_name", limit: 100
+    t.string "kpi_period", limit: 12
+    t.integer "cure_days"
+    t.date "ended_on"
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "next_test_on"], name: "index_loan_covenants_on_entity_id_and_next_test_on"
+    t.index ["loan_id"], name: "index_loan_covenants_on_loan_id"
+    t.index ["user_id"], name: "index_loan_covenants_on_user_id"
+  end
+
+  create_table "loan_credit_decisions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.string "open_key", limit: 45
+    t.string "kind", limit: 15, null: false
+    t.string "status", limit: 10, default: "suggested", null: false
+    t.date "effective_on", null: false
+    t.date "until_on"
+    t.decimal "amount_cents", precision: 20, scale: 2
+    t.decimal "before_cents", precision: 20, scale: 2
+    t.decimal "principal_cents", precision: 20, scale: 2
+    t.decimal "recovery_pct", precision: 5, scale: 2
+    t.string "reason", limit: 1000
+    t.string "cause", limit: 60
+    t.string "decision_note", limit: 500
+    t.bigint "loan_covenant_test_id"
+    t.bigint "valuation_id"
+    t.bigint "portfolio_investment_id"
+    t.bigint "requested_by_id"
+    t.bigint "decided_by_id"
+    t.datetime "requested_at"
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_loan_credit_decisions_on_decided_by_id"
+    t.index ["entity_id", "status"], name: "index_loan_credit_decisions_on_entity_id_and_status"
+    t.index ["loan_covenant_test_id"], name: "index_loan_credit_decisions_on_loan_covenant_test_id"
+    t.index ["loan_id", "kind", "status"], name: "index_loan_credit_decisions_on_loan_id_and_kind_and_status"
+    t.index ["open_key"], name: "index_loan_credit_decisions_on_open_key", unique: true
+    t.index ["portfolio_investment_id"], name: "index_loan_credit_decisions_on_portfolio_investment_id"
+    t.index ["requested_by_id"], name: "index_loan_credit_decisions_on_requested_by_id"
+    t.index ["valuation_id"], name: "index_loan_credit_decisions_on_valuation_id"
+  end
+
   create_table "loan_daily_runs", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.date "run_on", null: false
@@ -4935,6 +5018,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.index ["user_id"], name: "index_loan_receipts_on_user_id"
   end
 
+  create_table "loan_settings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.integer "non_accrual_days", default: 90, null: false
+    t.string "close_frequency", limit: 10, default: "quarterly", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_loan_settings_on_entity_id"
+    t.index ["fund_id"], name: "index_loan_settings_on_fund_id", unique: true
+  end
+
   create_table "loan_terms_versions", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "investment_instrument_id", null: false
@@ -4992,6 +5086,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "credit_status", limit: 15, default: "performing", null: false
     t.index ["aggregate_portfolio_investment_id"], name: "index_loans_on_aggregate_portfolio_investment_id", unique: true
     t.index ["deleted_at"], name: "index_loans_on_deleted_at"
     t.index ["document_folder_id"], name: "index_loans_on_document_folder_id"
@@ -7687,6 +7782,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "kra_connections", "entities"
   add_foreign_key "kyc_data", "entities"
   add_foreign_key "kyc_data", "investor_kycs"
+  add_foreign_key "loan_covenant_tests", "documents", on_delete: :nullify
+  add_foreign_key "loan_covenant_tests", "entities"
+  add_foreign_key "loan_covenant_tests", "kpi_reports", on_delete: :nullify
+  add_foreign_key "loan_covenant_tests", "loan_covenants"
+  add_foreign_key "loan_covenant_tests", "users"
+  add_foreign_key "loan_covenants", "entities"
+  add_foreign_key "loan_covenants", "loans"
+  add_foreign_key "loan_covenants", "users"
+  add_foreign_key "loan_credit_decisions", "entities"
+  add_foreign_key "loan_credit_decisions", "loan_covenant_tests"
+  add_foreign_key "loan_credit_decisions", "loans"
+  add_foreign_key "loan_credit_decisions", "portfolio_investments", on_delete: :nullify
+  add_foreign_key "loan_credit_decisions", "users", column: "decided_by_id"
+  add_foreign_key "loan_credit_decisions", "users", column: "requested_by_id"
+  add_foreign_key "loan_credit_decisions", "valuations", on_delete: :nullify
   add_foreign_key "loan_daily_runs", "entities"
   add_foreign_key "loan_draws", "entities"
   add_foreign_key "loan_draws", "loans"
@@ -7706,6 +7816,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "loan_receipts", "portfolio_cashflows", on_delete: :nullify
   add_foreign_key "loan_receipts", "portfolio_investments", on_delete: :nullify
   add_foreign_key "loan_receipts", "users"
+  add_foreign_key "loan_settings", "entities"
+  add_foreign_key "loan_settings", "funds"
   add_foreign_key "loan_terms_versions", "documents", column: "source_document_id"
   add_foreign_key "loan_terms_versions", "entities"
   add_foreign_key "loan_terms_versions", "investment_instruments"

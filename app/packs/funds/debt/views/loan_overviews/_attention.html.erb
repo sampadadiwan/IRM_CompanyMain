@@ -16,7 +16,7 @@
   <% if @rows.any? %>
     <ul class="list-group list-group-flush" id="loan_attention_rows">
       <% @rows.each do |item| %>
-        <li class="list-group-item px-0 py-3" id="<%= dom_id(item.loan, "attention_#{item.kind}") %>" data-kind="<%= item.kind %>">
+        <li class="list-group-item px-0 py-3" id="<%= [dom_id(item.loan, "attention_#{item.kind}"), item.key].compact.join("_") %>" data-kind="<%= item.kind %>">
           <div class="row align-items-center g-2">
             <div class="col-12 col-md-3"><%= link_to item.loan.borrower_name, loan_path(item.loan), class: "fw-semibold" %><div class="text-muted"><%= item.loan.name %></div></div>
             <div class="col-12 col-md-4"><%= item.title %><%= " · #{loan_money(item.amount_cents, item.currency)}" if item.amount_cents.to_d.positive? %><div class="text-muted"><%= loan_attention_detail(item) %></div></div>

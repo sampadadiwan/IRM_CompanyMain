@@ -1,12 +1,13 @@
 # ③ Record receipt, use money on account, and reverse a receipt. The popup's form loads into loan_receipt_frame from the
 # loan page, Overview or Dues, and shows how the money will be split before it is saved.
 # Worked examples H18, H19, H21–H23, H25, E22, E23, E25–E28, X22, X25 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
+# H57 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanReceiptsController < ApplicationController
   include LoanContext
 
   # Where the popup was opened => the partial that updates that screen in place
   RETURN_TO = { "overview" => "loan_overviews", "dues" => "loan_dues" }.freeze
-  PERMITTED = [:received_on, :cash, :tax, :apply, :reference, :excess_use, :client_token, { due_ids: [] }].freeze
+  PERMITTED = [:received_on, :cash, :tax, :apply, :reference, :excess_use, :treat_as, :client_token, { due_ids: [] }].freeze
 
   before_action :load_loan, except: :reverse
   after_action :verify_authorized
@@ -69,13 +70,16 @@ class LoanReceiptsController < ApplicationController
   # Form text → what LoanReceiptPoster takes. `apply` is there only when money on account is being used
   def attrs
     amounts = @sent.key?(:apply) ? { apply_cents: LoanTerms.cents(@sent[:apply]) } : { cash_cents: LoanTerms.cents(@sent[:cash]), tax_cents: LoanTerms.cents(@sent[:tax]) }
-    { received_on: LoanTerms.date(@sent[:received_on]), reference: @sent[:reference], excess_use: @sent[:excess_use], due_ids: @sent[:due_ids],
+    { received_on: LoanTerms.date(@sent[:received_on]), reference: @sent[:reference], excess_use: @sent[:excess_use], treat_as: @sent[:treat_as], due_ids: @sent[:due_ids],
       client_token: @sent[:client_token].to_s.first(36).presence || SecureRandom.uuid, **amounts }
   end
 
   # What is late, or else the next payment; with due_id, that payment
   def prefilled
     today = Time.zone.today
+    # H57: nothing is owed after a write-off, so only what came in is asked for
+    return { received_on: today.iso8601, client_token: SecureRandom.uuid, treat_as: "recovery" } if LoanReceiptPoster.recovers?(@loan)
+
     owed = unpaid
     asked = owed.select { |d| d.id == params[:due_id].to_i }
     due = asked.presence || owed.select { |d| d.due_on <= today }.presence || owed.select { |d| d.due_on == owed.first.due_on }
@@ -102,7 +106,9 @@ class LoanReceiptsController < ApplicationController
   # On the screen it was opened from, only the parts that changed are redrawn; the loan page is drawn again
   def saved
     folder = RETURN_TO[@return_to]
-    message = @sent.key?(:apply) ? "Money on account used." : "Receipt recorded."
+    message = if @sent.key?(:apply) then "Money on account used."
+              else @sent[:treat_as] == "recovery" ? "Recovery recorded." : "Receipt recorded."
+              end
     if folder && request.format.turbo_stream? && lookup_context.exists?("after_receipt", [folder], true)
       flash.now[:notice] = message
       @after_receipt = "#{folder}/after_receipt"

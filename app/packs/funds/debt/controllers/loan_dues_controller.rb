@@ -23,7 +23,8 @@ class LoanDuesController < ApplicationController
     authorize new_loan, :index?
     @on = Time.zone.today
     @view = params[:view].presence_in(VIEWS.keys) || "overdue"
-    base = filtered(LoanDue.live.joins(:loan).where(loan_id: lent.select(:id)))
+    # A payment given up in a write-off is owed by nobody (H57)
+    base = filtered(LoanDue.live.where.not(state: "written_off").joins(:loan).where(loan_id: lent.select(:id)))
     scope = in_view(base, @view)
     # What was paid reads newest first, what is owed oldest first
     rows = scope.order(due_on: @view == "paid" ? :desc : :asc, id: :asc).includes(:loan)

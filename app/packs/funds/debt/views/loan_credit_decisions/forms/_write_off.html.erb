@@ -1,0 +1,15 @@
+<%# Write off: the date and the principal. Locals: form, loan, decision. The figures below are redrawn as these change %>
+<% sums = LoanWriteOffPreview.new(loan, on: decision.effective_on) %>
+<p id="write_off_now"><%= loan.borrower_name %> owes <strong><%= loan_money(sums.owed, loan.currency) %></strong> of principal<% if sums.unpaid_income.positive? %>, and <%= loan_money(sums.unpaid_income, loan.currency) %> of interest and fees already due<% end %>.
+  If the borrower is paying part to end the loan, record that receipt first.</p>
+<div class="row" data-controller="loan-credit-preview" data-loan-credit-preview-url-value="<%= new_loan_loan_credit_decision_path(loan, kind: "write_off") %>" data-loan-credit-preview-summary-value="loan_write_off_summary"
+     data-action="input->loan-credit-preview#changed change->loan-credit-preview#changed">
+  <div class="col-sm-6 mb-3">
+    <%= label_tag "credit_amount", "Principal to write off (#{loan.currency})", class: "form-label" %><%= loan_tip("Principal is the money lent and not yet repaid. Writing off all of it also gives up unpaid interest, and closes the loan") %>
+    <%= form.number_field :amount, value: loan_typed_amount(decision.amount_cents || sums.owed), id: "credit_amount", step: "0.01", min: "0", class: "form-control" %>
+  </div>
+  <div class="col-sm-6 mb-3">
+    <%= label_tag "credit_effective_on", "Written off on", class: "form-label" %><%= loan_tip("The loss is recorded on this date. It can’t be before the loan’s last receipt, or before it was marked Default") %>
+    <%= form.date_field :effective_on, value: decision.effective_on || Time.zone.today, id: "credit_effective_on", class: "form-control" %>
+  </div>
+</div>

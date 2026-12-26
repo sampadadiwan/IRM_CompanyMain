@@ -1,18 +1,20 @@
 # ⑥ Every figure on the Overview, from one set of loans: the six cards, the list, the monthly chart and the split by
 # days late. Totals are in the fund's currency; a loan whose currency has no rate is left out and named (missing).
 # A ratio is nil when there is nothing to divide by, and the page shows n/a.
+# Running yield and At risk 90+ are the standard loan ratios (config/debt_ratios.yml), worked out for today.
 # Worked examples H35, H36, H38, E31, E32, E36 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
+# H60, H62 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanOverviewFigures
   Bucket = Struct.new(:key, :label, :cents, :loans, keyword_init: true)
   Month = Struct.new(:starts_on, :expected, :received, keyword_init: true)
   NextDue = Struct.new(:date, :cents, :loans, keyword_init: true)
-  # [key, label, days late from, to]
-  BUCKETS = [["none", "Not late", 0, 0], ["1_30", "1–30 days", 1, 30], ["31_60", "31–60 days", 31, 60], ["61_90", "61–90 days", 61, 90],
-             ["over_90", "Over 90 days", 91, nil]].freeze
+  # [key, label, days late from, to]. Day 90 is in the last one, as in At risk 90+
+  BUCKETS = [["none", "Not late", 0, 0], ["1_29", "1–29 days", 1, 29], ["30_59", "30–59 days", 30, 59], ["60_89", "60–89 days", 60, 89],
+             ["90_on", "90 days or more", 90, nil]].freeze
   MONTHS_BACK = 5
   MONTHS_AHEAD = 6
 
-  attr_reader :fund, :on, :no_rate_loans
+  attr_reader :fund, :on
 
   delegate :loans, :late, :in_grace, to: :list
 
@@ -20,7 +22,6 @@ class LoanOverviewFigures
     @fund = fund
     @user = user
     @on = on
-    @no_rate_loans = []
   end
 
   # The rows and their count
@@ -38,29 +39,10 @@ class LoanOverviewFigures
   def quarter_received = @quarter_received ||= sum_dues(quarter, 3)
   def received_pct = pct(quarter_received, quarter_due)
 
-  # Principal of loans whose oldest unpaid payment is more than 90 days late
-  def at_risk = buckets.last.cents
-  def at_risk_pct = pct(at_risk, outstanding)
-
-  # Interest a year at today's rates ÷ what those loans are worth now
-  def running_yield_pct
-    # Worked out first: it finds the loans to leave out of the value too
-    interest = yearly_interest
-    pct(interest, yield_value)
-  end
-
-  def yearly_interest
-    @yearly_interest ||= sum_loans(lent) { |loan| yearly_cents(loan) || 0 }
-  end
-
-  # Holdings are already in the fund's currency
-  def yield_value
-    @yield_value ||= begin
-      values = AggregatePortfolioInvestment.where(id: lent.map(&:aggregate_portfolio_investment_id)).pluck(:id, :fmv_cents).to_h
-      counted = lent - no_rate_loans
-      counted.reject { |loan| missing.include?(loan.currency) }.sum(0.to_d) { |loan| values[loan.aggregate_portfolio_investment_id].to_d }
-    end
-  end
+  # The two cards that are also saved ratios. Worked out by the same definitions, for today, so a card and the ratio saved
+  # for the same day always agree (H62). nil when it failed, which is reported
+  def running_yield = ratio("running_yield")
+  def at_risk = ratio("at_risk_90")
 
   def accrued = @accrued ||= sum_loans(loans, &:accrued_interest_cents)
 
@@ -135,39 +117,10 @@ class LoanOverviewFigures
     end
   end
 
-  # nil, and the loan is named, while its rate isn't known
-  def yearly_cents(loan)
-    rate = rate_today(loan)
-    return loan.outstanding_cents * rate / 100 if rate
-
-    @no_rate_loans << loan
-    nil
+  def ratio(key)
+    @ratios ||= DebtRatioCalcs.call(fund, on, only: %w[running_yield at_risk_90], loans:).index_by { |result| result.definition.key }
+    @ratios[key]
   end
-
-  # Interest a year in percent, added interest (PIK) included
-  def rate_today(loan)
-    version = list.terms_of(loan) or return
-    return rate_of_list(loan, version) if version.uploaded?
-
-    interest = version.terms["interest"].to_h
-    pik = LoanTerms.number(interest["pik_rate_pct"]) || 0
-    if interest["type"] == "floating"
-      # The builder decides the reset, floor and cap, as it does for the payments
-      line = LoanScheduleBuilder.call(terms: version.terms, rates: { interest["benchmark"] => series(interest["benchmark"]) }, today: on).find { |l| l.period_from <= on && l.period_to > on }
-      return line&.rate_pct && (line.rate_pct + pik)
-    end
-    step = Array(interest["steps"]).rfind { |s| LoanTerms.date(s["from"]) <= on }
-    LoanTerms.number(step ? step["rate_pct"] : interest["rate_pct"])&.+(pik)
-  end
-
-  # A payment list has no rate: this period's interest, as a yearly rate on the amount lent
-  def rate_of_list(loan, version)
-    row = Array(version.terms["lines"]).find { |l| LoanTerms.date(l["period_from"]) <= on && LoanTerms.date(l["due_on"]) > on } or return
-    days = (LoanTerms.date(row["due_on"]) - LoanTerms.date(row["period_from"])).to_i
-    LoanTerms.cents(row["interest"]).to_d * 365 / days / loan.outstanding_cents * 100
-  end
-
-  def series(benchmark) = (@series ||= {})[benchmark] ||= BenchmarkRate.series(fund.entity_id, benchmark)
 
   def pct(part, whole) = whole.positive? ? (part * 100 / whole) : nil
 end

@@ -10,9 +10,10 @@
         <th class="text-end">Principal</th><th class="text-end">On account<%= loan_tip("Kept for a later payment. A minus is money used from there") %></th><th>Recorded by</th><th></th></tr></thead>
       <tbody>
         <% receipts.each do |receipt| %>
-          <% income = receipt.loan_receipt_matches.sum { |m| m.fee_cents + m.interest_cents } %>
+          <%# A recovery pays nothing owed, so all of it is income %>
+          <% income = receipt.kind == "recovery" ? receipt.gross_cents : receipt.loan_receipt_matches.sum { |m| m.fee_cents + m.interest_cents } %>
           <tr id="<%= dom_id(receipt) %>">
-            <td><%= l(receipt.received_on) %><% if receipt.reference.present? %><div class="text-muted"><%= receipt.reference %></div><% end %><% if receipt.kind == "applied" %><div class="text-muted">Used from on account</div><% end %></td>
+            <td><%= l(receipt.received_on) %><% if receipt.reference.present? %><div class="text-muted"><%= receipt.reference %></div><% end %><% if receipt.kind == "applied" %><div class="text-muted">Used from on account</div><% end %><% if (label = loan_receipt_kind(receipt)) %><div><span class="badge bg-info-subtle text-info"><%= label.first %></span><%= loan_tip(label.last) %></div><% end %></td>
             <td class="text-end"><%= loan_amount(receipt.cash_cents, @loan.currency) %></td>
             <td class="text-end"><%= loan_amount(receipt.tax_cents, @loan.currency) %></td>
             <td class="text-end"><%= loan_amount(income, @loan.currency) %>

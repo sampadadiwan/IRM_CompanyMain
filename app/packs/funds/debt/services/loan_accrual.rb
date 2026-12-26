@@ -7,9 +7,23 @@
 #   the loan page, any morning — the days that have passed. Today isn't over, so it doesn't count yet
 #   the end of a month (whole_day) — that day counts too, so a month earns all of its own days and none of the next (Q1)
 # The day is only ever moved between two months: once a payment is due, all of it is owed and none of it is accrued.
+#
+# `as_of` is what counts as income: nothing while the loan is in non-accrual, and only the days since it returned after
+# that (H55, E49). `earned` is what the borrower owes for the days passed, whatever the fund counts.
 # Worked examples H30, H31 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
+# H55, E49, H60 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanAccrual
-  def self.as_of(loan, date, dues: loan.loan_dues.select { |d| d.kind == "scheduled" && !d.state.in?(%w[replaced cancelled]) }, whole_day: false)
+  def self.as_of(loan, date, dues: loan.loan_dues.select { |d| d.kind == "scheduled" && !d.state.in?(%w[replaced cancelled written_off]) }, whole_day: false)
+    all = earned(loan, date, dues:, whole_day:)
+    from, to = loan.non_accrual_periods.select { |start, _| start <= date }.max_by(&:first)
+    return all if from.nil?
+    return 0.to_d if to.nil? || date < to
+
+    # Earned before the return: counted only when it is received
+    [all - earned(loan, to, dues: dues.select { |d| d.due_on > date }), 0.to_d].max
+  end
+
+  def self.earned(loan, date, dues:, whole_day: false)
     first_lent = loan.loan_draws.map(&:drawn_on).min
     # Interest is earned on the days before this one
     upto = whole_day ? date + 1 : date

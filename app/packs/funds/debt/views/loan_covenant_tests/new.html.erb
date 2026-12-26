@@ -1,0 +1,10 @@
+<%# The popup's body, in the frame of loan_covenants/_modal %>
+<%= turbo_frame_tag "loan_covenant_frame" do %>
+  <div class="modal-header"><h5 class="modal-title mb-0"><%= @replaced && @replaced.result != "missing" ? "Correct result" : "Record result" %>: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <% if @on && @covenant.ended_on.nil? %>
+    <%= render "loan_covenant_tests/form", loan: @loan, covenant: @covenant, sent: @sent, on: @on, replaced: @replaced, figure: @figure, documents: @documents, errors: [] %>
+  <% else %>
+    <%# A promise tested once, with its result in, or one no longer tested %>
+    <div class="modal-body"><%= empty_state("No more results are due for #{@covenant.name}.", icon: "circle-check", compact: true, hint: "To change one already recorded, choose Correct beside it on the loan’s Credit tab.") %></div>
+  <% end %>
+<% end %>

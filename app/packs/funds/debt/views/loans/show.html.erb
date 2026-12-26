@@ -1,7 +1,7 @@
 <%# One loan: where it stands, what is due, the terms, and its notes, tasks, meetings and documents %>
 <%
   can_change = policy(@loan).update?
-  can_draw = policy(@loan).record? && @version && @undrawn.positive? && @loan.status != "closed"
+  can_draw = policy(@loan).record? && @version && @undrawn.positive? && @loan.status != "closed" && !@loan.in_default?
   can_receive = policy(@loan).record? && @loan.status == "active" && @loan.loan_draws.any?
   version_policy = policy(@latest)
 %>
@@ -12,6 +12,7 @@
       <% if can_receive %>
         <%= link_to new_loan_loan_receipt_path(@loan), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "record_receipt", data: { turbo_frame: "loan_receipt_frame" } do %><i class="ti ti-receipt"></i> Record receipt<% end %>
       <% end %>
+      <%= render "loan_receipts/recovery_action", loan: @loan %>
       <% if can_draw %>
         <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#loan_draw_modal" id="record_draw"><i class="ti ti-cash"></i> Record draw</button>
       <% end %>
@@ -26,6 +27,7 @@
               <li><%= link_to "Add a charge", new_loan_loan_charge_path(@loan), class: "dropdown-item", id: "add_charge", data: { turbo_frame: "loan_charge_frame" } %></li>
               <li><%= link_to "Upload receipts", new_fund_loan_receipt_upload_path(@fund), class: "dropdown-item" %></li>
             <% end %>
+            <%= render "loan_credits/menu", loan: @loan if can_change %>
             <% if @holding %><li><%= link_to "Open holding", aggregate_portfolio_investment_path(@holding), class: "dropdown-item" %></li><% end %>
             <li><%= link_to "Benchmark rates", fund_benchmark_rates_path(@fund), class: "dropdown-item" %></li>
             <% if policy(@loan).destroy? %>
@@ -79,6 +81,7 @@
       <a class="nav-link active" data-bs-toggle="pill" href="#payments-tab"><i class="ti ti-calendar-dollar me-1"></i>Payments</a>
       <a class="nav-link" data-bs-toggle="pill" href="#terms-tab"><i class="ti ti-file-text me-1"></i>Terms</a>
       <a class="nav-link" data-bs-toggle="pill" href="#income-tab"><i class="ti ti-coins me-1"></i>Income</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#credit-tab"><i class="ti ti-shield-check me-1"></i>Credit</a>
       <%= render "layouts/dropdown_tab", icon: "ti-history", label: "Activity", toggle_id: "loan_activity_menu", items: [
             { pane: "notes-tab", icon: "ti-note", label: "Notes", hint: "What was said and agreed" },
             { pane: "tasks-tab", icon: "ti-checkbox", label: "Tasks", hint: "Who does what, by when" },
@@ -93,6 +96,10 @@
       <div id="income-tab" class="tab-pane fade">
         <%= turbo_frame_tag "loan_income_frame", target: "_top", loading: :lazy, src: loan_loan_income_path(@loan) do %><%= render "/layouts/loading" %><% end %>
       </div>
+      <%# Loaded when opened, so the page's own queries stay as they were %>
+      <div id="credit-tab" class="tab-pane fade">
+        <%= turbo_frame_tag "loan_credit_frame", target: "_top", loading: :lazy, src: credit_loan_path(@loan) do %><%= render "/layouts/loading" %><% end %>
+      </div>
       <%= render "loans/activity_panes", loan: @loan %>
       <div id="history-tab" class="tab-pane fade"><%= render AuditTrail.new(@loan, title: "History", css_class: "loan_#{@loan.id}", allow_toggle: false) %></div>
     </div>
@@ -100,3 +107,5 @@
 </div>
 
 <%= render "loans/modals", loan: @loan, version: @latest, can_draw:, version_policy: %>
+<%# Opened from Actions and from the Credit tab; outside that tab's frame, so it stays when the frame is drawn %>
+<%= render "loan_credit_decisions/modal" %>

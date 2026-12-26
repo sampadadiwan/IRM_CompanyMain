@@ -10,6 +10,9 @@ module LoanRateApplier
     LoanTermsVersion.where(investment_instrument_id: instruments, status: "active").find_each do |version|
       LoanTermsAction.loans_of(version).order(:id).each do |loan|
         loan.with_lock do
+          # Nothing of it is owed any more (H57)
+          next if loan.closed_by_write_off?
+
           # Only periods that end after the rate's date can use it
           LoanDuesRebuilder.call(loan, version, from: rate.rate_on)
           LoanPositionRefresher.call(loan)

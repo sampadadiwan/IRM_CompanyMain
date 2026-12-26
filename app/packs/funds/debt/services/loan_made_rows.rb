@@ -1,7 +1,7 @@
 # Which purchases, sales and income rows on the investment screens were made by a loan, so those screens can show them as
 # view-only: changing one there would leave the loan and the holding disagreeing. Per request (or job), so a long list
 # asks once per fund, and a firm with no loans asks one small question.
-# Worked example X20 — openspec/changes/debt-fund-management/business-rules.md
+# Worked examples X20, H57 — openspec/changes/debt-fund-management/business-rules.md
 class LoanMadeRows < ActiveSupport::CurrentAttributes
   # What each screen says when it refuses, and what to do instead. The same words on the form, the tooltip and a direct request
   SALE_REFUSED = "This investment is a loan, so a sale can't be recorded here: the loan and this holding would disagree. " \
@@ -38,15 +38,22 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
 
     def merge_refused(borrower) = format(MERGE_REFUSED, name: borrower.investor_name)
 
-    # The draw or receipt that made this row, or nil
+    # The draw, receipt or write-off that made this row, or nil
     def maker_of(row)
       return unless made?(row)
 
       if row.model_name.name == "PortfolioCashflow"
         LoanReceipt.live.find_by(portfolio_cashflow_id: row.id)
       else
-        LoanDraw.of_purchase(row) || LoanReceipt.live.find_by(portfolio_investment_id: row.id)
+        LoanDraw.of_purchase(row) || LoanReceipt.live.find_by(portfolio_investment_id: row.id) || LoanCreditDecision.find_by(portfolio_investment_id: row.id)
       end
+    end
+
+    # Every purchase and sale these loans made, read afresh
+    # @param loans [Integer, ActiveRecord::Relation] loan ids
+    def investment_ids(loans)
+      [LoanDraw.where(loan_id: loans), LoanReceipt.live.where(loan_id: loans), LoanCreditDecision.where(loan_id: loans)]
+        .flat_map { |made| made.where.not(portfolio_investment_id: nil).pluck(:portfolio_investment_id) }
     end
 
     # The loan whose holding this is, or nil. A fund has at most one loan per instrument
@@ -68,9 +75,8 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
       self.rows ||= {}
       rows[fund_id] ||= begin
         loans = Loan.where(fund_id:).select(:id)
-        receipts = LoanReceipt.live.where(loan_id: loans).pluck(:portfolio_investment_id, :portfolio_cashflow_id)
-        purchases = LoanDraw.where(loan_id: loans).pluck(:portfolio_investment_id)
-        { "PortfolioInvestment" => (purchases + receipts.map(&:first)).to_set, "PortfolioCashflow" => receipts.to_set(&:last) }
+        income = LoanReceipt.live.where(loan_id: loans).where.not(portfolio_cashflow_id: nil).pluck(:portfolio_cashflow_id)
+        { "PortfolioInvestment" => investment_ids(loans).to_set, "PortfolioCashflow" => income.to_set }
       end
     end
   end

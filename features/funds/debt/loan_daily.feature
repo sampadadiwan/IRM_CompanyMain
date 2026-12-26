@@ -38,7 +38,7 @@ Feature: Loans, every morning
     And the morning loan job runs
     Then Meera got 1 loan email with the subject "Loans: 1 item needs attention, Mar 16, 2027"
 
-  # H24 — Happy path: morning summary (4 items in phase 2). E29 — Edge case: job repeated
+  # H24 — Happy path: morning summary (6 items). E29 — Edge case: job repeated
   Scenario: H24 E29 Tagged staff get one summary, however often the job runs
     Given I am working on loans as Anita
     And I am working on loans as Leela
@@ -50,10 +50,10 @@ Feature: Loans, every morning
     And Leela is tagged FundOps
     And no emails have been sent yet
     When the morning loan job runs
-    Then Meera got 1 loan email with the subject "Loans: 4 items need attention, Mar 31, 2027"
-    And Anita got 1 loan email with the subject "Loans: 4 items need attention, Mar 31, 2027"
+    Then Meera got 1 loan email with the subject "Loans: 6 items need attention, Mar 31, 2027"
+    And Anita got 1 loan email with the subject "Loans: 6 items need attention, Mar 31, 2027"
     And only 2 loan emails were sent
-    And Meera's loan email lists 4 items, dated "Mar 31, 2027"
+    And Meera's loan email lists 6 items, dated "Mar 31, 2027"
     When the morning loan job runs
     Then only 2 loan emails were sent
     And the loans' positions are the same as after the first run

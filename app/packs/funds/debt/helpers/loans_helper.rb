@@ -4,6 +4,8 @@
 module LoansHelper
   LOAN_BADGES = { "draft" => %w[secondary ti-pencil], "submitted" => %w[warning ti-user-check], "approved" => %w[info ti-circle-check],
                   "active" => %w[success ti-circle-check], "closed" => %w[secondary ti-lock] }.freeze
+  # Shown instead of Active when the loan isn't performing
+  CREDIT_BADGES = { "watch" => %w[info ti-eye], "default" => %w[danger ti-alert-octagon], "restructured" => %w[secondary ti-refresh] }.freeze
   DUE_BADGES = { "open" => "secondary", "part" => "warning", "paid" => "success", "waiting_for_rate" => "warning" }.freeze
   # The four steps of Add loan (StepPills)
   LOAN_STEPS = [[:borrower, "Borrower", "ti-building"], [:terms, "Terms", "ti-file-text"],
@@ -29,8 +31,10 @@ module LoansHelper
   def loan_undrawn(loan) = loan.status.in?(%w[approved active]) ? loan.commitment_cents - @drawn.fetch(loan.id, 0) : 0
 
   def loan_badge(loan)
-    colour, icon = LOAN_BADGES.fetch(loan.status)
-    tag.span(safe_join([tag.i(class: "ti #{icon} me-1"), loan.status_label]), class: "badge bg-#{colour}-subtle text-#{colour}")
+    # A closed loan is closed, however it got there
+    credit = CREDIT_BADGES[loan.credit_status] unless loan.status == "closed"
+    colour, icon = credit || LOAN_BADGES.fetch(loan.status)
+    tag.span(safe_join([tag.i(class: "ti #{icon} me-1"), credit ? loan.credit_label : loan.status_label]), class: "badge bg-#{colour}-subtle text-#{colour}")
   end
 
   # A payment's state on the loan page. Before any money is lent the payments are only a plan, so none is late (E12)
@@ -87,7 +91,8 @@ module LoansHelper
     if latest.submitted? then "Version #{latest.version_no} of the terms is waiting for approval."
     elsif latest.editable? then latest.version_no == 1 ? "Finish the terms and send them for approval." : "Finish the new terms and send them for approval. The current terms still apply."
     elsif loan.status == "approved" then ["The terms are approved. Record the draw when the money is lent.", (loan_waiting_for_rate(latest, waiting) if waiting)].compact.join(" ")
-    elsif loan.status == "closed" then "The loan is repaid. Nothing more is due."
+    elsif loan.status == "closed" then loan_closed_words(loan)
+    elsif loan.in_default? then loan_default_words(loan, dues)
     # H39
     elsif (late = loan_late(loan, dues)) then "#{loan_money(late[:cents], loan.currency)} has been overdue for #{pluralize((Time.zone.today - late[:from]).to_i, 'day')}."
     elsif waiting then loan_waiting_for_rate(latest, waiting)
@@ -95,6 +100,19 @@ module LoansHelper
     elsif loan.next_due_on then "The next payment is due on #{l(loan.next_due_on)}. Its amount is known once the rate is set."
     else "Nothing is due."
     end
+  end
+
+  # Repaid, or closed by a write-off (H57)
+  def loan_closed_words(loan)
+    return "The loan is repaid. Nothing more is due." unless loan.closed_by_write_off?
+
+    "#{loan_money(loan.written_off_cents, loan.currency)} of principal was written off and the loan is closed. Nothing more is due."
+  end
+
+  def loan_default_words(loan, dues)
+    late = loan_late(loan, dues)
+    owed = "#{loan_money(late[:cents], loan.currency)} has been overdue for #{pluralize((Time.zone.today - late[:from]).to_i, 'day')}. " if late
+    "The loan is in default. #{owed}Interest isn’t counted as income, and no more can be lent. See Credit for what was decided."
   end
 
   # What is late today and since when, from the payments on the page, or nil. The stored figure can be a day old
@@ -110,7 +128,8 @@ module LoansHelper
     {
       "overview" => ["Overview", "ti-layout-dashboard", fund_loan_overview_path(fund, embedded:)],
       "book" => ["Loan book", "ti-building-bank", fund_loans_path(fund, embedded:)],
-      "dues" => ["Dues", "ti-calendar-dollar", fund_loan_dues_path(fund, embedded:)]
+      "dues" => ["Dues", "ti-calendar-dollar", fund_loan_dues_path(fund, embedded:)],
+      "credit" => ["Credit", "ti-shield-check", fund_loan_credit_path(fund, embedded:)]
     }
   end
 

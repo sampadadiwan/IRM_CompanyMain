@@ -1,5 +1,6 @@
 # ② Records money lent: a LoanDraw, the holding purchase it makes (through the existing PortfolioInvestmentCreate, so
 # counters, cost and returns behave as for any investment), then the rebuilt dues and position. All or nothing.
+# No money is lent on a loan in default (decided for phase 4).
 # Worked examples H8, E11, E12, E1–E4, H17, X5, X6, X8–X11, X13 — openspec/changes/debt-fund-management/business-rules.md#1-terms-schedule-and-draws--phase-1
 class LoanDrawRecorder
   # Face value of one unit. Small, because holdings keep 2 decimals for units bought (E2). It can't change once a
@@ -51,6 +52,8 @@ class LoanDrawRecorder
     # X8
     return @errors << "Approve the terms before lending" if @version.nil?
     return @errors << "This loan is closed" if @loan.status == "closed"
+    # New money only: @draw is set by LoanDrawCorrector, and an old draw typed wrongly can still be put right
+    return @errors << "This loan is in default, so no more can be lent on it" if @loan.in_default? && @draw.nil?
     return @errors << "Enter the date the money was lent" if @drawn_on.nil?
     return @errors << "Enter an amount more than zero" unless @amount_cents.positive?
 

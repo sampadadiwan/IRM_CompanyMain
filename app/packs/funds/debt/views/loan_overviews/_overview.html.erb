@@ -20,11 +20,11 @@
                                       tooltip: "Payments past their due date, less what has come in. Due today is not late. Opens those payments") %>
   <%= render NumberStatsComponent.new(path: fund_loan_dues_path(@fund, view: "quarter", **loan_screen_params), amount: loan_share(f.received_pct), subtitle: "Received this quarter", progress_bar_color: "info", text_info: "cash", fs_size: 4, css_class: card,
                                       tooltip: "#{money.(f.quarter_received)} received of the #{money.(f.quarter_due)} due from #{l(f.quarter.first)} to #{l(f.quarter.last)}, tax withheld included. Opens those payments") %>
-  <% left_out = f.running_yield_pct && f.no_rate_loans.any? ? " Left out, as their rate isn't known: #{f.no_rate_loans.map(&:borrower_name).uniq.to_sentence}." : "" %>
-  <%= render NumberStatsComponent.new(path: fund_loans_path(@fund, **loan_screen_params), amount: loan_share(f.running_yield_pct, precision: 1), subtitle: "Running yield", progress_bar_color: "success", text_info: "percentage", fs_size: 4, css_class: card,
-                                      tooltip: "Interest a year at today's rates (#{money.(f.yearly_interest)}) divided by what those loans are worth now (#{money.(f.yield_value)}).#{left_out} Opens the Loan book") %>
-  <%= render NumberStatsComponent.new(path: "#loan_days_late", amount: loan_share(f.at_risk_pct), subtitle: "At risk 90+", progress_bar_color: "danger", text_info: "alert-triangle", fs_size: 4, css_class: card,
-                                      tooltip: "Principal of loans more than 90 days late (#{money.(f.at_risk)}) divided by all principal (#{money.(f.outstanding)}). Shown below, by days late") %>
+  <%# Both cards are standard loan ratios: the same words and figures as How it's worked out on the ratio's page %>
+  <%= render NumberStatsComponent.new(path: fund_loans_path(@fund, **loan_screen_params), amount: loan_ratio_text(f, f.running_yield), subtitle: "Running yield", progress_bar_color: "success", text_info: "percentage", fs_size: 4, css_class: card,
+                                      tooltip: loan_ratio_tip(f, f.running_yield, "A loan in non-accrual adds no interest, as its default was approved, but its value still counts.", "Opens the Loan book")) %>
+  <%= render NumberStatsComponent.new(path: "#loan_days_late", amount: loan_ratio_text(f, f.at_risk), subtitle: "At risk 90+", progress_bar_color: "danger", text_info: "alert-triangle", fs_size: 4, css_class: card,
+                                      tooltip: loan_ratio_tip(f, f.at_risk, "The loan's whole principal counts, not only the late payment.", "Shown below, by days late")) %>
   <%= render NumberStatsComponent.new(path: fund_loans_path(@fund, **loan_screen_params), amount: money.(f.accrued), subtitle: "Accrued interest", progress_bar_color: "secondary", text_info: "coins", fs_size: 4, css_class: card,
                                       tooltip: "Interest earned since each loan's last due date and not due yet. Overdue interest is under Overdue, not here") %>
 </div><% end %>
@@ -50,7 +50,7 @@
       <div class="mb-3" id="days_late_<%= bucket.key %>">
         <div class="d-flex justify-content-between gap-2"><span><%= bucket.label %></span><span class="text-end"><%= bucket.loans.any? ? "#{money.(bucket.cents)} · #{loans_counted(bucket.loans.size)}" : "None" %></span></div>
         <div class="progress mt-1" role="progressbar" aria-label="<%= bucket.label %>" aria-valuenow="<%= share = f.outstanding.positive? ? (bucket.cents * 100 / f.outstanding).round : 0 %>" aria-valuemin="0" aria-valuemax="100">
-          <div class="progress-bar bg-<%= bucket.key == "none" ? "success" : (bucket.key == "over_90" ? "danger" : "warning") %>" style="width: <%= share %>%"></div>
+          <div class="progress-bar bg-<%= bucket.key == "none" ? "success" : (bucket.key == "90_on" ? "danger" : "warning") %>" style="width: <%= share %>%"></div>
         </div>
         <%# Who they are, for the late ones %>
         <% if bucket.key != "none" && bucket.loans.any? %>

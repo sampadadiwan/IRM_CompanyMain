@@ -3,15 +3,23 @@
 # and status. All or nothing, under the loan's lock. A receipt is never edited: `reverse` undoes everything it made.
 #
 # A holding settles only after commit, so nothing here reads its value or gain; its units are compared after commit.
+#
+# Two receipts are split differently, only when the user says so (`treat_as`):
+#   settlement — the borrower in default pays part to end the loan: all of it is principal, and the interest stays unpaid
+#                until the write-off gives it up
+#   recovery   — money after a write-off closed the loan: all of it is income, as no units are left to sell
 # Worked examples H18, H19, H21–H23, H25, E22, E23, E25–E28, X22, X25 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
+# H57, E48 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanReceiptPoster
   MIN_REASON = 5
   # Units differ in the 6th decimal under weighted average cost; more than this is a real mismatch
   UNIT_TOLERANCE = BigDecimal("0.001")
+  TREAT_AS = %w[settlement recovery].freeze
 
   # What saving does, for the popup: which payments are settled, what is income, what is principal, and what stays late
-  Plan = Struct.new(:matches, :excess, :early, :on_account, :rate, :overdue_cents, :overdue_from, :closes, keyword_init: true) do
-    def income = matches.sum(0.to_d) { |m| m.fee + m.interest }
+  # recovery — received after a write-off; settlement — whether all of it went to principal
+  Plan = Struct.new(:matches, :excess, :early, :on_account, :rate, :overdue_cents, :overdue_from, :closes, :recovery, :settlement, keyword_init: true) do
+    def income = matches.sum(0.to_d) { |m| m.fee + m.interest } + recovery.to_d
     def principal = matches.sum(0.to_d, &:principal) + early
   end
 
@@ -25,7 +33,7 @@ class LoanReceiptPoster
     def preview(loan, attrs) = new(loan, attrs, nil).preview
 
     # attrs: received_on, cash_cents, tax_cents, reference, excess_use ("on_account"/"early"), client_token, due_ids,
-    # and apply_cents instead of cash and tax to use money already on account
+    # treat_as (nil, "settlement" or "recovery"), and apply_cents instead of cash and tax to use money already on account
     def call(loan, attrs, user:) = post_all([[loan, attrs]], user:).first
 
     # Several receipts, all or nothing (the upload). dry — rolls back at the end and touches no holding, so a preview of
@@ -41,7 +49,7 @@ class LoanReceiptPoster
         raise ActiveRecord::Rollback if dry || posters.any?(&:refused?)
       end
       saved = !dry && posters.none?(&:refused?)
-      entries.map(&:first).uniq.each { |loan| check_holding(loan) } if saved
+      entries.map(&:first).uniq.each { |loan| after_commit(loan) } if saved
       posters.map(&:result)
     end
 
@@ -49,6 +57,14 @@ class LoanReceiptPoster
 
     # One place for "this period is closed", used by receipts and charges. Always open until period close is built (phase 5)
     def period_closed?(_loan, _date) = false
+
+    # May this loan's borrower settle for less? Asked here only, so a restructured loan can be added later
+    def settles?(loan) = loan.status == "active" && loan.credit_status == "default"
+
+    # Closed by a write-off, so money that still comes is a recovery
+    def recovers?(loan) = loan.status == "closed" && write_offs(loan).exists?
+
+    def write_offs(loan) = loan.loan_credit_decisions.where(kind: "write_off", status: "approved")
 
     # Repaid, with nothing unpaid and nothing on account: closed. Anything owed again: open (H22). The caller holds the
     # lock and has refreshed the position
@@ -63,15 +79,30 @@ class LoanReceiptPoster
       holding = loan.aggregate_portfolio_investment&.reload
       return if holding.nil?
 
-      ids = loan.loan_draws.reload.map(&:portfolio_investment_id) + loan.loan_receipts.live.pluck(:portfolio_investment_id)
-      expected = PortfolioInvestment.where(id: ids.compact).sum(:quantity).to_d
+      # The rows the investment screens lock: draws, receipts and write-offs. One list, so neither can miss a kind
+      expected = PortfolioInvestment.where(id: LoanMadeRows.investment_ids(loan.id)).sum(:quantity).to_d
       return if (holding.quantity.to_d - expected).abs <= UNIT_TOLERANCE
 
-      ErrorReport.notify(StandardError.new("Loan #{loan.id}: the holding has #{holding.quantity} units, the loan's draws and receipts #{expected}"),
+      ErrorReport.notify(StandardError.new("Loan #{loan.id}: the holding has #{holding.quantity} units, the loan's draws, receipts and write-offs #{expected}"),
                          entity_id: loan.entity_id, loan_id: loan.id)
     end
 
+    # Both read the loan as everyone else now sees it. The suggester takes its own locks, a decision before its loan, so
+    # calling it while the loan is locked here could leave this and an approval waiting for each other
+    def after_commit(loan)
+      check_holding(loan)
+      suggest_status(loan)
+    end
+
     private
+
+    # E48: a suggestion the money has answered goes at once, not the next morning. The receipt is saved already, so a
+    # failure here is reported and never shown as if the receipt had failed
+    def suggest_status(loan)
+      LoanCreditSuggester.call(loan, on: Time.zone.today)
+    rescue StandardError => e
+      ErrorReport.notify(e, entity_id: loan.entity_id, loan_id: loan.id)
+    end
 
     def finished?(loan)
       return false unless loan.loan_draws.exists? && !loan.outstanding_cents.positive? && loan.on_account_cents.zero?
@@ -92,6 +123,7 @@ class LoanReceiptPoster
     @on = @attrs[:received_on]
     @apply = @attrs[:apply_cents].to_d
     @applied = @attrs.key?(:apply_cents)
+    @treat_as = @attrs[:treat_as].presence_in(TREAT_AS) unless @applied
     @errors = []
   end
 
@@ -125,6 +157,10 @@ class LoanReceiptPoster
 
   private
 
+  def settlement? = @treat_as == "settlement"
+
+  def recovery? = @treat_as == "recovery"
+
   def gross = @applied ? @apply : @attrs[:cash_cents].to_d + @attrs[:tax_cents].to_d
 
   # The checks that need no split first; then the split, and what only the split can show
@@ -142,10 +178,25 @@ class LoanReceiptPoster
   end
 
   def check_loan
-    return @errors << "This loan is closed" if @loan.status == "closed"
+    refusal = closed_refusal || treat_as_refusal
+    return @errors << refusal if refusal
 
     @lent = @loan.loan_draws.reload.to_a
     @errors << "Nothing has been lent on this loan yet. Record the draw first" if @lent.empty?
+  end
+
+  def closed_refusal
+    return if @loan.status != "closed"
+    return "This loan is closed" unless self.class.recovers?(@loan)
+
+    # H57: the balance was given up, so an ordinary receipt has nothing left to pay
+    "This loan is closed: what was left was written off. Choose Record recovery on the loan's page" unless recovery?
+  end
+
+  def treat_as_refusal
+    if recovery? && @loan.status != "closed" then "This loan is still open, so record this as an ordinary receipt"
+    elsif settlement? && !self.class.settles?(@loan) then "Only a loan in default can be settled for less than is owed. Record an ordinary receipt: it pays interest first"
+    end
   end
 
   def check_date
@@ -155,7 +206,14 @@ class LoanReceiptPoster
     elsif @on > Time.zone.today then @errors << "Receipt date can't be in the future"
     elsif @on < first then @errors << "The loan was first lent on #{I18n.l(first)}, so money can't be received before that"
     elsif self.class.period_closed?(@loan, @on) then @errors << "#{I18n.l(@on)} falls in a closed period"
+    elsif recovery? then check_recovery_date
     end
+  end
+
+  # Money from before the write-off should have paid the loan, not become income
+  def check_recovery_date
+    written_off = self.class.write_offs(@loan).maximum(:effective_on)
+    @errors << "The loan was written off on #{I18n.l(written_off)}. Money received before that repays the loan: undo the write-off, then record it" if @on < written_off
   end
 
   def check_amount
@@ -182,8 +240,17 @@ class LoanReceiptPoster
   end
 
   def split
+    # Every cent is income: no payment is owed any more, and no units are left
+    if recovery?
+      @dues = []
+      @plan = Plan.new(matches: [], excess: 0.to_d, early: 0.to_d, on_account: 0.to_d, recovery: gross)
+      return late_after
+    end
+
     # Each payment's receipts in one query, for what is left of its fee, interest and principal
     @dues = @loan.loan_dues.live.reload.preload(:live_matches).to_a
+    return split_settlement if settlement?
+
     chosen = Array(@attrs[:due_ids]).map(&:to_i).reject(&:zero?)
     # The user may tick any unpaid payment of this loan; otherwise the oldest due by the date (E23, E27)
     payable = chosen.any? ? @dues.select { |d| d.state.in?(%w[open part]) && chosen.include?(d.id) } : LoanReceiptMatcher.payable(@dues, on: @on)
@@ -191,6 +258,22 @@ class LoanReceiptPoster
     split = LoanReceiptMatcher.call(payable, gross, chosen: chosen.presence)
     early = @attrs[:excess_use] == "early" ? split.excess : 0.to_d
     @plan = Plan.new(matches: split.matches, excess: split.excess, early:, on_account: split.excess - early)
+    late_after
+  end
+
+  # H57: principal only. Principal in late payments first, oldest first, then principal not yet due; fees and interest are
+  # left unpaid. Ticked payments don't count here: the popup hides them
+  def split_settlement
+    left = gross
+    late = @dues.select { |d| d.state.in?(%w[open part]) && d.due_on <= @on }.sort_by { |d| [d.due_on, d.id] }
+    matches = late.filter_map do |due|
+      paid = [due.left_by_part[:principal], left].min
+      next unless paid.positive?
+
+      left -= paid
+      LoanReceiptMatcher::Match.new(due:, fee: 0.to_d, interest: 0.to_d, principal: paid)
+    end
+    @plan = Plan.new(matches:, excess: 0.to_d, early: left, on_account: 0.to_d, settlement: true)
     late_after
   end
 
@@ -226,11 +309,11 @@ class LoanReceiptPoster
     end
   end
 
-  # Lent, plus interest added to the loan, less principal received so far
+  # Lent, plus interest added to the loan, less principal received or written off so far
   def principal_left(draws)
     settling = @plan.matches.to_set { |m| m.due.id }
     added = @dues.select { |d| d.due_on <= @on || d.state.in?(%w[part paid]) || settling.include?(d.id) }.sum(0.to_d, &:pik_cents)
-    draws.sum(0.to_d, &:amount_cents) + added - received_principal
+    draws.sum(0.to_d, &:amount_cents) + added - received_principal - @loan.written_off_cents
   end
 
   def received_principal
@@ -258,7 +341,7 @@ class LoanReceiptPoster
 
   def save_receipt
     @receipt = @loan.loan_receipts.create!(
-      entity_id: @loan.entity_id, user: @user, kind: @applied ? "applied" : "received", received_on: @on,
+      entity_id: @loan.entity_id, user: @user, kind: @applied ? "applied" : (@treat_as || "received"), received_on: @on,
       cash_cents: @applied ? 0 : @attrs[:cash_cents].to_d, tax_cents: @applied ? 0 : @attrs[:tax_cents].to_d,
       reference: @attrs[:reference].to_s.strip.presence, client_token: @attrs[:client_token],
       excess_use: (@attrs[:excess_use] if @plan.excess.positive?), early_principal_cents: @plan.early,
@@ -270,14 +353,15 @@ class LoanReceiptPoster
     end
   end
 
-  # H18: interest and fees, with the tax the borrower withheld
+  # H18: interest and fees, with the tax the borrower withheld. H57: money after a write-off, labelled Recovery
   def add_income
     return unless @plan.income.positive?
 
     row = PortfolioCashflow.create!(
       entity_id: @loan.entity_id, fund_id: @loan.fund_id, portfolio_company_id: @loan.portfolio_company_id, investment_instrument_id: @loan.investment_instrument_id,
       aggregate_portfolio_investment_id: @loan.aggregate_portfolio_investment_id, payment_date: @on, tag: "Actual",
-      amount_cents: (@plan.income * (@plan.rate || 1)).round, notes: "Interest and fees received on the loan"
+      amount_cents: (@plan.income * (@plan.rate || 1)).round,
+      notes: recovery? ? "Recovery: received after the loan was written off" : "Interest and fees received on the loan"
     )
     @receipt.update_columns(portfolio_cashflow_id: row.id)
   end
@@ -286,36 +370,27 @@ class LoanReceiptPoster
   def sell
     return unless @plan.principal.positive?
 
-    held = @loan.fund.portfolio_investments.allocatable_buys(@loan.portfolio_company_id, @loan.investment_instrument_id).sum(:net_quantity).to_d
     # The receipt is saved already, so what was owed before it is worked out from the figures read earlier
-    owed = principal_left(@lent)
-    units = @plan.principal >= owed ? held : (held * @plan.principal / owed).round(8)
-    sale = PortfolioInvestment.new(
-      entity_id: @loan.entity_id, fund_id: @loan.fund_id, portfolio_company_id: @loan.portfolio_company_id, portfolio_company_name: @loan.borrower_name,
-      investment_instrument_id: @loan.investment_instrument_id, investment_date: @on, quantity: -units,
-      ex_expenses_base_amount_cents: @plan.principal.round, ref_id: @receipt.id, notes: "Loan principal received"
-    )
-    # Units come off at once, not in a background job: the next repayment must see what is left
-    sale.created_by_import = true
-    result = PortfolioInvestmentCreate.call(portfolio_investment: sale)
-    unless result.success?
-      @errors.concat(Array(result[:errors]).presence || sale.errors.full_messages.presence || ["The holding sale could not be saved"])
-      return
-    end
-    @receipt.update_columns(portfolio_investment_id: sale.id)
+    result = LoanHoldingSale.call(@loan, on: @on, principal_cents: @plan.principal, owed_cents: principal_left(@lent), proceeds_cents: @plan.principal,
+                                         ref_id: @receipt.id, notes: "Loan principal received")
+    return @errors.concat(result.errors) unless result.ok?
+
+    @receipt.update_columns(portfolio_investment_id: result.sale.id)
   end
 
   def follow_up
-    # E26: later interest is worked out on the smaller loan
-    LoanDuesRebuilder.call(@loan, @loan.active_version, from: @on) if @plan.early.positive?
+    # E26: later interest is worked out on the smaller loan. A payment list can't be, so after a settlement its later
+    # payments stay as listed until the rest is written off
+    LoanDuesRebuilder.call(@loan, @loan.active_version, from: @on) if @plan.early.positive? && !(settlement? && @loan.active_version.uploaded?)
     LoanPositionRefresher.call(@loan)
-    self.class.set_status(@loan)
+    # H57: a recovery never opens a written-off loan again
+    self.class.set_status(@loan) unless recovery?
   end
 
   def money(cents) = FundLedgerFormat.money(cents, @loan.currency)
 
   # Undoes one receipt: a second row records who and why, the income row and the sale go, and the payments reopen from
-  # their own dates. Worked example H23
+  # their own dates. Worked examples H23, E48
   class Reversal
     def initialize(receipt, user, reason)
       @receipt = receipt
@@ -334,7 +409,7 @@ class LoanReceiptPoster
 
         undo
       end
-      LoanReceiptPoster.check_holding(@loan) if @errors.empty?
+      LoanReceiptPoster.after_commit(@loan) if @errors.empty?
       Result.new(receipt: @receipt, errors: @errors)
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed => e
       Result.new(errors: e.record.errors.full_messages.presence || [e.message])
@@ -347,12 +422,21 @@ class LoanReceiptPoster
 
       @errors << "Say why this receipt is being reversed" if @reason.length < MIN_REASON
       @errors << "#{I18n.l(@receipt.received_on)} falls in a closed period" if LoanReceiptPoster.period_closed?(@loan, @receipt.received_on)
+      check_write_off
       live = @loan.loan_receipts.live.reload.to_a
       @errors << "Money this receipt put on account has been used since. Reverse the receipt that used it first" if @receipt.on_account_cents.positive? && live.sum(0.to_d, &:on_account_cents) < @receipt.on_account_cents
       # Later payments were worked out, and paid, on the smaller loan
       later = live.select { |r| r.id > @receipt.id && r.received_on >= @receipt.received_on }.max_by(&:id)
       @errors << "A later receipt, of #{I18n.l(later.received_on)}, was worked out after this early repayment. Reverse that one first" if @receipt.early_principal_cents.positive? && later
       @errors << "The principal from this receipt is already in a distribution to investors. Remove it from the distribution first" if @receipt.portfolio_investment&.capital_distribution_id
+    end
+
+    # H57: the write-off gave up what was left after this money, so taking it back would leave part of the loan unexplained
+    def check_write_off
+      return if @receipt.kind == "recovery"
+
+      after = LoanReceiptPoster.write_offs(@loan).where(decided_at: @receipt.created_at..).minimum(:effective_on)
+      @errors << "Part of the loan was written off on #{I18n.l(after)}, after this receipt. Ask an approver to undo the write-off first" if after
     end
 
     def undo

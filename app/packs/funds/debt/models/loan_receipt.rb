@@ -4,7 +4,8 @@
 class LoanReceipt < ApplicationRecord
   audited associated_with: :loan
 
-  KINDS = %w[received applied reversal].freeze
+  # settlement: paid to end a loan in default for less. recovery: arrived after a write-off (H57)
+  KINDS = %w[received applied reversal settlement recovery].freeze
   EXCESS_USES = { "on_account" => "Keep on account", "early" => "Early repayment" }.freeze
 
   belongs_to :entity

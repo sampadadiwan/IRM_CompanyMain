@@ -1,0 +1,10 @@
+<%# What Watch does. Locals: loan, decision %>
+<div id="loan_watch_summary">
+  <% if decision.open? || decision.new_record? %>
+    <%= loan_watch_summary(loan) %>
+    <h6 class="mt-3">Is this the right action?</h6><%= loan_status_guide %>
+  <% else %>
+    <p id="watch_done">Watch, from <%= l(decision.effective_on) %>.</p>
+  <% end %>
+  <% if !decision.suggested? && decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="watch_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+</div>

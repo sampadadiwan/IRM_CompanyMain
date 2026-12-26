@@ -69,7 +69,9 @@ module CapHive
         # jarvis_review_pack/ is the JarvisReviewPack:: namespace (JarvisReviewPack::CapitalCall) in the jarvis pack - docs/modules/ai/jarvis/jarvis_reviews_design.md
         path_str.match?(%r{/jarvis_review_pack(/|$)}) ||
         # jarvis_brief/ is the JarvisBrief:: namespace (JarvisBrief::OverdueCalls, ::Context) in the jarvis pack - docs/modules/ai/jarvis/jarvis_brief_me_design.md
-        path_str.match?(%r{/jarvis_brief(/|$)})
+        path_str.match?(%r{/jarvis_brief(/|$)}) ||
+        # loan_credit_effects/ is the LoanCreditEffects:: namespace (LoanCreditEffects::WriteOff) in the debt pack - openspec/changes/debt-fund-management
+        path_str.match?(%r{/loan_credit_effects(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

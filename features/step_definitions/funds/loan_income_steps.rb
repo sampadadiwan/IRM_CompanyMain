@@ -89,18 +89,18 @@ Then('{string} is marked as so far') do |month|
   expect(page).to have_css("#loan_income tbody tr", text: /#{month}\s*so far/)
 end
 
-# Read from the screen: opening + earned − received − added = closing, each month opens where the last one closed, and
+# Read from the screen: opening + earned − received − added − reversed = closing, each month opens where the last one closed, and
 # each column of movements adds up to its total
 Then('every income row adds up') do
   rows = li_rows
   amount = ->(row, name) { li_amount(row[name].to_s) }
   rows.each_value do |row|
-    earned = ["Interest earned", "PIK interest", "Fees and charges"].sum { |name| amount.call(row, name) }
-    expect(amount.call(row, "Opening") + earned - amount.call(row, "Received") - amount.call(row, "Added to the loan")).to eq(amount.call(row, "Interest receivable")), row.inspect
+    earned = ["Interest earned", "PIK interest", "Fees and charges", "Recovery"].sum { |name| amount.call(row, name) }
+    expect(amount.call(row, "Opening") + earned - amount.call(row, "Received") - amount.call(row, "Added to the loan") - amount.call(row, "Reversed")).to eq(amount.call(row, "Interest receivable")), row.inspect
   end
   months = rows.except("Total").values
   months.each_cons(2) { |a, b| expect(b["Opening"]).to eq(a["Interest receivable"][/\A[₹$][\d,.]+( \w+)?/]) }
-  ["Interest earned", "PIK interest", "Fees and charges", "Received", "Added to the loan", "Tax withheld"].each do |name|
+  ["Interest earned", "PIK interest", "Fees and charges", "Recovery", "Received", "Added to the loan", "Reversed", "Tax withheld"].each do |name|
     expect(months.sum { |row| amount.call(row, name) }).to eq(amount.call(rows["Total"], name)), name
   end
   expect(page).to have_no_css("#income_mismatch")

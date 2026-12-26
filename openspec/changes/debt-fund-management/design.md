@@ -1304,7 +1304,7 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | Page / frame / job | Rows shown or processed | Queries (budget, independent of rows) | Preloads / grouped queries | Per-row lookups avoided |
 |---|---|---|---|---|
 | Fund page, Loans screen badge | 1 count | ≤ 1 | `count` on `loans` | – |
-| Overview | 10 items, 6 cards, 12 months | ≤ 18 | One query per item kind; grouped sums | Borrower names from `loans` |
+| Overview | 10 items, 6 cards, 12 months | ≤ 20 | One query per item kind (credit decisions and covenants added in phase 4); grouped sums | Borrower names from `loans` |
 | Loan book | 25 a page | ≤ 14 | Holding, current version | Status, days late |
 | Dues | 25 a page | ≤ 14 | Loan; matches with receipts | Settled amount is stored |
 | Credit | 25 a page | ≤ 14 | Covenant, latest test by grouped max | Latest result |

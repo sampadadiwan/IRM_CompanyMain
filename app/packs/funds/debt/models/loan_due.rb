@@ -1,9 +1,11 @@
 # ③ One payment the borrower owes. Scheduled dues come from the terms and are rebuilt when terms change; a paid due
 # is never touched, and a replaced one stays as history.
+# Written off: given up with the rest of the loan. It stays on the page, but is no longer owed, overdue or part of what is due.
 # Worked examples H9, H11, E8 — openspec/changes/debt-fund-management/business-rules.md#1-terms-schedule-and-draws--phase-1
+# H57 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanDue < ApplicationRecord
   STATES = { "open" => "Due", "part" => "Part paid", "paid" => "Paid", "replaced" => "Replaced",
-             "cancelled" => "Cancelled", "waiting_for_rate" => "Waiting for rate" }.freeze
+             "cancelled" => "Cancelled", "waiting_for_rate" => "Waiting for rate", "written_off" => "Written off" }.freeze
   UNPAID = %w[open part waiting_for_rate].freeze
 
   belongs_to :entity
@@ -41,6 +43,13 @@ class LoanDue < ApplicationRecord
             else paid >= total_cents ? "paid" : "part"
             end
     update!(settled_cents: paid, state:, settled_on: (matches.map { |m| m.loan_receipt.received_on }.max if state == "paid"))
+  end
+
+  # Owed again after a write-off is undone, from its own date
+  def reopen!
+    settle!
+    # Its floating rate was never recorded, so it still has no amount
+    update!(state: "waiting_for_rate") if estimated && total_cents.zero? && pik_cents.zero?
   end
 
   # Whole days past the due date; a payment due today is not late (E24)

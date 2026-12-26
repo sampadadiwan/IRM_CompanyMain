@@ -1,6 +1,6 @@
 <%# The popup's body: header and form, in the frame of loan_receipts/_modal %>
 <%= turbo_frame_tag "loan_receipt_frame" do %>
-  <div class="modal-header"><h5 class="modal-title mb-0"><%= @sent.key?(:apply) ? "Use money on account" : "Record receipt" %>: <%= @loan.borrower_name %></h5>
+  <div class="modal-header"><h5 class="modal-title mb-0"><%= @sent.key?(:apply) ? "Use money on account" : (@sent[:treat_as] == "recovery" ? "Record recovery" : "Record receipt") %>: <%= @loan.borrower_name %></h5>
     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <%= render "loan_receipts/form", loan: @loan, sent: @sent, payments: @payments, result: nil %>
 <% end %>

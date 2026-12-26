@@ -21,7 +21,8 @@
 - [12. Fund borrowing and compliance](#12-fund-borrowing-and-compliance)
 - [13. Approvals, access and notifications](#13-approvals-access-and-notifications)
 - [14. AI](#14-ai)
-- [15. What hasn't been checked](#15-what-hasnt-been-checked)
+- [15. Choices made during the build](#15-choices-made-during-the-build)
+- [16. What hasn't been checked](#16-what-hasnt-been-checked)
 - [Sign-off](#sign-off)
 
 ---
@@ -46,6 +47,7 @@ flowchart LR
 | **Decided** | The product owner has ruled on it |
 | **Approved** | Part of a design the product owner has approved |
 | **Assumed** | Our working choice. Please confirm it |
+| **Recommended** | Chosen by the build team while the product owner was away, on their instruction to go ahead. Please confirm it |
 
 **Terms used throughout**
 
@@ -306,7 +308,53 @@ These were open questions. The product owner accepted the recommendation on each
 
 ---
 
-## 15. What hasn't been checked
+## 15. Choices made during the build
+
+These came up while building phase 4. Each is how CapHive works now, or will once phase 4 is released.
+
+**Covenants (the promises a borrower makes)**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| V1 | The suggested fix-by date counts from the day the breach is recorded, not the test date | Tested 31/03, recorded 10/04, 30 days to fix: 10/05 | Recommended | |
+| V2 | Reaching the warning level is already a warning when the promise is "at most"; when it is "at least", only going below it is | Warning at 3.5x, result 3.5x: early warning | Recommended | |
+| V3 | A result can be recorded only for a planned test date. A document can be accepted early | – | Recommended | |
+| V4 | A negative figure under an "at most" ratio needs a note, because it can look like a pass | Profit is negative, so debt ÷ profit is −3.0x | Recommended | |
+| V5 | Stopping a covenant needs a reason. Its results stay | – | Recommended | |
+
+**Status and approvals**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| A8 | A suggestion that was dismissed isn't made again for the same payment or result | Default dismissed as a bank error stays dismissed | Recommended | |
+| A9 | Moving a loan to Watch, and from Watch back to Performing, needs no approval | Income and value don't change | Recommended | |
+| A10 | A request is emailed to everyone who can approve it. A covenant breach is emailed to the operations team | – | Recommended | |
+| A11 | A default can't be dated in the future, before the first draw, or before an earlier default ended | – | Recommended | |
+| A12 | Interest earned while in default stays out of income after the loan recovers, until it is paid | – | Recommended, **Auditor** | |
+| A13 | Money received while in default is income up to the interest and fees it pays. Principal is never income | – | Recommended, **Auditor** | |
+
+**Write-offs**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| W1 | Writing off all the principal also gives up unpaid interest and closes the loan | Orion: ₹2.40 cr and its unpaid interest | Recommended, **Auditor** | |
+| W2 | Writing off part gives up principal only. Payments already due stay owed | – | Recommended, **Auditor** | |
+| W3 | Part of a loan can't be written off if it uses an uploaded payment list | Its later payments can't be worked out again | Recommended | |
+| W4 | After a part write-off, the rest of the loan keeps its value, up to the principal still owed | Valued at ₹1.60 cr, ₹3.00 cr of ₹4.00 cr written off: value becomes ₹1.00 cr | Recommended, **Auditor** | |
+| W5 | A write-off can't be undone after more money arrives, or once it is in a distribution to investors | Reverse the receipt first | Recommended | |
+| W6 | On a loan in another currency, the whole loss shows as price, none as currency | – | Recommended, **Auditor** | |
+| W7 | CapHive doesn't say whether the borrower still owes a written-off amount by law. It says the fund stops counting it as owed, and that later money is recorded as a recovery. To let the borrower off for good, use Restructure and Forgive | – | Recommended, **Legal** | |
+
+**Hiding loan ratios from investors**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| H1 | A document template that lists all of a fund's ratios skips the loan ratios. Every other ratio prints as before | Closes the last way a loan ratio could reach an investor's document | Recommended | |
+| H2 | Ordinary IRR and MOIC per company stay visible to investors when a fund shares its ratios, and those rows name the borrower. This is how every fund works today; only the loan ratios are hidden | Investor's Excel shows "Kaveri Logistics, IRR −12.77%". To hide borrower names, don't share the fund's ratios | Existing behaviour, kept | |
+
+---
+
+## 16. What hasn't been checked
 
 | Point | What we'll do |
 |---|---|

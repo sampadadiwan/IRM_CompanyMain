@@ -6,6 +6,9 @@
   # Shown only when there is something in them, so the table fits a laptop
   fees = !@statement.total.fees.zero?
   tax = !@statement.total.tax.zero?
+  # Only for a loan that has been in default or written off
+  reversed = !@statement.total.reversed.zero?
+  recovery = !@statement.total.recovery.zero?
 %>
 <div class="card shadow-sm border-0 mb-4"><div class="card-body">
   <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
@@ -27,8 +30,10 @@
         <th class="text-end">+ Interest earned</th>
         <% if pik %><th class="text-end">+ PIK interest<%= loan_tip("Interest that is added to the loan instead of being paid") %></th><% end %>
         <% if fees %><th class="text-end">+ Fees and charges</th><% end %>
+        <% if recovery %><th class="text-end">+ Recovery<%= loan_tip("Money that came after the loan was written off. All of it is income, in the month it arrived") %></th><% end %>
         <th class="text-end">− Received<%= loan_tip("Interest and fees received in the month, tax withheld included, whichever month they were for. Principal and money kept on account are not income, so they are not here") %></th>
         <% if pik %><th class="text-end">− Added to the loan<%= loan_tip("PIK interest that became part of the principal in the month") %></th><% end %>
+        <% if reversed %><th class="text-end">− Reversed<%= loan_tip("Interest counted earlier and not received when the loan went into default. The borrower still owes it. It counts again when it is received") %></th><% end %>
         <th class="text-end">= Interest receivable<%= loan_tip("Interest and fees earned and not yet received: what is due and unpaid, plus what is accrued") %></th>
         <th class="text-end">Overdue<%= loan_tip("Due by the end of the month and still unpaid then, principal included") %></th>
         <th class="text-end">Accrued<%= loan_tip("Interest earned by the end of the month but not yet due. Accrued interest at the top of the page counts a day only once it is over, so the two differ a little on the last day of a month") %></th>
@@ -39,13 +44,13 @@
           <tr id="income_<%= row.from.strftime("%Y_%m") %>">
             <td class="text-nowrap"><%= loan_month(row.from) %><% if row.so_far %><div class="text-muted">so far</div><% end %>
               <% if row.waiting %><div><span class="badge bg-warning-subtle text-warning">Waiting for rate</span></div><% end %></td>
-            <%= render "loan_incomes/amounts", row:, pik:, fees:, tax: %>
+            <%= render "loan_incomes/amounts", row:, pik:, fees:, tax:, reversed:, recovery: %>
           </tr>
         <% end %>
       </tbody>
       <tfoot><tr class="fw-bold" id="income_total">
         <td>Total<%= loan_tip("Earned and received are added up. Opening is from the first month; the other balances are from the last") %></td>
-        <%= render "loan_incomes/amounts", row: @statement.total, pik:, fees:, tax: %>
+        <%= render "loan_incomes/amounts", row: @statement.total, pik:, fees:, tax:, reversed:, recovery: %>
       </tr></tfoot>
     </table>
   </div>

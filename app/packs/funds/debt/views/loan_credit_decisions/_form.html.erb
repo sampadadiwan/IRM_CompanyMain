@@ -1,0 +1,23 @@
+<%# Ask for a decision. The fields and the consequences of each kind are its own partials; the reason, who approves and the
+    buttons are the same for all. The reason isn't `required`, so an empty one gets its kind's own message (X36). Redrawn
+    in place when refused. Locals: loan, decision, suggestion (the one being taken up, or nil), return_to, errors %>
+<% now = LoanCreditDecider.immediate?(loan, decision.kind) %>
+<%= form_with model: decision, scope: :loan_credit_decision, url: loan_loan_credit_decisions_path(loan), method: :post, id: "loan_credit_decision_form",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |form| %>
+  <%= hidden_field_tag :kind, decision.kind, id: nil %>
+  <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
+  <%= hidden_field_tag :decision_id, suggestion.id, id: nil if suggestion %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="decision_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <% if suggestion %><div class="alert alert-info" id="decision_suggested"><i class="ti ti-bulb"></i> CapHive suggested this on <%= l(suggestion.created_at.to_date) %>. You can change the details first.</div><% end %>
+    <%= render "loan_credit_decisions/forms/#{decision.kind}", form:, loan:, decision: %>
+    <div class="mb-3">
+      <%= label_tag "loan_credit_decision_reason", "Reason", class: "form-label" %><%= loan_tip("Whoever approves this reads it, and it stays in the loan’s History") %>
+      <%= form.text_area :reason, value: decision.reason, id: "loan_credit_decision_reason", rows: 2, maxlength: 1000, class: "form-control" %>
+    </div>
+    <%= render "loan_credit_decisions/summaries/#{decision.kind}", loan:, decision: %>
+    <p class="text-muted mt-3 mb-0" id="decision_approval"><i class="ti ti-user-check"></i> <%= loan_credit_approval_note(loan, decision.kind) %></p>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary", id: "send_decision" do %><i class="ti <%= now ? "ti-check" : "ti-send" %>"></i> <%= now ? LoanCreditHelper::CREDIT_ACTIONS[decision.kind].first : "Send for approval" %><% end %></div>
+<% end %>

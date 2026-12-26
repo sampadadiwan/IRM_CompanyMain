@@ -1,0 +1,37 @@
+<%# What a write-off does, before it is sent and again for the approver (H57). Locals: loan, decision %>
+<div id="loan_write_off_summary">
+  <% if decision.status.in?([nil, "suggested", "requested"]) %>
+    <% sums = LoanWriteOffPreview.new(loan, on: decision.effective_on, amount_cents: decision.amount_cents) %>
+    <% if sums.amount > sums.owed %>
+      <div class="alert alert-warning">Only <%= loan_money(sums.owed, loan.currency) %> of principal is still owed.</div>
+    <% else %>
+      <div class="table-responsive"><table class="table table-bordered align-middle" id="write_off_before_after">
+        <thead><tr><th></th><th class="text-end">Before</th><th class="text-end">After</th></tr></thead>
+        <tbody>
+          <tr><td>Principal owed</td><td class="text-end"><%= loan_money(sums.owed, loan.currency) %></td><td class="text-end"><%= loan_money(sums.left, loan.currency) %></td></tr>
+          <tr><td>Unpaid interest and fees already due</td><td class="text-end"><%= loan_money(sums.unpaid_income, loan.currency) %></td><td class="text-end"><%= loan_money(sums.everything? ? 0 : sums.unpaid_income, loan.currency) %></td></tr>
+          <tr><td>Value of the fund’s holding</td><td class="text-end"><%= loan_money(sums.value_before, loan.currency) %></td><td class="text-end"><%= loan_money(sums.value_after, loan.currency) %></td></tr>
+        </tbody>
+      </table></div>
+      <p id="write_off_loss"><strong>Loss on the holding: <%= loan_money(sums.cost_lost, loan.fund.currency) %></strong><%= loan_tip("What the fund paid for the units it gives up. It differs from the principal when the loan was bought for more or less than its face value, or in another currency") %></p>
+      <% if !sums.everything? && sums.others_hold? %><p class="text-muted">Another fund also holds this loan, so its price per unit stays as it is and this fund’s value falls with its units. Use Change value afterwards if it is worth more.</p><% end %>
+      <%= loan_write_off_summary(loan, decision, sums) %>
+    <% end %>
+  <% else %>
+    <p id="write_off_done"><%= loan_money(decision.amount_cents, loan.currency) %> of principal, out of <%= loan_money(decision.principal_cents, loan.currency) %> owed, on <%= l(decision.effective_on) %>.</p>
+    <% if decision.status == "approved" %>
+      <%# Undo: shown to the approver before confirming %>
+      <% if (refusal = LoanCreditEffects::WriteOff.undo_refusal(decision)) %><div class="alert alert-warning" id="undo_refused">It can’t be undone now. <%= refusal %>.</div>
+      <% else %>
+        <%= fs_action_summary([
+              ["amber", "ti-building-bank", "#{loan_money(decision.amount_cents, loan.currency)} is owed again", "The fund’s holding gets its units back, and the loss is removed"],
+              ["amber", "ti-calendar", "Unpaid payments are owed again", "Days late count from their original dates"],
+              ["blue", "ti-chart-line", "The value goes back to what it was", "Unless a newer value has been saved since"],
+              ["grey", "ti-list-details", "The write-off stays on record", "Shown as undone, with your reason"]
+            ], intro_action: "Undo write-off") %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="write_off_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+  <% unless decision.persisted? %><h6 class="mt-3">Is this the right action?</h6><%= loan_value_guide %><% end %>
+</div>

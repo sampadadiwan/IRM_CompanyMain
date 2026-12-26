@@ -1,0 +1,28 @@
+<%# The Covenants list on the fund's Credit screen: every covenant still tested, most urgent first. Locals: fund, loans %>
+<% rows = LoanCovenantList.new(loans, user: current_user).current %>
+<% can_record = loan_editor? %>
+<div class="card shadow-sm border-0 mb-4" id="loan_covenants_panel"><div class="card-body">
+  <h5 class="mb-3">Covenants (<%= rows.size %>)<%= loan_tip("Promises in the loan agreements, most urgent first. The bar shows how much of the limit is used. A result exactly at the limit passes") %></h5>
+  <% if rows.any? %>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_covenants">
+      <thead><tr><th>Borrower</th><th>Promise</th><th>Limit<%= loan_tip("The limit the latest result was judged by, and any change still to come") %></th>
+        <th>Latest<%= loan_tip("The latest figure recorded, and how far it is from the limit") %></th><th>Result</th><th>What to do next</th><% if can_record %><th></th><% end %></tr></thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr id="<%= dom_id(row.covenant) %>">
+            <td><%= link_to row.loan.borrower_name, loan_path(row.loan, tab: "credit-tab") %><div class="text-muted"><%= row.loan.name %></div></td>
+            <td><%= row.covenant.name %><% if row.covenant.plain_words.present? %><%= loan_tip(row.covenant.plain_words) %><% end %></td>
+            <td><%= render "loan_covenants/limit", row: %></td>
+            <td><%= render "loan_covenants/latest", row: %></td>
+            <td><%= loan_covenant_badge(row.state, loan_covenant_state(row)) %></td>
+            <td><% loan_covenant_next(row).each do |line| %><div><%= line %></div><% end %></td>
+            <% if can_record %><td><%= render "loan_covenants/actions", row:, return_to: "credit" %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <%= empty_state("No covenants yet.", icon: "checklist", compact: true, hint: ("Open a loan and choose Credit, then Add covenant, to have CapHive track what its borrower promised." if can_record)) %>
+  <% end %>
+</div></div>
+<% if can_record %><%= render "loan_covenants/modal" %><% end %>

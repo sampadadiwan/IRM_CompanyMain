@@ -26,7 +26,7 @@ Feature: Loans screens: Overview, Loan book and Dues
     When I go to the "Loan book" screen and back to Overview
     Then the expected and received chart is drawn
 
-  # H36. Until non-accrual is built (phase 4) Orion's interest counts: yield (1.40 + 0.96 + 0.72) / 17.30, accrued
+  # H36. No default is approved here, so Orion's interest counts (H60 is the same fund with one): yield (1.40 + 0.96 + 0.72) / 17.30, accrued
   # 34.61 + 12.13 + 3.72 lakh
   Scenario: H36 Six cards say where the fund stands
     Given the Alpha Credit Fund loans
@@ -39,11 +39,11 @@ Feature: Loans screens: Overview, Loan book and Dues
       | At risk 90+           | 20%              |
       | Accrued interest      | ₹50,46,333.39    |
     And principal by days late is:
-      | Not late     | ₹10,00,00,000.00 · 1 loan |
-      | 1–30 days    | None                      |
-      | 31–60 days   | ₹6,00,00,000.00 · 1 loan  |
-      | 61–90 days   | None                      |
-      | Over 90 days | ₹4,00,00,000.00 · 1 loan  |
+      | Not late        | ₹10,00,00,000.00 · 1 loan |
+      | 1–29 days       | None                      |
+      | 30–59 days      | ₹6,00,00,000.00 · 1 loan  |
+      | 60–89 days      | None                      |
+      | 90 days or more | ₹4,00,00,000.00 · 1 loan  |
 
   # H37
   Scenario: H37 The Overdue card opens the payments that add up to it
@@ -146,7 +146,7 @@ Feature: Loans screens: Overview, Loan book and Dues
     Given Kaveri has its sample loan
     And the fund has 60 loans like it
     When I open each Loans screen from the fund page
-    Then "loan_overviews" ran at most 18 queries
+    Then "loan_overviews" ran at most 20 queries
     And "loan_dues" ran at most 14 queries
     And the attention list shows 10 rows "and 50 more"
     And "loans" ran at most 14 queries

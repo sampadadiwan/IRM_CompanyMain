@@ -1,0 +1,15 @@
+<%# Credit items of the loan page's Actions menu. One that can't be used is greyed out and says why. Locals: loan %>
+<li><hr class="dropdown-divider"></li>
+<li><h6 class="dropdown-header">Credit</h6></li>
+<% if (refusal = LoanCreditDecider.loan_refusal(loan)) %>
+  <li><span class="dropdown-item-text text-muted" id="credit_unavailable"><%= refusal %></span></li>
+<% else %>
+  <% loan_credit_menu(loan).each do |kind, label, why_not| %>
+    <% if why_not %>
+      <li><span class="dropdown-item-text text-muted" id="credit_<%= kind %>_unavailable" aria-disabled="true"><%= label %><span class="d-block"><i class="ti ti-info-circle"></i> <%= why_not %></span></span></li>
+    <% else %>
+      <li><%= link_to label, new_loan_loan_credit_decision_path(loan, kind:), class: "dropdown-item", id: "credit_#{kind}", data: { turbo_frame: "loan_credit_decision_frame" } %></li>
+    <% end %>
+  <% end %>
+<% end %>
+<li><hr class="dropdown-divider"></li>

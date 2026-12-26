@@ -1,0 +1,6 @@
+<%# Which action fits what happened, in the covenant popups %>
+<h6 class="mt-3">Is this the right action?</h6>
+<div class="table-responsive mb-3"><table class="table table-bordered align-middle mb-0" id="covenant_guide">
+  <thead><tr><th>What happened</th><th>What to do</th></tr></thead>
+  <tbody><% LoanCovenantsHelper::COVENANT_GUIDE.each do |what, action| %><tr><td><%= what %></td><td><%= action %></td></tr><% end %></tbody>
+</table></div>

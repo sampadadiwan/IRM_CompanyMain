@@ -1,0 +1,10 @@
+<%# The latest figure, how much of the limit it uses, and the room left. Locals: row %>
+<% test, covenant, currency = row.latest, row.covenant, row.loan.currency %>
+<% if test&.value %>
+  <%= loan_covenant_figure(covenant, test.value, currency) %>
+  <% if (used = loan_covenant_used(covenant, test)) %>
+    <div class="progress mt-1" role="progressbar" aria-label="How much of the limit is used" aria-valuenow="<%= used %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-<%= { "breach" => "danger", "warning" => "warning" }.fetch(test.result, "success") %>" style="width: <%= used %>%"></div></div>
+  <% end %>
+  <div class="text-muted"><%= loan_covenant_room(covenant, test.value, test.limit_used, currency) %></div>
+<% else %>–<% end %>
+<% if test %><div class="text-muted">For <%= l(test.test_on) %></div><% end %>

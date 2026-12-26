@@ -141,7 +141,8 @@ module LoanTermsAction
       loan.commitment_cents = LoanTerms.cents(version.terms.dig("principal", "face_value"))
       loan.partly_modelled = LoanTerms.partly_modelled?(version.terms)
       loan.save!
-      LoanDuesRebuilder.call(loan, version, from: first ? nil : version.effective_from)
+      # Another fund's loan on these terms may have been written off: nothing of it is owed again
+      LoanDuesRebuilder.call(loan, version, from: first ? nil : version.effective_from) unless loan.closed_by_write_off?
       LoanPositionRefresher.call(loan)
     end
   end

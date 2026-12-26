@@ -12,6 +12,13 @@
         If it were changed here, the loan would still show the full amount as owed while the fund's holding, value and returns showed something else.
         <strong>To change it, open the loan and choose Correct beside the draw.</strong> That updates both.
       <% end %>
+    <% elsif maker.is_a?(LoanCreditDecision) %>
+      <%# H57 %>
+      <%= render "loan_draws/locked", loan: maker.loan, id: "loan_write_off_note",
+                 title: "This sale was created by a loan write-off, so it can't be edited or deleted here" do %>
+        CapHive added it for no money when <%= loan_money(maker.amount_cents, maker.loan.currency) %> of principal owed by <%= maker.loan.borrower_name %> was written off on <%= l(maker.effective_on) %>. No money came in, so the cost of these units is a loss.
+        <strong>To undo it, open the loan and choose Undo write-off.</strong> An approver can do that until more money arrives.
+      <% end %>
     <% elsif maker %>
       <%= render "loan_draws/locked", loan: maker.loan, id: "loan_sale_note",
                  title: "This sale was created by a loan receipt, so it can't be edited or deleted here" do %>

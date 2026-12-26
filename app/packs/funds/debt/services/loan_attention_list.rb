@@ -1,14 +1,17 @@
 # ⑥ What needs attention on a fund's loans, most urgent first. One list behind the Overview, its count and the morning email.
 # Late payments are read from the dues themselves, so this list, the Overdue card and the Dues screen always agree.
 # Worked examples H35, E19, E24, E31, E34 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
+# H54, H59, E50, X34 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanAttentionList
-  # kind: "overdue", "approval", "waiting_for_rate", "due_soon"; action: { label:, path: }, always a full page.
+  # kind: a key of RANKS; action: { label:, path: }, always a full page.
   # date: the day the item is about. Kept apart from the texts, because a screen and an email write dates differently
-  Item = Struct.new(:kind, :rank, :loan, :title, :detail, :amount_cents, :currency, :action, :date, keyword_init: true)
+  # key: tells two items of one kind on one loan apart, such as two breached covenants
+  Item = Struct.new(:kind, :rank, :loan, :title, :detail, :amount_cents, :currency, :action, :date, :key, keyword_init: true)
   Late = Struct.new(:cents, :since, :payments, :days, keyword_init: true)
 
-  # The design's order (design.md, card ⑥). Default, covenants, borrowing and period close fill the gaps in later phases
-  RANKS = { "overdue" => 2, "approval" => 5, "waiting_for_rate" => 6, "due_soon" => 8 }.freeze
+  # The design's order (design.md, card ⑥). Borrowing and period close join in later phases
+  RANKS = { "in_default" => 1, "overdue" => 2, "covenant_breach" => 3, "suggestion" => 4, "approval" => 5, "waiting_for_rate" => 6, "covenant_missing" => 6,
+            "covenant_untestable" => 6, "covenant_warning" => 7, "due_soon" => 8 }.freeze
   SOON_DAYS = 7
   OWED = "loan_dues.interest_cents + loan_dues.principal_cents + loan_dues.fee_cents".freeze
   # Past its date and not fully paid. Due today is not late (E24)
@@ -28,7 +31,7 @@ class LoanAttentionList
   end
 
   # @return [Array<Item>]
-  def call = @call ||= sorted(overdue + approvals + waiting_for_rate + due_soon)
+  def call = @call ||= sorted(in_default + overdue + covenants + suggestions + approvals + decisions_waiting + waiting_for_rate + due_soon)
 
   # Every loan of the fund this user may see
   def loans = @loans ||= loan_scope.order(:borrower_name, :id).to_a
@@ -42,7 +45,7 @@ class LoanAttentionList
   end
 
   # E19: late, but the terms give the borrower a few days before anyone is reminded
-  def in_grace = loans.select { |loan| late[loan.id] && !past_grace?(loan) }
+  def in_grace = loans.select { |loan| late[loan.id] && !loan.in_default? && !past_grace?(loan) }
 
   # The terms each loan runs on, one query for all
   def terms_of(loan) = versions.fetch(loan.investment_instrument_id, []).find { |v| v.status == "active" }
@@ -53,13 +56,53 @@ class LoanAttentionList
 
   def loan_scope = Pundit.policy_scope!(@user, Loan).where(fund_id: fund.id)
 
+  # Decided already: what is left is getting the money back. Instead of an overdue row, never as well
+  def in_default
+    loans.select { |loan| loan.in_default? && loan.status != "closed" }.map do |loan|
+      row = late[loan.id]
+      item("in_default", loan, title: row ? "#{days(row.days)} overdue" : "In default", detail: row ? "Interest isn't counted" : "Nothing is overdue, but interest isn't counted",
+                               amount_cents: row ? row.cents : 0, date: row&.since || loan.non_accrual_from || on, action: credit_action(loan, "Review recovery"))
+    end
+  end
+
   def overdue
     loans.filter_map do |loan|
-      next unless late[loan.id] && past_grace?(loan)
+      next unless late[loan.id] && !loan.in_default? && past_grace?(loan)
 
       row = late[loan.id]
       item("overdue", loan, title: "#{days(row.days)} overdue", detail: "#{row.payments} #{'payment'.pluralize(row.payments)} unpaid",
                             amount_cents: row.cents, date: row.since, action: receipt_action(loan))
+    end
+  end
+
+  # H59: a breach nobody has waived, a test with no answer, and a figure close to its limit
+  def covenants
+    covenant_results.filter_map do |test|
+      covenant = test.loan_covenant
+      loan = running[covenant.loan_id]
+      next if loan.nil?
+
+      # Listed until it is dealt with, by the day it must be fixed
+      date = test.result == "breach" && test.fix_by ? test.fix_by : test.test_on
+      label = test.result.in?(%w[missing untestable]) && editor? ? "Record result" : "Review covenant"
+      item("covenant_#{test.result}", loan, title: covenant_title(test, covenant, loan), detail: covenant_detail(test, covenant), amount_cents: 0, date:, action: credit_action(loan, label), key: test.id)
+    end
+  end
+
+  # H54: CapHive suggests, a person decides
+  def suggestions
+    decisions.select(&:suggested?).map do |decision|
+      loan = running.fetch(decision.loan_id)
+      item("suggestion", loan, title: "CapHive suggests #{decision.label}", detail: decision.reason.to_s.truncate(120).presence, amount_cents: 0, date: decision.effective_on,
+                               action: credit_action(loan, "Review"), key: decision.id)
+    end
+  end
+
+  def decisions_waiting
+    decisions.select(&:requested?).map do |decision|
+      loan = running.fetch(decision.loan_id)
+      item("approval", loan, title: "#{decision.label} is waiting for approval", detail: ("Asked for by #{decision.requested_by.full_name}" if decision.requested_by),
+                             amount_cents: decision.amount_cents || 0, date: (decision.requested_at || decision.updated_at).to_date, action: credit_action(loan, "Review"), key: decision.id)
     end
   end
 
@@ -104,6 +147,47 @@ class LoanAttentionList
     end
   end
 
+  # Loans that still have something to decide or test
+  def running = @running ||= loans.reject { |loan| loan.status == "closed" }.index_by(&:id)
+
+  # One query, the person who asked included
+  def decisions
+    @decisions ||= LoanCreditDecision.open.where(loan_id: running.keys).eager_load(:requested_by).order(:id).to_a
+  end
+
+  # One query with the covenants. A breach or a warning counts only while it is the latest result; a test without an
+  # answer stays until it has one, as on the Credit screen (LoanCovenantList)
+  def covenant_results
+    @covenant_results ||= begin
+      counting = LoanCovenantTest.counting.joins(:loan_covenant).where(loan_covenants: { loan_id: running.keys, ended_on: nil })
+      latest = counting.newest
+      latest.where(result: "breach").unwaived(on).or(latest.where(result: "warning")).or(counting.where(result: %w[missing untestable])).includes(:loan_covenant).references(:loan_covenant).to_a
+    end
+  end
+
+  # "Net debt is 4.3x, the most allowed is 4.0x"
+  def covenant_title(test, covenant, loan)
+    show = ->(value) { LoanCovenantLimit.text(value, covenant.unit, loan.currency) }
+    case test.result
+    when "breach"
+      return "#{covenant.name}: not kept" if test.value.nil? || test.limit_used.nil?
+
+      "#{covenant.name} is #{show.call(test.value)}, the #{covenant.compare == 'at_least' ? 'least' : 'most'} allowed is #{show.call(test.limit_used)}"
+    when "warning" then "#{covenant.name}: #{show.call((test.limit_used - test.value).abs)} of room left"
+    when "missing" then "#{covenant.name}: result missing"
+    else "#{covenant.name} can't be tested"
+    end
+  end
+
+  def covenant_detail(test, covenant)
+    case test.result
+    when "breach" then "Not within what the borrower promised"
+    when "warning" then "Still within the limit"
+    when "untestable" then test.note.to_s.truncate(120).presence
+    else covenant.plain_words.presence
+    end
+  end
+
   def versions
     @versions ||= LoanTermsVersion.where(investment_instrument_id: loans.map(&:investment_instrument_id), status: %w[active submitted])
                                   .order(:version_no).group_by(&:investment_instrument_id)
@@ -125,6 +209,9 @@ class LoanAttentionList
   end
 
   def receipt_action(loan) = editor? ? { label: "Record receipt", path: routes.loan_path(loan) } : open_action(loan)
+
+  # The loan page, on its Credit tab
+  def credit_action(loan, label) = { label:, path: routes.loan_path(loan, tab: "credit-tab") }
 
   def open_action(loan) = { label: "Open loan", path: routes.loan_path(loan) }
 

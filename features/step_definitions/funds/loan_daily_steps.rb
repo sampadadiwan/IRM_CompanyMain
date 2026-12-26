@@ -47,7 +47,7 @@ end
 
 # The firm's own web address is a different site to the test browser, so the link first asks for a sign-in there
 When("I follow the {string} link in {word}'s loan email") do |link, name|
-  address = ln_mail_page(name).find_link(link)[:href]
+  address = ln_mail_page(name).find_link(link, match: :first)[:href]
   visit address
   expect(page).to have_current_path(new_user_session_path)
   # The same page, on the address this browser is signed in to

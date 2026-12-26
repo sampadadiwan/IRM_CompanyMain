@@ -1,0 +1,14 @@
+<%# What a waiver does, before it is sent and again for the approver. Locals: loan, decision %>
+<% test = decision.loan_covenant_test %>
+<% if test && test.loan_covenant.loan_id == loan.id %>
+  <% covenant = test.loan_covenant %>
+  <% until_on = loan_covenant_waiver_until(decision) %>
+  <% figure = test.value ? loan_covenant_figure(covenant, test.value, loan.currency) : "The failed result" %>
+  <%= fs_action_summary([
+        ["amber", "ti-file-check", "The breach of #{covenant.name} shows as waived", until_on ? "From approval until #{l(until_on)}" : "From approval until the date you choose"],
+        ["green", "ti-history", "#{figure} stays on record", "It is still a failed test for #{l(test.test_on)}. If the figure is wrong, correct the result instead"],
+        ["red", "ti-calendar-exclamation", "The next test isn’t covered", (covenant.next_test_on ? "The one on #{l(covenant.next_test_on)} is judged as usual" : "Any later result is judged as usual")],
+        ["grey", "ti-cash", "The loan’s payments and value don’t change", "Nor does its status: that is a separate decision"]
+      ], intro_action: decision.status == "requested" ? "Approve" : "Send for approval") %>
+  <% if decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="waiver_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+<% end %>

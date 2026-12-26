@@ -4,7 +4,9 @@ class LoanOverviewsController < ApplicationController
   include LoanContext
 
   # Pill => the kinds of LoanAttentionList it shows
-  KINDS = { "payments" => %w[overdue due_soon], "approvals" => %w[approval], "rates" => %w[waiting_for_rate] }.freeze
+  # A loan in default is both late money and a credit matter
+  KINDS = { "payments" => %w[in_default overdue due_soon], "credit" => %w[in_default covenant_breach suggestion covenant_missing covenant_untestable covenant_warning],
+            "approvals" => %w[approval], "rates" => %w[waiting_for_rate] }.freeze
   ROWS = 10
 
   before_action :set_fund

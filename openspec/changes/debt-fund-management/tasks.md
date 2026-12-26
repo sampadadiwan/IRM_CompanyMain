@@ -51,20 +51,20 @@
 
 ## 4. Credit and ratios
 
-- [ ] 4.1 Add `loan_settings`. Build the three kinds of covenant, dated limits, early warnings, corrections, waivers with an end date, KPI suggestions and missed-test detection; verify the exact limit is a pass
-- [ ] 4.2 Build suggestions and decisions; verify nothing changes without approval
+- [x] 4.1 Add `loan_settings`. Build the three kinds of covenant, dated limits, early warnings, corrections, waivers with an end date, KPI suggestions and missed-test detection; verify the exact limit is a pass
+- [x] 4.2 Build suggestions and decisions; verify nothing changes without approval
 - [ ] 4.2a Build Restructure as approved in [phase4-restructure.md](phase4-restructure.md): new terms, forgive, add unpaid interest, swap for shares. First prove a ₹0 sale and a swap on a loan's holding in a test. Add its worked examples to business-rules.md. Verify existing investments keep their units, cost, value and screens
 - [ ] 4.2b When 4.2a is built, replace the "Not available yet" row in the Change terms popup
-- [ ] 4.2c Decisions Q3–Q5 and Q7: settlement counts as principal first, only in default; money after a write-off is income labelled Recovery; an approver can undo a write-off; a note on Valuations points to the loan, with nothing else changed there
+- [x] 4.2c Decisions Q3–Q5 and Q7: settlement counts as principal first, only in default; money after a write-off is income labelled Recovery; an approver can undo a write-off; a note on Valuations points to the loan, with nothing else changed there
 - [ ] 4.2d Before release, check production for ratios already labelled exactly "Loan ratio" (they would be hidden from investors), and stop a ratio import from changing that label or turning n/a into 0
-- [ ] 4.3 Build non-accrual, value changes, write-off and recovery; verify the popup lists every fund holding the instrument
-- [ ] 4.4 Build the ratio definitions, named figures and calculator (`config/debt_ratios.yml`, `DebtRatioDefinitions`, `DebtRatioFigures`, `DebtRatioCalcs`), their explanations and the headline set; show How it's worked out on the ratio page; switch the Overview's Running yield and At risk 90+ to the definitions; hide loan ratios from investors in `FundRatioPolicy`; verify against business-rules.md §5
-- [ ] 4.4a **Approved 26/12/2026 (decision Q6), including statements, letters and KYC documents:** the LP assistant keeps its own copy of the LP ratio rules (`LpQueryScope#fund_ratio_rows`), so changing `FundRatioPolicy` alone leaves loan ratios readable there. Hide them in both; verify an LP asking the assistant gets no loan ratio
-- [ ] 4.5 Build the Credit view and loan Credit pane; add credit items to the attention list
-- [ ] 4.6 Write `loan_credit.feature` and its security rows covering H47–H62, E43–E54, X34–X37
+- [x] 4.3 Build non-accrual, value changes, write-off and recovery; verify the popup lists every fund holding the instrument
+- [x] 4.4 Build the ratio definitions, named figures and calculator (`config/debt_ratios.yml`, `DebtRatioDefinitions`, `DebtRatioFigures`, `DebtRatioCalcs`), their explanations and the headline set; show How it's worked out on the ratio page; switch the Overview's Running yield and At risk 90+ to the definitions; hide loan ratios from investors in `FundRatioPolicy`; verify against business-rules.md §5
+- [x] 4.4a **Approved 26/12/2026 (decision Q6), including statements, letters and KYC documents:** the LP assistant keeps its own copy of the LP ratio rules (`LpQueryScope#fund_ratio_rows`), so changing `FundRatioPolicy` alone leaves loan ratios readable there. Hide them in both; verify an LP asking the assistant gets no loan ratio
+- [x] 4.5 Build the Credit view and loan Credit pane; add credit items to the attention list
+- [x] 4.6 Write `loan_credit.feature` and its security rows covering H47–H62, E43–E54, X34–X37
 - [ ] 4.7 UI review
-- [ ] 4.8 N+1 check
-- [ ] 4.9 Run the features green before phase 5
+- [x] 4.8 N+1 check
+- [x] 4.9 Run the features green before phase 5
 
 ## 5. Period close and the books
 

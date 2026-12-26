@@ -276,8 +276,12 @@ class KycDocGenerator
                               SELECT name, MAX(end_date)
                               FROM fund_ratios
                               WHERE fund_id = ? AND owner_type = ? AND owner_id = ? AND end_date <= ?
+                                AND (label IS NULL OR label <> ?)
                               GROUP BY name
-                            )", fund_id, "Fund", fund_id, end_date).to_a
+                            )", fund_id, "Fund", fund_id, end_date, DebtRatioDefinitions::LABEL)
+    # X37: loan ratios never reach an investor's document. Left out of the newest date above too, so another ratio with
+    # the same name still comes out
+    fund_ratios = DebtRatioDefinitions.without_loan_ratios(fund_ratios).to_a
 
     fund_ratios_by_name = fund_ratios.index_by(&:name)
     fund_ratios_struct = OpenStruct.new

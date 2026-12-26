@@ -49,6 +49,9 @@ module RatioReview
     private
 
     def explain
+      # A loan ratio has no equity calculator to rebuild it with; an uploaded one is answered below, as any upload
+      return loan_ratio if DebtRatioDefinitions.loan_ratio?(@ratio) && @ratio.import_upload_id.nil?
+
       result = RatioRebuild.call(@ratio)
       out = header(result)
       case result.mode
@@ -107,6 +110,16 @@ module RatioReview
       service = result.error == RatioRebuild::SERVICE_DOWN
       { reason: result.error, stored: shown_as,
         what_to_do: service ? "Try again in a few minutes; the IRR service did not answer" : "Fix what the message names (a valuation or an exchange rate), then press Compute Ratios on the fund's Ratios tab for #{date(@ratio.end_date)}" }
+    end
+
+    # A loan ratio: the working saved when it ran, as How it's worked out shows it on the ratio's page.
+    # Worked examples H61, E53 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
+    def loan_ratio
+      result = RatioRebuild::Result.new(mode: :stored_working)
+      working = stored_working_for(result, nil)
+      return header(result).merge(message: "The working of this ratio was not kept. Compute the ratios again to see it") unless working
+
+      header(result).merge(working:)
     end
 
     # --- a rebuilt ratio ------------------------------------------------------------------------------------

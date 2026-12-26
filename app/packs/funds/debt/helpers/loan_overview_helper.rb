@@ -2,10 +2,15 @@
 # Worked examples H35, H36, E32, E35 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
 module LoanOverviewHelper
   ATTENTION_BADGES = { "overdue" => %w[danger ti-clock-exclamation Overdue], "approval" => ["info", "ti-hourglass", "Waiting for approval"],
-                       "waiting_for_rate" => ["warning", "ti-chart-line", "Rate missing"], "due_soon" => ["info", "ti-calendar-due", "Due soon"] }.freeze
-  ATTENTION_PILLS = { "payments" => "Payments", "approvals" => "Approvals", "rates" => "Rates" }.freeze
+                       "waiting_for_rate" => ["warning", "ti-chart-line", "Rate missing"], "due_soon" => ["info", "ti-calendar-due", "Due soon"],
+                       "in_default" => ["danger", "ti-alert-octagon", "In default"], "covenant_breach" => ["danger", "ti-file-alert", "Covenant breached"],
+                       "suggestion" => %w[info ti-bulb Suggested], "covenant_missing" => ["warning", "ti-file-unknown", "Result missing"],
+                       "covenant_untestable" => ["warning", "ti-file-unknown", "Can’t be tested"], "covenant_warning" => ["warning", "ti-alert-triangle", "Early warning"] }.freeze
+  ATTENTION_PILLS = { "payments" => "Payments", "credit" => "Credit", "approvals" => "Approvals", "rates" => "Rates" }.freeze
   # What the item's date means, in the line under it
-  ATTENTION_DATES = { "overdue" => "since", "approval" => "sent", "waiting_for_rate" => "needed for", "due_soon" => "due on" }.freeze
+  ATTENTION_DATES = { "overdue" => "since", "approval" => "sent", "waiting_for_rate" => "needed for", "due_soon" => "due on",
+                      "in_default" => "since", "covenant_breach" => "to be fixed by", "suggestion" => "as of", "covenant_missing" => "tested on",
+                      "covenant_untestable" => "tested on", "covenant_warning" => "tested on" }.freeze
 
   # The feeder fund whose page shows these loans, or nil. Its master owns them, so here they are read-only (E35)
   def loan_feeder

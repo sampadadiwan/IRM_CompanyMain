@@ -1,0 +1,19 @@
+<%# What a return to performing does (E49). Locals: loan, decision %>
+<div id="loan_performing_summary">
+  <% if decision.open? || decision.new_record? %>
+    <% problems = LoanCreditEffects::Performing.check(decision) %>
+    <% if problems.any? %>
+      <div class="alert alert-warning"><%= problems.to_sentence %>.</div>
+    <% else %>
+      <%= loan_performing_summary(loan, decision) %>
+    <% end %>
+    <% unless decision.requested? %>
+      <h6 class="mt-3">Is this the right action?</h6><%= loan_status_guide %>
+    <% end %>
+  <% elsif decision.approved? %>
+    <p id="performing_done">Performing again from <%= l(decision.effective_on) %>.</p>
+  <% else %>
+    <p id="performing_done">Asked for on <%= l(decision.effective_on) %>. It didn’t take effect.</p>
+  <% end %>
+  <% if !decision.suggested? && decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="performing_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+</div>

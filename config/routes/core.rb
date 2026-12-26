@@ -183,6 +183,9 @@ resources :funds, only: [] do
   resources :loans, only: %i[index new create], shallow: true
   resources :benchmark_rates, only: %i[index create], shallow: true
   resource :loan_overview, only: %i[show]
+  resource :loan_credit, only: %i[show]
+  # One row per fund, or none while the defaults are used
+  resource :loan_setting, only: %i[edit update]
   resources :loan_dues, only: %i[index]
   # A file of receipts: checked first, saved only when every row is right (H29, X21)
   resource :loan_receipt_upload, only: %i[new create] do
@@ -204,6 +207,23 @@ resources :loans, only: %i[show destroy] do
     post :cancel, on: :member
   end
   resource :loan_income, only: %i[show]
+  # The Credit tab of the loan page
+  get :credit, on: :member, to: "loan_credits#pane"
+  resources :loan_covenants, only: %i[new create edit update], shallow: true do
+    post :end, on: :member
+    resources :loan_covenant_tests, only: %i[new create]
+  end
+  # No plain address for one decision (as for draws): `review` is the popup that shows it and offers what can be done
+  resources :loan_credit_decisions, only: %i[new create], shallow: true do
+    member do
+      get :review
+      post :approve
+      post :reject
+      post :dismiss
+      post :withdraw
+      post :undo
+    end
+  end
   resources :loan_terms_versions, only: %i[create], shallow: true
 end
 resources :loan_terms_versions, only: %i[edit update] do

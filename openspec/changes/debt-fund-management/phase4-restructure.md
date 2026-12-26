@@ -110,7 +110,8 @@ Opens the existing **Change terms** popup and wizard. One line is added at the t
 │  ● The rate (16%) and the end date                                        │
 │                                                                           │
 │ Nothing changes until this is approved. Rahul Rao can approve.            │
-│ Still expect the money one day? Use Write off: Kaveri keeps owing it.     │
+│ Still expect the money one day? Use Write off: a later payment is then    │
+│ recorded as a recovery.                                                  │
 │                                     [Back]  [Cancel]  [Send for approval] │
 └───────────────────────────────────────────────────────────────────────────┘
 ```

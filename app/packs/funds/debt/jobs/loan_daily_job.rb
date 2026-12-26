@@ -1,7 +1,8 @@
 # ④ Every morning: brings each loan's stored position up to date (a payment became overdue, a day's interest was earned,
-# a floating period began), then sends the firm's staff one summary email when something needs attention.
+# a floating period began), suggests a credit status where one is due and lists missed covenant tests, then sends the firm's staff one summary email when something needs attention.
 # Running it again the same day gives the same figures and no second email: loan_daily_runs has one row per firm and day.
 # Worked examples H20, H24, E19, E24, E29, E30 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
+# H54, E47, E50 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanDailyJob < ApplicationJob
   queue_as :low
   sidekiq_options retry: 3
@@ -23,6 +24,7 @@ class LoanDailyJob < ApplicationJob
     funds = loan_funds
     run = LoanDailyRun.find_or_create_by!(entity_id: @entity.id, run_on: @on)
     failed = refresh(funds)
+    monitor_covenants(funds)
     run.update!(finished_at: Time.current, failed_loan_ids: failed)
     send_summary(run, funds)
   end
@@ -57,10 +59,26 @@ class LoanDailyJob < ApplicationJob
       LoanDuesRebuilder.call(loan, loan.active_version, from:) if from
       LoanPositionRefresher.call(loan, on: @on)
     end
+    suggest(loan)
     true
   rescue StandardError => e
     ErrorReport.notify(e, job: self, entity_id: @entity.id, loan_id: loan.id)
     false
+  end
+
+  # H54, E47: Default or Watch, for a person to decide. After the loan's lock is let go, because a decision is locked
+  # before its loan. The position is right whatever happens here, so a failure isn't one of the loan's
+  def suggest(loan)
+    LoanCreditSuggester.call(loan, on: @on) if loan.status == "active"
+  rescue StandardError => e
+    ErrorReport.notify(e, job: self, entity_id: @entity.id, loan_id: loan.id)
+  end
+
+  # E50: tests whose date passed without a result. The summary goes out even when this fails
+  def monitor_covenants(funds)
+    LoanCovenantMonitor.call(funds, on: @on)
+  rescue StandardError => e
+    ErrorReport.notify(e, job: self, entity_id: @entity.id)
   end
 
   # Floating loans only: { loan id => the start of its first period that can be worked out better than when it was saved }.
