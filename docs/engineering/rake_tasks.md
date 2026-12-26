@@ -90,7 +90,7 @@ in `config/initializers/sidekiq.rb`.
 
 | Task | Description | Flags | Depends on |
 |---|---|---|---|
-| `partitions:ensure_account_entries` | Ensures next calendar year's MySQL partition exists on the (very large) `account_entries` table, and emails a PASSED/FAILED/SKIPPED status via `EntityMailer` on every outcome. Intended to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving. | ⚠️ Sends real email (`.deliver_now`) on every run — not just failures. ⚠️ Touches a very-large-table DDL | — |
+| `partitions:ensure_account_entries` | Ensures next calendar year's MySQL partition exists on the (very large) `account_entries` table by splitting `pmax` (`REORGANIZE PARTITION`, which keeps its rows and also creates any years missed after the latest partition; writes to the table wait while rows in `pmax` are copied), and emails a PASSED/FAILED/SKIPPED status via `EntityMailer` on every outcome. Intended to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving. | ⚠️ Sends real email (`.deliver_now`) on every run — not just failures. ⚠️ Touches a very-large-table DDL | — |
 
 ---
 
