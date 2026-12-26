@@ -178,6 +178,48 @@ end
 resources :derivative_contracts, only: %i[show edit update] do
   post :record_event, on: :member
 end
+# Loans of a closed-ended debt fund — openspec/changes/debt-fund-management (LLD › Controllers)
+resources :funds, only: [] do
+  resources :loans, only: %i[index new create], shallow: true
+  resources :benchmark_rates, only: %i[index create], shallow: true
+  resource :loan_overview, only: %i[show]
+  resources :loan_dues, only: %i[index]
+  # A file of receipts: checked first, saved only when every row is right (H29, X21)
+  resource :loan_receipt_upload, only: %i[new create] do
+    get :template
+    post :preview
+  end
+end
+resources :loans, only: %i[show destroy] do
+  resources :loan_draws, only: %i[create], shallow: true do
+    # Not `update`: a plain loan_draw_path would make History show a draw's changes as a bare link
+    post :correct, on: :member
+  end
+  # Receipts and charges are never edited: a receipt is reversed and a charge cancelled
+  resources :loan_receipts, only: %i[new create], shallow: true do
+    post :preview, on: :collection
+    post :reverse, on: :member
+  end
+  resources :loan_charges, only: %i[new create], shallow: true do
+    post :cancel, on: :member
+  end
+  resource :loan_income, only: %i[show]
+  resources :loan_terms_versions, only: %i[create], shallow: true
+end
+resources :loan_terms_versions, only: %i[edit update] do
+  collection { get :payment_list_template }
+  member do
+    # The live "In plain words" panel; saves nothing
+    post :preview
+    post :upload
+    get :schedule
+    get :finish
+    post :submit
+    post :withdraw
+    post :approve
+    post :reject
+  end
+end
 resources :corporate_action_suggestions, only: %i[index] do
   patch :confirm, on: :member
   patch :dismiss, on: :member

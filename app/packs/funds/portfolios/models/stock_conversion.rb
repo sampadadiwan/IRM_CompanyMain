@@ -25,6 +25,7 @@ class StockConversion < ApplicationRecord
   validates :to_quantity, :from_quantity, :conversion_date, presence: true
   validate :from_quantity_and_intruments
   validate :instruments_belong_to_entity
+  validate :to_instrument_not_a_loan, on: :create
   validate :cross_company_requirements, on: :create, if: :cross_company?
 
   scope :fund_id, ->(fund_id) { where(fund_id:) }
@@ -52,6 +53,13 @@ class StockConversion < ApplicationRecord
     return if to_instrument.nil? || from_portfolio_investment.nil?
 
     errors.add(:to_instrument, "must belong to this entity") if to_instrument.entity_id != from_portfolio_investment.entity_id
+  end
+
+  # A loan's holding grows only when money is lent (X20 — debt-fund-management)
+  def to_instrument_not_a_loan
+    return if to_instrument_id.nil? || from_portfolio_investment.nil?
+
+    errors.add(:base, LoanMadeRows::CONVERT_REFUSED) if Loan.exists?(fund_id: from_portfolio_investment.fund_id, investment_instrument_id: to_instrument_id)
   end
 
   # A merger: ABC's holding becomes an instrument of XYZ. It is not a sale/purchase - the ledger

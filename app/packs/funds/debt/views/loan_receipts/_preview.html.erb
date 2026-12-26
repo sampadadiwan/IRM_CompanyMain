@@ -1,0 +1,33 @@
+<%# What saving will do, worked out by the same code that saves it: payments settled, income, principal, what stays late %>
+<% plan = result.plan %>
+<% if result.errors.any? %><div class="alert alert-warning" id="receipt_errors"><ul class="mb-0"><% result.errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+<% if plan %>
+  <div class="border rounded p-3 mb-3" id="receipt_preview">
+    <% if plan.matches.any? %>
+      <h6>What this pays for</h6>
+      <div class="table-responsive"><table class="table table-bordered align-middle" id="receipt_split">
+        <thead><tr><th>Payment due</th><th class="text-end">Interest and fees</th><th class="text-end">Principal</th><th class="text-end">Still unpaid</th></tr></thead>
+        <tbody><% plan.matches.each do |m| %>
+          <tr><td><%= l(m.due.due_on) %> <span class="text-muted"><%= loan_timing(m.due.due_on, LoanTerms.date(sent[:received_on])) %></span></td>
+            <td class="text-end"><%= loan_amount(m.fee + m.interest, loan.currency) %></td><td class="text-end"><%= loan_amount(m.principal, loan.currency) %></td>
+            <td class="text-end"><%= loan_amount(m.due.unpaid_cents - m.total, loan.currency) %></td></tr>
+        <% end %></tbody>
+      </table></div>
+    <% else %>
+      <p class="mb-2">No payment is due by this date.</p>
+    <% end %>
+    <% if plan.excess.positive? && !sent.key?(:apply) %>
+      <div class="mb-3" id="receipt_excess"><strong><%= loan_money(plan.excess, loan.currency) %> is left over. What is it for?</strong>
+        <% { "on_account" => "Held for the borrower’s next payment. It isn’t income yet, and the loan stays the same size",
+             "early" => "Reduces the loan now. Later interest is worked out on the smaller amount" }.each do |key, meaning| %>
+          <div class="form-check mt-2">
+            <%= radio_button_tag "loan_receipt[excess_use]", key, sent[:excess_use] == key, id: "excess_use_#{key}", class: "form-check-input" %>
+            <%= label_tag "excess_use_#{key}", LoanReceipt::EXCESS_USES[key], class: "form-check-label" %><div class="text-muted"><%= meaning %></div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <% loan_receipt_effects(loan, plan, sent).each do |icon, text| %><div><i class="ti <%= icon %> me-1"></i> <%= text %></div><% end %>
+  </div>
+  <div class="text-muted">If this turns out to be wrong, choose Reverse beside the receipt on the loan’s page. Receipts can’t be edited.</div>
+<% end %>

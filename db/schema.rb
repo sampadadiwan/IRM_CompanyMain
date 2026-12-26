@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -965,6 +965,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.index ["entity_id"], name: "index_bank_feed_deposits_on_entity_id"
     t.index ["fund_id", "date"], name: "index_bank_feed_deposits_on_fund_id_and_date"
     t.index ["integration_connection_id", "transaction_id"], name: "idx_bank_feed_deposits_conn_txn", unique: true
+  end
+
+  create_table "benchmark_rates", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "benchmark", limit: 20, null: false
+    t.date "rate_on", null: false
+    t.decimal "rate_pct", precision: 9, scale: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "benchmark", "rate_on"], name: "index_benchmark_rates_on_entity_id_and_benchmark_and_rate_on", unique: true
   end
 
   create_table "blazer_audits", force: :cascade do |t|
@@ -4816,6 +4826,184 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.index ["investor_kyc_id"], name: "index_kyc_data_on_investor_kyc_id"
   end
 
+  create_table "loan_daily_runs", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.date "run_on", null: false
+    t.datetime "finished_at"
+    t.datetime "summary_sent_at"
+    t.json "failed_loan_ids"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "run_on"], name: "index_loan_daily_runs_on_entity_id_and_run_on", unique: true
+  end
+
+  create_table "loan_draws", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.date "drawn_on", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "client_token", limit: 36, null: false
+    t.bigint "portfolio_investment_id"
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "correction_reason", limit: 500
+    t.index ["entity_id"], name: "index_loan_draws_on_entity_id"
+    t.index ["loan_id", "client_token"], name: "index_loan_draws_on_loan_id_and_client_token", unique: true
+    t.index ["loan_id", "drawn_on"], name: "index_loan_draws_on_loan_id_and_drawn_on"
+    t.index ["portfolio_investment_id"], name: "index_loan_draws_on_portfolio_investment_id", unique: true
+    t.index ["user_id"], name: "index_loan_draws_on_user_id"
+  end
+
+  create_table "loan_dues", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 10, default: "scheduled", null: false
+    t.string "charge_type", limit: 20
+    t.string "charge_reason", limit: 500
+    t.string "cancel_reason", limit: 500
+    t.date "charged_from"
+    t.date "charged_to"
+    t.string "client_token", limit: 36
+    t.bigint "user_id"
+    t.bigint "loan_terms_version_id"
+    t.date "period_from", null: false
+    t.date "due_on", null: false
+    t.date "original_on", null: false
+    t.decimal "interest_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "principal_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "fee_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "pik_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "original_total_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "settled_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "state", limit: 20, default: "open", null: false
+    t.date "settled_on"
+    t.boolean "estimated", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_loan_dues_on_entity_id"
+    t.index ["fund_id", "state", "due_on"], name: "index_loan_dues_on_fund_id_and_state_and_due_on"
+    t.index ["loan_id", "client_token"], name: "index_loan_dues_on_loan_id_and_client_token", unique: true
+    t.index ["loan_id", "due_on"], name: "index_loan_dues_on_loan_id_and_due_on"
+    t.index ["loan_terms_version_id"], name: "index_loan_dues_on_loan_terms_version_id"
+    t.index ["user_id"], name: "index_loan_dues_on_user_id"
+  end
+
+  create_table "loan_receipt_matches", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_receipt_id", null: false
+    t.bigint "loan_due_id", null: false
+    t.decimal "fee_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "interest_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "principal_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_loan_receipt_matches_on_entity_id"
+    t.index ["loan_due_id"], name: "index_loan_receipt_matches_on_loan_due_id"
+    t.index ["loan_receipt_id"], name: "index_loan_receipt_matches_on_loan_receipt_id"
+  end
+
+  create_table "loan_receipts", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "loan_id", null: false
+    t.string "kind", limit: 10, default: "received", null: false
+    t.date "received_on", null: false
+    t.decimal "cash_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "tax_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "early_principal_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "on_account_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "excess_use", limit: 10
+    t.decimal "exchange_rate", precision: 20, scale: 8
+    t.string "reference", limit: 100
+    t.string "client_token", limit: 36, null: false
+    t.bigint "reversal_of_id"
+    t.string "reversal_reason", limit: 500
+    t.datetime "reversed_at"
+    t.bigint "portfolio_cashflow_id"
+    t.bigint "portfolio_investment_id"
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "reference"], name: "index_loan_receipts_on_entity_id_and_reference"
+    t.index ["entity_id"], name: "index_loan_receipts_on_entity_id"
+    t.index ["loan_id", "client_token"], name: "index_loan_receipts_on_loan_id_and_client_token", unique: true
+    t.index ["loan_id", "received_on"], name: "index_loan_receipts_on_loan_id_and_received_on"
+    t.index ["portfolio_cashflow_id"], name: "index_loan_receipts_on_portfolio_cashflow_id"
+    t.index ["portfolio_investment_id"], name: "index_loan_receipts_on_portfolio_investment_id"
+    t.index ["reversal_of_id"], name: "index_loan_receipts_on_reversal_of_id", unique: true
+    t.index ["user_id"], name: "index_loan_receipts_on_user_id"
+  end
+
+  create_table "loan_terms_versions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "investment_instrument_id", null: false
+    t.integer "version_no", default: 1, null: false
+    t.string "status", limit: 12, default: "draft", null: false
+    t.date "effective_from"
+    t.integer "schema_version", default: 1, null: false
+    t.json "terms", null: false
+    t.json "schedule_snapshot"
+    t.bigint "source_document_id"
+    t.string "source_reference", limit: 250
+    t.string "schedule_source", limit: 10, default: "built", null: false
+    t.date "maturity_on"
+    t.string "rate_type", limit: 10
+    t.string "rating", limit: 20
+    t.string "seniority", limit: 20
+    t.string "security_note", limit: 250
+    t.datetime "submitted_at"
+    t.datetime "approved_at"
+    t.bigint "approved_by_id"
+    t.string "rejection_reason", limit: 500
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_loan_terms_versions_on_approved_by_id"
+    t.index ["entity_id"], name: "index_loan_terms_versions_on_entity_id"
+    t.index ["investment_instrument_id", "status"], name: "idx_loan_terms_status"
+    t.index ["investment_instrument_id", "version_no"], name: "idx_loan_terms_version_no", unique: true
+    t.index ["maturity_on"], name: "index_loan_terms_versions_on_maturity_on"
+    t.index ["source_document_id"], name: "index_loan_terms_versions_on_source_document_id"
+  end
+
+  create_table "loans", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "investment_instrument_id", null: false
+    t.bigint "portfolio_company_id", null: false
+    t.bigint "aggregate_portfolio_investment_id"
+    t.string "name", limit: 100, null: false
+    t.string "borrower_name", limit: 100, null: false
+    t.string "currency", limit: 5, null: false
+    t.string "live_key", limit: 45
+    t.string "status", limit: 15, default: "draft", null: false
+    t.decimal "commitment_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "outstanding_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "overdue_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.date "oldest_unpaid_on"
+    t.date "next_due_on"
+    t.decimal "next_due_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "accrued_interest_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "on_account_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.bigint "document_folder_id"
+    t.date "non_accrual_from"
+    t.datetime "position_at"
+    t.boolean "partly_modelled", default: false, null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["aggregate_portfolio_investment_id"], name: "index_loans_on_aggregate_portfolio_investment_id", unique: true
+    t.index ["deleted_at"], name: "index_loans_on_deleted_at"
+    t.index ["document_folder_id"], name: "index_loans_on_document_folder_id"
+    t.index ["entity_id"], name: "index_loans_on_entity_id"
+    t.index ["fund_id", "next_due_on"], name: "index_loans_on_fund_id_and_next_due_on"
+    t.index ["fund_id", "oldest_unpaid_on"], name: "index_loans_on_fund_id_and_oldest_unpaid_on"
+    t.index ["fund_id", "status"], name: "index_loans_on_fund_id_and_status"
+    t.index ["investment_instrument_id"], name: "index_loans_on_investment_instrument_id"
+    t.index ["live_key"], name: "index_loans_on_live_key", unique: true
+    t.index ["portfolio_company_id"], name: "index_loans_on_portfolio_company_id"
+  end
+
   create_table "market_data_runs", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.string "kind", limit: 15, null: false
@@ -7069,6 +7257,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   add_foreign_key "bank_detail_changes", "investor_kycs"
   add_foreign_key "bank_detail_changes", "users", column: "changed_by_id"
   add_foreign_key "bank_detail_changes", "users", column: "confirmed_by_id"
+  add_foreign_key "benchmark_rates", "entities"
   add_foreign_key "call_fees", "capital_calls"
   add_foreign_key "call_fees", "entities"
   add_foreign_key "call_fees", "funds"
@@ -7498,6 +7687,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   add_foreign_key "kra_connections", "entities"
   add_foreign_key "kyc_data", "entities"
   add_foreign_key "kyc_data", "investor_kycs"
+  add_foreign_key "loan_daily_runs", "entities"
+  add_foreign_key "loan_draws", "entities"
+  add_foreign_key "loan_draws", "loans"
+  add_foreign_key "loan_draws", "portfolio_investments"
+  add_foreign_key "loan_draws", "users"
+  add_foreign_key "loan_dues", "entities"
+  add_foreign_key "loan_dues", "funds"
+  add_foreign_key "loan_dues", "loan_terms_versions"
+  add_foreign_key "loan_dues", "loans"
+  add_foreign_key "loan_dues", "users"
+  add_foreign_key "loan_receipt_matches", "entities"
+  add_foreign_key "loan_receipt_matches", "loan_dues"
+  add_foreign_key "loan_receipt_matches", "loan_receipts"
+  add_foreign_key "loan_receipts", "entities"
+  add_foreign_key "loan_receipts", "loan_receipts", column: "reversal_of_id"
+  add_foreign_key "loan_receipts", "loans"
+  add_foreign_key "loan_receipts", "portfolio_cashflows", on_delete: :nullify
+  add_foreign_key "loan_receipts", "portfolio_investments", on_delete: :nullify
+  add_foreign_key "loan_receipts", "users"
+  add_foreign_key "loan_terms_versions", "documents", column: "source_document_id"
+  add_foreign_key "loan_terms_versions", "entities"
+  add_foreign_key "loan_terms_versions", "investment_instruments"
+  add_foreign_key "loan_terms_versions", "users", column: "approved_by_id"
+  add_foreign_key "loans", "aggregate_portfolio_investments"
+  add_foreign_key "loans", "entities"
+  add_foreign_key "loans", "folders", column: "document_folder_id"
+  add_foreign_key "loans", "funds"
+  add_foreign_key "loans", "investment_instruments"
+  add_foreign_key "loans", "investors", column: "portfolio_company_id"
   add_foreign_key "market_data_runs", "entities"
   add_foreign_key "market_data_settings", "entities"
   add_foreign_key "market_data_settings", "funds"

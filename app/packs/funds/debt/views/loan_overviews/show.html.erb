@@ -1,0 +1,8 @@
+<%# Overview: the first Loans screen, inside the fund page's Loans tab (embedded) or a page of its own — debt-fund-management H35 %>
+<%= render layout: "loans/shell", locals: { current: "overview" } do %>
+  <%# Everything a receipt changes is in this frame, drawn again by _after_receipt %>
+  <%= loan_screen_frame "loan_overview_frame", fund_loan_overview_path(@fund, kind: @kind, all: params[:all].presence, **loan_screen_params) do %>
+    <%= render "loan_overviews/overview" %>
+  <% end %>
+  <%= render "loan_receipts/modal" if loan_editor? %>
+<% end %>

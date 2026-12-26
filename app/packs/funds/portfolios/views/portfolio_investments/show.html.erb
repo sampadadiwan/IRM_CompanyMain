@@ -1,5 +1,26 @@
 <%# pt-3 only: the action row's mb-4 (24px) is the gap down to the tabs %>
 <div class="container-fluid px-3 pt-3">
+  <% unless @portfolio_investment.snapshot %>
+    <%# Why Edit and Delete are missing on a purchase or sale a loan made (X20 — debt-fund-management) %>
+    <% maker = LoanMadeRows.maker_of(@portfolio_investment) if current_user %>
+    <% if maker && !policy(maker.loan).show? %>
+      <%= render "loan_draws/locked_unopened", fund: @portfolio_investment.fund %>
+    <% elsif maker.is_a?(LoanDraw) %>
+      <%= render "loan_draws/locked", loan: maker.loan, id: "loan_purchase_note",
+                 title: "This purchase was created by a loan draw, so it can't be edited or deleted here" do %>
+        CapHive added it when <%= loan_money(maker.amount_cents, maker.loan.currency) %> was lent to <%= maker.loan.borrower_name %> on <%= l(maker.drawn_on) %>.
+        If it were changed here, the loan would still show the full amount as owed while the fund's holding, value and returns showed something else.
+        <strong>To change it, open the loan and choose Correct beside the draw.</strong> That updates both.
+      <% end %>
+    <% elsif maker %>
+      <%= render "loan_draws/locked", loan: maker.loan, id: "loan_sale_note",
+                 title: "This sale was created by a loan receipt, so it can't be edited or deleted here" do %>
+        CapHive added it for principal repaid by <%= maker.loan.borrower_name %> on <%= l(maker.received_on) %>.
+        If it were changed here, the loan would show one amount as repaid while the fund's holding, value and returns showed something else.
+        <strong>To undo it, open the loan and choose Reverse beside the receipt.</strong> Reverse undoes the whole receipt: its sale, any income it made, and the payments it settled.
+      <% end %>
+    <% end %>
+  <% end %>
   <%= render ToggleCard.new(title: "#{@portfolio_investment}", css_class: "show_kyc_#{@portfolio_investment.id}", state: "show") do %>
   <div class="row">
     <!-- Left Column: Main Info -->

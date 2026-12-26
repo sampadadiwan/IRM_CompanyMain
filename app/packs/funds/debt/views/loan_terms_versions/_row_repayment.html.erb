@@ -1,0 +1,6 @@
+<%# One repayment on a chosen date. Locals: index, row %>
+<div class="row g-2 mb-2" data-loan-row>
+  <div class="col-5"><%= date_field_tag "loan_terms_version[terms][repayment][dates][#{index}][on]", row["on"], class: "form-control", "aria-label": "Repaid on" %></div>
+  <div class="col-5"><%= number_field_tag "loan_terms_version[terms][repayment][dates][#{index}][amount]", row["amount"], step: "0.01", class: "form-control", "aria-label": "Amount", placeholder: "Amount" %></div>
+  <div class="col-2"><button type="button" class="btn btn-outline-danger" data-action="loan-terms#removeRow" aria-label="Remove"><i class="ti ti-trash"></i></button></div>
+</div>

@@ -23,7 +23,7 @@
 - Each loan has **approved terms**, a **payment schedule**, and a page showing what was due, what came in and what is late.
 - Terms can be **typed in**, or **described in words** and drafted by AI, then corrected until right.
 - Overdue days, interest earned, covenants, credit status and loan ratios are worked out by CapHive.
-- At period end, CapHive prepares the interest and value entries; a second person approves them.
+- At period end, CapHive prepares the interest and value entries; an approver approves them.
 - Equity funds, and funds without the switch, look and calculate exactly as before.
 
 ### Key concepts
@@ -52,12 +52,12 @@ flowchart LR
 | Covenant | A promise the borrower must keep, tested on a date | Net debt no more than 4.0x yearly profit |
 | Period close | Fixing the period's interest and values so reports don't move | Jan–Mar 2027 |
 
-**Two people on every important change**
+**Approval on every important change**
 
-- **What:** one person prepares; a different person with the Approver role approves.
+- **What:** one person prepares; anyone with the Approver role approves, including the person who prepared it.
 - **Covers:** loan terms, non-accrual, value reductions, write-offs, restructures and period closes.
 - **Doesn't cover:** recording a receipt or a covenant result. These are facts, can be reversed, and are logged.
-- **Example:** Meera enters Vela Solar's terms; Rahul approves them. Meera sees a disabled Approve button that says why.
+- **Example:** Meera enters Vela Solar's terms. Meera or Rahul can approve them, and the page names who did.
 
 ### Flow Diagram
 
@@ -89,7 +89,7 @@ flowchart LR
     subgraph N["After"]
         N1["Paste the description"] --> N2["AI drafts the terms"] --> N3["See the full schedule"] --> N4{"Right?"}
         N4 -- "no: nudge or edit" --> N2
-        N4 -- "yes" --> N5["Second person approves"]
+        N4 -- "yes" --> N5["Approver approves"]
     end
     classDef manual fill:#fdecea,stroke:#c62828,color:#000
     classDef new fill:#d4edda,stroke:#2e7d32,color:#000
@@ -153,7 +153,7 @@ flowchart TD
 | "Debt funds" on for the firm | Shows the feature | CapHive support |
 | "Loans" on for the fund | Shows the Loans screen | Fund › Edit › Features |
 | Borrower as a portfolio company | The loan belongs to it | Existing portfolio company screen |
-| Someone else with the Approver role | Preparers can't approve | User settings |
+| Someone with the Approver role | Terms, decisions and closes need approval | User settings |
 | Benchmark rates, floating loans only | The coupon needs them | Loan book › Actions › Benchmark rates |
 
 ### Part A — once per loan
@@ -256,7 +256,7 @@ Kaveri pays ₹15 lakh of the ₹24 lakh due.
 
 **As a** fund manager, **I want** to see every future payment before approval, **so that** mistakes surface early.
 
-- Nothing is active until a different person approves it.
+- Nothing is active until someone with the Approver role approves it.
 
 ### US-4: Describe an unusual loan in words
 
@@ -379,8 +379,8 @@ HTML mocks of the key screens are in [`mocks/`](mocks/).
 
 | Scenario | What User Sees |
 |---|---|
-| Preparer opens the approval | Disabled button: "You prepared this, so someone else must approve it" |
-| No other approver exists | "Nobody else can approve. Give another user the Approver role" |
+| Someone without the Approver role opens the approval | No Approve button: "Only users with the Approver role can approve terms" |
+| No other approver exists | "Nobody can approve yet. Give a user the Approver role" |
 | Open questions remain | "Answer 2 open questions before submitting" |
 | Part-payment | "₹9.00 lakh will stay overdue from 14/02/2027" |
 | More than all dues is received | "₹2.00 lakh is more than is due. Keep it on account, or treat it as early repayment" |

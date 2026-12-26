@@ -70,6 +70,8 @@ class InvestmentInstrument < ApplicationRecord
 
   # rubocop:enable Layout/SpaceAfterComma
 
+  include KeptWhileLent
+
   belongs_to :entity
   belongs_to :portfolio_company, class_name: "Investor"
   has_many :portfolio_cashflows, dependent: :destroy

@@ -16,7 +16,19 @@
 
     <%= form.text_field :portfolio_company_id, class: "form-control", hidden: true %>
 
-    <% investment_instruments = stock_adjustment.portfolio_company.investment_instruments %>
+    <%# Loans are left out, and the page says why (X20 — debt-fund-management) %>
+    <% instruments = stock_adjustment.portfolio_company.investment_instruments.to_a %>
+    <% loan_instrument_ids = Loan.where(portfolio_company_id: stock_adjustment.portfolio_company_id).distinct.pluck(:investment_instrument_id) %>
+    <% investment_instruments = instruments.reject { |i| loan_instrument_ids.include?(i.id) } %>
+    <% if loan_instrument_ids.any? %>
+      <div class="alert alert-info" id="loan_adjustment_note">
+        <strong><i class="ti ti-lock"></i> Loans aren't listed here</strong>
+        <div class="mt-1">
+          A loan's units follow the money lent, so they can't be split or combined.
+          <strong>To change what is owed or the terms, use Change terms on the loan.</strong> To fix a wrong draw, use Correct beside it.
+        </div>
+      </div>
+    <% end %>
     <div class="form-group">
       <%= form.label :investment_instrument_id, "Instrument" %>
       <%= form.select :investment_instrument_id, investment_instruments.map{|i| [i.name, i.id]}, {}, class: "form-control", data: { select_target: "select" }  %>

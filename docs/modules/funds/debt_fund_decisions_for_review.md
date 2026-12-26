@@ -1,0 +1,326 @@
+# Debt funds: decisions and assumptions for business review
+
+> **For:** the business team, fund accounting, and the fund's auditor. No technical knowledge needed.
+> **Date:** 26 December 2026. **Status:** for review. Nothing is live yet.
+> **New to debt funds?** Read [Debt funds explained](debt_fund_gap_analysis.md#2-debt-funds-explained) first.
+
+## Contents
+
+- [How to review this](#how-to-review-this)
+- [1. Key decisions made on 26 December 2026](#1-key-decisions-made-on-26-december-2026)
+- [2. Scope: what is and isn't included](#2-scope-what-is-and-isnt-included)
+- [3. What stays exactly as it is](#3-what-stays-exactly-as-it-is)
+- [4. Loans, terms and money lent](#4-loans-terms-and-money-lent)
+- [5. Payments and money received](#5-payments-and-money-received)
+- [6. Interest earned and income](#6-interest-earned-and-income)
+- [7. Locks: keeping a loan and its investment in step](#7-locks-keeping-a-loan-and-its-investment-in-step)
+- [8. Loans in trouble](#8-loans-in-trouble)
+- [9. Restructuring a loan](#9-restructuring-a-loan)
+- [10. Loan ratios](#10-loan-ratios)
+- [11. Period close and the books](#11-period-close-and-the-books)
+- [12. Fund borrowing and compliance](#12-fund-borrowing-and-compliance)
+- [13. Approvals, access and notifications](#13-approvals-access-and-notifications)
+- [14. AI](#14-ai)
+- [15. What hasn't been checked](#15-what-hasnt-been-checked)
+- [Sign-off](#sign-off)
+
+---
+
+## How to review this
+
+1. Start with [section 1](#1-key-decisions-made-on-26-december-2026). These matter most.
+2. Skim the other sections. Write **OK** or your change in the last column.
+3. The auditor needs only the rows marked **Auditor**.
+
+```mermaid
+flowchart LR
+    A["Phases 1 and 2<br/>loans, payments, income<br/><b>built, in testing</b>"] --> B["Phase 4<br/>trouble, restructure, ratios<br/><b>next</b>"]
+    B --> C["Phase 5<br/>period close, books<br/><b>planned</b>"]
+    C --> D["Phase 6<br/>fund borrowing<br/><b>planned</b>"]
+    D --> E["Assistant<br/>and connected AI tools<br/><b>planned</b>"]
+    E --> F["Phase 3 and AI agents<br/><b>last</b>"]
+```
+
+| Label | Meaning |
+|---|---|
+| **Decided** | The product owner has ruled on it |
+| **Approved** | Part of a design the product owner has approved |
+| **Assumed** | Our working choice. Please confirm it |
+
+**Terms used throughout**
+
+| Term | Meaning | Example |
+|---|---|---|
+| Loan | One borrower's debt to one fund | Kaveri Logistics owes ₹6.00 cr at 16% a year |
+| Principal | The money lent, without interest | ₹6.00 cr |
+| Payment due | One payment the borrower must make | ₹24.00 lakh on 14/02/2027 |
+| Receipt | Money that arrived | ₹15.00 lakh on 31/03/2027 |
+| Accrued interest | Interest earned but not yet due | 45 days of the current quarter |
+| Holding | The loan as it appears in the fund's investments | 600,000 units, 1 unit = ₹100 lent |
+| Non-accrual | Interest stops counting as income, because it may never arrive | Orion Textiles, 90 days overdue |
+
+1 crore (cr) = 100 lakh = ₹10,000,000. The names and amounts here are made-up examples.
+
+---
+
+## 1. Key decisions made on 26 December 2026
+
+These were open questions. The product owner accepted the recommendation on each, and CapHive is being built this way. **The auditor should still confirm the marked rows**: changing them after they are built means rework.
+
+| # | Decision | Why | Example | Confirm with | Review |
+|---|---|---|---|---|---|
+| Q1 | **Equal months.** The last day of a month counts in that month | A loan with equal payments should show equal monthly income | ₹35.00 lakh a quarter, due on the 1st, shows ₹11.67 lakh every month, instead of 11.67, 10.89 and 12.06. Income moves between months; the total is the same | **Auditor** | |
+| Q2 | **When a loan stops paying, interest counted but never received is taken back out of income** | Otherwise the fund reports income it may never get | Orion on 11/12/2026: ₹35.80 lakh is reversed. The borrower still owes it | **Auditor** | |
+| Q3 | **A settlement counts as principal first, only for loans in default.** The unpaid interest is given up | It shows the real loss on the money lent. Ordinary receipts still pay interest before principal | Orion owes ₹4.00 cr plus ₹54.00 lakh interest and settles for ₹1.60 cr: the loss is ₹2.40 cr, not ₹2.94 cr | **Auditor** | |
+| Q4 | **Money received after a write-off is income, labelled "Recovery"** | The investment is already at zero, so there is nothing left to sell | ₹10.00 lakh arrives a year later: ₹10.00 lakh of Recovery income | **Auditor** | |
+| Q5 | **An approver can undo a write-off**, with a reason | Mistakes shouldn't need support to fix | The loss is removed and the payments reopen. Both entries stay in History | – | |
+| Q6 | **Loan ratios are left out of investor statements, letters and the investor assistant**, as well as the Ratios page | The working names late borrowers | An investor asking the assistant for "at risk 90+" gets no figure | – | |
+| Q7 | **The ordinary Valuations screen keeps working without approval**, with a note pointing to the loan | Existing functionality stays as it is | Quarter-end values are entered as today. A value cut made from the loan needs approval | – | |
+| Q8 | **Distribution yield uses the average paid-in capital of the last 12 month-ends** | One capital call late in the year doesn't distort it | – | – | |
+
+**Still to be named by the business:** the first firm to use loans, and its country. That decides which holiday calendars and benchmark rates are needed. It doesn't hold up the build.
+
+---
+
+## 2. Scope: what is and isn't included
+
+| # | Decision | Status | Review |
+|---|---|---|---|
+| S1 | Closed-ended funds only. Loans can't be switched on for open-ended funds | Decided | |
+| S2 | Loans live under the fund's **Portfolio** tab, beside Investments. The normal Portfolio screens stay | Decided | |
+| S3 | A fund may hold loans and shares together. Loan ratios ignore the shares; the fund's overall return includes both | Assumed | |
+| S4 | Loans are off by default. CapHive switches them on for a firm, then the firm switches them on for each fund | Assumed | |
+| S5 | Several tranches are entered as one loan each and totalled by borrower | Assumed | |
+
+**Left for later**
+
+| Not included now | Meanwhile |
+|---|---|
+| Borrowers logging in | Staff record everything |
+| Bank feeds | Receipts are typed or uploaded |
+| Payment dates moved for bank holidays | Weekends are handled if the terms say so. For holidays, upload a payment list |
+| Fund cash planning and scenarios | Stays outside CapHive |
+| Cash sweeps, early repayment protection, warrants | Recorded as text, not calculated |
+| Combined covenants, such as "dividends only if…" | Recorded as a yes/no promise |
+| Guarantors and co-borrowers as records | Recorded as text |
+
+---
+
+## 3. What stays exactly as it is
+
+**Rule set by the product owner: existing portfolio investments and existing functionality don't change.**
+
+| Existing thing | How it is protected | Status |
+|---|---|---|
+| Investments already recorded | Their data isn't touched | Decided |
+| Buying, selling, splitting, converting and valuing investments | The calculations aren't edited. New refusals apply only where a loan is involved | Decided |
+| Funds without loans | Same screens, same figures | Decided |
+| Existing emails | Not changed. Loans have their own | Decided |
+
+---
+
+## 4. Loans, terms and money lent
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| L1 | A loan is an extra record on top of one investment in the fund, so returns and statements keep working | Lending ₹8.00 cr also adds an ₹8.00 cr purchase | Decided | |
+| L2 | A loan can be in any currency with two decimals, like the rest of the portfolio | A $1.0m loan in a rupee fund shows dollars on the loan and ₹8.30 cr in the fund, at 83.00 | Decided | |
+| L3 | Terms must be approved before money can be lent, and can't be edited afterwards. A change is a new version | 14% becomes 15% from 01/07/2027; payments already due stay at 14% | Assumed | |
+| L4 | The first approved schedule is kept for comparison | "Original ₹35.00 lakh, latest ₹37.50 lakh" | Assumed | |
+| L5 | A payment list can be uploaded instead of calculated. The whole loan must then be lent at once | 9 irregular payments from a term sheet | Assumed | |
+| L6 | You can't lend more than the approved amount, on a future date, or outside the loan's dates | "Only ₹3.00 cr is left to draw" | Assumed | |
+| L7 | Lending more doesn't undo a value the fund already set | Valued at 90%, then ₹3.00 cr more is lent: the whole loan stays at 90% | Assumed | |
+| L8 | Floating rates are typed in, not fed automatically. Later payments show as estimates | SOFR 4.30% + 5.50% | Assumed | |
+| L9 | A rate typed wrongly can be corrected, and unpaid payments are recalculated | 43 corrected to 4.3 | Assumed | |
+| L10 | A wrong draw is **corrected from the loan**, with a reason. Not allowed after a later receipt: reverse the receipt first | ₹8.00 cr corrected to ₹7.00 cr changes both the loan and the investment | Decided | |
+| L11 | A second loan can't be placed on an investment the fund already holds | – | Assumed | |
+
+---
+
+## 5. Payments and money received
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| P1 | A receipt pays the oldest payment first; staff can change this | ₹40.00 lakh clears two payments of ₹18.00 lakh, and ₹4.00 lakh goes to the third | Assumed | |
+| P2 | Within one payment, the order is charges, then interest, then principal | – | Assumed | |
+| P3 | Days overdue count from the **oldest** unpaid payment. Paying a newer one doesn't reset it | Orion stays at 200 days | Assumed | |
+| P4 | A payment due today isn't overdue until tomorrow | – | Assumed | |
+| P5 | Grace days delay the reminder, never the due date | 5 days' grace: 3 days late, but not on the attention list yet | Assumed | |
+| P6 | Tax the borrower withholds (TDS) counts as received income | ₹31.50 lakh cash + ₹3.50 lakh TDS settles ₹35.00 lakh | Assumed, **Auditor** | |
+| P7 | Extra money is either kept on account or used as early repayment. Staff choose | ₹37.00 lakh against ₹35.00 lakh: ₹2.00 lakh kept | Assumed | |
+| P8 | An early repayment lowers later interest | ₹10.00 cr becomes ₹9.00 cr; the coupon falls from ₹35.00 to ₹31.50 lakh | Assumed | |
+| P9 | Penal interest is only **suggested**. A person decides to charge it | ₹24.00 lakh × 2% × 45 ÷ 365 = ₹5,917.81 | Assumed | |
+| P10 | Other charges, such as a share of revenue, are added by hand with a reason | ₹30.00 lakh due 30/06/2027 | Decided | |
+| P11 | A receipt is never edited. A mistake is reversed, which undoes its income, any sale it made and the payments it settled | Both entries stay in History | Assumed | |
+| P12 | The same bank reference can't be recorded twice in an upload | "HDFC-1182 is already recorded for Nila Foods" | Assumed | |
+
+---
+
+## 6. Interest earned and income
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| I1 | On the Income screen, income is what was **earned**, not what was received | A quarterly payer shows income every month | Assumed, **Auditor** | |
+| I2 | A receipt is not extra income | ₹5.00 lakh paid late in April isn't April income | Assumed, **Auditor** | |
+| I3 | The loan's screens use earned income. The fund's existing portfolio income and returns still use money **received** | Nila's ₹35.00 lakh joins portfolio income when it is paid | Assumed, **Auditor** | |
+| I4 | Interest due but unpaid still counts as earned, until the loan is moved to non-accrual | Kaveri, 45 days late | Assumed, **Auditor** | |
+| I5 | The last day of a month counts in that month | See Q1 | Decided, **Auditor** | |
+| I6 | Interest added to the loan by its terms (PIK) is income, though no cash arrives | ₹10.00 cr at 4% becomes ₹10.10 cr after a quarter | Assumed, **Auditor** | |
+
+---
+
+## 7. Locks: keeping a loan and its investment in step
+
+**Why:** a loan and its investment show the same money. If only one is changed, the loan can say ₹8.00 cr is owed while the fund says it holds ₹7.00 cr.
+
+| # | What is refused | What to do instead | Status | Review |
+|---|---|---|---|---|
+| K1 | Editing or deleting a purchase, sale or income entry that a loan made | Correct the draw, or reverse the receipt, on the loan | Decided | |
+| K2 | Typing, importing or converting a purchase or sale into a loan's investment | Record draw or Record receipt on the loan | Decided | |
+| K3 | Deleting a borrower or instrument while a loan uses it | A loan with nothing lent can be deleted first | Decided | |
+| K4 | Splitting or combining a loan's units | Change terms on the loan | Decided | |
+| K5 | Merging a borrower into another stakeholder | Merge the other stakeholder into the borrower | Decided | |
+
+- Every refusal says why and what to do instead.
+- What-if (proforma) entries are still allowed, because they aren't counted in the fund.
+- K3 to K5 follow the instrument or borrower, so they apply in every fund of the firm that uses it.
+
+---
+
+## 8. Loans in trouble
+
+*Next to be built.*
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| T1 | CapHive only **suggests** a status. A person decides | A loan can be 90 days late because of a bank error | Approved | |
+| T2 | Default and non-accrual are suggested at 90 days overdue. Each fund can change the number | Day 89: no suggestion. Day 90: suggested | Assumed, **Auditor** | |
+| T3 | Watch is suggested at 30 days overdue, after a broken covenant, or after two early warnings running | – | Assumed | |
+| T4 | In non-accrual the borrower still owes everything. Only the fund's income stops | – | Assumed, **Auditor** | |
+| T5 | If the borrower catches up, interest counts again from the day the return is approved. Closed periods don't change | – | Assumed, **Auditor** | |
+| T6 | A result exactly at a covenant's limit is a pass | Limit 4.0x, result 4.0x | Assumed | |
+| T7 | A missing or untrusted figure is never a pass | "Can't be tested" stays on the action list | Assumed | |
+| T8 | A waiver needs approval and has an end date. The failed result stays on record | Waived to 30/06/2027; a new breach isn't covered | Assumed | |
+| T9 | A covenant figure can be filled in from the borrower's KPI report, but counts only when a person saves it | 1.62x from the March report | Assumed | |
+| T10 | Changing a loan's value first lists every fund in the firm that holds the same instrument | – | Assumed | |
+| T11 | No more money can be lent to a loan in default | "This loan is in default" | Assumed | |
+
+---
+
+## 9. Restructuring a loan
+
+*Design approved on 26/12/2026. [Full design, with the popups](../../../openspec/changes/debt-fund-management/phase4-restructure.md).*
+
+**Example:** Kaveri owes ₹6.00 cr and is 45 days late on ₹24.00 lakh of interest.
+
+| Choice | What it means | Owed afterwards | Effect on the fund |
+|---|---|---|---|
+| New terms | More time, a new rate or new dates | ₹6.00 cr | None now |
+| Forgive ₹1.00 cr and the late interest | Never has to be paid | ₹5.00 cr | Final loss of ₹1.00 cr |
+| Add the late interest to the loan | Still owed, but later, with interest on it | ₹6.24 cr | None now |
+| Swap ₹2.00 cr for shares | The fund gets shares instead | ₹4.00 cr | Cost moves from the loan to the shares |
+
+| # | Decision | Status | Review |
+|---|---|---|---|
+| R1 | One request for each part of a deal, with new terms last | Approved | |
+| R2 | Interest added to a healthy loan stays counted as earned. In non-accrual it counts only when paid | Approved, **Auditor** | |
+| R3 | Swapped shares go on their own line with their own price, so shares already held keep their cost and value | Approved | |
+| R4 | Nothing changes until approved. If a receipt arrives while waiting, it is saved and approval is blocked until the figures are updated | Approved | |
+| R5 | An approver can undo a restructure until another payment, draw or change is recorded | Approved | |
+| R6 | **Forgive** ends the borrower's debt. **Write off** means the fund stops expecting the money, but the borrower still owes it | Approved, **Auditor** | |
+| R7 | On loans with an uploaded payment list, only unpaid payments can be forgiven at first | Approved | |
+| R8 | Refused if another fund in the firm holds the same instrument, because its value would change too | Approved | |
+
+---
+
+## 10. Loan ratios
+
+*Design approved on 26/12/2026.*
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| N1 | Ratios have one standard CapHive definition. Firms can't edit them yet | – | Approved | |
+| N2 | Running yield divides by today's **value**, not the amount lent, and leaves out loans in non-accrual | ₹2.36 cr ÷ ₹17.30 cr = 13.6%. On the amount lent it would be 11.8% | Approved | |
+| N3 | An overdue loan still counts in running yield until it is in non-accrual | Leaving out overdue loans too would give 8.1% | Approved | |
+| N4 | A missing figure gives "Can't be calculated" and names the loan. It is never treated as zero | "No value for Kaveri Logistics" | Approved | |
+| N5 | Loan ratios are hidden from investors, because the working names late borrowers | Also hidden outside the Ratios page: see Q6 | Decided | |
+| N6 | "90 days or more" includes day 90 | Today's Overview card starts at day 91 and will change | Assumed | |
+| N7 | Recovery rate counts settled loans only | A new default doesn't show as 0% recovered | Approved | |
+
+---
+
+## 11. Period close and the books
+
+*Planned. Please review before it is built.*
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| C1 | Each fund closes monthly or quarterly. An approver approves the close | Jan–Mar 2027 income: ₹58.86 lakh | Assumed | |
+| C2 | A close needs a value for every loan | "Orion Textiles needs a value" | Assumed | |
+| C3 | After a close, nothing can be dated in that period unless an approver reopens it, latest period first | – | Assumed, **Auditor** | |
+| C4 | Interest earned but unpaid is included in the fund's value, once | ₹70.74 lakh | Assumed, **Auditor** | |
+| C5 | A receipt lowers interest receivable. It doesn't add income again | Bank +31.50, TDS receivable +3.50, receivable −35.00 | Assumed, **Auditor** | |
+| C6 | A discount is spread over the loan's life as income, not booked as a gain at the end | Bought at ₹9.80 cr, repaid at ₹10.00 cr | Assumed, **Auditor** | |
+| C7 | If the fund doesn't use the ledger, the close still works, with no journal | – | Assumed | |
+
+---
+
+## 12. Fund borrowing and compliance
+
+*Planned.*
+
+| # | Decision | Status | Review |
+|---|---|---|---|
+| B1 | The fund's own borrowing is recorded as facilities, draws and repayments, and can't go over the limit | Assumed | |
+| B2 | Compliance can test the largest borrower and the days borrowed, with the limits set for each fund | Assumed | |
+| B3 | CapHive supplies the figures. **Counsel must confirm which regulatory limits apply**, in India and elsewhere | Assumed | |
+
+---
+
+## 13. Approvals, access and notifications
+
+| # | Decision | Status | Review |
+|---|---|---|---|
+| A1 | Anyone with the Approver role can approve, **including their own work**. The page names who prepared it and who approved it | Decided | |
+| A2 | Approval is needed for terms, default, value cuts, write-offs, waivers, restructures and period closes | Assumed | |
+| A3 | Approval isn't needed to record a draw, a receipt, a charge or a covenant result. All are kept in History | Assumed | |
+| A4 | Staff who can see the fund see its loans; staff who can edit the fund can change them | Assumed | |
+| A5 | Investors, and advisors working inside a firm, never see loans | Assumed | |
+| A6 | One morning email per firm to the operations and accounting teams, only when something needs attention. It can't be muted | Assumed | |
+| A7 | Borrowers and investors are never emailed about loans | Assumed | |
+
+---
+
+## 14. AI
+
+*Built last.*
+
+| # | Decision | Status | Review |
+|---|---|---|---|
+| M1 | AI can draft a loan's terms from a description or term sheet. CapHive's own code does every calculation | Decided | |
+| M2 | Staff can correct the draft in words, and a person approves the terms | Decided | |
+| M3 | Every drafted term shows the sentence it came from. A term with no source is dropped | Assumed | |
+| M4 | It is off until the firm agrees in writing, because term sheets go to an AI provider | Assumed | |
+| M5 | The support assistant and connected AI tools will also answer questions about loans, within what each person may see | Decided | |
+| M6 | The eleven agents in the product requirements document are built after everything else | Decided | |
+
+---
+
+## 15. What hasn't been checked
+
+| Point | What we'll do |
+|---|---|
+| No auditor has reviewed the accounting choices | Rows marked **Auditor** need this before the period close is built |
+| No lawyer has confirmed regulatory limits | Needed before the compliance phase |
+| Tax on forgiven or added interest, and stamp duty on share swaps | Ask a tax adviser. CapHive doesn't calculate either |
+| How a forgiven or written-off loss reads on investor statements | Review when it is built |
+| No debt fund uses CapHive yet, so nothing has been compared with a real fund's books | Compare one real quarter with the pilot fund before relying on the figures |
+
+## Sign-off
+
+| Role | Name | Date | Decision (OK / OK with changes / Not OK) | Notes |
+|---|---|---|---|---|
+| Business | | | | |
+| Fund accounting | | | | |
+| Auditor | | | | |
+| Legal / compliance | | | | |

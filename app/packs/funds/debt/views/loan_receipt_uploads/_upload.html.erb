@@ -1,0 +1,49 @@
+<%# Replaced in place: first the file, then its problems by row (X21), or how every receipt will be split (H29) %>
+<div id="loan_receipt_upload">
+  <% if import && !import.ok? %>
+    <div class="alert alert-danger" id="upload_errors"><strong>Nothing was saved. Fix <%= pluralize(import.errors.size, "problem") %> and upload again.</strong><ul class="mb-0 mt-2"><% import.errors.each do |e| %><li><%= e %></li><% end %></ul></div>
+  <% end %>
+  <% if import&.ok? && token %>
+    <div class="card shadow-sm border-0 mb-3"><div class="card-body">
+      <h5 class="mb-3">Check before saving <span class="badge bg-info-subtle text-info">Nothing is saved yet</span></h5>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="upload_preview">
+        <thead><tr><th>Row</th><th>Loan</th><th>Received on</th><th class="text-end">Cash</th><th class="text-end">TDS withheld</th><th>Pays for</th><th class="text-end">Left over</th></tr></thead>
+        <tbody><% import.rows.each do |row| %>
+          <% currency = row.loan.currency %>
+          <tr><td><%= row.number %></td>
+            <td><%= row.loan.borrower_name %><div class="text-muted"><%= row.loan.name %></div></td>
+            <td><%= l(row.attrs[:received_on]) %><% if row.attrs[:reference] %><div class="text-muted"><%= row.attrs[:reference] %></div><% end %></td>
+            <td class="text-end"><%= loan_amount(row.attrs[:cash_cents], currency) %></td><td class="text-end"><%= loan_amount(row.attrs[:tax_cents], currency) %></td>
+            <td><% row.plan.matches.each do |m| %><div><%= loan_money(m.total, currency) %> of the payment due <%= l(m.due.due_on) %></div><% end %><%= "Nothing is due by this date" if row.plan.matches.empty? %></td>
+            <td class="text-end"><%= loan_amount(row.plan.excess, currency) %><% if row.plan.excess.positive? %><div class="text-muted"><%= LoanReceipt::EXCESS_USES[row.attrs[:excess_use]] %></div><% end %></td></tr>
+        <% end %></tbody>
+      </table></div>
+    </div></div>
+    <div class="card shadow-sm border-0 mb-3"><div class="card-body">
+      <%= fs_action_summary([
+            ["green", "ti-coins", "#{pluralize(import.rows.size, 'receipt')} recorded", "Interest and fees become the fund's income; principal reduces the loan and the holding"],
+            ["amber", "ti-calendar", "The payments above are settled", "Anything left unpaid stays due from its own date"],
+            ["blue", "ti-shield-check", "All or none", "If one row can no longer be saved, none is"],
+            ["grey", "ti-arrow-back-up", "A wrong receipt can be reversed", "Choose Reverse beside it on the loan's page"]
+          ], intro_action: "Save all") %>
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <%= link_to "Choose another file", new_fund_loan_receipt_upload_path(fund), class: "btn btn-outline-secondary" %>
+        <%= form_with url: fund_loan_receipt_upload_path(fund), method: :post do %>
+          <%= hidden_field_tag :checked_rows, token, id: nil %>
+          <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_receipts" do %><i class="ti ti-check"></i> Save all<% end %>
+        <% end %>
+      </div>
+    </div></div>
+  <% else %>
+    <div class="card shadow-sm border-0"><div class="card-body">
+      <%= form_with url: preview_fund_loan_receipt_upload_path(fund), method: :post, multipart: true do %>
+        <p>Fill in one row for each receipt: <%= LoanReceiptImport::HEADERS.to_sentence %>. Each is matched to the loan’s oldest unpaid payment. You see the result before anything is saved.</p>
+        <div class="mb-3"><%= link_to template_fund_loan_receipt_upload_path(fund), class: "btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1", data: { turbo: false } do %><i class="ti ti-download"></i> Download template<% end %>
+          <%= loan_tip("Loan is needed only when the borrower has more than one. Excess says what to do with money beyond what is due: Keep on account, or Early repayment") %></div>
+        <%= label_tag "receipts_file", "File (.xlsx)", class: "form-label" %>
+        <%= file_field_tag :file, id: "receipts_file", class: "form-control", accept: ".xlsx", required: true %>
+        <div class="d-flex justify-content-end mt-3"><%= button_tag type: "submit", class: "btn btn-outline-primary", id: "check_receipts" do %><i class="ti ti-upload"></i> Upload and check<% end %></div>
+      <% end %>
+    </div></div>
+  <% end %>
+</div>

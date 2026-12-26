@@ -1,0 +1,141 @@
+# ⑥ What needs attention on a fund's loans, most urgent first. One list behind the Overview, its count and the morning email.
+# Late payments are read from the dues themselves, so this list, the Overdue card and the Dues screen always agree.
+# Worked examples H35, E19, E24, E31, E34 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
+class LoanAttentionList
+  # kind: "overdue", "approval", "waiting_for_rate", "due_soon"; action: { label:, path: }, always a full page.
+  # date: the day the item is about. Kept apart from the texts, because a screen and an email write dates differently
+  Item = Struct.new(:kind, :rank, :loan, :title, :detail, :amount_cents, :currency, :action, :date, keyword_init: true)
+  Late = Struct.new(:cents, :since, :payments, :days, keyword_init: true)
+
+  # The design's order (design.md, card ⑥). Default, covenants, borrowing and period close fill the gaps in later phases
+  RANKS = { "overdue" => 2, "approval" => 5, "waiting_for_rate" => 6, "due_soon" => 8 }.freeze
+  SOON_DAYS = 7
+  OWED = "loan_dues.interest_cents + loan_dues.principal_cents + loan_dues.fee_cents".freeze
+  # Past its date and not fully paid. Due today is not late (E24)
+  OVERDUE = "loan_dues.state IN ('open', 'part') AND loan_dues.due_on < :on AND #{OWED} > loan_dues.settled_cents".freeze
+
+  def self.call(fund, user:, on: Time.zone.today) = new(fund, user, on).call
+
+  # Loans money was lent on: before that, the dues are only a plan and nothing is owed
+  def self.lent(loans) = loans.where(id: LoanDraw.select(:loan_id))
+
+  attr_reader :fund, :on
+
+  def initialize(fund, user, on)
+    @fund = fund
+    @user = user
+    @on = on
+  end
+
+  # @return [Array<Item>]
+  def call = @call ||= sorted(overdue + approvals + waiting_for_rate + due_soon)
+
+  # Every loan of the fund this user may see
+  def loans = @loans ||= loan_scope.order(:borrower_name, :id).to_a
+
+  # { loan id => Late }, grace or not: figures count from the due date
+  def late
+    @late ||= dues.select { |d| d.state != "waiting_for_rate" && d.due_on < on }.group_by(&:loan_id).transform_values do |list|
+      since = list.map(&:due_on).min
+      Late.new(cents: list.sum(&:unpaid_cents), since:, payments: list.size, days: (on - since).to_i)
+    end
+  end
+
+  # E19: late, but the terms give the borrower a few days before anyone is reminded
+  def in_grace = loans.select { |loan| late[loan.id] && !past_grace?(loan) }
+
+  # The terms each loan runs on, one query for all
+  def terms_of(loan) = versions.fetch(loan.investment_instrument_id, []).find { |v| v.status == "active" }
+
+  def currencies = @currencies ||= LoanFundCurrency.new(fund, on:)
+
+  private
+
+  def loan_scope = Pundit.policy_scope!(@user, Loan).where(fund_id: fund.id)
+
+  def overdue
+    loans.filter_map do |loan|
+      next unless late[loan.id] && past_grace?(loan)
+
+      row = late[loan.id]
+      item("overdue", loan, title: "#{days(row.days)} overdue", detail: "#{row.payments} #{'payment'.pluralize(row.payments)} unpaid",
+                            amount_cents: row.cents, date: row.since, action: receipt_action(loan))
+    end
+  end
+
+  # New terms, and changes to a loan already running
+  def approvals
+    waiting = loans.filter_map { |loan| (v = versions.fetch(loan.investment_instrument_id, []).find(&:submitted?)) && [loan, v] }
+    names = waiting.any? ? LoanTermsVersion.preparer_names(waiting.map { |_, v| v.id }) : {}
+    waiting.map do |loan, version|
+      item("approval", loan, title: version.version_no == 1 ? "New loan terms" : "Changed loan terms", detail: ("Prepared by #{names[version.id]}" if names[version.id].present?),
+                             amount_cents: loan.commitment_cents, date: (version.submitted_at || version.updated_at).to_date, action: { label: "Review terms", path: routes.loan_path(loan) })
+    end
+  end
+
+  # E8: the period has begun, and its payment can't be worked out until the rate is recorded
+  def waiting_for_rate
+    by_loan(dues.select { |d| d.state == "waiting_for_rate" && d.period_from <= on }) do |loan, list|
+      benchmark = terms_of(loan)&.terms&.dig("interest", "benchmark")
+      since = list.map(&:period_from).min
+      action = editor? ? { label: "Record rate", path: routes.fund_benchmark_rates_path(fund, { benchmark:, rate_on: since.iso8601 }.compact) } : open_action(loan)
+      item("waiting_for_rate", loan, title: "#{benchmark || 'Benchmark'} rate missing", detail: "The next payment can't be worked out until it is recorded",
+                                     amount_cents: 0, date: since, action:)
+    end
+  end
+
+  # The next payment, when it falls within a week
+  def due_soon
+    by_loan(dues.select { |d| d.state != "waiting_for_rate" && d.due_on >= on }) do |loan, list|
+      due_on = list.map(&:due_on).min
+      left = (due_on - on).to_i
+      title = { 0 => "Due today", 1 => "Due tomorrow" }.fetch(left) { "Due in #{days(left)}" }
+      item("due_soon", loan, title:, detail: (late[loan.id] ? "Earlier payments are still unpaid" : "Nothing is late"),
+                             amount_cents: list.select { |d| d.due_on == due_on }.sum(&:unpaid_cents), date: due_on, action: receipt_action(loan))
+    end
+  end
+
+  # One query for the three kinds that come from payments
+  def dues
+    @dues ||= begin
+      base = LoanDue.where(loan_id: LoanAttentionList.lent(loan_scope).unscope(:order).select(:id))
+      owed = base.where(state: %w[open part], due_on: ..(on + SOON_DAYS)).where("#{OWED} > loan_dues.settled_cents")
+      owed.or(base.where(state: "waiting_for_rate", period_from: ..on)).order(:due_on, :id).to_a
+    end
+  end
+
+  def versions
+    @versions ||= LoanTermsVersion.where(investment_instrument_id: loans.map(&:investment_instrument_id), status: %w[active submitted])
+                                  .order(:version_no).group_by(&:investment_instrument_id)
+  end
+
+  def past_grace?(loan) = late[loan.id].days > terms_of(loan)&.terms.to_h["grace_days"].to_i
+
+  def by_loan(list)
+    found = list.group_by(&:loan_id)
+    loans.filter_map { |loan| yield(loan, found[loan.id]) if found[loan.id] }
+  end
+
+  def item(kind, loan, **rest) = Item.new(kind:, rank: RANKS.fetch(kind), loan:, currency: loan.currency, **rest)
+
+  # The oldest or nearest date first within a kind, then the larger amount, the borrower's name, and the id so that the
+  # order never changes between two visits. A currency without a rate sorts as nothing
+  def sorted(items)
+    items.sort_by { |i| [i.rank, i.date, -(currencies.convert(i.amount_cents, i.currency) || 0), i.loan.borrower_name.downcase, i.loan.id] }
+  end
+
+  def receipt_action(loan) = editor? ? { label: "Record receipt", path: routes.loan_path(loan) } : open_action(loan)
+
+  def open_action(loan) = { label: "Open loan", path: routes.loan_path(loan) }
+
+  # Every loan here is the fund's, so one check covers all rows
+  def editor?
+    return @editor if defined?(@editor)
+
+    @editor = LoanPolicy.new(@user, Loan.new(fund:, entity_id: fund.entity_id)).record?
+  end
+
+  def days(count) = "#{count} #{'day'.pluralize(count)}"
+
+  def routes = Rails.application.routes.url_helpers
+end

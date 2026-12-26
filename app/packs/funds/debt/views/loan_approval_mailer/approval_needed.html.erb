@@ -1,0 +1,21 @@
+<%# A loan's terms were sent for approval (H6, H16). The link needs sign-in %>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p>The terms of <strong><%= @loan.borrower_name %>: <%= @loan.name %></strong> are waiting for approval.</p>
+
+<ul>
+  <li>Fund: <%= @loan.fund.name %></li>
+  <li>Loan amount: <%= FundLedgerFormat.money(LoanTerms.cents(@version.terms.dig("principal", "face_value")), @loan.currency) %></li>
+  <li>Rate: <%= loan_rate(@version) %></li>
+  <% if @version.maturity_on %><li>Matures: <%= l(@version.maturity_on) %></li><% end %>
+  <% if @version.effective_from %><li>Change applies from: <%= l(@version.effective_from) %></li><% end %>
+  <li>Prepared by: <%= @version.preparers.map(&:full_name).to_sentence.presence || "not recorded" %></li>
+</ul>
+
+<p><strong>What to do:</strong> open the loan, check its terms and payments, then approve them or send them back with a reason. Nothing changes until they are approved. No money moves and nothing is sent to the borrower or investors.</p>
+
+<p><%= link_to "Open the loan", loan_url(@loan, subdomain: @entity.sub_domain) %></p>
+
+<p>You get this because you have the Approver role and can see this fund. Approving also needs edit access to it.</p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

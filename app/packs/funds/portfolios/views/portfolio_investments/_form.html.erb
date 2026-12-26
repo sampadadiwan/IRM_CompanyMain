@@ -15,6 +15,16 @@
       </div>
     <% end %>
 
+      <%# A loan's holding follows the loan (X20 — debt-fund-management) %>
+      <% form_loan = LoanMadeRows.loan_for(portfolio_investment) if portfolio_investment.new_record? %>
+      <% if form_loan && policy(form_loan).show? %>
+        <%= render "loan_draws/locked", loan: form_loan, id: "loan_investment_form_note", title: "This investment is a loan" do %>
+          <strong>More money lent?</strong> Use Record draw on the loan: it makes the purchase for you.
+          <strong>Principal repaid?</strong> Use Record receipt on the loan: it makes the sale for you.
+          Only what-if (proforma) entries can be saved here, so the loan and the holding always agree.
+        <% end %>
+      <% end %>
+
       <%= form.text_field :entity_id, class: "form-control", hidden: true %>
       <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
 

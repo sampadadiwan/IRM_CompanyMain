@@ -1,0 +1,102 @@
+<%# One loan: where it stands, what is due, the terms, and its notes, tasks, meetings and documents %>
+<%
+  can_change = policy(@loan).update?
+  can_draw = policy(@loan).record? && @version && @undrawn.positive? && @loan.status != "closed"
+  can_receive = policy(@loan).record? && @loan.status == "active" && @loan.loan_draws.any?
+  version_policy = policy(@latest)
+%>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-2 mb-sm-0"><%= @loan.borrower_name %>: <%= @loan.name %> <%= loan_badge(@loan) %></h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <% if can_receive %>
+        <%= link_to new_loan_loan_receipt_path(@loan), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "record_receipt", data: { turbo_frame: "loan_receipt_frame" } do %><i class="ti ti-receipt"></i> Record receipt<% end %>
+      <% end %>
+      <% if can_draw %>
+        <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#loan_draw_modal" id="record_draw"><i class="ti ti-cash"></i> Record draw</button>
+      <% end %>
+      <% if can_change || @holding %>
+        <div class="dropdown">
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="loan_actions"><i class="ti ti-settings"></i> Actions</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <% if can_change && @version && !@latest.submitted? %>
+              <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#change_terms_modal">Change terms</button></li>
+            <% end %>
+            <% if can_receive %>
+              <li><%= link_to "Add a charge", new_loan_loan_charge_path(@loan), class: "dropdown-item", id: "add_charge", data: { turbo_frame: "loan_charge_frame" } %></li>
+              <li><%= link_to "Upload receipts", new_fund_loan_receipt_upload_path(@fund), class: "dropdown-item" %></li>
+            <% end %>
+            <% if @holding %><li><%= link_to "Open holding", aggregate_portfolio_investment_path(@holding), class: "dropdown-item" %></li><% end %>
+            <li><%= link_to "Benchmark rates", fund_benchmark_rates_path(@fund), class: "dropdown-item" %></li>
+            <% if policy(@loan).destroy? %>
+              <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#loan_delete_modal">Delete loan</button></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="row mb-3" id="loan_position">
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.outstanding_cents, @loan.currency), subtitle: "Outstanding", progress_bar_color: "primary", text_info: "building-bank", fs_size: 4, tooltip: "Principal still owed", css_class: "col-12 col-md-6 col-xl-4") %>
+    <%# Before approval nothing can be lent, so the amount asked for is what matters %>
+    <% if @version %>
+      <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@undrawn, @loan.currency), subtitle: "Left to lend", progress_bar_color: "warning", text_info: "cash", fs_size: 4, tooltip: "Agreed but not yet lent", footnote: "of\u00a0#{loan_money(@loan.commitment_cents, @loan.currency)}", css_class: "col-12 col-md-6 col-xl-4") %>
+    <% else %>
+      <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.commitment_cents, @loan.currency), subtitle: "Loan amount", progress_bar_color: "warning", text_info: "cash", fs_size: 4, tooltip: "What the terms ask the fund to lend", css_class: "col-12 col-md-6 col-xl-4") %>
+    <% end %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@late ? @late[:cents] : 0, @loan.currency), subtitle: "Overdue", progress_bar_color: "danger", text_info: "clock-exclamation", fs_size: 4, tooltip: "Payments past their date and not yet received in full", footnote: ("since #{l(@late[:from])}" if @late), css_class: "col-12 col-md-6 col-xl-4") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_next_due_amount(@loan), subtitle: "Next due", progress_bar_color: "info", text_info: "calendar", fs_size: 4, tooltip: "The next payment the borrower owes", footnote: (l(@loan.next_due_on) if @loan.next_due_on), css_class: "col-12 col-md-6 col-xl-4") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.accrued_interest_cents, @loan.currency), subtitle: "Accrued interest", progress_bar_color: "secondary", text_info: "coins", fs_size: 4, tooltip: "Interest earned since the last due date and not due yet. Worked out every morning, and whenever the loan changes", css_class: "col-12 col-md-6 col-xl-4") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@holding&.fmv_cents.to_d, @fund.currency), subtitle: "Value", progress_bar_color: "success", text_info: "chart-line", fs_size: 4, tooltip: "Latest value, from the fund's holding, in the fund's currency", css_class: "col-12 col-md-6 col-xl-4") %>
+  </div>
+
+  <div class="row"><div class="col-12"><div class="card mb-3" id="loan_next_step"><div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <i class="ti ti-arrow-right-circle text-primary me-1"></i><strong>What’s next:</strong> <%= loan_next_step(@loan, @latest, @dues) %>
+      <% if @latest.editable? && @latest.rejection_reason.present? %><div class="text-danger mt-1" id="rejection_reason">Sent back: <%= @latest.rejection_reason %></div><% end %>
+      <% if (refusal = version_policy.approve_refusal) %><div class="text-muted mt-1" id="approve_refusal"><%= refusal %></div><% end %>
+      <% if @loan.on_account_cents.positive? %><div class="text-muted mt-1" id="on_account"><%= loan_money(@loan.on_account_cents, @loan.currency) %> is on account, ready for the next payment.</div><% end %>
+      <% if @loan.partly_modelled %><div class="text-muted mt-1"><span class="badge bg-warning-subtle text-warning">Partly modelled</span> Some agreed terms are recorded but not calculated. See Terms.</div><% end %>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <%# E25: money left over from an earlier receipt %>
+      <% if can_receive && @loan.on_account_cents.positive? %><%= link_to new_loan_loan_receipt_path(@loan, use: "on_account"), class: "btn btn-outline-primary", id: "use_on_account", data: { turbo_frame: "loan_receipt_frame" } do %><i class="ti ti-wallet"></i> Use money on account<% end %><% end %>
+      <% if version_policy.update? %><%= link_to "Continue with the terms", edit_loan_terms_version_path(@latest), class: "btn btn-outline-primary", id: "continue_terms" %><% end %>
+      <% if version_policy.approve? %>
+        <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#loan_approve_modal" id="approve_terms"><i class="ti ti-check"></i> Approve</button>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#loan_reject_modal" id="reject_terms"><i class="ti ti-x"></i> Reject</button>
+      <% end %>
+      <% if version_policy.withdraw? %><%= button_to "Withdraw", withdraw_loan_terms_version_path(@latest), class: "btn btn-outline-secondary", id: "withdraw_terms", data: { bs_toggle: "tooltip" }, title: "Take the terms back to change them" %><% end %>
+      <% if can_change && (due = loan_waiting_due(@dues)) && !@latest.submitted? && !@latest.editable? %>
+        <%= link_to fund_benchmark_rates_path(@fund, benchmark: @latest.terms.dig("interest", "benchmark"), rate_on: due.period_from.iso8601), class: "btn btn-outline-primary", id: "record_rate" do %><i class="ti ti-chart-line"></i> Record rate<% end %>
+      <% end %>
+    </div>
+  </div></div></div></div>
+
+  <div class="associated_entity mt-0" data-controller="tabs">
+    <nav id="loan_tabs" class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+      <a class="nav-link active" data-bs-toggle="pill" href="#payments-tab"><i class="ti ti-calendar-dollar me-1"></i>Payments</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#terms-tab"><i class="ti ti-file-text me-1"></i>Terms</a>
+      <a class="nav-link" data-bs-toggle="pill" href="#income-tab"><i class="ti ti-coins me-1"></i>Income</a>
+      <%= render "layouts/dropdown_tab", icon: "ti-history", label: "Activity", toggle_id: "loan_activity_menu", items: [
+            { pane: "notes-tab", icon: "ti-note", label: "Notes", hint: "What was said and agreed" },
+            { pane: "tasks-tab", icon: "ti-checkbox", label: "Tasks", hint: "Who does what, by when" },
+            { pane: "calendar-tab", icon: "ti-calendar", label: "Calendar", hint: "Meetings and reminders" },
+            ({ pane: "docs-tab", icon: "ti-files", label: "Documents", hint: "The agreement and other files" } if current_user.enable_documents),
+            { pane: "history-tab", icon: "ti-list-details", label: "History", hint: "Changes to this loan, its draws, receipts and charges. Terms versions are under Terms" }
+          ].compact %>
+    </nav>
+    <div class="tab-content">
+      <div id="payments-tab" class="tab-pane fade show active"><%= render "loans/payments" %><%= render "loan_receipts/list", receipts: @receipts %><%= render "loans/draws" %></div>
+      <div id="terms-tab" class="tab-pane fade"><%= render "loans/terms" %></div>
+      <div id="income-tab" class="tab-pane fade">
+        <%= turbo_frame_tag "loan_income_frame", target: "_top", loading: :lazy, src: loan_loan_income_path(@loan) do %><%= render "/layouts/loading" %><% end %>
+      </div>
+      <%= render "loans/activity_panes", loan: @loan %>
+      <div id="history-tab" class="tab-pane fade"><%= render AuditTrail.new(@loan, title: "History", css_class: "loan_#{@loan.id}", allow_toggle: false) %></div>
+    </div>
+  </div>
+</div>
+
+<%= render "loans/modals", loan: @loan, version: @latest, can_draw:, version_policy: %>

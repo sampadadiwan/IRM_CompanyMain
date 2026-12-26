@@ -1,0 +1,11 @@
+<%# The same period as two sums, written out line by line %>
+<% total = @statement.total %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body">
+  <h5 class="mb-3">How the balances moved, <%= loan_month(@statement.from) %><% if @statement.from != @statement.to %> to <%= loan_month(@statement.to) %><% end %></h5>
+  <div class="row g-4">
+    <%= render "loan_incomes/balance", id: "income_receivable", title: "Interest receivable", help: "Interest and fees earned and not yet received",
+               opening: total.opening, lines: loan_receivable_lines(@statement), closing: total.closing, note: loan_receivable_parts(total) %>
+    <%= render "loan_incomes/balance", id: "income_principal", title: "Principal", help: "Money lent and not yet repaid",
+               opening: @statement.principal.opening, lines: loan_principal_lines(@statement), closing: @statement.principal.closing, note: nil %>
+  </div>
+</div></div>

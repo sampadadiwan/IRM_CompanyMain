@@ -2,7 +2,7 @@
 
 Source: *CapHive: Private Debt Module, Product Requirements Document v0.1 (discussion draft)*, received 26/12/2026.
 
-**In short:** the approach is the same. Fifteen items were added to this change, five are handled differently, and twelve are left for later.
+**In short:** the approach is the same. Fifteen items were added to this change, six are handled differently, and ten are left for later, and the AI agents are built last.
 
 ## Already the same
 
@@ -10,7 +10,6 @@ Source: *CapHive: Private Debt Module, Product Requirements Document v0.1 (discu
 |---|---|
 | Extend `PortfolioInvestment`; don't build a separate system | D1 |
 | AI proposes, code calculates, a person approves | D3, D8, D11 |
-| No self-approval | Two-person approval, always on |
 | Partial, late and combined payments; tax withheld; PIK isn't cash | Cards ② and ③ |
 | A late payment never moves its due date | `original_on` |
 | Interest earned is separate from overdue interest | Due, received, earned |
@@ -44,7 +43,14 @@ Source: *CapHive: Private Debt Module, Product Requirements Document v0.1 (discu
 | Expected cashflows | Tagged records beside actual ones | Their own table, `loan_dues` | Existing totals would count expected money as received (D4) |
 | Income recognised | Monthly | At each period close, monthly or quarterly per fund; income is still shown by month | Fits how each fund reports |
 | Covenant setup | Under KPIs | On the loan, filled in from the borrower's KPIs | A promise belongs to a loan. The KPI supplies the figure |
+| Approval | Nobody approves their own work | Anyone with the Approver role can approve, including the person who prepared it | Decided on 26/12/2026; the page still names who prepared and who approved |
 | Tranches | Tranches within a facility | One loan per tranche, totalled by borrower | Each tranche has its own terms, value and lateness |
+
+## Built last
+
+| Item | How |
+|---|---|
+| All eleven AI agents: setup, receipt matching, collections, forecast and income, treasury, and six for covenants | As support agents, the framework CapHive's other agents use, with its steps, reports, schedules and switches (tasks.md, section 8). They propose; code calculates; a person approves |
 
 ## Left for later
 
@@ -52,8 +58,6 @@ Source: *CapHive: Private Debt Module, Product Requirements Document v0.1 (discu
 |---|---|
 | Fund cash planning: rolling balance, minimum cash, scenarios | A product of its own, covering calls, expenses and distributions |
 | Bank statement, email and administrator feeds; unidentified receipts | Needs sources chosen. Typed and uploaded receipts come first |
-| The other AI agents for matching, collections, forecasts, treasury and covenants | Useful once there is live data. The daily job covers reminders |
-| Extracting covenants from documents with AI | After covenants are proven by hand |
 | Borrower portal and requests | Opens CapHive to a new kind of user; needs its own security design |
 | Combined and conditional covenants | "Dividend only if…" rules need a rule builder |
 | Watching news or filings for events | Needs data sources |

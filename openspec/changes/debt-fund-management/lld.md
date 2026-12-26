@@ -58,7 +58,9 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | ④ | `jobs/loan_daily_job.rb`, `models/loan_daily_run.rb` | New | Daily run |
 | ④ | `notifiers/loan_notifier.rb`, `mailers/loan_mailer.rb` | New | Alerts |
 | ⑤ | `models/loan_covenant.rb`, `loan_covenant_test.rb`, `loan_credit_decision.rb` | New | Credit records |
-| ⑤ | `services/loan_credit_suggester.rb`, `loan_credit_decider.rb`, `debt_ratio_calcs.rb` | New | Suggest, apply, measure |
+| ⑤ | `services/loan_credit_suggester.rb`, `loan_credit_decider.rb` | New | Suggest, apply |
+| ⑤ | `config/debt_ratios.yml` (app root) | New | The standard ratio definitions |
+| ⑤ | `services/debt_ratio_definitions.rb`, `debt_ratio_figures.rb`, `debt_ratio_calcs.rb` | New | Load and check definitions; add up named figures; run each definition |
 | ⑥ | `controllers/loan_workspaces_controller.rb`, `loans_…`, `loan_dues_…`, `loan_draws_…`, `loan_receipts_…`, `loan_charges_…`, `loan_terms_versions_…`, `loan_terms_drafts_…`, `loan_covenants_…`, `loan_covenant_tests_…`, `loan_credit_decisions_…`, `benchmark_rates_…` | New | Thin controllers |
 | ⑥ | `services/loan_attention_list.rb`, `loan_overview_figures.rb` | New | Overview data |
 | ⑥ | `policies/loan_policy.rb` and one per model above | New | Access |
@@ -71,6 +73,9 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | ⑧ | `app/packs/core/base/views/layouts/_dropdown_tab.html.erb` | Modified | Optional count badge; unchanged when none is passed |
 | ⑧ | `app/packs/funds/portfolios/views/aggregate_portfolio_investments/show.html.erb` | Modified | Open loan button |
 | ⑧ | `app/packs/funds/funds/models/concerns/fund_ratio_calcs.rb`, `jobs/fund_ratios_job.rb`, `models/fund_ratio.rb` | Modified | Loan interest; loan ratios |
+| ⑧ | `app/packs/funds/funds/models/fund_ratio_working.rb`, `services/ratio_review/stored_working.rb` | Modified | A new kind of working, `definition`; no column change |
+| ⑧ | `app/packs/funds/funds/views/fund_ratios/show.html.erb` | Modified | How it's worked out, for loan ratios only |
+| ⑧ | `app/packs/funds/funds/policies/fund_ratio_policy.rb` | Modified | Scope and `show?` hide loan ratios from investors |
 | ⑧ | `app/packs/core/quick_capture/services/quick_capture_owner.rb`, `app/packs/core/documents/controllers/documents_controller.rb` | Modified | `Loan` allowed as an owner |
 | ⑧ | `app/packs/funds/compliance/services/compliance_data_catalog.rb` | Modified | Two sources |
 | – | `config/routes/debt.rb`, `config/initializers/sidekiq.rb`, `config/initializers/filter_parameter_logging.rb`, `config/initializers/rack_attack.rb` | New / Modified | Routes, cron, log filter, limits |
@@ -86,7 +91,7 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 
 - Every table has `id`, `created_at`, `updated_at`, and `entity_id` (bigint, not null, indexed) for tenant scoping.
 - Money is `decimal(20,2)` in cents, not null, default 0, as in the other fund tables. "Money" below means this.
-- A loan's currency is always its fund's currency, so amounts can be added up without conversion.
+- Loan amounts are in the loan's own currency. Never add them across loans without converting to the fund's currency first.
 
 **`loans`** (new): gives one holding its loan status and position.
 
@@ -97,7 +102,7 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | `portfolio_company_id` | Added | bigint | – | no | – | FK, indexed | Borrower totals |
 | `aggregate_portfolio_investment_id` | Added | bigint | – | yes | – | FK, unique | One loan per holding; empty until the first draw |
 | `name`, `borrower_name` | Added | string | 100 | no | – | – | Lists without a join |
-| `currency` | Added | string | 5 | no | – | – | Same as the fund's; checked on save |
+| `currency` | Added | string | 5 | no | – | – | The instrument's; may differ from the fund's |
 | `live_key` | Added | string | 45 | yes | – | unique | Fund and instrument ids; empty once deleted. Stops two undrawn loans claiming one holding |
 | `status` | Added | string | 15 | no | `draft` | composite above | Lifecycle |
 | `commitment_cents` | Added | money | – | no | 0 | – | This fund's share of face value; draw limit |
@@ -313,13 +318,15 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | `LoanChargeRecorder.call(loan, attrs, user:)` | Loan, hash | Result | `PeriodClosed` | One due, position | Yes, by `client_token` |
 | `LoanChargeRecorder.cancel(due, user:, reason:)` | Due | Result | `PeriodClosed` | State, position | Yes |
 | `LoanScheduleImport.call(file, loan)` | xlsx | Lines, or every problem by row | – | None | Yes |
-| `LoanAccrual.as_of(loan, date)` | Loan, date | Cents | `MissingRate` | None | Yes |
-| `LoanIncomeStatement.call(loan, from:, to:)` | Loan, dates | Months and roll-forwards | `MissingRate` | None | Yes |
+| `LoanAccrual.as_of(loan, date)` | Loan, date | Cents | – (a payment waiting for its rate counts as 0) | None | Yes |
+| `LoanIncomeStatement.call(loan, from:, to:)` | Loan, dates | Months and roll-forwards | – (says which payment waits for its rate) | None | Yes |
 | `LoanReceiptImport.call(file, fund)` | xlsx | Previewed receipts, or every problem by row | – | None | Yes |
 | `LoanPositionRefresher.call(loan, on:)` | Loan | Loan | – | Position columns only | Yes |
 | `LoanCreditSuggester.call(loan, on:)` | Loan | Decision or nil | – | Creates or withdraws a suggestion | Yes |
 | `LoanCreditDecider.approve(decision, user:)` | Decision | Result | – | Status, value, reversal, refresh | Yes; refuses if decided |
-| `DebtRatioCalcs.call(fund, end_date)` | Fund, date | Hash of value and parts | – | None; the job saves | Yes |
+| `DebtRatioDefinitions.all` | – | Definitions, each with its version | `InvalidDefinition` | None | Yes |
+| `DebtRatioFigures.call(fund, end_date)` | Fund, date | Named figures in the fund's currency, the loans behind each, and any loan with a figure missing | – | None | Yes |
+| `DebtRatioCalcs.call(fund, end_date)` | Fund, date | For each ratio: value, n/a or "Can't be calculated", and its working | – | None; the job saves the value and the working | Yes |
 | `LoanAttentionList.call(fund, user:)` | Fund | Array of items | – | None | Yes |
 | `LoanCloseBuilder.call(fund, period)` | Fund, dates | Figures and blockers | – | None | Yes |
 | `LoanCloseApprover.approve(close, user:)` | Close | Result | – | Figures, prices, journal | Yes; status checked under lock |
@@ -379,6 +386,7 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | Daily job | `loans` not closed, by firm | `entity_id` | ≤ 500 | `find_each`, dues and versions preloaded |
 | Period close | Latest price per instrument | `idx_latest_valuation` | ≤ 60 | One grouped query |
 | Borrower total | Sum of outstanding by borrower | `[fund_id, status]` | ≤ 60 | Grouped sum |
+| `DebtRatioFigures` | `loans`, dues, receipts, decisions and prices by fund and date | `[fund_id, status]`, `[fund_id, state, due_on]`, `idx_latest_valuation` | ≤ 60 loans | Grouped queries, at most 12 per fund whatever the number of ratios or loans |
 
 **Reviewer checks**
 - [ ] Every row of the design's query budget has its preload here
@@ -439,6 +447,8 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | `InvalidTerms` | Schedule builder | Controller | Each problem, by field | – |
 | `MissingRate` | Builder, accrual | Controller, daily job | "Add the SOFR rate for …" | Info; attention item |
 | `PeriodClosed` | Poster, rebuilder | Controller | Closed period and first open date | – |
+| `InvalidDefinition` | `DebtRatioDefinitions` | The tests, before release | Nothing | – |
+| Any error in one ratio | `DebtRatioCalcs` | Same; the other ratios are still saved | That ratio isn't updated | Error, with fund id and ratio name |
 | `ActiveRecord::RecordNotUnique` | Receipt, round | Poster, reviser | First receipt, or "terms changed" | Info |
 | Holding save failure | Existing operation | Poster rolls back | The existing message | Warn, loan id |
 | AI error or timeout | Drafter, reviser | Same | "Drafting didn't work…" | Warn, class only |
@@ -483,7 +493,7 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 
 | Feature file | Stubs / fixtures | Factories | New step definitions |
 |---|---|---|---|
-| `features/funds/debt/loan_terms.feature` | Schedule xlsx in `test/fixtures/` | `:loan`, `:loan_terms_version` | Loan and terms steps |
+| `features/funds/debt/{loan_terms,loan_schedules,loan_draws}.feature` | Schedule xlsx, written by the step at run time | `:loan`, `:loan_terms_version` | Loan and terms steps |
 | `loan_collections.feature` | Time frozen at 31/03/2027 | `:loan_receipt` | "Given the Alpha Credit Fund loans" |
 | `loan_workspace.feature` | 60-loan setup by bulk insert | – | "runs at most N database queries" (exists) |
 | `loan_terms_ai.feature` | `LlmService` stub with fixed replies | `:loan_terms_draft` | AI reply steps |
@@ -501,8 +511,9 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | `LoanDrawRecorder` | Service | funds/debt | `.call` | `DerivativeContractCreator` |
 | `LoanReceiptPoster` | Service | funds/debt | `.call`, `.reverse`, `.preview` | `DerivativeEventRecorder` |
 | `LoanScheduleBuilder`, `LoanAccrual` | Pure service | funds/debt | `.call`, `.as_of` | – |
-| Loan models' approval | Concern | funds/debt | See *Two-person approval* below | `WithApprovalMakers` |
-| `LoanTermsVersion` | Model, two-person | funds/debt | `submit!`, `approve!`, `reject!` | `FundLedgerJournal` |
+| `DebtRatioCalcs`, `DebtRatioFigures`, `DebtRatioDefinitions` | Service | funds/debt | `.call`, `.call`, `.all` | – |
+| Loan models' approval | Concern | funds/debt | See *Approval* below | `WithApprovalMakers` |
+| `LoanTermsVersion` | Model, needs approval | funds/debt | `submit!`, `approve!`, `reject!` | `FundLedgerJournal` |
 | `LoanTermsDrafter` | AI service | funds/debt | `.call` | `ComplianceCheckDrafter` |
 | `LoanDailyJob` | Job | funds/debt | `perform(entity_id, date)` | `DerivativeExpiryJob` |
 | `LoanPolicy` | Policy | funds/debt | Methods above | Switch checks from `DerivativeContractPolicy`; its scope is **not** copied, see below |
@@ -519,12 +530,13 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 |---|---|---|---|---|---|
 | Any loan page or list | `show?`, `index?` | `policy_scope(Loan)` | – | Firm owns the fund | X15, X16 |
 | Receipt, charge, draw, result | `record?` | Same | Table above | Dues belong to the loan | X17 |
-| Terms approval | `approve?` | `policy_scope(LoanTermsVersion)` | – | Not a preparer | X4 |
-| Credit decision | `approve?` | `policy_scope(LoanCreditDecision)` | Table above | Not a preparer | X31 |
-| Close approval | `approve?` | `policy_scope(LoanPeriodClose)` | – | Not a preparer | X34 |
-| AI round | `draft?` | `policy_scope(LoanTermsDraft)` | Table above | Firm switch on | X26, X24 |
-| `LoanTermsDraftJob`, `LoanDailyJob` | Re-checks access | Firm, then record | Ids | Firm switch on | X29 |
-| Compliance result on loans | Existing compliance policy | Existing scope | – | Compliance access | X39 |
+| Terms approval | `approve?` | `policy_scope(LoanTermsVersion)` | – | Approver role | X4 |
+| Credit decision | `approve?` | `policy_scope(LoanCreditDecision)` | Table above | Approver role | X35 |
+| Loan ratio and its working | `FundRatioPolicy#show?` | `policy_scope(FundRatio)` | – | Investors refused, whatever the fund's LP switch says | X37 |
+| Close approval | `approve?` | `policy_scope(LoanPeriodClose)` | – | Approver role | X39 |
+| AI round | `draft?` | `policy_scope(LoanTermsDraft)` | Table above | Firm switch on | X30, X28 |
+| `LoanTermsDraftJob`, `LoanDailyJob` | Re-checks access | Firm, then record | Ids | Firm switch on | X33 |
+| Compliance result on loans | Existing compliance policy | Existing scope | – | Compliance access | X44 |
 
 **Who can see loans**
 
@@ -535,23 +547,23 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | Never a switched-in advisor | `investor_advisor?` is refused the same way, because switching puts them inside the firm |
 | Child records | Terms, draws, dues and receipts scope through `loan_id` |
 
-**Two-person approval**
+**Approval**
 
 | Rule | How |
 |---|---|
-| Always on | The policy refuses when `actor_ids` overlaps `preparer_ids`. It never calls `maker_checker_allows?`, which allows everyone when the firm's setting is off |
-| Who counts as a preparer | The creator, plus everyone who edits or submits: each save and submit calls `record_preparer!` |
+| Who approves | Anyone with the Approver role who can see the loan, including its preparer. The firm's maker–checker setting covers calls and distributions, not loans |
+| Preparers are still recorded | For the page and the audit trail: the creator, plus everyone who edits or submits: each save and submit calls `record_preparer!` |
 | What the concern needs | `approved`, `approved_by_user_id` and `skip_journey?`, defined as in `FundLedgerJournal` |
-| Test | X4 runs with the firm's maker–checker setting **off** |
+| Test | H16 and X4 |
 
 | Item | Helper / rule used | File | Covered by |
 |---|---|---|---|
-| 13 Stored paths | Fixed path list, read with `dig` | `loan_terms_reviser.rb` | X25 |
+| 13 Stored paths | Fixed path list, read with `dig` | `loan_terms_reviser.rb` | X29 |
 | 16 Endpoint | Same policy method in controller and job | policies | X17 |
-| 17 Impersonation | `actor_ids` includes the support person | `MakerCheckerPolicyMethods` pattern | X4 |
-| 18 Second person | `WithApprovalMakers`, always on | Three models | X34 |
-| 20 Security events | `SecurityEvents.record("loan_ai.enabled", …)` and a catalogue entry | `entity_enabled.rb` | X26 |
-| 21 PII | `filter_parameters`: description, input, sent_context; `DevPiiScrubber` | initializer, scrubber | X27 |
+| 17 Impersonation | The audit names the support person | Existing audit | X4 |
+| 18 Approval | `has_cached_role?(:approver)` | Three models | X39 |
+| 20 Security events | `SecurityEvents.record("loan_ai.enabled", …)` and a catalogue entry | `entity_enabled.rb` | X30 |
+| 21 PII | `filter_parameters`: description, input, sent_context; `DevPiiScrubber` | initializer, scrubber | X31 |
 
 ---
 
@@ -565,7 +577,7 @@ All paths are under `app/packs/funds/debt/` unless shown in full.
 | Screen dates via `l(...)`; emails `Mon dd, yyyy` | Applies | `l` in views; `format: :email` in Ruby |
 | Date inputs use `f.date_field` | Applies | All forms and popups |
 | Every query scoped; Pundit on every action | Applies | Security Detail |
-| MCP surfaces only through the ontology | N/A | No MCP tool in this change |
+| MCP surfaces only through the ontology | Yes | Section 7 of tasks.md: one ontology file per loan entity |
 | Cucumber only; `TEST_ENV_NUMBER=$RANDOM` | Applies | Tasks |
 | Rubocop clean | Applies | Phase gate |
 | No query inside a row loop | Applies | Query budget tests |

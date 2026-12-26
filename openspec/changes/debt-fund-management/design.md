@@ -122,9 +122,9 @@ flowchart TB
 | Benchmark rate | A reference rate on a date | SOFR 4.30% | `benchmark_rates` |
 | Facility | Money the fund itself can borrow | ₹5.00 cr | `fund_facilities` |
 
-#### Two-person approval
+#### Approval
 
-- **What:** the person who prepared something can't approve it.
+- **What:** any user with the Approver role approves, including the person who prepared it.
 - **Why:** a wrong rate or a missed default changes every later figure.
 
 | Needs approval | Doesn't need approval |
@@ -141,10 +141,9 @@ sequenceDiagram
     actor R as Rahul
     M->>App: Submit Vela Solar terms
     App-->>R: Approval request
-    M->>App: Approve
-    App-->>M: Refused, you prepared this
     R->>App: Approve
-    App-->>M: Terms approved
+    App-->>M: Terms approved, by Rahul
+    Note over M,App: Meera has no Approver role, so Approve is refused for Meera
 ```
 
 - It is always on for loans, as for ledger journals. The firm's calls-and-distributions setting doesn't affect it.
@@ -295,7 +294,7 @@ stateDiagram-v2
     [*] --> draft
     draft --> submitted: submit, nothing open
     submitted --> draft: reject or edit
-    submitted --> active: second person<br/>approves
+    submitted --> active: approver approves
     active --> superseded: newer version<br/>approved
 ```
 
@@ -331,8 +330,8 @@ stateDiagram-v2
     suggested --> requested: person agrees
     suggested --> withdrawn: borrower pays
     suggested --> dismissed: person, reason
-    requested --> approved: second person
-    requested --> rejected: second person
+    requested --> approved: approver
+    requested --> rejected: approver
 ```
 
 **Period close (stored)**
@@ -342,10 +341,10 @@ stateDiagram-v2
     [*] --> draft
     draft --> submitted: no blockers
     submitted --> draft: rejected
-    submitted --> closed: second person<br/>approves
+    submitted --> closed: approver approves
     closed --> reopen_requested: latest only,<br/>with a reason
     reopen_requested --> closed: rejected
-    reopen_requested --> reopened: second person<br/>approves
+    reopen_requested --> reopened: approver approves
 ```
 
 ### What users see
@@ -360,6 +359,7 @@ stateDiagram-v2
 | Company menu | – | Nothing: loans live inside the fund | – |
 | Email | – | One morning summary; approval and breach alerts | Tagged staff, approvers |
 | LP pages | Portfolio and statements | Unchanged | LPs |
+| Fund › Ratios, and a ratio's page | Existing ratios | Adds loan ratios, each with **How it's worked out**: the definition, the figures and the loans | Staff who can see the fund; never LPs |
 
 **Main everyday journey**
 
@@ -398,6 +398,7 @@ stateDiagram-v2
 | Describe in words | form page | `compliance_check_drafts/show` | Loan › Describe | – | Draft and each round: streams | – | – | Draft terms · Undo · Use these terms | Source tooltips | mw-100 |
 | Record receipt, draw, charge, covenant result; upload a payment list | popup form | KYC Request Updates modal cards | – | – | Stream on save | – | – | Save | Result preview | – |
 | Borrowing | index | `capital_calls/_index` | Fund › Portfolio › Loans › Borrowing | – | Grid frame | Limit, drawn, available | – | Record draw / repayment | Empty state | mw-100 |
+| Ratio page (loan ratios) | show | `fund_ratios/show`, plus the [mock](mocks/ratios.html) | As today | – | – | – | – | As today | How it's worked out; the reason when a ratio can't be calculated | As today |
 
 - Badges use `bg-X-subtle text-X`: Performing success · Watch info · Overdue danger · Default danger · Restructured secondary · Closed secondary.
 - Consequential actions (approve, write off, reopen) use the action-summary popup with 3 or 4 cards.
@@ -417,10 +418,12 @@ stateDiagram-v2
 | D6 | Accrued interest is worked out, and saved only at close | No daily rows to go stale |
 | D7 | The position is stored on the loan | Fast lists, one definition of overdue |
 | D8 | Statuses are suggested, never set | A default is a judgement |
-| D9 | The close proposes a journal | Journals are already balanced and two-person |
+| D9 | The close proposes a journal | Journals are already balanced and approved |
 | D10 | One screen under Portfolio, opening on the attention list | Staff need the next action, not a menu |
 | D11 | AI returns changes, not a fresh draft | A fix can't disturb other terms |
 | D12 | Benchmark rates are entered, not fed | Smallest thing that makes floating loans work |
+| D13 | Ratios are definitions read by one calculator | A firm's own definition can come later without a rewrite |
+| D14 | Loan ratios are hidden from LPs | The working names late borrowers |
 
 #### D1. A loan sits beside the holding
 
@@ -439,6 +442,7 @@ stateDiagram-v2
 - **Decision:** `LoanTermsVersion` belongs to `InvestmentInstrument`; each fund's `Loan` has its own dues, scaled to what it lent.
 - **Why:** terms are approved once; each fund still tracks its own money.
 - **Not chosen:** terms per loan, because the copies would drift.
+- **For now:** one fund per loan. A second fund is refused (X19), because prices belong to the instrument and no screen records each fund's share.
 - **Where:** `loan_terms_versions.investment_instrument_id`, `loan_dues.loan_id`.
 
 #### D3. Terms are a fixed set of blocks
@@ -447,6 +451,7 @@ stateDiagram-v2
 - **Decision:** JSON made of known blocks, checked by `LoanTermsValidator`. Fields used in lists are also columns.
 - **Why:** new combinations need no code; the schema is versioned; nothing is evaluated.
 - **Not chosen:** a formula per loan (code from data), or a column per term (never complete).
+- **Only for terms:** ratios may be defined as data (D13), because they only read figures and never create a payment.
 - **Where:** `loan_terms_versions.terms`, `.schema_version`.
 
 #### D4. Dues are a new table
@@ -493,7 +498,8 @@ stateDiagram-v2
 
 - **Problem:** the ledger derives purchases and sales but ignores portfolio income, so loan interest never arrives.
 - **Decision:** receipts and closes create `FundLedgerJournal`s. Receipt journals wait for approval; a close's journal is approved with the close.
-- **Why:** journals already balance, need two people, and are reversible.
+- **Why:** journals already balance, need approval, and are reversible.
+- **To settle in phase 5:** the ledger refuses a journal's own preparer. A close follows this change's rule (any approver), so its journal needs an agreed exception, or the ledger rule applies to it.
 - **Not chosen:** new posting code in the derived ledger, or `AccountEntry` rows as derivatives do.
 - **Where:** `LoanJournalBuilder`, `loan_period_closes.fund_ledger_journal_id`.
 
@@ -521,6 +527,27 @@ stateDiagram-v2
 - **Why:** quarterly resets need about four rates a year.
 - **Not chosen:** a feed through `MarketDataProvider`; it can be added later without changing loans.
 - **Where:** `BenchmarkRate`.
+
+#### D13. Ratios are definitions read by one calculator
+
+- **Problem:** firms disagree on what to count. Running yield is 13.6% on fair value, 11.8% on principal, and 8.1% if overdue loans are left out too.
+- **Decision:** each ratio is a definition: a top figure, a bottom figure, and loan filters picked from a fixed list. One calculator reads them all.
+- **In phase 4:** the definitions are a file in the code. Nobody can edit them, so there's no table, screen or approval.
+- **Why:** all 13 ratios are one figure divided by another, and a firm's own definition can be added later without rewriting the calculator. Harder maths (yield to maturity, accrual, average life) stays in code.
+- **Not chosen:**
+  - A method per ratio: rewritten as soon as a firm wants its own.
+  - `RatioFormula`: it only adjusts existing ratios with account entries, and can't read loans.
+  - Fund formulas: they run as Ruby.
+  - A formula language now: Dentaku comes in only when formulas are typed. The options are compared in [the phase 4 design, section 3](phase4-ratio-definitions.md#3-decisions).
+- **Where:** `config/debt_ratios.yml`, `DebtRatioDefinitions`, `DebtRatioFigures`, `DebtRatioCalcs`.
+
+#### D14. Loan ratios are hidden from LPs
+
+- **Problem:** when a fund has "Show Fund Ratios to LPs" on, its LPs can open every fund-level ratio. The working would name late borrowers.
+- **Decision:** investors never get loan ratios or their working, in lists, on the ratio page, in the API or through the assistant (X37).
+- **Why:** the proposal promises that LPs don't see loans or late payers.
+- **Not chosen:** showing LPs the percentage without the working. A fund may want that later, as its own switch.
+- **Where:** `FundRatioPolicy`, both its scope and `show?`.
 
 **FAQ**
 
@@ -562,13 +589,13 @@ flowchart TD
 | Part | Job / queue | Retry | Idempotency |
 |---|---|---|---|
 | `LoanTermsDrafter` | `LoanTermsDraftJob`, `:default` | None; the user retries | One running round per draft |
-| `LoanTermsReviser` | Same | None | Refused if the round number moved on (E37) |
+| `LoanTermsReviser` | Same | None | Refused if the round number moved on (E41) |
 
 - **Known figures:** AI may propose up to 3 readings; code rebuilds the schedule for each and keeps only exact matches.
 - **What is sent:** the description, block definitions, and up to 3 of the firm's own approved terms. No LP or borrower financial data.
 - **Ready to use** when no question or assumption is open, every sentence is linked or not modelled, the schedule builds, and known figures match.
 
-**Worked examples:** H35–H40, E33–E38, X23–X29 ([business-rules § 4](business-rules.md#4-describing-a-loan-in-words--phase-3))
+**Worked examples:** H41–H46, E37–E42, X27–X33 ([business-rules § 4](business-rules.md#4-describing-a-loan-in-words--phase-3))
 
 **FAQ**
 
@@ -605,7 +632,7 @@ Keeps what was agreed, and turns it into payments.
 | Template | An xlsx with four columns: Due on, Interest, Principal, Fees |
 | Checks | Dates are valid, in order and after the issue date; no negative amounts; principal equals the loan amount. Every problem is listed by row, and nothing is saved until all are fixed |
 | Preview | The same Check schedule step as a built loan |
-| Approval | A second person, as for any terms. `schedule_source` becomes `uploaded` |
+| Approval | A user with the Approver role, as for any terms. `schedule_source` becomes `uploaded` |
 | Afterwards | Interest is earned evenly between the dates. A corrected list is a new version, and paid payments stay |
 | Drawing it | One draw for the full amount, because the list assumes all of it is lent |
 - **Original:** the first approved schedule is saved on version 1 (`schedule_snapshot`) and never changes. Payments compares it with the latest.
@@ -613,11 +640,16 @@ Keeps what was agreed, and turns it into payments.
 - **Rebuild:** a new version replaces only unpaid dues on or after its date.
 - **Draw:** `LoanDrawRecorder` runs the existing `PortfolioInvestmentCreate`. A `loan_draws` row links each draw to its purchase and holds the form token. Drawing needs approved terms.
 - **Units:** one unit is ₹100 of face value, or 1 in other currencies. This can't change after the first draw, and small units keep odd amounts exact because holdings keep 2 decimals for units bought.
-- **Units sold on repayment:** units held × principal repaid ÷ principal outstanding. PIK makes principal larger than face value, so dividing by the unit size would sell more units than the fund holds (E52).
-- **Currency:** a loan must be in its fund's currency for now (X11). Totals would otherwise add dollars to rupees.
+- **Units sold on repayment:** units held × principal repaid ÷ principal outstanding. PIK makes principal larger than face value, so dividing by the unit size would sell more units than the fund holds (E58).
+- **Currency:** a loan has its own currency, taken from its instrument, as holdings do (H17).
+  - Terms, dues, draws and outstanding stay in the loan's currency.
+  - Currencies without hundredths, such as yen, aren't offered.
+  - The holding converts each purchase at the fund's accepted rate on its date (`FxRateResolver`). With no rate, the draw is refused (X11).
+  - Loan book totals are in the fund's currency, at the latest accepted rate.
+  - A receipt's income is converted at the rate on the day it is received (H25). The gain or loss from rate moves on principal comes from the holding, as today.
 - **Price guard:** each purchase saves a cost price, and the latest price wins (P5). A draw on a loan already valued below cost therefore re-saves the last approved price for that date.
 
-**Worked examples:** H1–H15, E1–E14, X1–X17 ([business-rules § 1](business-rules.md#1-terms-schedule-and-draws--phase-1))
+**Worked examples:** H1–H17, E1–E18, X1–X20 ([business-rules § 1](business-rules.md#1-terms-schedule-and-draws--phase-1))
 
 **FAQ**
 
@@ -655,22 +687,22 @@ flowchart TD
 | Which types? | Penal interest, revenue share, other fee |
 | Who works out the amount? | Staff type it. For penal interest CapHive suggests: late amount × penal rate × days ÷ 365 (360 for actual/360 loans), following any part-payments |
 | Charged twice for the same days? | No. `charged_to` records how far penal interest has been charged, and the next suggestion starts there |
-| Needs approval? | No, like a receipt: a reason is required, it's logged, and it can be cancelled while unpaid. A second person sees it at the period close |
+| Needs approval? | No, like a receipt: a reason is required, it's logged, and it can be cancelled while unpaid. An approver sees it at the period close |
 | When is it income? | In the period of its due date. For a loan in default, only when received |
 | New terms approved? | Charges stay; only scheduled dues are rebuilt |
 
 - **One transaction** covers the receipt, matches, income row and sale, holding a lock on the loan.
-- **Double submit:** a form token with a unique index makes the second save return the first receipt (E24).
+- **Double submit:** a form token with a unique index makes the second save return the first receipt (E28).
 - **Upload receipts:** a file goes through the same matcher, one receipt per row, and shows the result before saving. `[loan_id, reference]` can't repeat among receipts that aren't reversed.
 - **Reversal** is a new receipt row pointing at the original. It deletes the linked income row and sale through their own models, so counters update.
 
-**Worked examples:** H16–H28, E15–E26, X18–X22 ([business-rules § 2](business-rules.md#2-dues-receipts-and-overdue--phase-2))
+**Worked examples:** H18–H34, E19–E30, X21–X26 ([business-rules § 2](business-rules.md#2-dues-receipts-and-overdue--phase-2))
 
 **FAQ**
 
 | Question | Answer |
 |---|---|
-| Why does a receipt not need approval? | It's a fact from the bank, fully reversible and logged. Its ledger journal still needs a second person |
+| Why does a receipt not need approval? | It's a fact from the bank, fully reversible and logged. Its ledger journal still follows the ledger's own approval rule |
 | Bank matching? | Not in this change. The amount and date fields are what a later bank feed would fill |
 
 ### ④ Loan position
@@ -690,7 +722,7 @@ Saves where each loan stands, once, for every screen.
 - **Income by month:** `LoanIncomeStatement` reads `LoanAccrual` at each month end. A month's income is what fell due plus the change in accrued interest, so months add up to the close.
 - **Order in the job:** refresh positions, create or withdraw suggestions, mark missed covenant tests, send one summary.
 
-**Worked examples:** H16–H28, E15–E26, X18–X22 ([business-rules § 2](business-rules.md#2-dues-receipts-and-overdue--phase-2))
+**Worked examples:** H18–H34, E19–E30, X21–X26 ([business-rules § 2](business-rules.md#2-dues-receipts-and-overdue--phase-2))
 
 **FAQ**
 
@@ -704,7 +736,7 @@ Finds trouble early and records what was decided.
 
 | Owns | Reads / receives | Produces |
 |---|---|---|
-| `loan_covenants`, `loan_covenant_tests`, `loan_credit_decisions` | Positions, typed results, last approved KPI value as a hint | Suggestions, statuses, values, `FundRatio` rows |
+| `loan_covenants`, `loan_covenant_tests`, `loan_credit_decisions` | Positions, typed results, last approved KPI value as a hint | Suggestions, statuses, values, `FundRatio` rows and their working |
 
 | Trigger | Suggestion |
 |---|---|
@@ -734,16 +766,42 @@ Finds trouble early and records what was decided.
 
 - **Non-accrual:** accrued interest shows zero from the date, and unpaid accrued interest is reversed. Dues stay owed.
 - **Value change:** saves a manual `Valuation` for the instrument, so every fund holding it is listed in the popup first.
-- **`DebtRatioCalcs`** writes the ratios to `FundRatio`, called from `FundRatiosJob` only for funds with loans. The formulas are in [section 8 of the gap analysis](../../../docs/modules/funds/debt_fund_gap_analysis.md#8-ratios-for-debt-funds).
+- **Loan ratios** are definitions (D13), listed in [the phase 4 design, section 4](phase4-ratio-definitions.md#4-named-figures-and-standard-definitions). `FundRatiosJob` calls `DebtRatioCalcs` only for funds with loans, and saves each value in `FundRatio` and its working in `FundRatioWorking`.
 - **Ratios in this change:** R1, R2, R4–R10, R12–R15. R3 (yield to maturity) shows on the loan page. R11 (security cover) and R16 (projected IRR) come later.
 
-**Worked examples:** H41–H54, E39–E48, X30–X32 ([business-rules § 5](business-rules.md#5-credit-covenants-and-ratios--phase-4))
+```mermaid
+flowchart LR
+    A["Loans, dues,<br/>decisions, values"] --> B["DebtRatioFigures<br/>adds up named figures"]
+    D["debt_ratios.yml<br/>standard definitions"] --> C["DebtRatioCalcs"]
+    B --> C
+    C --> R["FundRatio<br/>the value"]
+    C --> W["FundRatioWorking<br/>the working"]
+```
+
+| Ratio term | What it is | Example |
+|---|---|---|
+| Named figure | One amount that code adds up from loans, in the fund's currency | `fair_value` = ₹17.30 cr |
+| Loan filter | Which loans a figure counts, chosen from a fixed list | Accruing; 90+ days overdue |
+| Definition | Name, top figure, bottom figure, filters, display and help text | Running yield: yearly interest on accruing loans ÷ fair value |
+| Working | The figures and loans behind one saved ratio | ₹2.36 cr ÷ ₹17.30 cr; Orion not counted |
+
+| Situation | Result |
+|---|---|
+| The bottom figure is zero | n/a, never 0% (E54) |
+| A figure is missing, such as a loan with no value | "Can't be calculated", naming the loan. Never treated as zero (E53) |
+| A definition names an unknown figure or filter | Refused when the tests run, before release |
+| One ratio fails | The others are still saved, and the failure is logged |
+| A standard definition changes in a release | Its version goes up; saved ratios keep the version they used |
+| Overview card and saved ratio | Both use the same definition, so they can't disagree (H62) |
+
+**Worked examples:** H47–H62, E43–E54, X34–X37 ([business-rules § 5](business-rules.md#5-credit-covenants-and-ratios--phase-4))
 
 **FAQ**
 
 | Question | Answer |
 |---|---|
 | Why not read covenants straight from KPIs? | Definitions differ from loan to loan. The KPI is shown as a hint; a person confirms the result |
+| Can a firm change how a ratio is worked out? | Not in phase 4. The definitions ship with CapHive |
 
 ### ⑥ Loans screen
 
@@ -794,7 +852,7 @@ Shows what needs doing, and lets staff do it there.
 
 | Role | See | Add, record, prepare | Approve |
 |---|---|---|---|
-| Staff who can edit the fund | ✓ | ✓ | Only with the Approver role, and not their own work |
+| Staff who can edit the fund | ✓ | ✓ | Only with the Approver role, their own work included |
 | Staff who can only see the fund | ✓ | ✗ | ✗ |
 | LPs and advisors | ✗ | ✗ | ✗ |
 | Another firm | ✗ | ✗ | ✗ |
@@ -826,7 +884,7 @@ Shows what needs doing, and lets staff do it there.
 
 **Build notes:** pills are lazy frames; popups load by frame; stream targets are `dom_id(loan, :attention)`, `loan_cards` and `loan_attention_count`. The chart uses the app's existing chart helper with theme colours.
 
-**Worked examples:** H29–H34, E27–E32 ([business-rules § 3](business-rules.md#3-monitoring-screens--phase-2))
+**Worked examples:** H35–H40, E31–E36 ([business-rules § 3](business-rules.md#3-monitoring-screens--phase-2))
 
 **FAQ**
 
@@ -862,8 +920,8 @@ Receivable:  46.88 opening + 58.86 income − 35.00 received = 70.74 closing
 | Risk | What stops it |
 |---|---|
 | Accrued interest in the price **and** as receivable | Loan prices exclude accrued interest |
-| Discount booked at a close, then again as **unrealised** gain when the price rises | The close journal moves the recognised part out of unrealised gain (E54) |
-| The same discount again as **realised** gain on repayment | The receipt journal moves it out of realised gain (H60) |
+| Discount booked at a close, then again as **unrealised** gain when the price rises | The close journal moves the recognised part out of unrealised gain (E60) |
+| The same discount again as **realised** gain on repayment | The receipt journal moves it out of realised gain (H68) |
 | PIK booked as income, then again as a gain | Same two rules |
 | Interest typed into "Net Current Assets" as well | The close warns and asks for it to be removed |
 | Interest as portfolio income **and** in the journal | The ledger ignores portfolio income today; the journal is the only entry |
@@ -872,7 +930,7 @@ Receivable:  46.88 opening + 58.86 income − 35.00 received = 70.74 closing
 - **Journal:** created and submitted by the person who submits the close, so the person approving the close can approve it too.
 - **Reopen:** the latest close only. One person asks with a reason, which prepares the reversal; another approves both. The old figures are kept.
 
-**Worked examples:** H55–H63, E49–E55, X33–X37 ([business-rules § 6](business-rules.md#6-period-close-and-the-books--phase-5))
+**Worked examples:** H63–H71, E55–E61, X38–X42 ([business-rules § 6](business-rules.md#6-period-close-and-the-books--phase-5))
 
 **FAQ**
 
@@ -892,7 +950,7 @@ What CapHive already has, and the few places it changes.
 - The changes are listed in [Changes to existing models](#data-model-and-schema-changes).
 - **Compliance:** `ComplianceDataCatalog` gains `loans` and `fund_borrowings` sources. That lets India's borrowing limits and US fund-agreement limits be written as packs.
 
-**Worked examples:** H64–H67, E56–E58, X38–X39 ([business-rules § 7](business-rules.md#7-fund-borrowing-and-compliance--phase-6)); also H8 and H16 for draws and income
+**Worked examples:** H72–H75, E62–E64, X43–X44 ([business-rules § 7](business-rules.md#7-fund-borrowing-and-compliance--phase-6)); also H8 and H18 for draws and income
 
 **FAQ**
 
@@ -999,6 +1057,14 @@ classDiagram
             <<Service>>
             +call(loan, on)
         }
+        class DebtRatioDefinitions {
+            <<Service>>
+            +all()
+        }
+        class DebtRatioFigures {
+            <<Service>>
+            +call(fund, end_date)
+        }
         class DebtRatioCalcs {
             <<Service>>
             +call(fund, end_date)
@@ -1053,6 +1119,9 @@ classDiagram
     LoanDailyJob --> LoanCreditSuggester
     LoanCreditSuggester --> LoanCreditDecision
     LoanCovenant --> LoanCovenantTest
+    DebtRatioCalcs --> DebtRatioDefinitions
+    DebtRatioCalcs --> DebtRatioFigures
+    LoanOverviewFigures --> DebtRatioCalcs
     LoanCloseApprover --> LoanJournalBuilder
     LoanCloseBuilder --> LoanPeriodFigure
     LoanAttentionList --> Loan
@@ -1152,6 +1221,10 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | `QuickCaptureOwner::ATTACHABLE_TYPES`, `DOCUMENT_OWNER_TYPES` | Add `Loan`, so documents, tasks, notes and events can hang off one | None |
 | `FundRatioCalcs` (fund value) | Add accrued interest from the last loan close | Adds zero |
 | `FundRatiosJob`, `FundRatio` help lists | Call `DebtRatioCalcs`; names and explanations | Not called |
+| `FundRatioWorking` | A new kind of working, `definition`. No column change | None |
+| `RatioReview::StoredWorking` | Reads that kind, so the existing assistant can explain loan ratios to staff | None |
+| `fund_ratios/show` | How it's worked out, for loan ratios only | None |
+| `FundRatioPolicy`, scope and `show?` | Hides loan ratios from investors (D14) | None: every other ratio shows as today |
 | `ComplianceDataCatalog` | Two sources | No change to packs |
 
 ### Component contracts
@@ -1172,8 +1245,8 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 
 | Notification | Trigger | Recipients | Channel | Customisable | Default | Sent once? |
 |---|---|---|---|---|---|---|
-| Morning loan summary | Daily job, one or more items | FundOps and FundAccounting users who can see the fund | Email + in-app | No | On; a user can mute it | `loan_daily_runs` per firm and day |
-| Approval needed | Terms, decision or close submitted | Users with the Approver role who can see the fund, except the preparer | Email + in-app | No | On | Per submission |
+| Morning loan summary | Daily job, one or more items | FundOps and FundAccounting users who can see the fund | Email + in-app | No | On; none when nothing needs attention | `loan_daily_runs` per firm and day |
+| Approval needed | Terms, decision or close submitted | Users with the Approver role who can see the fund | Email + in-app | No | On | Per submission |
 | Approved or rejected | Decision made | The preparer | In-app | No | On | Per decision |
 | Covenant breached | Breach recorded | FundOps users of the fund | Email + in-app | No | On | Per test |
 | Draft ready | AI round finished | The person who asked | In-app | No | On | Per round |
@@ -1195,7 +1268,7 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | Failure | Who is told | Detail |
 |---|---|---|
 | Daily job fails for one loan | Support, through existing job alerts | Other loans continue; the loan's "as of" stays old and it joins the list as a data gap |
-| AI timeout | The user, on the page | Description kept (X27) |
+| AI timeout | The user, on the page | Description kept (X31) |
 | Exchange rate missing for a foreign loan | The user, on the form | Existing message naming the currencies |
 | Holding and loan principal differ | Staff, in the attention list | Never corrected automatically |
 
@@ -1207,7 +1280,7 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | 2 | Thin controllers | Load, authorize, call one service | `DerivativeContractsController` | ⑥ |
 | 3 | Deep modules | `LoanScheduleBuilder` and `LoanAccrual` are pure: no database | – | ② ④ |
 | 4 | Reuse before you add | `WithApprovalMakers`, `WithFolder`, `WithExchangeRate`, `PriceResolver` | Ledger journals | ② ⑤ ⑦ |
-| 5 | Configuration as data | Non-accrual point and close frequency per fund | Entity and fund settings | ⑤ ⑦ |
+| 5 | Configuration as data | Non-accrual point and close frequency per fund; ratio definitions in a file | Entity and fund settings | ⑤ ⑦ |
 | 6 | Explicit state machines | Allowed moves in one place per model | `FundLedgerJournal` | ② ⑤ ⑦ |
 | 7 | Append-only records | Decisions, receipts, reopened closes | `ApprovalMaker` | ③ ⑤ ⑦ |
 | 8 | Background work | Daily job per firm, by id, repeatable | `DerivativeExpiryJob` | ④ |
@@ -1224,7 +1297,7 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 - **Heavy work** (accruals, suggestions) runs in the daily job or for one loan after a change.
 - **`account_entries`** isn't read by any loan screen.
 
-**Query budget** (each row is a test on 60 loans and 720 dues, E30)
+**Query budget** (each row is a test on 60 loans and 720 dues, E34)
 
 | Page / frame / job | Rows shown or processed | Queries (budget, independent of rows) | Preloads / grouped queries | Per-row lookups avoided |
 |---|---|---|---|---|
@@ -1234,48 +1307,49 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | Dues | 25 a page | ≤ 14 | Loan; matches with receipts | Settled amount is stored |
 | Credit | 25 a page | ≤ 14 | Covenant, latest test by grouped max | Latest result |
 | Income pane | 12 months | ≤ 10 | Dues, matches, versions | Monthly accruals are worked out in memory |
-| Loan page + Payments | 40 dues | ≤ 20 | Matches, receipts | Settlement |
+| Loan page + Payments | 40 dues | ≤ 32, login and page frame included; the same for any number of dues | Matches, receipts | Settlement |
 | Terms / Credit / History panes | 25 | ≤ 12 each | Users | Approver names |
-| Receipt and charge popups | Unpaid dues | ≤ 10 | – | – |
-| Receipt save | 1 | ≤ 45, existing holding save included | – | – |
+| Receipt and charge popups | Unpaid dues | ≤ 20 for the popup and its preview, two requests | – | – |
+| Receipt save | 1 | ≤ 95; about 170 more when principal is repaid, nearly all in the existing holding sale, which stays as it is | – | – |
 | Describe in words page | 1 draft, 20 rounds | ≤ 12 | Rounds | – |
 | Period close page | 60 loans | ≤ 20 | Figures, prices by grouped max | Price per loan |
 | Close approval | 60 loans | ≤ 30 + 2 per 100 loans, bulk insert | `insert_all` | Per-loan insert |
 | Borrowing | 25 | ≤ 10 | – | – |
-| Daily job, per batch of 100 loans | 100 | ≤ 12 + 1 update each | Dues, matches, versions | Schedule reads |
+| Loan ratios, per fund and date | 13 ratios, 60 loans | ≤ 12 | `DebtRatioFigures`: grouped sums | Per ratio, per loan |
+| Daily job, per loan | 1 | ≤ 8 + 1 update | – | Each loan is read again under its lock, so a receipt saved at that moment is never lost. Background only |
 
 #### Security
 
 | # | Item | How this design meets it | Where | Test |
 |---|---|---|---|---|
 | 1 | Authorization (Pundit) | Every action authorizes; records load through `policy_scope` | `LoanPolicy` and children | X15, X16, X17 |
-| 2 | Tenant isolation | Scope through the funds the user can see; investors and switched-in advisors get nothing; `entity_id`, `fund_id` read-only; borrower and instrument must be the same firm | Models, policies | X15, X16 |
-| 3 | Mass assignment | Never status, approver, position, `entity_id` or created-record ids | Controllers | X7, X31 |
-| 4 | No code from data | Blocks and paths come from allowlists; nothing is evaluated | `LoanTermsValidator` | X25 |
-| 5 | Injection | Bound SQL; Ransack allowlists; descriptions escaped | ⑥ | X24 |
-| 6 | Background jobs | Take ids, reload through the firm, re-check access | ① ④ | E25 |
+| 2 | Tenant isolation | Scope through the funds the user can see; investors and switched-in advisors get nothing; loan ratios are hidden from investors (D14); `entity_id`, `fund_id` read-only; borrower and instrument must be the same firm | Models, policies | X15, X16, X37 |
+| 3 | Mass assignment | Never status, approver, position, `entity_id` or created-record ids | Controllers | X7, X35 |
+| 4 | No code from data | Blocks and paths come from allowlists; ratio definitions ship with the code; nothing is evaluated | `LoanTermsValidator`, `DebtRatioDefinitions` | X29 |
+| 5 | Injection | Bound SQL; Ransack allowlists; descriptions escaped | ⑥ | X28 |
+| 6 | Background jobs | Take ids, reload through the firm, re-check access | ① ④ | E29 |
 | 7 | Files and documents | Schedule upload: xlsx only, 2 MB, 600 rows | ② | H10, X2 |
-| 8 | AI / LLM | Text is data; no tools; schema output checked again; own firm's examples | ① | X24, X25, X29 |
+| 8 | AI / LLM | Text is data; no tools; schema output checked again; own firm's examples | ① | X28, X29, X33 |
 | 9 | Webhooks, tokens, links | N/A — none added | – | – |
-| 10 | Rate limiting and cost | 30 AI rounds per user an hour, 200 per firm a day | ① | X28 |
-| 11 | Audit and logging | `audited` on terms, receipts, decisions, closes; no descriptions in logs | All | H21, H49 |
+| 10 | Rate limiting and cost | 30 AI rounds per user an hour, 200 per firm a day | ① | X32 |
+| 11 | Audit and logging | `audited` on terms, receipts, decisions, closes; no descriptions in logs | All | H23, H55 |
 | 12 | Verification | Brakeman, bundler-audit, isolation feature | – | X15 |
-| 13 | Stored paths | Change paths match a fixed list; read by `dig`, never `send` | ① | X25 |
+| 13 | Stored paths | Change paths match a fixed list; read by `dig`, never `send` | ① | X29 |
 | 14 | File names from data | N/A — single file upload, no names from cells | – | – |
 | 15 | Hosts and URLs | N/A — no stored URLs or fetches | – | – |
 | 16 | Enforce at the endpoint | The same policy rule for button, action and job | Policies | X4, X17 |
-| 17 | Impersonation | Support acting as a preparer counts as the preparer | Preparers compared with `actor_ids`, not only the signed-in user | X4 |
-| 18 | Second person on money | Terms, decisions and closes always need one | ② ⑤ ⑦ | X4, X31, X34 |
-| 19 | Verification flags | `approved_by` and `status` set only by services | ② ⑤ ⑦ | X31 |
-| 20 | Security events | Switching AI drafting on is recorded | `SecurityEventCatalogue` | X26 |
-| 21 | PII and secrets | Description and `sent_context` in `filter_parameters`; `DevPiiScrubber` clears them | ① | X27 |
-| 22 | Emails that carry access | Links need sign-in; no attachments | ④ | H22 |
-| 23 | Front end | No unescaped names; no new CDN scripts | ⑥ | X24 |
+| 17 | Impersonation | Support acting as a user has only that user's roles; the audit trail names both | `support_user_id` in the audit | X4 |
+| 18 | Approval on money | Terms, decisions and closes always need the Approver role. Self-approval is allowed, by decision; the page names who prepared and who approved | ② ⑤ ⑦ | X4, X35, X39 |
+| 19 | Verification flags | `approved_by` and `status` set only by services | ② ⑤ ⑦ | X35 |
+| 20 | Security events | Switching AI drafting on is recorded | `SecurityEventCatalogue` | X30 |
+| 21 | PII and secrets | Description and `sent_context` in `filter_parameters`; `DevPiiScrubber` clears them | ① | X31 |
+| 22 | Emails that carry access | Links need sign-in; no attachments | ④ | H24 |
+| 23 | Front end | No unescaped names; no new CDN scripts | ⑥ | X28 |
 | 24 | Inbound and switch-on | No inbound. Both switches start off; post-deploy steps below | – | E13 |
 
 ### Worked examples
 
-Every H/E/X row, with shared setup, spec scenario and feature, lives in [business-rules.md](business-rules.md) (H1–H67, E1–E58, X1–X39). The cards above cite the IDs; the QA checklist and tasks reuse them.
+Every H/E/X row, with shared setup, spec scenario and feature, lives in [business-rules.md](business-rules.md) (H1–H75, E1–E64, X1–X44). The cards above cite the IDs; the QA checklist and tasks reuse them.
 
 ### Testing
 
@@ -1288,15 +1362,15 @@ Every H/E/X row, with shared setup, spec scenario and feature, lives in [busines
 
 - Interest maths differs from the borrower's by a few rupees → each loan states its method, and the schedule is checked before approval.
 - Existing holding screens can still edit a loan's trades → the daily check lists mismatches; loan holdings show a warning on those forms.
-- Ledger double counting → rows H60, E52 and H61 compare the ledger with cash.
+- Ledger double counting → rows H68, E58 and H69 compare the ledger with cash.
 - Reversing interest on non-accrual may not match a firm's policy → confirm with the fund's auditor before phase 5.
 - The product requirements document asks for more than this change delivers → [prd-comparison.md](prd-comparison.md) lists each item and where it goes.
 - Regulatory limits → counsel must confirm the packs; this change only supplies data.
 
 | # | Open question | Current thinking | Status |
 |---|---|---|---|
-| 1 | Extend holdings (D1), or a separate module? | Extend | **Needs approval before phase 1** |
-| 2 | Non-accrual: reverse unpaid interest, or stop from the date only? | Reverse | Before phase 5 |
+| 1 | Extend holdings (D1), or a separate module? | Extend | **Decided**; built this way |
+| 2 | Non-accrual: reverse unpaid interest, or stop from the date only? | Reverse | **Decided 26/12/2026**; auditor to confirm |
 | 3 | Which firm pilots it, and in which country? | Decides holiday calendars and rate import | Deferred |
 
 ### Post-deploy steps

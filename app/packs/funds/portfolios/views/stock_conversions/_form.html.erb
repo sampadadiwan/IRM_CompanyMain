@@ -10,6 +10,9 @@
   companies = Investor.where(entity_id: from_company.entity_id).where("LOWER(investors.category) = ?", "portfolio company")
                       .or(Investor.where(id: from_company.id)).order(:investor_name)
   instruments = InvestmentInstrument.where(entity_id: from_company.entity_id, portfolio_company_id: companies.select(:id)).order(:name)
+  # This fund's loans are left out, and the page says why (X20 — debt-fund-management)
+  loan_instrument_ids = Loan.where(fund_id: from_pi.fund_id).pluck(:investment_instrument_id)
+  instruments = instruments.where.not(id: loan_instrument_ids) if loan_instrument_ids.any?
   selected_company_id = (stock_conversion.to_portfolio_company_id.presence || stock_conversion.to_instrument&.portfolio_company_id || from_company.id).to_i
   selected_company_name = companies.find { |c| c.id == selected_company_id }&.investor_name
 %>
@@ -59,6 +62,9 @@
       <%= form.select :to_instrument_id, instruments.select { |i| i.portfolio_company_id == selected_company_id }.map { |i| [i.name, i.id] }, {},
                       class: "form-control", data: { stock_conversion_target: "instrument" } %>
       <span class="text-muted">The instrument to which you want to convert</span>
+      <% if loan_instrument_ids.any? %>
+        <i class="ti ti-info-circle text-muted" id="convert_loan_tip" tabindex="0" data-bs-toggle="tooltip" title="This fund's loans aren't listed: a loan's holding grows only when money is lent. If money was lent, use Record draw on the loan"></i>
+      <% end %>
     </div>
     <div class="alert alert-warning <%= 'd-none' if selected_company_id == from_company.id %>" data-stock-conversion-target="warning" id="cross_company_warning">
       <strong>You are selecting a different portfolio company.</strong>

@@ -1,0 +1,31 @@
+<%# Every receipt of the loan, reversed ones included, with Reverse (H18, H23, H25) %>
+<% if receipts.any? %>
+  <%# One check for all rows: whoever can record on the loan can reverse %>
+  <% can_reverse = policy(@loan).record? %>
+  <% foreign = @loan.currency != @fund.currency %>
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+    <h5 class="mb-3">Receipts<%= loan_tip("Money received from the borrower. Interest and fees are the fund’s income; principal reduces the loan and the fund’s holding") %></h5>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_receipts">
+      <thead><tr><th>Received on</th><th class="text-end">Cash</th><th class="text-end">TDS withheld</th><th class="text-end">Income<%= loan_tip("Interest and fees, with the tax withheld") %></th>
+        <th class="text-end">Principal</th><th class="text-end">On account<%= loan_tip("Kept for a later payment. A minus is money used from there") %></th><th>Recorded by</th><th></th></tr></thead>
+      <tbody>
+        <% receipts.each do |receipt| %>
+          <% income = receipt.loan_receipt_matches.sum { |m| m.fee_cents + m.interest_cents } %>
+          <tr id="<%= dom_id(receipt) %>">
+            <td><%= l(receipt.received_on) %><% if receipt.reference.present? %><div class="text-muted"><%= receipt.reference %></div><% end %><% if receipt.kind == "applied" %><div class="text-muted">Used from on account</div><% end %></td>
+            <td class="text-end"><%= loan_amount(receipt.cash_cents, @loan.currency) %></td>
+            <td class="text-end"><%= loan_amount(receipt.tax_cents, @loan.currency) %></td>
+            <td class="text-end"><%= loan_amount(income, @loan.currency) %>
+              <% if foreign && receipt.exchange_rate && income.positive? %><div class="text-muted"><%= loan_money((income * receipt.exchange_rate).round, @fund.currency) %> at <%= loan_fx_rate(receipt.exchange_rate) %></div><% end %></td>
+            <td class="text-end"><%= loan_amount(receipt.loan_receipt_matches.sum(&:principal_cents) + receipt.early_principal_cents, @loan.currency) %><% if receipt.early_principal_cents.positive? %><div class="text-muted"><%= loan_money(receipt.early_principal_cents, @loan.currency) %> repaid early</div><% end %></td>
+            <td class="text-end"><%= loan_amount(receipt.on_account_cents, @loan.currency) %></td>
+            <td><%= receipt.user.full_name %></td>
+            <td class="text-end"><% if receipt.live? %>
+                <% if can_reverse %><button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#reverse_<%= dom_id(receipt) %>"><i class="ti ti-arrow-back-up"></i> Reverse</button><% end %>
+              <% else %><span class="badge bg-secondary-subtle text-secondary">Reversed</span><div class="text-muted text-start">On <%= l(receipt.reversed_at.to_date) %>, by <%= receipt.reversal&.user&.full_name %>: <%= receipt.reversal&.reversal_reason %></div><% end %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  </div></div>
+<% end %>

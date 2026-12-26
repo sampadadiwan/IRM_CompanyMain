@@ -23,7 +23,9 @@
     <%# LP folio portfolio — one LPs menu: state, Show / Hide from LPs (H9, H18), Preview as LP (H13) %>
     <%= render "investors/lp_sharing_button", investor: @investor if policy(@investor).lp_sharing? %>
 
-    <% if policy(@investor).destroy? %>
+    <% if policy(@investor).destroy? && LoanMadeRows.used_by_loan?(@investor) %>
+      <%= render "loan_draws/delete_blocked", id: "investor_delete_blocked" %>
+    <% elsif policy(@investor).destroy? %>
       <%
         delete_data = { action: "click->confirm#popup", turbo: false }
         fund_ratio_count = @investor.fund_ratios.count

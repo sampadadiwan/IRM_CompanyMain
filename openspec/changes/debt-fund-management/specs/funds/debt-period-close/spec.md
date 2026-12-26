@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Fixes each period's interest and loan values once, with a second person's approval, so ratios, statements and the ledger agree.
+Fixes each period's interest and loan values once, with an approver's sign-off, so ratios, statements and the ledger agree.
 
 ## ADDED Requirements
 
@@ -18,10 +18,10 @@ The system SHALL prepare a period's interest and values and list anything that b
 - **THEN** the close can't be approved and each blocker links to its fix
 
 ### Requirement: Approval fixes the figures
-The system SHALL save each loan's interest, principal and value when a second person approves, and SHALL refuse later changes dated in that period.
+The system SHALL save each loan's interest, principal and value when a user with the Approver role approves, and SHALL refuse later changes dated in that period.
 
 #### Scenario: Close approved
-- **WHEN** a second person approves
+- **WHEN** a user with the Approver role approves
 - **THEN** the figures are saved, the period is locked and reports use them
 
 #### Scenario: Close reopened

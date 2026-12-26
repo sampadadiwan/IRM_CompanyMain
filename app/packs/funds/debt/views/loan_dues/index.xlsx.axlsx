@@ -1,0 +1,14 @@
+wb = xlsx_package.workbook
+wb.add_worksheet(name: "Dues") do |sheet|
+  date = sheet.styles.add_style(format_code: "dd/mm/yyyy")
+  styles = [date] + ([nil] * 9) + [date]
+  sheet.add_row ["Due On", "Borrower", "Loan", "For", "Currency", "Due", "Received", "Unpaid", "Days Late", "Status", "Paid In Full On"]
+  # Amounts in full units, as numbers, so the file can be added up
+  units = ->(cents) { cents.to_d / 100 }
+  @dues.each do |due|
+    late = due.state.in?(%w[open part]) && due.due_on < @on && due.unpaid_cents.positive?
+    sheet.add_row [due.due_on, due.loan.borrower_name, due.loan.name, loan_due_for(due), due.loan.currency, units.call(due.total_cents), units.call(due.settled_cents),
+                   units.call(due.unpaid_cents), due.days_late(@on), late ? "Overdue" : due.state_label, due.settled_on],
+                  style: styles, escape_formulas: true
+  end
+end

@@ -1,0 +1,13 @@
+<%# Reverse a receipt (H23): what is undone, what stays, and what to do instead; redrawn in place when refused %>
+<% loan = receipt.loan %>
+<%= form_with url: reverse_loan_receipt_path(receipt), method: :post, id: "reverse_form_#{receipt.id}" do %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="reverse_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3"><%= loan_reverse_summary(receipt) %></div>
+    <div class="alert alert-info"><i class="ti ti-info-circle"></i> Reverse only a receipt that was typed wrongly or belongs to another loan. If the money did arrive and only the amount is wrong, reverse it and record it again.</div>
+    <%= label_tag "reversal_reason_#{receipt.id}", "Reason", class: "form-label" %>
+    <%= text_area_tag :reversal_reason, reason, id: "reversal_reason_#{receipt.id}", rows: 2, minlength: 5, maxlength: 500, required: true, class: "form-control", placeholder: "e.g. Recorded on the wrong loan" %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-danger" do %><i class="ti ti-arrow-back-up"></i> Reverse receipt<% end %></div>
+<% end %>

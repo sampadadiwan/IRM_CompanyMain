@@ -91,6 +91,20 @@ The system SHALL let staff add an amount owed that the terms don't schedule, wit
 - **WHEN** a charge has no amount or reason, falls in a closed period, or is cancelled after money was matched to it
 - **THEN** it is refused with the reason
 
+### Requirement: Draws can be corrected
+The system SHALL let staff who can change the loan correct or remove a draw with a reason, changing the draw, the holding, unpaid payments and the position together, and SHALL refuse once a later repayment is recorded.
+
+#### Scenario: Draw corrected
+- **WHEN** a draw's date or amount is corrected, or the draw is removed
+- **THEN** the loan and the holding agree, and the old values and the reason stay in History
+
+### Requirement: Actions explain themselves
+The system SHALL say, before terms are changed or a loan is restructured, what will change, what will stay, who must approve, and which action to use instead when it is the wrong one.
+
+#### Scenario: Popup explains the change
+- **WHEN** staff choose to change terms or restructure a loan
+- **THEN** the popup shows what changes and what stays before anything is saved
+
 ### Requirement: Overdue days are counted daily
 The system SHALL count overdue days from the oldest unpaid due date and update them every day and after every receipt.
 

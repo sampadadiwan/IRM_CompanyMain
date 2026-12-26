@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Helps the fund see trouble early, decide what to do with a second person, and measure income, collection and loss.
+Helps the fund see trouble early, decide what to do, and measure income, collection and loss.
 
 ## ADDED Requirements
 
@@ -49,14 +49,14 @@ The system SHALL track promises to send a document by a date, and promises a per
 - **THEN** a person records the answer with evidence
 
 ### Requirement: Status changes are decided by people
-The system SHALL suggest credit status changes with the reason, and SHALL require approval by a second person for default, non-accrual and restructuring.
+The system SHALL suggest credit status changes with the reason, and SHALL require approval by a user with the Approver role for default, non-accrual and restructuring.
 
 #### Scenario: Default suggested
 - **WHEN** a loan reaches the fund's non-accrual point
 - **THEN** the change is suggested, not made
 
 #### Scenario: Non-accrual approved
-- **WHEN** a second person approves it
+- **WHEN** a user with the Approver role approves it
 - **THEN** interest stops counting as income from that date and unpaid accrued interest is reversed
 
 #### Scenario: Suggestion withdrawn
@@ -79,7 +79,7 @@ The system SHALL record the reason, expected recovery and approval for each valu
 - **THEN** principal lost and any later recovery are recorded separately
 
 ### Requirement: Loan ratios use loans only
-The system SHALL work out loan ratios from loans only, show how each was reached, and show n/a when there is nothing to measure.
+The system SHALL work out loan ratios from loans only, use the same definition wherever a ratio is shown, show how each was reached, show n/a when there is nothing to measure, and say what is missing when a ratio can't be worked out.
 
 #### Scenario: Ratios calculated
 - **WHEN** ratios are generated for a date
@@ -88,3 +88,18 @@ The system SHALL work out loan ratios from loans only, show how each was reached
 #### Scenario: Nothing to measure
 - **WHEN** a ratio has no base
 - **THEN** it shows n/a, never zero
+
+#### Scenario: Working shown
+- **WHEN** a staff user opens How it's worked out on a loan ratio
+- **THEN** it shows the definition and its version, the two figures, and each loan behind them, with the reason a loan isn't counted
+
+#### Scenario: Figure missing
+- **WHEN** a figure a ratio needs is missing, such as a loan with no value
+- **THEN** that ratio says it can't be calculated and names the loan, the missing figure is never treated as zero, and the other ratios are still saved
+
+### Requirement: Loan ratios are hidden from investors
+The system SHALL NOT show loan ratios or their working to investors, in lists, on the ratio's page, in the API or through the assistant, even when the fund shows its ratios to LPs.
+
+#### Scenario: Hidden from investors
+- **WHEN** an investor opens the fund's ratios, or a loan ratio's address, while the fund shows its ratios to LPs
+- **THEN** the fund's other ratios are listed, loan ratios are not, and the address is refused

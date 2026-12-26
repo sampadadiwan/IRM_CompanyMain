@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a closed-ended fund record each loan's agreed terms, have them approved by a second person, and see the payment schedule they produce.
+Lets a closed-ended fund record each loan's agreed terms, have them approved, and see the payment schedule they produce.
 
 ## ADDED Requirements
 
@@ -67,20 +67,27 @@ The system SHALL build every interest, principal, fee and PIK payment from the t
 - **WHEN** an uploaded file has a missing column, a bad date or amount, or principal that doesn't equal the loan amount
 - **THEN** nothing is saved and every problem is listed with its row
 
-### Requirement: Terms need a second person
-The system SHALL require a different person with the Approver role to approve terms before they take effect.
+### Requirement: Terms need approval
+The system SHALL require a user with the Approver role to approve terms before they take effect, and SHALL let that user be the one who prepared them.
 
-#### Scenario: Terms approved by another person
-- **WHEN** an approver who did not prepare them approves the terms
+#### Scenario: Terms approved
+- **WHEN** a user with the Approver role approves the terms, whoever prepared them
 - **THEN** the version is locked and becomes active
 
-#### Scenario: Preparer cannot approve
-- **WHEN** the preparer tries to approve, by button or direct request
+#### Scenario: Approver role needed
+- **WHEN** someone without the Approver role tries to approve, by button or direct request
 - **THEN** the system refuses and says why
 
 #### Scenario: Terms rejected
 - **WHEN** an approver rejects with a reason
 - **THEN** the terms return to draft and the preparer sees the reason
+
+### Requirement: Loans can be in any currency
+The system SHALL keep a loan's terms, dues and draws in the loan's own currency, and SHALL convert to the fund's currency with the rates the fund accepts, as for other holdings.
+
+#### Scenario: Loan in another currency
+- **WHEN** a loan's currency differs from the fund's
+- **THEN** its amounts are shown in its own currency, and the holding, totals and value are in the fund's currency
 
 ### Requirement: Loans carry documents, tasks, notes and events
 The system SHALL let staff keep documents, tasks, notes and calendar events on a loan, as on other records, and SHALL follow the same access rules.
@@ -110,6 +117,10 @@ The system SHALL link each loan to exactly one holding of the fund.
 #### Scenario: One loan per holding
 - **WHEN** a loan is added on an instrument the fund already holds
 - **THEN** it is refused and the existing holding is linked
+
+#### Scenario: Rows a loan made are view-only
+- **WHEN** anyone tries to edit or delete, on the investment screens or by direct request, a purchase, sale or income row a loan made, or the loan's holding, or to record, import or convert a purchase or sale into that holding, split its units, delete its borrower or instrument, or merge its borrower away
+- **THEN** the system refuses, and the page says which draw or receipt made it, why it is locked, and what to do on the loan instead, with a link
 
 ### Requirement: Changes create a new version
 The system SHALL keep past dues and receipts when terms change and rebuild only what falls after the date the change applies from.

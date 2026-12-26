@@ -1,0 +1,31 @@
+<%# The morning summary (H24): one table per fund, most urgent first. Links need sign-in %>
+<%
+  # The list gives the day and a path; an email needs words around the day and a full address
+  date_words = { "overdue" => "unpaid since", "approval" => "sent on", "waiting_for_rate" => "needed for", "due_soon" => "on" }
+  site = root_url(subdomain: @entity.sub_domain).chomp("/")
+%>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p>These loans need attention on <strong><%= l(@run.run_on) %></strong>.</p>
+
+<% @sections.each do |fund, items| %>
+  <p><strong><%= fund.name %></strong></p>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+    <thead><tr><th align="left">Loan</th><th align="left">What needs doing</th><th align="right">Amount</th><th align="left">Next step</th></tr></thead>
+    <tbody>
+      <% items.each do |item| %>
+        <tr>
+          <td><% if item.loan %><%= link_to "#{item.loan.borrower_name}: #{item.loan.name}", loan_url(item.loan, subdomain: @entity.sub_domain) %><% end %></td>
+          <td><strong><%= item.title %></strong><% if item.date %>, <%= date_words.fetch(item.kind, "on") %> <%= l(item.date) %><% end %><% if item.detail.present? %><br><%= item.detail %><% end %></td>
+          <td align="right"><%= FundLedgerFormat.money(item.amount_cents, item.currency) if item.amount_cents.to_d.positive? %></td>
+          <td><%= link_to item.action[:label], "#{site}#{item.action[:path]}" if item.action %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p><%= link_to "Open the loans of #{fund.name}", fund_loan_overview_url(fund, subdomain: @entity.sub_domain) %></p>
+<% end %>
+
+<p>You get this because you are tagged FundOps or FundAccounting and can see these funds. It is sent once each morning, only when something needs attention. Nothing is sent to borrowers or investors.</p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>
