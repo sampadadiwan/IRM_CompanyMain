@@ -178,7 +178,7 @@ Proves [`funds/debt-loan-collections`](specs/funds/debt-loan-collections/spec.md
 | H28 | Cancel a charge | An unpaid ₹5,917.81 charge | Meera cancels it: "Waived as goodwill" | No longer owed; stays in History with the reason | LC: Charge cancelled | `funds/debt/loan_collections.feature` |
 | H29 | Upload receipts | 3 receipts in a file, for 2 loans | Meera uploads it and saves | 3 receipts, each matched to its oldest due | LC: Receipts uploaded | `funds/debt/loan_collections.feature` |
 | H30 | Quarterly payer, monthly income | ₹10 cr at 12%, equal months; ₹30 lakh due in March, ₹25 lakh paid then and ₹5 lakh in April | Meera opens Income | Income ₹10 lakh in each of January to April; March overdue ₹5 lakh, April nil; the April cash isn't extra income | LC: Monthly income | `funds/debt/loan_collections.feature` |
-| H31 | Balances add up | Kaveri, Jan–Mar 2027 | Meera opens Income | Interest receivable: 12.26 + 23.87 earned − 0 received = ₹36.13 lakh | LC: Balances roll forward | `funds/debt/loan_collections.feature` |
+| H31 | Balances add up | Kaveri, Jan–Mar 2027 | Meera opens Income | Interest receivable: 12.52 + 23.88 earned − 0 received = ₹36.40 lakh | LC: Balances roll forward | `funds/debt/loan_collections.feature` |
 | H32 | Draw corrected | ₹8.00 cr was drawn on 01/04/2026; the bank sent ₹7.00 cr | Meera corrects the amount to ₹7.00 cr: "Wrong amount typed" | Outstanding and the holding are both ₹7.00 cr; unpaid interest is worked out on ₹7.00 cr; the old amount and the reason are in History | LC: Draw corrected | `funds/debt/loan_collections.feature` |
 | H33 | Draw removed | ₹8.00 cr was drawn by mistake | Meera removes it: "Sent to another borrower" | Outstanding zero, no holding, Record draw is offered again; the removed draw is in History | LC: Draw corrected | `funds/debt/loan_collections.feature` |
 | H34 | Change terms explained | Nila Foods has terms in force | Meera chooses Actions › Change terms | A popup says nothing changes until approval, paid payments and the amount lent stay, and which action to use for a wrong draw, forgiven debt or a swap for shares; Start the new terms opens the draft | LC: Popup explains the change | `funds/debt/loan_collections.feature` |
@@ -306,9 +306,9 @@ Proves [`funds/debt-credit-monitoring`](specs/funds/debt-credit-monitoring/spec.
 | H55 | Non-accrual | Orion on 11/12/2026: ₹18.00 lakh overdue, ₹17.80 lakh accrued | Rahul approves | Accrued shows zero; ₹35.80 lakh is reversed; dues still count as owed | CR: Non-accrual approved | `funds/debt/loan_credit.feature` |
 | H56 | Value reduced | Orion at ₹4.00 cr | Rahul approves ₹1.60 cr, expected recovery 40% | Holding value ₹1.60 cr; fund loan value ₹17.30 cr | CR: Value reduced | `funds/debt/loan_credit.feature` |
 | H57 | Write-off and recovery | Orion settles at ₹1.60 cr of ₹4.00 cr | Rahul approves writing off ₹2.40 cr | Loss rate 9.6%; recovery rate 40% | CR: Loan written off | `funds/debt/loan_credit.feature` |
-| H58 | Ratios | Alpha Credit Fund I at 31/03/2027 | Ratios are generated | Average coupon 15.4%, running yield 13.6%, collection 45%, 30+ days 50%, 90+ days 20%, largest borrower 50%, average life 2.1 years | CR: Ratios calculated | `funds/debt/loan_credit.feature` |
+| H58 | Ratios | Alpha Credit Fund I at 31/03/2027 | Ratios are generated | Average coupon 15.4%, running yield 13.6%, collection 45%, 30+ days 50%, 90+ days 20%, largest borrower 50%, average life 2.2 years | CR: Ratios calculated | `funds/debt/loan_credit.feature` |
 | H59 | Covenant in the list | Kaveri's covenant is breached | Meera opens Overview | The breach is listed after the overdue loans, with Review covenant | CR: Covenant breached | `funds/debt/loan_credit.feature` |
-| H60 | Cards after non-accrual | Orion is in non-accrual | Meera opens Overview | Running yield 13.6%; accrued ₹46.74 lakh (34.61 + 12.13 + 0) | CR: Ratios calculated | `funds/debt/loan_credit.feature` |
+| H60 | Cards after non-accrual | Orion is in non-accrual | Meera opens Overview | Running yield 13.6%; accrued ₹46.75 lakh: Nila and Kaveri, nothing for Orion | CR: Ratios calculated | `funds/debt/loan_credit.feature` |
 | H61 | Working behind a ratio | Alpha Credit Fund I at 31/03/2027 | Meera opens How it's worked out on Running yield | ₹2.36 cr ÷ ₹17.30 cr = 13.6%; Orion shown as not counted, in non-accrual | CR: Working shown | `funds/debt/loan_credit.feature` |
 | H62 | Card matches the ratio | Ratios are saved for 31/03/2027 | Meera compares the Overview card with the saved Running yield | Both say 13.6% | CR: Ratios calculated | `funds/debt/loan_credit.feature` |
 
@@ -348,15 +348,15 @@ Proves [`funds/debt-period-close`](specs/funds/debt-period-close/spec.md).
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H63 | Prepare | Jan–Mar 2027; Nila, Kaveri and Orion valued | Anita prepares the close | Income: Nila ₹34.99 lakh, Kaveri ₹23.87 lakh, Orion nil; total ₹58.86 lakh | PC: Close prepared | `funds/debt/loan_period_close.feature` |
+| H63 | Prepare | Jan–Mar 2027; Nila, Kaveri and Orion valued | Anita prepares the close | Income: Nila ₹35.00 lakh, Kaveri ₹23.88 lakh, Orion nil; total ₹58.88 lakh | PC: Close prepared | `funds/debt/loan_period_close.feature` |
 | H64 | Close in the list | The quarter ends today | Anita opens Overview | "Period ends today", with Prepare close | PC: Close prepared | `funds/debt/loan_period_close.feature` |
-| H65 | Approve | The prepared close | Rahul approves | Saved; receivable ₹70.74 lakh (46.88 + 58.86 − 35.00); dates to 31/03/2027 locked | PC: Close approved | `funds/debt/loan_period_close.feature` |
-| H66 | Journal | The ledger is on | The close is approved | Interest receivable +₹58.86 lakh, Interest income +₹58.86 lakh, approved by Rahul | PC: Journal balances | `funds/debt/loan_period_close.feature` |
+| H65 | Approve | The prepared close | Rahul approves | Saved; receivable ₹71.40 lakh (47.52 + 58.88 − 35.00); dates to 31/03/2027 locked | PC: Close approved | `funds/debt/loan_period_close.feature` |
+| H66 | Journal | The ledger is on | The close is approved | Interest receivable +₹58.88 lakh, Interest income +₹58.88 lakh, approved by Rahul | PC: Journal balances | `funds/debt/loan_period_close.feature` |
 | H67 | Receipt journal | Nila pays ₹31.50 lakh cash and ₹3.50 lakh TDS | The receipt is saved | Draft journal: Bank +31.50, TDS receivable +3.50, Interest receivable −35.00 | PC: Journal balances | `funds/debt/loan_period_close.feature` |
 | H68 | Discount | A loan bought at ₹9.80 cr is repaid at ₹10.00 cr; ₹0.20 cr already recognised | Principal is received | Realised gain is zero in the ledger; cash ₹10.00 cr | PC: No double count on repayment | `funds/debt/loan_period_close.feature` |
-| H69 | Fund value | The close shows ₹70.74 lakh receivable | TVPI is generated for 31/03/2027 | Fund value includes ₹70.74 lakh once | PC: Fund value includes interest | `funds/debt/loan_period_close.feature` |
+| H69 | Fund value | The close shows ₹71.40 lakh receivable | TVPI is generated for 31/03/2027 | Fund value includes ₹71.40 lakh once | PC: Fund value includes interest | `funds/debt/loan_period_close.feature` |
 | H70 | Distribution | 3 Nila coupons received: ₹94.50 lakh cash, ₹10.50 lakh TDS | Anita chooses Distribute interest | Draft with ₹94.50 lakh income; TDS shown beside it | PC: Interest distribution prepared | `funds/debt/loan_period_close.feature` |
-| H71 | Export | Jan–Mar 2027 | Anita downloads the loan report | Due ₹77.00 lakh, received ₹35.00 lakh, income ₹58.86 lakh, as on screen | PC: Loan report exported | `funds/debt/loan_period_close.feature` |
+| H71 | Export | Jan–Mar 2027 | Anita downloads the loan report | Due ₹77.00 lakh, received ₹35.00 lakh, income ₹58.88 lakh, as on screen | PC: Loan report exported | `funds/debt/loan_period_close.feature` |
 
 ### Edge cases
 

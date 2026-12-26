@@ -32,7 +32,7 @@
 - [x] 2.7 UI review: Overview, Dues, receipt popup, loan page
 - [x] 2.8 N+1 check on the 60-loan fund
 - [x] 2.8a Lock what a receipt makes (X20): income and sale rows are view-only, a sale against a loan's holding is refused on the form and in the import, and its purchase can't be converted. Each screen and tooltip says why and what to do on the loan
-- [ ] 2.8b Count the last day of a month in that month, so equal instalments show equal income (decision Q1 in docs/modules/funds/debt_fund_decisions_for_review.md); rework the worked examples it moves and verify a year's income is unchanged
+- [x] 2.8b Count the last day of a month in that month, so equal instalments show equal income (decision Q1 in docs/modules/funds/debt_fund_decisions_for_review.md); rework the worked examples it moves and verify income over a loan's life is unchanged
 - [x] 2.9 Run the two features green before phase 3
 
 ## 3. Describe a loan in words
@@ -56,6 +56,7 @@
 - [ ] 4.2a Build Restructure as approved in [phase4-restructure.md](phase4-restructure.md): new terms, forgive, add unpaid interest, swap for shares. First prove a ₹0 sale and a swap on a loan's holding in a test. Add its worked examples to business-rules.md. Verify existing investments keep their units, cost, value and screens
 - [ ] 4.2b When 4.2a is built, replace the "Not available yet" row in the Change terms popup
 - [ ] 4.2c Decisions Q3–Q5 and Q7: settlement counts as principal first, only in default; money after a write-off is income labelled Recovery; an approver can undo a write-off; a note on Valuations points to the loan, with nothing else changed there
+- [ ] 4.2d Before release, check production for ratios already labelled exactly "Loan ratio" (they would be hidden from investors), and stop a ratio import from changing that label or turning n/a into 0
 - [ ] 4.3 Build non-accrual, value changes, write-off and recovery; verify the popup lists every fund holding the instrument
 - [ ] 4.4 Build the ratio definitions, named figures and calculator (`config/debt_ratios.yml`, `DebtRatioDefinitions`, `DebtRatioFigures`, `DebtRatioCalcs`), their explanations and the headline set; show How it's worked out on the ratio page; switch the Overview's Running yield and At risk 90+ to the definitions; hide loan ratios from investors in `FundRatioPolicy`; verify against business-rules.md §5
 - [ ] 4.4a **Approved 26/12/2026 (decision Q6), including statements, letters and KYC documents:** the LP assistant keeps its own copy of the LP ratio rules (`LpQueryScope#fund_ratio_rows`), so changing `FundRatioPolicy` alone leaves loan ratios readable there. Hide them in both; verify an LP asking the assistant gets no loan ratio

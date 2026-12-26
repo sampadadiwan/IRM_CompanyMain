@@ -69,7 +69,7 @@ These were open questions. The product owner accepted the recommendation on each
 
 | # | Decision | Why | Example | Confirm with | Review |
 |---|---|---|---|---|---|
-| Q1 | **Equal months.** The last day of a month counts in that month | A loan with equal payments should show equal monthly income | ₹35.00 lakh a quarter, due on the 1st, shows ₹11.67 lakh every month, instead of 11.67, 10.89 and 12.06. Income moves between months; the total is the same | **Auditor** | |
+| Q1 | **Equal months.** The last day of a month counts in that month | A loan with equal payments should show equal monthly income | ₹35.00 lakh a quarter, due on the 1st, shows ₹11.67 lakh every month, instead of 11.67, 10.89 and 12.06. Over a loan's life the total is the same. A single year can differ by one day's interest if the amount lent changed during it: ₹9,783 on ₹82.55 lakh in our example | **Auditor** | |
 | Q2 | **When a loan stops paying, interest counted but never received is taken back out of income** | Otherwise the fund reports income it may never get | Orion on 11/12/2026: ₹35.80 lakh is reversed. The borrower still owes it | **Auditor** | |
 | Q3 | **A settlement counts as principal first, only for loans in default.** The unpaid interest is given up | It shows the real loss on the money lent. Ordinary receipts still pay interest before principal | Orion owes ₹4.00 cr plus ₹54.00 lakh interest and settles for ₹1.60 cr: the loss is ₹2.40 cr, not ₹2.94 cr | **Auditor** | |
 | Q4 | **Money received after a write-off is income, labelled "Recovery"** | The investment is already at zero, so there is nothing left to sell | ₹10.00 lakh arrives a year later: ₹10.00 lakh of Recovery income | **Auditor** | |
@@ -240,7 +240,7 @@ These were open questions. The product owner accepted the recommendation on each
 | # | Decision | Example | Status | Review |
 |---|---|---|---|---|
 | N1 | Ratios have one standard CapHive definition. Firms can't edit them yet | – | Approved | |
-| N2 | Running yield divides by today's **value**, not the amount lent, and leaves out loans in non-accrual | ₹2.36 cr ÷ ₹17.30 cr = 13.6%. On the amount lent it would be 11.8% | Approved | |
+| N2 | Running yield divides by today's **value**, not the amount lent. A loan in non-accrual adds no interest, but its value still counts | ₹2.36 cr ÷ ₹17.30 cr = 13.6%. On the amount lent it would be 11.8% | Approved | |
 | N3 | An overdue loan still counts in running yield until it is in non-accrual | Leaving out overdue loans too would give 8.1% | Approved | |
 | N4 | A missing figure gives "Can't be calculated" and names the loan. It is never treated as zero | "No value for Kaveri Logistics" | Approved | |
 | N5 | Loan ratios are hidden from investors, because the working names late borrowers | Also hidden outside the Ratios page: see Q6 | Decided | |
@@ -255,10 +255,10 @@ These were open questions. The product owner accepted the recommendation on each
 
 | # | Decision | Example | Status | Review |
 |---|---|---|---|---|
-| C1 | Each fund closes monthly or quarterly. An approver approves the close | Jan–Mar 2027 income: ₹58.86 lakh | Assumed | |
+| C1 | Each fund closes monthly or quarterly. An approver approves the close | Jan–Mar 2027 income: ₹58.88 lakh | Assumed | |
 | C2 | A close needs a value for every loan | "Orion Textiles needs a value" | Assumed | |
 | C3 | After a close, nothing can be dated in that period unless an approver reopens it, latest period first | – | Assumed, **Auditor** | |
-| C4 | Interest earned but unpaid is included in the fund's value, once | ₹70.74 lakh | Assumed, **Auditor** | |
+| C4 | Interest earned but unpaid is included in the fund's value, once | ₹71.40 lakh | Assumed, **Auditor** | |
 | C5 | A receipt lowers interest receivable. It doesn't add income again | Bank +31.50, TDS receivable +3.50, receivable −35.00 | Assumed, **Auditor** | |
 | C6 | A discount is spread over the loan's life as income, not booked as a gain at the end | Bought at ₹9.80 cr, repaid at ₹10.00 cr | Assumed, **Auditor** | |
 | C7 | If the fund doesn't use the ledger, the close still works, with no journal | – | Assumed | |

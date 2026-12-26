@@ -10,7 +10,7 @@
 <div class="card shadow-sm border-0 mb-4"><div class="card-body">
   <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
     <div>
-      <h5 class="mb-1">Income by month (<%= @loan.currency %>)<%= loan_tip("Interest counts in the month it is earned, even if it is paid later. Fees and charges count in the month they are due. The holding's portfolio income can differ: it is counted when the money is received, in the fund's currency") %></h5>
+      <h5 class="mb-1">Income by month (<%= @loan.currency %>)<%= loan_tip("Interest counts in the month it is earned, even if it is paid later. The last day of a month counts in that month. Fees and charges count in the month they are due. The holding's portfolio income can differ: it is counted when the money is received, in the fund's currency") %></h5>
     </div>
     <%= form_with url: loan_loan_income_path(@loan), method: :get, id: "income_filter", class: "d-flex flex-wrap align-items-end gap-2", data: { turbo_frame: "loan_income_frame" } do %>
       <div><label class="form-label" for="income_from">From</label><%= select_tag :from, loan_month_options(@statement, @statement.from), id: "income_from", class: "form-select" %></div>
@@ -31,7 +31,7 @@
         <% if pik %><th class="text-end">− Added to the loan<%= loan_tip("PIK interest that became part of the principal in the month") %></th><% end %>
         <th class="text-end">= Interest receivable<%= loan_tip("Interest and fees earned and not yet received: what is due and unpaid, plus what is accrued") %></th>
         <th class="text-end">Overdue<%= loan_tip("Due by the end of the month and still unpaid then, principal included") %></th>
-        <th class="text-end">Accrued<%= loan_tip("Interest earned by the end of the month but not yet due") %></th>
+        <th class="text-end">Accrued<%= loan_tip("Interest earned by the end of the month but not yet due. Accrued interest at the top of the page counts a day only once it is over, so the two differ a little on the last day of a month") %></th>
         <% if tax %><th class="text-end">Tax withheld<%= loan_tip("Tax the borrower took off and paid for the fund. It is part of Received") %></th><% end %>
       </tr></thead>
       <tbody>

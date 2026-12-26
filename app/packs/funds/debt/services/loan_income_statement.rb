@@ -1,8 +1,9 @@
 # ④ What a loan earned month by month, and how interest receivable and principal moved. Works everything out from dues,
 # draws and receipts, in the loan's currency, and saves nothing.
 #
-# Income of a month = what fell due in it + the change in accrued interest. A receipt is never income: it only moves the
-# balance, in the month it arrived. For every month and for the total:
+# Income of a month = what fell due in it + the change in accrued interest. The last day of a month counts in that month
+# (Q1), so equal payments give equal months; until then the current month reads as the loan page does. A receipt is never
+# income: it only moves the balance, in the month it arrived. For every month and for the total:
 #   opening + earned − received (− PIK added to the loan) = closing = unpaid + accrued − paid early
 # The left side is summed from movements and the right side is read afresh at each date, so `balanced` is a real check.
 #
@@ -137,14 +138,16 @@ class LoanIncomeStatement
   def accrued_on(date, pik_only: false)
     return 0.to_d if date < @first_lent
 
+    # Q1: a month's last day belongs to it, also when that day is today
+    whole_day = date == date.end_of_month
     dues = @dues.select { |d| d.kind == "scheduled" }
     if pik_only
       dues = dues.select { |d| d.pik_cents.positive? }
       return 0.to_d if dues.empty?
 
-      return LoanAccrual.as_of(@loan, date, dues: dues.map { |d| PikOnly.new(d.period_from, d.original_on, d.due_on, 0.to_d, d.pik_cents) })
+      return LoanAccrual.as_of(@loan, date, dues: dues.map { |d| PikOnly.new(d.period_from, d.original_on, d.due_on, 0.to_d, d.pik_cents) }, whole_day:)
     end
-    LoanAccrual.as_of(@loan, date, dues:)
+    LoanAccrual.as_of(@loan, date, dues:, whole_day:)
   end
 
   # A period that has begun without its floating rate earns nothing yet, so its months are too low

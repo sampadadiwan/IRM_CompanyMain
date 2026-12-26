@@ -112,6 +112,11 @@ Then('principal moved {string}') { |amounts| expect(li_moves("income_principal")
 
 Then('interest receivable is {string}') { |parts| expect(page).to have_css("#income_receivable_parts", text: parts) }
 
+# The figures at the top of the loan page, behind the tabs
+Then('the {string} card of the loan shows {string}') do |label, amount|
+  expect(find("#loan_position .card", text: label)).to have_text(amount)
+end
+
 Then('the Income tab says {string}') do |text|
   expect(page).to have_css("#income-tab #income_empty", text:)
   expect(page).to have_no_css("#loan_income")

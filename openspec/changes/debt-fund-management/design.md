@@ -179,7 +179,7 @@ Alpha Credit Fund I and Kaveri Logistics: ₹6 cr at 16%, ₹24.00 lakh each qua
 | 5 | 14/08 and 14/11/2026 | Both coupons are paid | Receipts (③) settle dues and add Actual income (⑧) | Same as row 4 |
 | 6 | 15/02/2027 | The February coupon hasn't arrived | The daily job refreshes the position (④): 1 day overdue | Same as row 4, now Overdue |
 | 7 | 31/03/2027 | 45 days late; a covenant is breached | Credit (⑤) suggests Watch; the Loans screen (⑥) ranks it second | Same as row 6 |
-| 8 | 05/04/2027 | The quarter is closed | Period close (⑦) saves ₹12.13 lakh accrued and the ₹24.00 lakh unpaid | Same as row 6 |
+| 8 | 05/04/2027 | The quarter is closed | Period close (⑦) saves ₹12.40 lakh accrued and the ₹24.00 lakh unpaid | Same as row 6 |
 
 ```
  2  Kaveri Logistics   45 days overdue · ₹24.00 lakh   45 more days to 90    [Record receipt]
@@ -906,13 +906,15 @@ Fixes interest and value once per period.
 | | Nila | Kaveri | Total |
 |---|---|---|---|
 | Fell due in the quarter | 35.00 | 24.00 | 59.00 |
-| + Accrued at 31/03/2027 | 34.61 | 12.13 | 46.74 |
-| − Accrued at 31/12/2026 | 34.62 | 12.26 | 46.88 |
-| **= Income** | **34.99** | **23.87** | **58.86** |
+| + Accrued at the end of 31/03/2027 | 35.00 | 12.40 | 47.40 |
+| − Accrued at the end of 31/12/2026 | 35.00 | 12.52 | 47.52 |
+| **= Income** | **35.00** | **23.88** | **58.88** |
+
+A month's last day counts in that month, so equal payments give equal months. The loan page counts today only once it is over, so on 31/03/2027 it shows ₹34.61 lakh for Nila.
 
 ```
-Receivable:  46.88 opening + 58.86 income − 35.00 received = 70.74 closing
-             70.74 = 46.74 accrued + 24.00 overdue (Kaveri)
+Receivable:  47.52 opening + 58.88 income − 35.00 received = 71.40 closing
+             71.40 = 47.40 accrued + 24.00 overdue (Kaveri)
 ```
 
 **How nothing is counted twice**
