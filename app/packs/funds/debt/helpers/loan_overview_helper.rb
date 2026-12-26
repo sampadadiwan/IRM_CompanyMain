@@ -5,12 +5,15 @@ module LoanOverviewHelper
                        "waiting_for_rate" => ["warning", "ti-chart-line", "Rate missing"], "due_soon" => ["info", "ti-calendar-due", "Due soon"],
                        "in_default" => ["danger", "ti-alert-octagon", "In default"], "covenant_breach" => ["danger", "ti-file-alert", "Covenant breached"],
                        "suggestion" => %w[info ti-bulb Suggested], "covenant_missing" => ["warning", "ti-file-unknown", "Result missing"],
-                       "covenant_untestable" => ["warning", "ti-file-unknown", "Can’t be tested"], "covenant_warning" => ["warning", "ti-alert-triangle", "Early warning"] }.freeze
-  ATTENTION_PILLS = { "payments" => "Payments", "credit" => "Credit", "approvals" => "Approvals", "rates" => "Rates" }.freeze
+                       "covenant_untestable" => ["warning", "ti-file-unknown", "Can’t be tested"], "covenant_warning" => ["warning", "ti-alert-triangle", "Early warning"],
+                       "borrowing_late" => ["danger", "ti-building-bank", "Borrowing overdue"], "borrowing_due" => ["warning", "ti-building-bank", "Borrowing due"],
+                       "period_close" => ["info", "ti-lock-check", "Period close"] }.freeze
+  ATTENTION_PILLS = { "payments" => "Payments", "credit" => "Credit", "approvals" => "Approvals", "rates" => "Rates", "close" => "Period close" }.freeze
   # What the item's date means, in the line under it
   ATTENTION_DATES = { "overdue" => "since", "approval" => "sent", "waiting_for_rate" => "needed for", "due_soon" => "due on",
                       "in_default" => "since", "covenant_breach" => "to be fixed by", "suggestion" => "as of", "covenant_missing" => "tested on",
-                      "covenant_untestable" => "tested on", "covenant_warning" => "tested on" }.freeze
+                      "covenant_untestable" => "tested on", "covenant_warning" => "tested on",
+                      "borrowing_late" => "due on", "borrowing_due" => "due on", "period_close" => "on" }.freeze
 
   # The feeder fund whose page shows these loans, or nil. Its master owns them, so here they are read-only (E35)
   def loan_feeder

@@ -1,0 +1,33 @@
+<%# Income of each loan, worked out in front of the reader: fell due + earned to the end − earned to the start (H63). Each
+    loan in its own currency, the total in the fund's %>
+<% money = ->(cents, currency = @fund.currency) { loan_amount(cents, currency) } %>
+<% discount = @figures.any? { |figure| !figure.discount_cents.zero? } %>
+<% before = @period.first - 1 %>
+<div class="card mb-3"><div class="card-body">
+  <h5 class="mb-3">Figures by loan<%= loan_tip("The same figures as each loan's Income tab. Income doesn't wait for the money: a payment received only lowers what is receivable") %></h5>
+  <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_close_figures">
+    <thead><tr><th>Loan</th><th class="text-end">Fell due<%= loan_tip("Interest and fees due in the period, less any taken back when a loan went into default") %></th><th class="text-end">+ Earned to <%= l(@period.last) %><%= loan_tip("Earned since the last payment date and not due yet") %></th><th class="text-end">− Earned to <%= l(before) %><%= loan_tip("Already counted in the period before") %></th>
+      <% if discount %><th class="text-end">+ Discount<%= loan_tip("The part of the discount the fund bought the loan at that belongs to this period. It is spread evenly to maturity") %></th><% end %>
+      <th class="text-end">= Income</th><th class="text-end">Unpaid<%= loan_tip("Interest and fees due and not received by the end of the period") %></th><th class="text-end">Receivable<%= loan_tip("Unpaid, plus earned and not due yet, less interest paid early") %></th><th class="text-end">Value<%= loan_tip("On the last day of the period, without interest receivable") %></th></tr></thead>
+    <tbody>
+      <% @figures.each do |figure| %>
+        <% loan = figure.loan %>
+        <tr>
+          <td><%= link_to loan.borrower_name, loan_path(loan, tab: "income-tab"), data: { turbo_frame: "_top" } %><div class="text-muted"><%= loan.name %></div></td>
+          <td class="text-end"><%= money.(figure.fell_due_cents, loan.currency) %></td>
+          <td class="text-end"><%= money.(figure.accrued_cents, loan.currency) %></td>
+          <td class="text-end"><%= money.(figure.accrued_before_cents, loan.currency) %></td>
+          <% if discount %><td class="text-end"><%= money.(figure.discount_cents, loan.currency) %></td><% end %>
+          <td class="text-end fw-semibold"><%= money.(figure.income_cents + figure.discount_cents, loan.currency) %></td>
+          <td class="text-end"><%= money.(figure.unpaid_cents, loan.currency) %></td>
+          <td class="text-end"><%= money.(figure.receivable_cents, loan.currency) %></td>
+          <td class="text-end"><% if figure.value_cents %><%= loan_money(figure.value_cents, loan.currency) %><% if figure.value_typed %><div class="text-muted">Entered for this close</div><% end %><% elsif figure.outstanding_cents.positive? %><span class="text-danger">Needs a value</span><% else %>–<% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot><tr class="fw-bold"><td>Total<% if @figures.any? { |figure| figure.loan.currency != @fund.currency } %><div class="text-muted fw-normal">In <%= @fund.currency %>, at the rates of <%= l(@period.last) %></div><% end %></td>
+      <td class="text-end"><%= money.(@totals[:fell_due]) %></td><td class="text-end"><%= money.(@totals[:accrued]) %></td><td class="text-end"><%= money.(@totals[:accrued_before]) %></td>
+      <% if discount %><td class="text-end"><%= money.(@totals[:discount]) %></td><% end %>
+      <td class="text-end"><%= money.(@totals[:income] + @totals[:discount]) %></td><td class="text-end"><%= money.(@totals[:unpaid]) %></td><td class="text-end"><%= money.(@totals[:receivable]) %></td><td class="text-end"><%= money.(@totals[:value]) %></td></tr></tfoot>
+  </table></div>
+</div></div>

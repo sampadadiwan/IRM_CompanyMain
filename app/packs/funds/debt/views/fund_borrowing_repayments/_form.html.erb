@@ -1,0 +1,21 @@
+<%# What the fund paid its lender on one draw; redrawn in place when refused. Locals: borrowing, repayment, errors %>
+<%= form_with url: fund_borrowing_fund_borrowing_repayments_path(borrowing), scope: :fund_borrowing_repayment, method: :post, id: "fund_repayment_form",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |f| %>
+  <%= hidden_field_tag "fund_borrowing_repayment[client_token]", repayment.client_token, id: nil %>
+  <div class="modal-body">
+    <%= render "fund_facilities/errors", errors: %>
+    <div class="mb-3" id="repayment_owed"><%= loan_money(borrowing.amount_cents, borrowing.currency) %> drawn on <%= l(borrowing.drawn_on) %>, <strong><%= loan_money(borrowing.owed_cents, borrowing.currency) %> still owed</strong></div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><%= f.label :paid_on, "Paid on", class: "form-label" %><%= loan_tip("The day the money left the fund") %>
+        <%= f.date_field :paid_on, value: repayment.paid_on, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :amount, "Amount repaid (#{borrowing.currency})", class: "form-label" %><%= loan_tip("Without interest. Less than what is owed is a part payment") %>
+        <%= f.number_field :amount, value: fund_borrowing_major(repayment.amount_cents), step: "0.01", min: 0, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :interest, "Interest paid (#{borrowing.currency})", class: "form-label" %><%= loan_tip("The lender's interest and charges, as on the bank statement") %>
+        <%= f.number_field :interest, value: fund_borrowing_major(repayment.interest_cents), step: "0.01", min: 0, class: "form-control" %></div>
+    </div>
+    <%= fund_repayment_summary %>
+    <%= fund_borrowing_guide %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_fund_repayment" do %><i class="ti ti-check"></i> Save repayment<% end %></div>
+<% end %>

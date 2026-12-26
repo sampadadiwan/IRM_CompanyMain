@@ -6,6 +6,6 @@ class LoanReceiptPolicy < ApplicationPolicy
 
   def show? = LoanPolicy.new(user, record.loan).show?
   def create? = LoanPolicy.new(user, record.loan).record?
-  # Once, and never a reversal itself
-  def reverse? = create? && record.live?
+  # Once, and never a reversal itself. A restructure is undone by an approver, from the Credit tab
+  def reverse? = create? && record.live? && !record.non_cash?
 end

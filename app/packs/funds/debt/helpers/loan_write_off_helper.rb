@@ -6,13 +6,17 @@ module LoanWriteOffHelper
     ["You expect less money back, or more, but some may still come", "Change value. The borrower still owes everything"],
     ["Part or all of the money is lost for good", "Write off. The fund stops counting it as owed. If the borrower pays later, record it as a recovery"],
     ["The borrower pays part to end the loan", "Record receipt first, as part of a settlement. Then write off the rest"],
+    ["You agree with the borrower that it never has to pay part of it", "Restructure, then Forgive part of the loan"],
     ["The borrower gets more time or a new rate", "Change terms. What is owed stays the same"]
   ].freeze
 
   # Labels in the receipts list; an ordinary receipt has none
   RECEIPT_KINDS = {
     "settlement" => ["Settlement", "Paid to end the loan for less than was owed, so all of it reduced principal"],
-    "recovery" => ["Recovery", "Received after the loan was written off, so all of it is the fund’s income"]
+    "recovery" => ["Recovery", "Received after the loan was written off, so all of it is the fund’s income"],
+    "forgiven" => ["Forgiven", "Agreed in a restructure. No money came in, and the borrower never has to pay it"],
+    "added" => ["Added to the loan", "Agreed in a restructure. No money came in: unpaid interest became part of the principal"],
+    "swapped" => ["Swapped for shares", "Agreed in a restructure. No money came in: part of the loan became shares in the borrower"]
   }.freeze
 
   def loan_receipt_kind(receipt) = RECEIPT_KINDS[receipt.kind]

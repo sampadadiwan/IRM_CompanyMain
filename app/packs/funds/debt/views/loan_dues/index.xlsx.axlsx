@@ -7,7 +7,7 @@ wb.add_worksheet(name: "Dues") do |sheet|
   units = ->(cents) { cents.to_d / 100 }
   @dues.each do |due|
     late = due.state.in?(%w[open part]) && due.due_on < @on && due.unpaid_cents.positive?
-    sheet.add_row [due.due_on, due.loan.borrower_name, due.loan.name, loan_due_for(due), due.loan.currency, units.call(due.total_cents), units.call(due.settled_cents),
+    sheet.add_row [due.due_on, due.loan.borrower_name, due.loan.name, loan_due_for(due), due.loan.currency, units.call(due.total_cents), units.call(due.received_cents),
                    units.call(due.unpaid_cents), due.days_late(@on), late ? "Overdue" : due.state_label, due.settled_on],
                   style: styles, escape_formulas: true
   end

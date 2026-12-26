@@ -4,6 +4,7 @@ class LoanSetting < ApplicationRecord
   audited associated_with: :fund
 
   CLOSE_FREQUENCIES = %w[monthly quarterly].freeze
+  CLOSE_FREQUENCY_LABELS = { "monthly" => "Every month", "quarterly" => "Every quarter" }.freeze
 
   belongs_to :entity
   belongs_to :fund

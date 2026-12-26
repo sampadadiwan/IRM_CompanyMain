@@ -12,17 +12,22 @@ class LoanCreditDecision < ApplicationRecord
   STATUS_LABELS = { "suggested" => "Suggested", "requested" => "Waiting for approval", "approved" => "Approved", "rejected" => "Rejected",
                     "dismissed" => "Dismissed", "withdrawn" => "Withdrawn", "undone" => "Undone" }.freeze
 
+  # What was agreed in a restructure, as the popup calls it. New terms are the fourth, and need no decision of their own
+  CHOICES = { "forgive" => "Forgive part of the loan", "add" => "Add unpaid interest to the loan", "swap" => "Swap for shares" }.freeze
+
   belongs_to :entity
   belongs_to :loan
   belongs_to :loan_covenant_test, optional: true
   belongs_to :valuation, optional: true
   belongs_to :portfolio_investment, optional: true
+  belongs_to :share_instrument, class_name: "InvestmentInstrument", optional: true
   belongs_to :requested_by, class_name: "User", optional: true
   belongs_to :decided_by, class_name: "User", optional: true
   attr_readonly :entity_id, :loan_id, :kind
 
   validates :kind, inclusion: { in: KINDS }
   validates :status, inclusion: { in: STATUSES }
+  validates :choice, inclusion: { in: CHOICES.keys }, if: :restructure?
   validates :effective_on, presence: { message: "is missing" }
   validates :reason, length: { maximum: 1000 }
   validates :cause, length: { maximum: 60 }
@@ -39,7 +44,19 @@ class LoanCreditDecision < ApplicationRecord
   STATUSES.each { |name| define_method(:"#{name}?") { status == name } }
 
   def open? = status.in?(OPEN)
+  def restructure? = kind == "restructure"
   def label = LABELS.fetch(kind)
+
+  # "forgive ₹1,24,00,000.00": what a restructure does, on screens, in History and in messages
+  def restructure_words
+    figure = ->(key) { FundLedgerFormat.money(details.to_h.dig("figures", key).to_d, loan.currency) }
+    case choice
+    when "forgive" then "forgive #{FundLedgerFormat.money(%w[principal income].sum { |key| details.to_h.dig('figures', key).to_d }, loan.currency)}"
+    when "add" then "add #{figure.call('added')} of unpaid interest to the loan"
+    when "swap" then "swap #{figure.call('principal')} for #{ActiveSupport::NumberHelper.number_to_delimited(details['share_count'].to_d.to_s('F').delete_suffix('.0'))} shares"
+    end
+  end
+
   def status_label = STATUS_LABELS.fetch(status)
 
   # amount_cents in whole currency, for the popup's field

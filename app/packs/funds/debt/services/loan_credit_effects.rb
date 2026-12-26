@@ -12,8 +12,9 @@ module LoanCreditEffects
   # Raised half way: nothing is kept, and the person reads the message
   class Refused < StandardError; end
 
-  # Named here, so a kind from a request can never load another class. Restructuring is built later (task 4.2b)
-  CLASSES = { "watch" => "Watch", "default" => "Default", "performing" => "Performing", "value" => "Value", "write_off" => "WriteOff", "waiver" => "Waiver" }.freeze
+  # Named here, so a kind from a request can never load another class
+  CLASSES = { "watch" => "Watch", "default" => "Default", "performing" => "Performing", "value" => "Value", "write_off" => "WriteOff", "waiver" => "Waiver",
+              "restructure" => "Restructure" }.freeze
 
   # The class for a kind, or nil when there is none
   def self.for(kind) = CLASSES.key?(kind) ? const_get(CLASSES[kind], false) : nil

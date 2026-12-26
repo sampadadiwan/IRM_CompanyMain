@@ -40,11 +40,11 @@ class LoanPositionRefresher
   private
 
   # Lent, plus PIK added so far (a payment settled before its date has added it already), less principal received, whether as part of a due (even part paid) or early,
-  # less principal written off
+  # less principal written off, plus unpaid interest added to the loan by a restructure (H-D)
   def outstanding(dues, drawn, receipts)
     return 0 unless drawn.positive?
 
     added = dues.select { |d| d.due_on <= @on || d.state.in?(%w[part paid written_off]) }.sum(&:pik_cents)
-    drawn + added - LoanReceiptMatch.live.where(loan_receipt_id: receipts.map(&:id)).sum(:principal_cents) - receipts.sum(&:early_principal_cents) - @loan.written_off_cents
+    drawn + added - LoanReceiptMatch.live.where(loan_receipt_id: receipts.map(&:id)).sum(:principal_cents) - receipts.sum(&:early_principal_cents) + receipts.sum(&:added_principal_cents) - @loan.written_off_cents
   end
 end

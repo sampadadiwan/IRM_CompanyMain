@@ -16,14 +16,18 @@
   <% if @rows.any? %>
     <ul class="list-group list-group-flush" id="loan_attention_rows">
       <% @rows.each do |item| %>
-        <li class="list-group-item px-0 py-3" id="<%= [dom_id(item.loan, "attention_#{item.kind}"), item.key].compact.join("_") %>" data-kind="<%= item.kind %>">
+        <%# E63: the fund's own borrowing has no loan to link to %>
+        <% if item.borrowing %><%= render "fund_borrowings/attention_row", item: %><% next %><% end %>
+        <li class="list-group-item px-0 py-3" id="<%= item.loan ? [dom_id(item.loan, "attention_#{item.kind}"), item.key].compact.join("_") : "attention_#{item.kind}" %>" data-kind="<%= item.kind %>">
           <div class="row align-items-center g-2">
-            <div class="col-12 col-md-3"><%= link_to item.loan.borrower_name, loan_path(item.loan), class: "fw-semibold" %><div class="text-muted"><%= item.loan.name %></div></div>
+            <div class="col-12 col-md-3"><% if item.loan %><%= link_to item.loan.borrower_name, loan_path(item.loan), class: "fw-semibold" %><div class="text-muted"><%= item.loan.name %></div><% else %><span class="fw-semibold">Period close</span><div class="text-muted"><%= @fund.name %></div><% end %></div>
             <div class="col-12 col-md-4"><%= item.title %><%= " · #{loan_money(item.amount_cents, item.currency)}" if item.amount_cents.to_d.positive? %><div class="text-muted"><%= loan_attention_detail(item) %></div></div>
             <div class="col-6 col-md-3"><%= loan_attention_badge(item) %></div>
             <div class="col-6 col-md-2 text-end">
               <% if item.kind.in?(%w[overdue due_soon]) && loan_editor? %>
                 <%= loan_receipt_button(item.loan, return_to: "overview") %>
+              <% elsif item.loan.nil? %>
+                <%= link_to loan_feeder ? "Open" : item.action[:label], loan_feeder ? fund_loan_period_closes_path(@fund, **loan_screen_params) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
               <% else %>
                 <%# From a feeder nothing can be changed, so every row only opens its loan %>
                 <%= link_to loan_feeder ? "Open loan" : item.action[:label], loan_feeder ? loan_path(item.loan) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>

@@ -118,7 +118,7 @@ class LoanChargeRecorder
     @errors << "Enter an amount more than zero" unless attrs[:amount_cents].to_d.positive?
     if on.nil? then @errors << "Enter the date it is due"
     elsif on < first then @errors << "The loan was first lent on #{I18n.l(first)}, so nothing can be due before that"
-    elsif LoanReceiptPoster.period_closed?(@loan, on) then @errors << "#{I18n.l(on)} falls in a closed period"
+    elsif (closed = LoanReceiptPoster.period_refusal(@loan, on)) then @errors << closed
     end
     check_reason(attrs[:charge_reason].to_s.strip, "Say why this is owed")
     # Someone else charged the same days while this popup was open
@@ -131,7 +131,8 @@ class LoanChargeRecorder
     # X24
     return @errors << "Money has been received against this. Reverse the receipt first" if due.settled_cents.positive?
 
-    @errors << "#{I18n.l(due.due_on)} falls in a closed period" if LoanReceiptPoster.period_closed?(@loan, due.due_on)
+    closed = LoanReceiptPoster.period_refusal(@loan, due.due_on, instead: false)
+    @errors << closed if closed
     check_reason(reason, "Say why this is no longer owed")
   end
 

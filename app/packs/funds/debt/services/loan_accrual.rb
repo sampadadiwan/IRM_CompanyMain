@@ -6,6 +6,9 @@
 # Two readings of "by a date":
 #   the loan page, any morning — the days that have passed. Today isn't over, so it doesn't count yet
 #   the end of a month (whole_day) — that day counts too, so a month earns all of its own days and none of the next (Q1)
+# A draw, an early repayment, a restructure or a new rate part-way through a period changes what is earned from that day on.
+# The payment says which part of it runs from when (LoanScheduleBuilder#earned_parts), so days already counted never change.
+#
 # The day is only ever moved between two months: once a payment is due, all of it is owed and none of it is accrued.
 #
 # `as_of` is what counts as income: nothing while the loan is in non-accrual, and only the days since it returned after
@@ -31,17 +34,29 @@ class LoanAccrual
 
     monthly = loan.active_version&.terms&.dig("interest", "method") == "equal"
     dues.sum(0.to_d) do |due|
-      # Nothing is earned before the money was lent
-      start = [due.period_from, first_lent].max
       # Owed from its due date, so a payment due on the day itself is no longer accrued, and one due tomorrow still is
-      next 0.to_d unless start < upto && due.due_on > date
+      next 0.to_d unless due.due_on > date
 
-      # Earned by the agreed date. When a weekend moves the payment on, all of it stays accrued until it is due
-      earned = if due.original_on <= upto then 1
-               else (month_ends(start, date, due.original_on) if whole_day && monthly) || part(start, upto, due.original_on, monthly)
-               end
-      ((due.interest_cents + due.pik_cents) * earned).round
+      parts_of(due).sum(0.to_d) do |from, cents|
+        # Nothing is earned before the money was lent
+        start = [from, first_lent].max
+        next 0.to_d unless start < upto
+
+        # Earned by the agreed date. When a weekend moves the payment on, all of it stays accrued until it is due
+        earned = if due.original_on <= upto then 1
+                 else (month_ends(start, date, due.original_on) if whole_day && monthly) || part(start, upto, due.original_on, monthly)
+                 end
+        cents * earned
+      end.round
     end
+  end
+
+  # [[date, cents], …]: what is earned evenly from each date to the end of the period. One part, unless something changed inside it
+  def self.parts_of(due)
+    parts = due.earned_from if due.respond_to?(:earned_from)
+    return [[due.period_from, due.interest_cents + due.pik_cents]] if parts.blank?
+
+    parts.map { |on, interest, pik| [Date.parse(on), interest.to_d + pik.to_d] }
   end
 
   # The part of start → finish that has passed by `date`
@@ -72,5 +87,5 @@ class LoanAccrual
   end
 
   def self.month_count(from, to) = ((to.year - from.year) * 12) + to.month - from.month
-  private_class_method :part, :month_ends, :months, :month_count
+  private_class_method :parts_of, :part, :month_ends, :months, :month_count
 end

@@ -17,10 +17,16 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
   MERGE_REFUSED = "%<name>s has a loan, so it can't be merged into another stakeholder: the holding would move but the loan wouldn't, and repayments couldn't find it. " \
                   "To combine the two, merge the other stakeholder into %<name>s instead".freeze
 
+  SHARES_REFUSED = "It can't be deleted while it holds shares swapped for part of a loan: the shares would disappear, but the loan would still be lower. " \
+                   "An approver can undo the restructure on the loan's page first".freeze
+
   # Raised by Investor.merge, so the job can tell the person who asked
   class MergeRefused < StandardError; end
 
-  attribute :lending_funds, :rows
+  # A close and its journal are approved, rejected and reversed together, on the Period close screen
+  JOURNAL_REFUSED = "This journal was made by a period close, so it follows the close: approve, send back or reopen it on the fund's Period close screen".freeze
+
+  attribute :lending_funds, :rows, :close_journals
 
   class << self
     # @param row [PortfolioInvestment, PortfolioCashflow] also decorated, as lists hand rows over, so asked by model_name
@@ -38,6 +44,15 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
 
     def merge_refused(borrower) = format(MERGE_REFUSED, name: borrower.investor_name)
 
+    # Was this ledger journal made by a period close, or by reopening one (H66, E55)?
+    def close_journal?(journal)
+      return false unless journal.persisted? && lends?(journal)
+
+      self.close_journals ||= {}
+      close_journals[journal.fund_id] ||= LoanPeriodClose.where(fund_id: journal.fund_id).pluck(:fund_ledger_journal_id, :reversal_journal_id).flatten.compact.to_set
+      close_journals[journal.fund_id].include?(journal.id)
+    end
+
     # The draw, receipt or write-off that made this row, or nil
     def maker_of(row)
       return unless made?(row)
@@ -45,11 +60,19 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
       if row.model_name.name == "PortfolioCashflow"
         LoanReceipt.live.find_by(portfolio_cashflow_id: row.id)
       else
-        LoanDraw.of_purchase(row) || LoanReceipt.live.find_by(portfolio_investment_id: row.id) || LoanCreditDecision.find_by(portfolio_investment_id: row.id)
+        LoanDraw.of_purchase(row) || LoanReceipt.live.find_by(portfolio_investment_id: row.id) || LoanCreditDecision.find_by(portfolio_investment_id: row.id) || swap_of(row)
       end
     end
 
-    # Every purchase and sale these loans made, read afresh
+    # Was this line of shares made by a swap that still stands? (X-J)
+    def swapped_into?(instrument) = instrument.persisted? && LoanCreditDecision.exists?(kind: "restructure", status: "approved", share_instrument_id: instrument.id)
+
+    # The fund's holding of such shares
+    def holds_swapped_shares?(holding)
+      LoanCreditDecision.joins(:loan).exists?(kind: "restructure", status: "approved", share_instrument_id: holding.investment_instrument_id, loans: { fund_id: holding.fund_id })
+    end
+
+    # Every purchase and sale these loans made in their own holding, read afresh. Swapped shares are another holding
     # @param loans [Integer, ActiveRecord::Relation] loan ids
     def investment_ids(loans)
       [LoanDraw.where(loan_id: loans), LoanReceipt.live.where(loan_id: loans), LoanCreditDecision.where(loan_id: loans)]
@@ -71,12 +94,20 @@ class LoanMadeRows < ActiveSupport::CurrentAttributes
       (lending_funds[row.entity_id] ||= Loan.where(entity_id: row.entity_id).distinct.pluck(:fund_id)).include?(row.fund_id)
     end
 
+    # Shares a loan was swapped for. Locked like the loan's own rows, but they can be sold and split
+    def share_ids(loans) = LoanShareSwap.conversions(loans).pluck(:to_portfolio_investment_id)
+
+    # The restructure row behind a purchase of swapped shares
+    def swap_of(row)
+      LoanReceipt.live.joins(:loan_credit_decision).find_by(kind: "swapped", loan_credit_decisions: { share_instrument_id: row.investment_instrument_id })
+    end
+
     def rows_of(fund_id)
       self.rows ||= {}
       rows[fund_id] ||= begin
         loans = Loan.where(fund_id:).select(:id)
         income = LoanReceipt.live.where(loan_id: loans).where.not(portfolio_cashflow_id: nil).pluck(:portfolio_cashflow_id)
-        { "PortfolioInvestment" => investment_ids(loans).to_set, "PortfolioCashflow" => income.to_set }
+        { "PortfolioInvestment" => (investment_ids(loans) + share_ids(loans)).to_set, "PortfolioCashflow" => income.to_set }
       end
     end
   end

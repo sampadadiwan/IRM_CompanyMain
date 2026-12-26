@@ -5,7 +5,7 @@
 
 <ul>
   <li>Fund: <%= @loan.fund.name %></li>
-  <% if @decision.amount_cents %><li>Amount: <%= FundLedgerFormat.money(@decision.amount_cents, @loan.currency) %></li><% end %>
+  <% if @decision.restructure? %><li>What was agreed: <%= @decision.restructure_words %></li><% elsif @decision.amount_cents %><li>Amount: <%= FundLedgerFormat.money(@decision.amount_cents, @loan.currency) %></li><% end %>
   <li>Applies from: <%= l(@decision.effective_on) %></li>
   <% if @decision.until_on %><li>Until: <%= l(@decision.until_on) %></li><% end %>
   <li>Reason: <%= @decision.reason %></li>

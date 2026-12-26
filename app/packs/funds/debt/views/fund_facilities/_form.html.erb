@@ -1,0 +1,36 @@
+<%# Add or change a facility; redrawn in place when refused. Locals: facility, errors %>
+<% saved = facility.persisted? %>
+<% used = saved && facility.fund_borrowings.exists? %>
+<%= form_with url: saved ? change_fund_facility_path(facility) : fund_fund_facilities_path(facility.fund), scope: :fund_facility, method: :post, id: "fund_facility_form",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |f| %>
+  <div class="modal-body">
+    <%= render "fund_facilities/errors", errors: %>
+    <% unless saved %><div class="alert alert-info"><i class="ti ti-info-circle"></i> A facility is money the fund itself can borrow, such as a bank credit line. To record money the fund lends, use Add loan.</div><% end %>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><%= f.label :lender_name, "Lender", class: "form-label" %>
+        <%= f.text_field :lender_name, value: facility.lender_name, maxlength: 100, required: true, class: "form-control", placeholder: "e.g. HDFC Bank" %></div>
+      <div class="col-md-6"><%= f.label :currency, "Currency", class: "form-label" %><%= loan_tip(used ? "It can't change, because money was drawn in it" : "The lender's currency. Totals are shown in #{facility.fund.currency} at the latest exchange rate") %>
+        <% if used %>
+          <input type="text" class="form-control" value="<%= facility.currency %>" id="fund_facility_currency" disabled>
+        <% else %>
+          <%= f.select :currency, options_for_select(fund_borrowing_currencies(facility.fund), facility.currency), {}, class: "form-select" %>
+        <% end %></div>
+      <div class="col-md-4"><%= f.label :limit, "Limit", class: "form-label" %><%= loan_tip("The most the fund may owe on this facility at any time") %>
+        <%= f.number_field :limit, value: fund_borrowing_major(facility.limit_cents), step: "0.01", min: "0.01", required: true, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :rate_pct, "Rate % a year (optional)", class: "form-label" %><%= loan_tip("For information. CapHive doesn't work out the interest; enter it when it is paid") %>
+        <%= f.number_field :rate_pct, value: facility.rate_pct&.to_s("F")&.delete_suffix(".0"), step: "any", min: 0, max: 100, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :ends_on, "Last day to draw (optional)", class: "form-label" %><%= loan_tip("After this day no new draw can be recorded. Money already drawn can still be repaid") %>
+        <%= f.date_field :ends_on, value: facility.ends_on, class: "form-control" %></div>
+    </div>
+    <%= fund_facility_summary(facility) %>
+    <%= fund_borrowing_guide %>
+  </div>
+  <div class="modal-footer">
+    <%# Nothing was ever drawn, so nothing is lost: a facility added by mistake can go %>
+    <% if saved && !used %>
+      <%= button_tag type: "submit", name: "remove", value: "1", formnovalidate: true, class: "btn btn-outline-danger me-auto", id: "remove_facility", data: { bs_toggle: "tooltip" }, title: "Nothing was drawn on it, so it is removed completely" do %><i class="ti ti-trash"></i> Remove facility<% end %>
+    <% end %>
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary", id: "save_facility" do %><i class="ti ti-check"></i> <%= saved ? "Save" : "Add facility" %><% end %>
+  </div>
+<% end %>

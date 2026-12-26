@@ -45,12 +45,16 @@ module LoansHelper
     end
     # Its period hasn't begun, so nobody could have recorded the rate yet
     return tag.span("Rate not set yet", class: "badge bg-secondary-subtle text-secondary") if due.state == "waiting_for_rate" && due.period_from > Time.zone.today
+    # Forgiven, or added to the loan (H-C, H-D). Only where the page has read what settled it
+    return tag.span(loan_settled_words(due), class: "badge bg-secondary-subtle text-secondary") if due.settled_without_money? && due.live_matches.loaded?
     # Interest added to the loan is never paid in cash
     return tag.span("Added to the loan", class: "badge bg-info-subtle text-info") if due.total_cents.zero? && due.pik_cents.positive? && due.due_on <= Time.zone.today
 
     colour = DUE_BADGES.fetch(due.state, "secondary")
     tag.span(due.state_label, class: "badge bg-#{colour}-subtle text-#{colour}")
   end
+
+  def loan_settled_words(due) = due.live_matches.map(&:loan_receipt).select(&:non_cash?).map { |r| loan_receipt_kind(r).first }.uniq.to_sentence
 
   # "45 days late", "2 days early" or "on time": never a minus (E27)
   def loan_timing(due_on, paid_on)
@@ -102,9 +106,14 @@ module LoansHelper
     end
   end
 
-  # Repaid, or closed by a write-off (H57)
+  # Repaid, forgiven or swapped to the end (E-I), or closed by a write-off (H57)
   def loan_closed_words(loan)
-    return "The loan is repaid. Nothing more is due." unless loan.closed_by_write_off?
+    unless loan.closed_by_write_off?
+      ended = loan.ended_by_restructure
+      return "The loan is repaid. Nothing more is due." if ended.nil?
+
+      return "Closed: #{ended == 'swapped' ? 'swapped for shares' : 'forgiven'}. Nothing more is due."
+    end
 
     "#{loan_money(loan.written_off_cents, loan.currency)} of principal was written off and the loan is closed. Nothing more is due."
   end
@@ -129,7 +138,10 @@ module LoansHelper
       "overview" => ["Overview", "ti-layout-dashboard", fund_loan_overview_path(fund, embedded:)],
       "book" => ["Loan book", "ti-building-bank", fund_loans_path(fund, embedded:)],
       "dues" => ["Dues", "ti-calendar-dollar", fund_loan_dues_path(fund, embedded:)],
-      "credit" => ["Credit", "ti-shield-check", fund_loan_credit_path(fund, embedded:)]
+      "credit" => ["Credit", "ti-shield-check", fund_loan_credit_path(fund, embedded:)],
+      "close" => ["Period close", "ti-lock-check", fund_loan_period_closes_path(fund, embedded:)],
+      # Only once the fund has a facility (E64)
+      **fund_borrowing_screen(fund, embedded)
     }
   end
 
@@ -165,12 +177,12 @@ module LoansHelper
                       ], intro_action: "Approve")
   end
 
-  # Which action fits what happened, in the Change terms popup. The last row changes when restructuring is built (phase 4)
+  # Which action fits what happened, in the Change terms popup
   CHANGE_GUIDE = [
     ["The borrower gets more time, a new rate or new payment dates", "Continue here"],
     ["A draw was typed with the wrong date or amount", "Cancel, then choose Correct beside the draw"],
     ["Part of the loan is forgiven, unpaid interest is added to the loan, or it is swapped for shares",
-     "Not available yet. Changing the terms would not reduce or increase what is owed"]
+     "Cancel, then choose Actions, Restructure. Changing the terms would not reduce or increase what is owed"]
   ].freeze
 
   # Change terms popup: what a new version does, and what it leaves alone (H34)

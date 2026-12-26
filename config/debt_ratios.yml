@@ -68,10 +68,10 @@ loss_rate:
   name: Loss rate
   version: 1
   question: Of everything we ever lent, how much have we lost?
-  top: { figure: written_off_net, filter: all, label: "Written off, less money received after the write-off" }
+  top: { figure: written_off_net, filter: all, label: "Written off or forgiven, less money received after a write-off" }
   bottom: { figure: principal_lent, filter: all, label: Total ever lent }
   display: { as: percent, precision: 1 }
-  help: Repaid loans count in the total lent. A fall in value isn't a loss until it is written off.
+  help: Repaid loans count in the total lent. A fall in value isn't a loss until it is written off or forgiven.
 
 recovery_rate:
   name: Recovery rate

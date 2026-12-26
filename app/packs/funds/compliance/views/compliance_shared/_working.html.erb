@@ -22,6 +22,11 @@
     when "portfolio_investments" then portfolio_investments_path(fund_id: fund.id)
     when "payments" then capital_remittance_payments_path(fund_id: fund.id)
     when "distributions" then capital_distributions_path(fund_id: fund.id)
+    # Only for someone who can open the loans themselves
+    when "loans", "fund_borrowings"
+      if LoanPolicy.new(current_user, Loan.new(fund:, entity_id: fund.entity_id)).index?
+        src["kind"] == "loans" ? fund_loans_path(fund) : fund_fund_facilities_path(fund)
+      end
     end
   end
 %>

@@ -11,18 +11,19 @@
       <tbody>
         <% receipts.each do |receipt| %>
           <%# A recovery pays nothing owed, so all of it is income %>
-          <% income = receipt.kind == "recovery" ? receipt.gross_cents : receipt.loan_receipt_matches.sum { |m| m.fee_cents + m.interest_cents } %>
+          <%# A restructure brings in nothing (H-C, H-D) %>
+          <% income = receipt.kind == "recovery" ? receipt.gross_cents : receipt.non_cash? ? 0 : receipt.loan_receipt_matches.sum { |m| m.fee_cents + m.interest_cents } %>
           <tr id="<%= dom_id(receipt) %>">
-            <td><%= l(receipt.received_on) %><% if receipt.reference.present? %><div class="text-muted"><%= receipt.reference %></div><% end %><% if receipt.kind == "applied" %><div class="text-muted">Used from on account</div><% end %><% if (label = loan_receipt_kind(receipt)) %><div><span class="badge bg-info-subtle text-info"><%= label.first %></span><%= loan_tip(label.last) %></div><% end %></td>
+            <td><%= l(receipt.received_on) %><% if receipt.reference.present? %><div class="text-muted"><%= receipt.reference %></div><% end %><% if receipt.kind == "applied" %><div class="text-muted">Used from on account</div><% end %><% if (label = loan_receipt_kind(receipt)) %><div><span class="badge bg-info-subtle text-info"><%= label.first %></span><%= loan_tip(label.last) %></div><% end %><% if receipt.non_cash? %><div class="text-muted"><%= loan_non_cash_words(receipt) %></div><% end %></td>
             <td class="text-end"><%= loan_amount(receipt.cash_cents, @loan.currency) %></td>
             <td class="text-end"><%= loan_amount(receipt.tax_cents, @loan.currency) %></td>
             <td class="text-end"><%= loan_amount(income, @loan.currency) %>
               <% if foreign && receipt.exchange_rate && income.positive? %><div class="text-muted"><%= loan_money((income * receipt.exchange_rate).round, @fund.currency) %> at <%= loan_fx_rate(receipt.exchange_rate) %></div><% end %></td>
-            <td class="text-end"><%= loan_amount(receipt.loan_receipt_matches.sum(&:principal_cents) + receipt.early_principal_cents, @loan.currency) %><% if receipt.early_principal_cents.positive? %><div class="text-muted"><%= loan_money(receipt.early_principal_cents, @loan.currency) %> repaid early</div><% end %></td>
+            <td class="text-end"><%= loan_amount(receipt.loan_receipt_matches.sum(&:principal_cents) + receipt.early_principal_cents, @loan.currency) %><% if receipt.early_principal_cents.positive? && !receipt.non_cash? %><div class="text-muted"><%= loan_money(receipt.early_principal_cents, @loan.currency) %> repaid early</div><% end %></td>
             <td class="text-end"><%= loan_amount(receipt.on_account_cents, @loan.currency) %></td>
             <td><%= receipt.user.full_name %></td>
             <td class="text-end"><% if receipt.live? %>
-                <% if can_reverse %><button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#reverse_<%= dom_id(receipt) %>"><i class="ti ti-arrow-back-up"></i> Reverse</button><% end %>
+                <% if receipt.non_cash? %><span class="text-muted">To undo it, see Credit</span><% elsif can_reverse %><button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#reverse_<%= dom_id(receipt) %>"><i class="ti ti-arrow-back-up"></i> Reverse</button><% end %>
               <% else %><span class="badge bg-secondary-subtle text-secondary">Reversed</span><div class="text-muted text-start">On <%= l(receipt.reversed_at.to_date) %>, by <%= receipt.reversal&.user&.full_name %>: <%= receipt.reversal&.reversal_reason %></div><% end %></td>
           </tr>
         <% end %>

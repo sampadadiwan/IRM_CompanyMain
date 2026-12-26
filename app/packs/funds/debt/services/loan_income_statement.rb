@@ -4,32 +4,37 @@
 # Income of a month = what fell due in it + the change in accrued interest. The last day of a month counts in that month
 # (Q1), so equal payments give equal months; until then the current month reads as the loan page does. A receipt is never
 # income: it only moves the balance, in the month it arrived. For every month and for the total:
-#   opening + earned − received (− PIK added to the loan − reversed) = closing = unpaid + accrued − paid early
+#   opening + earned − received (− added to the loan − forgiven − reversed) = closing = unpaid + accrued − paid early
 # The left side is summed from movements and the right side is read afresh at each date, so `balanced` is a real check.
 #
 # A loan that has been in default counts differently, and LoanNonAccrual says how: the interest never received is reversed
 # in the month of the default, and later money is income when it arrives. Money after a write-off is a recovery: income
 # in full. What is overdue doesn't change, because the borrower still owes it.
 #
+# A restructure settles interest without money: forgiven, or added to the loan (H-C, H-D, E-C —
+# openspec/changes/debt-fund-management/phase4-restructure.md). Neither is received; what came in earlier stays received.
+#
 # Worked examples H30, H31 — openspec/changes/debt-fund-management/business-rules.md#2-dues-receipts-and-overdue--phase-2
 # H55, E49 — business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanIncomeStatement
   DEFAULT_MONTHS = 12
-  FLOWS = %i[interest pik fees recovery received added reversed tax].freeze
+  FLOWS = %i[interest pik fees recovery received added forgiven reversed tax].freeze
   # The flows that raise interest receivable, and those that lower it
   RAISE = %i[interest pik fees recovery].freeze
-  LOWER = %i[received added reversed].freeze
+  LOWER = %i[received added forgiven reversed].freeze
+  # What lowers principal, in the order shown
+  REPAID = %i[repaid forgiven swapped written_off].freeze
 
   # One month, or the total. Balances (overdue, accrued, ahead, closing) are those at `to`
   Row = Struct.new(:from, :to, :opening, *FLOWS, :closing, :overdue, :overdue_principal, :due_today, :unpaid_income, :accrued, :ahead,
                    :so_far, :waiting, keyword_init: true) do
     def earned = interest + pik + fees + recovery
 
-    def adds_up? = opening + earned - received - added - reversed == closing
+    def adds_up? = opening + earned - received - added - forgiven - reversed == closing
   end
 
-  Principal = Struct.new(:opening, :lent, :added, :repaid, :written_off, :closing, keyword_init: true) do
-    def adds_up? = opening + lent + added - repaid - written_off == closing
+  Principal = Struct.new(:opening, :lent, :added, *REPAID, :closing, keyword_init: true) do
+    def adds_up? = opening + lent + added - to_h.values_at(*REPAID).sum == closing
   end
 
   # choices — the months the user can pick from; waiting — the first payment whose rate isn't recorded; stops — the times in
@@ -40,20 +45,21 @@ class LoanIncomeStatement
 
   # from, to — any day of the first and last month; nil is the last 12 months to date
   # step     — cents in the smallest amount shown (1,000 rupees when shown in lakhs), so shown months add up
-  def self.call(loan, from: nil, to: nil, step: 1, today: Time.zone.today) = new(loan, from, to, step, today).call
+  # records  — LoanRecords, when many loans are worked out at once and their rows are read already
+  def self.call(loan, from: nil, to: nil, step: 1, today: Time.zone.today, records: nil) = new(loan, from, to, step, today, records).call
 
   # Principal owed at the end of a past day, from what was dated by then
-  def self.principal_at(loan, date) = new(loan, nil, nil, 1, Time.zone.today).principal_on(date)[:balance]
+  def self.principal_at(loan, date, records: nil) = new(loan, nil, nil, 1, Time.zone.today, records).principal_on(date)[:balance]
 
-  def initialize(loan, from, to, step, today)
+  def initialize(loan, from, to, step, today, records = nil)
     @loan = loan
     @step = step
     @today = today
     # Read once; every month below is worked out in memory
     @draws = loan.loan_draws.to_a
     @first_lent = @draws.map(&:drawn_on).min
-    @dues = loan.loan_dues.live.to_a
-    @receipts = loan.loan_receipts.live.eager_load(:loan_receipt_matches).to_a
+    @dues = records ? records.dues(loan) : loan.loan_dues.live.to_a
+    @receipts = records ? records.receipts(loan) : loan.loan_receipts.live.eager_load(:loan_receipt_matches).to_a
     # [date received, match], for what was settled by a past date
     @matches = @receipts.flat_map { |r| r.loan_receipt_matches.map { |m| [r.received_on, m] } }
     @matches_of = @matches.group_by { |_, m| m.loan_due_id }
@@ -80,14 +86,17 @@ class LoanIncomeStatement
 
   def principal_on(date)
     lent = @draws.select { |d| d.drawn_on <= date }.sum(0.to_d, &:amount_cents)
-    added = @dues.select { |d| owed_on(d) <= date }.sum(0.to_d, &:pik_cents)
-    repaid = @matches.select { |on, _| on <= date }.sum(0.to_d) { |_, m| m.principal_cents } +
-             @receipts.select { |r| r.received_on <= date }.sum(0.to_d, &:early_principal_cents)
+    receipts = @receipts.select { |r| r.received_on <= date }
+    added = @dues.select { |d| owed_on(d) <= date }.sum(0.to_d, &:pik_cents) + receipts.sum(0.to_d, &:added_principal_cents)
+    forgiven, swapped = %w[forgiven swapped].map { |kind| principal_in(receipts.select { |r| r.kind == kind }) }
+    repaid = principal_in(receipts.reject(&:non_cash?))
     written_off = @given_up_on ? @loan.written_off_cents(on: date).to_d : 0.to_d
-    { lent:, added:, repaid:, written_off:, balance: lent + added - repaid - written_off }
+    { lent:, added:, repaid:, forgiven:, swapped:, written_off:, balance: lent + added - repaid - forgiven - swapped - written_off }
   end
 
   private
+
+  def principal_in(receipts) = receipts.sum(0.to_d) { |r| r.early_principal_cents + r.loan_receipt_matches.sum(0.to_d, &:principal_cents) }
 
   # Nil for almost every loan: one that was never in default or written off is worked out as before, with no more queries
   # than the one that says so
@@ -122,7 +131,9 @@ class LoanIncomeStatement
     before = balances(month - 1)
     now = balances(to)
     due = @dues.select { |d| owed_on(d).between?(month, to) }
-    matched = @matches.select { |on, _| on.between?(month, to) }.map(&:last)
+    # Interest and fees settled in the month: with money, by adding them to the loan, or by forgiving them
+    settled = @matches.select { |on, _| on.between?(month, to) }.group_by { |_, m| m.loan_receipt.non_cash? ? m.loan_receipt.kind : "cash" }
+                      .transform_values { |list| list.sum(0.to_d) { |_, m| m.interest_cents + m.fee_cents } }
     pik_due = due.sum(0.to_d, &:pik_cents)
     pik = pik_due + now[:accrued_pik] - before[:accrued_pik]
     arrived = @receipts.select { |r| r.received_on.between?(month, to) }
@@ -133,7 +144,7 @@ class LoanIncomeStatement
       interest: due.sum(0.to_d, &:interest_cents) + (now[:accrued] - now[:accrued_pik]) - (before[:accrued] - before[:accrued_pik]),
       pik:, fees: due.sum(0.to_d, &:fee_cents), recovery:, reversed: 0.to_d,
       # The interest and fees a receipt settled; principal and money on account are not income
-      received: matched.sum(0.to_d) { |m| m.interest_cents + m.fee_cents } + recovery, added: pik_due,
+      received: settled.fetch("cash", 0.to_d) + recovery, added: pik_due + settled.fetch("added", 0.to_d), forgiven: settled.fetch("forgiven", 0.to_d),
       tax: arrived.sum(0.to_d, &:tax_cents),
       so_far: month == @today.beginning_of_month, waiting: waiting_dues(month, to).any?,
       **now.slice(:overdue, :overdue_principal, :due_today, :unpaid_income, :accrued, :ahead),
@@ -183,7 +194,7 @@ class LoanIncomeStatement
   end
 
   # The parts of a due LoanAccrual reads, with the PIK alone
-  PikOnly = Struct.new(:period_from, :original_on, :due_on, :interest_cents, :pik_cents)
+  PikOnly = Struct.new(:period_from, :original_on, :due_on, :interest_cents, :pik_cents, :earned_from)
 
   def accrued_on(date, pik_only: false)
     return 0.to_d if date < @first_lent
@@ -195,7 +206,7 @@ class LoanIncomeStatement
       dues = dues.select { |d| d.pik_cents.positive? }
       return 0.to_d if dues.empty?
 
-      return LoanAccrual.earned(@loan, date, dues: dues.map { |d| PikOnly.new(d.period_from, d.original_on, d.due_on, 0.to_d, d.pik_cents) }, whole_day:)
+      return LoanAccrual.earned(@loan, date, dues: dues.map { |d| PikOnly.new(d.period_from, d.original_on, d.due_on, 0.to_d, d.pik_cents, d.pik_earned_from) }, whole_day:)
     end
     LoanAccrual.earned(@loan, date, dues:, whole_day:)
   end
@@ -208,7 +219,7 @@ class LoanIncomeStatement
   def principal_moves
     before = principal_on(@from - 1)
     after = principal_on(last_day(@to))
-    Principal.new(opening: before[:balance], closing: after[:balance], **%i[lent added repaid written_off].index_with { |k| after[k] - before[k] })
+    Principal.new(opening: before[:balance], closing: after[:balance], **[:lent, :added, *REPAID].index_with { |k| after[k] - before[k] })
   end
 
   # ---------- What is shown ----------
@@ -233,10 +244,10 @@ class LoanIncomeStatement
   end
 
   def round_principal(principal)
-    flows = %i[lent added repaid written_off].index_with { |key| shown(principal[key]) }
+    flows = [:lent, :added, *REPAID].index_with { |key| shown(principal[key]) }
     opening = shown(principal.opening)
     closing = shown(principal.closing)
-    settle(flows, closing - opening, plus: %i[lent added], minus: %i[repaid written_off])
+    settle(flows, closing - opening, plus: %i[lent added], minus: REPAID)
     Principal.new(opening:, closing:, **flows)
   end
 

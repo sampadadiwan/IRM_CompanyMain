@@ -55,11 +55,23 @@ class LoanReceiptPoster
 
     def reverse(receipt, user:, reason:) = Reversal.new(receipt, user, reason).call
 
-    # One place for "this period is closed", used by receipts and charges. Always open until period close is built (phase 5)
-    def period_closed?(_loan, _date) = false
+    # One place for "this period is closed": receipts, charges, draws, terms, rates and credit decisions all ask here, after
+    # locking the loan, so an approval of the close that came first is seen. Always false until the fund closes a period
+    def period_closed?(loan, date) = LoanPeriodClose.covering(loan.fund_id, date).present?
 
-    # May this loan's borrower settle for less? Asked here only, so a restructured loan can be added later
-    def settles?(loan) = loan.status == "active" && loan.credit_status == "default"
+    # Why a date can't be used, and what to do instead, or nil (X40, X41)
+    # @param instead [Boolean] whether another date would do; not for something already recorded
+    def period_refusal(loan, date, instead: true)
+      return unless period_closed?(loan, date)
+
+      # Everything up to the last closed day is closed
+      close = LoanPeriodClose.latest(loan.fund_id)
+      "#{I18n.l(date)} falls in a closed period (closed to #{I18n.l(close.period_to)}). " +
+        (instead ? "Use #{I18n.l(close.period_to + 1)} or later, or ask an approver to reopen #{close.label}" : "Ask an approver to reopen #{close.label} first")
+    end
+
+    # May this loan's borrower settle for less? In default, or restructured with interest still not counting
+    def settles?(loan) = loan.status == "active" && (loan.in_default? || (loan.credit_status == "restructured" && loan.interest_stopped?))
 
     # Closed by a write-off, so money that still comes is a recovery
     def recovers?(loan) = loan.status == "closed" && write_offs(loan).exists?
@@ -80,7 +92,8 @@ class LoanReceiptPoster
       return if holding.nil?
 
       # The rows the investment screens lock: draws, receipts and write-offs. One list, so neither can miss a kind
-      expected = PortfolioInvestment.where(id: LoanMadeRows.investment_ids(loan.id)).sum(:quantity).to_d
+      # Units swapped for shares leave a purchase as a transfer, not as a sale (H-E)
+      expected = PortfolioInvestment.where(id: LoanMadeRows.investment_ids(loan.id)).sum(Arel.sql("portfolio_investments.quantity - COALESCE(portfolio_investments.transfer_quantity, 0)")).to_d
       return if (holding.quantity.to_d - expected).abs <= UNIT_TOLERANCE
 
       ErrorReport.notify(StandardError.new("Loan #{loan.id}: the holding has #{holding.quantity} units, the loan's draws, receipts and write-offs #{expected}"),
@@ -92,6 +105,7 @@ class LoanReceiptPoster
     def after_commit(loan)
       check_holding(loan)
       suggest_status(loan)
+      tell_preparer(loan)
     end
 
     private
@@ -100,6 +114,13 @@ class LoanReceiptPoster
     # failure here is reported and never shown as if the receipt had failed
     def suggest_status(loan)
       LoanCreditSuggester.call(loan, on: Time.zone.today)
+    rescue StandardError => e
+      ErrorReport.notify(e, entity_id: loan.entity_id, loan_id: loan.id)
+    end
+
+    # E-A: whoever asked for a restructure hears that its figures are out of date
+    def tell_preparer(loan)
+      LoanRestructureSnapshot.tell(loan)
     rescue StandardError => e
       ErrorReport.notify(e, entity_id: loan.entity_id, loan_id: loan.id)
     end
@@ -149,6 +170,9 @@ class LoanReceiptPoster
       add_income
       sell
       return if refused?
+
+      # H67: a draft for the accountant, when the fund's ledger is on
+      LoanJournalBuilder.receipt(@receipt, user: @user)
     end
     follow_up
   rescue ActiveRecord::RecordInvalid => e
@@ -205,9 +229,16 @@ class LoanReceiptPoster
     if @on.nil? then @errors << "Enter the date the money was received"
     elsif @on > Time.zone.today then @errors << "Receipt date can't be in the future"
     elsif @on < first then @errors << "The loan was first lent on #{I18n.l(first)}, so money can't be received before that"
-    elsif self.class.period_closed?(@loan, @on) then @errors << "#{I18n.l(@on)} falls in a closed period"
+    elsif (closed = self.class.period_refusal(@loan, @on)) then @errors << closed
     elsif recovery? then check_recovery_date
+    else check_restructure_date
     end
+  end
+
+  # X-L: what was agreed was worked out without this money
+  def check_restructure_date
+    from = @loan.loan_receipts.live.non_cash.maximum(:received_on)
+    @errors << "The loan was restructured from #{I18n.l(from)} without this money. Undo that first" if from && @on < from
   end
 
   # Money from before the write-off should have paid the loan, not become income
@@ -318,7 +349,7 @@ class LoanReceiptPoster
 
   def received_principal
     @received_principal ||= LoanReceiptMatch.live.where(loan_receipts: { loan_id: @loan.id }).sum(:principal_cents).to_d +
-                            @loan.loan_receipts.live.sum(:early_principal_cents).to_d
+                            @loan.loan_receipts.live.sum(:early_principal_cents).to_d - @loan.loan_receipts.live.sum(:added_principal_cents).to_d
   end
 
   # After an early repayment, interest up to its date is still to come
@@ -421,14 +452,27 @@ class LoanReceiptPoster
       return @errors << "This receipt has already been reversed" unless @receipt.live?
 
       @errors << "Say why this receipt is being reversed" if @reason.length < MIN_REASON
-      @errors << "#{I18n.l(@receipt.received_on)} falls in a closed period" if LoanReceiptPoster.period_closed?(@loan, @receipt.received_on)
+      # X41
+      closed = LoanReceiptPoster.period_refusal(@loan, @receipt.received_on, instead: false)
+      @errors << closed if closed
+      check_restructure
       check_write_off
       live = @loan.loan_receipts.live.reload.to_a
       @errors << "Money this receipt put on account has been used since. Reverse the receipt that used it first" if @receipt.on_account_cents.positive? && live.sum(0.to_d, &:on_account_cents) < @receipt.on_account_cents
       # Later payments were worked out, and paid, on the smaller loan
-      later = live.select { |r| r.id > @receipt.id && r.received_on >= @receipt.received_on }.max_by(&:id)
+      later = live.select { |r| !r.non_cash? && r.id > @receipt.id && r.received_on >= @receipt.received_on }.max_by(&:id)
       @errors << "A later receipt, of #{I18n.l(later.received_on)}, was worked out after this early repayment. Reverse that one first" if @receipt.early_principal_cents.positive? && later
       @errors << "The principal from this receipt is already in a distribution to investors. Remove it from the distribution first" if @receipt.portfolio_investment&.capital_distribution_id
+      # H70: paid out already, with Distribute interest
+      @errors << "The interest from this receipt is already in the distribution #{@receipt.capital_distribution.title}. Delete that distribution first" if @receipt.capital_distribution
+    end
+
+    # What was agreed counted on this money. A restructure itself is undone by an approver, never reversed here
+    def check_restructure
+      return @errors << "This is a restructure, not a receipt. Ask an approver to undo it from the Credit tab" if @receipt.non_cash?
+
+      after = @loan.loan_receipts.live.non_cash.where("loan_receipts.id > ?", @receipt.id).minimum(:received_on)
+      @errors << "The loan was restructured from #{I18n.l(after)}, after this receipt. Ask an approver to undo the restructure first" if after
     end
 
     # H57: the write-off gave up what was left after this money, so taking it back would leave part of the loan unexplained
@@ -447,6 +491,7 @@ class LoanReceiptPoster
                                   cash_cents: @receipt.cash_cents, tax_cents: @receipt.tax_cents, reversal_reason: @reason.first(500), client_token: SecureRandom.uuid)
       # Through their own models, so the holding's income and units follow
       [income, sale].compact.each(&:destroy!)
+      LoanJournalBuilder.undo_receipt(@receipt, user: @user)
       reopen_dues
       LoanPositionRefresher.call(@loan)
       LoanReceiptPoster.set_status(@loan)

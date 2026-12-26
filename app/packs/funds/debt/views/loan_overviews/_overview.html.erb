@@ -6,6 +6,8 @@
     <% if f.as_of %><span class="text-muted" id="loans_as_of">Balances as of <%= l(f.as_of) %><%= loan_tip("Principal and accrued interest are worked out every morning, and again whenever a loan changes") %></span><% end %>
     <% if loan_editor? %>
       <%= link_to new_fund_loan_path(@fund), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "add_loan" do %><i class="ti ti-plus"></i> Add loan<% end %>
+      <%# The first facility starts here; after that the Borrowing view has the button (E64) %>
+      <% unless fund_borrowing?(@fund) %><%= fund_borrowing_link("Add facility", new_fund_fund_facility_path(@fund), icon: "ti-building-bank", id: "add_facility", small: false, tip: "For money the fund itself borrows, such as a bank credit line. Not for loans the fund makes") %><% end %>
     <% end %>
   </div>
 </div>

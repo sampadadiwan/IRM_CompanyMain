@@ -14,6 +14,9 @@
 # PIK is never received by itself: while the loan is in default it still joins the principal, and isn't income.
 # A payment given up by a write-off is treated as stopped from the write-off (H57).
 #
+# A restructure settles interest without money (E-G, E-H — openspec/changes/debt-fund-management/phase4-restructure.md). Only the
+# part that had counted leaves the balance: forgiving interest nobody counted changes nothing, and is never income.
+#
 # Pure: reads what it is given, saves nothing. Used only for loans with such decisions.
 # Worked examples H55, E49, H60 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanNonAccrual
@@ -28,7 +31,7 @@ class LoanNonAccrual
     def total = unpaid + accrued - ahead
   end
   # The parts of a due LoanAccrual reads
-  Accruing = Struct.new(:period_from, :original_on, :due_on, :interest_cents, :pik_cents)
+  Accruing = Struct.new(:period_from, :original_on, :due_on, :interest_cents, :pik_cents, :earned_from)
 
   # With the loan's own records
   def self.of(loan, periods: loan.non_accrual_periods)
@@ -48,16 +51,19 @@ class LoanNonAccrual
     @periods = periods.sort_by(&:first)
     @given_up_on = given_up_on
     @first_lent = loan.loan_draws.map(&:drawn_on).min
-    @matches = receipts.flat_map { |r| r.loan_receipt_matches.map { |m| [r.received_on, m] } }.group_by { |_, m| m.loan_due_id }
+    money, rest = receipts.partition { |r| !r.non_cash? }
+    @matches = money.flat_map { |r| r.loan_receipt_matches.map { |m| [r.received_on, m] } }.group_by { |_, m| m.loan_due_id }
+    settle_without_money(rest)
   end
 
-  # From the day after `before` to the end of `to`: { interest:, fees:, pik:, added:, reversed: }
+  # From the day after `before` to the end of `to`: { interest:, fees:, pik:, added:, forgiven:, reversed: }
   def moves(before, to)
     back = PARTS.index_with { |part| taken_back(part, before, to) }
     flows = PARTS.index_with { |part| counted(part, to) - counted(part, before) + back[part] }
     # PIK leaves for the principal on its due date; only what had counted was interest to receive
     joined = @dues.select { |d| owed_on(d) > before && owed_on(d) <= to }.sum(0.to_d) { |d| counted_of(d, :pik, to) }
-    flows.merge(added: joined, reversed: back.values.sum)
+    given = @gone.values.flatten(1).select { |on, _, _| on > before && on <= to }.group_by(&:last).transform_values { |list| list.sum(0.to_d) { |_, cents, _| cents } }
+    flows.merge(added: joined + given.fetch("added", 0.to_d), forgiven: given.fetch("forgiven", 0.to_d), reversed: back.values.sum)
   end
 
   def at(date)
@@ -78,9 +84,30 @@ class LoanNonAccrual
                  ahead: later.sum(0.to_d) { |d| PARTS.sum { |part| paid(d, part, date) } })
   end
 
-  def held(date) = @dues.sum(0.to_d) { |d| PARTS.sum { |part| part == :pik && owed_on(d) <= date ? 0 : held_of(d, part, date) } }
+  # Less what a restructure settled: nobody will pay that as interest any more
+  def held(date) = @dues.sum(0.to_d) { |d| PARTS.sum { |part| part == :pik && owed_on(d) <= date ? 0 : held_of(d, part, date) } } - @uncounted.sum(0.to_d) { |on, cents| on <= date ? cents : 0 }
 
   private
+
+  # [due id, part] => [[date, cents that had counted, kind], …], and what had not counted as [[date, cents], …]. In date
+  # order, as each one lowers what is left to count
+  def settle_without_money(receipts)
+    @gone = Hash.new { |all, key| all[key] = [] }
+    @uncounted = []
+    dues = @dues.index_by(&:id)
+    receipts.sort_by { |r| [r.received_on, r.id] }.each do |receipt|
+      receipt.loan_receipt_matches.each do |match|
+        due = dues[match.loan_due_id] or next
+        { interest: match.interest_cents, fees: match.fee_cents }.each do |part, cents|
+          next unless cents.positive?
+
+          counted = (counted_of(due, part, receipt.received_on) - paid(due, part, receipt.received_on)).clamp(0, cents)
+          @gone[[due.id, part]] << [receipt.received_on, counted, receipt.kind]
+          @uncounted << [receipt.received_on, cents - counted]
+        end
+      end
+    end
+  end
 
   def counted(part, date) = @dues.sum(0.to_d) { |due| counted_of(due, part, date) }
 
@@ -133,13 +160,14 @@ class LoanNonAccrual
   def accrued(due, date, whole_day, interest: true)
     return 0.to_d if due.kind != "scheduled" || due.period_from > date
 
-    LoanAccrual.earned(@loan, date, dues: [Accruing.new(due.period_from, due.original_on, due.due_on, interest ? due.interest_cents : 0.to_d, due.pik_cents)], whole_day:)
+    LoanAccrual.earned(@loan, date, dues: [Accruing.new(due.period_from, due.original_on, due.due_on, interest ? due.interest_cents : 0.to_d, due.pik_cents, interest ? due.earned_from : due.pik_earned_from)], whole_day:)
   end
 
   def paid(due, part, date)
     return 0.to_d if part == :pik
 
-    @matches.fetch(due.id, []).select { |on, _| on <= date }.sum(0.to_d) { |_, m| part == :fees ? m.fee_cents : m.interest_cents }
+    @matches.fetch(due.id, []).select { |on, _| on <= date }.sum(0.to_d) { |_, m| part == :fees ? m.fee_cents : m.interest_cents } +
+      @gone.fetch([due.id, part], []).sum(0.to_d) { |on, cents, _| on <= date ? cents : 0 }
   end
 
   # A payment dated before the money went out is owed from the day it did

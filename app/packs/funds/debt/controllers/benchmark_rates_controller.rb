@@ -21,10 +21,12 @@ class BenchmarkRatesController < ApplicationController
     corrected = @rate.persisted?
     authorize @rate
     # The rate and the payments it changes are saved together, or not at all
-    saved = BenchmarkRate.transaction { @rate.save.tap { |ok| LoanRateApplier.call(@rate) if ok } }
+    closed = LoanRateApplier.closed_refusal(@rate)
+    saved = closed.nil? && BenchmarkRate.transaction { @rate.save.tap { |ok| LoanRateApplier.call(@rate) if ok } }
     if saved
       redirect_to fund_benchmark_rates_path(@fund), notice: corrected ? "Rate corrected. Unpaid payments were worked out again." : "Rate saved."
     else
+      @rate.errors.add(:base, closed) if closed
       load_rates
       render :index, status: :unprocessable_content
     end

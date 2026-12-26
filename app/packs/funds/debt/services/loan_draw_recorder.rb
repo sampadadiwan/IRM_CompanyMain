@@ -54,6 +54,8 @@ class LoanDrawRecorder
     return @errors << "This loan is closed" if @loan.status == "closed"
     # New money only: @draw is set by LoanDrawCorrector, and an old draw typed wrongly can still be put right
     return @errors << "This loan is in default, so no more can be lent on it" if @loan.in_default? && @draw.nil?
+    # Restructured, but not back to performing
+    return @errors << "Interest isn't counted on this loan yet, so no more can be lent on it. Return it to performing first" if @loan.interest_stopped? && @draw.nil?
     return @errors << "Enter the date the money was lent" if @drawn_on.nil?
     return @errors << "Enter an amount more than zero" unless @amount_cents.positive?
 
@@ -63,6 +65,8 @@ class LoanDrawRecorder
     @errors << "The loan starts on #{I18n.l(issue)}" if issue && @drawn_on < issue
     @errors << "The loan ends on #{I18n.l(maturity)}" if maturity && @drawn_on >= maturity
     @errors << "The date can't be in the future" if @drawn_on > Time.zone.today
+    closed = LoanReceiptPoster.period_refusal(@loan, @drawn_on)
+    @errors << closed if closed
     left = left_to_lend
     if @version.uploaded? && @amount_cents != @loan.commitment_cents
       # X13: the list assumes the whole loan is lent

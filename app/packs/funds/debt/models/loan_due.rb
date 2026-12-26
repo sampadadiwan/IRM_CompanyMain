@@ -28,6 +28,15 @@ class LoanDue < ApplicationRecord
 
   def unpaid_cents = total_cents - settled_cents
 
+  # What came in for it. The rest of what is settled was forgiven, or added to the loan (H-C, H-D, E-C)
+  def received_cents = settled_cents - non_cash_cents
+
+  # Settled in full, and none of it with money
+  def settled_without_money? = state == "paid" && non_cash_cents.positive? && !received_cents.positive?
+
+  # The PIK's own share of when interest is earned (LoanScheduleBuilder#earned_parts); nil when it is earned evenly
+  def pik_earned_from = earned_from&.map { |on, _interest, pik| [on, 0, pik] }
+
   # What is still owed of each part. Read from the live matches, not the settled total: after a reversal the part that
   # is left may be any of the three
   def left_by_part
@@ -42,7 +51,8 @@ class LoanDue < ApplicationRecord
     state = if paid.zero? then "open"
             else paid >= total_cents ? "paid" : "part"
             end
-    update!(settled_cents: paid, state:, settled_on: (matches.map { |m| m.loan_receipt.received_on }.max if state == "paid"))
+    non_cash = matches.select { |m| m.loan_receipt.non_cash? }.sum(0.to_d, &:total_cents)
+    update!(settled_cents: paid, non_cash_cents: non_cash, state:, settled_on: (matches.map { |m| m.loan_receipt.received_on }.max if state == "paid"))
   end
 
   # Owed again after a write-off is undone, from its own date
@@ -58,5 +68,5 @@ class LoanDue < ApplicationRecord
   # A payment list that applies from `date` leaves this due alone: it falls earlier, or money has come in against it
   def fixed_before?(date) = due_on < date || settled_cents.positive? || state.in?(%w[part paid])
 
-  def state_label = STATES[state]
+  def state_label = settled_without_money? ? "Settled without money" : STATES[state]
 end

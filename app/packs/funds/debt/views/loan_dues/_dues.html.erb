@@ -21,7 +21,7 @@
   <%= render NumberStatsComponent.new(path: nil, amount: money.(@totals[:received]), subtitle: "Received", progress_bar_color: "success", text_info: "cash", fs_size: 4, css_class: "col-12 col-md-4",
                                       tooltip: "What has come in against the payments listed below: cash plus tax withheld") %>
   <%= render NumberStatsComponent.new(path: nil, amount: money.(@totals[:unpaid]), subtitle: "Unpaid", progress_bar_color: "danger", text_info: "clock-exclamation", fs_size: 4, css_class: "col-12 col-md-4",
-                                      tooltip: "Due less Received, for the payments listed below") %>
+                                      tooltip: "Still owed on the payments listed below. What was forgiven or added to a loan is neither received nor unpaid") %>
 </div>
 
 <ul class="nav nav-pills mb-3 gap-1" id="loan_due_views">
@@ -68,7 +68,7 @@
             <td><%= l(due.due_on) %></td>
             <td><%= link_to loan.borrower_name, loan_path(loan) %><div class="text-muted"><%= loan.name %> · <%= loan_due_for(due) %></div></td>
             <td class="text-end"><%= waiting ? "–" : loan_money(due.total_cents, loan.currency) %></td>
-            <td class="text-end"><%= loan_money(due.settled_cents, loan.currency) %></td>
+            <td class="text-end"><%= loan_money(due.received_cents, loan.currency) %></td>
             <td class="text-end"><%= waiting ? "–" : loan_money(due.unpaid_cents, loan.currency) %></td>
             <td class="text-end"><%= waiting ? "–" : due.days_late(@on) %></td>
             <td><%= loan_due_state(due, @on) %></td>
@@ -79,12 +79,12 @@
       <tfoot>
         <%# Each currency on its own line, then all of them in the fund's currency %>
         <% foreign = @by_currency.keys - [@fund.currency] %>
-        <% lines = foreign.any? ? @by_currency.sort.map { |currency, sums| ["Total in #{currency}", sums[:owed], sums[:received], currency] } : [] %>
-        <% lines << [foreign.any? ? "All, in #{@fund.currency}" : "Total", @totals[:owed], @totals[:received], @fund.currency] %>
-        <% lines.each do |label, owed, received, currency| %>
+        <% lines = foreign.any? ? @by_currency.sort.map { |currency, sums| ["Total in #{currency}", sums[:owed], sums[:received], sums[:unpaid], currency] } : [] %>
+        <% lines << [foreign.any? ? "All, in #{@fund.currency}" : "Total", @totals[:owed], @totals[:received], @totals[:unpaid], @fund.currency] %>
+        <% lines.each do |label, owed, received, unpaid, currency| %>
           <tr class="fw-bold">
             <td colspan="2"><%= label %><%= " (#{@pagy.count} payments, all pages)" if @pagy.pages > 1 && label == lines.last.first %></td>
-            <td class="text-end"><%= loan_money(owed, currency) %></td><td class="text-end"><%= loan_money(received, currency) %></td><td class="text-end"><%= loan_money(owed - received, currency) %></td>
+            <td class="text-end"><%= loan_money(owed, currency) %></td><td class="text-end"><%= loan_money(received, currency) %></td><td class="text-end"><%= loan_money(unpaid, currency) %></td>
             <td colspan="<%= loan_editor? ? 3 : 2 %>"></td>
           </tr>
         <% end %>

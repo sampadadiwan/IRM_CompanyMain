@@ -1,6 +1,7 @@
 # ⑤ Tells the firm's staff about credit decisions and breached covenants, after the change is saved.
 #   requested          — email and in-app, to everyone with the Approver role who can see the loan, whoever asked included
 #   approved, rejected — in-app only, to whoever asked, unless they decided it themselves
+#   undone, out of date — in-app only, to whoever asked for a restructure
 #   covenant breached  — email and in-app, to the fund's FundOps users
 # Suggestions, Watch, and anything dismissed or taken back tell nobody: the morning summary lists what is open. Never
 # investors or advisors. Design › Notifications.
@@ -12,7 +13,7 @@ class LoanCreditNotifier < BaseNotifier
   EMAILED = %w[requested covenant_breached].freeze
 
   class << self
-    # @param what [String] "requested", "approved" or "rejected"
+    # @param what [String] "requested", "approved", "rejected", "undone" or "out_of_date"
     # @param by [User] who did it
     def announce(decision, what, by:)
       loan = decision.loan
@@ -48,9 +49,12 @@ class LoanCreditNotifier < BaseNotifier
 
     def message_for(decision, loan, what, by)
       subject = "#{decision.label} for #{loan.borrower_name}: #{loan.name}"
+      subject = "#{subject} (#{decision.restructure_words})" if decision.restructure?
       case what
       when "requested" then "#{subject} is waiting for approval"
       when "approved" then "#{subject} was approved by #{by.full_name}"
+      when "undone" then "#{subject} was undone by #{by.full_name}: #{decision.decision_note}"
+      when "out_of_date" then "#{subject} is out of date: the loan has changed since it was sent. Check the figures and send it again"
       else "#{subject} was rejected by #{by.full_name}: #{decision.decision_note}"
       end
     end

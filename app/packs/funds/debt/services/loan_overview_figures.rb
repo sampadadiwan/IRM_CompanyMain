@@ -113,7 +113,7 @@ class LoanOverviewFigures
       from = [on.beginning_of_month << MONTHS_BACK, quarter.first].min
       to = [(on.beginning_of_month >> MONTHS_AHEAD).end_of_month, quarter.last].max
       LoanDue.live.joins(:loan).where(loan_id: LoanAttentionList.lent(Loan.where(id: loans.map(&:id))).select(:id), due_on: from..to)
-             .group("loans.currency", "loan_dues.due_on").pluck("loans.currency", "loan_dues.due_on", Arel.sql("SUM(#{LoanAttentionList::OWED})"), Arel.sql("SUM(loan_dues.settled_cents)"))
+             .group("loans.currency", "loan_dues.due_on").pluck("loans.currency", "loan_dues.due_on", Arel.sql("SUM(#{LoanAttentionList::OWED})"), Arel.sql("SUM(loan_dues.settled_cents - loan_dues.non_cash_cents)"))
     end
   end
 

@@ -12,9 +12,11 @@ module KeptWhileLent
   private
 
   def refuse_delete_while_lent
-    return unless LoanMadeRows.used_by_loan?(self)
+    # X-J: shares a loan was swapped for
+    swapped = is_a?(InvestmentInstrument) && LoanMadeRows.swapped_into?(self)
+    return unless swapped || LoanMadeRows.used_by_loan?(self)
 
-    errors.add(:base, LoanMadeRows::DELETE_REFUSED)
+    errors.add(:base, swapped ? LoanMadeRows::SHARES_REFUSED : LoanMadeRows::DELETE_REFUSED)
     throw(:abort)
   end
 end

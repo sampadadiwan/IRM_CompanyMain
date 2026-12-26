@@ -10,7 +10,8 @@ class LoanDuesController < ApplicationController
     "overdue" => LoanAttentionList::OVERDUE,
     "quarter" => "loan_dues.due_on BETWEEN :quarter_from AND :quarter_to",
     "soon" => "loan_dues.state IN ('open', 'part', 'waiting_for_rate') AND loan_dues.due_on BETWEEN :on AND :soon",
-    "paid" => "loan_dues.state = 'paid'",
+    # Not what was forgiven or added to the loan whole: nobody paid it
+    "paid" => "loan_dues.state = 'paid' AND (loan_dues.non_cash_cents = 0 OR loan_dues.settled_cents > loan_dues.non_cash_cents)",
     "all" => "loan_dues.state IS NOT NULL"
   }.freeze
   SOON_DAYS = 30
@@ -73,12 +74,12 @@ class LoanDuesController < ApplicationController
 
   # Per currency, then one total in the fund's currency, so dollars are never added to rupees
   def load_totals(scope)
-    @by_currency = scope.group("loans.currency").pluck("loans.currency", Arel.sql("SUM(#{LoanAttentionList::OWED})"), Arel.sql("SUM(loan_dues.settled_cents)"))
-                        .to_h { |currency, owed, received| [currency, { owed: owed.to_d, received: received.to_d }] }
+    @by_currency = scope.group("loans.currency").pluck("loans.currency", Arel.sql("SUM(#{LoanAttentionList::OWED})"), Arel.sql("SUM(loan_dues.settled_cents - loan_dues.non_cash_cents)"), Arel.sql("SUM(loan_dues.settled_cents)"))
+                        .to_h { |currency, owed, received, settled| [currency, { owed: owed.to_d, received: received.to_d, unpaid: owed.to_d - settled.to_d }] }
     @fund_currency = LoanFundCurrency.new(@fund)
-    owed, received = %i[owed received].map { |part| @fund_currency.total(@by_currency.transform_values { |sums| sums[part] }) }
+    owed, received, unpaid = %i[owed received unpaid].map { |part| @fund_currency.total(@by_currency.transform_values { |sums| sums[part] }) }
     # A currency with nothing received yet still needs its rate, so ask for each by name
     @by_currency.each_key { |currency| @fund_currency.convert(1, currency) }
-    @totals = { owed:, received:, unpaid: owed - received }
+    @totals = { owed:, received:, unpaid: }
   end
 end

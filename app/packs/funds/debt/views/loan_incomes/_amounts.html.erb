@@ -6,7 +6,8 @@
 <% if fees %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.fees, currency) %></span></td><% end %>
 <% if recovery %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.recovery, currency) %></span></td><% end %>
 <td class="text-end"><span class="text-nowrap"><%= loan_amount(row.received, currency) %></span></td>
-<% if pik %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.added, currency) %></span></td><% end %>
+<% if added %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.added, currency) %></span></td><% end %>
+<% if forgiven %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.forgiven, currency) %></span></td><% end %>
 <% if reversed %><td class="text-end"><span class="text-nowrap"><%= loan_amount(row.reversed, currency) %></span></td><% end %>
 <td class="text-end"><span class="text-nowrap"><%= loan_money(row.closing, currency) %></span><%= loan_income_note(row.ahead, "paid before it was due") %></td>
 <td class="text-end"><span class="text-nowrap"><%= loan_amount(row.overdue, currency) %></span><%= loan_income_note(row.overdue_principal, "of it is principal") %><%= loan_income_note(row.due_today, "due today") %></td>

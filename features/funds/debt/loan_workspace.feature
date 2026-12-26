@@ -146,10 +146,10 @@ Feature: Loans screens: Overview, Loan book and Dues
     Given Kaveri has its sample loan
     And the fund has 60 loans like it
     When I open each Loans screen from the fund page
-    Then "loan_overviews" ran at most 20 queries
+    Then "loan_overviews" ran at most 22 queries
     And "loan_dues" ran at most 14 queries
     And the attention list shows 10 rows "and 50 more"
-    And "loans" ran at most 14 queries
+    And "loans" ran at most 15 queries
 
   # E35
   Scenario: E35 A feeder shows its master's loans, named and read-only

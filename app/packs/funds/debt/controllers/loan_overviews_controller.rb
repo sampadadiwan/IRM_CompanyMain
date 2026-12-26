@@ -5,8 +5,8 @@ class LoanOverviewsController < ApplicationController
 
   # Pill => the kinds of LoanAttentionList it shows
   # A loan in default is both late money and a credit matter
-  KINDS = { "payments" => %w[in_default overdue due_soon], "credit" => %w[in_default covenant_breach suggestion covenant_missing covenant_untestable covenant_warning],
-            "approvals" => %w[approval], "rates" => %w[waiting_for_rate] }.freeze
+  KINDS = { "payments" => %w[in_default overdue due_soon borrowing_late borrowing_due], "credit" => %w[in_default covenant_breach suggestion covenant_missing covenant_untestable covenant_warning],
+            "approvals" => %w[approval], "rates" => %w[waiting_for_rate], "close" => %w[period_close] }.freeze
   ROWS = 10
 
   before_action :set_fund

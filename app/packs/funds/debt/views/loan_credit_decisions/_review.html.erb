@@ -3,6 +3,8 @@
 <%
   steps = loan_decision_steps(decision)
   path = ->(step) { public_send(:"#{step}_loan_credit_decision_path", decision) }
+  # E-A: what changed on the loan since a restructure was sent, or nil
+  stale = LoanRestructureSnapshot.change(decision) if decision.requested? && decision.restructure?
 %>
 <%= form_with url: steps.any? ? path.call(steps.first) : loan_path(loan), method: :post, id: "loan_credit_review",
               data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
@@ -11,6 +13,7 @@
     <% if errors.any? %><div class="alert alert-danger" id="decision_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
     <p id="decision_origin"><%= loan_decision_badge(decision) %> <%= loan_decision_origin(decision) %>, <%= loan_decision_what(decision, loan.currency) %>.<% if (outcome = loan_decision_outcome(decision)) %> <%= outcome %>.<% end %></p>
     <% if decision.suggested? %><p id="suggestion_reason"><strong>Why:</strong> <%= decision.reason %></p><% end %>
+    <% if stale %><%= render "loan_credit_decisions/restructure_stale", loan:, decision:, change: stale, return_to: %><% end %>
     <%= render "loan_credit_decisions/summaries/#{decision.kind}", loan:, decision: %>
     <% if decision.requested? && (refusal = policy(decision).approve_refusal) %><p class="text-muted mt-3 mb-0" id="decision_approve_refusal"><i class="ti ti-lock"></i> <%= refusal %></p><% end %>
     <% if steps.any? %>
@@ -24,7 +27,7 @@
     <% if "withdraw".in?(steps) %><%= button_tag type: "submit", name: nil, formaction: path.call("withdraw"), class: "btn btn-outline-secondary", id: "withdraw_decision" do %><i class="ti ti-arrow-back-up"></i> Take it back<% end %><% end %>
     <% if "approve".in?(steps) %>
       <%= button_tag type: "submit", name: nil, formaction: path.call("reject"), class: "btn btn-outline-danger", id: "reject_decision" do %><i class="ti ti-x"></i> Reject<% end %>
-      <%= button_tag type: "submit", name: nil, formaction: path.call("approve"), class: "btn btn-outline-success", id: "approve_decision" do %><i class="ti ti-check"></i> Approve<% end %>
+      <%= button_tag type: "submit", name: nil, formaction: path.call("approve"), class: "btn btn-outline-success", id: "approve_decision", disabled: stale.present? do %><i class="ti ti-check"></i> Approve<% end %>
     <% end %>
     <% if "dismiss".in?(steps) %>
       <%= button_tag type: "submit", name: nil, formaction: path.call("dismiss"), class: "btn btn-outline-danger", id: "dismiss_decision" do %><i class="ti ti-x"></i> Dismiss<% end %>

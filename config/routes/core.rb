@@ -187,11 +187,41 @@ resources :funds, only: [] do
   # One row per fund, or none while the defaults are used
   resource :loan_setting, only: %i[edit update]
   resources :loan_dues, only: %i[index]
+  # ⑦ The periods of a fund's loans: the list with the next one to close, its popups and the loan report
+  resources :loan_period_closes, only: %i[index new create] do
+    collection do
+      get :values
+      post :values, action: :save_values
+      get :report
+    end
+  end
+  # What the fund itself owes. `change`, not `update`: a plain fund_facility_path would be a link to a page that doesn't exist
+  resources :fund_facilities, only: %i[index new create edit], shallow: true do
+    post :change, on: :member
+    resources :fund_borrowings, only: %i[new create]
+  end
   # A file of receipts: checked first, saved only when every row is right (H29, X21)
   resource :loan_receipt_upload, only: %i[new create] do
     get :template
     post :preview
   end
+end
+resources :fund_borrowings, only: [] do
+  member do
+    get :reversal
+    post :reverse
+  end
+  resources :fund_borrowing_repayments, only: %i[new create], shallow: true do
+    member do
+      get :reversal
+      post :reverse
+    end
+  end
+end
+# Every later step of a close: one popup and one action, `step` says which (LoanPeriodClosesController::STEPS)
+resources :loan_period_closes, only: [] do
+  get :review, on: :member
+  post :decide, on: :member
 end
 resources :loans, only: %i[show destroy] do
   resources :loan_draws, only: %i[create], shallow: true do

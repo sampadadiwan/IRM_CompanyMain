@@ -2,16 +2,20 @@
 # Late payments are read from the dues themselves, so this list, the Overdue card and the Dues screen always agree.
 # Worked examples H35, E19, E24, E31, E34 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
 # H54, H59, E50, X34 — business-rules.md#5-credit-covenants-and-ratios--phase-4
+# H64 — business-rules.md#6-period-close-and-the-books--phase-5
+# E63 — business-rules.md#7-fund-borrowing-and-compliance--phase-6
 class LoanAttentionList
   # kind: a key of RANKS; action: { label:, path: }, always a full page.
   # date: the day the item is about. Kept apart from the texts, because a screen and an email write dates differently
   # key: tells two items of one kind on one loan apart, such as two breached covenants
-  Item = Struct.new(:kind, :rank, :loan, :title, :detail, :amount_cents, :currency, :action, :date, :key, keyword_init: true)
+  # borrowing: the fund's own draw the item is about, instead of a loan
+  Item = Struct.new(:kind, :rank, :loan, :title, :detail, :amount_cents, :currency, :action, :date, :key, :borrowing, keyword_init: true)
   Late = Struct.new(:cents, :since, :payments, :days, keyword_init: true)
 
-  # The design's order (design.md, card ⑥). Borrowing and period close join in later phases
-  RANKS = { "in_default" => 1, "overdue" => 2, "covenant_breach" => 3, "suggestion" => 4, "approval" => 5, "waiting_for_rate" => 6, "covenant_missing" => 6,
-            "covenant_untestable" => 6, "covenant_warning" => 7, "due_soon" => 8 }.freeze
+  # The design's order (design.md, card ⑥). period_close is about the fund: it has no loan.
+  # The fund's own debt comes after a breach and before anything that waits for a decision
+  RANKS = { "in_default" => 1, "overdue" => 2, "covenant_breach" => 3, "borrowing_late" => 3.5, "borrowing_due" => 3.5, "suggestion" => 4, "approval" => 5, "waiting_for_rate" => 6, "covenant_missing" => 6,
+            "covenant_untestable" => 6, "covenant_warning" => 7, "period_close" => 7, "due_soon" => 8 }.freeze
   SOON_DAYS = 7
   OWED = "loan_dues.interest_cents + loan_dues.principal_cents + loan_dues.fee_cents".freeze
   # Past its date and not fully paid. Due today is not late (E24)
@@ -31,7 +35,7 @@ class LoanAttentionList
   end
 
   # @return [Array<Item>]
-  def call = @call ||= sorted(in_default + overdue + covenants + suggestions + approvals + decisions_waiting + waiting_for_rate + due_soon)
+  def call = @call ||= sorted(in_default + overdue + covenants + borrowings + suggestions + approvals + decisions_waiting + waiting_for_rate + period_close + due_soon)
 
   # Every loan of the fund this user may see
   def loans = @loans ||= loan_scope.order(:borrower_name, :id).to_a
@@ -89,6 +93,22 @@ class LoanAttentionList
     end
   end
 
+  # E63: what the fund itself must pay back within a week, or should have already
+  def borrowings
+    return [] unless FundFacility.any_for?(fund)
+
+    # The date is told apart by `date`, as screens and emails write dates differently
+    Pundit.policy_scope!(@user, FundBorrowing).outstanding.where(fund_id: fund.id, due_on: ..(on + SOON_DAYS)).includes(:fund_facility).map do |draw|
+      left = (draw.due_on - on).to_i
+      title = if left.negative? then "Repayment to the lender is #{days(-left)} late"
+              else left.zero? ? "Borrowing due today" : "Borrowing due in #{days(left)}"
+              end
+      Item.new(kind: left.negative? ? "borrowing_late" : "borrowing_due", rank: RANKS.fetch("borrowing_due"), borrowing: draw, title:, detail: "The fund borrowed it from #{draw.lender_name}",
+               amount_cents: draw.owed_cents, currency: draw.currency, date: draw.due_on,
+               action: { label: editor? ? "Record repayment" : "Open borrowing", path: routes.fund_fund_facilities_path(fund, anchor: "fund_borrowing_#{draw.id}") })
+    end
+  end
+
   # H54: CapHive suggests, a person decides
   def suggestions
     decisions.select(&:suggested?).map do |decision|
@@ -136,6 +156,28 @@ class LoanAttentionList
       item("due_soon", loan, title:, detail: (late[loan.id] ? "Earlier payments are still unpaid" : "Nothing is late"),
                              amount_cents: list.select { |d| d.due_on == due_on }.sum(&:unpaid_cents), date: due_on, action: receipt_action(loan))
     end
+  end
+
+  # H64: a period that has ended and isn't closed, or a close that waits for an approver. Only once the fund has started to
+  # close periods: closing is a choice, and a fund that never does isn't told about it every morning
+  def period_close
+    # One query for a fund that has never closed a period
+    closes = LoanPeriodClose.where(fund_id: fund.id).order(:period_to, :id).to_a
+    return [] if closes.empty? || loans.empty?
+
+    path = ->(date) { routes.fund_loan_period_closes_path(fund, period_to: date.iso8601) }
+    waiting = closes.find { |close| close.status.in?(%w[submitted reopen_requested]) }
+    if waiting
+      asked_on = (waiting.submitted_at || waiting.updated_at).to_date
+      return [fund_item("period_close", title: "#{waiting.reopen_requested? ? 'Reopening' : 'Closing'} #{waiting.label} is waiting for approval", detail: "All loans of this fund",
+                                        date: waiting.reopen_requested? ? waiting.updated_at.to_date : asked_on, action: { label: "Review", path: path.call(waiting.period_to) })]
+    end
+
+    period = LoanPeriods.next(fund, last: closes.rfind(&:locked?), on:)
+    return [] if period.last > on
+
+    [fund_item("period_close", title: period.last == on ? "Period ends today" : "Period ended", detail: "#{LoanPeriodClose.label(period.first, period.last)}, all loans of this fund",
+                               date: period.last, action: { label: editor? ? "Prepare close" : "Open", path: path.call(period.last) })]
   end
 
   # One query for the three kinds that come from payments
@@ -202,10 +244,13 @@ class LoanAttentionList
 
   def item(kind, loan, **rest) = Item.new(kind:, rank: RANKS.fetch(kind), loan:, currency: loan.currency, **rest)
 
+  # About the fund, not one loan
+  def fund_item(kind, **rest) = Item.new(kind:, rank: RANKS.fetch(kind), currency: fund.currency, amount_cents: 0, **rest)
+
   # The oldest or nearest date first within a kind, then the larger amount, the borrower's name, and the id so that the
   # order never changes between two visits. A currency without a rate sorts as nothing
   def sorted(items)
-    items.sort_by { |i| [i.rank, i.date, -(currencies.convert(i.amount_cents, i.currency) || 0), i.loan.borrower_name.downcase, i.loan.id] }
+    items.sort_by { |i| [i.rank, i.date, -(currencies.convert(i.amount_cents, i.currency) || 0), (i.loan&.borrower_name || i.borrowing&.lender_name).to_s.downcase, (i.loan || i.borrowing)&.id.to_i] }
   end
 
   def receipt_action(loan) = editor? ? { label: "Record receipt", path: routes.loan_path(loan) } : open_action(loan)

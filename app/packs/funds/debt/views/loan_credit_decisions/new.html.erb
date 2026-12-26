@@ -1,13 +1,19 @@
 <%# The popup's body, in the frame of loan_credit_decisions/_modal %>
 <%= turbo_frame_tag "loan_credit_decision_frame" do %>
   <% _, title, icon = LoanCreditHelper::CREDIT_ACTIONS.fetch(@kind) %>
+  <% title = LoanCreditDecision::CHOICES.merge("terms" => "New terms").fetch(@choice, title) if @kind == "restructure" %>
   <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti <%= icon %>"></i> <%= title %>: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
   <%# Asked for already, or not possible on this loan: say so instead of a form that would be refused %>
   <% if (stop = @waiting ? "This is already waiting for approval. #{loan_decision_origin(@waiting)}." : LoanCreditDecider.refusal(@loan, @kind)) %>
     <div class="modal-body"><div class="alert alert-info mb-0" id="decision_unavailable"><%= stop %></div></div>
     <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
       <% if @waiting %><%= link_to "Review it", review_loan_credit_decision_path(@waiting, { return_to: @return_to }.compact), class: "btn btn-outline-primary", data: { turbo_frame: "loan_credit_decision_frame" } %><% end %></div>
+  <% elsif @kind == "restructure" && @choice.nil? %>
+    <%= render "loan_credit_decisions/restructure_choices", loan: @loan, return_to: @return_to %>
+  <% elsif @choice == "terms" %>
+    <%# H-B: the ordinary popup, with what new terms leave alone %>
+    <%= render "loans/change_terms_form", loan: @loan, prefix: "restructure_", note: loan_new_terms_note(@loan) %>
   <% else %>
-    <%= render "loan_credit_decisions/form", loan: @loan, decision: @decision, suggestion: @suggestion, return_to: @return_to, errors: [] %>
+    <%= render "loan_credit_decisions/form", loan: @loan, decision: @decision, suggestion: @suggestion, return_to: @return_to, again: @again, errors: [] %>
   <% end %>
 <% end %>

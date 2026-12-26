@@ -66,7 +66,7 @@ module LoanCreditEffects
       if on.nil? then "Choose the date the new value applies from"
       elsif on > Time.zone.today then "The date can't be in the future"
       elsif on < first then "The loan was first lent on #{I18n.l(first)}, so it has no value before that"
-      elsif LoanReceiptPoster.period_closed?(@loan, on) then "#{I18n.l(on)} falls in a closed period"
+      elsif LoanReceiptPoster.period_closed?(@loan, on) then LoanReceiptPoster.period_refusal(@loan, on)
       else @price.refusal(on)
       end
     end

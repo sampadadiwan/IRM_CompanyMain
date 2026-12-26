@@ -12,7 +12,7 @@ class LoanCreditDecider
   end
 
   # What a person may fill in. The rest is worked out here or by the effect
-  ATTRS = %i[effective_on until_on amount_cents recovery_pct reason loan_covenant_test_id].freeze
+  ATTRS = %i[effective_on until_on amount_cents recovery_pct reason loan_covenant_test_id choice details].freeze
   NOTE = 5..500
 
   class << self
@@ -59,6 +59,19 @@ class LoanCreditDecider
       Result.new(decision: blank(loan, kind, attrs), errors: ["#{LoanCreditDecision::LABELS[kind]} is already waiting for approval on this loan"])
     end
 
+    # A restructure whose loan changed while it waited: the old request is closed and a new one sent, or neither (E-A)
+    def resend(decision, user:, attrs:)
+      result = nil
+      LoanCreditDecision.transaction do
+        result = withdraw(decision, user:, note: "Sent again with new figures")
+        result = request(decision.loan, kind: decision.kind, user:, attrs:) if result.ok?
+        raise ActiveRecord::Rollback unless result.ok?
+      end
+      result
+    rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+      Result.new(decision:, errors: ["Someone else is changing this loan. Try again"])
+    end
+
     # The popup before it is sent: the same checks and figures, nothing saved
     def preview(loan, kind:, attrs:, decision: nil)
       row = decision || blank(loan, kind.to_s, {})
@@ -95,7 +108,8 @@ class LoanCreditDecider
 
     # Takes back an approved decision whose effect can be reversed
     def undo(decision, user:, note: nil)
-      step(decision, from: %w[approved], user:) do |row|
+      # Whoever asked for a restructure hears that it was taken back
+      step(decision, from: %w[approved], user:, announce: ("undone" if decision.restructure?)) do |row|
         effect = LoanCreditEffects.for(row.kind)
         next ["#{row.label} can't be undone"] unless effect.respond_to?(:undo)
 
@@ -127,9 +141,13 @@ class LoanCreditDecider
 
       case kind
       when "watch" then "This loan is #{loan.credit_label.downcase_first}, so Watch adds nothing" unless loan.credit_status == "performing"
-      when "default" then "This loan is already in default" if loan.in_default?
+      when "restructure" then "New terms are waiting for approval. Decide on those first" if loan.latest_version&.submitted?
+      when "default"
+        if loan.in_default? then "This loan is already in default"
+        elsif loan.interest_stopped? then "Interest has already stopped counting on this loan"
+        end
       when "performing" then "This loan is already performing" if loan.credit_status == "performing"
-      when "write_off" then "Only a loan in default can be written off. Mark it as Default first" unless loan.in_default?
+      when "write_off" then "Only a loan in default can be written off. Mark it as Default first" unless loan.in_default? || loan.interest_stopped?
       end
     end
 
@@ -247,7 +265,9 @@ class LoanCreditDecider
 
     # "₹2,40,00,000.00, from 31/03/2027: Settled at 40%"
     def describe(row)
-      amount = FundLedgerFormat.money(row.amount_cents, row.loan.currency) if row.amount_cents
+      amount = if row.restructure? then row.restructure_words
+               elsif row.amount_cents then FundLedgerFormat.money(row.amount_cents, row.loan.currency)
+               end
       dates = ["from #{I18n.l(row.effective_on)}", ("to #{I18n.l(row.until_on)}" if row.until_on)].compact.join(" ")
       [[amount, dates].compact.join(", "), row.reason.presence].compact.join(": ")
     end

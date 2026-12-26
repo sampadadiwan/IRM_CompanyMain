@@ -310,7 +310,7 @@ These were open questions. The product owner accepted the recommendation on each
 
 ## 15. Choices made during the build
 
-These came up while building phase 4. Each is how CapHive works now, or will once phase 4 is released.
+These came up while building phases 4 to 6. Each is how CapHive will work once that phase is released.
 
 **Covenants (the promises a borrower makes)**
 
@@ -344,6 +344,53 @@ These came up while building phase 4. Each is how CapHive works now, or will onc
 | W5 | A write-off can't be undone after more money arrives, or once it is in a distribution to investors | Reverse the receipt first | Recommended | |
 | W6 | On a loan in another currency, the whole loss shows as price, none as currency | – | Recommended, **Auditor** | |
 | W7 | CapHive doesn't say whether the borrower still owes a written-off amount by law. It says the fund stops counting it as owed, and that later money is recorded as a recovery. To let the borrower off for good, use Restructure and Forgive | – | Recommended, **Legal** | |
+
+**Restructures**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| RS1 | Forgiven interest that had counted as income lowers income in the month it is forgiven | Kaveri earned ₹23.88 lakh in the quarter and ₹24.00 lakh is forgiven: income is −₹0.12 lakh | Recommended, **Auditor** | |
+| RS2 | Forgiven principal counts as a loss in the Loss rate. Principal swapped for shares doesn't, because the fund now holds the shares | ₹1.00 cr forgiven of ₹6.00 cr lent: 16.7% | Recommended, **Auditor** | |
+| RS3 | Interest added to a healthy loan stays income. On a loan in non-accrual it counts only when cash arrives | Orion's ₹54.00 lakh: no income yet | Recommended, **Auditor** | |
+| RS4 | Forgiven, added or swapped amounts never count as received, and are never offered for distribution | – | Recommended | |
+| RS5 | A restructured loan that was in non-accrual stays in it until someone returns it to Performing. Nothing more can be lent on it | Orion after its restructure | Recommended | |
+| RS6 | If the loan changes while a request waits, the approver can't approve. Whoever asked must check the figures and send it again | A payment arrives: the request is marked out of date | Recommended | |
+| RS7 | A restructure can't be undone after a later draw, receipt, credit decision or change of terms, after the shares are sold, once its sale is in a distribution, or once its period is closed | Undo the later step first | Recommended | |
+| RS8 | Late principal is forgiven through the principal box, not by ticking the payment | One amount, so it is never counted twice | Recommended | |
+| RS9 | If the loan was bought at a discount or had interest added, and is then swapped, nothing moves to realised gain at the swap | It is settled when the shares are sold | Recommended, **Auditor** | |
+
+**Period close and the ledger**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| PC1 | A discount is spread evenly from the draw to the final repayment date. What is left becomes income if the loan is repaid early. Nothing is spread during a default | ₹20 lakh over a year is ₹5 lakh a quarter | Recommended, **Auditor** | |
+| PC2 | A discount or added interest becomes income only from the first period the fund closes. Anything earlier stays part of the gain | First close is Jan–Mar 2027: December's share stays a gain | Recommended, **Auditor** | |
+| PC3 | Interest already owed before a fund's first close isn't posted to its ledger. The screen warns, and someone must post it | ₹12.52 lakh owed at the start | Recommended, **Auditor** | |
+| PC4 | A receipt's journal leaves principal out, because the sale of the holding already records it | – | Recommended, **Auditor** | |
+| PC5 | A loan in another currency is closed at the last day's rate. The difference goes to unrealised gain | – | Recommended, **Auditor** | |
+| PC6 | Every loan still owed needs a value dated in the period. A purchase price counts. Values typed with the close are saved only when it is approved | Lent in February: its cost is accepted | Recommended | |
+| PC7 | A close's journal is approved with the close, by the same person, who may also have prepared it. It can't be changed or reversed from the ledger | – | Recommended, **Auditor** | |
+| PC8 | Every date up to the last closed day is closed, including dates before the first period | – | Recommended | |
+| PC9 | "Period ends today" appears only for a fund that has closed a period before | Closing is a choice | Recommended | |
+| PC10 | Closing doesn't recalculate saved ratios. The message says to compute them again | – | Recommended | |
+| PC11 | Loan interest is added to the fund's ratios, not to each investor's own | – | Recommended, **Auditor** | |
+| PC12 | A ledger that isn't fully set up never stops a receipt. Its journal is prepared when the close is sent | No bank account chosen yet | Recommended | |
+| PC13 | A draw, an early repayment, a restructure or a new rate in the middle of an interest period changes what is earned from that day on. Days already counted never change | ₹2.00 cr repaid on 20/04/2027: the payment of 14/05 falls from ₹24.00 lakh to ₹21.84 lakh, and the quarter closed on 31/03 stays as it was | Recommended, **Auditor** | |
+| PC14 | The same isn't possible for an uploaded payment list, because a list says only the amount and the date. Its interest is spread evenly over each period | – | Recommended | |
+
+**The fund's own borrowing and limits**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| FB1 | Borrowing posts nothing to the ledger and changes no fund value, return or investor figure. Every popup says so | A ₹2.00 cr draw is still entered in the books as today | Recommended, **Auditor** | |
+| FB2 | Interest paid to the lender is typed in, never calculated | ₹1,50,000 entered with the repayment | Recommended, **Auditor** | |
+| FB3 | Nobody approves a draw or a repayment. Mistakes are reversed with a reason, never edited | – | Recommended | |
+| FB4 | A draw is checked against what is free today, not on the draw's date | A back-dated draw can't use room taken since | Recommended | |
+| FB5 | Days borrowed run from the draw to the last principal repayment. Paying interest later doesn't add days | 01/03 to 28/03 is 27 days | Recommended, **Legal** | |
+| FB6 | Repaid draws still count in a days check, unless the rule says only open ones | A 40-day borrowing broke a 30-day limit even if repaid since | Recommended, **Legal** | |
+| FB7 | A loan with no rating or seniority is counted as "Not stated" | Leaving it out could turn a breach into a pass | Recommended | |
+| FB8 | No limit is built in. Each firm sets its own | – | Recommended, **Legal** | |
+| FB9 | A fund with a facility but no loans gets no reminder email. Its reminders are on the Overview only | – | Recommended | |
 
 **Hiding loan ratios from investors**
 

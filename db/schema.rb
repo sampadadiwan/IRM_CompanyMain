@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3171,6 +3171,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
   end
 
+  create_table "fund_borrowing_repayments", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_borrowing_id", null: false
+    t.date "paid_on", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "interest_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "client_token", limit: 36, null: false
+    t.bigint "user_id", null: false
+    t.datetime "reversed_at"
+    t.string "reversal_reason", limit: 500
+    t.bigint "reversed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_borrowing_repayments_on_entity_id"
+    t.index ["fund_borrowing_id", "client_token"], name: "idx_fund_borrowing_repayments_token", unique: true
+    t.index ["reversed_by_id"], name: "index_fund_borrowing_repayments_on_reversed_by_id"
+    t.index ["user_id"], name: "index_fund_borrowing_repayments_on_user_id"
+  end
+
+  create_table "fund_borrowings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "fund_facility_id", null: false
+    t.date "drawn_on", null: false
+    t.date "due_on"
+    t.date "repaid_on"
+    t.decimal "amount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "repaid_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "interest_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "client_token", limit: 36, null: false
+    t.bigint "user_id", null: false
+    t.datetime "reversed_at"
+    t.string "reversal_reason", limit: 500
+    t.bigint "reversed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_borrowings_on_entity_id"
+    t.index ["fund_facility_id", "client_token"], name: "index_fund_borrowings_on_fund_facility_id_and_client_token", unique: true
+    t.index ["fund_id", "repaid_on"], name: "index_fund_borrowings_on_fund_id_and_repaid_on"
+    t.index ["reversed_by_id"], name: "index_fund_borrowings_on_reversed_by_id"
+    t.index ["user_id"], name: "index_fund_borrowings_on_user_id"
+  end
+
   create_table "fund_compliance_packs", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "fund_id", null: false
@@ -3186,6 +3229,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.index ["entity_id"], name: "index_fund_compliance_packs_on_entity_id"
     t.index ["fund_id", "compliance_pack_id"], name: "idx_fcp_fund_pack", unique: true
     t.index ["fund_id"], name: "index_fund_compliance_packs_on_fund_id"
+  end
+
+  create_table "fund_facilities", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "lender_name", limit: 100, null: false
+    t.string "currency", limit: 5, null: false
+    t.decimal "limit_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "rate_pct", precision: 9, scale: 6
+    t.date "ends_on"
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_facilities_on_entity_id"
+    t.index ["fund_id"], name: "index_fund_facilities_on_fund_id"
+    t.index ["user_id"], name: "index_fund_facilities_on_user_id"
   end
 
   create_table "fund_formula_operations", force: :cascade do |t|
@@ -4899,6 +4958,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.datetime "decided_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "choice", limit: 10
+    t.json "details"
+    t.datetime "out_of_date_at"
+    t.bigint "share_instrument_id"
+    t.index ["share_instrument_id"], name: "index_loan_credit_decisions_on_share_instrument_id"
     t.index ["decided_by_id"], name: "index_loan_credit_decisions_on_decided_by_id"
     t.index ["entity_id", "status"], name: "index_loan_credit_decisions_on_entity_id_and_status"
     t.index ["loan_covenant_test_id"], name: "index_loan_credit_decisions_on_loan_covenant_test_id"
@@ -4965,12 +5029,68 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.boolean "estimated", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "non_cash_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.json "earned_from"
     t.index ["entity_id"], name: "index_loan_dues_on_entity_id"
     t.index ["fund_id", "state", "due_on"], name: "index_loan_dues_on_fund_id_and_state_and_due_on"
     t.index ["loan_id", "client_token"], name: "index_loan_dues_on_loan_id_and_client_token", unique: true
     t.index ["loan_id", "due_on"], name: "index_loan_dues_on_loan_id_and_due_on"
     t.index ["loan_terms_version_id"], name: "index_loan_dues_on_loan_terms_version_id"
     t.index ["user_id"], name: "index_loan_dues_on_user_id"
+  end
+
+  create_table "loan_period_closes", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.date "period_from", null: false
+    t.date "period_to", null: false
+    t.string "open_key", limit: 40
+    t.string "status", limit: 20, default: "draft", null: false
+    t.bigint "fund_ledger_journal_id"
+    t.bigint "reversal_journal_id"
+    t.bigint "submitted_by_id"
+    t.datetime "submitted_at"
+    t.bigint "closed_by_id"
+    t.datetime "closed_at"
+    t.string "rejection_reason", limit: 500
+    t.bigint "reopen_requested_by_id"
+    t.string "reopen_reason", limit: 500
+    t.bigint "reopened_by_id"
+    t.datetime "reopened_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_by_id"], name: "index_loan_period_closes_on_closed_by_id"
+    t.index ["entity_id"], name: "index_loan_period_closes_on_entity_id"
+    t.index ["fund_id", "period_to"], name: "index_loan_period_closes_on_fund_id_and_period_to"
+    t.index ["fund_ledger_journal_id"], name: "index_loan_period_closes_on_fund_ledger_journal_id"
+    t.index ["open_key"], name: "index_loan_period_closes_on_open_key", unique: true
+    t.index ["reopen_requested_by_id"], name: "index_loan_period_closes_on_reopen_requested_by_id"
+    t.index ["reopened_by_id"], name: "index_loan_period_closes_on_reopened_by_id"
+    t.index ["reversal_journal_id"], name: "index_loan_period_closes_on_reversal_journal_id"
+    t.index ["submitted_by_id"], name: "index_loan_period_closes_on_submitted_by_id"
+  end
+
+  create_table "loan_period_figures", force: :cascade do |t|
+    t.bigint "loan_period_close_id", null: false
+    t.bigint "loan_id", null: false
+    t.decimal "outstanding_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "fell_due_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "accrued_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "accrued_before_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "opening_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "received_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "income_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "discount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "unpaid_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "receivable_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.decimal "value_cents", precision: 20, scale: 2
+    t.boolean "value_typed", default: false, null: false
+    t.decimal "exchange_rate", precision: 20, scale: 8
+    t.decimal "receivable_fund_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["loan_id"], name: "index_loan_period_figures_on_loan_id"
+    t.index ["loan_period_close_id", "loan_id"], name: "idx_loan_period_figures_close_loan", unique: true
   end
 
   create_table "loan_receipt_matches", force: :cascade do |t|
@@ -5008,6 +5128,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "added_principal_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.bigint "loan_credit_decision_id"
+    t.index ["loan_credit_decision_id"], name: "index_loan_receipts_on_loan_credit_decision_id"
+    t.bigint "fund_ledger_journal_id"
+    t.decimal "uplift_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.bigint "capital_distribution_id"
+    t.index ["capital_distribution_id"], name: "index_loan_receipts_on_capital_distribution_id"
+    t.index ["fund_ledger_journal_id"], name: "index_loan_receipts_on_fund_ledger_journal_id"
     t.index ["entity_id", "reference"], name: "index_loan_receipts_on_entity_id_and_reference"
     t.index ["entity_id"], name: "index_loan_receipts_on_entity_id"
     t.index ["loan_id", "client_token"], name: "index_loan_receipts_on_loan_id_and_client_token", unique: true
@@ -5025,6 +5153,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
     t.string "close_frequency", limit: 10, default: "quarterly", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "interest_receivable_account_id"
+    t.bigint "interest_income_account_id"
+    t.bigint "tax_receivable_account_id"
+    t.bigint "on_account_account_id"
     t.index ["entity_id"], name: "index_loan_settings_on_entity_id"
     t.index ["fund_id"], name: "index_loan_settings_on_fund_id", unique: true
   end
@@ -7589,10 +7721,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   add_foreign_key "folders", "entities"
   add_foreign_key "form_custom_fields", "form_types"
   add_foreign_key "form_types", "entities"
+  add_foreign_key "fund_borrowing_repayments", "entities"
+  add_foreign_key "fund_borrowing_repayments", "fund_borrowings"
+  add_foreign_key "fund_borrowing_repayments", "users"
+  add_foreign_key "fund_borrowing_repayments", "users", column: "reversed_by_id"
+  add_foreign_key "fund_borrowings", "entities"
+  add_foreign_key "fund_borrowings", "fund_facilities"
+  add_foreign_key "fund_borrowings", "funds"
+  add_foreign_key "fund_borrowings", "users"
+  add_foreign_key "fund_borrowings", "users", column: "reversed_by_id"
   add_foreign_key "fund_compliance_packs", "compliance_pack_versions"
   add_foreign_key "fund_compliance_packs", "compliance_packs"
   add_foreign_key "fund_compliance_packs", "entities"
   add_foreign_key "fund_compliance_packs", "funds"
+  add_foreign_key "fund_facilities", "entities"
+  add_foreign_key "fund_facilities", "funds"
+  add_foreign_key "fund_facilities", "users"
   add_foreign_key "fund_formulas", "entities"
   add_foreign_key "fund_formulas", "funds"
   add_foreign_key "fund_ledger_account_settings", "entities"
@@ -7791,6 +7935,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   add_foreign_key "loan_covenants", "loans"
   add_foreign_key "loan_covenants", "users"
   add_foreign_key "loan_credit_decisions", "entities"
+  add_foreign_key "loan_credit_decisions", "investment_instruments", column: "share_instrument_id", on_delete: :nullify
   add_foreign_key "loan_credit_decisions", "loan_covenant_tests"
   add_foreign_key "loan_credit_decisions", "loans"
   add_foreign_key "loan_credit_decisions", "portfolio_investments", on_delete: :nullify
@@ -7807,10 +7952,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100000) do
   add_foreign_key "loan_dues", "loan_terms_versions"
   add_foreign_key "loan_dues", "loans"
   add_foreign_key "loan_dues", "users"
+  add_foreign_key "loan_period_closes", "entities"
+  add_foreign_key "loan_period_closes", "fund_ledger_journals", column: "reversal_journal_id", on_delete: :nullify
+  add_foreign_key "loan_period_closes", "fund_ledger_journals", on_delete: :nullify
+  add_foreign_key "loan_period_closes", "funds"
+  add_foreign_key "loan_period_closes", "users", column: "closed_by_id"
+  add_foreign_key "loan_period_closes", "users", column: "reopen_requested_by_id"
+  add_foreign_key "loan_period_closes", "users", column: "reopened_by_id"
+  add_foreign_key "loan_period_closes", "users", column: "submitted_by_id"
+  add_foreign_key "loan_period_figures", "loan_period_closes"
+  add_foreign_key "loan_period_figures", "loans"
   add_foreign_key "loan_receipt_matches", "entities"
   add_foreign_key "loan_receipt_matches", "loan_dues"
   add_foreign_key "loan_receipt_matches", "loan_receipts"
+  add_foreign_key "loan_receipts", "capital_distributions", on_delete: :nullify
+  add_foreign_key "loan_receipts", "fund_ledger_journals", on_delete: :nullify
   add_foreign_key "loan_receipts", "entities"
+  add_foreign_key "loan_receipts", "loan_credit_decisions"
   add_foreign_key "loan_receipts", "loan_receipts", column: "reversal_of_id"
   add_foreign_key "loan_receipts", "loans"
   add_foreign_key "loan_receipts", "portfolio_cashflows", on_delete: :nullify

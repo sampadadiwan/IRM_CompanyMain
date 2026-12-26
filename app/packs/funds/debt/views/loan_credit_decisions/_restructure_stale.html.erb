@@ -1,0 +1,10 @@
+<%# E-A: the loan changed after a restructure was sent, so it can't be approved. Locals: loan, decision, change, return_to %>
+<div class="alert alert-warning" id="restructure_stale">
+  <strong><i class="ti ti-alert-triangle"></i> These figures are out of date</strong>
+  <div class="mt-1"><%= change %></div>
+  <% if decision.requested_by_id == current_user.id %>
+    <div class="mt-2"><%= link_to new_loan_loan_credit_decision_path(loan, { kind: "restructure", again_id: decision.id, return_to: }.compact), class: "btn btn-sm btn-outline-primary", id: "restructure_send_again", data: { turbo_frame: "loan_credit_decision_frame" } do %><i class="ti ti-refresh"></i> Update and send again<% end %></div>
+  <% else %>
+    <div class="mt-1"><%= decision.requested_by&.first_name || "Whoever asked" %> needs to check the figures and send it again.</div>
+  <% end %>
+</div>

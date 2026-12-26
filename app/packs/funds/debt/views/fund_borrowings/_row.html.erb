@@ -1,0 +1,33 @@
+<%# One draw, its repayments, and what can be done. Locals: draw %>
+<tr id="<%= dom_id(draw) %>">
+  <td><%= l(draw.drawn_on) %><div class="text-muted">Recorded by <%= draw.user&.full_name %></div></td>
+  <td class="text-end"><%= loan_money(draw.amount_cents, draw.currency) %></td>
+  <td><%= draw.due_on ? l(draw.due_on) : "No date" %></td>
+  <td>
+    <% draw.repayments.each do |repayment| %>
+      <div id="<%= dom_id(repayment) %>" class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="<%= 'text-decoration-line-through text-muted' unless repayment.live? %>"><%= l(repayment.paid_on) %>: <%= [(loan_money(repayment.amount_cents, draw.currency) if repayment.amount_cents.positive?), ("#{loan_money(repayment.interest_cents, draw.currency)} interest" if repayment.interest_cents.positive?)].compact.join(" and ") %></span>
+        <% if !repayment.live? %><div class="text-muted"><%= fund_reversed_words(repayment) %></div>
+        <% elsif loan_editor? %><%= fund_borrowing_link("Reverse", reversal_fund_borrowing_repayment_path(repayment), icon: "ti-arrow-back-up", colour: "danger") %><% end %>
+      </div>
+    <% end %>
+    <%= "–" if draw.repayments.empty? %>
+  </td>
+  <td class="text-end"><%= loan_amount(draw.owed_cents, draw.currency) %></td>
+  <%# A reversed draw never happened, so it used no days %>
+  <td class="text-end"><%= draw.live? ? draw.days_used : "–" %></td>
+  <td><%= fund_borrowing_badge(draw) %><% unless draw.live? %><div class="text-muted"><%= fund_reversed_words(draw) %></div><% end %></td>
+  <% if loan_editor? %>
+    <td><div class="d-flex flex-wrap gap-2">
+      <% if draw.live? %>
+        <% if draw.repaid_on %>
+          <%= fund_borrowing_link("Add interest", new_fund_borrowing_fund_borrowing_repayment_path(draw), icon: "ti-coins", colour: "secondary", tip: "The lender charged interest after the money was repaid") %>
+        <% else %>
+          <%= fund_borrowing_link("Record repayment", new_fund_borrowing_fund_borrowing_repayment_path(draw), icon: "ti-cash") %>
+        <% end %>
+        <%# With a repayment on it, that is reversed first %>
+        <% if draw.repayments.none?(&:live?) %><%= fund_borrowing_link("Reverse", reversal_fund_borrowing_path(draw), icon: "ti-arrow-back-up", colour: "danger") %><% end %>
+      <% end %>
+    </div></td>
+  <% end %>
+</tr>

@@ -1,0 +1,70 @@
+<%# Four steps to close the period, with what is missing named and linked (H63, X38). After it is sent, figures are the saved ones %>
+<%
+  label = LoanPeriodClose.label(@period.first, @period.last)
+  valued, owed = loan_close_valued(@figures)
+  sent = @close&.submitted?
+  blockers = @built&.blockers.to_a
+  ready = blockers.empty?
+  person = policy(@close || LoanPeriodClose.new(fund: @fund, entity_id: @fund.entity_id))
+  # A feeder's page only looks at its master's loans
+  editor = loan_editor?
+%>
+<div class="card mb-3" id="loan_close_checklist"><div class="card-body">
+  <h5 class="mb-3">Checklist</h5>
+  <% if @close&.draft? && @close.rejection_reason.present? %><div class="alert alert-warning" id="close_sent_back"><strong>Sent back:</strong> <%= @close.rejection_reason %></div><% end %>
+  <ul class="list-group list-group-flush">
+    <li class="list-group-item px-0 py-3" id="close_step_payments"><div class="row align-items-center g-2">
+      <div class="col-12 col-md-2"><%= loan_check_badge(:done) %></div>
+      <div class="col-12 col-md-7"><strong>1. Every payment is recorded</strong><div class="text-muted"><%= loan_close_received(@totals, @fund.currency) %></div></div>
+      <div class="col-12 col-md-3 text-md-end"><%= link_to "Open Dues", fund_loan_dues_path(@fund, from: @period.first.iso8601, to: @period.last.iso8601, view: "all", **loan_screen_params), class: "btn btn-sm btn-outline-primary", data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } %></div>
+    </div></li>
+    <li class="list-group-item px-0 py-3" id="close_step_values"><div class="row align-items-center g-2">
+      <div class="col-12 col-md-2"><%= loan_check_badge(valued == owed ? :done : :blocked) %></div>
+      <div class="col-12 col-md-7"><strong>2. Loans are valued</strong><%= loan_tip("A loan needs a value dated in this period. An older one doesn't count") %><div class="text-muted"><%= valued %> of <%= owed %> valued for <%= label %></div></div>
+      <div class="col-12 col-md-3 text-md-end">
+        <% if editor && !sent && (valued < owed || @figures.any?(&:value_typed)) %><%= loan_close_link(valued < owed ? "Enter values" : "Change values", values_fund_loan_period_closes_path(@fund, period_to: @period.last.iso8601), icon: "ti-pencil", id: "enter_values") %><% end %>
+      </div>
+    </div></li>
+    <li class="list-group-item px-0 py-3" id="close_step_figures"><div class="row align-items-center g-2">
+      <div class="col-12 col-md-2"><%= loan_check_badge(sent ? :done : (ready ? :now : :blocked)) %></div>
+      <div class="col-12 col-md-7"><strong>3. Check the figures and send them for approval</strong>
+        <% if sent %><div class="text-muted">Sent by <%= @close.submitted_by&.full_name %> on <%= l(@close.submitted_at.to_date) %></div>
+        <% elsif ready %><div class="text-muted">Compare the table below with your own records</div><% end %>
+        <% if blockers.any? %>
+          <ul class="mb-0 mt-2" id="close_blockers"><% blockers.each do |problem| %><li><%= problem.text %><% if problem.action && editor %> · <%= link_to problem.action[:label], problem.action[:path], data: { turbo_frame: problem.action[:path].include?("/loan_period_closes/values") ? "loan_period_close_frame" : "_top" } %><% end %></li><% end %></ul>
+        <% end %>
+      </div>
+      <div class="col-12 col-md-3 text-md-end">
+        <% if editor && sent && person.prepare? %>
+          <%= loan_close_link("Take back", review_loan_period_close_path(@close, step: "withdraw"), icon: "ti-arrow-back-up", style: "btn-outline-secondary", id: "withdraw_close") %>
+        <% elsif editor && ready && person.prepare? %>
+          <%= loan_close_link("Submit for approval", new_fund_loan_period_close_path(@fund, period_to: @period.last.iso8601), icon: "ti-send", id: "submit_close") %>
+        <% end %>
+      </div>
+    </div></li>
+    <li class="list-group-item px-0 py-3" id="close_step_approval"><div class="row align-items-center g-2">
+      <div class="col-12 col-md-2"><%= loan_check_badge(sent ? :now : :later) %></div>
+      <div class="col-12 col-md-7"><strong>4. An approver closes the period</strong><div class="text-muted">Anyone with the Approver role who can edit this fund, also whoever sent it. Then dates to <%= l(@period.last) %> are locked</div>
+        <% if sent && (refusal = person.approve_refusal) %><div class="text-muted" id="close_approve_refusal"><i class="ti ti-lock"></i> <%= refusal %></div><% end %></div>
+      <div class="col-12 col-md-3 text-md-end">
+        <% if editor && person.approve? %>
+          <% if sent %>
+            <div class="d-inline-flex flex-wrap gap-2 justify-content-md-end">
+              <%= loan_close_link("Send back", review_loan_period_close_path(@close, step: "reject"), icon: "ti-x", style: "btn-outline-danger", id: "reject_close") %>
+              <%= loan_close_link("Approve", review_loan_period_close_path(@close, step: "approve"), icon: "ti-check", style: "btn-outline-success", id: "approve_close") %>
+            </div>
+          <% else %>
+            <%# X38: greyed out, and it says why %>
+            <% reason = blockers.first&.text || "Send it for approval first" %>
+            <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= reason %>" id="approve_close_disabled"><button type="button" class="btn btn-outline-success" disabled><i class="ti ti-check"></i> Approve</button></span>
+          <% end %>
+        <% end %>
+      </div>
+    </div></li>
+  </ul>
+  <% if @built&.warnings.present? %>
+    <div class="alert alert-warning mt-3 mb-0" id="close_warnings"><strong>Look at these first. They don’t stop the close.</strong>
+      <ul class="mb-0"><% @built.warnings.each do |problem| %><li><%= problem.text %><% if problem.action && editor %> · <%= link_to problem.action[:label], problem.action[:path], data: { turbo_frame: "_top" } %><% end %></li><% end %></ul>
+    </div>
+  <% end %>
+</div></div>

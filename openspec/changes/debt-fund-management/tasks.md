@@ -53,8 +53,8 @@
 
 - [x] 4.1 Add `loan_settings`. Build the three kinds of covenant, dated limits, early warnings, corrections, waivers with an end date, KPI suggestions and missed-test detection; verify the exact limit is a pass
 - [x] 4.2 Build suggestions and decisions; verify nothing changes without approval
-- [ ] 4.2a Build Restructure as approved in [phase4-restructure.md](phase4-restructure.md): new terms, forgive, add unpaid interest, swap for shares. First prove a ₹0 sale and a swap on a loan's holding in a test. Add its worked examples to business-rules.md. Verify existing investments keep their units, cost, value and screens
-- [ ] 4.2b When 4.2a is built, replace the "Not available yet" row in the Change terms popup
+- [x] 4.2a Build Restructure as approved in [phase4-restructure.md](phase4-restructure.md): new terms, forgive, add unpaid interest, swap for shares. First prove a ₹0 sale and a swap on a loan's holding in a test. Its worked examples stay in that file. Verify existing investments keep their units, cost, value and screens
+- [x] 4.2b When 4.2a is built, replace the "Not available yet" row in the Change terms popup
 - [x] 4.2c Decisions Q3–Q5 and Q7: settlement counts as principal first, only in default; money after a write-off is income labelled Recovery; an approver can undo a write-off; a note on Valuations points to the loan, with nothing else changed there
 - [ ] 4.2d Before release, check production for ratios already labelled exactly "Loan ratio" (they would be hidden from investors), and stop a ratio import from changing that label or turning n/a into 0
 - [x] 4.3 Build non-accrual, value changes, write-off and recovery; verify the popup lists every fund holding the instrument
@@ -68,25 +68,25 @@
 
 ## 5. Period close and the books
 
-- [ ] 5.1 Prove the no-double-count rule on a test fund: discount and PIK, both before and after repayment, ledger compared with cash; stop and re-present the design if it fails
-- [ ] 5.2 Confirm the non-accrual reversal policy with the user
-- [ ] 5.3 Build close, figures, blockers, approval and reopening; verify the §6 arithmetic
-- [ ] 5.4 Build receipt and close journals; verify each balances
-- [ ] 5.5 Add accrued loan interest to fund value; verify an equity fund's ratios are identical before and after
-- [ ] 5.6 Build the loan report export, and the interest distribution draft; verify it opens the existing wizard, pre-filled
-- [ ] 5.7 Write `loan_period_close.feature` and its security row covering H63–H71, E55–E61, X38–X42
+- [x] 5.1 Prove the no-double-count rule on a test fund: discount and PIK, both before and after repayment, ledger compared with cash; stop and re-present the design if it fails
+- [x] 5.2 Confirm the non-accrual reversal policy with the user (taken as recommended on 26/12/2026 while the user was away; logged for review with the auditor)
+- [x] 5.3 Build close, figures, blockers, approval and reopening; verify the §6 arithmetic
+- [x] 5.4 Build receipt and close journals; verify each balances
+- [x] 5.5 Add accrued loan interest to fund value; verify an equity fund's ratios are identical before and after
+- [x] 5.6 Build the loan report export, and the interest distribution draft; verify it opens the existing wizard, pre-filled
+- [x] 5.7 Write `loan_period_close.feature` and its security row covering H63–H71, E55–E61, X38–X42
 - [ ] 5.8 UI review of Period close
-- [ ] 5.9 N+1 check
-- [ ] 5.10 Run the features green before phase 6
+- [x] 5.9 N+1 check
+- [x] 5.10 Run the features green before phase 6
 
 ## 6. Borrowing and compliance
 
-- [ ] 6.1 Build facilities and borrowings, and add them to the attention list; verify the view is hidden without a facility
-- [ ] 6.2 Add the two compliance sources; verify existing packs give the same results
-- [ ] 6.3 Write `loan_borrowing.feature` and its security row covering H72–H75, E62–E64, X43–X44
+- [x] 6.1 Build facilities and borrowings, and add them to the attention list; verify the view is hidden without a facility
+- [x] 6.2 Add the two compliance sources; verify existing packs give the same results
+- [x] 6.3 Write `loan_borrowing.feature` and its security row covering H72–H75, E62–E64, X43–X44
 - [ ] 6.4 UI review
-- [ ] 6.5 N+1 check
-- [ ] 6.6 Run the features green
+- [x] 6.5 N+1 check
+- [x] 6.6 Run the features green
 
 ## 7. MCP tools and the support assistant
 

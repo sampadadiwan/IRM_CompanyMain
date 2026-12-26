@@ -12,7 +12,7 @@ module LoanCreditHelper
     "restructure" => %w[Restructure Restructure ti-refresh]
   }.freeze
   # A waiver starts beside its breach
-  CREDIT_MENU = %w[watch default performing value write_off].freeze
+  CREDIT_MENU = %w[watch default performing restructure value write_off].freeze
   DECISION_BADGES = { "suggested" => "info", "requested" => "warning", "approved" => "success", "rejected" => "danger", "dismissed" => "secondary",
                       "withdrawn" => "secondary", "undone" => "secondary" }.freeze
   # Over the note in the review popup, by the first step this person can take
@@ -27,12 +27,15 @@ module LoanCreditHelper
 
   # The Actions menu's credit items: [kind, label, why it can't be used or nil]
   def loan_credit_menu(loan)
-    waiting = loan.loan_credit_decisions.where(status: "requested").pluck(:kind)
+    waiting = loan_requested_decisions(loan).map(&:kind)
     CREDIT_MENU.map do |kind|
       refusal = "Already waiting for approval. See Credit" if kind.in?(waiting)
       [kind, CREDIT_ACTIONS[kind].first, refusal || LoanCreditDecider.refusal(loan, kind)]
     end
   end
+
+  # Decisions waiting for approval on the loan page: read once
+  def loan_requested_decisions(loan) = @loan_requested_decisions ||= loan.loan_credit_decisions.where(status: "requested").includes(:requested_by).to_a
 
   # Opens loan_credit_decisions/_modal. return_to: "credit" on the fund's Credit screen, nil on the loan page
   def loan_credit_link(label, path, icon: nil, colour: "primary", **)
@@ -83,13 +86,17 @@ module LoanCreditHelper
 
   # "₹1,60,00,000.00 from 31/03/2027"
   def loan_decision_what(decision, currency)
-    amount = loan_money(decision.amount_cents, currency) if decision.amount_cents
+    amount = if decision.restructure? then decision.restructure_words
+             elsif decision.amount_cents then loan_money(decision.amount_cents, currency)
+             end
     [amount, "from #{l(decision.effective_on)}", ("to #{l(decision.until_on)}" if decision.until_on)].compact.join(" ")
   end
 
   # Who decides next, under the popup's fields
   def loan_credit_approval_note(loan, kind)
     return "This takes effect as soon as you save it. It needs no approval." if LoanCreditDecider.immediate?(loan, kind)
+
+    return loan_restructure_approval_note(loan) if kind == "restructure"
 
     "Nothing changes until someone with the Approver role, who can edit this fund, approves it. If that is you, you can approve it yourself."
   end

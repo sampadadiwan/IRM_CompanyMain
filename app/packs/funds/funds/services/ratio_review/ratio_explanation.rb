@@ -312,7 +312,15 @@ module RatioReview
       cash_inputs = parts.fund_level? ? inputs("cash_in_hand") : inputs("folio_value", of: "Cash In Hand")
       nca_inputs = parts.fund_level? ? inputs("net_current_assets") : inputs("folio_value", of: "Net Current Assets")
       [fmv, entry_line(parts, cur, "Cash In Hand", parts.cash_in_hand_cents, cash_inputs),
-       entry_line(parts, cur, "Net Current Assets", parts.net_current_assets_cents, nca_inputs)]
+       entry_line(parts, cur, "Net Current Assets", parts.net_current_assets_cents - parts.loan_interest_cents, nca_inputs), *loan_interest_line(parts, cur)]
+    end
+
+    # Debt funds, H69 — only when the fund has closed a loan period
+    def loan_interest_line(parts, cur)
+      return [] if parts.loan_interest_cents.zero?
+
+      [figure(value: money(parts.loan_interest_cents, cur),
+              rule: "Interest receivable on the fund's loans at its last period close, less what was received since").merge(label: "Loan interest receivable")]
     end
 
     # H4 — an entry the calculator picked: the latest on or before the date, with a trace to how the entry was made
@@ -341,7 +349,8 @@ module RatioReview
     def total_value_line(parts, cur, include_distributions:)
       amounts = []
       amounts << parts.distribution_cents if include_distributions
-      amounts += [parts.fmv_cents, parts.cash_in_hand_cents, parts.net_current_assets_cents]
+      amounts += [parts.fmv_cents, parts.cash_in_hand_cents, parts.net_current_assets_cents - parts.loan_interest_cents]
+      amounts << parts.loan_interest_cents unless parts.loan_interest_cents.zero?
       total = amounts.sum
       figure(value: money(total, cur), arithmetic: "#{amounts.map { |cents| money(cents, cur) }.join(' + ')} = #{money(total, cur)}").merge(label: "Total value")
     end

@@ -1,9 +1,11 @@
 <%# One loan: where it stands, what is due, the terms, and its notes, tasks, meetings and documents %>
 <%
   can_change = policy(@loan).update?
-  can_draw = policy(@loan).record? && @version && @undrawn.positive? && @loan.status != "closed" && !@loan.in_default?
+  can_draw = policy(@loan).record? && @version && @undrawn.positive? && @loan.status != "closed" && !@loan.in_default? && !@loan.interest_stopped?
   can_receive = policy(@loan).record? && @loan.status == "active" && @loan.loan_draws.any?
   version_policy = policy(@latest)
+  # H-C: said here for everyone who can open the loan
+  restructure = loan_requested_decisions(@loan).find(&:restructure?)
 %>
 <div class="container-fluid mw-100 p-3">
   <div class="d-sm-flex align-items-center justify-content-between mb-3">
@@ -55,13 +57,14 @@
 
   <div class="row"><div class="col-12"><div class="card mb-3" id="loan_next_step"><div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div>
-      <i class="ti ti-arrow-right-circle text-primary me-1"></i><strong>What’s next:</strong> <%= loan_next_step(@loan, @latest, @dues) %>
+      <i class="ti ti-arrow-right-circle text-primary me-1"></i><strong>What’s next:</strong> <%= restructure ? loan_restructure_waiting(restructure) : loan_next_step(@loan, @latest, @dues) %>
       <% if @latest.editable? && @latest.rejection_reason.present? %><div class="text-danger mt-1" id="rejection_reason">Sent back: <%= @latest.rejection_reason %></div><% end %>
       <% if (refusal = version_policy.approve_refusal) %><div class="text-muted mt-1" id="approve_refusal"><%= refusal %></div><% end %>
       <% if @loan.on_account_cents.positive? %><div class="text-muted mt-1" id="on_account"><%= loan_money(@loan.on_account_cents, @loan.currency) %> is on account, ready for the next payment.</div><% end %>
       <% if @loan.partly_modelled %><div class="text-muted mt-1"><span class="badge bg-warning-subtle text-warning">Partly modelled</span> Some agreed terms are recorded but not calculated. See Terms.</div><% end %>
     </div>
     <div class="d-flex flex-wrap gap-2">
+      <%= render "loan_credit_decisions/restructure_waiting", decision: restructure if restructure %>
       <%# E25: money left over from an earlier receipt %>
       <% if can_receive && @loan.on_account_cents.positive? %><%= link_to new_loan_loan_receipt_path(@loan, use: "on_account"), class: "btn btn-outline-primary", id: "use_on_account", data: { turbo_frame: "loan_receipt_frame" } do %><i class="ti ti-wallet"></i> Use money on account<% end %><% end %>
       <% if version_policy.update? %><%= link_to "Continue with the terms", edit_loan_terms_version_path(@latest), class: "btn btn-outline-primary", id: "continue_terms" %><% end %>

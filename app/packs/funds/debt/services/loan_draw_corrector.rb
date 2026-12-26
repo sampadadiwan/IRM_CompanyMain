@@ -43,9 +43,16 @@ class LoanDrawCorrector < LoanDrawRecorder
     return @errors << "This draw has already been removed" if @draw.nil?
 
     @errors << "Say why the draw is being changed" if @reason.length < MIN_REASON
+    # Its own date; the new one is checked with the rest
+    closed = LoanReceiptPoster.period_refusal(@loan, @draw.drawn_on, instead: false)
+    @errors << closed if closed
     @errors << "Nothing was changed" if !@remove && @drawn_on == @draw.drawn_on && @amount_cents == @draw.amount_cents
+    # X-K: named before any receipt, as it must be undone first
+    changed = @loan.loan_receipts.live.non_cash.where(created_at: @draw.created_at..).maximum(:received_on)
+    return @errors << "A restructure from #{I18n.l(changed)} followed this draw. Undo it first" if changed
+
     # X26: that money was split using the old figures
-    paid = @loan.loan_receipts.live.where(received_on: @draw.drawn_on..).maximum(:received_on)
+    paid = @loan.loan_receipts.live.cash.where(received_on: @draw.drawn_on..).maximum(:received_on)
     @errors << "A repayment was recorded on #{I18n.l(paid)}, after this draw. Reverse it first" if paid
     @errors << "Part of this draw's purchase has been sold in the fund's holding" if @draw.portfolio_investment&.buys_portfolio_attributions&.exists?
   end

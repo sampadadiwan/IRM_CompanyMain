@@ -86,7 +86,7 @@ Feature: Loan ratios
       | Recovery rate | 40%  |
     When I open the "Loss rate" ratio
     Then its working is:
-      | Written off, less money received after the write-off | ₹2,40,00,000.00  |
+      | Written off or forgiven, less money received after a write-off | ₹2,40,00,000.00  |
       | ÷ Total ever lent                                    | ₹25,00,00,000.00 |
       | Loss rate                                            | 9.6%             |
 

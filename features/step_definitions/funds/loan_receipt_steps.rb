@@ -59,6 +59,11 @@ When('I choose {string} for the extra') { |label| within("#receipt_excess") { ch
 
 Then('the receipt preview says {string}') { |text| expect(page).to have_css("#receipt_preview", text:) }
 
+When('I untick every payment') do
+  all("#choose_payments input[type=checkbox]:checked").each { |box| uncheck(box[:id]) }
+  expect(page).to have_no_css("#choose_payments input[type=checkbox]:checked")
+end
+
 When('I save the receipt') { lr_save }
 
 When('I record a receipt of {int} against the payment due {string}') do |amount, date|

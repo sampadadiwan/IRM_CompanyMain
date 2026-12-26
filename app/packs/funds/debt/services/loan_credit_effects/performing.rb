@@ -11,6 +11,10 @@ module LoanCreditEffects
       decision.effective_on = today
       return [] if loan.credit_status == "watch"
 
+      # Closed on its last day, so interest can only count again from tomorrow
+      closed = LoanReceiptPoster.period_refusal(loan, today)
+      return [closed] if closed
+
       late = overdue(loan, today)
       return [] if late.none?
 

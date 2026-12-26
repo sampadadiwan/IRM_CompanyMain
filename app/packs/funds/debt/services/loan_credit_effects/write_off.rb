@@ -84,6 +84,9 @@ module LoanCreditEffects
       receipt = received_since
       return "#{money(receipt.gross_cents)} was received on #{I18n.l(receipt.received_on)}, after this write-off. Reverse that receipt first" if receipt
 
+      closed = LoanReceiptPoster.period_refusal(@loan, on, instead: false)
+      return closed if closed
+
       "This write-off's sale is already in a distribution to investors. Remove it from the distribution first" if @decision.portfolio_investment&.capital_distribution_id
     end
 
@@ -114,7 +117,7 @@ module LoanCreditEffects
       first = [@loan.loan_draws.map(&:drawn_on).max, @loan.loan_receipts.live.maximum(:received_on), @loan.non_accrual_from].compact.max
       if on.nil? then "Choose the date of the write-off"
       elsif on > Time.zone.today || (first && on < first) then "Choose a date from #{I18n.l(first)} to today"
-      elsif LoanReceiptPoster.period_closed?(@loan, on) then "#{I18n.l(on)} falls in a closed period"
+      elsif LoanReceiptPoster.period_closed?(@loan, on) then LoanReceiptPoster.period_refusal(@loan, on)
       end
     end
 

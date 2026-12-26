@@ -21,10 +21,10 @@ class StockConversionPolicy < FundBasePolicy
     create?
   end
 
-  # Undoing a conversion is not converting a loan's purchase
+  # A conversion a loan restructure made is undone on the loan, by an approver (X-J — debt-fund-management). Any other as before
   def reverse?
     user.entity.permissions.enable_fund_portfolios? &&
-      permissioned_employee?
+      permissioned_employee? && !loan_purchase?
   end
 
   def update?

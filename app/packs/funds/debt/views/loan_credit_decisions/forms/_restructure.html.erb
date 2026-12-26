@@ -1,0 +1,85 @@
+<%# Forgive, add unpaid interest, or swap for shares: the fields of the one chosen (H-C, H-D, H-E). The payments, the value
+    offers and the figures below are drawn again as anything changes. Locals: form, loan, decision %>
+<% if (choice = decision.choice) %>
+  <%
+    plan = LoanRestructurePlan.of(decision)
+    typed = decision.details.to_h
+    again = params[:again_id].presence
+    name = ->(field) { "loan_credit_decision[#{field}]" }
+  %>
+  <p id="restructure_intro"><%= loan_restructure_intro(loan, choice) %></p>
+  <div class="row" data-controller="loan-restructure" data-loan-restructure-url-value="<%= new_loan_loan_credit_decision_path(loan, { kind: "restructure", choice:, again_id: again }.compact) %>"
+       data-loan-restructure-parts-value="<%= %w[restructure_dues restructure_offers restructure_share_worth loan_restructure_summary].to_json %>"
+       data-action="input->loan-restructure#changed change->loan-restructure#changed">
+    <div class="col-sm-6 mb-3">
+      <%= label_tag "credit_effective_on", "Agreed from", class: "form-label" %><%= loan_tip(LoanRestructureHelper::TIPS[:on]) %>
+      <%= form.date_field :effective_on, value: decision.effective_on || Time.zone.today, id: "credit_effective_on", class: "form-control" %>
+    </div>
+    <% unless choice == "add" %>
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "credit_amount", "Principal to #{choice} (#{loan.currency})", class: "form-label" %><%= loan_tip(LoanRestructureHelper::TIPS[:principal]) %>
+        <%= form.number_field :amount, value: loan_typed_amount(decision.amount_cents), id: "credit_amount", step: "0.01", min: "0", class: "form-control" %>
+        <div class="form-text">of <%= loan_money(plan.owed, loan.currency) %> owed</div>
+      </div>
+    <% end %>
+
+    <% unless choice == "swap" %>
+      <div class="col-12 mb-3" id="restructure_dues">
+        <span class="form-label d-inline-block"><%= choice == "add" ? "Unpaid interest to add" : "Unpaid payments to forgive" %></span><%= loan_tip(LoanRestructureHelper::TIPS[choice == "add" ? :add_dues : :forgive_dues]) %>
+        <%# Sent even when nothing is ticked, so unticking the last one counts %>
+        <%= hidden_field_tag "#{name.call('due_ids')}[]", "", id: nil %>
+        <% ticked = plan.ticked.to_set { |payment| payment.due.id } %>
+        <% plan.payable.each do |payment| %>
+          <div class="form-check">
+            <%= check_box_tag "#{name.call('due_ids')}[]", payment.due.id, ticked.include?(payment.due.id), id: "restructure_due_#{payment.due.id}", class: "form-check-input" %>
+            <%= label_tag "restructure_due_#{payment.due.id}", class: "form-check-label" do %><%= l(payment.due.due_on) %>, <%= loan_restructure_due_name(payment.due) %>: <strong><%= loan_money(payment.income, loan.currency) %></strong><% if payment.days_late.positive? %> <span class="text-muted"><%= pluralize(payment.days_late, "day") %> late</span><% end %><% end %>
+          </div>
+        <% end %>
+        <% if plan.payable.empty? %><div class="text-muted">No interest or charge is due and unpaid on this date.</div><% end %>
+        <% if choice == "add" && (line = plan.lines_before.first) %>
+          <div class="form-text">Interest since <%= l(line.period_from) %> isn’t due yet, so it isn’t listed. It is part of the <%= l(line.due_on) %> payment.</div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if choice == "swap" %>
+      <div class="col-12 mb-3">
+        <%= label_tag "restructure_share_name", "Name of the shares", class: "form-label" %><%= loan_tip(LoanRestructureHelper::TIPS[:share_name]) %>
+        <%= text_field_tag name.call("share_name"), typed.fetch("share_name", "#{loan.borrower_name} Equity Shares (from loan)"), id: "restructure_share_name", maxlength: 255, class: "form-control" %>
+      </div>
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "restructure_share_count", "Number of shares", class: "form-label" %>
+        <%= number_field_tag name.call("share_count"), typed["share_count"]&.delete_suffix(".0"), id: "restructure_share_count", step: "0.01", min: "0", class: "form-control" %>
+      </div>
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "restructure_share_price", "Each share is worth", class: "form-label" %><%= loan_tip(LoanRestructureHelper::TIPS[:share_price]) %>
+        <%= number_field_tag name.call("share_price"), loan_typed_amount(typed["share_price_cents"]), id: "restructure_share_price", step: "0.01", min: "0", class: "form-control" %>
+        <div class="form-text" id="restructure_share_worth"><% if plan.share_value.positive? %><%= loan_units(plan.share_count, loan.currency) %> × <%= loan_money(plan.share_price, plan.share_currency) %> = <%= loan_money(plan.share_value, plan.share_currency) %><% end %></div>
+      </div>
+      <%# E-N: a dollar loan can become rupee shares %>
+      <% if loan.currency != loan.fund.currency %>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "restructure_share_currency", "Currency of the share price", class: "form-label" %>
+          <%= select_tag name.call("share_currency"), options_for_select([loan.currency, loan.fund.currency], plan.share_currency), id: "restructure_share_currency", class: "form-select" %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <div class="col-12 mb-3">
+      <%= label_tag "restructure_value", "#{choice == 'add' ? 'What the loan is worth' : 'What the rest is worth'} (#{loan.currency})", class: "form-label" %><%= loan_tip(LoanRestructureHelper::TIPS[:worth]) %>
+      <%= number_field_tag name.call("value"), loan_typed_amount(typed["value_cents"]), id: "restructure_value", step: "0.01", min: "0", class: "form-control", data: { loan_restructure_target: "worth" } %>
+      <div class="form-text d-flex flex-wrap align-items-center gap-2" id="restructure_offers">
+        <% if plan.possible? && plan.left.positive? && plan.value_before.positive? %>
+          Use:
+          <% offers = [(["Keep today’s value", plan.value_before] if plan.keep_offered?), ["Same rate as today", plan.same_rate]].compact %>
+          <% offers.each do |label, cents| %>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="loan-restructure#use" data-loan-restructure-amount-param="<%= loan_typed_amount(cents) %>"><%= label %>: <%= loan_money(cents, loan.currency) %></button>
+          <% end %>
+          <% unless plan.keep_offered? %><span>Today’s <%= loan_money(plan.value_before, loan.currency) %> isn’t offered: it is more than <%= loan.borrower_name %> would owe.</span><% end %>
+        <% elsif plan.possible? && !plan.left.positive? %>
+          Not needed: nothing would be left.
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

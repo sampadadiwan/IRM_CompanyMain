@@ -40,7 +40,7 @@
               <td><%= decision.reason %><% if decision.decision_note.present? %><div class="text-muted">Note: <%= decision.decision_note %></div><% end %></td>
               <td><%= loan_decision_outcome(decision) %><div class="text-muted"><%= loan_decision_origin(decision) %></div></td>
               <%# The way to Undo, which the popup offers to approvers (H57) %>
-              <td class="text-end"><% if decision.approved? && decision.kind == "write_off" %><%= loan_decision_button(decision) %><% end %></td>
+              <td class="text-end"><% if decision.approved? && decision.kind.in?(%w[write_off restructure]) %><%= loan_decision_button(decision) %><% elsif can_change && loan_send_again?(decision) %><%= loan_credit_link("Change and send again", new_loan_loan_credit_decision_path(@loan, kind: "restructure", again_id: decision.id), icon: "ti-pencil", id: "send_again_#{decision.id}") %><% end %></td>
             </tr>
           <% end %>
         </tbody>

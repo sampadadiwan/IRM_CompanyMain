@@ -1,0 +1,5 @@
+<%# The one popup of the Borrowing view, empty until a link opens it (as loan_receipts/_modal). Render once per page and open
+    it with FundBorrowingHelper#fund_borrowing_link %>
+<div class="modal fade" id="fund_borrowing_modal" tabindex="-1" aria-hidden="true" data-controller="loan-popup" data-action="turbo:frame-load->loan-popup#open">
+  <div class="modal-dialog modal-lg"><div class="modal-content"><%= turbo_frame_tag "fund_borrowing_frame" %></div></div>
+</div>

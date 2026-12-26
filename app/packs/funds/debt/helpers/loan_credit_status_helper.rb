@@ -47,7 +47,7 @@ module LoanCreditStatusHelper
       return fs_action_summary(cards, intro_action: "Return to performing")
     end
 
-    held = loan.in_default? ? LoanNonAccrual.held(loan, decision.effective_on) : 0
+    held = loan.interest_stopped? ? LoanNonAccrual.held(loan, decision.effective_on) : 0
     fs_action_summary([
       ["green", "ti-coins", "Interest counts as income again", "From the day this is approved"],
       ["grey", "ti-lock", "Earlier months keep their figures", "Nothing already reported changes"],

@@ -31,7 +31,8 @@ module LoanIncomeHelper
     lines << ["Fees and charges", "+", total.fees] unless total.fees.zero?
     lines << ["Recovery", "+", total.recovery, "Money that came after the loan was written off"] unless total.recovery.zero?
     lines << ["Received", "−", total.received, "Interest and fees the borrower paid in these months, with any tax withheld"]
-    lines << ["PIK added to the loan", "−", total.added, "It is now part of the principal, so it is no longer interest to receive"] unless total.added.zero?
+    lines << [loan_added_label(total), "−", total.added, "It is now part of the principal, so it is no longer interest to receive"] unless total.added.zero?
+    lines << ["Forgiven", "−", total.forgiven, "Counted earlier and never received. The borrower no longer owes it"] unless total.forgiven.zero?
     lines << ["Reversed", "−", total.reversed, "Counted earlier and not received when the loan went into default. The borrower still owes it"] unless total.reversed.zero?
     lines
   end
@@ -39,11 +40,16 @@ module LoanIncomeHelper
   def loan_principal_lines(statement)
     principal = statement.principal
     lines = [["Lent", "+", principal.lent]]
-    lines << ["PIK added to the loan", "+", principal.added] unless principal.added.zero?
+    lines << [loan_added_label(statement.total), "+", principal.added] unless principal.added.zero?
     lines << ["Repaid", "−", principal.repaid, "Principal received in these months, early repayments included"]
+    lines << ["Forgiven", "−", principal.forgiven, "Agreed in a restructure. The fund took the loss"] unless principal.forgiven.zero?
+    lines << ["Swapped for shares", "−", principal.swapped, "Agreed in a restructure. Its cost moved to the shares"] unless principal.swapped.zero?
     lines << ["Written off", "−", principal.written_off, "Principal the fund gave up"] unless principal.written_off.zero?
     lines
   end
+
+  # PIK by the terms, or unpaid interest added by a restructure (H-D)
+  def loan_added_label(total) = total.pik.zero? ? "Unpaid interest added to the loan" : "PIK added to the loan"
 
   # "₹24,00,000.00 unpaid + ₹12,13,483.15 accrued": what the closing balance is
   def loan_receivable_parts(row)

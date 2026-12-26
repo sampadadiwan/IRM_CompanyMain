@@ -33,7 +33,7 @@ module LoanCreditEffects
       first = [lent, *loan.non_accrual_periods.filter_map(&:last)].max
       if date.nil? then "Choose the date interest stops counting"
       elsif date < first || date > Time.zone.today then "Choose a date from #{I18n.l(first)} to today"
-      elsif LoanReceiptPoster.period_closed?(loan, date) then "#{I18n.l(date)} falls in a closed period"
+      elsif LoanReceiptPoster.period_closed?(loan, date) then LoanReceiptPoster.period_refusal(loan, date)
       end
     end
     private_class_method :date_problem

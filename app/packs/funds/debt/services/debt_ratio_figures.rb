@@ -15,9 +15,15 @@ class DebtRatioFigures
   Due = Struct.new(:id, :loan_id, :kind, :state, :due_on, :interest, :principal, :fee, :pik) do
     def total = interest + principal + fee
   end
-  Receipt = Struct.new(:id, :loan_id, :received_on, :kind, :gross, :early_principal)
-  Match = Struct.new(:loan_id, :due_id, :received_on, :fee, :interest, :principal) do
+  # added — unpaid interest a restructure made part of the loan
+  Receipt = Struct.new(:id, :loan_id, :received_on, :kind, :gross, :early_principal, :added) do
+    def cash? = LoanReceipt::NON_CASH.exclude?(kind)
+  end
+  Match = Struct.new(:loan_id, :due_id, :received_on, :kind, :fee, :interest, :principal) do
     def total = fee + interest + principal
+
+    # Forgiven, added to the loan or swapped: it settles a payment, but no money came in
+    def cash? = LoanReceipt::NON_CASH.exclude?(kind)
   end
 
   # These are about what is still owed on the date. The others count every loan ever lent, repaid ones too
@@ -105,7 +111,7 @@ class DebtRatioFigures
     when "pik_interest" then quarter_dues(loan, scheduled: true).sum(0.to_d, &:pik)
     when "interest_income" then known_dues(loan, scheduled: true) { |due| due.interest + due.pik }
     when "dues_in_period" then known_dues(loan, &:total)
-    when "received_on_dues" then quarter_dues(loan).sum(0.to_d) { |due| paid_on(due).sum(0.to_d, &:total) }
+    when "received_on_dues" then quarter_dues(loan).sum(0.to_d) { |due| paid_on(due).select(&:cash?).sum(0.to_d, &:total) }
     when "written_off_net" then written_off_net(loan)
     when "principal_lent" then lent(loan, on)
     when "recovered" then recovered(loan)
@@ -129,7 +135,8 @@ class DebtRatioFigures
     received = matches.fetch(loan.id, []).select { |match| match.received_on <= date }
     settled = received.to_set(&:due_id)
     added = dues.fetch(loan.id, []).select { |due| due.due_on <= date || settled.include?(due.id) }.sum(0.to_d, &:pik)
-    early = receipts.fetch(loan.id, []).select { |receipt| receipt.received_on <= date }.sum(0.to_d, &:early_principal)
+    # Repaid early, forgiven or swapped, less the interest a restructure added
+    early = receipts.fetch(loan.id, []).select { |receipt| receipt.received_on <= date }.sum(0.to_d) { |receipt| receipt.early_principal - receipt.added }
     [lent(loan, date) + added - received.sum(0.to_d, &:principal) - early - loan.written_off_cents(on: date).to_d, 0.to_d].max
   end
 
@@ -195,13 +202,19 @@ class DebtRatioFigures
   # outside the amount written off
   def written_off_net(loan)
     back = receipts.fetch(loan.id, []).select { |receipt| receipt.kind == "recovery" }.sum(0.to_d, &:gross)
-    [loan.written_off_cents(on:).to_d - back, 0.to_d].max
+    [loan.written_off_cents(on:).to_d + forgiven(loan) - back, 0.to_d].max
+  end
+
+  # Principal forgiven in a restructure is lost like principal written off. Swapped principal isn't: the fund has the shares
+  def forgiven(loan)
+    matches.fetch(loan.id, []).select { |match| match.kind == "forgiven" }.sum(0.to_d, &:principal) +
+      receipts.fetch(loan.id, []).select { |receipt| receipt.kind == "forgiven" }.sum(0.to_d, &:early_principal)
   end
 
   def recovered(loan)
     since = defaulted_on(loan) or return 0.to_d
-    matches.fetch(loan.id, []).select { |match| match.received_on >= since }.sum(0.to_d, &:principal) +
-      receipts.fetch(loan.id, []).select { |receipt| receipt.received_on >= since }.sum(0.to_d, &:early_principal)
+    matches.fetch(loan.id, []).select { |match| match.cash? && match.received_on >= since }.sum(0.to_d, &:principal) +
+      receipts.fetch(loan.id, []).select { |receipt| receipt.cash? && receipt.received_on >= since }.sum(0.to_d, &:early_principal)
   end
 
   # Principal x years until it is due, late principal counting as 0 years. The payments carry interest not yet added to
@@ -296,11 +309,11 @@ class DebtRatioFigures
   def money_in
     @money_in ||= begin
       rows = LoanReceipt.live.where(loan_id: loans.map(&:id), received_on: ..on).left_joins(:loan_receipt_matches)
-                        .pluck(:id, :loan_id, :received_on, :kind, :cash_cents, :tax_cents, :early_principal_cents,
+                        .pluck(:id, :loan_id, :received_on, :kind, :cash_cents, :tax_cents, :early_principal_cents, :added_principal_cents,
                                "loan_receipt_matches.loan_due_id", "loan_receipt_matches.fee_cents", "loan_receipt_matches.interest_cents", "loan_receipt_matches.principal_cents")
-      once = rows.uniq(&:first).map { |id, loan_id, received_on, kind, cash, tax, early| Receipt.new(id, loan_id, received_on, kind, cash + tax, early) }
+      once = rows.uniq(&:first).map { |id, loan_id, received_on, kind, cash, tax, early, added| Receipt.new(id, loan_id, received_on, kind, cash + tax, early, added) }
       # Columns of the joined table arrive as the database sends them, so they are made exact here
-      settled = rows.filter_map { |row| Match.new(row[1], row[7], row[2], *row.last(3).map(&:to_d)) if row[7] }
+      settled = rows.filter_map { |row| Match.new(row[1], row[8], row[2], row[3], *row.last(3).map(&:to_d)) if row[8] }
       [once.group_by(&:loan_id), settled.group_by(&:loan_id)]
     end
   end

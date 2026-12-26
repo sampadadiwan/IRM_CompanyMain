@@ -1,0 +1,18 @@
+<%# Closed and reopened periods, newest first %>
+<div class="card mb-3"><div class="card-body">
+  <h5 class="mb-3">Past closes</h5>
+  <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="past_closes">
+    <thead><tr><th>Period</th><th class="text-end">Interest receivable</th><th>Closed by</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+      <% @past.each do |close| %>
+        <tr id="<%= dom_id(close) %>">
+          <td><%= close.label %></td>
+          <td class="text-end"><%= loan_money(@past_totals.fetch(close.id, 0), @fund.currency) %></td>
+          <td><%= close.closed_by&.full_name %><div class="text-muted"><%= l(close.closed_at.to_date) if close.closed_at %></div></td>
+          <td><%= loan_close_badge(close) %><% if close.reopened? %><div class="text-muted"><%= close.reopen_reason %></div><% end %></td>
+          <td class="text-end"><%= link_to "View", fund_loan_period_closes_path(@fund, close_id: close.id, **loan_screen_params), class: "btn btn-sm btn-outline-primary", data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table></div>
+</div></div>

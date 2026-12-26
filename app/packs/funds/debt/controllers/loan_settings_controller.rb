@@ -1,4 +1,5 @@
-# ⑤ The small popup on the Credit screen for a fund's loan settings: after how many days late CapHive suggests Default.
+# ⑤ The small popup on the Credit screen for a fund's loan settings: after how many days late CapHive suggests Default, and
+# whether its periods are closed by month or by quarter.
 # Worked examples H54, E47 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
 class LoanSettingsController < ApplicationController
   include LoanContext
@@ -10,7 +11,7 @@ class LoanSettingsController < ApplicationController
   def edit; end
 
   def update
-    @setting.assign_attributes(params.require(:loan_setting).permit(:non_accrual_days))
+    @setting.assign_attributes(params.require(:loan_setting).permit(:non_accrual_days, :close_frequency))
     return redirect_to(fund_loan_credit_path(@fund), notice: "Loan settings saved.") if @setting.save
 
     refused(@setting.errors.full_messages)

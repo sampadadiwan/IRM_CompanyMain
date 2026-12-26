@@ -3,11 +3,26 @@
 module LoanRateApplier
   module_function
 
-  def call(rate)
+  # Why the rate can't be saved, or nil: a fund that follows it has closed that date
+  def closed_refusal(rate)
+    return if rate.rate_on.nil?
+
+    closed = LoanPeriodClose.locked.where(entity_id: rate.entity_id, period_to: rate.rate_on..)
+    # Most firms have closed nothing then, and nothing more is read
+    return if closed.none?
+
+    loan = Loan.where(investment_instrument_id: instruments(rate), fund_id: closed.select(:fund_id)).includes(:fund).order(:id).first
+    "#{LoanReceiptPoster.period_refusal(loan, rate.rate_on)}, in #{loan.fund.name}" if loan
+  end
+
+  def instruments(rate)
     # Superseded terms count too: a payment from before a change still follows the old benchmark
-    instruments = LoanTermsVersion.where(entity_id: rate.entity_id, status: %w[active superseded], rate_type: "floating")
-                                  .select { |v| v.terms.dig("interest", "benchmark") == rate.benchmark }.map(&:investment_instrument_id).uniq
-    LoanTermsVersion.where(investment_instrument_id: instruments, status: "active").find_each do |version|
+    LoanTermsVersion.where(entity_id: rate.entity_id, status: %w[active superseded], rate_type: "floating")
+                    .select { |v| v.terms.dig("interest", "benchmark") == rate.benchmark }.map(&:investment_instrument_id).uniq
+  end
+
+  def call(rate)
+    LoanTermsVersion.where(investment_instrument_id: instruments(rate), status: "active").find_each do |version|
       LoanTermsAction.loans_of(version).order(:id).each do |loan|
         loan.with_lock do
           # Nothing of it is owed any more (H57)

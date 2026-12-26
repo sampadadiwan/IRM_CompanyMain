@@ -30,7 +30,7 @@ module LoanTermsAction
 
   def submit(version, user:)
     transition(version, from: "draft", announce: "submitted", user:) do
-      problems = problems_for(version)
+      problems = restructure_problems(version) + problems_for(version)
       next problems if problems.any?
 
       version.record_preparer!(user, role: :submitted)
@@ -43,7 +43,7 @@ module LoanTermsAction
 
   def approve(version, user:)
     transition(version, from: "submitted", announce: "approved", user:) do
-      problems = problems_for(version)
+      problems = restructure_problems(version) + problems_for(version)
       next problems if problems.any?
 
       activate(version, user)
@@ -84,6 +84,12 @@ module LoanTermsAction
     problems + effective_problems(version)
   end
 
+  # X-E: one change at a time. Checked under the loans' locks, which a restructure takes too
+  def restructure_problems(version)
+    waiting = LoanCreditDecision.exists?(loan_id: loans_of(version).select(:id), kind: "restructure", status: "requested")
+    waiting ? ["A restructure is waiting for approval. Decide on that first"] : []
+  end
+
   def uploaded_problems(version)
     problems = []
     problems << "Upload a payment list" if Array(version.terms["lines"]).empty?
@@ -104,6 +110,10 @@ module LoanTermsAction
     return ["Choose the date the change applies from"] if from.nil?
 
     return ["The change must apply before maturity"] if maturity && from >= maturity
+
+    # Two funds can share the terms, so any of them may have closed the date
+    closed = loans_of(version).filter_map { |loan| LoanReceiptPoster.period_refusal(loan, from) }.first
+    return [closed] if closed
 
     previous = LoanTermsVersion.where(investment_instrument_id: version.investment_instrument_id, status: "active").first
     # Every payment date is counted from it, so moving it would lose the payments in between

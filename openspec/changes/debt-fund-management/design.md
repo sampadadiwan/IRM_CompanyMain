@@ -1304,8 +1304,8 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | Page / frame / job | Rows shown or processed | Queries (budget, independent of rows) | Preloads / grouped queries | Per-row lookups avoided |
 |---|---|---|---|---|
 | Fund page, Loans screen badge | 1 count | ≤ 1 | `count` on `loans` | – |
-| Overview | 10 items, 6 cards, 12 months | ≤ 20 | One query per item kind (credit decisions and covenants added in phase 4); grouped sums | Borrower names from `loans` |
-| Loan book | 25 a page | ≤ 14 | Holding, current version | Status, days late |
+| Overview | 10 items, 6 cards, 12 months | ≤ 22 | One query per item kind (credit decisions and covenants added in phase 4, the fund’s own debt and its last period close after that); grouped sums | Borrower names from `loans` |
+| Loan book | 25 a page | ≤ 15 | Holding, current version | Status, days late |
 | Dues | 25 a page | ≤ 14 | Loan; matches with receipts | Settled amount is stored |
 | Credit | 25 a page | ≤ 14 | Covenant, latest test by grouped max | Latest result |
 | Income pane | 12 months | ≤ 10 | Dues, matches, versions | Monthly accruals are worked out in memory |
@@ -1314,7 +1314,7 @@ Every column and index, with its reason, is in the [LLD schema detail](lld.md#sc
 | Receipt and charge popups | Unpaid dues | ≤ 20 for the popup and its preview, two requests | – | – |
 | Receipt save | 1 | ≤ 95; about 170 more when principal is repaid, nearly all in the existing holding sale, which stays as it is | – | – |
 | Describe in words page | 1 draft, 20 rounds | ≤ 12 | Rounds | – |
-| Period close page | 60 loans | ≤ 20 | Figures, prices by grouped max | Price per loan |
+| Period close page | 60 loans | ≤ 40, login and page frame included | Figures, prices by grouped max | Price per loan |
 | Close approval | 60 loans | ≤ 30 + 2 per 100 loans, bulk insert | `insert_all` | Per-loan insert |
 | Borrowing | 25 | ≤ 10 | – | – |
 | Loan ratios, per fund and date | 13 ratios, 60 loans | ≤ 12 | `DebtRatioFigures`: grouped sums | Per ratio, per loan |

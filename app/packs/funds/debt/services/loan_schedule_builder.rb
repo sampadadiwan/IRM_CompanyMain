@@ -12,8 +12,10 @@
 #
 # Worked examples H2–H5, H9, H12, E6–E11 — openspec/changes/debt-fund-management/business-rules.md#1-terms-schedule-and-draws--phase-1
 class LoanScheduleBuilder
-  # Cents throughout. period_to is the agreed date; due_on may move off a weekend
-  Line = Struct.new(:period_from, :period_to, :due_on, :interest, :principal, :fee, :pik, :estimated, :waiting, :rate_pct, keyword_init: true) do
+  # Cents throughout. period_to is the agreed date; due_on may move off a weekend.
+  # earned_from — nil when the interest is earned evenly over the period, as almost always. Otherwise [[date, interest, pik], …]:
+  # what is earned evenly from each date to the end of the period, so a change part-way never moves interest earned before it
+  Line = Struct.new(:period_from, :period_to, :due_on, :interest, :principal, :fee, :pik, :estimated, :waiting, :rate_pct, :earned_from, keyword_init: true) do
     def total = interest + principal + fee
   end
 
@@ -98,18 +100,55 @@ class LoanScheduleBuilder
     idle = !at_start.positive? && inside.none? { |_, amount| amount.positive? }
     rate, estimated, waiting = idle ? [nil, false, false] : rate_for(from)
     base = terms_on(from).dig("interest", "charged_on") == "face" ? opening_drawn : opening
-    # Interest charged on the full loan amount ignores what was repaid early
-    inside = inside.select { |_, amount| amount.positive? } if terms_on(from).dig("interest", "charged_on") == "face"
+    # Interest charged on the full loan amount counts the money lent alone: not what was repaid early, nor interest added since
+    moved = inside
+    inside = @draws.select { |on, _| on >= from && on < to } if terms_on(from).dig("interest", "charged_on") == "face"
     cash = waiting || idle ? 0.to_d : earned(base, from, to, from, rate) + inside.sum { |on, amount| earned(amount, on, to, from, rate) }
-    pik = pik_for(opening, inside, from, to)
+    pik = pik_for(opening, moved, from, to)
     cash, pik = pause(cash, pik, to)
     cash = cash.round
     pik = pik.round
+    earned_from = waiting || idle ? nil : earned_parts([[from, base]] + inside, [[from, opening]] + moved, from, to, rate, cash, pik)
     @balance += pik
     principal = principal_for(from, to)
     @balance -= principal
     Line.new(period_from: from, period_to: to, due_on: working_day(to), interest: cash, principal:, fee: exit_fee(to), pik:,
-             estimated:, waiting:, rate_pct: rate)
+             estimated:, waiting:, rate_pct: rate, earned_from:)
+  end
+
+  # Splits a payment's interest by the day each part of it starts to be earned: the opening balance from the start, then what
+  # each draw, early repayment or new rate adds or takes away. The first part is what the payment was before the change, to
+  # the cent, so interest a closed month already counted stays as it was
+  def earned_parts(amounts, pik_amounts, from, to, rate, cash, pik)
+    interest = amounts.flat_map { |on, amount| rate_parts(amount, on, to, from, rate) }
+    added = pik_amounts.map { |on, amount| [on, pik_for(amount, [], on, to, from)] }
+    # A payment pause: cash interest is dropped, or joins what is added to the loan
+    if paused?(to)
+      added = interest + added if closing(to).dig("moratorium", "treatment") == "added"
+      interest = []
+    end
+    interest, added = [interest, added].map { |parts| parts.group_by(&:first).transform_values { |list| list.sum(0.to_d, &:last).round } }
+    dates = (interest.keys | added.keys).select { |on| [interest[on], added[on]].any? { |cents| cents.to_i.nonzero? } }.sort
+    return if dates.empty? || dates == [[from, @draws.map(&:first).min].max]
+
+    parts = dates.map { |on| [on.iso8601, interest[on].to_i, added[on].to_i] }
+    # The last part takes the rounding
+    parts.last[1] += cash.to_i - parts.sum { |part| part[1] }
+    parts.last[2] += pik.to_i - parts.sum(&:last)
+    parts
+  end
+
+  # Interest on `amount` from `start` to `to`, then the difference each new rate makes from its own day
+  def rate_parts(amount, start, to, period_start, rate)
+    return [] if amount.zero?
+    return [[start, fraction(start, to, period_start, to) * amount * rate / 100]] if floating?(period_start)
+
+    before = 0.to_d
+    [start, *rate_changes.select { |date| date > start && date < to }].map do |date|
+      change = fixed_rate_on(date) - before
+      before += change
+      [date, fraction(date, to, period_start, to) * amount * change / 100]
+    end
   end
 
   # Draws dated in [from, to) join the balance; returned so each earns for its own days (E11). The first period also
@@ -221,12 +260,12 @@ class LoanScheduleBuilder
     @rate_changes ||= [@effective, *([@terms] + @history.map(&:last)).flat_map { |t| Array(t.dig("interest", "steps")).map { |s| LoanTerms.date(s["from"]) } }].compact.uniq.sort
   end
 
-  # H4: interest added to principal instead of paid
-  def pik_for(opening, inside, from, to)
-    rate = LoanTerms.number(terms_on(from).dig("interest", "pik_rate_pct"))
+  # H4: interest added to principal instead of paid. period_start: when `from` is later than the period's own start
+  def pik_for(opening, inside, from, to, period_start = from)
+    rate = LoanTerms.number(terms_on(period_start).dig("interest", "pik_rate_pct"))
     return 0.to_d unless rate&.positive?
 
-    ([[from, opening]] + inside).sum { |on, amount| fraction(on, to, from, to) * amount * rate / 100 }
+    ([[from, opening]] + inside).sum { |on, amount| fraction(on, to, period_start, to) * amount * rate / 100 }
   end
 
   # The terms that decide the payment closing a period: those in force the day before, so a payment that falls on the

@@ -682,6 +682,8 @@ Then('the draw is refused with {string}') do |message|
   expect(page).to have_css("#draw_errors li", text: message)
 end
 
+Then('the correction is refused with {string}') { |message| expect(page).to have_css("[id^='correct_form'] #correct_errors li", text: message) }
+
 Then('nothing was lent') do
   expect(LoanDraw.count).to eq(0)
   expect(PortfolioInvestment.where(fund_id: @fund.id).count).to eq(0)
@@ -784,7 +786,7 @@ end
 
 Then('the popup says what changes, what stays, and what to use instead') do
   within("#change_terms_modal.show") do
-    ["Nothing changes until it is approved", "What was lent stays the same", "choose Correct beside the draw", "Not available yet"].each { |text| expect(page).to have_content(text) }
+    ["Nothing changes until it is approved", "What was lent stays the same", "choose Correct beside the draw", "Cancel, then choose Actions, Restructure"].each { |text| expect(page).to have_content(text) }
   end
 end
 

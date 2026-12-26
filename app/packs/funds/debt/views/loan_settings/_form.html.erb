@@ -1,4 +1,4 @@
-<%# After how many days late CapHive suggests Default (H54, E47). Locals: fund, setting, errors %>
+<%# After how many days late CapHive suggests Default (H54, E47), and how often periods are closed (H63). Locals: fund, setting, errors %>
 <%= form_with model: setting, scope: :loan_setting, url: fund_loan_setting_path(fund), method: :patch, id: "loan_setting_form",
               data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |form| %>
   <div class="modal-body">
@@ -6,6 +6,10 @@
     <div class="mb-3">
       <%= label_tag "loan_setting_non_accrual_days", "Suggest Default after this many days late", class: "form-label" %><%= loan_tip("Counted from the oldest unpaid payment. With 90, the suggestion comes on day 90 itself. Grace days in the terms don’t delay it") %>
       <%= form.number_field :non_accrual_days, id: "loan_setting_non_accrual_days", min: 1, max: 365, step: 1, class: "form-control" %>
+    </div>
+    <div class="mb-3">
+      <%= label_tag "loan_setting_close_frequency", "Close periods", class: "form-label" %><%= loan_tip("Closing a period fixes its loan figures and locks its dates. Quarters end in March, June, September and December. A change applies from the next period to close") %>
+      <%= form.select :close_frequency, LoanSetting::CLOSE_FREQUENCY_LABELS.invert, {}, id: "loan_setting_close_frequency", class: "form-select" %>
     </div>
     <%= fs_action_summary([
           ["amber", "ti-bulb", "CapHive suggests Default from the next morning", "For every loan of this fund that is at least this many days late"],

@@ -1,0 +1,56 @@
+<%# What a restructure changes: while it is typed, for the approver, and afterwards as it was decided. Locals: loan, decision %>
+<div id="loan_restructure_summary">
+  <%
+    open = decision.new_record? || decision.requested?
+    plan = LoanRestructurePlan.of(decision) if open && decision.choice
+    stop = LoanCreditEffects::Restructure.new(decision).blocker if plan
+    # Worked out again while it can still change; afterwards, the figures it was decided on
+    figures = open ? (plan.figures if plan&.possible? && stop.nil?) : decision.details.to_h["figures"]
+    asking = decision.new_record?
+    nothing = figures && !(figures["principal"].to_d + figures["income"].to_d).positive?
+  %>
+  <% if decision.choice.nil? %>
+    <div class="alert alert-info">Go back and choose what you agreed with the borrower.</div>
+  <% elsif stop %>
+    <div class="alert alert-warning" id="restructure_blocked"><%= stop %>.</div>
+  <% elsif figures.nil? %>
+    <div class="alert alert-warning">Only <%= loan_money(plan.owed, loan.currency) %> of principal is owed.</div>
+  <% elsif nothing %>
+    <div class="alert alert-info">Enter what you agreed to see what changes.</div>
+  <% else %>
+    <% if decision.requested? %><p id="restructure_consequence"><strong><%= loan_restructure_consequence(decision, figures) %></strong></p><% end %>
+    <div class="table-responsive"><table class="table table-bordered align-middle" id="restructure_before_after">
+      <thead><tr><th>Before and after</th><th class="text-end"><%= open ? "Today" : "Before" %></th><th class="text-end"><%= open ? "After approval" : "After" %></th></tr></thead>
+      <tbody>
+        <% loan_restructure_rows(decision, figures).each do |id, label, before, after, tip| %>
+          <tr id="restructure_row_<%= id %>"><td><%= label %><%= loan_tip(tip) if tip %></td><td class="text-end"><%= before %></td><td class="text-end"><%= after %></td></tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <% if open %>
+      <% if plan.on_full_amount? %><div class="alert alert-info" id="restructure_full_amount"><%= loan_full_amount_note %></div><% end %>
+      <%= loan_restructure_effects(decision, figures) %>
+      <h6 class="mt-3">What stays the same</h6>
+      <ul class="mb-0" id="restructure_unchanged"><% loan_restructure_unchanged(decision, figures).each do |line| %><li><%= line %></li><% end %></ul>
+      <% if asking %><p class="mt-3 mb-0" id="restructure_instead"><i class="ti ti-help-circle"></i> <%= loan_restructure_instead(decision.choice) %></p><% end %>
+    <% end %>
+    <% if decision.requested? && policy(decision).approve? %>
+      <h6 class="mt-3">Check before you approve</h6>
+      <ul class="mb-0" id="restructure_checks"><% loan_restructure_checks(decision, figures).each_with_index do |line, i| %><li><%= line %><% if i.zero? && current_user.enable_documents %> <%= link_to "Loan documents", loan_path(loan, tab: "docs-tab"), target: "_blank", rel: "noopener" %><% end %></li><% end %></ul>
+      <p class="text-muted mt-3 mb-0">An approver can undo this later, until another payment, draw or change is recorded on the loan.</p>
+    <% end %>
+  <% end %>
+  <% if decision.approved? && policy(decision).undo? %>
+    <%# Undo (H-F): shown to the approver before confirming, or why it is too late (X-H, X-I, X-R) %>
+    <% if (refusal = LoanCreditDecider.undo_refusal(decision)) %><div class="alert alert-warning" id="undo_refused">It can’t be undone now. <%= refusal %>.</div>
+    <% else %>
+      <%= fs_action_summary([
+            ["amber", "ti-building-bank", "The loan goes back to what was owed before", "Late payments are owed again, from their original dates"],
+            ["amber", "ti-arrow-back-up", "The fund’s holding gets its units back", decision.choice == "swap" ? "The swapped shares leave the fund’s investments" : "Any loss it recorded is removed"],
+            ["blue", "ti-chart-line", "The value goes back to what it was", "Unless a newer value has been saved since"],
+            ["grey", "ti-list-details", "The restructure stays on record", "Shown as undone, with your reason"]
+          ], intro_action: "Undo restructure") %>
+    <% end %>
+  <% end %>
+  <% if decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="restructure_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+</div>

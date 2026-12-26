@@ -73,7 +73,7 @@ class LoanCreditSuggester
 
   # H54, E47: grace days hold back the reminder, not this
   def default_causes
-    return [] if @loan.credit_status == "default" || late_since.nil? || days_late < default_days
+    return [] if @loan.in_default? || @loan.interest_stopped? || late_since.nil? || days_late < default_days
 
     [late_cause]
   end
@@ -86,9 +86,12 @@ class LoanCreditSuggester
 
   # E49. Named after the default and the last late payment, so a later default and its cure are asked about again
   def performing_causes
-    return [] if @loan.credit_status != "default" || late_since || in_default_from.nil?
+    # Restructured while in default: it goes back in the same way (E-G, E-H)
+    return [] unless @loan.credit_status.in?(%w[default restructured])
+    return [] if late_since || in_default_from.nil?
 
-    last_paid = @loan.loan_receipts.live.maximum(:received_on)
+    # Forgiving or adding a late payment isn't money: only money shows that the borrower pays again
+    last_paid = @loan.loan_receipts.live.cash.maximum(:received_on)
     # Nothing came in, so nothing was cured
     return [] if last_paid.nil? || last_paid < in_default_from
 
@@ -138,7 +141,7 @@ class LoanCreditSuggester
     elsif kind == "overdue" then late_since ? "The payment it was about was received" : "All overdue payments were received"
     elsif kind == "breach" then "The covenant is no longer in breach, or was waived"
     elsif kind == "warnings" then "The covenant is no longer at early warning"
-    elsif decision.kind == "performing" then @loan.credit_status == "default" ? "A payment is overdue again" : "The loan is no longer in default"
+    elsif decision.kind == "performing" then @loan.interest_stopped? ? "A payment is overdue again" : "The loan is no longer in default"
     else "The reason for it has gone"
     end
   end

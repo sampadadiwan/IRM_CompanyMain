@@ -13,7 +13,7 @@ class LoanCreditDecisionPolicy < ApplicationPolicy
   # Needs edit access to the fund and the Approver role
   def approve? = create? && user.has_cached_role?(:approver)
   def reject? = approve?
-  def undo? = approve? && record.kind == "write_off"
+  def undo? = approve? && record.kind.in?(%w[write_off restructure])
   # Only the person who asked
   def withdraw? = create? && record.requested_by_id.present? && record.requested_by_id == user.id
 

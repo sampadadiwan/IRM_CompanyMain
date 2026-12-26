@@ -29,3 +29,55 @@ Feature: Loans — who can see and change them
     And I am not offered Record draw
     When I send a draw of 10000000 directly
     Then nothing was lent
+
+  # X39 — Error: preparing a close isn't approving it
+  Scenario: X39 Someone without the Approver role can't approve a close
+    Given 60000000 was lent on "2026-05-14"
+    And the loan is valued at 100% on "2027-03-31"
+    And I am working on loans as Anita
+    And Anita has sent the close for approval
+    When I approve the close by direct request
+    Then the period stays open
+
+  Scenario Outline: X14 X16 Period close is refused to people outside the firm
+    Given I am working on loans as <who>
+    When I ask for the Period close screen's address
+    Then I am refused and see nothing of "Kaveri Logistics"
+
+    Examples:
+      | who    |
+      | Vikram |
+      | Leela  |
+
+  # X44 — business-rules.md#7-fund-borrowing-and-compliance--phase-6
+  Scenario: X44 A compliance result of a loan limit is refused without Compliance access
+    Given 60000000 was lent on "2026-05-14"
+    And the fund's borrower limit was checked
+    And I am working on loans as Dev
+    And Dev has no Compliance access
+    When I ask for the result's address
+    Then the result is not shown
+
+  Scenario Outline: <who> can't reach or change the fund's borrowing
+    Given the fund has the "INR" facility "HDFC Bank" of 50000000
+    And 20000000 was drawn from "HDFC Bank" on "2027-03-01", to repay by "2027-04-20"
+    And I am working on loans as <who>
+    When I ask for the Borrowing address
+    Then I am refused and see nothing of "HDFC Bank"
+    When I send a draw, a repayment, a reversal and a new limit for "HDFC Bank" directly
+    Then nothing changed on the facility "HDFC Bank"
+
+    Examples:
+      | who    |
+      | Vikram |
+      | Leela  |
+
+  Scenario: Read-only staff can look at the borrowing but not change it
+    Given the fund has the "INR" facility "HDFC Bank" of 50000000
+    And 20000000 was drawn from "HDFC Bank" on "2027-03-01", to repay by "2027-04-20"
+    And I am working on loans as Dev
+    When I ask for the Borrowing address
+    Then I see "HDFC Bank"
+    And nothing can be recorded here
+    When I send a draw, a repayment, a reversal and a new limit for "HDFC Bank" directly
+    Then nothing changed on the facility "HDFC Bank"

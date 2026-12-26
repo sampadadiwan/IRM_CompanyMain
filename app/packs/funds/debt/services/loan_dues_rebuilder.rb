@@ -75,7 +75,7 @@ class LoanDuesRebuilder
     { entity_id: @loan.entity_id, loan_id: @loan.id, fund_id: @loan.fund_id, loan_terms_version_id: version_of(line).id, kind: "scheduled",
       period_from: line.period_from, due_on: line.due_on, original_on: line.period_to, interest_cents: line.interest,
       principal_cents: line.principal, fee_cents: line.fee, pik_cents: line.pik, original_total_cents: first || line.total,
-      state: line.waiting ? "waiting_for_rate" : "open", estimated: line.estimated }
+      state: line.waiting ? "waiting_for_rate" : "open", estimated: line.estimated, earned_from: line.earned_from }
   end
 
   # The terms this payment follows: those in force on its last day

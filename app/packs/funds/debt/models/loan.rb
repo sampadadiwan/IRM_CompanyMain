@@ -60,14 +60,17 @@ class Loan < ApplicationRecord
 
   def in_default? = credit_status == "default"
 
+  # In default, or restructured since and not yet back to performing (E-G, E-H)
+  def interest_stopped? = non_accrual_from.present?
+
   def drawn_cents = loan_draws.sum(&:amount_cents)
 
   def undrawn_cents = commitment_cents - drawn_cents
 
-  # Principal no longer owed ahead of the schedule, as [date, cents], for the schedule builder: repaid early (E26), or
-  # written off (H57)
+  # Principal no longer owed ahead of the schedule, as [date, cents], for the schedule builder: repaid early (E26), written
+  # off (H57), forgiven or swapped (H-C, H-E). Interest added to the loan is a minus: more is owed from that day (H-D)
   def early_repayments
-    loan_receipts.live.where("early_principal_cents > 0").reload.map { |r| [r.received_on, r.early_principal_cents] } + write_offs.map { |d| [d.effective_on, d.amount_cents] }
+    loan_receipts.live.where("early_principal_cents > 0 OR added_principal_cents > 0").reload.map { |r| [r.received_on, r.early_principal_cents - r.added_principal_cents] } + write_offs.map { |d| [d.effective_on, d.amount_cents] }
   end
 
   # Principal given up by approved write-offs, up to a date or in all
@@ -75,6 +78,12 @@ class Loan < ApplicationRecord
 
   # Its payments were given up, so they are never worked out again (H57). No query while the loan is open
   def closed_by_write_off? = status == "closed" && write_offs.any?
+
+  # What ended a loan nothing is owed on: "forgiven" or "swapped", or nil when it was repaid (E-I)
+  def ended_by_restructure
+    last = loan_receipts.live.reorder(id: :desc).first
+    last.kind if last&.non_cash?
+  end
 
   # When interest doesn't count: [[from, to], …], to is the day it counts again, or nil while it still doesn't (H55, E49)
   def non_accrual_periods
@@ -102,6 +111,9 @@ class Loan < ApplicationRecord
   def latest_version = versions.last
 
   def versions = @versions ||= loan_terms_versions.order(:version_no).to_a
+
+  # Read for many loans at once (LoanRecords)
+  attr_writer :versions
 
   def reload(*)
     @versions = nil
