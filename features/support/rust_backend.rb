@@ -36,9 +36,19 @@ module RustBackend
     }
     @pid = Process.spawn(env, File.join(BUILD_DIR, "debug/irm-rs"), chdir: ROOT, out: @log, err: @log)
     at_exit { finish! }
+    # Which bytes of the log belong to which scenario (read after a full run, to name the scenario behind each hand-over)
+    @marks = @log.sub(/\.log\z/, ".scenarios.tsv")
+    File.write(@marks, "")
     wait_until_up(port)
     use_address!(port)
   end
+
+  # One line per scenario: location, status, first and last byte of its part of the log
+  def mark(scenario, from)
+    File.write(@marks, "#{scenario.location}\t#{scenario.status}\t#{from}\t#{log_size}\n", mode: "a")
+  end
+
+  def log_size = File.size(@log)
 
   # The file Rails itself is connected to, so both apps always share one. Anything but a test file: refuse
   def database_file
@@ -112,4 +122,8 @@ module RustBackend
 end
 
 # In BeforeAll, not while loading: by then every support file has run, and none can put its own address back
-BeforeAll { RustBackend.start! } if RustBackend.enabled?
+if RustBackend.enabled?
+  BeforeAll { RustBackend.start! }
+  Before { @rust_log_from = RustBackend.log_size }
+  After { |scenario| RustBackend.mark(scenario, @rust_log_from) }
+end

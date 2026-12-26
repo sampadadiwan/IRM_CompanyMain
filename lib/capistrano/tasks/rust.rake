@@ -158,8 +158,8 @@ namespace :rust do
         execute :sudo, "systemctl stop nginx"
         execute :sudo, "systemctl enable #{RustRouter::SERVICE}"
         execute :sudo, "systemctl restart #{RustRouter::SERVICE}"
-        # 3. Through Rust to Rails' sign-in page, as the ALB's health check does
-        execute :curl, "-fsS -o /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:80/users/sign_in"
+        # 3. Through Rust to Rails' sign-in page, as the ALB's health check does. No -S: the first try is often refused while Rust starts, and the retry passes
+        execute :curl, "-fs -o /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:80/users/sign_in"
       rescue StandardError
         execute :sudo, "systemctl disable --now #{RustRouter::SERVICE}"
         execute :rm, "-f", RustRouter::NGINX_OFF
