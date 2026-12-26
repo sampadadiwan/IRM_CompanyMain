@@ -406,6 +406,21 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | LA3 | Every figure comes from the same calculation as the screens. A long list says how many rows there are and gives totals per currency, so the AI never adds up rows | "Only 25 of 60 are shown" | Recommended | |
 | LA4 | A loan's due payments are not added to the fund deadlines list. The assistant uses the loan lookups instead | Fund deadlines stay as they are for every firm | Recommended | |
 
+**Loan agents**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| AG1 | The product document's eleven agents become four: Loan Setup, Loan Receipts, Loan Covenants and Loan Review. Code already calculates most of what the others would do | Overdue and headroom are never worked out by AI | Recommended | |
+| AG2 | Agents only propose. A person opens the ordinary form, filled in, and saves it. Any approval stays as it is | Even an exact match to a bank statement isn't recorded by itself | Recommended | |
+| AG3 | Every proposal shows its source. If the quote isn't in the document, the proposal is dropped | "1 left out, its source wasn't in the document" | Recommended | |
+| AG4 | A covenant result is proposed only when the figure itself is in the document | Debt and EBITDA alone are listed, and a person works out the ratio | Recommended | |
+| AG5 | Each agent is off until the firm switches it on. Everything works without them | – | Recommended | |
+| AG6 | Bank narrations are sent to the AI only when code finds no match, and without amounts | – | Recommended, **Legal** | |
+| AG7 | The weekly review's summary is left out if it holds any figure CapHive didn't give it | – | Recommended | |
+| AG8 | CapHive never writes to a borrower. It drafts a reminder to copy | – | Recommended | |
+| AG9 | Limits: 30 AI runs per person an hour and 200 per firm a day, shared by the four agents | – | Recommended | |
+| AG10 | Later: watching news or filings for events, and downside or early-repayment scenarios | The product document asks for both | Recommended, left for later | |
+
 **Hiding loan ratios from investors**
 
 | # | Decision | Example | Status | Review |

@@ -111,6 +111,6 @@
 
 > Starts once sections 1, 2, 4, 5 and 6 are green. Agents propose with sources; CapHive's code calculates; a person approves.
 
-- [ ] 9.1 Write the agents' design for approval: each PRD agent as a `SupportAgentService` class with steps, a `SupportAgentReport`, a schedule and a firm switch. Cover setup, receipt matching, collections, forecast and income, treasury, and the six covenant agents; say which can be one agent
+- [x] 9.1 Write the agents' design for approval: each PRD agent as a `SupportAgentService` class with steps, a `SupportAgentReport`, a schedule and a firm switch. Cover setup, receipt matching, collections, forecast and income, treasury, and the six covenant agents; say which can be one agent
 - [ ] 9.2 Rework section 3's drafter and reviser as the setup agent, then build section 3
 - [ ] 9.3 Build the approved agents, each with its own rows in business-rules.md, features, security row, UI review and N+1 check
