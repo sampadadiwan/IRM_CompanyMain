@@ -104,6 +104,16 @@ module McpToolRegistry
     CompareFolioWithFundTool
     WhyNoFundRatioTool
     FindInCompanyDocumentsTool
+    ListLoansTool
+    GetLoanTool
+    ListLoanPaymentsTool
+    ExplainLoanPaymentTool
+    ListLoanReceiptsTool
+    GetLoanIncomeTool
+    ListLoanAttentionTool
+    GetLoanPeriodCloseTool
+    GetFundBorrowingTool
+    WhyNoLoanActionTool
   ].freeze
 
   module_function

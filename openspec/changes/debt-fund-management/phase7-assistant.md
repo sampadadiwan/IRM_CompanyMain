@@ -122,11 +122,26 @@ All on Alpha Credit Fund I on 31/03/2027.
 | One gate | `McpAreas` and the tool registry; no tool checks a switch itself |
 | Shared shaping | One helper writes money, dates and links the same way in all ten |
 
-## 9. Notifications
+## 9. As built: choices made beyond this design
+
+| Choice | Why |
+|---|---|
+| Advisors working inside a fund's firm are left out, as investors are | The loan policy leaves them out on every loan screen. The lookups are not offered to them, whatever the firm's switches |
+| A list gives `total_count`, `shown` and a note when it is cut, and totals per currency for every row that matches | The AI never has to add up rows, and dollars are never added to rupees |
+| `list_loan_payments` leaves out loans nothing was lent on, and payments written off | The Dues screen does too |
+| `explain_loan_payment` takes the loan and the due date | People say "the February payment", not its number. When no payment is due that day, it names the nearest dates |
+| `get_loan_income` also takes a fund | "What did our loans earn?" is asked of a fund. It uses the loan report, in the fund's currency |
+| `why_no_loan_action` also takes a purchase or sale | The question is asked from the investment's page. The answer is what that page says |
+| `why_no_loan_action` checks a draw with the smallest amount possible, and a receipt with the smallest amount kept on account | It then shows only what the loan or the date refuses. Nothing is saved |
+| A feeder fund's answer names its master fund | The feeder's own page says the same |
+| `list_approvals` does not take a loan | It lists investor approval requests. Loans waiting for approval are in `list_loan_attention`, and its description now says so |
+| The assistant's instructions mention loans only to someone who has the lookups | For a firm without loans, the assistant's instructions are unchanged |
+
+## 10. Notifications
 
 None. The tools only read, so no email or in-app message is sent.
 
-## 10. FAQ
+## 11. FAQ
 
 - **Can someone record a payment through the assistant?** No. It explains where to do it and links to the loan.
 - **Will an answer differ from the screen?** No. Both call the same service.

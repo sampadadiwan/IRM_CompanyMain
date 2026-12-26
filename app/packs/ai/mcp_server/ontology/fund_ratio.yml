@@ -124,6 +124,9 @@ tools:
     summary: >-
       Use it for "how is this fund performing" questions instead of deriving multiples from
       calls and distributions.
+    notes:
+      - >-
+        A debt fund's loan ratios carry the label "Loan ratio". They are for the fund's staff only, never for an investor.
     params:
       fund_ids:
       scope:

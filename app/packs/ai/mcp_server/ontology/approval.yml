@@ -61,7 +61,8 @@ tools:
       Use it for "why is this approval still open" questions: how many investors approved,
       rejected or have not responded, and the due date. For "what is waiting for my approval" pass
       awaiting_my_approval: true. It covers these approval requests only, not KYC, document or
-      journal approvals: say so. Approving is done on the approval's page, never here.
+      journal approvals, nor what waits for approval on a debt fund's loans (list_loan_attention, where it is
+      available): say so. Approving is done on the approval's page, never here.
     params:
       awaiting_my_approval:
         type: boolean

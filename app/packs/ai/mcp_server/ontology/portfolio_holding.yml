@@ -334,6 +334,9 @@ tools:
         "Written off" or "fully exited" questions: pass scope 'written_off' / 'exited' (not quantity_eq 0, which also
         matches converted holdings). "Exposure by sector" is aggregate 'group_by' with group_by_field
         'investment_instrument_sector' and aggregate_field 'fmv' (add scope 'held').
+      - >-
+        A debt fund's loan is a holding too. It is bought, sold and valued from the loan, not on the holding. Where
+        get_loan is available, use it for what the borrower owes and why_no_loan_action for why the holding can't be changed.
     params:
       fund_ids:
         description: Only positions of these funds. Resolve fund names to IDs first.

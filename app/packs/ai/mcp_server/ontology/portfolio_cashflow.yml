@@ -19,6 +19,9 @@ tools:
       - >-
         Totals are not cut by the row limit. Only cashflows tagged Actual count as portfolio income on a holding
         (list_portfolio_holdings); other tags are projections or other flows — say which tag you are adding up.
+      - >-
+        Interest received on a debt fund's loan appears here and in list_loan_receipts, where that is available. It is the
+        same money: never add the two.
     params:
       fund_ids:
       portfolio_company_id:

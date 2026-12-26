@@ -271,6 +271,9 @@ tools:
         To limit to one fund — "investments in Fund 1", or the fund on the page — pass query
         { "fund_id_eq": <fund id> } (fund_id_in for several). Without it, rows and totals span every fund
         the user can see.
+      - >-
+        In a debt fund, a purchase or sale made by a loan can't be changed here: it is changed on the loan. Where
+        why_no_loan_action is available, call it with the portfolio_investment_id to say why and what to do instead.
     params:
       portfolio_company_id:
       scope:
