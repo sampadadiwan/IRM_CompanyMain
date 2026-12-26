@@ -160,13 +160,17 @@ module AccountEntryAllocation
 
               parent = account_entry.parent_type == "AccountEntry" || account_entry.parent_type.nil? ? account_entry : account_entry.parent
 
+              # The folio and tracking amounts are the master fund's, not this folio's, so both start at 0.
+              # CreateAccountEntry works out the folio amount; TrackingCurrencyJob fills the tracking amount
+              # later, and only where it is 0 -- a copied master figure would never be corrected.
               feeder_account_entry.assign_attributes(
                 cumulative: false,
                 rule_for: fund_formula.rule_for,
                 fund_id: fund_formula.fund_id,
                 entity_id: fund_formula.entity_id,
                 parent: parent,
-                folio_amount_cents: 0
+                folio_amount_cents: 0,
+                tracking_amount_cents: 0
               )
 
               # if the formula has a specific assign_name in meta_data_hash, we need to use that name for the feeder account entry instead of the master account entry name.
