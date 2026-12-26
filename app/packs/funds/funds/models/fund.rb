@@ -59,9 +59,9 @@ class Fund < ApplicationRecord
     @lp_ratios_from_master = master_fund_id.present? && !Fund.fund_level_ratios?(id) && Fund.fund_level_ratios?(master_fund_id)
   end
 
-  # Whether the fund has any fund-level ratios (not per-commitment ones)
+  # Whether the fund has any fund-level ratios an LP may see (not per-commitment ones, nor loan ratios: X37)
   def self.fund_level_ratios?(fund_id)
-    FundRatio.exists?(fund_id:, owner_type: "Fund", capital_commitment_id: nil)
+    DebtRatioDefinitions.without_loan_ratios(FundRatio.where(fund_id:, owner_type: "Fund", capital_commitment_id: nil)).exists?
   end
 
   # LP portfolio view picks (LpPortfolioView): the allocation formula decides which holdings an LP sees and is

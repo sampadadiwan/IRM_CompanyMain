@@ -38,7 +38,7 @@
       <% end %>
     </div>
     <%= label_tag "loan_charge_charge_reason", "Reason", class: "form-label" %><%= loan_tip("Shown beside the payment and kept in History") %>
-    <%= f.text_area :charge_reason, value: sent[:charge_reason], rows: 2, maxlength: 500, class: "form-control", placeholder: "e.g. Late payment of the 14/02/2027 interest" %>
+    <%= f.text_area :charge_reason, value: sent[:charge_reason], rows: 2, maxlength: 500, class: "form-control", placeholder: "e.g. Interest was paid late" %>
     <div class="text-muted mt-2">Added by mistake? While it is unpaid, choose Cancel charge beside it on the loan’s page.</div>
   </div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>

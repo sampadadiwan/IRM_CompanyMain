@@ -17,7 +17,7 @@
       <%= render "loan_draws/locked", loan: maker.loan, id: "loan_write_off_note",
                  title: "This sale was created by a loan write-off, so it can't be edited or deleted here" do %>
         CapHive added it for no money when <%= loan_money(maker.amount_cents, maker.loan.currency) %> of principal owed by <%= maker.loan.borrower_name %> was written off on <%= l(maker.effective_on) %>. No money came in, so the cost of these units is a loss.
-        <strong>To undo it, open the loan and choose Undo write-off.</strong> An approver can do that until more money arrives.
+        <strong>To undo it, open the loan, then Credit. Under Past decisions, click Review beside the write-off, then Undo write-off.</strong> An approver can do that until more money arrives.
       <% end %>
     <% elsif maker.is_a?(LoanReceipt) && maker.non_cash? %>
       <%# H-C, H-E, X-J %>
@@ -25,7 +25,7 @@
                  title: "This #{@portfolio_investment.buy? ? 'purchase' : 'sale'} was created by a loan restructure, so it can't be edited or deleted here" do %>
         <% if @portfolio_investment.buy? %>CapHive added these shares when part of the loan to <%= maker.loan.borrower_name %> was swapped for them, from <%= l(maker.received_on) %>. You can still sell them.
         <% else %>CapHive added it for no money when part of the loan to <%= maker.loan.borrower_name %> was <%= maker.kind == "swapped" ? "swapped for shares" : "forgiven" %>, from <%= l(maker.received_on) %>.<% end %>
-        <strong>To undo it, open the loan, then Credit, and choose Undo restructure.</strong> An approver can do that until another payment, draw or change is recorded on the loan.
+        <strong>To undo it, open the loan, then Credit. Under Past decisions, click Review beside the restructure, then Undo restructure.</strong> An approver can do that until another payment, draw or change is recorded on the loan.
       <% end %>
     <% elsif maker %>
       <%= render "loan_draws/locked", loan: maker.loan, id: "loan_sale_note",

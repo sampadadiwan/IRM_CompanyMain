@@ -4,7 +4,7 @@ module LoanWriteOffHelper
   # Which action fits what happened, in both popups
   VALUE_GUIDE = [
     ["You expect less money back, or more, but some may still come", "Change value. The borrower still owes everything"],
-    ["Part or all of the money is lost for good", "Write off. The fund stops counting it as owed. If the borrower pays later, record it as a recovery"],
+    ["Part or all of the money is lost for good", "Write off, once the loan is in default. The fund stops counting it as owed. If the borrower pays later, record it as a recovery"],
     ["The borrower pays part to end the loan", "Record receipt first, as part of a settlement. Then write off the rest"],
     ["You agree with the borrower that it never has to pay part of it", "Restructure, then Forgive part of the loan"],
     ["The borrower gets more time or a new rate", "Change terms. What is owed stays the same"]
@@ -51,22 +51,28 @@ module LoanWriteOffHelper
                       ], intro_action: "Reverse receipt")
   end
 
-  def loan_credit_action(decision) = decision.status == "requested" ? "Approve" : "Send for approval"
+  # What a credit decision does. Sending it only asks, so whoever sends it reads that nothing has changed yet
+  def loan_decision_effects(decision, cards)
+    return fs_action_summary(cards, intro_action: "Approve") if decision.status == "requested"
+
+    fs_action_summary(cards, intro_action: "Send for approval",
+                             intro: ["Once approved", safe_join([tag.strong("Send for approval"), " only asks. Nothing changes until an approver agrees. Then:"])])
+  end
 
   # H56
   def loan_value_summary(loan, decision, pct)
-    fs_action_summary([
-                        ["amber", "ti-chart-line", "The loan is valued at #{loan_money(decision.amount_cents, loan.currency)}#{" from #{l(decision.effective_on)}" if decision.effective_on}",
-                         pct ? "That expects #{loan_pct(pct)} of the principal back" : "In every fund listed here"],
-                        ["blue", "ti-building-bank", "Fund value, returns and loan ratios follow", "They use the new value as soon as it is approved"],
-                        ["grey", "ti-cash", "#{loan.borrower_name} still owes everything", "Payments, interest and days late don't change"],
-                        ["green", "ti-arrow-back-up", "It can be changed again", "Send another value for approval, for the same date or a later one"]
-                      ], intro_action: loan_credit_action(decision))
+    loan_decision_effects(decision, [
+                            ["amber", "ti-chart-line", "The loan is valued at #{loan_money(decision.amount_cents, loan.currency)}#{" from #{l(decision.effective_on)}" if decision.effective_on}",
+                             pct ? "That expects #{loan_pct(pct)} of the principal back" : "In every fund listed here"],
+                            ["blue", "ti-building-bank", "Fund value, returns and loan ratios follow", "They use the new value as soon as it is approved"],
+                            ["grey", "ti-cash", "#{loan.borrower_name} still owes everything", "Payments, interest and days late don't change"],
+                            ["green", "ti-arrow-back-up", "It can be changed again", "Send another value for approval, for the same date or a later one"]
+                          ])
   end
 
   # H57
   def loan_write_off_summary(loan, decision, sums)
-    fs_action_summary([
+    loan_decision_effects(decision, [
       ["red", "ti-building-bank", "#{loan_money(sums.amount, loan.currency)} of principal is given up", "The fund’s holding sells those units for nothing, so their cost becomes a loss"],
       (["red", "ti-calendar-off", "#{loan_money(sums.unpaid_income, loan.currency)} of unpaid interest and fees is given up", "Those payments show as Written off and are no longer overdue"] if sums.everything? && sums.unpaid_income.positive?),
       if sums.everything?
@@ -75,7 +81,7 @@ module LoanWriteOffHelper
         ["blue", "ti-calendar", "The loan stays open", "Payments already due stay owed. Later ones are worked out again on #{loan_money(sums.left, loan.currency)}"]
       end,
       ["green", "ti-receipt", "Money already received doesn't change", "An approver can undo the write-off until more money arrives"]
-    ].compact, intro_action: loan_credit_action(decision))
+    ].compact)
   end
 
   private

@@ -115,7 +115,7 @@ Then('I am offered Record receipt') { expect(page).to have_css("#record_receipt"
 
 # ---------- What a receipt did ----------
 
-Then('the receipts list shows TDS {string}') { |amount| expect(ln_rows("loan_receipts").last["TDS withheld"]).to eq(amount) }
+Then('the receipts list shows TDS {string}') { |amount| expect(ln_rows("loan_receipts").last["Tax withheld"]).to eq(amount) }
 
 Then('the receipts list shows income {string}') { |text| expect(ln_rows("loan_receipts").last["Income"]).to include(text) }
 

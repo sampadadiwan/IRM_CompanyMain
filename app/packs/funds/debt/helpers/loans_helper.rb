@@ -210,7 +210,7 @@ module LoansHelper
     if plan.income.positive?
       tax = LoanTerms.cents(sent[:tax])
       lines << ["ti-coins text-success", ["#{loan_money(plan.income, loan.currency)} is added to the fund’s income", (" as #{loan_money((plan.income * plan.rate).round, fund.currency)}, at #{loan_fx_rate(plan.rate)}" if plan.rate),
-                                          (". This counts the #{loan_money(tax, loan.currency)} of TDS" if tax.positive?), "."].join]
+                                          (". This counts the #{loan_money(tax, loan.currency)} of tax withheld" if tax.positive?), "."].join]
     end
     if plan.principal.positive?
       lines << ["ti-building-bank text-primary", "#{loan_money(plan.principal, loan.currency)} is principal: the loan and the fund’s holding fall by that share."]

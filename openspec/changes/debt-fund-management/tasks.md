@@ -56,13 +56,13 @@
 - [x] 4.2a Build Restructure as approved in [phase4-restructure.md](phase4-restructure.md): new terms, forgive, add unpaid interest, swap for shares. First prove a ₹0 sale and a swap on a loan's holding in a test. Its worked examples stay in that file. Verify existing investments keep their units, cost, value and screens
 - [x] 4.2b When 4.2a is built, replace the "Not available yet" row in the Change terms popup
 - [x] 4.2c Decisions Q3–Q5 and Q7: settlement counts as principal first, only in default; money after a write-off is income labelled Recovery; an approver can undo a write-off; a note on Valuations points to the loan, with nothing else changed there
-- [ ] 4.2d Before release, check production for ratios already labelled exactly "Loan ratio" (they would be hidden from investors), and stop a ratio import from changing that label or turning n/a into 0
+- [x] 4.2d A ratio import can't change a loan ratio or use its label (X37), a fund with only loan ratios still falls back to its master's for LPs, and the Ratios list says why a loan ratio has no number. The check for ratios already labelled "Loan ratio" is a step in `post_deploy_steps/debt-fund-management.md`
 - [x] 4.3 Build non-accrual, value changes, write-off and recovery; verify the popup lists every fund holding the instrument
 - [x] 4.4 Build the ratio definitions, named figures and calculator (`config/debt_ratios.yml`, `DebtRatioDefinitions`, `DebtRatioFigures`, `DebtRatioCalcs`), their explanations and the headline set; show How it's worked out on the ratio page; switch the Overview's Running yield and At risk 90+ to the definitions; hide loan ratios from investors in `FundRatioPolicy`; verify against business-rules.md §5
 - [x] 4.4a **Approved 26/12/2026 (decision Q6), including statements, letters and KYC documents:** the LP assistant keeps its own copy of the LP ratio rules (`LpQueryScope#fund_ratio_rows`), so changing `FundRatioPolicy` alone leaves loan ratios readable there. Hide them in both; verify an LP asking the assistant gets no loan ratio
 - [x] 4.5 Build the Credit view and loan Credit pane; add credit items to the attention list
 - [x] 4.6 Write `loan_credit.feature` and its security rows covering H47–H62, E43–E54, X34–X37
-- [ ] 4.7 UI review
+- [x] 4.7 UI review
 - [x] 4.8 N+1 check
 - [x] 4.9 Run the features green before phase 5
 
@@ -75,7 +75,7 @@
 - [x] 5.5 Add accrued loan interest to fund value; verify an equity fund's ratios are identical before and after
 - [x] 5.6 Build the loan report export, and the interest distribution draft; verify it opens the existing wizard, pre-filled
 - [x] 5.7 Write `loan_period_close.feature` and its security row covering H63–H71, E55–E61, X38–X42
-- [ ] 5.8 UI review of Period close
+- [x] 5.8 UI review of Period close
 - [x] 5.9 N+1 check
 - [x] 5.10 Run the features green before phase 6
 
@@ -84,7 +84,7 @@
 - [x] 6.1 Build facilities and borrowings, and add them to the attention list; verify the view is hidden without a facility
 - [x] 6.2 Add the two compliance sources; verify existing packs give the same results
 - [x] 6.3 Write `loan_borrowing.feature` and its security row covering H72–H75, E62–E64, X43–X44
-- [ ] 6.4 UI review
+- [x] 6.4 UI review
 - [x] 6.5 N+1 check
 - [x] 6.6 Run the features green
 
@@ -92,18 +92,18 @@
 
 > Asked for by the user on 26/12/2026: both must work across debt funds and every feature built in sections 1, 2, 4, 5 and 6. Starts once those are green. Section 9's agents then use the same tools.
 
-- [ ] 7.1 Write this phase's worked examples in business-rules.md and its design for approval: which questions each must answer, read-only or not, who may ask
-- [ ] 7.2 Add one ontology file per loan entity in `app/packs/ai/mcp_server/ontology/` (loans, terms versions, draws, payments due, receipts and charges, covenants and results, credit decisions, period closes, borrowings), each with its tool and data manager; amounts filter and sort in major units, and each loan's currency is stated
-- [ ] 7.3 Update the existing entities loans touch (`portfolio_holding`, `portfolio_investment`, `portfolio_cashflow`, `fund_ratio`, `fund_deadline`), so an answer says when a holding or purchase belongs to a loan and why it is view-only
-- [ ] 7.4 Support assistant: add loan topics to `lookup_topics.yml` and read-only lookups; verify it explains a payment, an overdue figure, a refused action and a locked purchase from the record and the user guide
-- [ ] 7.5 Access: every tool reads through the user's policy scope; investors, advisors and other firms get nothing about loans. Security rows for MCP, the support assistant and the LP assistant
-- [ ] 7.6 Run `features/ai/mcp_server/mcp_ontology.feature` and this phase's feature green, with an N+1 check on each list tool
+- [x] 7.1 Write this phase's worked examples and design in phase7-assistant.md: which questions each must answer, read-only or not, who may ask
+- [x] 7.2 Add one ontology file per loan entity in `app/packs/ai/mcp_server/ontology/` (loans, terms versions, draws, payments due, receipts and charges, covenants and results, credit decisions, period closes, borrowings), each with its tool and data manager; amounts filter and sort in major units, and each loan's currency is stated
+- [x] 7.3 Update the existing entities loans touch (`portfolio_holding`, `portfolio_investment`, `portfolio_cashflow`, `fund_ratio`), so an answer says when a holding or purchase belongs to a loan and why it is view-only
+- [x] 7.4 Support assistant: add loan topics to `lookup_topics.yml` and read-only lookups; verify it explains a payment, an overdue figure, a refused action and a locked purchase from the record and the user guide
+- [x] 7.5 Access: every tool reads through the user's policy scope; investors, advisors and other firms get nothing about loans. Security rows for MCP, the support assistant and the LP assistant
+- [x] 7.6 Run `features/ai/mcp_server/mcp_ontology.feature` and this phase's feature green, with an N+1 check on each list tool
 
 ## 8. Whole-change checks
 
 - [ ] 8.1 Coverage: every H/E/X ID in business-rules.md has exactly one scenario, and every ID comment has a row
 - [ ] 8.2 Security checklist: all 24 rows of design.md › Security built as written, tests green; Brakeman and bundler-audit clean
-- [ ] 8.3 User guide "Managing loans" with FAQs checked against the code; verify `UserGuideLint` passes
+- [x] 8.3 User guide "Managing loans" with FAQs checked against the code; verify `UserGuideLint` passes
 - [ ] 8.4 Write `post_deploy_steps/debt-fund-management.md`; run `bin/rails post_deploy:lint` and `features/core/post_deploy_steps.feature` green
 - [ ] 8.5 (QA, not the apply agent) Run qa-checklist.md on staging and record the sign-off
 

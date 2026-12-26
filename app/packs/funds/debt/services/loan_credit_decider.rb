@@ -140,7 +140,10 @@ class LoanCreditDecider
       return loan_refusal(loan) if loan_refusal(loan)
 
       case kind
-      when "watch" then "This loan is #{loan.credit_label.downcase_first}, so Watch adds nothing" unless loan.credit_status == "performing"
+      when "watch"
+        if loan.credit_status == "watch" then "This loan is already on Watch"
+        elsif loan.credit_status != "performing" then "This loan is #{loan.credit_label.downcase_first}, so Watch adds nothing"
+        end
       when "restructure" then "New terms are waiting for approval. Decide on those first" if loan.latest_version&.submitted?
       when "default"
         if loan.in_default? then "This loan is already in default"

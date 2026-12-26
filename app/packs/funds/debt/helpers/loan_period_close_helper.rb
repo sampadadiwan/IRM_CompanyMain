@@ -4,7 +4,7 @@ module LoanPeriodCloseHelper
   CLOSE_BADGES = { "draft" => %w[secondary ti-pencil], "submitted" => %w[warning ti-hourglass], "closed" => %w[success ti-lock],
                    "reopen_requested" => %w[warning ti-hourglass], "reopened" => %w[secondary ti-lock-open] }.freeze
   # state => [colour, icon, label]
-  CHECK_BADGES = { done: %w[success ti-check Done], now: %w[primary ti-arrow-right Now], blocked: ["danger", "ti-alert-circle", "To do"], later: %w[secondary ti-clock Later] }.freeze
+  CHECK_BADGES = { done: %w[success ti-check Done], now: %w[primary ti-arrow-right Now], check: %w[info ti-eye Check], blocked: ["danger", "ti-alert-circle", "To do"], later: %w[secondary ti-clock Later] }.freeze
 
   def loan_close_badge(close)
     colour, icon = CLOSE_BADGES.fetch(close.status)

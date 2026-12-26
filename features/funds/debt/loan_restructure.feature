@@ -20,7 +20,8 @@ Feature: Restructuring a loan
     And it names the action to use instead:
       | Money came in                                                   | Record receipt                  |
       | A draw was typed wrongly                                        | Correct, beside the draw        |
-      | You expect to lose money, but the borrower still owes it all    | Change value, or Write off      |
+      | You expect to lose money, but the borrower still owes it all    | Change value                    |
+      | The money is lost, but you haven’t let the borrower off         | Mark as Default, then Write off |
       | A charge should not be paid                                     | Cancel charge, beside the charge |
     When I choose the restructure "New terms"
     Then Change terms opens, saying "The amount owed stays ₹6,00,00,000.00, and the ₹24,00,000.00 overdue stays overdue"
@@ -50,7 +51,7 @@ Feature: Restructuring a loan
       | Paper loss                     | ₹30,00,000.00   | ₹25,00,000.00   |
     And the restructure popup says "It was never received, so no cash income is taken back"
     And the restructure popup says "every receipt, and every payment already paid"
-    And the restructure popup says "Use Write off"
+    And the restructure popup says "Use Write off, once the loan is in default"
     And the restructure popup says "can approve"
     When I send the restructure, because "Fleet sold at a loss"
     And I open the loan

@@ -157,6 +157,43 @@ Then('the page of each of its fund ratios has no loan working') do
   end
 end
 
+# ---------- X37: a ratio file ----------
+
+# Through the Ratios tab's own Upload. The columns the table leaves out are this fund and the date computed for
+When('I upload these fund ratios:') do |table|
+  path = Rails.root.join("tmp/loan_ratio_upload_#{Process.pid}.xlsx").to_s
+  Axlsx::Package.new do |package|
+    package.workbook.add_worksheet(name: "Ratios") do |sheet|
+      sheet.add_row(ImportFundRatio::STANDARD_HEADERS)
+      table.hashes.each { |row| sheet.add_row(ImportFundRatio::STANDARD_HEADERS.map { |h| row[h] || { "Fund" => @fund.name, "End Date" => @lx_date.strftime("%d/%m/%Y") }[h] }) }
+    end
+    package.serialize(path)
+  end
+  visit fund_path(@fund)
+  click_tab("Ratios")
+  find("#fund_ratios_actions").click
+  click_on("Upload")
+  fill_in("import_upload_name", with: "Loan ratio upload")
+  attach_file("files[]", path, make_visible: true)
+  wait_for_upload(path)
+  click_on("Save")
+  expect(page).to have_content("Import Upload:", wait: 15)
+  ImportUploadJob.perform_now(ImportUpload.last.id)
+ensure
+  FileUtils.rm_f(path) if path
+end
+
+Then('the upload saved {int} row and refused {int}, saying:') do |saved, refused, table|
+  upload = ImportUpload.last
+  expect([upload.processed_row_count, upload.failed_row_count]).to eq([saved, refused]), upload.row_errors.inspect
+  table.raw.flatten.each { |text| expect(upload.row_errors.inspect).to include(text) }
+end
+
+Then('the {string} ratio is still {string}, with no number and hidden from investors') do |name, shown|
+  ratio = lx_ratio(name)
+  expect([ratio.display_value, ratio.value, ratio.label]).to eq([shown, nil, "Loan ratio"])
+end
+
 # ---------- X37: investors ----------
 
 When("I open the fund's Ratios section as an investor") do

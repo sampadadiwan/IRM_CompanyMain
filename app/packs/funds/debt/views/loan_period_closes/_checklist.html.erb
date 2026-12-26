@@ -14,8 +14,9 @@
   <% if @close&.draft? && @close.rejection_reason.present? %><div class="alert alert-warning" id="close_sent_back"><strong>Sent back:</strong> <%= @close.rejection_reason %></div><% end %>
   <ul class="list-group list-group-flush">
     <li class="list-group-item px-0 py-3" id="close_step_payments"><div class="row align-items-center g-2">
-      <div class="col-12 col-md-2"><%= loan_check_badge(:done) %></div>
-      <div class="col-12 col-md-7"><strong>1. Every payment is recorded</strong><div class="text-muted"><%= loan_close_received(@totals, @fund.currency) %></div></div>
+      <%# CapHive can't know of money nobody recorded, so with something unpaid a person has to look %>
+      <div class="col-12 col-md-2"><%= loan_check_badge(sent || @totals[:due] <= @totals[:received] ? :done : :check) %></div>
+      <div class="col-12 col-md-7"><strong>1. Every payment that came in is recorded</strong><div class="text-muted"><%= loan_close_received(@totals, @fund.currency) %></div></div>
       <div class="col-12 col-md-3 text-md-end"><%= link_to "Open Dues", fund_loan_dues_path(@fund, from: @period.first.iso8601, to: @period.last.iso8601, view: "all", **loan_screen_params), class: "btn btn-sm btn-outline-primary", data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } %></div>
     </div></li>
     <li class="list-group-item px-0 py-3" id="close_step_values"><div class="row align-items-center g-2">

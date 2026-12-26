@@ -189,6 +189,23 @@ Feature: Loan ratios
     When I ask for the address of the "Running yield" ratio, and of its JSON
     Then both are refused, and the "TVPI" ratio still opens
 
+  # X37. A row that would hide a ratio, or show a loan ratio to investors, is refused; the ordinary row is saved
+  @import @security
+  Scenario: X37 A ratio file can't touch a loan ratio
+    Given the Alpha Credit Fund loans
+    When I compute the fund's ratios for "31/03/2027"
+    Then the Ratios list shows "Recovery rate" as "n/a"
+    When I upload these fund ratios:
+      | Ratio Name    | Value | Label      | Update Only |
+      | Recovery rate | n/a   | Board pack | Yes         |
+      | House view    | 1.2   | Loan ratio | No          |
+      | Cover         | 1.5   | Board pack | No          |
+    Then the upload saved 1 row and refused 2, saying:
+      | 'Recovery rate' is a loan ratio. CapHive works it out when you compute ratios, so a file can't change it |
+      | The label 'Loan ratio' is kept for ratios CapHive works out from loans                                  |
+    And the "Recovery rate" ratio is still "n/a", with no number and hidden from investors
+    And the Ratios list shows "Cover" as "1.5 x"
+
   # X37 in the LP assistant, whose notes could name a borrower
   @security
   Scenario: X37 The LP assistant never reads a loan ratio

@@ -31,12 +31,12 @@ module LoanCreditStatusHelper
 
   # H55
   def loan_default_summary(loan, decision)
-    fs_action_summary([
-                        ["red", "ti-coins", "#{loan_money(decision.amount_cents, loan.currency)} of interest leaves income", "It was counted and never received. It shows as Reversed on the Income tab, in #{loan_month(decision.effective_on)}"],
-                        ["amber", "ti-calendar-pause", "Interest stops counting from #{l(decision.effective_on)}", "Money received from that day is income when it arrives"],
-                        ["grey", "ti-building-bank", "#{loan.borrower_name} still owes everything", "Payments, days late and penal charges go on as before"],
-                        ["blue", "ti-chart-line", "The loan's value doesn't change", "Use Change value if you expect less back. No more money can be lent on this loan"]
-                      ], intro_action: loan_status_action(decision))
+    loan_decision_effects(decision, [
+                            ["red", "ti-coins", "#{loan_money(decision.amount_cents, loan.currency)} of interest leaves income", "It was counted and never received. It shows as Reversed on the Income tab, in #{loan_month(decision.effective_on)}"],
+                            ["amber", "ti-calendar-pause", "Interest stops counting from #{l(decision.effective_on)}", "Money received from that day is income when it arrives"],
+                            ["grey", "ti-building-bank", "#{loan.borrower_name} still owes everything", "Payments, days late and penal charges go on as before"],
+                            ["blue", "ti-chart-line", "The loan's value doesn't change", "Use Change value if you expect less back. No more money can be lent on this loan"]
+                          ])
   end
 
   # E49
@@ -48,15 +48,13 @@ module LoanCreditStatusHelper
     end
 
     held = loan.interest_stopped? ? LoanNonAccrual.held(loan, decision.effective_on) : 0
-    fs_action_summary([
+    loan_decision_effects(decision, [
       ["green", "ti-coins", "Interest counts as income again", "From the day this is approved"],
       ["grey", "ti-lock", "Earlier months keep their figures", "Nothing already reported changes"],
       (["amber", "ti-calendar", "#{loan_money(held, loan.currency)} earned while in default stays out for now", "It counts when the borrower pays it"] if held.positive?),
       ["blue", "ti-chart-line", "The loan's value doesn't change", "Use Change value if you now expect more back"]
-    ].compact, intro_action: loan_status_action(decision))
+    ].compact)
   end
-
-  def loan_status_action(decision) = decision.status == "requested" ? "Approve" : "Send for approval"
 
   # ---------- Watchlist ----------
   def loan_watchlist_badge(row)

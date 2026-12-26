@@ -6,7 +6,8 @@ module LoanRestructureHelper
   OTHER_ACTIONS = [
     ["Money came in", "Record receipt"],
     ["A draw was typed wrongly", "Correct, beside the draw"],
-    ["You expect to lose money, but the borrower still owes it all", "Change value, or Write off"],
+    ["You expect to lose money, but the borrower still owes it all", "Change value"],
+    ["The money is lost, but you haven’t let the borrower off", "Mark as Default, then Write off"],
     ["A charge should not be paid", "Cancel charge, beside the charge"]
   ].freeze
   TIPS = {
@@ -78,7 +79,7 @@ module LoanRestructureHelper
 
   # The other action people mix it up with
   def loan_restructure_instead(choice)
-    { "forgive" => "Still expect the money one day? Use Write off: the fund stops counting it as owed, and a later payment is recorded as a recovery.",
+    { "forgive" => "Money lost, but you don’t want to let the borrower off? Use Write off, once the loan is in default. A later payment is then recorded as a recovery.",
       "add" => "Only want to give more time? Use New terms.",
       "swap" => "Shares received as well as full repayment? Add them in Investments." }.fetch(choice)
   end
@@ -116,7 +117,7 @@ module LoanRestructureHelper
   # ---------- What happens, and what stays ----------
 
   def loan_restructure_effects(decision, figures)
-    fs_action_summary(send(:"loan_#{decision.choice}_effects", decision.loan, figures), intro_action: decision.requested? ? "Approve" : "Send for approval")
+    loan_decision_effects(decision, send(:"loan_#{decision.choice}_effects", decision.loan, figures))
   end
 
   def loan_restructure_unchanged(decision, figures)

@@ -75,7 +75,7 @@ class LoanTermsDescriber
 
   def late
     parts = [@t["penal_rate_pct"] && "Late amounts can be charged #{pct(@t['penal_rate_pct'])} a year",
-             @t["grace_days"].to_i.positive? && "a late payment asks for attention after #{@t['grace_days']} days"].compact
+             @t["grace_days"].to_i.positive? && "a late payment asks for attention after #{@t['grace_days']} days"].select(&:itself)
     "#{parts.join('; ').upcase_first}." if parts.any?
   end
 

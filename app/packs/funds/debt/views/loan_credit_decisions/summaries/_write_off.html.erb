@@ -13,7 +13,7 @@
           <tr><td>Value of the fund’s holding</td><td class="text-end"><%= loan_money(sums.value_before, loan.currency) %></td><td class="text-end"><%= loan_money(sums.value_after, loan.currency) %></td></tr>
         </tbody>
       </table></div>
-      <p id="write_off_loss"><strong>Loss on the holding: <%= loan_money(sums.cost_lost, loan.fund.currency) %></strong><%= loan_tip("What the fund paid for the units it gives up. It differs from the principal when the loan was bought for more or less than its face value, or in another currency") %></p>
+      <p id="write_off_loss" class="mt-3"><strong>Loss on the holding: <%= loan_money(sums.cost_lost, loan.fund.currency) %></strong><%= loan_tip("What the fund paid for the units it gives up. It differs from the principal when the loan was bought for more or less than its face value, or in another currency") %></p>
       <% if !sums.everything? && sums.others_hold? %><p class="text-muted">Another fund also holds this loan, so its price per unit stays as it is and this fund’s value falls with its units. Use Change value afterwards if it is worth more.</p><% end %>
       <%= loan_write_off_summary(loan, decision, sums) %>
     <% end %>

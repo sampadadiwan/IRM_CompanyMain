@@ -1,7 +1,7 @@
 <%# What needs attention: most urgent first, one reason, one amount and one button a row %>
 <div class="card mb-3" id="loan_attention"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h5 class="mb-0">What needs attention (<span id="loan_attention_count"><%= f.attention.size %></span>)<%= loan_tip("Most urgent first. A row goes by itself once its cause is dealt with") %></h5>
+    <h5 class="mb-0">What needs attention (<span id="loan_attention_count"><%= f.attention.size %></span>)<%= loan_tip("Most urgent first. A row goes by itself once its cause is dealt with. A loan in default is counted under both Payments and Credit") %></h5>
     <% if f.attention.any? %>
       <ul class="nav nav-pills gap-1" id="loan_attention_kinds">
         <% { nil => "All", **LoanOverviewHelper::ATTENTION_PILLS }.each do |key, label| %>

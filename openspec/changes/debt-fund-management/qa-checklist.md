@@ -31,7 +31,7 @@
 | Second entity | Zenith Ventures, with Vikram as fund manager |
 | Seed data | The loans in [business-rules › Shared setup](business-rules.md#shared-setup). Ask a developer to load them with the listed dates |
 | Dates | The rows use 31/03/2027 as today. On another date, shift every date by the same number of days |
-| Background work | Click **Refresh** on Overview for today's figures. Ask a developer to run the daily job for emails and suggestions |
+| Background work | Overview's figures are worked out every morning, and again when a loan changes. Ask a developer to run the daily job for emails, suggestions and today's figures |
 | Direct requests | Rows that say "directly" need a developer's help, or a pasted address |
 
 ---

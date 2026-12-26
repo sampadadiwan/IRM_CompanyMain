@@ -17,7 +17,7 @@
       <%= f.number_field :amount, value: (draw.amount_cents.to_d / 100).to_s("F").delete_suffix(".0"), step: "0.01", min: "0.01", class: "form-control", required: true, id: "correct_amount_#{draw.id}" %>
     </div>
     <%= label_tag "correct_reason_#{draw.id}", "Reason", class: "form-label" %>
-    <%= f.text_area :correction_reason, value: reason, rows: 2, minlength: 5, maxlength: 500, required: true, class: "form-control", id: "correct_reason_#{draw.id}", placeholder: "e.g. The bank sent ₹7 crore, not ₹8 crore" %>
+    <%= f.text_area :correction_reason, value: reason, rows: 2, minlength: 5, maxlength: 500, required: true, class: "form-control", id: "correct_reason_#{draw.id}", placeholder: "e.g. The bank sent less than was typed" %>
   </div>
   <div class="modal-footer">
     <%= button_tag type: "submit", name: "remove", value: "1", class: "btn btn-outline-danger me-auto", data: { bs_toggle: "tooltip" }, title: "The money was never lent: the draw and its purchase are removed" do %><i class="ti ti-trash"></i> Remove draw<% end %>

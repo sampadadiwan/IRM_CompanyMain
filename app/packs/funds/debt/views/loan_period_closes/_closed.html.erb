@@ -9,7 +9,7 @@
         <p class="mb-1 text-muted">The figures below are those it was closed with. They no longer count in the fund's value. <%= link_to "Open the period as it is now", fund_loan_period_closes_path(@fund, period_to: @close.period_to.iso8601), data: { turbo_frame: "_top" } %></p>
       <% else %>
         <p class="mb-1"><strong><%= @close.label %> is closed.</strong> Sent by <%= @close.submitted_by&.full_name %>, approved by <%= @close.closed_by&.full_name %> on <%= l(@close.closed_at.to_date) %>.</p>
-        <p class="mb-1 text-muted">Dates to <%= l(@close.period_to) %> are locked. Use <%= l(@close.period_to + 1) %> or later for receipts, charges, draws and credit decisions.</p>
+        <p class="mb-1 text-muted">Dates to <%= l(@close.period_to) %> are locked. Use <%= l(@close.period_to + 1) %> or later for receipts, charges, draws, new terms and credit decisions.</p>
       <% end %>
       <% if @close.reopen_requested? %><div class="alert alert-warning mt-2 mb-1" id="close_reopen_asked"><strong><%= @close.reopen_requested_by&.full_name %> asked to reopen it:</strong> <%= @close.reopen_reason %></div><% end %>
       <p class="mb-0" id="close_journal">

@@ -15,7 +15,7 @@ Feature: Loan collections
     When I open Record receipt for Nila Foods
     Then the receipt form is filled with 3500000
     When I enter cash 3150000 and TDS 350000
-    Then the receipt preview says "₹35,00,000.00 is added to the fund’s income. This counts the ₹3,50,000.00 of TDS."
+    Then the receipt preview says "₹35,00,000.00 is added to the fund’s income. This counts the ₹3,50,000.00 of tax withheld."
     When I save the receipt
     Then the payment due "01/04/2027" is "on time" for "₹35,00,000.00"
     And the receipts list shows TDS "₹3,50,000.00"

@@ -6,7 +6,7 @@
   <div class="card shadow-sm border-0 mb-4"><div class="card-body">
     <h5 class="mb-3">Receipts<%= loan_tip("Money received from the borrower. Interest and fees are the fund’s income; principal reduces the loan and the fund’s holding") %></h5>
     <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_receipts">
-      <thead><tr><th>Received on</th><th class="text-end">Cash</th><th class="text-end">TDS withheld</th><th class="text-end">Income<%= loan_tip("Interest and fees, with the tax withheld") %></th>
+      <thead><tr><th>Received on</th><th class="text-end">Cash</th><th class="text-end">Tax withheld</th><th class="text-end">Income<%= loan_tip("Interest and fees, with the tax withheld") %></th>
         <th class="text-end">Principal</th><th class="text-end">On account<%= loan_tip("Kept for a later payment. A minus is money used from there") %></th><th>Recorded by</th><th></th></tr></thead>
       <tbody>
         <% receipts.each do |receipt| %>

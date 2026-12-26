@@ -45,7 +45,7 @@
           <%= f.number_field :limit_value, value: sent[:limit_value], step: "0.0001", class: "form-control" %>
         </div>
         <div class="col-sm-3 mb-3">
-          <%= label_tag "loan_covenant_unit", "Measured in", class: "form-label" %><%= loan_tip("Times is for ratios, such as 4.0x. Money is in #{loan.currency}, in full: 50000000, not 5 crore") %>
+          <%= label_tag "loan_covenant_unit", "Measured in", class: "form-label" %><%= loan_tip("Times is for ratios, such as 4.0x. Money is in #{loan.currency}, in full, such as 50000000") %>
           <%= f.select :unit, options_for_select(LoanCovenantLimit::UNITS.invert.to_a, sent[:unit]), {}, class: "form-select" %>
         </div>
         <div class="col-sm-3 mb-3">

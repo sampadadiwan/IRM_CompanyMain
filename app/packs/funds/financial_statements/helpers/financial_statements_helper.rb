@@ -203,10 +203,11 @@ module FinancialStatementsHelper
     tag.span(tag.i(class: "ti #{icon}") + " #{ran - failed}/#{ran} passed", class: css)
   end
 
-  def fs_action_summary(cards, intro_action:)
-    intro = tag.div(class: "action-summary__intro") do
-      tag.div("Immediate Actions", class: "fw-bold text-dark") +
-        tag.div(safe_join(["The following will happen when you click", " ", tag.strong(intro_action), ":"]), class: "text-muted")
+  # intro: [heading, sentence] when the effects don't follow the click itself, such as after someone else approves
+  def fs_action_summary(cards, intro_action:, intro: nil)
+    heading, sentence = intro || ["Immediate Actions", safe_join(["The following will happen when you click", " ", tag.strong(intro_action), ":"])]
+    lead = tag.div(class: "action-summary__intro") do
+      tag.div(heading, class: "fw-bold text-dark") + tag.div(sentence, class: "text-muted")
     end
     items = cards.map do |tint, icon, title, desc|
       tag.div(class: "action-summary__item action-summary__item--#{tint}") do
@@ -214,7 +215,7 @@ module FinancialStatementsHelper
           tag.div(tag.div(title, class: "action-summary__title") + tag.div(desc, class: "action-summary__desc"))
       end
     end
-    intro + tag.div(safe_join(items), class: "action-summary__list")
+    lead + tag.div(safe_join(items), class: "action-summary__list")
   end
 
   # Lock popup: what freezes, what it means, and any completeness warnings to confirm (V10–V12)

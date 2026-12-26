@@ -7,7 +7,7 @@
     <div class="card shadow-sm border-0 mb-3"><div class="card-body">
       <h5 class="mb-3">Check before saving <span class="badge bg-info-subtle text-info">Nothing is saved yet</span></h5>
       <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="upload_preview">
-        <thead><tr><th>Row</th><th>Loan</th><th>Received on</th><th class="text-end">Cash</th><th class="text-end">TDS withheld</th><th>Pays for</th><th class="text-end">Left over</th></tr></thead>
+        <thead><tr><th>Row</th><th>Loan</th><th>Received on</th><th class="text-end">Cash</th><th class="text-end">Tax withheld</th><th>Pays for</th><th class="text-end">Left over</th></tr></thead>
         <tbody><% import.rows.each do |row| %>
           <% currency = row.loan.currency %>
           <tr><td><%= row.number %></td>

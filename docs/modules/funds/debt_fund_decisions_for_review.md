@@ -344,6 +344,10 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | W5 | A write-off can't be undone after more money arrives, or once it is in a distribution to investors | Reverse the receipt first | Recommended | |
 | W6 | On a loan in another currency, the whole loss shows as price, none as currency | – | Recommended, **Auditor** | |
 | W7 | CapHive doesn't say whether the borrower still owes a written-off amount by law. It says the fund stops counting it as owed, and that later money is recorded as a recovery. To let the borrower off for good, use Restructure and Forgive | – | Recommended, **Legal** | |
+| W8 | The popups that ask for a write-off, a new value, a default, a waiver or a restructure say "Send for approval only asks. Nothing changes until an approver agrees". The approver's own popup says what happens on Approve | – | Recommended | |
+| W9 | A ratio file can't change a loan ratio, and can't use the label "Loan ratio" on a row of its own. That row is refused with the reason; the other rows are saved | Recovery rate "n/a" uploaded with the label "Board pack" would show it to investors as 0 | Recommended | |
+| W10 | The receipt screens say "Tax withheld", as the Income tab and the upload template already did. The tooltip says it is called TDS in India | – | Recommended | |
+| W11 | A loan in default is counted under both Payments and Credit on the Overview, so those counts can add up to more than All. The tooltip says so | – | Recommended | |
 
 **Restructures**
 
@@ -377,6 +381,7 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | PC12 | A ledger that isn't fully set up never stops a receipt. Its journal is prepared when the close is sent | No bank account chosen yet | Recommended | |
 | PC13 | A draw, an early repayment, a restructure or a new rate in the middle of an interest period changes what is earned from that day on. Days already counted never change | ₹2.00 cr repaid on 20/04/2027: the payment of 14/05 falls from ₹24.00 lakh to ₹21.84 lakh, and the quarter closed on 31/03 stays as it was | Recommended, **Auditor** | |
 | PC14 | The same isn't possible for an uploaded payment list, because a list says only the amount and the date. Its interest is spread evenly over each period | – | Recommended | |
+| PC15 | On the close checklist, "Every payment that came in is recorded" shows Check, not Done, while anything due is unpaid. CapHive can't know of money nobody recorded, so a person has to look. It doesn't stop the close | Kaveri's ₹42 lakh is unpaid: the step says Check, with a link to Dues | Recommended | |
 
 **The fund's own borrowing and limits**
 
@@ -391,6 +396,15 @@ These came up while building phases 4 to 6. Each is how CapHive will work once t
 | FB7 | A loan with no rating or seniority is counted as "Not stated" | Leaving it out could turn a breach into a pass | Recommended | |
 | FB8 | No limit is built in. Each firm sets its own | – | Recommended, **Legal** | |
 | FB9 | A fund with a facility but no loans gets no reminder email. Its reminders are on the Overview only | – | Recommended | |
+
+**The assistant and AI clients**
+
+| # | Decision | Example | Status | Review |
+|---|---|---|---|---|
+| LA1 | The assistant can look up loans but never change them: no receipts, draws or approvals | "Record this receipt" is answered with where to do it | Recommended | |
+| LA2 | Investors, advisors working inside the firm, and firms without debt funds are not offered the loan lookups. A user sees only loans of funds they can open | Another firm's loan number reads the same as one that doesn't exist | Recommended | |
+| LA3 | Every figure comes from the same calculation as the screens. A long list says how many rows there are and gives totals per currency, so the AI never adds up rows | "Only 25 of 60 are shown" | Recommended | |
+| LA4 | A loan's due payments are not added to the fund deadlines list. The assistant uses the loan lookups instead | Fund deadlines stay as they are for every firm | Recommended | |
 
 **Hiding loan ratios from investors**
 
