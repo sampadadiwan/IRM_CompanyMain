@@ -482,6 +482,42 @@ Removed `values += ae.explanation if params[:explanation].present?`. Nothing in 
 `?explanation=` — it was reachable only by a hand-typed URL. The breakdown is rendered on the entry's
 show page (`AccountEntryExplanation`), which reads the stored `explanation` itself.
 
+### 8. A faster way to copy `account_entries` (off by default)
+
+**File:** `script/load_sqlite3_from_mysql.sh`, `stream_account_entries`. **Switch:** `ALLOCATION_FAST_LOAD=true`
+in the environment of the process that runs allocations (Sidekiq). Unset, the script works as before.
+
+```mermaid
+flowchart LR
+    subgraph Off["Flag off (default)"]
+        direction LR
+        A1["MySQL reads the whole table<br/>nested REPLACEs per text column"] --> A2["TSV file"] --> A3["import"] --> A4["two UPDATEs over<br/>the whole table"] --> A5["14 indexes<br/>default cache"]
+    end
+    subgraph On["Flag on"]
+        direction LR
+        B1["MySQL reads by fund_id index<br/>client does the escaping"] -->|"piped, no file"| B2["each row cleaned<br/>as it is inserted"] --> B3["14 indexes<br/>200 MB cache, 4 threads"]
+    end
+```
+
+| Load (`account_entries` step, run alone on the dump, once each) | Rows | Flag off | Prototype of flag on |
+|---|---|---|---|
+| 320 True North VI Trust + master 319 | 1,112,993 | 69 s | 36 s |
+| 317 True North V Trust + master 316 | 2,367,750 | 320 s | 135 s |
+
+Load times vary a lot between runs on the same machine (317 took 156 s for the whole load in October), so
+read this as "about half", not as exact seconds. Production has not been measured.
+
+**What stays the same:** the filter (including the trimmed copy of incremental funds), columns, indexes, planner
+statistics, and `READ UNCOMMITTED`. The other 14 tables still use the ordinary steps.
+
+| Question | Answer |
+|---|---|
+| How was it checked? | Whole scratch files built with the flag off and on, compared byte for byte, for the True North, Pravega and Artha funds, full and trimmed copies |
+| Can the files differ at all? | SQLite's schema-change counter always does. The row order of `capital_commitments` sometimes does, with the flag on or off: its query has no `ORDER BY` and MySQL picks between two indexes |
+| What if MySQL stops half-way, or a row is refused? | The load fails, as with the flag off. `.import` itself skips a refused row and exits 0, so the script fails on any message it prints |
+| Any text that is copied differently? | Two cases, neither present in the dump: the literal text `###NL###` (and the other markers) is now kept, where the old path turns it into a newline; a NUL byte becomes `\0`, where the old path cuts the text there |
+| Does Cucumber cover it? | No. The suite's source is SQLite, which always takes the ordinary steps |
+
 ---
 
 ## One entry, before and after
