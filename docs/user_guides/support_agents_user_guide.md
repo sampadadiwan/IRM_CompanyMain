@@ -277,7 +277,7 @@ Runs nightly data integrity checks across each fund and produces a health score 
 | Check | What it verifies |
 |---|---|
 | Check commitment overflows | Any LP whose total called amount exceeds their commitment. |
-| Check missing/stale valuations | Portfolio companies with no valuation updated within N days. |
+| Check missing/stale valuations | Portfolio companies the fund still holds with no valuation updated within N days. |
 | Check stale FX rates | Currencies whose exchange rate has not been updated within N days. |
 
 **Configuration fields:**
