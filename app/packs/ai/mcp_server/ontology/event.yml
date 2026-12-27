@@ -1,15 +1,15 @@
 # Ontology for fund calendar events (Event rows attached to a Fund) as exposed over MCP.
 #
 # Generated tool surface + query validation, like every other entity (see capital_call.yml).
-# Only events whose owner is a Fund are listed; meetings on deals, investors etc. are not exposed.
+# Without a record only events whose owner is a Fund are listed; with record_type and record_id, those of that record.
 ---
 entity: event
 label: Fund Event
 model: Event
 area: funds
 description: >-
-  A meeting, call or reminder on a fund's calendar (e.g. an investment committee, an LP call, a
-  board meeting). Capital call due dates, distribution dates, side letter obligations and
+  A meeting, call, committee, board meeting or reminder on the calendar of a fund, or of any one record (a portfolio company, an
+  investor, a deal). Capital call due dates, distribution dates, side letter obligations and
   compliance duties are NOT events - read those with list_fund_deadlines.
 
 relationships:
@@ -42,9 +42,21 @@ fields:
     sortable: true
 
 returned_only:
+  note:
+    type: string
+    description: On the first row - what this answer leaves out. Say it.
   fund:
     type: string
-    description: Name of the fund the event is attached to.
+    description: Name of the fund the event is attached to. Empty for an event on another kind of record.
+  about:
+    type: string
+    description: The record the event is on.
+  investor:
+    type: string
+    description: The investor or company it is with, when it is on one of their records.
+  deal:
+    type: string
+    description: The deal, when it is on a deal or on an investor's row in one.
   description:
     type: text
     description: The event's notes or agenda, if any.
@@ -60,7 +72,8 @@ returned_only:
 
 unavailable:
   owner_type:
-    reason: Always "Fund" here - this tool only lists fund events.
+    reason: Without a record only fund events are listed.
+    use_instead: record_type and record_id parameters
   fund_id:
     reason: Events are attached to funds polymorphically; there is no fund_id column.
     use_instead: fund_ids parameter
@@ -69,6 +82,9 @@ unavailable:
     use_instead: start_time
 
 caveats:
+  - >-
+    An empty description means no agenda is recorded, and no attendees means nobody has been invited in CapHive. Say so: both are answers. Never
+    make an agenda or a guest list out of the title.
   - >-
     Times are datetimes: start_time_gteq: "2026-11-23" means from midnight on that day. To get a
     whole day, use start_time_gteq the day and start_time_lt the next day.
@@ -79,7 +95,18 @@ tools:
   list_fund_events:
     kind: list
     summary: >-
-      Use it for questions about what is scheduled for a fund - meetings, calls, committees,
-      reminders - and when.
+      Use it for questions about what is scheduled - meetings, calls, committees, reminders - and when. For "when is this company's next board
+      meeting" pass record_type "Investor" and the company's id: an empty answer means no date is recorded.
     params:
+      record_type:
+        type: string
+        description: "Only events on this kind of record and what is under it; with fund_ids too, the record must be the fund or one of its own (e.g. Investor for an investor or a portfolio company, Deal, Loan)."
+      record_id:
+        type: integer
+        description: That record's ID.
+      words:
+        type: array
+        items:
+          type: string
+        description: "Up to five words to look for in the title or the agenda, e.g. [\"board\"]. Any one of them is enough."
       fund_ids:

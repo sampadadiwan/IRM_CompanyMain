@@ -26,7 +26,7 @@ class JarvisReviewPack::Fund # rubocop:disable Style/ClassAndModuleChildren
   MATERIAL_CHANGE = { "XIRR" => 1.0 }.freeze
   MATERIAL_MULTIPLE = 0.05
   VARIANTS_NAMED = 12
-  BASIS = "TVPI, DPI, RVPI and XIRR are net, at LP level; MOIC is gross, on the fund's investments"
+  BASIS = "TVPI, RVPI and XIRR are after fees and costs and before carry, at LP level; DPI is what was paid out; MOIC is gross, on the fund's investments"
   RATIO_EXPLAINED = 3
   MISSING_EXPLAINED = 4
   # Ratios last worked out longer ago than this are stale

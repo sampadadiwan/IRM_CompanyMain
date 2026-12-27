@@ -1,0 +1,17 @@
+# Gold item G153 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G153
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: Who owes us the most?
+firm: Demo Capital 1
+rationale: Who to ring first
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Malhotra Holdings, 2.52 crore rupees over Calls 4 and 5
+  must_not:
+  - Vridhi

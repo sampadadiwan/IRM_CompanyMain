@@ -1,0 +1,22 @@
+# Gold item G503 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G503
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: What's left to close with Iyer on Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 6 of 8 steps are done; Transaction Documents, due 31 January, and Closing, due
+    10 February, are left
+  - 'open tasks: circulate the shareholders'' agreement by 31 December, collect the
+    signature pages by 5 January'
+  must_not:
+  - Iyer has closed
+  - diligence is still open

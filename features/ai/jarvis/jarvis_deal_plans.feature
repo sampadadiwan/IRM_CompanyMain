@@ -14,6 +14,7 @@ Feature: Jarvis plans for deals
   # H14, D3 — a deal and its first investor, one click
   Scenario: A new deal with an investor in it
     Then Jarvis is offered "move_deal_stage"
+    And every lookup the actions name is one Jarvis has
     And Jarvis is not offered "record_loan_draw"
     When Meera asks Jarvis to prepare:
       | action            | name       | in deal | investor       | amount    |

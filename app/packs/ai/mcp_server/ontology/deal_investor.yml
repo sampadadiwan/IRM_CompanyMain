@@ -25,7 +25,7 @@ fields:
     description: Where the investor came from.
   deal_lead:
     type: string
-    description: Who at the firm leads this investor.
+    description: Who at the firm leads this investor. Leading an investor does not by itself let that person open the deal.
     sortable: true
   last_interaction_date:
     type: date
@@ -35,21 +35,24 @@ fields:
     type: money
     stored_as: total_amount_cents
     currency: the deal's currency
-    description: Primary plus secondary amount plus fee.
+    description: >-
+      New shares plus existing shares plus fee. Never set it against the deal's target: that is for new shares only.
     sortable: true
     aggregatable: true
   primary_amount:
     type: money
     stored_as: primary_amount_cents
     currency: the deal's currency
-    description: Amount in new shares.
+    description: >-
+      Amount in new shares; also called primary, ticket or cheque. It is interest, not money signed or paid, and it is what
+      counts towards the deal's target.
     sortable: true
     aggregatable: true
   secondary_investment:
     type: money
     stored_as: secondary_investment_cents
     currency: the deal's currency
-    description: Amount in existing shares.
+    description: Amount in existing shares, bought from the current holders (also called secondary). It does not count towards the target.
     aggregatable: true
   fee:
     type: money
@@ -64,17 +67,52 @@ returned_only:
     description: Pipeline row ID — pass it as deal_investor_id to list_deal_steps.
   status:
     type: string
-    description: Active, Pending or Declined (returned only, not filterable).
+    description: >-
+      One of the deal's own statuses, often Active, Pending, Declined and Complete. Not filterable: use the who argument. Pending means they
+      have not said yes; Declined means they are out.
   current_step:
     type: string
-    description: The pipeline step the investor is on.
+    description: >-
+      The step the investor is on, not one they have finished: "NDA Signed" here means the NDA is not signed yet.
   days_idle:
     type: integer
     formula: today − last_interaction_date (or the row's last update when no interaction is recorded)
     description: Days since anything happened on this row.
   stagnant:
     type: boolean
-    description: Whether days_idle is past the deal's own stuck threshold (stagnant_days).
+    description: >-
+      Also called stuck, quiet or cold: days_idle is past the deal's own threshold (quiet_after_days in the summary). Never true for an
+      investor who declined or has finished.
+  pre_money_valuation:
+    type: string
+    description: The value of the company before the new money, for this investor.
+  steps_done:
+    type: integer
+    description: Steps finished, out of steps_total. steps_skipped is there when some were skipped.
+  current_step_due:
+    type: date
+    description: When the current step is due by the deal's plan; current_step_days_late when that day has passed.
+  late_steps:
+    type: integer
+    description: Open steps past their due date. Which ones is list_deal_steps with late_only.
+  last_step_due:
+    type: date
+    description: >-
+      When the last open step is due by the plan; last_step_days_after_closing when that is after the deal's closing date, so on the plan
+      this investor will not be through in time.
+  next_open_task:
+    type: string
+    description: The earliest open task on this investor, with next_open_task_due; late_tasks counts the late ones. All of them are in list_tasks.
+  documents_on_file:
+    type: string
+    description: >-
+      Names of the documents filed on this investor or its steps in this deal, that the user may open. A signed paper filed on another deal
+      is not about this one.
+  decline_reason:
+    type: string
+    description: >-
+      Why they declined, as picked from the deal's list; "not recorded" when nobody picked one. What was said beyond that is in the notes
+      (list_notes with record_type DealInvestor and this row's id), if anybody wrote one.
   view_link:
     type: string
     description: Relative CapHive URL for the pipeline row.
@@ -87,14 +125,49 @@ unavailable:
   json_fields:
     reason: Custom field values are not returned.
 
+caveats:
+  # Not under `unavailable`: that would also take the comment out of list_record_history, where the firm's staff can read it today
+  - The comment written beside a decline reason is not returned here, only the reason.
+  - >-
+    current_step is the step the investor is on, not one it has finished: "NDA Signed" there means the NDA is not signed yet. What is
+    finished is counted in steps_done and listed by list_deal_steps.
+  - >-
+    A deal records interest. It does not record a probability, a forecast, a weighted pipeline, which questions were answered, who opened a
+    document, or money signed or paid: say it is not recorded, and never give a percentage chance.
+  - >-
+    This lookup sends and changes nothing. Moving an investor to another step is done on the deal page by completing the current step, and
+    a nudge with Bulk Nudge there.
+
 tools:
   list_deal_pipeline:
     kind: list
     summary: >-
-      Use it for "why is this deal stuck" questions: each investor's step, amount and days idle, for
-      one deal. Find the deal_id with list_deals.
+      One deal's investors. Use it for who is in and for how much, how much interest there is against the target and how much is still to
+      find, where each investor has got to, who has gone quiet or is stuck, who declined and why, and who can see the deal. Find the
+      deal_id with list_deals. For one investor's notes, tasks and papers on the deal, then call about_record with record_type DealInvestor and the row's id.
+    notes:
+      - >-
+        Answers { summary, rows }. summary is the whole deal, added up on the server whatever was filtered: new shares of investors still in
+        against the target, how much of that is pending, still_to_find, existing shares and fees, what declined (apart), the deal page's own
+        Committed (Active) figure, investors at each step and new shares by source. Read every total from it. Never add up the rows: they
+        can hold investors who declined.
+      - >-
+        view access answers who can see the deal: each investor, whether Bulk Nudge would reach them and why not; the firm's staff who can
+        and cannot open the deal; and the names of the files in the data room and in Deal Documents, which are two folders with separate access.
     params:
       deal_id:
         type: integer
-        description: The deal's ID, from list_deals.
-        required: true
+        description: The deal's ID, from list_deals. Needed unless deal_investor_id is given.
+      deal_investor_id:
+        type: integer
+        description: One investor's row in a deal (the id of a row here). Works without deal_id. Comes without the deal's summary.
+      who:
+        type: string
+        enum: [still_in, declined, all]
+        description: >-
+          Whose rows. still_in leaves out investors who declined: use it for who is in, amounts, steps and who is quiet. Without it every row
+          comes back, except that an aggregate then covers still_in.
+      view:
+        type: string
+        enum: [investors, access]
+        description: investors (the default), or access for who can see the deal. access takes no query and no aggregate.

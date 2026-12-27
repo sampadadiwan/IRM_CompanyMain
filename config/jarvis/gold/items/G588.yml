@@ -1,0 +1,20 @@
+# Gold item G588 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G588
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: Do two rules in Fund I make the same entry?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: each entry name comes from one rule only, in every quarter since the fund
+    began'
+  - running totals beside a figure have the same name; they are not doubles
+  must_not:
+  - the management fee is made twice

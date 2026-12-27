@@ -105,9 +105,9 @@ Once the chat is open, you will see a welcome screen with a text input at the bo
 
 The welcome screen shows sample questions you can try:
 
-- "How do I create a capital call?"
-- "What's the process for investor onboarding?"
-- "How do I generate a distribution notice?"
+- "Why is this investor's uncalled commitment what it is?"
+- "Why didn't this capital call notice go out to everyone?"
+- "How is the management fee worked out for this fund?"
 
 Each suggestion has two parts: click its text to put it in the question box (so you can edit it first), or click **Ask** beside it to send it straight away.
 
@@ -117,7 +117,11 @@ Each suggestion has two parts: click its text to put it in the question box (so 
 2. Type your question in plain English (**Shift+Enter** starts a new line)
 3. Press **Enter** or click the round blue arrow button
 
-Your question appears straight away, with a "Thinking…" line under it while the agent works. Responses typically appear within a few seconds. If the agent cannot be reached, the answer reads **Not answered** with the reason and your question is put back in the box so you can press **Enter** to try again.
+When you open the chat from a record's page, a **This page: …** button above the question box shows which record your question is about. Leave it on to ask about that record, or click it to leave the page out.
+
+Under the question box, **Model** shows which AI model answers. It normally starts on Gemini Helium. Your own choice applies from your next question; the list holds the models your company has a key for.
+
+Your question appears straight away, with an "Investigating…" line under it while the agent works. A simple question is answered within seconds; one that needs your records looked up can take up to a minute. If the agent cannot be reached, the answer reads **Not answered** with the reason and your question is put back in the box so you can press **Enter** to try again.
 
 ---
 
@@ -156,13 +160,11 @@ The agent can search your previous support conversations for context on recurrin
 
 ### When the Support Assistant is switched on: "why" questions
 
-For organisations where CapHive has switched on the **Support Assistant**, the same chat also answers
+The **Support Assistant** is the same chat under its newer name. As well as "how do I" questions, it answers
 **"why"** questions about your own records, such as *"Why didn't Ravi get the call notice?"* or *"Why is my
 management fee this amount?"*. It works them out by looking at your organisation's data, as you, and at how
 CapHive calculates things, and then explains the result in plain words.
 
-- **The suggestions change** to why-questions, for example "Why didn't this capital call notice go out to
-  everyone?".
 - **Your question gets an "Investigating…" line** while it is worked on, with short steps under it such as
   "Looking up investors" or "Reading how the app works this out". You can leave the window open; the answer
   appears by itself.
@@ -173,8 +175,10 @@ CapHive calculates things, and then explains the result in plain words.
 - **Access questions get one fixed reply.** If the answer depends on something you may not see, it says:
   *"You don't have access to this, or it isn't available to you. Please contact support if you think you
   should."* It does not explain access rules.
-- **Limits:** 50 questions per person per day and 2,000 characters per question, on the web and on
-  WhatsApp together.
+- **Limits:** 50 questions per person per day, on the web and on WhatsApp together, unless CapHive has set
+  another number for your organisation, and 2,000 characters per question.
+- **It can fix a Word template for you.** Ask it to check a document template. If it finds problems it can fix
+  itself, ask for the fix, read the warning, and reply "yes, overwrite". That is the only thing it can change.
 
 Who has it: CapHive switches it on per organisation, and your company admin must also have **AI client
 integration** on in Settings with your role allowed. Investor (LP) logins never get it, on the web or on
@@ -189,6 +193,7 @@ records up, and it says so and offers to pass your question to CapHive support.
 | Area | What it can look up | Switched on by |
 |---|---|---|
 | Funds | Funds, capital calls, commitments, remittances, distributions, fund formulas, fee rates, call fees and the fee lines on a remittance, portfolio companies and valuations | Funds in your module access |
+| Loans | A debt fund's loans, payments due, receipts, income, covenants, what needs attention, and the fund's own borrowing | Funds, plus the organisation's debt funds feature |
 | Account entries | Account entries and how one was worked out | Funds, plus the organisation's Account entries feature |
 | Units | Fund units | Funds, plus the organisation's Units feature |
 | Deals | Deals, each investor's pipeline step and days idle, and a deal's steps | Deals in your module access |
@@ -224,8 +229,8 @@ When the agent references a specific CapHive feature, it will typically include 
 
 After every agent response, you will see two icons beneath the message:
 
-- **Thumbs Up** — Click if the response was helpful and accurate
-- **Thumbs Down** — Click if the response was unhelpful, incorrect, or incomplete
+- **Thumbs Up** (**Helpful**) — Click if the response was helpful and accurate
+- **Thumbs Down** (**Not helpful**) — Click if the response was unhelpful, incorrect, or incomplete
 
 ### Why Rating Matters
 
@@ -280,11 +285,21 @@ The agent may escalate for several reasons:
 
 ### Starting a New Conversation
 
-Click the **New** button in the chat window's header to start a fresh conversation. Your next question starts it; your previous conversation is saved and listed under **Conversations**.
+Click the **New chat** button (pencil icon) in the chat window's header to start a fresh conversation. Your next question starts it; your previous conversation is saved and listed under **Conversations**.
 
 ### Viewing Past Sessions
 
 Click the **Conversations** button in the chat window's header. The window shows your past conversations, newest first and grouped Today / Yesterday / Previous 7 days / Older, each with its first question and when it last changed; a search box filters them. Click one to open it — a question you then ask continues that conversation. A conversation handed to the CapHive support team shows an **Escalated** badge. When the window is maximised, the list stays beside the chat.
+
+### Sharing, Downloading or Deleting a Conversation
+
+With a conversation open, the window's header also has:
+
+| Button | What it does |
+|---|---|
+| **Copy link to this conversation** | Copies a link to a read-only page of the conversation. A colleague can open it only if they are in your company, have the Support Assistant, and can open every record the conversation links to |
+| **Download as PDF** | Saves the questions and answers as a PDF |
+| **Delete this conversation** | Removes it from your list after you confirm. Its link and PDF stop working. This cannot be undone |
 
 ### Session Auto-Expire
 
@@ -321,13 +336,19 @@ Once it is switched on, every fund manager user with the **employee** role can u
 **How do I get back to a previous conversation?**
 Open the chat window and click **Conversations** in its header. It lists your past conversations, newest first; click one to open it and keep asking in it. See [Viewing Past Sessions](#viewing-past-sessions).
 
+**What is the difference between the Customer Support Agent and the Support Assistant?**
+None: they are two names for the same chat. The bubble and the agent's card say **Customer Support Agent**, and the menus and newer screens say Support Assistant. It answers how-to questions from these guides and explains why your own records show what they show. The CapHive support team are people; the chat passes your question to them when it cannot help.
+
+**How is it different from the Portfolio Assistant and the other chat bubbles?**
+The Customer Support Agent helps you use CapHive and explains its figures, on every fund-side page. The [Portfolio Assistant](support_agents_user_guide#7-11-portfolio-assistant) answers questions about your portfolio companies, on their pages, and the LP Assistant answers investors about their own holdings. If you are not sure, ask the Customer Support Agent.
+
 ### Using the chat and managing conversations
 
 **How do I ask the agent a question?**
 Open the chat window, type your question in plain English in the box at the bottom and press **Enter**. On a new conversation you can also click a suggested question's text to fill it in, or its **Ask** button to send it at once. See [Asking Questions](#asking-questions).
 
 **How do I start a fresh conversation?**
-Click **New** in the chat window's header. Your current conversation is saved and stays available under **Conversations**. See [Starting a New Conversation](#starting-a-new-conversation).
+Click **New chat** (pencil icon) in the chat window's header. Your current conversation is saved and stays available under **Conversations**. See [Starting a New Conversation](#starting-a-new-conversation).
 
 **How do I rate a response?**
 Click the **Thumbs Up** or **Thumbs Down** icon under the agent's message. Rating is optional and takes one click. See [Rating Responses](#rating-responses).
@@ -339,10 +360,25 @@ Click **Thumbs Down**, type a short note in the box that appears (for example "t
 Tell the agent in the chat, for example "I want to talk to someone from support". The agent escalates the conversation with the reason **Customer Requested** and tells you it is handing the question to the support team. See [When the Agent Escalates to a Human](#when-the-agent-escalates-to-a-human).
 
 **Can I make the chat panel bigger or move it?**
-Yes. Click **Maximize** in the header for full screen, drag the blue header bar to move the panel, or drag its edges to resize it. Click **Maximize** again to restore the normal size.
+Yes. Click **Maximise** in the header for full screen, drag the header to move the window, or drag its edges to resize it. Click **Maximise** again to restore the normal size.
 
 **Can I delete a conversation?**
-No. The chat panel has no delete option, so past sessions remain in **History**. Start a **New** conversation if you want a clean slate.
+Yes. Open it and click **Delete this conversation** (bin icon) in the window's header, then confirm. It leaves your list, and its link and PDF stop working. This cannot be undone, and it does not give back any of today's questions.
+
+**How do I share a conversation with a colleague?**
+Open the conversation and click **Copy link to this conversation** in the window's header, then send the link. Your colleague sees it read-only, and only if they are in your company, have the Support Assistant, and can open every record the conversation links to. For anyone else, use **Download as PDF** and check what it contains before you send it.
+
+**How do I save a conversation as a PDF?**
+Open the conversation and click **Download as PDF** in the window's header. The PDF holds your questions, the answers and the line that shows what each answer was based on.
+
+**How do I choose which AI model answers?**
+Use the **Model** list under the question box. It holds the models of the AI providers your company has a key for, and the choice applies from your next question. A conversation remembers the last model you used in it. If the list is short, a company admin can add keys under [**Agents → LLM Keys**](/support_agents/llm_keys).
+
+**How do I ask about the record I am looking at?**
+On the record's page press **S**. The button above the question box reads **This page: …** with the record's name, so you can ask "why is this amount so low?" without naming it. Click the button to switch it off for a general question.
+
+**Can it check or fix a document template?**
+Yes. Ask it to check the template by name, or open the template and ask about this page. It lists the merge fields that will not fill. If it can fix them, ask for the fix: it shows a warning, and changes the file only if your next message says "yes, overwrite", within 15 minutes. The old file is kept as a copy. You must be allowed to edit the template.
 
 **How is the Customer Support Agent turned on for my organisation?**
 CapHive switches on the permission for your organisation, then your company admin allows **Fund Managers** under **AI Client Integration (MCP)** and checks the agent under [**Company menu → Agents**](/support_agents). It is then on for every fund manager user with the employee role, not for one person only. See [How It Is Switched On](#how-it-is-switched-on).
@@ -353,10 +389,10 @@ CapHive switches on the permission for your organisation, then your company admi
 It answers immediately, at any time, from the same user guides the support team uses, and usually includes the exact menu path to follow. If it cannot help, it hands your question to the support team with the conversation attached, so you do not have to explain it again.
 
 **What kinds of questions can I ask?**
-"How do I…" questions about any CapHive feature, "Show me / how many…" questions about your organisation's live data (investors, funds, capital calls, KYC and more), and follow-ups on things you asked before. See [What the Agent Can Help With](#what-the-agent-can-help-with).
+"How do I…" questions about any CapHive feature, "Why…" questions about a figure or a record ("why did this investor get no notice?"), "Show me / how many…" questions about your organisation's live data (investors, funds, capital calls, KYC and more), and follow-ups on things you asked before. See [What the Agent Can Help With](#what-the-agent-can-help-with).
 
 **What can the agent not do?**
-It cannot create, update or delete records, give investment or market advice, or see other organisations' data. Engineering-level questions are escalated to the support team. See [What It Cannot Help With](#what-it-cannot-help-with).
+It cannot create, update or delete records (the one exception is fixing a Word template after you say "yes, overwrite"), give investment or market advice, or see other organisations' data. Engineering-level questions are escalated to the support team. See [What It Cannot Help With](#what-it-cannot-help-with).
 
 ### What happens when I…
 
@@ -376,12 +412,12 @@ An escalation record is created, your session is marked as escalated, and an ema
 Your session returns to normal and the "has been escalated" note stops appearing in replies. The platform does not email you automatically; the support team contacts you directly if your question needs an answer from them.
 
 **What happens when I start a new conversation?**
-The old session is saved in **History** and the agent starts without its context. It can still search your past conversations when a question refers back to them.
+The old session is saved under **Conversations** and the agent starts without its context. It can still search your past conversations when a question refers back to them.
 
 ### The Support Assistant ("why" questions)
 
 **Why does my chat show "Investigating…" instead of answering at once?**
-Your organisation has the Support Assistant switched on, so each question is worked out in the background: it looks up your records and how CapHive calculates them before answering. That takes longer than a guide lookup, usually under a minute. The steps under "Investigating…" show what it is doing; the answer replaces them by itself, so you do not need to refresh. See [When the Support Assistant is switched on](#when-the-support-assistant-is-switched-on-why-questions).
+Each question is worked out in the background: the assistant looks up your records and how CapHive calculates them before answering. That takes longer than a guide lookup, usually under a minute. The steps under "Investigating…" show what it is doing; the answer replaces them by itself, so you do not need to refresh. See [When the Support Assistant is switched on](#when-the-support-assistant-is-switched-on-why-questions).
 
 **Why did the assistant only say "You don't have access to this, or it isn't available to you"?**
 The answer needed a record or a feature you may not see, or that is not available to your organisation. The assistant never explains access rules, so this one reply is all it gives. If you think you should have access, contact your company admin or CapHive support; they can check your role and the feature switches.
@@ -390,16 +426,19 @@ The answer needed a record or a feature you may not see, or that is not availabl
 It is the CapHive release the assistant read and the time it read your data. If you report an answer as wrong, include this line so the support team can see exactly what the assistant was looking at; a later release or later data can give a different answer.
 
 **Can the Support Assistant change my data?**
-No. Every lookup is read-only and runs as you, so it sees exactly what you can see on screen and nothing more. To change something, follow the **What to do** steps in the answer yourself.
+No, with one exception: it can fix the merge fields in a Word template, and only after you reply "yes, overwrite" to its warning. Everything else is read-only and runs as you, so it sees what you can see on screen and nothing more. To change something else, follow the **What to do** steps in the answer yourself.
 
 **What happens if I ask more than 50 questions in a day?**
-The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; it only applies to this chat. Questions asked on the web and on WhatsApp count towards the same 50, and deleting a conversation does not give questions back. On WhatsApp, a question over 2,000 characters gets *"Question is too long (2,000 characters at most)"*, and if CapHive switches the Support Assistant off for your organisation, your next WhatsApp question gets *"This assistant is no longer available."*, even in a conversation already under way.
+The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; CapHive can set a different number for your organisation. Questions asked on the web and on WhatsApp count towards the same 50, and deleting a conversation does not give questions back. On WhatsApp, a question over 2,000 characters gets *"Question is too long (2,000 characters at most)"*, and if CapHive switches the Support Assistant off for your organisation, your next WhatsApp question gets *"This assistant is no longer available."*, even in a conversation already under way.
 
 **My answer says "The answer was interrupted. Please ask again." Why?**
 The background work stopped before it finished, for example during a CapHive release. Nothing was changed; ask the question again.
 
 **Why can't I see the Support Assistant when a colleague can?**
-It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden while CapHive support is logged in as you, so they never open your conversations; CapHive support's own login in your organisation can use it.
+It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. CapHive support staff always have it; when they are logged in as you, their conversations are kept apart from yours, and neither side sees the other's.
+
+**A colleague cannot open the conversation link I sent. Why?**
+The link works only for someone in your company who has the Support Assistant and can open every record the conversation links to. If one of those records is outside their access, the whole conversation is refused. It also stops working once you delete the conversation. Send them the PDF instead, if they may see what is in it.
 
 **Why does the assistant say it can't look up deal records (or open-ended fund records) for me?**
 That part of CapHive is switched off for your organisation, or it is not in your module access, so the assistant is not given those lookups at all. It cannot read the records and will not guess figures for them; it offers to pass the question to CapHive support instead. Ask your company admin to add the module to your access, or CapHive to switch the feature on for your organisation. The change applies from your next question. See [What the Support Assistant can look up](#what-the-support-assistant-can-look-up).
@@ -434,16 +473,16 @@ The chat bubble is part of the web dashboard, so use it from a browser. CapHive 
 The agent remembers messages within the current session and can search your past sessions when relevant. It does not carry the full context of old sessions into a new one.
 
 **Can I go back to a previous conversation?**
-Yes. Click **History** in the chat header to see and switch between past sessions.
+Yes. Click **Conversations** in the chat header to see and switch between past conversations.
 
 **The escalation note keeps appearing in every reply. How do I stop it?**
-The note shows until the support team resolves the escalation on their side. It belongs to that one session, so clicking **New** starts a conversation without it while the escalated question is still being handled.
+The note shows until the support team resolves the escalation on their side. It belongs to that one session, so clicking **New chat** starts a conversation without it while the escalated question is still being handled.
 
 **The agent described a menu or button I cannot see. What should I do?**
 Some menus depend on your role or on features enabled for your organisation, so the item may be hidden for you. Click **Thumbs Down** and note what you see instead; the support team uses this to correct the guide.
 
 **The agent started a new session on its own. Why?**
-Sessions expire after 30 minutes without a message, so your next question opens a fresh session. The earlier conversation is still in **History**. See [Session Auto-Expire](#session-auto-expire).
+Sessions expire after 30 minutes without a message, so your next question opens a fresh session. The earlier conversation is still under **Conversations**. See [Session Auto-Expire](#session-auto-expire).
 
 ---
 
@@ -654,7 +693,7 @@ The form for taking action on this item (see [Taking Actions on Feedback](#takin
 
 ## Understanding Judge Scores
 
-Every response from the Customer Support Agent is automatically scored by an AI judge on three dimensions:
+When the judge is switched on for a client, every response from the Customer Support Agent is scored by an AI judge on three dimensions:
 
 | Dimension | Score Range | What It Measures |
 |-----------|------------|------------------|
@@ -817,7 +856,7 @@ Click **View** on its row. Feedback items open their review page and escalations
 Super-admins manage them from [**Support Mapping**](/support_client_mappings) in the sidebar. A mapping must be enabled and not past its end date for you to see that client's items. See [Entity Scoping and Client Mappings](#entity-scoping-and-client-mappings).
 
 **Where do I turn the automatic judge on or off for a client?**
-Open the client entity's **Company Profile**, click **Edit**, and use the **CS Agent — Response Quality Judge** section: **Enable LLM-as-Judge** and **Judge Model**. The judge is on by default for every entity.
+Open the client's **Customer Support Agent** from Company menu → [**Agents**](/support_agents), click **Edit**, and use the **Response Quality Judge** section: tick **Enable LLM-as-Judge** and choose a **Judge Model**, or leave it blank for the default. It runs only when the box is ticked.
 
 ### Working the queues
 
@@ -876,7 +915,7 @@ No. The dashboard is strictly scoped to your enabled mappings. If you need anoth
 When the judge is enabled for the entity, every agent response is scored in the background by a separate AI model on completeness, grounding and actionability (0–3 each, 9 total). Responses scoring below 5 are marked **Needs Review** and appear in the Feedback Queue. See [Understanding Judge Scores](#understanding-judge-scores).
 
 **Can I change the judge scoring threshold?**
-No, the below-5 threshold is fixed at the platform level. What you can change per entity is whether the judge runs and which model it uses, on the entity's **Edit** page.
+No, the below-5 threshold is fixed at the platform level. What you can change per entity is whether the judge runs and which model it uses, on the Customer Support Agent's **Edit** page.
 
 **What should I do if I see the same question failing repeatedly?**
 This usually means a gap in the user guides. Check which guide files the agent searched on the detail page and whether they contain the answer; if not, update the guide and use **Re-test** to confirm the fix.
@@ -903,5 +942,4 @@ The re-test needs the user's question that came before the flagged response in t
 - [Support Agents](support_agents_user_guide) — how agents, including this one, are set up, edited and enabled per entity.
 - [AI Features](ai_features_user_guide) — overview of the other AI tools in CapHive, including the Support Bot.
 - [LLM Configuration Guide](llm_configuration_guide) — provider keys and default model used by chat assistants.
-- [Entities](entities_user_guide) — the Company Profile edit page that holds the CS judge settings.
 - [Investor Access Tutorial](investor_access_tutorial) — a frequent support topic the agent answers from the guides.

@@ -22,7 +22,10 @@ fields:
     sortable: true
   rule_type:
     type: string
-    description: What kind of rule it is (e.g. allocation, computation, percentage).
+    description: >-
+      What kind of rule it is, by its exact name: GenerateAccountEntry, GenerateAccountEntryMultiple, AllocateAccountEntry-Name,
+      AllocateAccountEntry-EntryType, AllocatePortfolioInvestment, AllocateAggregatePortfolios, AllocateForPortfolioCompany, CumulateAccountEntry,
+      Percentage, GenerateCustomField, GenerateFinancialStatementLines and others. Use rule_type_cont, e.g. "Allocate" for every rule that shares out.
     sortable: true
   entry_type:
     type: string

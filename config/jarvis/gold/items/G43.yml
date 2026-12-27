@@ -4,8 +4,8 @@ status: ready
 source: faq
 question: Where do I record a payment an investor made?
 scenario: demo_base
-notes: capital_calls_user_guide FAQ
+notes: Answer taken on 27 December 2026 from capital_calls_user_guide.
 expect:
   type: B
   facts:
-  - Remittance payment steps
+  - open the remittance, Payments tab, New Payment

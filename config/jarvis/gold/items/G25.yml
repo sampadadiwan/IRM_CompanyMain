@@ -7,4 +7,9 @@ scenario: demo_base
 expect:
   type: B
   facts:
-  - regenerate steps
+  - open that investor's remittance and choose Actions, Generate Documents
+  - an approved notice must be unapproved first
+  - the investor's KYC must be verified
+  must_not:
+  - generating the notice sends it
+notes: Answer taken on 27 December 2026 from capital_calls_user_guide.

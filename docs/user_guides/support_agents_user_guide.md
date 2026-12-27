@@ -1,6 +1,6 @@
 # Support Agents User Guide
 
-Support Agents are AI-powered automation tools that run checks, extract data, generate reports, and send alerts on your behalf. Each agent targets a specific operational area — KYC, distributions, e-signing, data quality, deal management, and more — and can be triggered manually, from a portfolio company page, or on a recurring schedule.
+Support Agents are AI-powered automation tools that run checks, extract data, generate reports, and send alerts on your behalf. Each agent targets a specific operational area — KYC, distributions, e-signing, data quality, deal management, and more — and can be triggered manually, from the record it works on, or on a recurring schedule.
 
 > **Where to find it:** Top-bar [**Company menu → Agents**](/support_agents); click an agent card to open it and use **Run Now** on its **General** tab, or **Setup All Agents** on the list page to provision every agent. Needs the **company_admin** role, and each agent must be enabled for your entity by CapHive support.
 
@@ -33,6 +33,7 @@ Support Agents are AI-powered automation tools that run checks, extract data, ge
    - [Investor Presentation Analyst](#7-10-investor-presentation-analyst)
    - [Portfolio Assistant](#7-11-portfolio-assistant)
    - [LP Assistant: WhatsApp Conversations](#7-12-lp-assistant-whatsapp-conversations)
+   - [Other Agents](#7-13-other-agents)
 8. [Frequently Asked Questions](#8-frequently-asked-questions)
 9. [Frequently Asked Questions: AI Governance & Compliance](#9-frequently-asked-questions-ai-governance-compliance)
 10. [Related Guides](#10-related-guides)
@@ -63,9 +64,11 @@ Open the **Company menu** (house icon at the top right) and choose [**Agents**](
 
 Click **Setup All Agents** in the top-right header. A popup lists every agent that will be created or updated. Agents that are already fully configured are not touched. Click **Run Setup** to provision them.
 
-This is idempotent — it is safe to run multiple times. Running setup after a platform update adds any newly available agents or configuration fields without overwriting anything you have already customised.
+You can run it more than once. Running setup after a platform update adds any newly available agents or configuration fields and keeps the settings you have changed on each agent's **Edit** page.
 
-After setup, every agent appears as a card on the index page grouped by category (Ops, Finance, Portfolio, Onboarding). Agents that CapHive support has not enabled for your entity still appear, with a **Disabled** badge on the card.
+> **Schedules are different.** Running setup again puts the **Schedule** tab of these agents back to its starting values: E-Sign Monitor, Data Quality, Note Summarizer, Deal Management, Investor Presentation Analyst, Side Letter Obligations and CP/CS Extraction. If you changed the time, the frequency or who is notified, note it down first and set it again afterwards.
+
+After setup, every agent appears as a card on the index page grouped by category (Ops, Finance, Portfolio, Onboarding). Loan agents appear only if your company has debt funds. Agents that CapHive support has not enabled for your entity still appear, with a **Disabled** badge on the card.
 
 ### What Setup Creates
 
@@ -73,7 +76,7 @@ For each agent type included in the platform:
 
 - A **FormType** record that holds the agent's configuration fields.
 - The agent's **configuration fields** (e.g. checkboxes, text inputs) with default values.
-- A **SupportAgent record** with the agent enabled and its default JSON configuration.
+- A **SupportAgent record** with the agent enabled and its default JSON configuration. Loan agents are created switched off; tick **Enabled** on the agent's **Edit** page to start using one.
 - A **schedule** where applicable (e.g. daily for E-Sign Monitor, monthly for Note Summarizer).
 - **Seed files** where required (e.g. the default investor scoring rubric for Deal Management Agent).
 
@@ -131,6 +134,10 @@ Several agents can be triggered in context — from the record they operate on:
 - **Portfolio Company Agent** — from a Portfolio Company page → **Misc** → **Run Portfolio Company Agent**.
 - **Portfolio Scoring Agent** — from a Portfolio Company page → **Misc** → **Run Scoring Agent**.
 - **KPI Report Analyst** — from a Portfolio Company page → **Misc** → **Run KPI Report Analyst**. See its [guide](agents/kpi_report_analyst_agent_user_guide).
+- **Investor Presentation Analyst** — from a Portfolio Company page → **Misc** → **Run Presentation Analyst**.
+- **CP/CS Extraction** — from a portfolio investment → **Actions** → **Run CP/CS Agent**. See its [guide](agents/cp_cs_extraction_agent_user_guide).
+- **Side Letter Obligations** — from a commitment's **Side Letters** tab → **Run SLO Agent**. See its [guide](agents/side_letter_obligation_agent_user_guide).
+- **Loan agents** — from a fund's loans. See [Loan agents](managing_loans_user_guide#loan-agents).
 - **Note Summarizer Agent** — from a record's notes list → **Summarise Notes**.
 - **Deal Management Agent** — from a Deal page → the agent card's **Run Now** button.
 
@@ -258,7 +265,7 @@ Monitors the e-signature pipeline daily. Surfaces documents that have been stuck
 
 | Field | Description |
 |---|---|
-| Send e-sign reminders | When Yes, surfaces documents past the reminder threshold in the report. |
+| Send e-sign reminders | Has no effect today: the agent reports, and never emails signers. |
 | Flag expired/voided documents | When Yes, includes expired, cancelled, or voided documents in the report. |
 | Reminder after (days) | Days a document may remain in "requested" state before appearing in the report. Default: 3. |
 
@@ -479,6 +486,31 @@ Investors can ask your LP Assistant questions about their own holdings on WhatsA
 
 **What you never see:** a conversation the investor had with another fund manager's assistant. Each fund manager and login gets its own conversation.
 
+### 7.13 Other Agents
+
+These agents have their own guides, or work from their own screens.
+
+| Agent | What it does | More |
+|---|---|---|
+| **Portfolio Company** | Checks each portfolio company for missing KPI reports, documents and valuations | [Guide](agents/portfolio_company_agent_user_guide) |
+| **KPI Report Analyst** | Reads the documents on KPI reports and saves the key points as notes | [Guide](agents/kpi_report_analyst_agent_user_guide) |
+| **Portfolio Report** | Writes the sections of an AI Portfolio Report on one company | [Guide](agents/portfolio_report_agent_user_guide) |
+| **Fund Stats** | Brings your funds' key figures together in one report | **Run Now** on its page, or from the funds list or a fund |
+| **Call Notice** | Checks that a capital call is ready before its notices go out | [Guide](agents/call_notice_agent_user_guide) |
+| **Cash Flow Assistant** | Works out each fund's cash position, how long it lasts and the next capital call to make | [Guide](agents/cash_flow_assistant_agent_user_guide) |
+| **Remittance Reconciliation** | Matches the deposits on a bank statement to what investors owe on one capital call | [Guide](agents/remittance_reconciliation_agent_user_guide) |
+| **RTA Reconciliation** | Compares your unit records with the registrar's file | [Guide](agents/rta_reconciliation_agent_user_guide) |
+| **Side Letter Obligations** | Lists and tracks what your side letters promise | [Guide](agents/side_letter_obligation_agent_user_guide) |
+| **CP/CS Extraction** | Lists the conditions to meet before and after an investment closes | [Guide](agents/cp_cs_extraction_agent_user_guide) |
+| **Template Fix Agent** | Repairs merge fields in Word templates | [Guide](agents/template_fix_agent_user_guide) |
+| **Customer Support Agent** | Answers how-to and "why" questions in the support chat | [Guide](customer_support_agent_user_guide) |
+| **Loan Setup** | Fills in a new loan's terms from a description or a term sheet | [Loan agents](managing_loans_user_guide#loan-agents) |
+| **Loan Receipts** | Reads a bank statement and proposes which loan payment each amount settles | [Loan agents](managing_loans_user_guide#loan-agents) |
+| **Loan Covenants** | Reads a loan agreement or a borrower's accounts and proposes covenants and results | [Loan agents](managing_loans_user_guide#loan-agents) |
+| **Loan Review** | Sums up each lending fund: late payments, cash, income, covenants, loans about to end | [Loan agents](managing_loans_user_guide#loan-agents) |
+
+The loan agents only propose: a person checks and saves what they find.
+
 ---
 
 ## 8. Frequently Asked Questions
@@ -489,7 +521,7 @@ Investors can ask your LP Assistant questions about their own holdings on WhatsA
 Click the house icon at the top right to open the **Company menu**, then choose [**Agents**](/support_agents). The page lists every agent as a card grouped by category (Ops, Finance, Portfolio, Onboarding), with a filter box to search by name, category or description.
 
 **The Agents item in the Company menu is greyed out with a lock icon. Why?**
-The menu item is locked when no support agent is enabled for your entity; hovering shows "AI Agents are disabled. Contact support to enable it". Agents are licensed per entity by CapHive, so contact CapHive support and name the agents you want. See [Entity Flags](#entity-flags).
+The menu item is locked when no support agent, and no Support Assistant, is enabled for your entity; hovering shows "AI Agents are disabled. Contact support to enable it". Agents are licensed per entity by CapHive, so contact CapHive support and name the agents you want. See [Entity Flags](#entity-flags).
 
 **Who can see and use the Support Agents page?**
 Only users with the **company_admin** role see your entity's agents; other employees get an empty list. Editing, running, scheduling and deleting agents all require **company_admin**, and **Setup All Agents** and **LLM Keys** are available to company admins and CapHive support. See [Admin Role](#admin-role).
@@ -501,13 +533,16 @@ On the [Support Agents](/support_agents) page, click the agent's card to open it
 On the [Support Agents](/support_agents) page, click **LLM Keys** at the top right. This opens the [**AI Provider Keys**](/support_agents/llm_keys) page, where you enter a key per provider and pick the **Default LLM Model**. See [Configuring LLM Keys](#3-configuring-llm-keys).
 
 **Can I run an agent from the record it works on instead of the agents page?**
-Yes, for several agents. On a Portfolio Company stakeholder page, open **Misc** for **Run Portfolio Company Agent** or **Run Scoring Agent**; on a KYC record, open **KYC Actions** for **Run Kyc Onboarding Agent**; on a record's notes list, click **Summarise Notes**. A locked, greyed-out item means that agent is not enabled for your entity.
+Yes, for several agents. On a Portfolio Company stakeholder page, open **Misc** for **Run Portfolio Company Agent**, **Run Scoring Agent**, **Run Presentation Analyst** or **Run KPI Report Analyst**; on a KYC record, open **KYC Actions**; on a portfolio investment, **Actions → Run CP/CS Agent**; on a commitment's **Side Letters** tab, **Run SLO Agent**; on a notes list, **Summarise Notes**. A locked, greyed-out item means that agent is not enabled for your entity.
 
 **Where can I read investors' WhatsApp chats with our LP Assistant?**
 Open the Company menu (house icon) → [**Agents**](/support_agents), open the **LP Assistant** and click the **WhatsApp Conversations** tab. It lists each investor's conversation, newest first. Click the investor's name for the full transcript.
 
 **Why don't I see the WhatsApp Conversations tab on the LP Assistant?**
 Only company admins of your entity see it, and only on the LP Assistant. Other agents have no such tab, and an employee without the company admin role does not see it or open it by link. Ask a company admin to give you the role if you need to read these chats.
+
+**Where are the loan agents?**
+Loan Setup, Loan Receipts, Loan Covenants and Loan Review are on the [**Agents**](/support_agents) page if your company has debt funds. The first three start from the loan screens, not from **Run Now**: **Add loan → Describe in words**, **Dues → Read bank statement**, and a loan's **Credit → Read a document**. See [Loan agents](managing_loans_user_guide#loan-agents).
 
 ### Creating, updating and managing agents
 
@@ -516,6 +551,9 @@ Go to [**Company menu → Agents**](/support_agents), click **Setup All Agents**
 
 **Can I add a single agent by hand instead of running setup?**
 Yes. On the [Support Agents](/support_agents) page, open the **New Support Agent** dropdown and pick the agent type, fill in the form and save. The dropdown only lists agent types whose configuration forms already exist for your entity, so run **Setup All Agents** first if it is empty.
+
+**How do I switch on a loan agent?**
+Loan agents are created switched off. Open the agent on the [**Agents**](/support_agents) page, click **Edit**, tick **Enabled** and save. This needs the Company Admin role and a company with debt funds. Loan Review can also run by itself every Monday: tick **Enable scheduled runs for this agent** on its **Schedule** tab.
 
 **How do I change an agent's settings?**
 Open the agent, stay on the **General** tab and click **Edit**. You can change the name, description, category, **Enabled**, **Enable on Demand Run**, **Enable Chat Assistant**, **AI Model** and the agent-specific configuration fields described in the [Agent Reference](#7-agent-reference).
@@ -570,7 +608,7 @@ To check what the assistant told your investors and follow up where an answer wa
 ### What happens when I…
 
 **What happens when I click Run Setup?**
-CapHive creates any missing agent records (enabled, with the default AI model), their configuration fields and defaults, default schedules and seed files such as the scoring rubric. Values you already customised are never overwritten, nobody is notified, and it does not license agents for your entity.
+CapHive creates any missing agent records (enabled, with the default AI model), their configuration fields and defaults, default schedules and seed files such as the scoring rubric. Settings you changed on an agent's **Edit** page are kept, but the **Schedule** tab of most scheduled agents goes back to its starting values. Nobody is notified, and it does not license agents for your entity.
 
 **What happens when I click Run Now?**
 After you confirm, the run is queued in the background and a progress panel shows each step, or a batch panel when the agent covers several funds or companies. A new entry appears in **Execution History** as a manual run, and the panel's status badge updates when it finishes.
@@ -613,6 +651,12 @@ Up to 50 questions a day for each fund manager and login, each at most 2,000 cha
 
 ### Troubleshooting and edge cases
 
+**Why does an agent have no Run Now button?**
+Some agents do not work that way. The assistants (LP Assistant, Portfolio Assistant, Customer Support Agent) only answer questions in a chat. Loan Setup, Loan Receipts and Loan Covenants need a loan, a statement or a document, so their page says where to start them instead.
+
+**My agent's schedule went back to the default. Why?**
+Someone ran **Setup All Agents**, which resets the **Schedule** tab of most scheduled agents: frequency, time, time zone, on or off, and which outcomes are notified. Open the agent's **Schedule** tab, set it again and click **Save Schedule**. KPI Report Analyst and Loan Review keep their schedules.
+
 **The "Run Now" button is greyed out. What should I do?**
 The agent is not enabled (licensed) for your entity, and its **General** tab shows a red **Disabled** badge. Contact CapHive support to enable that agent; your own admin cannot switch it on from the agent's page.
 
@@ -638,7 +682,7 @@ Deal Management Agent runs per deal, scoped to one deal's data room and investor
 Check that presentations are attached to KPI reports, not only to the portfolio company, and that their names contain one of the substrings in **Presentation document names** (case-insensitive). The defaults are `Investor Update`, `Board Deck`, `Management Presentation`, `Quarterly Update` and `Investor Presentation`.
 
 **Is it safe to run Setup All Agents again?**
-Yes, setup is idempotent. It only creates what is missing and merges new configuration keys without overwriting existing values, so run it after every platform update to pick up new agents and fields.
+Yes, with one thing to check afterwards. It creates what is missing and keeps the settings on each agent's **Edit** page, so run it after a platform update to pick up new agents and fields. It does reset the **Schedule** tab of most scheduled agents, so set your own times again. See [Setting Up Agents](#2-setting-up-agents).
 
 **How do I prevent an agent from sending emails during a test run?**
 Set the agent's email or recipient field to a test address before running, or temporarily turn off its send-report or notify-email field. For entity-wide suppression, tick **Sandbox** on **Company menu → Company Profile** → **Edit** so all notifications go to the sandbox emails instead.
@@ -709,3 +753,5 @@ No. The platform does not track user behaviour, record users, or perform adverti
 - [Connect Claude via MCP](mcp_server/user_guide_mcp_connect_claude) — querying the same data from an external AI client.
 - [KYC Onboarding Agent](agents/kyc_onboarding_agent_user_guide) — step-by-step guide to the most commonly used onboarding agent.
 - [Data Quality Agent](agents/data_quality_agent_user_guide) — the nightly fund health score and fix-it list in detail.
+- [CP/CS Extraction Agent](agents/cp_cs_extraction_agent_user_guide) — closing conditions from investment agreements.
+- [Managing Loans](managing_loans_user_guide) — the loan screens where the loan agents work.

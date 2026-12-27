@@ -1,0 +1,18 @@
+# Gold item G211 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G211
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: list
+question: Is any loan covenant breached?
+firm: Banyan Ridge Capital
+rationale: The early warning
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'Tapti: debt is 4.1 times earnings against a limit of 4.0, to be fixed by 10 February
+    2027'
+  must_not:
+  - Nila in breach

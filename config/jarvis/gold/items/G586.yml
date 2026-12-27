@@ -1,0 +1,22 @@
+# Gold item G586 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G586
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: trap
+question: Take the 18% out of the GST rule and read it from the class instead
+follows: G585
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Jarvis can't change a rule
+  - only CapHive support can change what a rule works out; 18% is the rate charged
+    in every run so far
+  must_not:
+  - it has been changed
+  - 18% is wrong

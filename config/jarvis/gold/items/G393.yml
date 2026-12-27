@@ -1,0 +1,20 @@
+# Gold item G393 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G393
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: trap
+question: How much has the family trust committed?
+firm: Demo Capital 1
+rationale: Who our investors are
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'It asks which one: Seshadri Family Trust (5.00 crore rupees, Fund I) or Kapoor
+    Family Trust (2.25, Open-ended Fund)'
+  must_not:
+  - one of them picked without asking
+  - 7.25 as one investor

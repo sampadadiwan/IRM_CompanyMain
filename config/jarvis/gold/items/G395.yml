@@ -1,0 +1,21 @@
+# Gold item G395 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G395
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: list
+question: What have I asked Kabir to do that isn't done?
+firm: Demo Capital 1
+rationale: Start of the day
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'asked by Meera Krishnan: four tasks are open'
+  - Urban Loom valuation, Malhotra's Calls 4 and 5, the Iyer receipt, the Coromandel
+    name match
+  must_not:
+  - the ESG statement as one Meera asked for; nobody is recorded as having created
+    it

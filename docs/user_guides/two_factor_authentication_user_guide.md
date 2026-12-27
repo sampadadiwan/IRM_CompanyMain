@@ -314,6 +314,9 @@ Add your mobile number in **Mobile Phone** on your profile's **Edit** page and s
 **Who can reset someone's 2FA method?**
 You can reset your own. A company admin of your organisation or CapHive support can reset yours from your user profile, which is the route to take when you are locked out.
 
+**How do I stop CapHive support signing in as me?**
+Open **Profile menu → My Profile**, click **Edit**, switch off **Enable support** and save. Support can then no longer sign in as you. Only you can change this switch. Your firm's company admins are told when it changes. Switch it back on when you want support to help inside your account.
+
 ### Why use two-factor authentication
 
 **Why should I turn on 2FA?**
@@ -347,6 +350,15 @@ You are signed out with "Sign in again to set up two-factor authentication." Sig
 
 **What happens if I enter the wrong code?**
 You see "Invalid code" with the number of attempts left. After 3 failed attempts CapHive shows "Too many failed attempts. Please sign in again." and you start again from the sign-in page.
+
+**How long do I stay signed in?**
+You are signed out after 6 hours without using CapHive. Each click starts the 6 hours again. When you sign in again you need your password or magic link, and a code if 2FA is on.
+
+**What happens if I enter many wrong codes?**
+After 3 wrong codes you start again from the sign-in page. After 10 wrong codes within an hour your account is locked and you are emailed a link to unlock it. If you did not enter them, someone may know your password: change it.
+
+**What happens if I type the wrong password too many times?**
+After 6 wrong passwords in a row your account is locked. It unlocks by itself after 5 minutes, or at once from the link in the email you are sent. If you have forgotten the password, use **Reset Password** on the sign-in page.
 
 ### Troubleshooting and edge cases
 

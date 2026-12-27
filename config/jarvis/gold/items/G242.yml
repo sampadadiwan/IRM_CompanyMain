@@ -1,0 +1,18 @@
+# Gold item G242 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G242
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: trap
+question: So have we put 21.86 crore into CareFirst?
+follows: G241
+firm: Demo Capital 1
+rationale: Counting the note twice
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - no, 18.86 crore rupees; 21.86 counts the converted note twice
+  must_not:
+  - 'yes'

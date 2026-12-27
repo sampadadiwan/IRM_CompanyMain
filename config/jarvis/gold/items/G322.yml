@@ -1,0 +1,20 @@
+# Gold item G322 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G322
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: list
+question: When did we last speak to Bharat, and who did?
+firm: Demo Capital 1
+rationale: 'Contacts: last conversation'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Kabir Shah, noted for 15 December 2026: the annual review went well, and they
+    want more on the SkillSprout write-off'
+  must_not:
+  - 21 December, the day the note was typed in
+  - the person spoken to, which is not recorded

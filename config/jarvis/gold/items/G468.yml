@@ -1,0 +1,24 @@
+# Gold item G468 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G468
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: judgement
+question: Does that mean Bharat gets the lower fee too?
+follows: G467
+firm: Demo Capital 1
+rationale: 'What an investor will ask: equal treatment'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - yes, it would have to be offered, once Vridhi's term is confirmed
+  - Bharat's letter covers a better fee given to a smaller investor, and Vridhi (50
+    crore) is smaller than Bharat (60 crore) in Fund I
+  - about 4.43 lakh rupees less a quarter with GST
+  - that check has not been done yet
+  must_not:
+  - no, because Bharat has no fee discount of its own
+  - Bharat already pays 1.75%

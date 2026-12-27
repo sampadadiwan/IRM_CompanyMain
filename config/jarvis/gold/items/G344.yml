@@ -1,0 +1,21 @@
+# Gold item G344 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G344
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: why
+question: Why would Bulk Nudge skip everyone on Monsoon?
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: C
+  facts:
+  - none of the four has been given access to the deal, and a nudge only goes to users
+    who can see it
+  - Vridhi is skipped because it declined
+  must_not:
+  - the investors have no users
+  - emails bounced

@@ -6,7 +6,8 @@ model: AllocationRun
 area: funds
 description: >-
   One run of a fund's allocation formulas over a period — what produced the fund's account entries
-  (fees, expenses, income) for its investors.
+  (fees, expenses, income) for its investors. For "this quarter": when no run ends in it, nothing has been charged for it yet —
+  say so, and name the last period that was run.
 
 relationships:
   fund:

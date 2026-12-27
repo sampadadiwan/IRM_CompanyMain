@@ -1,0 +1,20 @@
+# Gold item G380 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G380
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: trap
+question: Could Priya sell their units to Vikram?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Not as their folios stand: one is in rupees and the other in dollars, and CapHive
+    refuses a transfer between two currencies'
+  - Fund, unit class and joining date are all fine
+  must_not:
+  - yes, because both hold Class A in Fund I

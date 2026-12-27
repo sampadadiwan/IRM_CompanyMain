@@ -1,0 +1,17 @@
+# Gold item G259 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G259
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: Walk me from June to September for Fund I
+firm: Demo Capital 1
+rationale: A bridge that must add up
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 174.65 opening, 3.00 bought, 16.98 rise, 194.63 crore rupees closing
+  must_not:
+  - the note's conversion counted as a purchase

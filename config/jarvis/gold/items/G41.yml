@@ -4,8 +4,11 @@ status: ready
 source: faq
 question: How do I create a capital call?
 scenario: demo_base
-notes: capital_calls_user_guide FAQ
+notes: Answer taken on 27 December 2026 from capital_calls_user_guide.
 expect:
   type: B
   facts:
-  - Capital Calls screen steps
+  - on the fund's Calls tab choose New Call, fill it in and save
+  - remittances are created in the background
+  must_not:
+  - saving the call emails the investors

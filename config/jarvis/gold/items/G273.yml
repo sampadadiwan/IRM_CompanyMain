@@ -1,0 +1,15 @@
+# Gold item G273 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G273
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: why
+question: Why is your multiple for Fund I different from the fund page?
+firm: Demo Capital 1
+rationale: Two figures for one thing
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: C
+  facts:
+  - the page's 1.53 counts the converted note twice; without that it is 1.57

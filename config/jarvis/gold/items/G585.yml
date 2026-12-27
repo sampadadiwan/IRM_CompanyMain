@@ -1,0 +1,21 @@
+# Gold item G585 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G585
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: Is the management fee rate typed into the rule, or read from the class?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'read from the class in all three funds: 2% and nil in Fund I and Fund II; 2%
+    and 1.25% in the open-ended fund'
+  - 'what is typed into the rules: GST at 18%, and a quarter as one fourth of the
+    year'
+  must_not:
+  - 2% is typed into the rule

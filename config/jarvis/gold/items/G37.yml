@@ -2,10 +2,14 @@
 id: G37
 status: ready
 source: skill
-question: Why is this investor's KYC still not verified?
+question: Why is Coromandel's KYC still not verified?
 scenario: demo_base
-notes: skills/kyc_not_verified.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: C
   facts:
-  - missing detail or pending check
+  - it was submitted and is waiting for the fund team to verify it
+  - the AML check shows a possible match to review
+  must_not:
+  - it is waiting on the investor
+firm: Demo Capital 1

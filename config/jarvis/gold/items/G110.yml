@@ -1,0 +1,18 @@
+# Gold item G110 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G110
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Whose KYC has expired?
+firm: Demo Capital 1
+rationale: Expired and verified can both be true
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - only Iyer Family Office, on 1 December 2026
+  - it still reads as verified
+  must_not:
+  - none, because Iyer is verified

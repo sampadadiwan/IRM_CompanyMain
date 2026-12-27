@@ -55,3 +55,35 @@ Then('the to commitment gains a copy of every from commitment remittance, paymen
   end
   expect(after[:fund_units]).to eq(@to_counts_before[:fund_units] + 1)
 end
+
+# As pressing Allocate Units on every call and Redeem Units on every distribution of the fund
+def press_units_on_everything
+  @fund.capital_calls.each { |call| FundUnitsJob.perform_now(call.id, "CapitalCall", nil, User.first.id) }
+  @fund.capital_distributions.each { |dist| FundUnitsJob.perform_now(dist.id, "CapitalDistribution", nil, User.first.id) }
+end
+
+Then('allocating and redeeming units again changes nothing for either commitment') do
+  # Verified, completed and priced: nothing but the transfer itself keeps the units from being given
+  copies = [@keep_to_cc.capital_remittances, @keep_to_cc.capital_distribution_payments]
+  copies.first.update_all(verified: true)
+  copies.last.update_all(completed: true)
+  before = [@keep_from_cc, @keep_to_cc].map { |cc| cc.fund_units.pluck(:id, :quantity) }
+  # The copies this is about: the seller had units for them, and the buyer's own have none
+  held = TransferredUnits.for_remittances(copies.first.pluck(:id)).settled
+  expect(held).not_to be_empty
+  press_units_on_everything
+  expect([@keep_from_cc, @keep_to_cc].map { |cc| cc.fund_units.reload.pluck(:id, :quantity) }).to eq(before)
+end
+
+Then('only what the to commitment pays after the transfer is given units') do
+  remittance = CapitalRemittance.find(TransferredUnits.for_remittances(@keep_to_cc.capital_remittances.pluck(:id)).settled.first)
+  # The buyer still owed on this call, and pays 1,000 more
+  more = 100_000
+  remittance.update_columns(call_amount_cents: remittance.collected_amount_cents + more, collected_amount_cents: remittance.collected_amount_cents + more)
+  CapitalRemittancePayment.insert_all!([{ fund_id: remittance.fund_id, entity_id: remittance.entity_id, investor_id: remittance.investor_id, capital_remittance_id: remittance.id,
+                                          amount_cents: more, folio_amount_cents: more, payment_date: Date.current, created_at: Time.current, updated_at: Time.current }])
+  2.times { press_units_on_everything }
+  units = FundUnit.where(owner_type: "CapitalRemittance", owner_id: remittance.id)
+  expect(units.count).to eq(1)
+  expect(units.first.amount.cents).to be_within(1).of(more)
+end

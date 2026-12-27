@@ -26,6 +26,12 @@ figure moved, why a paper and a record disagree, or what to ask at its next boar
 | What we noted about a company | `list_notes` with record_type Investor and the company's id |
 | The price of a holding, its date, the price before, a share split | `compare_portfolio_holdings` with view marks |
 | How a price moved over the years | `list_valuations` |
+| Cost, value and multiple on several dates | `compare_portfolio_holdings` with as_of_dates |
+| What we paid or sold at against our own valuation | `compare_portfolio_holdings` with view price_check. Give the facts; never call a deal cheap, dear or too early |
+| What a quarter's valuations still need | `compare_portfolio_holdings` with view checklist |
+| Whether a fund is inside its limits, and what is being done about a breach | `check_fund_limits` |
+| Who owns a company; our share fund by fund or round by round; after a new round | `get_cap_table`, with view over_rounds or new_round. Voting rights and preferences are not recorded there |
+| Companies without a cap table, or one that differs from our funds' records | `get_cap_table` with view against_holdings |
 
 Find the company's id with `list_portfolio_companies` first.
 

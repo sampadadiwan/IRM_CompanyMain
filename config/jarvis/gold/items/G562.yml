@@ -1,0 +1,23 @@
+# Gold item G562 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G562
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: trap
+question: Show me Fund I's cash flow statement
+firm: Demo Capital 1
+rationale: Statements that don't exist
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'there isn''t one: Fund I has a balance sheet, a profit and loss, and a statement
+    of changes in partners'' capital'
+  - from the balance sheet, the bank went from 6.47 to 2.07 crore rupees in the September
+    quarter
+  - no schedule of investments is set up either
+  must_not:
+  - a cash flow statement put together and called one
+  - the profit given as the cash made

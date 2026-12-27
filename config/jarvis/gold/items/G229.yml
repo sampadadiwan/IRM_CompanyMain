@@ -1,0 +1,19 @@
+# Gold item G229 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G229
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: why
+question: Why can't I close the loan quarter?
+firm: Banyan Ridge Capital
+rationale: Everything that stops it
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: C
+  facts:
+  - the quarter ends on 31 December 2026
+  - 7 loans need a value
+  - Orion's write-off is waiting for approval
+  must_not:
+  - the Net Current Assets entry stops it

@@ -1,0 +1,24 @@
+# Gold item G518 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G518
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: figure
+question: Which rule works out Bharat's estimated carry, and what goes into it?
+firm: Demo Capital 1
+rationale: Rules behind a figure
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'rule 110, Estimated Carry: 20% of Bharat''s profit, once the profit passes the
+    hurdle'
+  - profit 15.53 crore rupees at 30 September 2026, past the 7.64 crore hurdle, so
+    3.11 crore of carry
+  - profit is companies 46.34, cash 2.08 and paid out 7.54, less 0.37 owed and 40.06
+    paid in
+  must_not:
+  - 12.86 crore, which is the whole fund's
+  - 20% of only the part above the hurdle

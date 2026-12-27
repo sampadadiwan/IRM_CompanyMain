@@ -1,0 +1,17 @@
+# Gold item G181 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G181
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: list
+question: Which distributions can we close?
+firm: Demo Capital 1
+rationale: Finished against nearly finished
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - none in Fund I yet
+  must_not:
+  - Distribution 1, because everyone is paid

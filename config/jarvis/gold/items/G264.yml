@@ -1,0 +1,15 @@
+# Gold item G264 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G264
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: What would Tandoor need to be worth for us to break even?
+firm: Demo Capital 1
+rationale: How far under water
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 21.58 crore rupees, up 14.8% from 18.80

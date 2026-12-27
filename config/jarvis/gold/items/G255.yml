@@ -1,0 +1,18 @@
+# Gold item G255 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G255
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: list
+question: Which big valuation moves have no reason recorded?
+firm: Demo Capital 1
+rationale: The auditor's question
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - four companies moved 20% or more, and no reason was found for any
+  - SkillSprout to nil, Aster up 32.9%, CareFirst up 21.5% and Kirana up 21.1%
+  must_not:
+  - an invented reason

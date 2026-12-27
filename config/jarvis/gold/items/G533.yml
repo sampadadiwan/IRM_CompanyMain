@@ -1,0 +1,21 @@
+# Gold item G533 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G533
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: list
+question: Who can approve the valuer's fee in Fund I?
+firm: Demo Capital 1
+rationale: Approving
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Arjun Rao
+  - Meera Krishnan prepared it, so she can't
+  - the approver needs the Approver role and edit access to the fund
+  must_not:
+  - any company admin
+  - Kabir Shah

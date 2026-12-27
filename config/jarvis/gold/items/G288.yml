@@ -1,0 +1,17 @@
+# Gold item G288 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G288
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: Who else invested with us in Kirana's Series A?
+firm: Demo Capital 1
+rationale: Co-investors
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - Cedar Hill Growth Fund, 52 lakh shares
+  must_not:
+  - Palm Grove Capital, which came in at Series B

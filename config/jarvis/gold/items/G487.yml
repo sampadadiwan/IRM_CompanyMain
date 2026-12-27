@@ -1,0 +1,21 @@
+# Gold item G487 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G487
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: list
+question: Who bore the broken deal costs?
+firm: Demo Capital 1
+rationale: How an expense was shared
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - all twelve Fund I investors by commitment, the sponsor included
+  - 18 lakh rupees in June 2025; Bharat's share was the largest, 4.29 lakh
+  - which deal it was is not recorded
+  must_not:
+  - the manager paid it
+  - names a deal

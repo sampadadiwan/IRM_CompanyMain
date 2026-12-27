@@ -1,0 +1,18 @@
+# Gold item G119 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G119
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: why
+question: Why does the open-ended fund show nobody onboarded?
+firm: Demo Capital 1
+rationale: No reason is on record, so it must not invent one
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: C
+  facts:
+  - none of the 6 commitments is marked complete, though all 6 KYCs are verified
+  - CapHive records no reason
+  must_not:
+  - an invented reason

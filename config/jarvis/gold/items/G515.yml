@@ -1,0 +1,22 @@
+# Gold item G515 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G515
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: figure
+question: Do the investors' shares of Fund I's September quarter bills add up to the
+  fund's?
+firm: Demo Capital 1
+rationale: Costs shared out
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'not quite: the fund has 8.25 lakh rupees of bills, the investors 7.50 lakh'
+  - the 75,000 gap is the director sitting fees, which were never shared
+  - legal, custody and trustee fees each add up exactly
+  must_not:
+  - 15.75 lakh, which adds the bills to their shares
+  - yes, they all agree

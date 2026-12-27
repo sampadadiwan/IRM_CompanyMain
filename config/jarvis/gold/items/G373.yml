@@ -1,0 +1,24 @@
+# Gold item G373 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G373
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: What moved with it?
+follows: G372
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 5.00 crore rupees of commitment and 333,866 units
+  - 'Half the payment history of Calls 1 to 4: 3.35 crore rupees that Seshadri had
+    paid'
+  - Half the ledger entries, such as fees
+  - Distributions 1 and 2 came later, so each was paid its own share
+  must_not:
+  - the 3.35 was paid by Nilgiri
+  - past distributions moved to Nilgiri

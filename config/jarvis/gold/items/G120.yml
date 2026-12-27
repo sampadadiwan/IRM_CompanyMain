@@ -1,0 +1,19 @@
+# Gold item G120 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G120
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Which investors can't log in yet?
+firm: Demo Capital 1
+rationale: Jarvis has no lookup for logins, so this is a likely gap
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'Nilgiri: its login is not approved'
+  - 'no login recorded: Kapoor Family Trust, Mehta Holdings, Sundaram Investments,
+    Rao Family Office, Anita Desai and Vardhan Capital'
+  must_not:
+  - everyone can log in

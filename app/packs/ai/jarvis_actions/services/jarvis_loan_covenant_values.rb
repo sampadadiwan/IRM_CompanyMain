@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A covenant of the loan by its name, as get_loan lists them
+# A covenant of the loan by its name, as the loans lookup lists them (about one_loan)
 module JarvisLoanCovenantValues
   private
 

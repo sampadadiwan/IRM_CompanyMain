@@ -14,6 +14,7 @@ Feature: Jarvis plans for loans
     And Meera has started Jarvis
     And Meera has a passkey "MacBook Touch ID"
     Then Jarvis is offered "record_loan_receipt"
+    And every lookup the actions name is one Jarvis has
     When Meera asks Jarvis to prepare:
       | action              | loan             | amount  | received_on |
       | record_loan_receipt | Kaveri Logistics | 2400000 | 2027-03-31  |

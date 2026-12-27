@@ -17,11 +17,13 @@ module McpListToolSupport
   # @param fund_ids [Array<Integer>, nil] narrows to these funds (models with fund_id)
   # @param base [#call, nil] user → the rows the user may see, for a model whose own policy scope does
   #   not cover listing (its screen lists it under a parent); defaults to the model's Pundit scope
+  # @param wrap [#call, nil] the serialised rows (a CutList when cut) → what to answer instead of the bare list
+  # @param prepare [#call, nil] given the loaded rows once, before they are serialised, to read what they need in one query
   # @yieldparam record [ActiveRecord::Base] one row
   # @yieldreturn [Hash] its named fields
   # @return [MCP::Tool::Response]
   def list_response(server_context:, model:, query: {}, sort: nil, limit: nil, aggregate: nil,
-                    aggregate_field: nil, group_by_field: nil, fund_ids: nil, includes: [], base: nil, scope_name: nil, &serialize)
+                    aggregate_field: nil, group_by_field: nil, fund_ids: nil, includes: [], base: nil, scope_name: nil, wrap: nil, prepare: nil, &serialize)
     # E13 — an attribute, predicate or sort the ontology does not advertise is refused with the valid ones
     if (message = validation_error(query: query, sort: sort, scope: scope_name, aggregate: aggregate,
                                    aggregate_field: aggregate_field, group_by_field: group_by_field))
@@ -47,6 +49,8 @@ module McpListToolSupport
     rows = results.limit(FundAssistantDataManager.row_cap(limit))
     # .includes() with no arguments raises, so only when the tool names an association
     rows = rows.includes(*includes) if includes.any?
-    json(CutList.map(rows, &serialize))
+    prepare&.call(rows.to_a)
+    list = CutList.map(rows, &serialize)
+    json(wrap ? wrap.call(list) : list)
   end
 end

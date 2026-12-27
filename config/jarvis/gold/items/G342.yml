@@ -1,0 +1,22 @@
+# Gold item G342 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G342
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: What has to be done on Monsoon in the next seven days?
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'two late tasks for Ganga: send the NDA (7 December) and chase it (12 December)'
+  - 'Silverline: fix a date with the founders by 29 December, share the presentation
+    by 3 January'
+  - 'Iyer: circulate the shareholders'' agreement by 31 December'
+  - 'Bharat: open the data room by 2 January'
+  must_not:
+  - nothing is due

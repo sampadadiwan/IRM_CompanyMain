@@ -1,0 +1,15 @@
+# Gold item G186 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G186
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: Who has had the most back from Fund I?
+firm: Demo Capital 1
+rationale: Largest receiver
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Bharat Pension Trust, 7.54 crore rupees

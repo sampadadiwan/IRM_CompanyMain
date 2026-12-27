@@ -221,6 +221,21 @@ module AllocationReview
       end
     end
 
+    # [cents or nil] of one folio's entries of a name in each of some periods, newest first. One read for all of them, and one
+    # more only for a period with a shorter run inside it
+    def folio_amounts_in(periods, name, commitment_id)
+      return [] if periods.empty?
+
+      by_date = AccountEntry.where(fund_id: fund.id, capital_commitment_id: commitment_id, reporting_date: periods.map(&:first).min..periods.first.last, deleted_at: nil)
+                            .not_cumulative.where(name: name).group(:reporting_date).sum(:amount_cents)
+      periods.map do |dates|
+        next folio_amounts_between(dates, name)[commitment_id] if nested_ends(dates).any? { |day| by_date.key?(day) }
+
+        amounts = by_date.select { |date, _| dates.cover?(date) }.values
+        amounts.sum if amounts.any?
+      end
+    end
+
     # The folios' running total of one name as it stood at a period's end, kept for each portfolio company; nil when
     # there is none
     def running_total(dates, name, folio_ids: nil) = running_entries(dates, name, folio_ids).pick(Arel.sql("SUM(amount_cents)"))
@@ -242,8 +257,10 @@ module AllocationReview
 
     # When the run wrote its last entry: the nearest thing to when it ended, and later than its start when the same
     # run was repeated. A run that wrote nothing counts from when it was started.
+    # Never earlier than its start: the entries' time is written by MySQL's own clock, and where that keeps another time zone
+    # than the app (5h30 on a developer's machine) every run looked finished before it began, and its rules as changed since.
     def finished_at
-      @finished_at ||= AccountEntry.where(fund_id: fund.id, allocation_run_id: run.id).reorder(id: :desc).limit(1).pick(:created_at) || run.created_at
+      @finished_at ||= [AccountEntry.where(fund_id: fund.id, allocation_run_id: run.id).reorder(id: :desc).limit(1).pick(:created_at), run.created_at].compact.max
     end
 
     # ── Units ────────────────────────────────────────────────────────────────

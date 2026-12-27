@@ -175,6 +175,9 @@ Open the contract and choose **Add event**. Enter the lots (blank means all open
 **How do I record an interest-rate or other swap?**
 Choose **New contract** and pick **Interest-rate swap**, **Cross-currency swap**, **Total-return swap** or **Credit-default swap**. A swap needs the notional, maturity, counterparty and the ISDA/CSA agreement from the fund's documents. Record each periodic payment as a **Settlement** event with the net amount (received +, paid −); the swap stays open until its final settlement.
 
+**Are benchmark rates such as SOFR or MIBOR for loans loaded from here?**
+No. The market feeds load exchange rates and prices only. A floating-rate loan's benchmark rate is typed in on the fund's **Portfolio ▾ → Loans → Loan book → Benchmark rates**, once for the whole firm. See [Managing Loans](managing_loans_user_guide#floating-rates).
+
 ### Why use market data features
 
 **Why are features switched on per company and then per fund?**

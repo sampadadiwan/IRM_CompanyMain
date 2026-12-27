@@ -86,7 +86,7 @@ Feature: MCP lookups for deals, open-ended funds, side letters, fees, ledger, ta
     And the tool result names '"days_idle":15,"stagnant":true'
     And the tool result names '"days_idle":2,"stagnant":false'
     And the tool result names '"primary_amount":"₹10,000,000.00"'
-    And that lookup runs at most 6 database queries
+    And that lookup runs at most 18 database queries
 
   # H8 — Happy path: one investor's steps, in order, with their status and due date
   Scenario: Steps

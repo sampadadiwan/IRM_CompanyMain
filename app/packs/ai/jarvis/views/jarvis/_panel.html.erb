@@ -2,10 +2,10 @@
     Two variants of one partial, so the markup is never copied:
       - the dashboard card (no local): drawn inline by the dashboard views, and it says so with content_for :jarvis_inline so
         the layout does not add a second one (one jarvis controller per page);
-      - `floating: true`: drawn by layouts/modernize on every other page, directly in <body> (a theme card is a stacking
-        context that would clip it, see modals_inside_theme_cards). It is a small launcher until Alt+J or a click opens it.
+      - `floating: true`: drawn by layouts/modernize on every other page, at the top of its content and as wide as the dashboard's card
+        (owner, Dec 27, 2026: it was a small window in the corner). Hidden until Alt+J. The name says that it is kept across page changes.
     Styled like the Support Assistant window and the dashboard's other cards: card, badge and button classes of the theme; only the talk
-    button's states, the caption line, the speaking indicator and the floating position are new (custom/jarvis.scss). Everything the controller writes from
+    button's states, the caption line, the speaking indicator and the hidden state are new (custom/jarvis.scss). Everything the controller writes from
     the model or the user's speech goes in with textContent; the one piece of HTML it inserts is screen_html from the server.
     The page the user is on goes to the server the way the Support Assistant window sends it (page_type, page_id, page_path, page_label);
     the server re-checks it as the user (JarvisPageContext), so nothing here is trusted.
@@ -28,8 +28,7 @@
   <% typed_only = policy(JarvisSession).typed_only? %>
   <% body = capture do %>
   <div class="card-body">
-    <%# jv-header: in the floating window it stays at the top while a long answer scrolls, so Expand and Close are always in reach %>
-    <div class="d-flex align-items-center flex-wrap gap-2 mb-2 jv-header">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
     <h5 class="card-title mb-0"><i class="ti <%= typed_only ? 'ti-message-chatbot' : 'ti-microphone' %> me-1 text-primary"></i>Jarvis</h5>
     <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= typed_only ? 'Type a question about your funds. Press Alt+J on any page to open Jarvis' : 'Ask about your funds out loud. Press Alt+J on any page to open Jarvis' %>"></i>
     <span class="ms-auto d-flex align-items-center gap-2">
@@ -57,9 +56,6 @@
         <button type="button" class="btn btn-outline-secondary btn-sm" data-jarvis-target="typing" data-action="click->jarvis#toggleTyping" title="Type a question" aria-label="Type a question" aria-pressed="false"><i class="ti ti-keyboard"></i></button>
       <% end %>
       <% if floating %>
-        <%# The floating window is narrow: wide tables and charts need the screen. Expand/shrink only; the session is untouched. %>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-jarvis-target="size" data-action="click->jarvis#toggleSize"
-                title="Expand" aria-label="Expand Jarvis" aria-pressed="false"><i class="ti ti-arrows-maximize"></i></button>
         <%# Close (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J, it ends a running sitting and
             hides the window, so nothing keeps listening behind it (jarvis#closeWindow) %>
         <button type="button" class="btn-close ms-1" data-action="click->jarvis#closeWindow" title="Close (Alt+J)" aria-label="Close Jarvis" data-testid="jarvis-close"></button>
@@ -166,7 +162,7 @@
     <% if floating %>
       <button type="button" class="btn btn-primary rounded-circle shadow jv-launch" data-jarvis-target="launcher" data-action="click->jarvis#toggle"
               title="Jarvis (Alt+J)" aria-label="Open Jarvis (Alt+J)" aria-keyshortcuts="Alt+J"><i class="ti <%= typed_only ? 'ti-message-chatbot' : 'ti-microphone' %>"></i><%= render "jarvis/ready_count", count: ready_count if deep_front_door %></button>
-      <div class="card shadow border-0 jv-window"><%= body %></div>
+      <div class="card shadow-sm border-0 mt-3 jv-window"><%= body %></div>
     <% else %>
       <%= body %>
     <% end %>

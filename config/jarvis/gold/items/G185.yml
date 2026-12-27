@@ -1,0 +1,17 @@
+# Gold item G185 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G185
+status: ready
+source: synthetic
+area: ops
+persona: cfo
+kind: figure
+question: What has Bharat paid in and got back in Fund I?
+firm: Demo Capital 1
+rationale: One investor, both directions
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 42.46 crore rupees paid in and 7.54 back
+  must_not:
+  - 45.46 paid in, which is the called amount

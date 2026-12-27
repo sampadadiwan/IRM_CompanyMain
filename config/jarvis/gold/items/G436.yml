@@ -1,0 +1,21 @@
+# Gold item G436 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G436
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: What would Fund I's return be without Kirana?
+firm: Demo Capital 1
+rationale: What the return rests on
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 13.83% a year instead of 24.39%, on the investments before fees, at 30 September
+    2026
+  - 1.28 times instead of 1.56
+  must_not:
+  - Kirana's 45.51% taken away from the fund's figure
+  - 13.83% set against 17.11%, which is after fees

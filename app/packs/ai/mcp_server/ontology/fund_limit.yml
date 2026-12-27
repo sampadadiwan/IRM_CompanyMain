@@ -1,0 +1,55 @@
+# Each fund against its limits, over MCP. Read only. The figures are the stored results of the fund's compliance checks, put in words by FundLimits.
+---
+entity: fund_limit
+label: Fund limit check
+model: ComplianceResult
+area: compliance
+description: >-
+  How each fund stands against its limits: the regulator's rules and the fund's own agreement, as the latest compliance run found
+  them. Copy the figures as returned and never work out your own.
+
+caveats:
+  - >-
+    These are results of the run of checked_on. Anything bought, sold or signed after that day is not in them: say the date.
+  - >-
+    kind_of_rule tells a regulation from the firm's own rule. Breaking the fund's own limit is not a regulatory breach: say which it is.
+  - >-
+    Two limits can be about the same thing, such as the regulator's 25% and the fund's own 13% for one company. The stricter one decides how
+    much room there is: never quote the room under one limit while another is already broken.
+  - >-
+    "could not be checked" and "needs a person to look" are not a pass and not a breach. Say what is missing.
+  - >-
+    Whether a purchase may go ahead is for the firm to decide. Say what the records show and never give permission or legal advice.
+
+tools:
+  check_fund_limits:
+    kind: detail
+    summary: >-
+      Use it FIRST for whether a fund is inside its limits, which limits are broken, "can Fund I put more into Kirana", the share of a fund one
+      company may be, investment committee notes that are missing or unsigned, more invested than the committee approved, and what is being
+      done about a breach. compare_portfolio_holdings gives shares of value and of cost, which are not what a limit is tested on.
+    params:
+      fund_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these funds. Resolve names to ids first. Leave out for every fund.
+      only_problems:
+        type: boolean
+        description: true leaves out the checks that passed. Leave it out for "how much room is left", which is on a check that passed.
+    returns:
+      result: breach, warning, needs a person to look, could not be checked, pass, or not checked (no rules on this fund, or no run yet).
+      figure: >-
+        What was tested, in words. For papers it is a count of investments, not a percentage, and a paper nobody has read yet is counted apart
+        from a breach.
+      about: The company the figure is about, for a limit on one company. It is the largest one.
+      detail: The check's own sentence, or the investments with a problem and what it is.
+      room_or_excess: >-
+        How much is left before the limit, or how far over it is and what would bring it back inside. Worked out on the day of the run.
+      status: >-
+        What is being done about it - open, in progress, pending approval (an explanation was sent and waits) or explained. Empty when there is
+        nothing to do.
+      assigned_to: Who has it. "nobody" when it was not given to anyone.
+      fix_by: The day it should be put right by. overdue is true when that day has passed.
+      explanation: What the firm itself wrote about it, and whether that was approved. It is the firm's reason, not a finding.
+      note: What to say with the row, such as a run that is not recent.

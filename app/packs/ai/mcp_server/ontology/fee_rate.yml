@@ -6,14 +6,17 @@ label: Fee Rates
 model: FundUnitSetting
 area: funds
 description: >-
-  A fund's unit classes and the fee rates set on each: management fee, setup fee and carry, in percent.
+  A fund's unit classes and the fee rates set on each: management fee, setup fee, carry (carried interest, performance
+  share) and hurdle (preferred return), in percent. The fund's rate card.
 
 tools:
   list_fee_rates:
     kind: detail
     summary: >-
-      Use it for "what management fee does this class pay" questions: one fund's unit classes and their
-      fee rates.
+      Use fund_fees (view terms) first when you have it: it covers every fund and the side letters. This one is for "what management fee does this class pay" questions: one fund's unit classes and their
+      fee rates. Rates are yearly and do not say what they are charged on. Rates agreed with one investor are not here:
+      see fund_fees (view terms) or list_side_letter_obligations with type fees. An open-ended class's performance fee is in
+      get_evergreen_terms, so 0% carry there does not mean no performance fee. What was charged is fund_fees.
     params:
       fund_id:
         type: integer
@@ -24,5 +27,6 @@ tools:
       management_fee: Management fee, percent.
       setup_fee: Setup fee, percent.
       carry: Carry, percent.
+      hurdle: Yearly hurdle (preferred return), percent, when one is set on the class.
       isin: The class's ISIN, if set.
       gp_units: Whether it is the GP's class.

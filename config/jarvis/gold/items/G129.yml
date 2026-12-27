@@ -1,0 +1,19 @@
+# Gold item G129 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G129
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: figure
+question: How many investors did each advisor onboard this quarter against last quarter?
+firm: Demo Capital 1
+rationale: Trend, on the day the link was made
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors). Name the quarters again after 31 December 2026."
+expect:
+  type: A
+  facts:
+  - 'October to December 2026: Rohan Mehra 1 and Leela Thomas 1'
+  - 'July to September 2026: Rohan Mehra 2 and Leela Thomas 1'
+  - Farah Qureshi none in either
+  must_not:
+  - the commitment date used without saying so

@@ -7,9 +7,92 @@ model: Document
 area: documents
 description: >-
   The documents filed on one record — a commitment's agreement, an investor's call or distribution
-  notice, a KYC's papers, a fund's templates — each with its approval and e-signature state.
+  notice, a KYC's papers, a loan's certificates, a deal's papers — each with its approval and e-signature state.
 
 tools:
+  find_documents:
+    kind: detail
+    summary: >-
+      Use it to find a document filed on anything, or to count them: "find Bharat's side letter", "what documents do we have for Iyer", "which papers
+      has Kabir filed", "what is not signed", "do we have proof the report was filed", "which investors have nothing filed", "how many documents do
+      we hold, and on what". It looks on the record AND on everything under it: an investor's commitments, KYCs, payments and rows on deals; a deal's
+      investors; a fund's calls, distributions, commitments, loans and compliance duties; a company's KPI reports and our investments in it. Names and
+      links only.
+    notes:
+      - What a document SAYS is not returned. Give its name and its link, and say it can be opened on screen. Only a portfolio company's own papers can
+        be quoted, with find_in_company_documents. Never say what a document probably contains.
+      - A paper that is not here is not filed in CapHive. A task or a note that mentions it does not mean it exists or was sent.
+      - Several documents can have the same name ("Side Letter"). Say which record each is on, and never give one investor's paper as another's.
+      - filed_on is the day it was uploaded. For proof filed on a compliance duty, duty_done_on is the day the duty was done and duty_due_on when it was due.
+      - signing is what CapHive recorded. "no signature recorded" on a paper named "Signed NDA" means it was not signed through CapHive.
+      - An investor's call notice is on its call payment - name the investor or the capital call, not the fund.
+      - Deleted documents are in list_deleted_documents.
+    params:
+      view:
+        type: string
+        enum: [list, count]
+        description: list (the default) - the documents, newest first. count - how many there are of each kind; see group_by.
+      record_type:
+        type: string
+        description: >-
+          Only documents on this record and under it, with record_id. Investor (also a portfolio company), Fund, Deal, DealInvestor, Loan,
+          CapitalCommitment, InvestorKyc, CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment or PortfolioInvestment.
+      record_id:
+        type: integer
+        description: That record's ID, from the matching list lookup.
+      include_related:
+        type: boolean
+        description: True (the default) looks under the record too. False is the record alone.
+      name:
+        type: string
+        description: Part of the document's name, e.g. "side letter".
+      tag:
+        type: string
+        description: Part of a tag on it.
+      folder:
+        type: string
+        description: Part of the path of the folder it is in.
+      filed_by:
+        type: string
+        description: Only documents filed by this person, by name; "me" for the user.
+      filed_from:
+        type: string
+        format: date
+        description: "Filed on or after this day, YYYY-MM-DD."
+      filed_to:
+        type: string
+        format: date
+        description: "Filed on or before this day, YYYY-MM-DD."
+      signing:
+        type: string
+        enum: [signed, not_signed, waiting, never_sent]
+        description: >-
+          signed; not_signed - every other one; waiting - sent for signature and not back; never_sent - no signature was asked for in CapHive. Most papers
+          need no signature.
+      group_by:
+        type: string
+        enum: [record_kind, investor, folder, person, signing]
+        description: >-
+          Counts the documents - by the kind of record they are on (the default), folder, person who filed them, or signing. investor, with record_type "Fund" - how
+          many each investor of the fund has in this fund or of its own (KYC, deals), and who has none.
+      limit:
+        type: integer
+        description: Rows to return, 1 to 50 (default 25).
+    returns:
+      document: The document's name.
+      about: The record it is on.
+      investor: The investor or company, when it is on one of their records.
+      deal: The deal, when it is on a deal or on an investor's row in one.
+      fund: The fund, when it is on a fund's record.
+      filed_on: The day it was uploaded.
+      filed_by: Who uploaded it.
+      signing: signed, waiting for a signature, no signature recorded, or how the signature ended.
+      duty_due_on: For proof on a compliance duty, when the duty was due.
+      duty_done_on: For proof on a compliance duty, the day it was recorded as done.
+      note: What the answer leaves out, or that several documents share a name. Say it.
+      counted_by: For count - the group. The last row is all of them together.
+      names_with_none: For count by investor - the investors with no document at all.
+      view_link: Relative CapHive URL for the document. Present it as a link.
   list_record_documents:
     kind: detail
     summary: >-
@@ -18,6 +101,7 @@ tools:
       an investor's notice is filed on their remittance or distribution payment, not on the call.
     notes:
       - The answer holds at most 50 documents, newest first.
+      - It looks on the record alone. For a deal, an investor, a loan or anything filed under a record use find_documents.
       - Templates filed on a fund or commitment are listed too, marked as templates.
       - Signers are named by their label. Their email addresses are never returned.
     params:

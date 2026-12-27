@@ -244,7 +244,7 @@ When Jarvis speaks about a chart, the bars or points appear as it says each labe
 
 ## Open it and show me
 
-From the floating panel (Alt+J on any page) you can say "open Call 4" or "show me the outstanding". Jarvis opens only records it returned earlier in this sitting that you may open (a fund, capital call, commitment, distribution, investor or KYC) and rings a named card on a capital call, fund or investor page for 4 seconds. It never clicks or types for you. The page opening ends the sitting, as Jarvis tells you, so press Alt+J again there.
+From the Jarvis panel on any page but the dashboard (Alt+J) you can say "open Call 4" or "show me the outstanding". Jarvis opens only records it returned earlier in this sitting that you may open (a fund, capital call, commitment, distribution, investor or KYC) and rings a named card on a capital call, fund or investor page for 4 seconds. It never clicks or types for you. The page opening ends the sitting, as Jarvis tells you, so press Alt+J again there.
 
 ## Jarvis house rules
 
@@ -360,7 +360,7 @@ Yes. It carries on, and you get an alert in CapHive when it finishes or stops.
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.
 
 **How does a user open Jarvis on a page?**
-Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page a small panel opens at the bottom right and starts listening. There is no button for it: Alt+J is the only way to open Jarvis off the dashboard, so it never covers the corner of a page. Hold **Space** to talk. Press **Alt+J** again, or **Esc**, to end it; the panel closes. If the browser blocks the microphone, the panel stays open and says so.
+Press **Alt+J** with the cursor outside a text field. On the dashboard it starts the Jarvis card; on any other page the same panel opens across the top of the page and starts listening, and the page scrolls up to it if you were further down. It stays hidden until you press Alt+J: there is no button for it off the dashboard. Hold **Space** to talk. Press **Alt+J** again, or the **×**, to end it; the panel closes. **Esc** does not close it. If the browser blocks the microphone, the panel stays open and says so.
 
 **Why does Jarvis wait a moment after I let go of Space?**
 Jarvis keeps listening for about half a second after you release Space (or the microphone button), so the last word of your question is not cut off. If you press again within that moment it is the same question carrying on, not a new one. You will see "Thinking" straight away; the answer is not slowed noticeably.

@@ -1,0 +1,22 @@
+# Gold item G495 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G495
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Are we past the hurdle in Fund I?
+firm: Demo Capital 1
+rationale: 'Carry: the hurdle'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date. CapHive does not store the hurdle in rupees; working it out waits for the owner's decision.
+expect:
+  type: A
+  facts:
+  - "yes, all eleven investors who pay carry have carry built up, and none builds up below the hurdle"
+  - "the hurdle is 8% a year"
+  - "the hurdle in rupees is not held, so it cannot say by how much"
+  - "at 30 September 2026"
+  must_not:
+  - "the hurdle is 8% in total"
+  - "past the hurdle means capital has been returned"

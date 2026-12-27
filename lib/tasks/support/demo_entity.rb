@@ -785,5 +785,7 @@ class DemoEntity
   end
 end
 
-# Loaded last: it is a DemoEntity itself
+# Loaded last: they are DemoEntity classes themselves
 require_relative "demo_entity/debt_fund_only"
+require_relative "demo_entity/advisor_desk"
+require_relative "demo_entity/cap_tables"

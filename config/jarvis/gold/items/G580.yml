@@ -1,0 +1,22 @@
+# Gold item G580 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G580
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: What happens if we open a new class and forget its fee rate?
+firm: Demo Capital 1
+rationale: Complete
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Fund I and Fund II: with no settings for the class, the run stops at the management
+    fee; with the rate left at zero, it charges nothing and gives no warning'
+  - 'the open-ended fund: it charges nothing in both cases, with no warning'
+  - set the rate before the run; every class in use has settings today
+  must_not:
+  - it uses Class A's rate
+  - every fund would stop with an error

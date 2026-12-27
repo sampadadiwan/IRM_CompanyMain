@@ -1,0 +1,23 @@
+# Gold item G467 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G467
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: judgement
+question: How much have we overcharged them so far?
+follows: G466
+firm: Demo Capital 1
+rationale: 'Is it right: size of the gap'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - about 11 lakh rupees with GST, for January to September 2026, if the letter is
+    confirmed
+  - 9.38 lakh of fee and 1.69 lakh of GST
+  - the term is still waiting for review, so it is not yet a refund we owe
+  must_not:
+  - a confirmed refund
+  - a figure counted from the first year

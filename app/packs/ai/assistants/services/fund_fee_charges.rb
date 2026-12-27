@@ -1,0 +1,108 @@
+# frozen_string_literal: true
+
+# What was charged, by investor, fund or quarter: the management fee and the tax on it, or another fee by its name (fund_fees, view charged).
+class FundFeeCharges < FundFeeView
+  NO_TAX = "No tax on the fee is recorded"
+  # Entry types that hold a value or a total as of a day
+  BALANCE_TYPES = ["NAV", "Running Total"].freeze
+  BALANCE = "Carry is a balance as of a day, not a charge: use view carry."
+
+  def call
+    return other_fee if words
+
+    names = data.charge_names
+    @sums = data.sums(names, period.range, %w[quarter fund].include?(split) ? :reporting_date : :capital_commitment_id)
+    rows = send(:"#{split}_rows")
+    rows + totals
+  end
+
+  private
+
+  # ---- The management fee ----------------------------------------------------------------------------------------------------------------
+
+  # Every folio with an entry, the largest first. One that pays nothing is there with zero: it was not forgotten
+  def investor_rows
+    @sums.group_by { |fund, _, folio, _| [fund, folio] }.map { |(fund, id), rows| [rows, { **whose(id), fund: fund_name(fund), period: period.words, **charge(rows, fund), note: nil }] }
+         .sort_by { |rows, row| [-fee(rows), row[:investor].to_s] }.map(&:last)
+  end
+
+  # Every fund asked about, one with nothing charged too: leaving it out would read as if it were not there
+  def fund_rows
+    own = @sums.group_by(&:first)
+    data.asked_funds.map do |id|
+      rows = own.fetch(id, [])
+      { fund: fund_name(id), period: period.words, **charge(rows, id), charged_up_to: rows.select { |row| data.fee?(row[1]) }.pluck(2).max, note: fund_note(id) }
+    end
+  end
+
+  def quarter_rows
+    @sums.group_by { |fund, _, day, _| [day.beginning_of_quarter, currency(fund)] }.sort_by { |(quarter, code), _| [quarter, code] }
+         .map { |(quarter, _), rows| { period: FundFeePeriod.quarter_words(quarter), fund: rows.map { |row| fund_name(row.first) }.uniq.sort.join("; "), **charge(rows, rows.first.first), note: nil } }
+  end
+
+  def whose(id)
+    folio = data.all_folios[id]
+    { investor: folio&.investor || "A folio you cannot see", folio_id: folio&.folio_id }
+  end
+
+  def fee(rows) = rows.select { |row| data.fee?(row[1]) }.sum(&:last)
+  def tax(rows) = rows.select { |row| data.tax?(row[1]) }.sum(&:last)
+
+  def charge(rows, fund)
+    return { fee_charged: nil, tax_on_fee: nil, fee_with_tax: nil, tax_percent: nil } if rows.empty?
+
+    { fee_charged: amount(fee(rows), fund), tax_on_fee: amount_or_nil(tax(rows), fund), fee_with_tax: amount(fee(rows) + tax(rows), fund), tax_percent: (percent((tax(rows) * 100 / fee(rows)).round(2)) if fee(rows).positive? && tax(rows).positive?) }
+  end
+
+  # One for each currency, with what the rows alone do not say
+  def totals
+    return [nothing] if @sums.empty? && split != "fund"
+
+    notes = split == "fund" ? [] : data.asked_funds.map { |id| (words = fund_note(id)) && "#{fund_name(id)}: #{words}" }
+    @sums.group_by { |row| currency(row.first) }.map do |_, rows|
+      { row_type: TOTAL, (split == "quarter" ? :period : split.to_sym) => "Total", **(split == "quarter" ? {} : { period: period.words }), **charge(rows, rows.first.first), **mixed_tax(rows), note: sentence(*notes, named_as(rows)) }
+    end
+  end
+
+  # Over a fund that is taxed and one that is not, one percentage would be neither's
+  def mixed_tax(rows) = rows.pluck(0).uniq.many? && rows.select { |row| data.tax?(row[1]) }.pluck(0).uniq.size != rows.pluck(0).uniq.size ? { tax_percent: nil } : {}
+
+  def named_as(rows) = "Counted: the folios' entries named #{rows.pluck(1).uniq.sort.join(', ')}, without running totals"
+  def nothing = { row_type: TOTAL, split.to_sym => "Nothing charged", period: period.words, note: sentence(data.asked_funds.map { |id| "#{fund_name(id)}: #{fund_note(id) || 'nothing charged to this investor'}" }) }
+
+  # What has not been charged in the period, and where the fee stands
+  def fund_note(id)
+    last = data.last_charged(id)
+    # Every entry may sit in a run that is left out: that is not a fund that never charged
+    return data.run_note(id, period.range).presence || "No management fee has ever been charged in this fund" unless last
+
+    # A period that has not been run is not a period with no fee
+    behind = "The last management fee is for the period to #{date(last)}: nothing has been charged after that" if last < period.range.last
+    untaxed = NO_TAX unless data.taxed?(id)
+    together = "The fee is stored with its tax in it" if data.tax_inside?(id)
+    sentence(behind, untaxed, together, data.run_note(id, period.range))
+  end
+
+  # ---- Another fee -----------------------------------------------------------------------------------------------------------------------
+
+  # "Early Redemption Fee": who paid it, how much and when. It need not come from an allocation run
+  def other_fee
+    raise Refused, "A fee asked for by name is listed by investor: leave out split_by." unless split == "investor"
+
+    names = data.names_like(words)
+    raise Refused, BALANCE if names.empty? && data.all_names.any? { |name| name.downcase.include?(words.downcase.strip) && name.match?(FundFeeNames::CARRY_BALANCE) }
+    raise Refused, "No entry has #{words.to_json} in its name. Names with a fee in them: #{data.all_names.grep(/fee|load|charge/i).grep_v(FundFeeNames::NOT_A_CHARGE).first(12).join(', ').presence || 'none'}." if names.empty?
+
+    rows = data.grouped(charges_only(data.folio_entries(names, period.range)), :capital_commitment_id, :reporting_date)
+    return [{ row_type: TOTAL, investor: "Nobody", period: period.words, note: "No investor was charged this in the period" }] if rows.empty?
+
+    rows.sort_by { |row| [row[3], -row[4]] }.map { |fund, name, id, day, cents| { **whose(id), fund: fund_name(fund), fee: name, fee_charged: amount(cents, fund), charged_on_day: day, period: nil, note: nil } } + other_totals(rows)
+  end
+
+  # A balance as of a day must not be added up as if it were charged each time it is dated
+  def charges_only(entries) = entries.where("COALESCE(account_entries.entry_type, '') NOT IN (?)", BALANCE_TYPES)
+
+  def other_totals(rows)
+    rows.group_by { |row| currency(row.first) }.values.map { |own| { row_type: TOTAL, investor: "Total", fee_charged: amount(own.sum(&:last), own.first.first), period: period.words, note: "#{own.pluck(2).uniq.size} investors' folios" } }
+  end
+end

@@ -1,0 +1,21 @@
+# Gold item G458 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G458
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: how_to
+question: How do I let them see it?
+follows: G457
+firm: Demo Capital 1
+rationale: Preparing for an investor's question
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'Actions, Edit Fund, the Features step: switch on Fund ratios under What LPs see'
+  - each investor then sees the fund's ratios and only its own
+  must_not:
+  - investors would see each other's returns
+  - an email goes out

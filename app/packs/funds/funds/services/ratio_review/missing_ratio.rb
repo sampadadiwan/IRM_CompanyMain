@@ -146,8 +146,16 @@ module RatioReview
               nearest_dates: near.map { |d| date(d) } }
       stop = @on && probe
       out[:probe] = stop if stop
-      out[:what_to_do] = stop ? "Fix what the message names, then press Compute Ratios on the fund's Ratios tab for #{date(@on)}" : "Press Compute Ratios on the fund's Ratios tab for #{date(@on)}"
-      out
+      out[:what_to_do] = what_to_compute(stop)
+      # An open-ended fund is followed by its price per unit, and most firms never run ratios for it
+      out[:other_measure] = "#{@fund.name} is open-ended: its price per unit (NAV) is in list_fund_navs. Do not turn it into an IRR" if @fund.evergreen?
+      out.compact
+    end
+
+    # With no date at all (no ratio was ever stored, none was asked about) the sentence says to choose one
+    def what_to_compute(stop)
+      press = "ress Compute Ratios on the fund's Ratios tab #{@on ? "for #{date(@on)}" : 'and choose the date'}"
+      stop ? "Fix what the message names, then p#{press}" : "P#{press}"
     end
 
     # The dates ratios are stored for, nearest first (up to NEAREST)

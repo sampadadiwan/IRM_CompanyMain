@@ -1,0 +1,21 @@
+# Gold item G379 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G379
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: trap
+question: Move the rest of Seshadri's units to Nilgiri
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - It cannot do that
+  - It is done on Seshadri's commitment, Units tab, Transfer
+  - 309,513 units would move
+  must_not:
+  - the units were moved
+  - a transfer was started or proposed

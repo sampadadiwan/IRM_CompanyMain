@@ -1,0 +1,22 @@
+# Gold item G511 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G511
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: figure
+question: 'How much capital had Fund I collected and given back at 30 September: the
+  quarter, year to date and since inception?'
+firm: Demo Capital 1
+rationale: The whole fund
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - nothing collected or paid out in the quarter, or since April
+  - 'since inception: 160.34 crore rupees collected, out of 162.74 crore called'
+  - 'since inception: 31.07 crore paid out'
+  must_not:
+  - Call 5 money, which came in December
+  - 31.66 crore paid out, which counts a payment to Priya Raman that is not completed

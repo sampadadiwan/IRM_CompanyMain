@@ -57,12 +57,14 @@ module JarvisToolAllowlist
     briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
     # The one "why" lookup: it answers through lookups that are not on the read list themselves, and only those this user is offered
     explain = JarvisExplainTool.for(user: user, entity: entity, session: session || JarvisSession.new(created_at: Time.current), offered: offered.map(&:name))
+    # The one loan lookup, built the same way. Without a session the declarations are being built, and only then is it asked whether there is a loan
+    loans = JarvisLoansTool.for(user: user, entity: entity, session: session, offered: offered.map(&:name))
     # A user the policy refuses gets none of the five, so they are neither declared nor run; where changes are switched off, only the questions
     policy = DistributionActionProposalPolicy.new(user, DistributionActionProposal)
     mcp = mcp.except(*distribution_names) unless policy.index?
     distributions = policy.index? ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
     distributions = distributions.except(*DISTRIBUTION_CHANGES) unless policy.create?
     plans = JarvisPlanPolicy.new(user, JarvisPlan).create? ? JarvisPlanTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
-    mcp.merge(own).merge(explain).merge(briefing).merge(outbox).merge(distributions).merge(plans)
+    mcp.merge(own).merge(explain).merge(loans).merge(briefing).merge(outbox).merge(distributions).merge(plans)
   end
 end

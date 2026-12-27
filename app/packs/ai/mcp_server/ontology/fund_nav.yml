@@ -12,8 +12,9 @@ tools:
   list_fund_navs:
     kind: detail
     summary: >-
-      Use it for "what NAV was this order dealt at" questions: one fund's NAVs in a date window of at
-      most 366 days (the last 90 days when no dates are given).
+      Use it for an open-ended fund's unit price (NAV per unit), how the price or the return of a class moved, whether the fund grew by
+      returns or by new money (growth true), and "what NAV was this order dealt at". One fund, in a date window of at most 366 days (the
+      last 90 days when no dates are given).
     params:
       fund_id:
         type: integer
@@ -30,6 +31,11 @@ tools:
       unit_type:
         type: string
         description: Only this unit class (e.g. A).
+      growth:
+        type: boolean
+        description: >-
+          true for growth over the whole window: a row for each class and one for all classes, with new money and return apart. "Since
+          September" is from_date 2026-09-30.
       limit:
         type: integer
         description: At most this many NAVs (default 50, at most 100).
@@ -41,3 +47,9 @@ tools:
       units_outstanding: Units in issue on that date.
       nav: The class's total NAV.
       crystallised: Whether a performance fee was crystallised on that date.
+      units_issued: >-
+        Money that came in as new units since the approved NAV before this one (since), or in the window with growth true. units_redeemed is
+        money that went out. Not given to an investor.
+      growth: How much the class's NAV grew. growth_from_return is the part that is return, not new money. Never give growth as the return.
+      nav_at_start: With growth true, the NAV on from, and nav_at_end on to.
+      price_change_percent: With growth true, how much the unit price moved. It is for the window, not for a year, and not an IRR.

@@ -49,6 +49,11 @@ It is a separate check from verifying the KYC. It is turned off whenever a payou
 KYC page says where it stands: bank details changed, pending verification, or "Name needs review" when the name at the
 bank matches only partly. You cannot see the bank details; never ask for them.
 
+## Who has to chase it
+
+`advisor_onboarding` says which advisor acts for the investor and what is still to finish. "Form not sent" is the fund's to
+send, not the advisor's to chase. If the investor itself cannot sign in, `investors_without_login` says why.
+
 ## What an unverified KYC holds up
 
 Documents are not generated for it, unless the template allows it (guide document_not_generated).

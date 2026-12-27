@@ -65,12 +65,20 @@ Both lists start small and grow. An area is opened when somebody writes its firs
 |---|---|---|
 | `calls` | Capital calls and remittances | [40 CFO and ops questions](jarvis_40_cfo_ops_questions.md), gold set |
 | `distributions` | Distributions | 40 CFO and ops questions |
-| `fund_performance` | Fund ratios and performance | 40 CFO and ops questions |
-| `fees` | Fees and allocation | Gold set (5 questions, all "why") |
-| `investors_kyc` | Investors, commitments and KYC | 40 CFO and ops questions, gold set |
+| `fund_performance` | Fund ratios and performance | 40 CFO and ops questions; G429 to G463 |
+| `fees` | Fees, expenses, carry and allocation | Gold set (5 questions, all "why"); G464 to G498 |
+| `investors_kyc` | Investors, commitments and KYC | 40 CFO and ops questions, gold set; G359 to G393 |
 | `kpis` | Portfolio company KPIs | [100 analyst questions](jarvis_100_analyst_questions.md) |
-| `holdings` | Investments, valuations and returns | [100 investment questions](jarvis_100_investment_questions.md) |
-| `portfolio` | Across the portfolio: ranking, totals, who is missing, concentration | 100 analyst questions, section 3.5; G75 to G94 are drafts |
+| `holdings` | Investments, valuations, returns and cap tables | [100 investment questions](jarvis_100_investment_questions.md); G232 to G288 |
+| `portfolio` | Across the portfolio: ranking, totals, who is missing, concentration | 100 analyst questions, section 3.5; G75 to G94 |
+| `onboarding` | Bringing investors into a fund: what is left to do, KYC and AML, logins, signing, and which advisor onboarded whom | G105 to G137 |
+| `loans` | A debt fund's loans: approval, lending, collecting, income, covenants, trouble, bank line, closing the quarter | G188 to G231, on Banyan Ridge Capital |
+| `access` | Investor access, emails and contacts: who can sign in, who gets a notice, what is shared with whom, contacts as a CRM | G289 to G323 |
+| `deals` | Deals: who is in and for how much, where each investor has got to, what is stuck, why someone declined | G324 to G358 and G499 to G507 (one investor on a deal), mostly on Banyan Ridge Capital |
+| `records` | Notes, tasks, meetings, deadlines and documents on any record: finding, counting, summing up | G394 to G428 |
+| `account_entries` | What an allocation run books for a fund and each investor: fees, income, cash, closing balances, and what was typed in by hand | G508 to G525 |
+| `ledger` | The fund's own books and its financial statements: journals, trial balance, bank by the books, balance sheet, income, capital accounts, what is waiting or locked | G526 to G570 |
+| `formulas` | Are the fund's allocation rules sound: order, missing inputs, investors and companies left out, wrong or doubled figures, and what a change would break | G571 to G605 |
 | `ops` | Tasks, approvals, side letters, deadlines | 40 CFO and ops questions |
 | `how_to` | "How do I…" | Gold set |
 
@@ -122,6 +130,7 @@ expect:
 | `facts` | Used on its own for judgement questions, which have no single right figure |
 | `must_not` | Known wrong answers. Every real failure found adds one |
 | `follows` | People say "that" and "it". A follow-up is marked only after the question before it was asked |
+| `firm` | The standing demo firm whose records hold the answer: Demo Capital 1 or Banyan Ridge Capital. Such a question needs no `scenario`, because nothing has to be built for it |
 
 The 50 existing items stay valid without the new fields. They get an area as each area is opened.
 

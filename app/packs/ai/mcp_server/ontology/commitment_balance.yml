@@ -21,9 +21,11 @@ tools:
         required: true
     returns:
       committed: What the investor committed to the fund.
-      called: Sum of the amounts called in every remittance.
+      called: Sum of the amounts called in every remittance, on calls not approved yet too. Nobody owes those.
       collected: Sum of the collected amounts of verified remittances only.
       uncalled: Committed less called.
-      remittances: Each remittance with its call, status, whether it is verified, amount called and amount collected.
+      remittances: >-
+        Each remittance with its call, status, whether it is verified, amount called and amount collected. For the
+        fund's staff also call_approved, and paid_by_earlier_owner, true when the seller made that payment and a transfer copied it here.
       remittance_count: How many remittances the commitment has (the list shows at most 50).
       matches_commitment_record: Whether the commitment's own stored called and collected totals equal the sums above.

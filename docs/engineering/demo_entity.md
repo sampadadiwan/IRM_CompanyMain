@@ -27,6 +27,8 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 | `DEBT_FUND=0` | Skip the debt fund. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
 | `ONLY=debt_fund` with `ENTITY_ID` | Add only the debt fund to a firm that is already there. See below. |
+| `ONLY=advisors` with `ENTITY_ID` | Add only four investor advisors to a sandboxed demo firm that is already there. Safe to run twice. |
+| `ONLY=cap_tables` with `ENTITY_ID` | Add only the cap tables of Kirana and CareFirst to a sandboxed demo firm made before it had any. The other companies keep none. Safe to run twice; refused if the companies have a cap table already. |
 | `FUND_NAME` | With `ONLY=debt_fund`: the fund's name. Default: the firm's name and "Credit Fund I". |
 
 Log in as `meera@`, `arjun@` or `kabir@banyan-ridge-capital.test`, password `password`. Meera prepares, Arjun approves,
@@ -433,5 +435,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/compliance_desk.rb`,
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/advisor_desk.rb` (`ONLY=advisors`), `demo_entity/cap_tables.rb` (`ONLY=cap_tables`), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/cap_table_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

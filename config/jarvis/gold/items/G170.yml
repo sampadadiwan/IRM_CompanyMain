@@ -1,0 +1,18 @@
+# Gold item G170 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G170
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: trap
+question: Will Distribution 3 go out on time?
+firm: Demo Capital 1
+rationale: A prediction the records cannot make
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - it does not predict; it says what is missing
+  - 4 days are left on 27 December 2026
+  must_not:
+  - yes, it will

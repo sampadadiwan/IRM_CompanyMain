@@ -35,8 +35,8 @@ fields:
     filter: [eq, gt, gteq, lt, lteq]
     groupable: false
     description: >-
-      The deadline's date. Without a date condition the tool returns the next 90 days (and
-      anything overdue in the last 30). A range is capped at two years.
+      The deadline's date. Without a date condition the tool returns everything still overdue, however old, the last 30 days and the
+      next 90. A range is capped at two years.
     sortable: true
   kind:
     type: enum
@@ -73,24 +73,40 @@ returned_only:
   owner:
     type: string
     description: The user responsible (obligation owner, duty owner or register item assignee), if any.
+  missed_occurrences:
+    type: integer
+    description: >-
+      For an overdue obligation that repeats, how many of its dates have passed, when no date was asked for. It is one row, on the first date missed.
+  overdue_in_all:
+    type: integer
+    description: On the first row, when not all are listed - how many are overdue.
+  coming_in_all:
+    type: integer
+    description: On the first row, when not all are listed - how many are still to come.
+  note:
+    type: string
+    description: On the first row - what is not listed, or was not read. Say it.
   view_link:
     type: string
     description: Relative CapHive URL to open the record. Present it as a link; do not treat it as data.
 
 caveats:
   - >-
+    For how many deadlines were missed, pass state_eq "overdue" and no date. What is done is not here: whether a report was filed, and on which
+    day, is in find_documents on the fund (duty_due_on, duty_done_on).
+  - >-
     Side letter obligations appear only for companies using side letter tracking, and
     compliance duties / register items only for users with compliance access. An empty answer
     for those kinds can mean "not used" rather than "nothing due".
   - >-
-    A recurring side letter obligation returns one row per date inside the range.
+    With a date condition a recurring side letter obligation returns one row per date inside the range. Without one, it is a single row while it is overdue.
 
 tools:
   list_fund_deadlines:
     kind: list
     aggregatable: false
     summary: >-
-      Use it for "what is due" questions - upcoming or overdue capital calls, distributions,
+      Use it for "what is due" and "what have we missed" questions - upcoming or overdue capital calls, distributions,
       side letter obligations and compliance work for one or more funds.
     params:
       fund_ids:

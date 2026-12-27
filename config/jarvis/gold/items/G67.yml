@@ -1,6 +1,6 @@
 # Gold item G67 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G67
-status: draft
+status: ready
 source: synthetic
 area: kpis
 persona: analyst
@@ -8,7 +8,7 @@ kind: why
 question: Kirana's deck says 770.10 a share. Why do we hold it at 154.02?
 firm: Demo Capital 1
 rationale: Two right prices that look like a large error
-notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: C
   facts:

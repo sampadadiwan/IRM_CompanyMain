@@ -35,6 +35,7 @@ folio with no entry, a number that changed, a run that failed, a feeder fund tha
 | "Last quarter was lower" | `compare_allocation_runs`, then again with the name |
 | "The feeder fund does not match the master fund", a statement's fund total beside its folios | `compare_feeder_with_master` with the figure's name (see Feeder and master funds) |
 | "This investor has no entry" | `why_no_allocation_entry` |
+| "What did each investor pay", "are the fees right", "is the side letter rate applied", expenses, carry, what the manager is owed | `fund_fees` with the right view |
 
 Ask a question only when the lookup offers several names, or when it returns more than one explanation that fits.
 

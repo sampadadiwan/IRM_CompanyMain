@@ -92,7 +92,7 @@ const SCREEN_CALLS = ["show_table", "show_chart", "show_kpis", "build_deck", "ex
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
+                    "question", "questionError", "speak", "deep", "dig", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
@@ -183,12 +183,14 @@ export default class extends Controller {
     }
   }
 
-  // The floating panel is hidden until opened; the dashboard card is always showing
+  // Off the dashboard the panel is hidden until opened, at the top of the page's content; the dashboard card is always showing
   open() {
-    if (this.floatingValue) {
-      this.element.classList.add("is-open")
-      this.loadBriefing()
-    }
+    if (!this.floatingValue) return
+    const wasOpen = this.element.classList.contains("is-open")
+    this.element.classList.add("is-open")
+    this.loadBriefing()
+    // Alt+J pressed further down the page must not look as if it did nothing. Only when it opens: a message must not move the page
+    if (!wasOpen && this.element.getBoundingClientRect().top < 0) this.element.scrollIntoView({ block: "start", behavior: "smooth" })
   }
 
   // ── Briefing card (add-jarvis-wow card ③ ④, D63) ──────────────────────────────────────────────────────────────────
@@ -259,7 +261,7 @@ export default class extends Controller {
     this.sendTyped()
   }
 
-  // The floating window's × (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
+  // The × off the dashboard (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
   // ended (microphone, socket and Gemini stop; the turns stay in My activity), so nothing keeps listening behind a closed window.
   closeWindow() {
     if (this.state === "off") return this.close()
@@ -269,22 +271,6 @@ export default class extends Controller {
   close() {
     if (!this.floatingValue) return
     this.element.classList.remove("is-open")
-    this.setExpanded(false)
-  }
-
-  // The floating window's expand button: most of the screen for wide tables and charts, or back to the corner. The session
-  // and the mic are untouched.
-  toggleSize() {
-    this.setExpanded(!this.element.classList.contains("is-expanded"))
-  }
-
-  setExpanded(expanded) {
-    this.element.classList.toggle("is-expanded", expanded)
-    if (!this.hasSizeTarget) return
-    this.sizeTarget.setAttribute("aria-pressed", String(expanded))
-    this.sizeTarget.title = expanded ? "Shrink" : "Expand"
-    this.sizeTarget.setAttribute("aria-label", expanded ? "Shrink Jarvis" : "Expand Jarvis")
-    this.sizeTarget.querySelector("i").className = expanded ? "ti ti-arrows-minimize" : "ti ti-arrows-maximize"
   }
 
   // ── Start / end ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -315,6 +301,7 @@ export default class extends Controller {
       return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
     }
 
+    const startedOn = this.pagePathValue
     const response = await this.post(this.sessionsUrlValue, { ...this.pageParams(), surface: this.surfaceValue })
     if (!response.ok) {
       this.teardown({ tellServer: false })
@@ -341,6 +328,7 @@ export default class extends Controller {
     this.clearCaptions()
     this.setState("listening")
     this.focusQuestion()
+    this.catchUpWithPage(startedOn)
     // Space went down while connecting and is still held: that press starts the first turn now
     if (this.heldDuringConnect) {
       this.heldDuringConnect = false
@@ -354,6 +342,7 @@ export default class extends Controller {
   async startTyped() {
     this.showMessage("")
     this.setState("connecting")
+    const startedOn = this.pagePathValue
     const response = await this.post(this.sessionsUrlValue, this.pageParams())
     if (!response.ok) {
       this.teardown({ tellServer: false })
@@ -369,6 +358,7 @@ export default class extends Controller {
     this.clearCaptions()
     this.setState("listening")
     this.focusQuestion()
+    this.catchUpWithPage(startedOn)
   }
 
   // H320 — typed mode: the cursor is in the text box as soon as the panel is up (Space then types, it does not talk)
@@ -1392,6 +1382,11 @@ export default class extends Controller {
     this.pageTypeValue = ref.dataset.pageType || ""
     this.pageIdValue = ref.dataset.pageId || ""
     if (this.session) this.reportPage()
+  }
+
+  // A page that landed while the sitting was still starting had no session to report to: without this the sitting stays about the page left
+  catchUpWithPage(startedOn) {
+    if (this.pagePathValue !== startedOn) this.reportPage()
   }
 
   // The server re-points the "This page" limit at the new page's record (or drops it); the pill and the model follow

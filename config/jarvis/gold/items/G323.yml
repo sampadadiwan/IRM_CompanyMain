@@ -1,0 +1,21 @@
+# Gold item G323 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G323
+status: ready
+source: synthetic
+area: access
+persona: investment_officer
+kind: why
+question: Why can't we send Tandoor a KPI reminder?
+firm: Demo Capital 1
+rationale: 'Contacts: portfolio companies'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - Tandoor has no contact on record, so there is nobody to send it to; a reminder
+    is refused until one is added and approved
+  - the same is true of all 13 portfolio companies
+  must_not:
+  - Tandoor is ignoring our reminders
+  - a reminder reached Tandoor

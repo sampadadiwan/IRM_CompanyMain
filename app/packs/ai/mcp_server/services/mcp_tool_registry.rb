@@ -26,6 +26,7 @@ module McpToolRegistry
     ListPortfolioInvestmentsTool
     ListPortfolioHoldingsTool
     ComparePortfolioHoldingsTool
+    CheckFundLimitsTool
     ListFundScenariosTool
     ListExchangeRatesTool
     ListPortfolioCashflowsTool
@@ -54,6 +55,10 @@ module McpToolRegistry
     ListAccountEntriesTool
     ListInvestorsTool
     ListInvestorKycsTool
+    InvestorsWithoutLoginTool
+    InvestorPeopleTool
+    AdvisorOnboardingTool
+    InvestorPositionsTool
     ListNotificationsTool
     ListEmailBouncesTool
     ListAllocationRunsTool
@@ -80,6 +85,8 @@ module McpToolRegistry
     ExplainNoticeTemplateTool
     ExplainNoticeStatusTool
     ListRecordDocumentsTool
+    FindDocumentsTool
+    AboutRecordTool
     ListFundNavsTool
     ListDealingOrdersTool
     ListDealingDaysTool
@@ -87,6 +94,7 @@ module McpToolRegistry
     ListSideLettersTool
     ListSideLetterObligationsTool
     ListFeeRatesTool
+    FundFeesTool
     ListCallFeesTool
     ExplainRemittanceFeesTool
     ListLedgerJournalsTool
@@ -103,6 +111,11 @@ module McpToolRegistry
     ListDistributionWorkTool
     PlanCapitalDistributionActionsTool
     ListDistributionPaymentGapsTool
+    ListCallAndDistributionWorkTool
+    CheckCallPaymentsTool
+    FundCashPlanTool
+    CheckBeforePayingTool
+    WhoApprovedTool
     ExplainDistributionPaymentTool
     WhyNoDistributionPaymentTool
     WhyNoUnitsRedeemedTool
@@ -111,6 +124,7 @@ module McpToolRegistry
     ExplainRatioChangeTool
     CompareFolioWithFundTool
     WhyNoFundRatioTool
+    FundPerformanceTool
     FindInCompanyDocumentsTool
     ListLoansTool
     GetLoanTool
@@ -122,6 +136,10 @@ module McpToolRegistry
     GetLoanPeriodCloseTool
     GetFundBorrowingTool
     WhyNoLoanActionTool
+    LoanBookTool
+    LoanPaymentRecordTool
+    LoanCovenantsAndDecisionsTool
+    LoanCashPlanTool
   ].freeze
 
   module_function

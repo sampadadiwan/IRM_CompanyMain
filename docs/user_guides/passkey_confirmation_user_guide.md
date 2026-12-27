@@ -123,6 +123,9 @@ With no open window, nothing runs. The pop-up says the selected records will be 
 **What happens when I cancel the device prompt?**
 The pop-up says "Cancelled. Nothing was changed." and the record is untouched. Click **Confirm with passkey** to try again, or **Cancel** to leave it.
 
+**Does approving a loan's terms ask for a passkey?**
+Yes, when your firm has switched passkey confirmation on. Click **Approve** or **Reject** on the loan's terms and confirm with your passkey if you have not done so in the last 10 minutes. The decision then goes through as usual. See [Managing Loans](managing_loans_user_guide).
+
 ### Troubleshooting and edge cases
 
 **Why does the pop-up say "Add a passkey to approve" and have no confirm button?**

@@ -80,6 +80,9 @@ module UserGuideHelper
     'aggregate_portfolio_investments' => 'portfolio_investments_user_guide.md',
     'portfolio_cashflows' => 'portfolio_investments_user_guide.md',
     'portfolio_scenarios' => 'portfolio_investments_user_guide.md',
+    # Scenario Studio: the newer what-if tool, separate from the portfolio scenarios above
+    'fund_scenarios' => 'scenario_studio_user_guide.md',
+    'fund_scenario_assumptions' => 'scenario_studio_user_guide.md',
     'stock_conversions' => 'portfolio_investments_user_guide.md',
     'stock_adjustments' => 'portfolio_investments_user_guide.md',
     'investment_instruments' => 'portfolio_investments_user_guide.md',
@@ -159,6 +162,9 @@ module UserGuideHelper
     'security_events' => 'security_events_user_guide.md',
 
     # Settings & Utilities
+    # What works the same on every screen: favorites, imports, tables, shortcuts
+    'favorites' => 'getting_around_caphive_user_guide.md',
+    'import_uploads' => 'getting_around_caphive_user_guide.md',
     'exchange_rates' => 'tracking_currency_guide.md',
     'db_dumps' => 'db_dumps_user_guide.md',
     'outlook_addin' => 'outlook_setup_user_guide.md',
@@ -188,6 +194,14 @@ module UserGuideHelper
     'PortfolioReportAgent' => 'agents/portfolio_report_agent_user_guide.md',
     'CustomerSupportAgent' => 'customer_support_agent_user_guide.md',
     'SideLetterObligationAgent' => 'agents/side_letter_obligation_agent_user_guide.md',
+    'CpCsExtractionAgent' => 'agents/cp_cs_extraction_agent_user_guide.md',
+    'RemittanceReconciliationAgent' => 'agents/remittance_reconciliation_agent_user_guide.md',
+    'TemplateFixAgent' => 'agents/template_fix_agent_user_guide.md',
+    # The four loan agents are explained in the loans guide
+    'LoanSetupAgent' => 'managing_loans_user_guide.md',
+    'LoanReceiptsAgent' => 'managing_loans_user_guide.md',
+    'LoanCovenantsAgent' => 'managing_loans_user_guide.md',
+    'LoanReviewAgent' => 'managing_loans_user_guide.md',
     # Side letter obligation pages share the agent's guide (extraction, review
     # gate, tasks, alerts are all explained there)
     'side_letters' => 'agents/side_letter_obligation_agent_user_guide.md',

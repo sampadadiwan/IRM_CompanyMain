@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# What the ten loan lookups share: who may use them, which loans and funds they may read, and one way to write money,
+# What the loan lookups share: who may use them, which loans and funds they may read, and one way to write money,
 # dates and links. The figures come from the services behind the loan screens; nothing is worked out here.
 #
 # @see openspec/changes/debt-fund-management/phase7-assistant.md

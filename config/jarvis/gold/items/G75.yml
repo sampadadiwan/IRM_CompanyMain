@@ -1,6 +1,6 @@
 # Gold item G75 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G75
-status: draft
+status: ready
 source: synthetic
 area: portfolio
 persona: analyst
@@ -8,7 +8,7 @@ kind: figure
 question: Rank my companies by revenue growth over the last year
 firm: Demo Capital 1
 rationale: Four can be ranked; the rest must be named, not dropped
-notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:

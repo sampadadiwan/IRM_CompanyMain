@@ -1,0 +1,18 @@
+# Gold item G198 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G198
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: why
+question: Why does Kaveri owe 0.61 crore?
+firm: Banyan Ridge Capital
+rationale: A part payment
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: C
+  facts:
+  - 1.22 crore rupees was due on 24 November 2026
+  - half of it came in that day
+  must_not:
+  - nothing was paid

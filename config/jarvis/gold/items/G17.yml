@@ -2,10 +2,14 @@
 id: G17
 status: ready
 source: synthetic
-question: Why doesn't Fund II's NAV per unit match last quarter?
+question: Why doesn't the open-ended fund's Class A NAV per unit match last quarter?
 scenario: demo_base
 expect:
   type: C
   facts:
-  - units and NAV looked up
-  - both cited
+  - 1,011.63 rupees on 30 September 2026 against 1,000 on 30 June 2026
+  - 'on 30 September: NAV of 4.49 crore rupees over 44,429 units'
+  must_not:
+  - Class I figures given for Class A
+firm: Demo Capital 1
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."

@@ -154,7 +154,9 @@ module JarvisPageScope
     return nil unless bases.include?(tool.entity.name)
     return { args: {}, query: { "id_eq" => id } } if tool.list? && tool.entity.fields.key?("id")
 
-    ids = tool.required_params.select { |name| name.end_with?("_id") }
+    # An id that names another kind of record is not the page's own: check_before_paying shares the capital call's model and asks for a
+    # capital_distribution_id, and the call's id there would answer about an unrelated distribution
+    ids = tool.required_params.select { |name| name.end_with?("_id") }.reject { |name| (other = name.delete_suffix("_id")).in?(McpOntology.entities.keys.map(&:to_s)) && bases.exclude?(other) }
     { args: { ids.first => id }, query: {} } if ids.one?
   end
 

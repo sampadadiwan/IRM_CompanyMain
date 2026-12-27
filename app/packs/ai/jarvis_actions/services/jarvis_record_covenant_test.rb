@@ -11,7 +11,7 @@ class JarvisRecordCovenantTest < JarvisLoanAction
   ANSWERS = { "kept" => "kept", "broken" => "broken", "can't be tested" => "untestable" }.freeze
   FIELDS = [
     LOAN,
-    Field.new(name: "covenant", type: "line", label: "Covenant", about: "its name as get_loan gives it", required: true),
+    Field.new(name: "covenant", type: "line", label: "Covenant", about: "its name, from the loans lookup (about one_loan)", required: true),
     Field.new(name: "test_date", type: "date", label: "Test date", about: "YYYY-MM-DD. Leave out for the one that is due"),
     Field.new(name: "figure", type: "number", label: "Figure", about: "for a covenant with a limit: the figure itself"),
     Field.new(name: "answer", type: "list", label: "Answer", about: "for a promise, or when it can't be tested", in: ANSWERS.keys),

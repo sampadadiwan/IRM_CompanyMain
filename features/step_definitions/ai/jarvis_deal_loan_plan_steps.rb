@@ -121,5 +121,13 @@ Then("the fund has borrowed {int} from {string}") do |rupees, lender|
   eventually { expect(FundFacility.find_by!(lender_name: lender).drawn_cents).to eq(rupees * 100) }
 end
 
+# The values say where to find an id. A lookup that was renamed or put behind another would leave Jarvis asking for one it does not have
+Then("every lookup the actions name is one Jarvis has") do
+  user = User.find(@user.id)
+  named = JarvisActionCatalogue.words(user).scan(/\b(?:list|get)_[a-z_]+\b/).uniq
+  expect(named).not_to be_empty
+  expect(named - JarvisToolAllowlist.tools_for(user:, entity: user.entity).keys).to eq([])
+end
+
 Then("Jarvis is offered {string}") { |action| expect(jdl_offered).to include(action) }
 Then("Jarvis is not offered {string}") { |action| expect(jdl_offered).not_to include(action) }

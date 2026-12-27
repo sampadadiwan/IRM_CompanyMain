@@ -1,0 +1,19 @@
+# Gold item G160 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G160
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: Are any payment references used twice?
+firm: Demo Capital 1
+rationale: A reconciliation check
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Seshadri Family Trust and Nilgiri Holdings share one reference on each of Calls
+    1 to 4
+  - each is one payment, split when half of the holding was transferred to Nilgiri
+  must_not:
+  - a duplicate payment

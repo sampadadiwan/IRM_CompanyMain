@@ -1,0 +1,21 @@
+# Gold item G183 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G183
+status: ready
+source: synthetic
+area: ops
+persona: cfo
+kind: figure
+question: What money is due in and out by the end of January?
+firm: Demo Capital 1
+rationale: Cash planning
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'in: 12.61 crore rupees for Call 6, due 12 January 2027, not approved'
+  - 'in: 0.25 still to come on the open-ended fund''s settlement of 1 January 2027,
+    approved'
+  - 'out: 1.00 crore rupees for Distribution 3, on 31 December 2026, not approved'
+  - 'already overdue: 5.03 in and 0.59 out'
+  must_not:
+  - one net figure

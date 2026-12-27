@@ -278,18 +278,20 @@ Then("the instruction answer has no line starting with {string}") do |prefix|
   expect(@jarvis_json["system_instruction"].lines.map(&:strip).grep(/\A#{Regexp.escape(prefix)}/)).to be_empty
 end
 
-When("Meera clicks the Jarvis {string} button") do |title|
-  find("#{JARVIS_PANEL} button[title='#{title}']").click
-end
-
-Then("the Jarvis window is expanded") do
-  expect(page).to have_css("#{JARVIS_PANEL}.is-expanded", wait: 5)
-  width = page.evaluate_script("document.querySelector('#{JARVIS_PANEL} .jv-window').getBoundingClientRect().width")
-  expect(width).to be > page.evaluate_script("window.innerWidth") * 0.8
-end
-
-Then("the Jarvis window is not expanded") do
-  expect(page).to have_no_css("#{JARVIS_PANEL}.is-expanded", wait: 5)
+Then("Jarvis sits above the page's content and is as wide as it") do
+  # In the page's own column, not fixed over it
+  box = page.evaluate_script(<<~JS)
+    (() => {
+      const jarvis = document.querySelector("#{JARVIS_PANEL}"), content = jarvis.closest("main"), style = getComputedStyle(content)
+      const inner = content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const card = jarvis.querySelector(".jv-window").getBoundingClientRect()
+      const next = [...content.children].filter((el) => jarvis.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && el.offsetHeight > 0)[0]
+      return { position: getComputedStyle(jarvis).position, share: card.width / inner, above: !!next && card.bottom <= next.getBoundingClientRect().top + 1 }
+    })()
+  JS
+  expect(box["position"]).to eq("static")
+  expect(box["share"]).to be > 0.98
+  expect(box["above"]).to be(true)
 end
 
 Then("the app's loader shows beside the badge") do

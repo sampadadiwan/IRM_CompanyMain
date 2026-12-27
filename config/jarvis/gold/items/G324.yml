@@ -1,0 +1,20 @@
+# Gold item G324 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G324
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: how_to
+question: How do I open a new deal with the same steps as Monsoon?
+firm: Banyan Ridge Capital
+rationale: Opening a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: B
+  facts:
+  - Sidebar, Deals, New Deal, then pick Monsoon in Clone From
+  - leave No Templates unticked, or Clone From is hidden
+  - the step names and days are copied; the task lists on each step are not
+  must_not:
+  - the tasks are copied too

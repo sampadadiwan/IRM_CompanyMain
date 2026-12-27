@@ -1,0 +1,20 @@
+# Gold item G478 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G478
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: why
+question: Why is Vikram Bose's management fee such an odd amount?
+firm: Demo Capital 1
+rationale: 'Why it is this amount: a dollar commitment'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - the commitment is 6 lakh US dollars, held as 4.99 crore rupees at 83.14
+  - the fee is half a percent of that a quarter, 2.49 lakh rupees
+  - it does not move with the dollar
+  must_not:
+  - the rate is different from others

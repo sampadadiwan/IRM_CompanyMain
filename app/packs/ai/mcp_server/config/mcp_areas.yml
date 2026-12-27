@@ -34,6 +34,11 @@ loans:
   user_flag: enable_funds
   entity_flags: [enable_debt_funds]
 
+# Fund › Compliance tab and the Compliance screens (ComplianceAccess.viewer?): the user's Compliance access, which needs the firm's.
+# Investors and advisors are left out by the lookup itself (CheckFundLimitsTool.accessible_by?)
+compliance:
+  user_flag: enable_compliance
+
 # KpiPolicy / KpiReportPolicy: user.enable_kpis
 kpis:
   user_flag: enable_kpis

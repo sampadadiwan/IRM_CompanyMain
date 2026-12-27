@@ -27,7 +27,7 @@ fields:
     sortable: true
   end_date:
     type: date
-    description: When the deal is due to close.
+    description: The planned closing date, set by the firm. It is a plan, not a forecast.
     sortable: true
   archived:
     type: boolean
@@ -44,14 +44,22 @@ returned_only:
   amount:
     type: string
     description: >-
-      The target amount, formatted in the deal's currency (returned only, not filterable; change history
+      The target; also called the round size or the raise. It is not what has come in: for that use list_deal_pipeline. Formatted in the
+      deal's currency (returned only, not filterable; change history
       lists it as amount_cents).
   stagnant_days:
     type: integer
     description: Days without activity after which the firm treats a pipeline row as stuck.
+  days_to_end_date:
+    type: integer
+    description: Days from today to the planned closing date of an open deal; negative when that day has passed.
   view_link:
     type: string
     description: Relative CapHive URL for the deal.
+
+caveats:
+  - >-
+    A probability of closing, a forecast and who opened a document are not recorded for a deal: say so, and never give a percentage chance.
 
 tools:
   list_deals:
@@ -59,3 +67,7 @@ tools:
     summary: >-
       Use it to find a deal by name before asking for its pipeline, or for "which deals are open"
       questions.
+    params:
+      deal_id:
+        type: integer
+        description: Only this deal, when its ID is known.

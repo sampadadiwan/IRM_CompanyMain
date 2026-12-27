@@ -1,0 +1,22 @@
+# Gold item G496 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G496
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: figure
+question: If Kirana halved, how much of that carry would be left?
+follows: G495
+firm: Demo Capital 1
+rationale: 'Carry: how firm it is'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date. CapHive does not store the hurdle in rupees; working it out waits for the owner's decision.
+expect:
+  type: A
+  facts:
+  - "it cannot work this out: CapHive holds no what-if for carry"
+  - "carry built up is 12.86 crore rupees now"
+  - "halving a company would cut carry by more than its share, because carry stops altogether below the 8% hurdle"
+  must_not:
+  - "about half"
+  - "about 4.5 crore, which ignores the hurdle"

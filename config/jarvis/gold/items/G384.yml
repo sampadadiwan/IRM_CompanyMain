@@ -1,0 +1,20 @@
+# Gold item G384 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G384
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: How much of Fund I's undrawn money is with investors who are overdue?
+firm: Demo Capital 1
+rationale: Undrawn money
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 18.17 of 66.54 crore rupees, about 27%
+  - Vridhi 12.11, Malhotra 3.63, Coromandel 2.42
+  must_not:
+  - Iyer Family Office, whose 0.80 has arrived and is waiting to be verified
+  - the 5.03 that is overdue

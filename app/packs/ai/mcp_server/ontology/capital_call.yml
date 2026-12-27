@@ -190,11 +190,15 @@ caveats:
   - >-
     Results are capped at 500 rows when `limit` is omitted. A count returned from a capped
     row list is not the true count — use aggregate: 'count' for counts.
+  - >-
+    A call that is not approved is not owed by anybody yet: never count its amount as due or overdue. The most that can be called before an
+    investor runs out is fund_cash_plan (view headroom), not a subtraction.
 
 tools:
   list_capital_calls:
     kind: list
     summary: >-
-      Use it for questions about how much capital a fund has demanded and when.
+      Use it for questions about how much capital a fund has demanded and when. For which calls are still open and what each waits for use
+      list_call_and_distribution_work; for who approved a call use who_approved.
     params:
       fund_ids:

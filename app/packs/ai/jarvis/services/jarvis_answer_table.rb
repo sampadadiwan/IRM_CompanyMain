@@ -32,7 +32,8 @@ module JarvisAnswerTable
   # Lists of values as at a date (four quarters of NAV, each valuation) and per-unit figures: a sum of them means nothing,
   # yet it was given to the model as "the total" (review finding 12)
   # Column names that read badly as headings
-  HEADINGS = { "kpis_missing" => "KPIs missing", "kpis_never_sent" => "KPIs never sent", "fmv" => "Value", "moic" => "Multiple", "irr_percent" => "IRR %", "cost_of_remaining" => "Cost of what is held", "share_of_value_percent" => "Share of value %",
+  HEADINGS = { "kpis_missing" => "KPIs missing", "kpis_never_sent" => "KPIs never sent", "kycs" => "KYCs", "kyc_verified" => "KYCs verified", "kyc_submitted" => "KYCs submitted", "kyc_to_finish" => "KYCs to finish", "kyc_status" => "KYC status",
+               "investors_total" => "Investors", "fmv" => "Value", "moic" => "Multiple", "irr_percent" => "IRR %", "cost_of_remaining" => "Cost of what is held", "share_of_value_percent" => "Share of value %",
                "running_share_of_value_percent" => "Running share %", "price_age_days" => "Days since the price", "price_change_percent" => "Change %",
                "change_since_cost_percent" => "Change since cost %", "value_change_percent" => "Change %", "change_percent" => "Change %",
                "price_change_over_year_percent" => "Price change %", "revenue_change_percent" => "Revenue change %", "value_ahead_by_points" => "Price ahead of revenue (points)",
@@ -40,15 +41,26 @@ module JarvisAnswerTable
                "revenue_multiple" => "Valuation / revenue", "revenue_multiple_year_before" => "A year before",
                "what_if_portfolio_change_percent" => "Change in the whole portfolio %", "share_after_percent" => "Share after %", "cost_after" => "Cost after",
                "actual_irr_percent" => "IRR now %", "scenario_irr_percent" => "IRR in the scenario %", "actual_moic" => "Multiple now", "scenario_moic" => "Multiple in the scenario",
-               "scenario_dpi" => "DPI in the scenario", "grouping_field" => "Holder", "percentage" => "Share %", "fully_diluted_percentage" => "Fully diluted %" }.freeze
+               "scenario_dpi" => "DPI in the scenario", "grouping_field" => "Holder", "percentage" => "Share %", "fully_diluted_percentage" => "Fully diluted %",
+               "difference_percent" => "Against our valuation %", "latest_against_deal_percent" => "Latest against the deal %", "valued_at_before" => "Our valuation before",
+               "valued_before_on" => "Dated", "valued_at_latest" => "Our latest valuation", "change_since_date_before" => "Change since the date before",
+               "valued_for_quarter" => "Valued for the quarter", "to_do" => "To do", "room_or_excess" => "Room or excess", "our_share_percent" => "Our share %",
+               "change_in_points" => "Change (points)", "founders_percent" => "Founders %", "employees_percent" => "Employees %", "others_percent" => "Others %",
+               "share_now_percent" => "Share now %", "amount_to_keep_share" => "To keep the share",
+               "primary_amount" => "New shares", "secondary_investment" => "Existing shares", "days_idle" => "Days since last contact",
+               "irr_before_fees_percent" => "IRR before fees %", "irr_after_carry_percent" => "IRR after carry %", "irr_without_percent" => "IRR without them %", "moic_without" => "Multiple without them",
+               "fund_irr_percent" => "Fund's IRR %", "share_of_paid_in_percent" => "Share of money paid in %",
+               "fee_percent_a_year" => "Fee % a year", "hurdle_percent_a_year" => "Hurdle % a year", "fee_check" => "Check", "fee_owed_for" => "What for",
+               "at_the_letters_rate" => "At the letter's rate", "investors_share" => "Investor's share", "about_difference_with_tax" => "Difference with tax (about)" }.freeze
+  # A deal's rows can hold investors who declined: its totals are in the lookup's own summary.
   # compare_portfolio_holdings carries its own total row, and list_portfolio_investments has purchases and sales in one column
   BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis
                      promises_and_results explain_margin_change prepare_board_meeting get_cap_table
                      compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
-                     value_by_kpi_result board_requests compare_kpi_against_kpi
-                     find_in_company_documents list_fund_scenarios explain].freeze
+                     value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding
+                     find_in_company_documents list_fund_scenarios check_fund_limits explain loans list_deal_pipeline investor_positions fund_performance fund_fees].freeze
   KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze
-  NOT_ADDITIVE = /price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
+  NOT_ADDITIVE = /call_of_that_size|price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
 
   # @return [Boolean] whether a column of this lookup may be added up
   def self.additive?(tool, column) = BALANCE_TOOLS.exclude?(tool.to_s) && !column.to_s.match?(NOT_ADDITIVE)

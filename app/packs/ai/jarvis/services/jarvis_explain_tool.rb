@@ -4,7 +4,7 @@
 # notice, a distribution payment, an investor's balance, a whole call or distribution. The working is done by the Support Assistant's own
 # explain / diagnose / why_no lookups (all arithmetic in Ruby, from stored records); this only picks one by `about` and passes the answer on.
 #
-# One lookup and not ten because every declaration is sent to the voice model with each session: ten more descriptions is what makes it
+# One lookup and not seventeen because every declaration is sent to the voice model with each session: that many descriptions is what makes it
 # choose badly. The underlying lookups are unchanged and are still not on Jarvis's own list.
 #
 # Access is the underlying lookup's: it is run only if McpToolRegistry offers it to this user today (role and area switches), and it reads
@@ -21,6 +21,8 @@ module JarvisExplainTool
   # about => the lookup that answers it, and its arguments as this tool names them. `any` is what must be given: one of these sets, whole.
   ABOUT = {
     "fund_ratio" => { tool: "explain_fund_ratio", args: %w[fund_id name end_date folio_id investor_name], any: [%w[fund_id name]] },
+    "investor_against_fund" => { tool: "compare_folio_with_fund", args: %w[fund_id name end_date folio_id investor_name], any: [%w[fund_id name investor_name], %w[fund_id name folio_id]] },
+    "missing_ratio" => { tool: "why_no_fund_ratio", args: %w[fund_id name end_date folio_id investor_name], any: [%w[fund_id name]] },
     "ratio_change" => { tool: "explain_ratio_change", args: %w[fund_id name from_date to_date folio_id investor_name], any: [%w[fund_id name]] },
     "call_amount" => { tool: "explain_remittance_amount", args: %w[capital_remittance_id capital_call_id investor_name folio_id],
                        any: [%w[capital_remittance_id], %w[capital_call_id investor_name], %w[capital_call_id folio_id]] },
@@ -33,7 +35,13 @@ module JarvisExplainTool
                                      any: [%w[capital_distribution_id investor_name], %w[capital_distribution_id folio_id]] },
     "investor_balance" => { tool: "explain_commitment_balance", args: %w[capital_commitment_id], any: [%w[capital_commitment_id]] },
     "capital_call" => { tool: "diagnose_capital_call", args: %w[capital_call_id], any: [%w[capital_call_id]] },
-    "capital_distribution" => { tool: "diagnose_capital_distribution", args: %w[capital_distribution_id], any: [%w[capital_distribution_id]] }
+    "capital_distribution" => { tool: "diagnose_capital_distribution", args: %w[capital_distribution_id], any: [%w[capital_distribution_id]] },
+    "missing_units" => { tool: "why_no_units", args: %w[capital_remittance_id], any: [%w[capital_remittance_id]] },
+    "units_not_redeemed" => { tool: "why_no_units_redeemed", args: %w[capital_distribution_payment_id], any: [%w[capital_distribution_payment_id]] },
+    # Neither preview saves anything: who would be called or paid what, if the call or distribution were made
+    "call_preview" => { tool: "preview_capital_call", args: %w[fund_id percentage amount], any: [%w[fund_id percentage], %w[fund_id amount]] },
+    "distribution_preview" => { tool: "preview_capital_distribution", args: %w[fund_id income face_value_for_redemption], any: [%w[fund_id income], %w[fund_id face_value_for_redemption]] },
+    "approval" => { tool: "who_approved", args: %w[capital_call_id capital_distribution_id], any: [%w[capital_call_id], %w[capital_distribution_id]] }
   }.freeze
 
   # The record each id names (McpRecordLookup types)
@@ -41,7 +49,7 @@ module JarvisExplainTool
               "capital_distribution_id" => "CapitalDistribution", "capital_distribution_payment_id" => "CapitalDistributionPayment",
               "capital_commitment_id" => "CapitalCommitment" }.freeze
   # The lists of an answer that make a table, the most telling first
-  TABLES = %w[lines working effects irr_steps findings remittances steps recipients candidates].freeze
+  TABLES = %w[lines differences working effects irr_steps findings remittances investors capped largest units steps recipients candidates].freeze
   # Links are for the screen, `inputs` names lookups Jarvis does not have
   NOT_SAID = %w[view_link inputs].freeze
   # "₹2,00,00,000.00", "-$4,200.50", "S$10.00" inside a sentence. A plain number is not money

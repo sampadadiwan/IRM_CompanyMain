@@ -1,0 +1,21 @@
+# Gold item G521 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G521
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: Which investors in Fund I have no management fee for the September quarter?
+firm: Demo Capital 1
+rationale: Missing or zero
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - only the sponsor, Banyan Ridge Sponsor LLP
+  - 'it has an entry, but for zero: its class, Class B, pays no fee'
+  - the other eleven were charged, 1.23 crore rupees between them
+  must_not:
+  - the sponsor's entry is missing
+  - an investor who was charged but has not paid

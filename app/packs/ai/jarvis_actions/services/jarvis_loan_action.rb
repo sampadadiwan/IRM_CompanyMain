@@ -3,7 +3,7 @@
 # What the loan actions share: the loan, who may record on it, and the services' own answers. Each service checks and saves under the loan's
 # lock, so an action only prepares values and says what will happen (docs/modules/ai/jarvis/jarvis_actions_design.md, Loans).
 class JarvisLoanAction < JarvisAction
-  LOAN = Field.new(name: "loan_id", type: "id", label: "Loan", about: "the loan's id from list_loans", required: true)
+  LOAN = Field.new(name: "loan_id", type: "id", label: "Loan", about: "the loan's id, from the loans lookup (about list)", required: true)
 
   # As the loan lookups (McpLoanSupport): lent money names borrowers who are late
   def self.offered_to?(user) = user.entity.permissions.enable_debt_funds? && !LoanPolicy.outsider?(user)

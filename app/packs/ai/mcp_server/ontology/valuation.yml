@@ -44,7 +44,7 @@ fields:
     type: string
     description: >-
       Where the price came from: manual (typed or uploaded), market (price feed) or cost
-      (recorded by a purchase). Several sources can exist for the same date; when asking for
+      (what was paid in a purchase, or the agreed price a note was turned into shares at: neither is a valuation). Several sources can exist for the same date; when asking for
       "the current valuation" filter to one source, or sort by valuation_date desc and prefer
       manual, then market, then cost.
     sortable: true
@@ -93,6 +93,9 @@ returned_only:
     type: number
     description: Change since the valuation before it of the same instrument, or since the purchase price when it is the first. Empty for a
       purchase price (source cost). Never work out your own.
+  note:
+    type: string
+    description: Set when the price is not a valuation but the price a note was turned into shares at. Say so, and never call it a fall or a rise.
   investment_instrument_id:
     type: reference
     description: Id of the valued instrument. Not filterable.

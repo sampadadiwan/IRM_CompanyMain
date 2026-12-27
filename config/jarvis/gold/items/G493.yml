@@ -1,0 +1,20 @@
+# Gold item G493 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G493
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: why
+question: Why has Fund I's carry gone up since June?
+firm: Demo Capital 1
+rationale: 'Carry: why it moved'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - up 3.05 crore rupees, from 9.81 to 12.86 crore
+  - the holdings rose 19.98 crore, mostly Kirana (13.48) and CareFirst (9.53)
+  - SkillSprout written down to nothing took 3.38 crore off
+  must_not:
+  - carry was up because of a sale

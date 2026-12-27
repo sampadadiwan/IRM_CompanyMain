@@ -1,0 +1,95 @@
+# A fund's fees, expenses and carry over MCP: the terms, what was charged, whether the two agree, what was spent, the carry built up and what is
+# still owed. Read only. Read from the stored entries, side letters and ledger by FundFees (app/packs/ai/assistants/services).
+---
+entity: fund_fee
+label: Fees, Expenses and Carry
+model: AccountEntry
+area: account_entries
+description: >-
+  What a fund charges its investors and what it spends. Every amount, total and difference is worked out for you: copy them as returned. A row
+  with row_type total is already the sum of the others: never add it to them.
+
+caveats:
+  - Always say the period or the date returned. A period nobody has run yet has no fee in it; it is not a fee of zero.
+  - >-
+    A side letter term that is "waiting for review" is not in force. Never say it was broken, and never call a difference a refund that is due.
+    Say every size that begins with about as "about", with the start day that was assumed.
+  - >-
+    A fund's bill and the investors' shares of it are the same money, and a balance (carry, still owed) is never added over quarters.
+  - >-
+    Whether a fee, a tax or a term is right in law or under the fund agreement is not recorded. Say what is recorded, and who decides.
+
+tools:
+  fund_fees:
+    kind: detail
+    summary: >-
+      Use it FIRST for management fees, GST or other tax on them, fund expenses, carry and exit fees: "what does each fund charge", "how much fee
+      did each investor pay last quarter", "are we charging Vridhi the reduced fee", "are last quarter's fees right", "what did Fund I spend",
+      "how much carry has built up", "have we paid the manager". Why one figure of a run is its amount is trace_allocation_figure; fees
+      collected inside a capital call are list_call_fees; returns after carry are fund_performance. It changes nothing.
+    params:
+      view:
+        type: string
+        enum: [terms, charged, check, expenses, carry, owed]
+        required: true
+        description: >-
+          terms - each class's yearly fee, what it is charged on, carry and hurdle, and side letter terms about fees. charged - fee and tax
+          charged, or another fee by name. check - what was charged against the class rate and the side letters, equal treatment, tax, a part
+          quarter, bills not shared and runs not locked. expenses - the fund's bills, and who bore them. carry - carry built up, and whether any
+          was paid. owed - fees and bills charged, paid and still owed, and payments not approved yet.
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for every fund. From list_funds.
+      investor_name:
+        type: string
+        description: For charged, check, expenses and carry - only investors whose name has this in it.
+      folio_id:
+        type: string
+        description: Only this folio number.
+      period:
+        type: string
+        enum: [last_quarter, this_quarter, this_financial_year, last_financial_year, since_start]
+        description: >-
+          Left out, charged and check read the last quarter that has ended, and the others everything so far. Or give from_date and to_date.
+      from_date:
+        type: string
+        format: date
+        description: First day (YYYY-MM-DD), instead of period. No dates for terms and owed, which are as things stand today.
+      to_date:
+        type: string
+        format: date
+        description: Last day (YYYY-MM-DD). For carry, the day it is wanted at.
+      split_by:
+        type: string
+        enum: [investor, fund, quarter, head]
+        description: >-
+          charged and carry - investor (when one fund or investor is asked about), fund (when not) or quarter. expenses - head (the default),
+          quarter or investor.
+      name:
+        type: string
+        description: >-
+          For charged, another fee by words in its name, such as "early redemption fee" (exit fee, exit load). For expenses, only heads with these
+          words in them, such as "legal" or "broken deal". Not for carry, which is a balance: view carry.
+    returns:
+      charged_on: What the yearly rate is taken of, as the fund's rule reads. Empty when the rule does not say.
+      hurdle_percent_a_year: The yearly return investors get before carry is taken (preferred return). It is a rate, not an amount.
+      performance_fee_percent: An open-ended class's own performance fee. It is not carry.
+      in_force: Whether a side letter term has been reviewed.
+      fee_with_tax: Fee and tax together. tax_on_fee is empty when none is recorded, and note says so.
+      charged_up_to: Last day a management fee was charged for in the period asked about.
+      fee_check: What was looked at; result says what was found. Say what does not agree and what is waiting before what agrees. "Not compared" is not a pass.
+      about_difference: >-
+        Charged above the side letter's rate in the period, before tax; about_difference_since_it_started since counted_from, the start day assumed.
+      about_by_days: What a full quarter's fee would be for the days held. A comparison, not what is owed.
+      about_less_a_quarter: What one quarter's fee would fall by if the better term were offered to this investor.
+      checked_in_caphive: Whether the firm has done its own equal treatment review of the promise.
+      fund_bill: The bill as entered. shared_with_investors is how much of the same bill the runs have charged to folios, and not_shared what is left.
+      carry_built_up: >-
+        An estimate on the values of as_at, not money received. Say so, and that XIRR, TVPI and RVPI are after fees and expenses but before carry.
+      carry_paid_out: Empty when none is recorded; note says so.
+      still_owed: >-
+        From the fund's ledger: the opening balance and what was charged after it, less approved payments. Not the bank statement.
+      paid_for_that_period: Paid since the last charge. last_paid is the last payment, which may be for an earlier period - note says so.
+      booked_to: The ledger accounts of a payment not approved. What a person typed on it is not returned; its page has it.
+      not_approved_amount: A payment entered and not approved. It has not been paid as far as the ledger says.
+      note: Say it whenever it is there.

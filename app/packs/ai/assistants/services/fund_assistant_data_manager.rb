@@ -139,6 +139,7 @@ class FundAssistantDataManager
   CURRENCY_GROUPING = {
     'Fund' => { column: 'currency' },
     'Investment' => { column: 'currency' },
+    'DealInvestor' => { join: :deal, column: 'deals.currency' },
     'CapitalCall' => { join: :fund, column: 'funds.currency' },
     'CapitalDistribution' => { join: :fund, column: 'funds.currency' },
     'AccountEntry' => { join: :fund, column: 'funds.currency' },
@@ -277,6 +278,8 @@ class FundAssistantDataManager
       collected_amount: fund.collected_amount.format,
       distribution_amount: fund.distribution_amount.format,
       signatory_emails: fund.esign_emails,
+      # The Fund ratios switch under What LPs see: "can our investors see Fund I's returns when they log in?"
+      investors_see_ratios: fund.features.show_fund_ratios?,
       view_link: "/funds/#{fund.id}"
     }
 
@@ -307,7 +310,7 @@ class FundAssistantDataManager
   # Fund deadlines (FundDeadlines): capital calls, distributions, side letter obligations,
   # compliance duties and register items. Every condition is a virtual field of the
   # `fund_deadline` ontology, read here rather than by Ransack (the rows are not one table).
-  # Default range: 30 days back to 90 days ahead; at most two years.
+  # Default range: everything overdue, however old, then 30 days back to 90 days ahead; at most two years for a range that is given.
   def list_fund_deadlines(fund_ids: nil, query: {}, sort: nil, limit: nil)
     conditions = (query || {}).to_h.stringify_keys
     today = Time.zone.today
@@ -340,8 +343,11 @@ class FundAssistantDataManager
     kinds -= Array(conditions["kind_not_in"]).map(&:to_s) if conditions.key?("kind_not_in")
     sources = FundDeadlines::KINDS_BY_SOURCE.select { |_, ks| ks.map(&:to_s).intersect?(kinds) }.keys
 
-    rows = FundDeadlines.new(@user, fund_ids: fund_ids.presence, sources:).between(from, to)
-                        .select { |d| kinds.include?(d.kind.to_s) }
+    # No dates asked for: what was missed before the window too
+    undated = UndatedDeadlines.new(@user, fund_ids: fund_ids.presence, sources:) if conditions.keys.none? { |k| k.start_with?("date_") }
+    rows = (undated || FundDeadlines.new(@user, fund_ids: fund_ids.presence, sources:)).between(from, to)
+    full = undated ? undated.full : UndatedDeadlines.full_kinds(rows)
+    rows = rows.select { |d| kinds.include?(d.kind.to_s) }
     states = %w[open overdue]
     states &= Array(conditions["state_eq"]).map(&:to_s) if conditions.key?("state_eq")
     states &= Array(conditions["state_in"]).map(&:to_s) if conditions.key?("state_in")
@@ -349,7 +355,7 @@ class FundAssistantDataManager
     states -= Array(conditions["state_not_in"]).map(&:to_s) if conditions.key?("state_not_in")
     rows = rows.select { |d| states.include?(d.state.to_s) }
     rows = rows.reverse if sort.to_s == "date desc"
-    matched = rows.size
+    all = rows
     rows = rows.first(FundAssistantDataManager.row_cap(limit))
 
     owners = User.where(id: rows.filter_map(&:owner_id).uniq).index_by(&:id)
@@ -358,11 +364,24 @@ class FundAssistantDataManager
       {
         kind: d.kind.to_s, title: d.title, date: d.date, state: d.state.to_s,
         fund: d.fund&.name, investor: d.detail, owner: owners[d.owner_id]&.full_name,
-        view_link: links.fund_deadline_path(d)
+        missed_occurrences: undated&.missed(d), view_link: links.fund_deadline_path(d)
       }
     end
-    matched > listed.size ? CutList.new(listed, total_count: matched) : listed
+    listed.first&.merge!(deadline_counts(all, listed, full)) if all.size > listed.size || full.any?
+    all.size > listed.size ? CutList.new(listed, total_count: all.size) : listed
   end
+
+  # When the list is cut, or a kind was only read in part: how much of what there is, so that one page of old overdue rows does not read as all.
+  # A call or distribution whose date has passed is neither: whether it was paid is not said here
+  # @return [Hash] for the first row
+  def deadline_counts(rows, listed, full)
+    late, others = rows.partition(&:overdue?)
+    coming, passed = others.partition { |deadline| deadline.date >= Time.zone.today }
+    note = "In all #{late.size} overdue and #{coming.size} coming#{", and #{passed.size} call or distribution dates already passed" if passed.any?}; #{listed.size} listed here."
+    note += " There may be more: only the first #{FundDeadlines::LIMIT} were read of #{full.map { |kind| kind.to_s.tr('_', ' ') }.to_sentence}." if full.any?
+    { overdue_in_all: late.size, coming_in_all: coming.size, note: }
+  end
+  private :deadline_counts
 
   def parse_iso_date(value)
     Date.iso8601(value.to_s)
@@ -373,22 +392,24 @@ class FundAssistantDataManager
 
   # Events on fund calendars (owner_type Fund) the user can see. Fund deadlines are not events -
   # they come from list_capital_calls / list_capital_distributions.
-  def list_fund_events(fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+  # @param events [ActiveRecord::Relation, nil] other events in the user's scope: those of one record (ListFundEventsTool)
+  def list_fund_events(fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil, events: nil)
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
 
-    relation = Pundit.policy_scope(@user, Event).where(owner_type: "Fund")
+    relation = events || Pundit.policy_scope(@user, Event).where(owner_type: "Fund")
     relation = relation.where(owner_id: Array(fund_ids)) if fund_ids.present?
     results = relation.ransack(ransack_query).result
 
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
-    results = bounded_limit(results.includes(:owner, :user, :attendees).order(:start_time), limit)
+    results = bounded_limit(results.includes(:user, :attendees).order(:start_time), limit)
+    names = RecordNames.new(results.to_a)
     CutList.map(results) do |e|
       {
         id: e.id,
         title: e.title,
-        fund: e.owner&.name,
+        **names.for(e).slice(:fund, :about, :deal, :investor),
         start_time: e.start_time,
         end_time: e.end_time,
         all_day: e.all_day,
@@ -482,15 +503,20 @@ class FundAssistantDataManager
 
     results = relation.ransack(ransack_query).result
 
-    return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
+    return largest_first(perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by))) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    # A share tells the size of the whole fund: for its own staff only
+    staff = !LoanPolicy.outsider?(@user)
 
     CutList.map(results) do |c|
       {
         id: c.id,
         folio_id: c.folio_id,
         investor: c.investor_name,
+        fund: c.fund.name,
+        folio_currency: c.folio_currency,
+        **(staff ? { percentage: c.percentage&.round(2) } : {}),
         unit_type: c.unit_type,
         fund_close: c.fund_close,
         committed_amount: c.committed_amount.format,
@@ -800,6 +826,7 @@ class FundAssistantDataManager
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    real_dates = real_ratio_dates(results, owner)
 
     mapped = CutList.map(results) do |r|
       {
@@ -815,7 +842,8 @@ class FundAssistantDataManager
         owner_id: r.owner_id,
         scenario: r.scenario,
         portfolio_scenario: r.computation_context&.name,
-        view_link: "/fund_ratios/#{r.id}"
+        view_link: "/fund_ratios/#{r.id}",
+        **what_if_words(r, real_dates)
       }
     end
 
@@ -834,6 +862,29 @@ class FundAssistantDataManager
                "available for this fund/date/scenario instead."
     }
   end
+
+  # A what-if is a row of another scenario, or one worked out inside a saved scenario
+  def what_if_ratio?(ratio) = (ratio.scenario.present? && ratio.scenario != "Default") || %w[FundScenario PortfolioScenario].include?(ratio.computation_context_type)
+
+  # Publishing a what-if takes the `latest` mark off the fund's real rows, so scope latest gave Banyan Fund I's what-if of July 2027 as its
+  # return (Dec 27, 2026). The newest real date of each such fund, to say where the real figures are; no query without a what-if in the list
+  # @return [Hash{Integer => Date}]
+  def real_ratio_dates(ratios, owner)
+    fund_ids = owner.present? ? [] : ratios.select { |ratio| what_if_ratio?(ratio) }.filter_map(&:fund_id).uniq
+    return {} if fund_ids.empty?
+
+    Pundit.policy_scope(@user, FundRatio).unscope(:order).where(owner_type: 'Fund', owner_id: fund_ids, scenario: "Default", computation_context_type: nil).group(:fund_id).maximum(:end_date)
+  end
+
+  # Said on the row itself, so that it cannot be read as an actual figure
+  def what_if_words(ratio, real_dates)
+    return {} unless what_if_ratio?(ratio)
+
+    real = real_dates[ratio.fund_id]
+    where = "The real figures are for #{real.iso8601}: ask again with scenario_eq Default and end_date_eq #{real.iso8601}." if real
+    { what_if: true, note: ["A saved what-if, not the fund's actual figure.", where].compact.join(" ") }
+  end
+  private :what_if_ratio?, :real_ratio_dates, :what_if_words
 
   # Lists account entries based on filters.
   #
@@ -874,10 +925,20 @@ class FundAssistantDataManager
     results = relation.ransack(ransack_query).result
 
     result = perform_aggregation(results, aggregate, field: ransack_query[:aggregate_field] || 'amount', group_by: ransack_query[:group_by])
-    with_dates_covered(result, results, ransack_query)
+    result = with_dates_covered(result, results, ransack_query)
+    aggregate.to_s == "count" ? result : with_mixed_entries(result, results, ransack_query)
   end
 
   private
+
+  # The largest group first, within each currency: "who committed most" read a list in the order the rows were made. Dates keep their own order
+  def largest_first(result)
+    groups = result[:groups] if result.is_a?(Hash)
+    return result if groups.blank? || groups.any? { |group| group[:group].is_a?(Date) || group[:group].is_a?(Time) }
+
+    result.merge(groups: groups.sort_by { |group| [group[:currency].to_s, -(group[:total] || group[:count]).to_d] })
+  end
+  private :largest_first
 
   # A NAV or a balance is booked again every quarter: a sum over several reporting dates added four quarters' NAV into one
   # figure (review finding 18). The answer says how many dates it covers, and warns when that is more than one.
@@ -892,6 +953,16 @@ class FundAssistantDataManager
                           "(reporting_date_eq), never summed across dates.")
   end
   private :with_dates_covered
+
+  # The figure is still returned; what was added together is said with it
+  def with_mixed_entries(result, results, query)
+    # How many entries there are is true however they are mixed
+    return result if !result.is_a?(Hash) || result.key?(:error) || query[:aggregate_field].to_s == "id"
+
+    words = MixedEntries.warning(results, by: query[:group_by].presence)
+    words ? result.merge(warning: [result[:warning], words].compact.join(" ")) : result
+  end
+  private :with_mixed_entries
 
   # Rejects an aggregate/group_by field that is not a real column on the model.
   #

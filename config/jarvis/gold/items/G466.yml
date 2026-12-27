@@ -1,0 +1,21 @@
+# Gold item G466 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G466
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Are we charging Vridhi the reduced fee in Fund I?
+firm: Demo Capital 1
+rationale: 'Is it right: the letter against the charge'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - no, July to September was charged at the full 2%
+  - 25 lakh rupees charged; 21.88 lakh at 1.75%
+  - 3.13 lakh more, or 3.69 lakh with GST
+  - the reduced rate has not been reviewed yet
+  must_not:
+  - yes, it pays 1.75%

@@ -4,7 +4,7 @@ Allocation run templates let you define a close once and run it for any period w
 
 > **Where to find it:** Sidebar → [**Funds → Allocation Run Templates**](/allocation_run_templates); create with **New Template** or **New Group**, or with **Save as template** on a past run in the fund's **Actions → Account Entries → Allocate Account Entries** screen. Needs the Funds module; creating, editing and running need update rights on every fund involved (or company admin).
 
-> An allocation run evaluates a fund's allocation formulas for a period and creates account entries (plus fund ratios and investor statements when those options are on); you start one by hand from the fund's **Actions → Account Entries → Allocate Account Entries** screen. Locking and unlocking runs works exactly as before.
+> An allocation run evaluates a fund's allocation formulas for a period and creates account entries (plus fund ratios and investor statements when those options are on); you start one by hand from the fund's **Actions → Account Entries → Allocate Account Entries** screen. Only one run at a time is allowed on a fund. See [Runs on the allocation screen](#runs-on-the-allocation-screen) for locking, unlocking and checking a run.
 
 ---
 
@@ -20,8 +20,9 @@ Allocation run templates let you define a close once and run it for any period w
 8. [When a template fails](#when-a-template-fails)
 9. [Run history](#run-history)
 10. [Who can do what](#who-can-do-what)
-11. [Frequently Asked Questions](#frequently-asked-questions)
-12. [Related Guides](#related-guides)
+11. [Runs on the allocation screen](#runs-on-the-allocation-screen)
+12. [Frequently Asked Questions](#frequently-asked-questions)
+13. [Related Guides](#related-guides)
 
 ---
 
@@ -100,6 +101,7 @@ What is checked:
 
 - You have the right to run allocations on the fund.
 - No locked allocation run already covers the period on that fund.
+- No other allocation run on that fund is unfinished, and its formulas are not being switched to or from incremental allocation.
 - No blocking validation rule fires for the fund and period; warnings are shown too.
 - The statement document still exists, if the template generates statements.
 - Every formula tag on the template still exists in the entity settings.
@@ -115,7 +117,7 @@ After you start a run you land on its progress page, which refreshes itself ever
 
 You can leave the page. When the group finishes you receive an in-app alert and an email listing the result of every template.
 
-Locking each allocation run stays a manual step on the fund's allocation screen, exactly as today.
+A successful group run does not lock its allocation runs. Lock each one on the fund's allocation screen once you have reviewed it; a run left unlocked is locked automatically one to two days after it was made.
 
 ---
 
@@ -151,6 +153,27 @@ History is kept even after a group or template is deleted.
 
 ---
 
+## Runs on the allocation screen
+
+The fund's **Actions → Account Entries → Allocate Account Entries** screen lists every run of the fund under **Previous Runs**, whether you started it by hand or a group did. Each row has these icons:
+
+| Icon | What it does | Shown when |
+|------|--------------|------------|
+| **Rerun** | Opens the form filled in with that run's dates and options, to start a new run | Always |
+| **Save as template** | Copies the run's fund and options into a template | You may run allocations on the fund |
+| **Lock** / **Unlock** | Protects the period from being run again, or allows it again | Unlocked / locked run |
+| **Mark as crashed** | Frees the fund after a run that stopped without finishing | The run is unfinished and nothing is running it |
+| **Account Entries** | Lists the entries the run made | Runs made after 29 March 2025 |
+| **View Report** | Opens the [period report](account_entries_period_report_user_guide) for the run | You are staff with access to the fund |
+| **Check this allocation run** | Checks that the run finished and that its numbers add up | You may run allocations on the fund |
+
+- **One run at a time.** A second run on the same fund is refused until the first finishes.
+- **Replacing entries is confirmed.** If the run would delete entries already generated for the period, a popup shows how many and asks you to tick **I understand** before **Delete and re-run**.
+- **Unlocking is confirmed.** The popup names every run it will unlock and says whether locked financial statements go back to Draft.
+- **Runs lock themselves.** A run left unlocked is locked on the first night after it is 24 hours old.
+
+---
+
 ## Frequently Asked Questions
 
 ### Navigation and getting there
@@ -160,6 +183,9 @@ Sidebar → [**Funds → Allocation Run Templates**](/allocation_run_templates).
 
 **How do I open the fund's allocation screen, where Save as template lives?**
 Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Account Entries → Allocate Account Entries**. The **Previous Runs** list on that screen has the **Save as template** icon on each run. See [Saving a template from a past run](#saving-a-template-from-a-past-run).
+
+**Where do I see the past allocation runs of a fund?**
+Open the fund, then **Actions → Account Entries → Allocate Account Entries**. **Previous Runs**, below the form, lists every run with its period, options, status, who ran it, whether it is locked and its check result. See [Runs on the allocation screen](#runs-on-the-allocation-screen).
 
 **Where do I see every group run that has ever happened?**
 Click **Run History** at the top of Allocation Run Templates, or open [**Run History**](/allocation_group_runs) directly; it lists every group run newest first with period, status, progress and who started it. A group's page has its own **Run history** tab, and a template's page has a **Runs** tab. See [Run history](#run-history).
@@ -199,6 +225,21 @@ Click **Run** on the group's card, enter the **start date** and **end date** (it
 **Can I run a single template without a group?**
 No. A template only runs inside a group, so create a one-template group for it, or run the fund manually from its **Allocate Account Entries** screen.
 
+**How do I run an allocation for a fund by hand?**
+Open the fund, then **Actions → Account Entries → Allocate Account Entries**. Set the start and end dates, keep **Run Allocation Formulas** ticked, choose **For** (Accounting, Reporting or Both) and any tags, then click **Submit**. If entries were already generated for the period you are asked to confirm that they will be replaced. You need update rights on the fund.
+
+**How do I run the same allocation again?**
+Click the **Rerun** icon on the run under **Previous Runs**. The form opens with that run's dates and options, so check them and click **Submit**. If the period is locked, unlock it first.
+
+**How do I lock or unlock an allocation run?**
+Under **Previous Runs** on the fund's **Allocate Account Entries** screen, click the **Lock** or **Unlock** icon and confirm in the popup. Unlock also needs the **I understand** box ticked. Both need update rights on the fund. **Unlock All**, for every run of the fund, is shown only to CapHive support.
+
+**How do I check whether an allocation run is right?**
+Click **Check this allocation run** on its row under **Previous Runs**. The **Allocation Run Check** page opens with **Summary**, **Did the run happen correctly?** and **Do the numbers add up?** tabs, and refreshes itself until the result is ready. The result (**Pass**, **Warn** or **Fail**) then shows under the run's status. The check changes nothing.
+
+**How do I free a fund when an allocation run is stuck?**
+Click **Mark as crashed** on the run under **Previous Runs**, then run the period again. The icon shows only when the run is unfinished and nothing is running it. If you do nothing, the run stops blocking the fund 12 hours after it was started.
+
 **What permission do I need, and how do I get it?**
 Company admins can do everything. Other employees need update rights on the fund (granted on the fund's **Access** tab by a company admin) to create, edit, delete or open a template, and update rights on **every** fund in a group to open, edit, delete or run that group.
 
@@ -211,10 +252,13 @@ A quarterly or annual close repeats the same funds, options and order every peri
 Every template is checked before anything starts, so a close never half-runs because of a locked period or a missing document. Templates run strictly in order, a failure stops the rest, you can resume from the failed template, and every run is recorded with a link to each fund's allocation run.
 
 **What goes wrong if I keep running closes by hand?**
-A feeder can be run before its master fund and pick up stale numbers, a formula tag or statement option can be forgotten, and there is no single record of what was run for the period. Nothing stops two people allocating the same fund at once either, which a group run prevents.
+A feeder can be run before its master fund and pick up stale numbers, a formula tag or statement option can be forgotten, and there is no single record of what was run for the period. You also have to come back and start each fund yourself, because one run must finish before the next can use its numbers.
 
 **Who typically uses allocation run templates?**
 Fund accountants and operations staff who run the periodic close across several related funds, especially master-feeder structures. Company admins usually define the groups; employees with update rights on all the funds run them.
+
+**Why should I lock an allocation run?**
+Locking protects figures you have reviewed or sent to investors. While a run is locked, no formula run whose dates overlap it can start on that fund, by hand or from a group, so its entries can't be replaced by accident.
 
 ### What happens when I …
 
@@ -228,7 +272,22 @@ Nothing runs and nothing is recorded. The pre-flight page checks each template f
 The checks run again, a group run is recorded with one item per template (status *pending*, or *reused* for templates already done), and a background job starts. No other group can start for your entity until it finishes, and manual allocation runs on funds it has still to reach are refused.
 
 **What happens to account entries when each template runs?**
-A new allocation run is created on the fund for the period. If the template runs formulas, previously generated entries for those formulas in the period are hard-deleted and regenerated; then fund ratios and investor statements are generated if the template says so. Earlier allocation runs stay in the fund's **Previous Runs** list.
+A new allocation run is created on the fund for the period. If the template runs formulas, entries those formulas generated earlier for the period are permanently deleted and made again; then fund ratios and investor statements are generated if the template says so. A group run does not ask you to confirm this for each fund, as a manual run does. Entries typed in or imported by hand are kept.
+
+**What happens when I submit an allocation for a period that already has entries?**
+A popup asks **Replace the existing account entries?** and shows how many will be deleted, from which formulas, and the last run over those dates. Nothing starts until you tick **I understand** and click **Delete and re-run**. The entries are then made again from today's data, so figures can change. Entries typed in or imported by hand, and those of formulas outside the run, stay.
+
+**What happens when I lock an allocation run?**
+The run is marked as locked, and any formula run whose dates overlap it is refused until it is unlocked. No entry is deleted or recalculated, and nobody is notified. Locking does not stop someone editing or deleting an account entry by hand.
+
+**What happens when I unlock an allocation run?**
+Every locked run of the fund whose dates overlap it is unlocked, not only the one you clicked; the popup names them. The period can then be run again, which replaces its entries. If locked financial statements cover those dates they go back to Draft, and users tagged FundAccounting get an email and an in-app alert.
+
+**What happens if I leave an allocation run unlocked?**
+It is locked for you on the first night after it is 24 hours old, so one to two days after you ran it. Nobody is notified. To run that period again later, click **Unlock** on the run first.
+
+**What happens when I mark an allocation run as crashed?**
+Its status becomes "Crashed" with your name and the time, and the fund can be run again straight away. Entries it had already written stay until you run the period again, which replaces them. If the run was only waiting in the queue, it will not start.
 
 **Who is notified when a group run finishes?**
 Only the user who started it: an in-app alert with the counts by status and a **View progress** link, and an email titled "Allocation run group … finished successfully" or "… stopped after a failure" (sent to the entity's sandbox addresses when sandbox mode is on). Investors are not notified; statements generated are not emailed by the run.
@@ -257,7 +316,7 @@ No. One start and end date is entered per run and applied to every template.
 No. One group runs at a time per entity, so two closes can never write entries on the same fund in an undefined order. The **Run** button is disabled with a tooltip while another group is running.
 
 **Does the group lock the runs when it succeeds?**
-No. Locking is the review point and stays a manual **Lock** click per run on the fund's **Allocate Account Entries** screen, which needs update rights on the fund.
+No. Lock each run yourself on the fund's **Allocate Account Entries** screen once you have reviewed it, which needs update rights on the fund. A run you leave unlocked is locked automatically one to two days after it was made.
 
 **What happens if the server restarts during a run?**
 If the background worker hands the job back on shutdown, the run continues: finished templates are skipped and the template that was running is run again with a fresh allocation run. If the worker is killed outright the group can stay at *running* and block new group runs until support marks it failed.
@@ -267,6 +326,15 @@ It is part of a group. Edit the group and untick the template, or delete the gro
 
 **Why is a template Blocked by a locked allocation run?**
 A locked run on that fund overlaps the period, and templates that run formulas cannot overwrite locked periods. Unlock the run on the fund's **Allocate Account Entries** screen if the period really needs re-running, then click **Check again**.
+
+**Why does it say an allocation run on this fund has not finished yet?**
+Only one allocation run can be in progress on a fund. The message names the unfinished run, its period and who started it. Wait for it to finish. If it says the run is no longer running, use **Mark as crashed** on it under **Previous Runs**, then start yours again. In a group, the pre-flight shows the same message as **Blocked**.
+
+**Why is my new allocation refused because the run is locked?**
+A locked run overlaps the dates you chose, even if its dates are not the same as yours. Click **Unlock** on it under **Previous Runs** if the period really needs to be run again, or choose dates that don't overlap it. A run made a few days ago is locked even if nobody locked it, because runs lock themselves.
+
+**Why can't I see Mark as crashed on a run?**
+It is shown only for a run that has not finished and that nothing is working on. While the status says "Running. No other run can start on this fund until it finishes", wait for it. A finished or failed run doesn't block the fund, so it needs no marking.
 
 **Why does the pre-flight say a formula tag no longer exists?**
 A tag saved on the template was removed from the entity's formula tag list, so fewer formulas would run than intended. Edit the template to remove or replace the tag, or add the tag back in the entity settings.

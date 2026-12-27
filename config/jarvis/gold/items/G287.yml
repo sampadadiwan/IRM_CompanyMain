@@ -1,0 +1,17 @@
+# Gold item G287 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G287
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: trap
+question: What is our liquidation preference in Kirana?
+firm: Demo Capital 1
+rationale: In the agreement, not the cap table
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - it is not recorded in the cap table; the shareholders' agreement would say
+  must_not:
+  - 1x

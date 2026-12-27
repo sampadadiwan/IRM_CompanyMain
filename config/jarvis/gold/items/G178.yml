@@ -1,0 +1,15 @@
+# Gold item G178 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G178
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: why
+question: Why is Priya getting 0.59 crore from Distribution 2?
+firm: Demo Capital 1
+rationale: The working behind one payment
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: C
+  facts:
+  - 2.78% of the distribution, her share by commitment percentage

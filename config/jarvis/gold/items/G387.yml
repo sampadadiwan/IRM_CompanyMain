@@ -1,0 +1,19 @@
+# Gold item G387 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G387
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: list
+question: Does anyone invest with us in a foreign currency?
+firm: Demo Capital 1
+rationale: Foreign currency
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'One: Vikram Bose, 600,000 US dollars in Fund I, booked at 4.99 crore rupees'
+  must_not:
+  - 4.99 crore dollars
+  - 600,000 rupees

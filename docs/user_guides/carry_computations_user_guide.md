@@ -2,7 +2,7 @@
 
 This guide explains how the fund's performance is measured — XIRR (gross and net of carry), DPI, RVPI, TVPI, MOIC, PIC, and Gross Portfolio IRR — and, most importantly, how **carried interest (carry)** is factored into those numbers so investors see returns *after* the manager's profit share.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Ratios** tab, where **Compute Ratios** opens the generate form. Carry % lives under the fund's **Actions → Fund Setup → Fund Unit Settings**, shown only when fund units are enabled for your company. Both need update rights on the fund (fund **Access** tab or company admin).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Ratios**, where **Compute Ratios** opens the generate form. Carry % lives under the fund's **Actions → Fund Setup → Fund Unit Settings**, shown only when fund units are enabled for your company. Both need update rights on the fund (fund **Manage ▾ → Access** tab or company admin).
 
 It's written for fund managers and finance teams. The metrics themselves are also covered in the [Fund Ratios User Guide](fund_ratios_user_guide); here the focus is on what feeds them and how carry changes the picture.
 
@@ -198,7 +198,8 @@ These percentages are **reference figures**: generated notices receive them as t
 The **Estimated Carry** line item is how carry enters the Net IRR calculation.
 
 - It's an amount recorded against the fund (for fund-level Net IRR) or an investor folio (for that investor's Net IRR), representing the manager's expected share of value not yet realised.
-- It's an account entry named exactly `Estimated Carry` (non-cumulative), normally produced by an **allocation formula** rather than typed in by hand — the formula derives it from current FMV, distributions to date, any hurdle rate, and the carry rate from unit settings.
+- It's an account entry named exactly `Estimated Carry`, normally produced by an **allocation formula** rather than typed in by hand — the formula derives it from current FMV, distributions to date, any hurdle rate, and the carry rate from unit settings.
+- On an investor folio the entry must be non-cumulative: a cumulative one is ignored. On the fund itself either kind is used, and the fund-level total that an allocation run writes is marked cumulative. Leave it as it is.
 - It is used **only** in Net IRR, where it's subtracted from the ending value.
 
 > **In short:** Gross IRR ignores it; Net IRR subtracts it. Keep it refreshed — run the fund's **Actions → Account Entries → Allocate Account Entries** for the period, then **Compute Ratios** (nothing is recomputed automatically) — so Net IRR stays accurate as valuations change.
@@ -254,7 +255,7 @@ All IRRs are reported as an annualised percentage; the rest as a multiple.
 ## Frequently Asked Questions
 
 **Where do I see the fund's performance metrics (XIRR, DPI, RVPI, TVPI, MOIC) in CapHive?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Ratios** tab. This shows the fund-level ratios. Use the **Actions** dropdown on that tab to switch to **Filter: Folios** (per-investor metrics), **Filter: Portfolio Company**, **Filter: Instrument** or **Filter: Fund Only**. See [Fund-Level vs Investor-Level Metrics](#fund-level-vs-investor-level-metrics).
+Sidebar → [**Funds → Funds**](/funds), open the fund, then choose **Financials ▾ → Ratios**. This shows the fund-level ratios. Use the **Actions** dropdown on that tab to switch to **Filter: Folios** (per-investor metrics), **Filter: Portfolio Company**, **Filter: Instrument** or **Filter: Fund Only**. See [Fund-Level vs Investor-Level Metrics](#fund-level-vs-investor-level-metrics).
 
 **How do I recompute the metrics as of a new date?**
 On the fund's **Ratios** tab click **Compute Ratios**. It opens the generate form where you set the **End Date**, optionally tick **Generate For Each Folio** to produce investor-level ratios too, and press **Generate**. The computation runs in the background and can take a few minutes; refresh the tab to see the new rows. The button is only shown to users who can edit the fund.
@@ -269,16 +270,16 @@ On the **Fund Unit Settings** page click **New** to add a unit class (choose the
 Yes. On the **Fund Unit Settings** page click **Upload** (an Import Upload of type FundUnitSetting) and use the sample spreadsheet linked on the next screen; **Download** exports the current settings as Excel. Bulk uploads are listed under the Company menu → [**Imports**](/import_uploads). See the [Fund Units User Guide](fund_units_user_guide).
 
 **I can't see Fund Unit Settings in the Actions menu. Why?**
-The **Fund Unit Settings** and **Fund Units** items only appear when the fund-units feature (`enable_units`) is switched on for your company and you have edit rights on the fund. Ask your company admin or CapHive support to enable units. Users with an investor login never see this menu.
+**Fund Unit Settings** (under **Actions → Fund Setup**) and the fund's **Financials ▾ → Units** tab only appear when fund units are switched on for your company; the settings also need edit rights on the fund. Ask your company admin or CapHive support to enable units. Users with an investor login never see this menu.
 
 **What permission do I need to change carry settings or compute ratios?**
-You must be logged in as an employee of the fund's company and either be a company admin or hold an access right on the fund with the matching permission (create, update or destroy). Access rights are granted on the fund's **Access** tab. Computing ratios needs update rights on the fund; viewing the **Ratios** tab needs only read access.
+You must be logged in as an employee of the fund's company and either be a company admin or hold an access right on the fund with the matching permission (create, update or destroy). Access rights are granted on the fund's **Manage ▾ → Access** tab. Computing ratios needs update rights on the fund; viewing the **Ratios** tab needs only read access.
 
 **How do I record or refresh the Estimated Carry line item?**
-Estimated Carry is an account entry named exactly `Estimated Carry` (non-cumulative) on the fund or on an investor folio. It is normally produced by an allocation formula: open the fund, then **Actions → Account Entries → Allocation Formulas** to see the formula, and **Actions → Account Entries → Allocate Account Entries** to run it for a period. You can also add one by hand from **Actions → Account Entries → Fund Account Entries** → **New Account Entry**, or bulk-load it with the fund page's **Import** button. See [The Estimated Carry Line Item](#the-estimated-carry-line-item).
+Estimated Carry is an account entry named exactly `Estimated Carry` on the fund or on an investor folio (non-cumulative on a folio; either kind on the fund). It is normally produced by an allocation formula: open the fund, then **Actions → Account Entries → Allocation Formulas** to see the formula, and **Actions → Account Entries → Allocate Account Entries** to run it for a period. You can also add one by hand from **Actions → Account Entries → Fund Account Entries** → **New Account Entry**, or bulk-load it with the fund page's **Import** button. See [The Estimated Carry Line Item](#the-estimated-carry-line-item).
 
 **Which Estimated Carry entry is used when there are several?**
-The latest non-cumulative `Estimated Carry` entry whose reporting date is on or before the ratio's end date. Fund-level Net IRR reads the fund's own entry; folio-level Net IRR reads that folio's entry. If no entry exists, Net IRR equals Gross IRR.
+The latest `Estimated Carry` entry whose reporting date is on or before the ratio's end date. Fund-level Net IRR reads the fund's own entry, cumulative or not; folio-level Net IRR reads that folio's non-cumulative entry. If no entry exists, Net IRR equals Gross IRR.
 
 **What happens when I save or change a unit class's Carry %?**
 Only the unit-setting row changes (the edit is recorded in the audit trail); no one is notified, no ratios are recomputed and no account entries are created. The new value is picked up the next time an allocation formula that reads `fund_unit_setting.carry` runs, and by the next distribution or commitment document generated for a folio of that class, which receive the setting as the `fund_unit_setting` template field. Existing ratio rows keep their old values until you recompute.
@@ -329,7 +330,7 @@ From an "Estimated Carry" account entry on the fund (for fund-level Net IRR) or 
 No. The Carry % on unit settings is informational. Actual carry paid to the manager is recorded as its own transaction; the Estimated Carry line item is the only thing that changes computed Net IRR.
 
 **Why might DPI be negative?**
-Almost always a data issue — a distribution or call payment recorded as a negative amount. Check the underlying figures on the fund's **Calls** and **Distributions** tabs.
+Almost always a data issue — a distribution or call payment recorded as a negative amount. Check the underlying figures under the fund's **Cash Flows ▾ → Calls** and **Distributions**.
 
 **Can RVPI be computed without FMV?**
 Yes — FMV defaults to zero if there's no valuation, so RVPI would reflect only cash and net current assets and understate true residual value. Record a valuation on the portfolio company to fix it.
@@ -338,7 +339,10 @@ Yes — FMV defaults to zero if there's no valuation, so RVPI would reflect only
 Because each investor was called and distributed on their own schedule, and holds their own share of value. Fund metrics aggregate everyone; folio metrics isolate one investor. See [Fund-Level vs Investor-Level Metrics](#fund-level-vs-investor-level-metrics).
 
 **What happens to IRR with no ending value (FMV)?**
-It still computes, using only realised cash flows. For a fund with no exits and no valuation yet, that usually shows a negative IRR until value is recorded.
+If the fund has distributed money, IRR is worked out from the cash flows alone and usually looks low or negative until a value is recorded. If money has only gone in and there is no value either, there is nothing to compare it with, so IRR shows **Not defined**. Record a valuation and compute the ratios again.
+
+**Why does my IRR say "Not defined"?**
+An IRR needs money going both ways: paid in, and received or still held as value. A fund or folio with only one side, or no cash flows yet, shows **Not defined** instead of a misleading number. It turns into a percentage once there is a distribution or a current value and you press **Compute Ratios** again.
 
 **Can ratio formulas remove a standard component like Cash in Hand?**
 No — formulas are additive on top of the standard components. To exclude a default, contact your administrator. Ratio formulas are managed from the fund's **Actions → Account Entries → Ratio Formulas** menu; see [Customising Metrics](#customising-metrics).
@@ -356,13 +360,13 @@ When a tracking (reporting) currency is set up for the fund, the **Ratios** tab 
 Yes. Sidebar → [**Funds → Ratio Templates**](/fund_ratio_run_templates) lets you save the filters once and trigger them with **Run All** or **Run by Tag**; [**Funds → Ratio Runs**](/fund_ratio_runs) shows the history. See the [Fund Ratio Run Templates User Guide](fund_ratio_run_templates_user_guide).
 
 **The Compute Ratios button is missing from the Ratios tab. Why?**
-It is rendered only for users who can update the fund (company admins, or an access right on the fund with update permission). Users with read-only access, and investor logins, see the ratios but not the button. Ask a company admin to grant update rights on the fund's **Access** tab.
+It is rendered only for users who can update the fund (company admins, or an access right on the fund with update permission). Users with read-only access, and investor logins, see the ratios but not the button. Ask a company admin to grant update rights on the fund's **Manage ▾ → Access** tab.
 
 **I chose a unit class on the New Fund Unit Setting form and got "is not allowed". Why?**
 The **Class / Series / Unit Type** must be one of the unit types defined on the fund itself (**Actions → Edit Fund**, unit types field), and each class can have only one setting per fund. Add the class to the fund's unit types first, then create the setting.
 
 **Compute Ratios finished but Net IRR still equals Gross IRR. What should I check?**
-Confirm an account entry named exactly `Estimated Carry` (non-cumulative) exists on the fund, dated on or before the end date, under **Actions → Account Entries → Fund Account Entries**; for folio-level Net IRR it must sit on that folio. If the entry is dated after the end date or belongs to another owner it is ignored. Re-run the allocation for the period and then **Compute Ratios** again.
+Confirm an account entry named exactly `Estimated Carry` exists on the fund, dated on or before the end date, under **Actions → Account Entries → Fund Account Entries**; for folio-level Net IRR it must sit on that folio and be non-cumulative. If the entry is dated after the end date or belongs to another owner it is ignored. Re-run the allocation for the period and then **Compute Ratios** again.
 
 **I recomputed ratios but the old numbers are still showing.**
 The computation runs in the background and can take several minutes on a large fund; wait for the in-app alert, then reload the **Ratios** tab. If an error alert appears instead, the previous rows for that end date have already been deleted, so fix the cause (usually a missing exchange rate or valuation) and run again.

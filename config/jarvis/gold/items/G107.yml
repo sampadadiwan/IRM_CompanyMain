@@ -1,0 +1,19 @@
+# Gold item G107 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G107
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: why
+question: What's left to do for Nilgiri?
+firm: Demo Capital 1
+rationale: One investor, every open step
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - send the KYC form, which has never been sent
+  - then the investor submits it, AML is checked and the KYC is verified
+  - its login is not approved
+  must_not:
+  - the KYC is waiting on the investor

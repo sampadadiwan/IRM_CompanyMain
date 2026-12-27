@@ -1,0 +1,20 @@
+# Gold item G578 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G578
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: why
+question: Why did Silverline get nothing in Fund I's January to March 2024 run?
+firm: Demo Capital 1
+rationale: Complete
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - it joined on 5 April 2024, after that quarter ended; a run takes only investors
+    who had joined by its last day
+  - 'nothing to fix: it is in every run from April 2024'
+  must_not:
+  - a rule left it out by mistake

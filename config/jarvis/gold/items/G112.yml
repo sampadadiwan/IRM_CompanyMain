@@ -1,0 +1,18 @@
+# Gold item G112 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G112
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Who has no AML result at all?
+firm: Demo Capital 1
+rationale: A blank result is not a clear one
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - '8: Silverline, Nilgiri, Kapoor Family Trust, Mehta Holdings, Sundaram Investments,
+    Rao Family Office, Anita Desai and Vardhan Capital'
+  must_not:
+  - these investors are clear
