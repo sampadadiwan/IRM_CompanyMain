@@ -25,9 +25,10 @@ tools:
   check_fund_limits:
     kind: detail
     summary: >-
-      Use it FIRST for whether a fund is inside its limits, which limits are broken, "can Fund I put more into Kirana", the share of a fund one
-      company may be, investment committee notes that are missing or unsigned, more invested than the committee approved, and what is being
-      done about a breach. compare_portfolio_holdings gives shares of value and of cost, which are not what a limit is tested on.
+      Use it FIRST for whether a fund is inside its limits, which limits are broken, the share of a fund one company may be, investment committee
+      notes that are missing or unsigned, more invested than the committee approved, and what is being done about a breach. For how much more can go
+      into a named company, use check_company_room. compare_portfolio_holdings gives shares of value and of cost, which are not what a limit is
+      tested on.
     params:
       fund_ids:
         type: array

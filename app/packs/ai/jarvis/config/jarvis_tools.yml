@@ -121,6 +121,11 @@ tools:
   - list_compliance_limits
   - list_compliance_duties
   - list_compliance_requests
+  # The rules themselves, room for one company, what changed between two runs, and what was typed into Setup
+  - list_compliance_rules
+  - check_company_room
+  - compare_compliance_results
+  - get_compliance_setup
 
 # Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
 # and they are counted against the session's limits like any lookup.

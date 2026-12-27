@@ -1,0 +1,46 @@
+# Room for each company under a fund's one-company limits, over MCP. Read only, worked out by CompanyLimitRoom with the nightly run's own measures.
+---
+entity: company_room
+auto_filters: false
+label: Room for a company
+plural_label: Room for companies
+model: ComplianceResult
+area: compliance
+description: >-
+  How much of a fund each company takes, and how much more could go in before a one-company limit. Worked out now, by the rule the nightly run uses. Copy
+  the figures and never work out your own.
+
+caveats:
+  - >-
+    With several limits the first one listed leaves the least room and decides. Give its room, and say whose rule it is.
+  - >-
+    The limit counts every purchase ever made. When still_held_at_cost is there, give both figures and the reason: selling does not bring the counted
+    figure down.
+  - Whether to buy is for the firm to decide. Say what the check would show.
+
+tools:
+  check_company_room:
+    kind: detail
+    summary: >-
+      Use it for "how much more Kirana can Fund II take", "can we put another 10 crore into CareFirst", "how big can a new company be", "which purchase
+      took us over the limit" and "would selling fix it". One fund at a time.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund, from list_funds.
+      company:
+        type: string
+        description: Part of the company's name. It also gives each purchase with the share after it. Leave it out for every company.
+      extra_amount:
+        type: number
+        description: A purchase to try, in full and in the fund's currency. 10 crore is 100000000.
+    returns:
+      limits: Each one-company limit, the tightest first, and what it is measured against.
+      counted_by_the_limit: The cost the check counts for this company.
+      still_held_at_cost: The cost of what the fund still holds. There only when it differs, with why_they_differ.
+      room: How much more before the limit, or how far over it.
+      after_the_purchase: The share, and whether it is inside, with extra_amount added. share_on_cost_still_held is the same on the money still in the company.
+      purchases: Each purchase of the company asked about, with the share after it, against today's size of the fund.
+      a_company_not_held_yet: The room for a company the fund has no holding in.
+      could_not_work_out: A limit whose figure is missing in Setup.

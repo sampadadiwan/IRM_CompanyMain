@@ -84,6 +84,94 @@ Feature: Assistants answer compliance questions
       | list_compliance_duties   | {"query": {"severity_eq": "breach"}}       | due_on    |
       | list_compliance_requests | {"query": {"reason_cont": "x"}}            | kind      |
 
+  # Acme ₹72.00 cr and Zen Labs ₹20.00 cr of ₹270.00 cr: 25% is ₹67.50 cr. ₹50 cr more takes Zen Labs to 25.93%
+  Scenario: Room for one company, and a purchase to try
+    Given the compliance day is "2026-12-26"
+    When "Meera" asks check_company_room about "Horizon Growth Fund I" with '{}'
+    Then the lookup's answer has:
+      | where                                      | what                 |
+      | limits.0.limit                             | 25%, regulation      |
+      | limits.0.measured_against                  | ₹270.00 cr           |
+      | companies.0.company                        | Acme Foods           |
+      | companies.0.each_limit.0.room              | ₹4.50 cr over        |
+      | a_company_not_held_yet.0.room              | ₹67.50 cr left       |
+    And no compliance result was stored for the answer
+    When "Meera" asks check_company_room about "Horizon Growth Fund I" with '{"company": "zen", "extra_amount": 500000000}'
+    Then the lookup's answer has:
+      | where                                               | what           |
+      | companies.0.each_limit.0.room                       | ₹47.50 cr left |
+      | companies.0.each_limit.0.after_the_purchase.share   | 25.93%         |
+      | companies.0.each_limit.0.after_the_purchase.inside  | false          |
+    And the lookup's answer does not have "Acme Foods"
+
+  # Kite Pay's ₹14.00 cr note became shares: the rule counts ₹28.00 cr, the fund still holds ₹14.00 cr
+  Scenario: A note that became shares is counted twice, and the answer says so
+    Given the "Kite Pay" purchase was a note that became shares counted at the same cost
+    And the compliance day is "2026-12-26"
+    When "Meera" asks check_company_room about "Horizon Growth Fund I" with '{"company": "Kite"}'
+    Then the lookup's answer has:
+      | where                              | what                                  |
+      | companies.0.counted_by_the_limit   | ₹28.00 cr                             |
+      | companies.0.still_held_at_cost     | ₹14.00 cr                             |
+      | companies.0.why_they_differ        | counts both the first purchase and the shares |
+
+  Scenario: Room can't be worked out, or the question is wrong
+    Given the estimated expenses of "Horizon Growth Fund I" are blank
+    When "Meera" asks check_company_room about "Horizon Growth Fund I" with '{}'
+    Then the lookup's answer has:
+      | where                         | what               |
+      | could_not_work_out.0.missing  | estimated expenses |
+    When "Meera" asks check_company_room about "Horizon Seed Fund" with '{}'
+    Then the lookup answers "No rules are attached"
+    When "Meera" asks check_company_room about "Horizon Growth Fund I" with '{"extra_amount": -5}'
+    Then the lookup answers "more than 0"
+
+  # Zen Labs rises past Acme between the runs
+  Scenario: What changed between two runs
+    Given the nightly compliance run happens on "2026-11-10"
+    And "Kavya Rao" commits only ₹0.50 cr to "Horizon Growth Fund I"
+    And the nightly compliance run happens on "2026-12-26"
+    And the compliance day is "2026-12-27"
+    When "Meera" asks compare_compliance_results about "Horizon Growth Fund I" with '{"from_date": "2026-11-01"}'
+    Then the lookup's answer has:
+      | where                      | what                           |
+      | compared_from              | 2026-11-10                     |
+      | compared_to                | 2026-12-26                     |
+      | note                       | first run ever                 |
+      | changed                    | Minimum investment per investor |
+      | changed                    | result was pass, now breach    |
+      | changed                    | Kavya Rao                      |
+      | breaches_opened            | Minimum investment per investor |
+      | runs.days_since_latest     | 1                              |
+    When "Meera" asks compare_compliance_results about "Horizon Growth Fund I" with '{"from_date": "2026-01-01", "to_date": "2026-02-01"}'
+    Then the lookup answers "after these dates"
+    When "Meera" asks compare_compliance_results about "Horizon Seed Fund" with '{}'
+    Then the lookup answers "No run has finished"
+
+  Scenario: The rules, and what was entered in Setup
+    When "Meera" uses the lookup list_compliance_rules with '{}'
+    Then the lookup's answer has:
+      | where                     | what                  |
+      | rule_sets.0.funds         | Horizon Growth Fund I |
+      | rule_sets.0.kind_of_rule  | regulation            |
+      | rule_sets.0.checks        | at most 25%           |
+      | not_monitored             | Horizon Seed Fund     |
+    And the lookup's answer does not have "Category III"
+    When "Meera" uses the lookup get_compliance_setup with '{}'
+    Then the lookup's answer has:
+      | where             | what      |
+      | compliance_owner  | Meera     |
+      | inputs            | ₹30.00 cr |
+      | inputs            | Sponsor   |
+
+  Scenario: One check with its working, though it passed
+    Given the nightly compliance run happens on "2026-12-26"
+    When "Meera" uses the lookup list_compliance_limits with '{"check_key": "sebi_ci_prorata_cat12"}'
+    Then the lookup gives 1 row
+    And every row of the lookup has "how_it_was_checked"
+    When "Meera" uses the lookup list_compliance_limits with '{"check_key": "sector_limit"}'
+    Then the lookup is refused, naming "sebi_ci_prorata_cat12"
+
   # The five gold questions (G606–G610) have records that answer them, and building them twice changes nothing
   Scenario: Gold questions have their records
     Given the gold compliance records are built twice

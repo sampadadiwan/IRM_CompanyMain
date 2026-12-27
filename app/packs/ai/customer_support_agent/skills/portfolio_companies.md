@@ -30,6 +30,7 @@ figure moved, why a paper and a record disagree, or what to ask at its next boar
 | What we paid or sold at against our own valuation | `compare_portfolio_holdings` with view price_check. Give the facts; never call a deal cheap, dear or too early |
 | What a quarter's valuations still need | `compare_portfolio_holdings` with view checklist |
 | Whether a fund is inside its limits, and what is being done about a breach | `check_fund_limits` |
+| How much more a fund can put into one company, and what a purchase of a given size would do to its limits | `check_company_room` |
 | Who owns a company; our share fund by fund or round by round; after a new round | `get_cap_table`, with view over_rounds or new_round. Voting rights and preferences are not recorded there |
 | Companies without a cap table, or one that differs from our funds' records | `get_cap_table` with view against_holdings |
 

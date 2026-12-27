@@ -154,7 +154,8 @@ loans:
 compliance:
   about: >-
     fund compliance: which rules a fund breaches, what is overdue or accepted until a date, who fails a check, room left
-    before a limit, filings and other duties, and requests waiting for approval
-  lookups: [list_compliance_items, get_compliance_item, list_compliance_limits, list_compliance_duties, list_compliance_requests]
+    before a limit, filings and other duties, requests waiting for approval, the rules a fund has and when they change, how
+    much more can go into a company, what changed since a day, and what was entered in Setup
+  lookups: [list_compliance_items, get_compliance_item, list_compliance_limits, list_compliance_duties, list_compliance_requests, list_compliance_rules, check_company_room, compare_compliance_results, get_compliance_setup]
   record_types: [ComplianceRegisterItem]
   paths: [compliance, fund_compliance_packs]

@@ -147,6 +147,10 @@ module McpToolRegistry
     ListComplianceLimitsTool
     ListComplianceDutiesTool
     ListComplianceRequestsTool
+    ListComplianceRulesTool
+    CheckCompanyRoomTool
+    CompareComplianceResultsTool
+    GetComplianceSetupTool
   ].freeze
 
   module_function

@@ -42,7 +42,10 @@ class JarvisToolRunner
   WORDED = %w[companies_needing_attention find_in_company_documents company_submissions check_papers_against_kpis promises_and_results explain_margin_change
               prepare_board_meeting list_notes list_tasks about_record value_by_kpi_result board_requests compare_kpi_against_kpi
               list_call_and_distribution_work check_call_payments fund_cash_plan check_fund_limits investor_positions
-              fund_performance fund_fees fund_ledger check_fund_formulas].freeze
+              fund_performance fund_fees fund_ledger check_fund_formulas
+              list_compliance_items list_compliance_limits get_compliance_item list_compliance_rules check_company_room compare_compliance_results get_compliance_setup].freeze
+  # Answers with parts inside parts (a company, its limits, the room under each): every part's figures were looked up
+  IN_PARTS = %w[list_compliance_limits get_compliance_item list_compliance_rules check_company_room compare_compliance_results get_compliance_setup].freeze
   SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
   # The figures of a KPI row that are in the KPI's own unit
   KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
@@ -640,16 +643,27 @@ class JarvisToolRunner
 
   # about_record keeps its rows inside its parts (notes, tasks...): what they say is looked up too
   def part_rows(data)
+    return parts_of(data) if IN_PARTS.include?(@name) && data.is_a?(Hash)
     return [] unless @name == "about_record" && data.is_a?(Hash)
 
     data.values.grep(Hash).flat_map { |part| [part, *part.values.grep(Array).flatten.grep(Hash)] }.map { |row| row.select { |_key, value| scalar?(value) } }
+  end
+
+  # Every record inside a record, however deep, with its own plain fields
+  def parts_of(value)
+    case value
+    when Hash then [value.select { |_key, field| scalar?(field) }, *value.values.flat_map { |field| parts_of(field) }]
+    when Array then value.flat_map { |field| parts_of(field) }
+    else []
+    end
   end
 
   # Lookups whose answer is sentences: "18% below the budget of 34.94" holds figures that are in no column of their own
   def figures_in_words(rows)
     return [] unless WORDED.include?(@name)
 
-    rows.flat_map { |row| row.values.grep(String).flat_map { |text| text.scan(/\d[\d,]*(?:\.\d+)?(?: (?:crores?|lakhs?|millions?|billions?|thousands?))?/i) } }
+    # Compliance writes "₹16.66 cr"; it is said as crore, so it is read as crore
+    rows.flat_map { |row| row.values.grep(String).flat_map { |text| text.gsub(/(\d) cr\b/, '\1 crore').scan(/\d[\d,]*(?:\.\d+)?(?: (?:crores?|lakhs?|millions?|billions?|thousands?))?/i) } }
         .flat_map { |phrase| [phrase.delete(",").to_f, *JarvisSpokenNumber.scan(phrase).pluck(:value)] }
   end
 

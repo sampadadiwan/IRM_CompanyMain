@@ -51,6 +51,21 @@ returned_only:
   owner:
     type: string
     description: Who must do it.
+  owner_can_mark_it_done:
+    type: boolean
+    description: False when its owner has no right to finish it. Say so; a company admin has that right.
+  marked_done_by:
+    type: string
+    description: Who ticked it off.
+  note:
+    type: string
+    description: What that person wrote. It is their statement, not proof.
+  files_attached:
+    type: integer
+    description: Files kept as proof. 0 on a duty that is done means that nothing here proves it was sent.
+  days_overdue:
+    type: integer
+    description: For a duty not done, days past its due date.
   days_late:
     type: integer
     description: For a duty done after its due date, how many days late.

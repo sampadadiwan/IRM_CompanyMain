@@ -74,7 +74,8 @@ end
 Then("no compliance lookup is offered to {string}") do |name|
   user = User.find(cmp_user(name).id)
   offered = McpToolRegistry.for(user).map(&:tool_name)
-  %w[list_compliance_items get_compliance_item list_compliance_limits list_compliance_duties list_compliance_requests].each do |lookup|
+  %w[list_compliance_items get_compliance_item list_compliance_limits list_compliance_duties list_compliance_requests
+     list_compliance_rules check_company_room compare_compliance_results get_compliance_setup].each do |lookup|
     expect(offered).not_to include(lookup)
     # Even handed the tool directly, the screens' own policies give nothing back
     expect(cmp_lookup(user, lookup)).to eq("not_offered" => true)
@@ -87,6 +88,42 @@ Then(/^the lookup finds nothing(?: for "([^"]*)")?$/) do |check|
   else
     expect(@cmp_answer["error"]).to eq("No fund found, or no access")
   end
+end
+
+# ── Rules, room, changes and setup (Dec 27, 2026) ───────────────────────────────────────────
+When(/^"([^"]*)" asks (check_company_room|compare_compliance_results) about "([^"]*)" with '(.*)'$/) do |name, lookup, fund_name, json|
+  cmp_lookup(cmp_user(name), lookup, fund_id: cmp_fund(fund_name).id, **JSON.parse(json).symbolize_keys)
+end
+
+# "limits.0.limit" reads into the answer; the text may be a part of what is there
+Then("the lookup's answer has:") do |table|
+  table.hashes.each do |row|
+    found = row["where"].split(".").reduce(@cmp_answer) { |part, key| part.is_a?(Array) ? part[key.to_i] : part&.fetch(key, nil) }
+    expect(found.is_a?(String) ? found : found.to_json).to include(row["what"]), "#{row['where']}: #{found.inspect}"
+  end
+end
+
+Then("the lookup's answer does not have {string}") do |words|
+  expect(@cmp_answer.to_json).not_to include(words)
+end
+
+Then("the lookup answers {string}") do |words|
+  expect(@cmp_answer["error"] || @cmp_answer["message"]).to include(words)
+end
+
+Then("no compliance result was stored for the answer") do
+  expect(ComplianceResult.count).to eq(0)
+end
+
+Given("the {string} purchase was a note that became shares counted at the same cost") do |company|
+  note = cmp[:investments].fetch(company)
+  # The first lot is all converted, so nothing of it is left; the shares are a second lot at the same cost (StockConverter)
+  note.update_columns(net_quantity: 0, net_amount_cents: 0)
+  shares = cmp_invest!(note.fund, company, note.amount_cents / 100, note.investment_date)
+  shares.update_columns(net_quantity: shares.quantity, net_amount_cents: shares.amount_cents, conversion_date: Date.new(2026, 9, 3))
+  now = Time.current
+  StockConversion.insert!({ entity_id: note.entity_id, fund_id: note.fund_id, from_portfolio_investment_id: note.id, to_portfolio_investment_id: shares.id, from_instrument_id: 0, to_instrument_id: 0,
+                            from_quantity: note.quantity, to_quantity: shares.quantity, conversion_date: Date.new(2026, 9, 3), created_at: now, updated_at: now })
 end
 
 # ── The gold questions' records ─────────────────────────────────────────────────────────────

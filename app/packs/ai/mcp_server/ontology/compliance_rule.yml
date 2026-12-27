@@ -1,0 +1,34 @@
+# The rules a fund is tested on, over MCP. Read only. Built by ComplianceRuleList from the published version each fund is on.
+---
+entity: compliance_rule
+auto_filters: false
+label: Compliance rule
+plural_label: Compliance rules
+model: FundCompliancePack
+area: compliance
+description: >-
+  What each fund is tested on: every limit in words, the clause or regulation it comes from, whether it can be changed, the reports and other duties it
+  brings, and the next version with the day it starts.
+
+caveats:
+  - A subject that is not in the list, such as sectors, is not checked. Say so; never say that the fund is inside such a limit.
+  - Changing a limit here changes what CapHive tests, not the fund's agreement or the law.
+
+tools:
+  list_compliance_rules:
+    kind: detail
+    summary: >-
+      Use it for "what limits does Fund I have", "are we inside our sector limits", "where does the 13% come from", "can we change it", "what reports must
+      we file" and "do any rules change soon". For how a fund stands against its rules, use check_fund_limits.
+    params:
+      fund_ids:
+        type: array
+        items: { type: integer }
+        description: Only these funds, from list_funds. Leave out for every fund.
+    returns:
+      limit: The limit now in force for this fund. limit_in_the_rules is there only when this fund was given another one.
+      source: The regulation or the clause of the fund's agreement.
+      can_the_limit_be_changed: Whether one fund may have another limit. It is asked for on the breach's or the fund's Compliance page and a second person approves.
+      switched_off: True when the check does not run on this fund, by an approved request.
+      next_version: What starts by itself on starts_on - checks added and removed, limits that change, and not_in_setup_yet for what the new checks need.
+      not_monitored: Funds with no rules. Nothing is checked for them.
