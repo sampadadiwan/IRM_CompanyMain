@@ -10,6 +10,19 @@ function paneOf(link) {
   return target && target.startsWith('#') && target.length > 1 ? target.slice(1) : null
 }
 
+// A tab bar's own tab links: not a nested tab bar's, not the phone bar's copy (which has none)
+function tabLinksOf(bar) {
+  return [...bar.querySelectorAll('a[data-bs-toggle="pill"], a[data-bs-toggle="tab"]')]
+    .filter(link => link.closest('[data-controller~="tabs"]') === bar)
+}
+
+// ── Which URL parameter a bar uses ──
+// A page's main bar uses ?tab=. A bar that arrives inside a main tab's turbo frame (the fund page's
+// Compliance → one tab per pack) uses ?subtab= and leaves ?tab= naming the main tab:
+//   ?tab=compliance-tab&subtab=pack-24-tab
+// Its panes are not in the page until that frame loads, and a lazy frame only loads once its main tab is
+// open - so a URL naming only the subtab could never be opened by a reload or a Back that refetches.
+// A nested bar that is already in the page (evergreen Dealing → Redemptions) keeps using ?tab=.
 export default class extends Controller {
   connect() {
     // Dropdown tabs: show the picked screen's name on the dropdown's own label
@@ -30,7 +43,12 @@ export default class extends Controller {
     var urlParams = new URLSearchParams(window.location.search);
     let tab = urlParams.get('tab');
 
-    if(tab) {
+    // This bar came with a main tab's frame and the URL names one of its tabs: open that one
+    const subtab = this.framePane() && urlParams.get('subtab')
+
+    if (subtab && this.ownTabLinks().some(link => paneOf(link) === subtab)) {
+      this.clickTab(subtab)
+    } else if(tab) {
       this.clickTab(tab);
     } else {
       tab = $("#click_tab").val();
@@ -48,10 +66,32 @@ export default class extends Controller {
     this.mobileTabsListeners?.abort()
   }
 
-  // This controller's own tab links: not a nested tab bar's, not the phone bar's copy (which has none)
   ownTabLinks() {
-    return [...this.element.querySelectorAll('a[data-bs-toggle="pill"], a[data-bs-toggle="tab"]')]
-      .filter(link => link.closest('[data-controller~="tabs"]') === this.element)
+    return tabLinksOf(this.element)
+  }
+
+  // The main tab's pane whose turbo frame this bar was loaded in, or null for a bar that is part of the page
+  framePane() {
+    const pane = this.element.closest('turbo-frame')?.closest('.tab-pane')
+    return pane?.closest('[data-controller~="tabs"]') ? pane : null
+  }
+
+  // The tab of this bar the URL stands for: the one it names, or with none the tab the bar opens on
+  paneInUrl(url) {
+    const tab = url.searchParams.get('tab')
+    if (!this.framePane()) return tab || this.element.dataset.tabsDefaultPane
+    // An older link may still name this bar's tab in ?tab=
+    const named = this.ownTabLinks().some(link => paneOf(link) === tab) ? tab : null
+    return url.searchParams.get('subtab') || named || this.element.dataset.tabsDefaultPane
+  }
+
+  // The subtab to name when a main tab is opened: its frame may already be loaded and showing a subtab other
+  // than the one it opens on (the user left Compliance on its second pack, and has now come back to it)
+  openSubtab(pane) {
+    const bar = document.getElementById(pane)?.querySelector('turbo-frame [data-controller~="tabs"]')
+    const active = bar && tabLinksOf(bar).find(link => link.classList.contains('active'))
+    const subtab = active && paneOf(active)
+    return subtab && subtab !== bar.dataset.tabsDefaultPane ? subtab : null
   }
 
   // The pane shown on load without ?tab=: the page's #click_tab if it is one of ours, else the bar's active tab
@@ -176,7 +216,7 @@ export default class extends Controller {
     })
   }
 
-  // A tab the user opened becomes a history entry: ?tab=pane-id is pushed, carrying the page's Turbo state
+  // A tab the user opened becomes a history entry: ?tab=pane-id (and &subtab=) is pushed, carrying the page's Turbo state
   // (see custom/tab_history.js). Shows that only follow the URL - connect() opening ?tab= / #click_tab, a
   // Back / Forward switching tabs - find the URL already naming the tab and push nothing.
   rememberTab = (event) => {
@@ -188,12 +228,21 @@ export default class extends Controller {
     const pane = paneOf(link)
     if (!pane) return
 
-    // The tab the URL stands for: its ?tab=, or with none the tab the page opens on
     const url = new URL(window.location.href)
-    const current = url.searchParams.get('tab') || this.element.dataset.tabsDefaultPane
-    if (current === pane) return
+    if (this.paneInUrl(url) === pane) return
 
-    url.searchParams.set('tab', pane)
+    const framePane = this.framePane()
+    if (framePane) {
+      // Name the main tab too: it is what loads the frame this subtab lives in
+      url.searchParams.set('tab', framePane.id)
+      url.searchParams.set('subtab', pane)
+    } else {
+      url.searchParams.set('tab', pane)
+      // The previous main tab's subtab means nothing here
+      const subtab = this.openSubtab(pane)
+      if (subtab) url.searchParams.set('subtab', subtab)
+      else url.searchParams.delete('subtab')
+    }
     // Bootstrap's tab links are href="#pane", but the hash must not end up in the URL
     url.hash = ''
     // Same Turbo state as the entry it follows, so a Back to it stays inside this page visit
@@ -205,16 +254,18 @@ export default class extends Controller {
   // ?tab=, or the tab the page opened on. Only the tab bar that owns that tab acts; a nested bar's tab is
   // opened by the nested controller, whose clickTab shows the outer tab around it first
   restoreFromHistory = (event) => {
-    const tab = event.detail.url.searchParams.get('tab')
-    const pane = tab || this.element.dataset.tabsDefaultPane
+    const { url } = event.detail
+    const tab = url.searchParams.get('tab')
+    const pane = this.paneInUrl(url)
     const link = pane && this.ownTabLinks().find(link => paneOf(link) === pane)
     if (!link) return
 
-    if (tab) {
+    if (tab === pane) {
       // The entry names this tab: show it, and the outer tab around it if this bar is nested
       this.clickTab(pane)
     } else {
-      // The page's first entry: every bar goes back to its own opening tab. Only this bar's tab - going
+      // The page's first entry: every bar goes back to its own opening tab. Also a bar in a main tab's frame,
+      // whose main tab is switched by the main bar. Only this bar's tab - going
       // through clickTab would also open a nested bar's outer tab over the outer bar's own default
       bootstrap.Tab.getOrCreateInstance(link).show()
       this.closeDropdownMenu(link)
