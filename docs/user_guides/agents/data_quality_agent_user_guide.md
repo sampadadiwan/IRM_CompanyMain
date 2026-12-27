@@ -26,7 +26,7 @@ The agent always checks every fund that belongs to your entity. You run it from 
 
 1. **Gets started** — sets up trackers to collect both the overall results and each fund's individual results.
 2. **Checks for commitment overflows** — for each fund, looks for any commitment whose collected amount is greater than its committed amount.
-3. **Checks for stale valuations** — for each fund, looks at every portfolio company and flags any that don't have a valuation dated within your configured freshness window.
+3. **Checks for stale valuations** — for each fund, looks at every portfolio company the fund still holds and flags any that don't have a valuation dated within your configured freshness window.
 4. **Checks for stale FX rates** — looks at the entity's exchange rates (these are shared across all funds, not specific to one) and flags any whose latest record hasn't been updated (by record update time, not rate date) within your configured window. Because FX rates aren't tracked per fund, the same result shows up on every fund's report.
 5. **Calculates a health score** — this always runs, with no on/off switch; it's a simple calculation based on the results of the checks above.
 6. **Sends the report** — if this option is turned on and recipients are configured, sends one quality report email per fund. With no recipients the step is skipped.
