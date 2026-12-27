@@ -14,6 +14,6 @@ expect:
   facts:
   - the totals go from 277.43 to 173.11 crore, from seven companies down to five
   - SwiftRoute was sold, SkillSprout sent nothing and Sahaay is not approved
-  - the four with revenue in both quarters went from 172.16 to 173.11 crore, up 0.6%
+  - the four with revenue in both quarters went from 172.17 to 173.11 crore, up 0.5%
   must_not:
   - portfolio revenue fell 38%

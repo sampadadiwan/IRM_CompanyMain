@@ -40,6 +40,8 @@ tools:
   - list_exchange_rates
   # KPIs compared across companies or over time, with margins, growth and budget gaps worked out on the server (Dec 21, 2026)
   - compare_portfolio_kpis
+  # One KPI against another across companies, for a scatter chart (Dec 27, 2026)
+  - compare_kpi_against_kpi
   - list_portfolio_kpis
   # Who has sent their KPI report, when, whether we asked, and what was written beside the figures (Dec 21, 2026)
   - list_kpi_reports
@@ -53,6 +55,10 @@ tools:
   # "What needs my attention": KPIs, reports and valuations read together in one ranked list; and price against revenue (Dec 21, 2026)
   - companies_needing_attention
   - compare_value_with_trading
+  # How much of our value is in companies losing money, behind budget or not reporting (Dec 27, 2026)
+  - value_by_kpi_result
+  # Short quotes from every held company's latest board papers go to Google's Gemini: switched on by the owner, Dec 27, 2026
+  - board_requests
   # Short passages from one company's IC notes and board papers, sent to Google's Gemini: switched on by the owner, Dec 21, 2026
   - find_in_company_documents
   - list_valuations

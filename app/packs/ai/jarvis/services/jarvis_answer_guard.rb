@@ -17,7 +17,7 @@ module JarvisAnswerGuard
   MARK = "App check:"
   PORTFOLIO_TOOLS = %w[compare_portfolio_kpis list_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis promises_and_results explain_margin_change
                        prepare_board_meeting compare_portfolio_holdings list_portfolio_holdings companies_needing_attention
-                       compare_value_with_trading get_portfolio_company_snapshot list_valuations list_fund_ratios].freeze
+                       compare_value_with_trading value_by_kpi_result board_requests compare_kpi_against_kpi get_portfolio_company_snapshot list_valuations list_fund_ratios].freeze
   PORTFOLIO_WORDS = /\b(kpis?|revenue|sales|ebitda|pat|profit|margin|budget|cash|portfolio compan|multiples?\b|moic|irr|valuations?\b|valued|(write|wrote|written|mark|marked)\b.{0,20}\b(down|off|up)\b)/i
 
   # What `explain` can answer. "Why hasn't Vridhi's notice gone out?" can be answered with no figure, but not with no lookup
@@ -66,7 +66,7 @@ module JarvisAnswerGuard
     return unless turn.heard_text.to_s.match?(ASKED_TO_SEE) && turn.spoken_text.to_s.match?(SAID_IT_DREW) && !turn.spoken_text.to_s.match?(NOT_DRAWN)
 
     last = JarvisLookup.where(jarvis_session_id: turn.jarvis_session_id, turn_seq: ...turn.turn_seq, outcome: "ok", row_count: 1..)
-                       .where("tool_name LIKE 'list\\_%' OR tool_name LIKE 'compare\\_%' OR tool_name = 'companies_needing_attention'").order(:id).last
+                       .where("tool_name LIKE 'list\\_%' OR tool_name LIKE 'compare\\_%' OR tool_name IN ('companies_needing_attention', 'value_by_kpi_result', 'board_requests')").order(:id).last
     return unless last
 
     "#{MARK} you said it is on screen, but you drew nothing in that answer, and the earlier table is folded away. Call show_table now with call_ref " \

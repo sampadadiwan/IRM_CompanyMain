@@ -14,7 +14,7 @@ module JarvisAutoTable
   MAX_COLUMNS = 6
   COMPARISONS = %w[compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
                    find_in_company_documents get_cap_table company_submissions check_papers_against_kpis promises_and_results explain_margin_change
-                   prepare_board_meeting].freeze
+                   prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
   # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
   # value, Dec 21, 2026.) Columns with nothing in them are not drawn
   KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
@@ -56,6 +56,12 @@ module JarvisAutoTable
     "points" => %w[line percent_of_revenue_before percent_of_revenue_now points note],
     "section" => %w[section item period figure unit year_ago budget detail]
   }.freeze
+  # The lookups that read every company at once, each named by a column only it has
+  ACROSS_COLUMNS = {
+    "share_of_value_percent" => %w[test result share_of_value_percent fmv company_count portfolio_companies figures_to note],
+    "times_asked" => %w[portfolio_company kind request times_asked last_asked_for documents note],
+    "on_chart" => %w[portfolio_company as_of x_kpi x_value x_unit y_kpi y_value y_unit note]
+  }.freeze
   # KPI reports: whose, for when, where it has got to
   REPORT_COLUMNS = %w[portfolio_company as_of report_type status requested_on due_on submitted_on days_late kpis_waiting_for_approval report_notes kpi_comments note].freeze
 
@@ -95,6 +101,10 @@ module JarvisAutoTable
     # "points" is also a column of companies_needing_attention, whose rows have no line
     own = COMPANY_COLUMNS.find { |column, _| keys.include?(column) && (column != "points" || keys.include?("line")) }
     return filled(own.last, rows) if own
+
+    # Holdings carry a share of value too, but no test
+    across = ACROSS_COLUMNS.find { |column, _| keys.include?(column) && (column != "share_of_value_percent" || keys.include?("test")) }
+    return filled(across.last, rows) if across
 
     return filled(ATTENTION_COLUMNS, rows) if keys.include?("points")
     return filled(TRADING_COLUMNS, rows) if keys.include?("value_ahead_by_points")

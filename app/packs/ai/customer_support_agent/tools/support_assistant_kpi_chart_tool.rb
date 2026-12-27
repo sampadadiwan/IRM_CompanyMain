@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Draws one portfolio company's KPIs, or one KPI of a few companies, under a Support Assistant answer. Web chat only.
+# Draws one portfolio company's KPIs, one KPI of a few companies, or one KPI against another, under a Support Assistant answer. Web chat only.
 #
 # The model names what to draw and never handles the picture or its figures: they come from the same lookup it would call for the table
 # (PortfolioKpiComparison, as this user), the chart is built by the same code as Jarvis's (JarvisAnswerChart), and the app puts it under the
@@ -12,7 +12,8 @@ class SupportAssistantKpiChartTool < RubyLLM::Tool
   HEADING = "## Chart"
 
   description "Draws a chart of portfolio company KPIs over time under your answer, when the user asks to plot, chart or graph them or to " \
-              "see a trend. Pass several KPIs of one company, or one KPI of several companies. KPIs in different units (crores, %, stores) " \
+              "see a trend. Pass several KPIs of one company, or one KPI of several companies. To plot one KPI against another, a point for each " \
+              "company, pass the two KPIs and against true (companies may then be left out for all of them). KPIs in different units (crores, %, stores) " \
               "are drawn as separate charts. The app shows the chart itself: never write chart code or HTML, and never describe a figure " \
               "that compare_portfolio_kpis did not return."
 
@@ -22,9 +23,11 @@ class SupportAssistantKpiChartTool < RubyLLM::Tool
                  kpis: { type: "array", items: { type: "string" }, description: "The KPIs, as in compare_portfolio_kpis, e.g. [\"Revenue\", \"EBITDA margin\"]." },
                  portfolio_company_ids: { type: "array", items: { type: "integer" }, description: "The companies, from list_portfolio_companies." },
                  periods: { type: "integer", description: "How many of the latest periods, 2 to 13. 8 if left out." },
+                 against: { type: "boolean", description: "Plots the first KPI (along the bottom) against the second (up the side), one point per company, as in compare_kpi_against_kpi." },
+                 latest: { type: "string", enum: PortfolioKpiComparison::LATEST, description: "With against: as in compare_kpi_against_kpi." },
                  compare_with: { type: "string", enum: ["budget"], description: "Draws the budget beside the actual figure, for one KPI of one company." }
                },
-               required: %w[kpis portfolio_company_ids]
+               required: %w[kpis]
              })
 
   # @param user [User]
@@ -40,8 +43,8 @@ class SupportAssistantKpiChartTool < RubyLLM::Tool
   def name = TOOL_NAME
 
   # @return [String] what was drawn, in words, or why nothing was
-  def execute(kpis:, portfolio_company_ids:, periods: nil, compare_with: nil)
-    said = draw(Array(kpis), Array(portfolio_company_ids), (periods.presence || 8).to_i.clamp(2, PortfolioKpiComparison::MAX_PERIODS), compare_with.presence)
+  def execute(kpis:, portfolio_company_ids: [], periods: nil, compare_with: nil, against: false, latest: nil)
+    said = against == true ? draw_against(Array(kpis), Array(portfolio_company_ids), latest.presence) : draw(Array(kpis), Array(portfolio_company_ids), (periods.presence || 8).to_i.clamp(2, PortfolioKpiComparison::MAX_PERIODS), compare_with.presence)
     record(kpis, portfolio_company_ids, "ok")
     said
   rescue Refused => e
@@ -65,6 +68,21 @@ class SupportAssistantKpiChartTool < RubyLLM::Tool
     charts, notes = build(rows, several_companies: company_ids.many?, budget: compare_with.present?)
     show(charts)
     ["Drawn, and shown under your answer: #{JarvisAnswerChart.drawn_words(charts)}.", *notes.map { |note| "#{note.upcase_first}." }, "Say in a sentence what it shows."].join(" ")
+  end
+
+  # Each company a point: the same rows as compare_kpi_against_kpi and the same picture as Jarvis's
+  def draw_against(kpis, company_ids, latest)
+    raise Refused, "pass exactly two KPIs to plot one against the other." unless kpis.size == 2
+    raise Refused, "latest is one of: #{PortfolioKpiComparison::LATEST.join(', ')}." if latest && PortfolioKpiComparison::LATEST.exclude?(latest)
+
+    rows = PortfolioKpiPairs.new(user: @user, x_kpi: kpis.first, y_kpi: kpis.last, portfolio_company_ids: company_ids, latest:).call
+    raise Refused, rows[:error] if rows.is_a?(Hash)
+
+    built = JarvisAnswerChart.scatter(JSON.parse(rows.to_json))
+    raise Refused, "#{built[:refusal]}." if built[:refusal]
+
+    show([[built[:heading], built[:spec]]])
+    ["Drawn, and shown under your answer: #{built[:heading]}.", *built[:notes].map { |note| "#{note.upcase_first}." }, "Say in a sentence what it shows."].join(" ")
   end
 
   # @return [Array(Array<Array(String, Hash)>, Array<String>)] [unit, chart spec] pairs, and what to say about them

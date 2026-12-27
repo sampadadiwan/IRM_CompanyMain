@@ -19,6 +19,11 @@
 # "Cash runway" is the latest cash over its average monthly fall (runway), and our_share gives only our part of each amount, by the cap table
 # (PortfolioOwnership). Both were left out until their definitions were agreed (Dec 27, 2026).
 #
+# "Latest" has two meanings across companies, and one must be chosen (latest, Dec 27, 2026):
+#   same_period    the newest period most companies have reported. Everyone is judged on the same quarter; who is behind has no figure
+#   each_company   each company's own newest approved figure, whatever its date. The dates differ, so each row says its own, and a figure more
+#                  than a year behind the others, or of a company we have sold, is shown and not ranked
+#
 # What a KPI may be made of is read by PortfolioKpiFormula ("Gross margin", "PAT % of Total Equity"); twelve-month and yearly sums are
 # PortfolioKpiTotals; the total, average or median across companies is PortfolioKpiCombined.
 #
@@ -37,6 +42,9 @@ class PortfolioKpiComparison
   COMPARISONS = %w[previous year_ago budget investment_case].freeze
   # KpiReport tags that hold a plan rather than what happened. Firms write the investment case as "IC", "IC Case" or "Ic Case"
   PLANS = { "budget" => ["budget"], "investment_case" => ["ic", "ic case", "investment case"] }.freeze
+  LATEST = %w[same_period each_company].freeze
+  # Further behind the period most companies are at than this, a company's newest figure says nothing about now
+  TOO_OLD = 366
   SORTS = %w[value_desc value_asc change_desc change_asc].freeze
   # KpiReport#period as stored, with the length of one period in days
   # Reports typed in long ago say "annual" or "Quarterly"
@@ -80,9 +88,11 @@ class PortfolioKpiComparison
   # @param annualise [Boolean] one period's figure as a yearly rate
   # @param combine [String, nil] one of PortfolioKpiCombined::MODES
   # @param our_share [Boolean] only our part of each amount: the figure times the share of the company we own
+  # @param same_companies [Boolean] with combine: only the companies that have a figure in every period shown
+  # @param latest [String, nil] one of LATEST; same_period when left out
   # @param skip_unknown [Boolean] leave out a KPI nobody reports instead of refusing: for callers that ask for fixed names
   def initialize(user:, kpis:, portfolio_company_ids: nil, fund_id: nil, sector: nil, period: nil, as_of: nil, periods: nil, compare_with: nil, sort: nil,
-                 add_up: nil, annualise: false, combine: nil, our_share: false, skip_unknown: false)
+                 add_up: nil, annualise: false, combine: nil, our_share: false, same_companies: false, latest: nil, skip_unknown: false)
     @user = user
     @asked = Array(kpis).map { |name| name.to_s.squish }.compact_blank.uniq(&:downcase)
     @company_ids = Array(portfolio_company_ids).compact_blank.map(&:to_i)
@@ -100,6 +110,8 @@ class PortfolioKpiComparison
     @annualise = annualise == true
     @combine = combine.presence
     @our_share = our_share == true
+    @same_companies = same_companies == true
+    @each_latest = latest == "each_company"
   end
 
   def period_type(words) = words && PERIOD_WORDS.fetch(words.to_s.downcase, words.to_s.downcase)
@@ -109,14 +121,20 @@ class PortfolioKpiComparison
   # The name asked for => the name on its rows ("Revenue" => "Total Revenue")
   attr_reader :labels
 
+  # company id => why its newest figure says nothing about now, with latest each_company. For callers that draw the rows
+  attr_reader :apart
+
   # company id => the period it reports in, for those that do not report in the one compared. For callers that want each company's own
   attr_reader :other_periods
 
   # @return [Array<Hash>, Hash] the rows, or { error: } in words the model can act on
   def call
     @other_periods = {}
+    @apart = {}
     return { error: "Name at least one KPI, e.g. kpis: [\"Revenue\"]." } if @asked.empty?
     return { error: "Use add_up or annualise, not both." } if @add_up && @annualise
+    return { error: refused_options } if refused_options
+
     # The KPI screen needs enable_kpis, as list_portfolio_kpis does
     return [] unless Pundit.policy(@user, Kpi).index?
 
@@ -143,6 +161,16 @@ class PortfolioKpiComparison
   end
 
   private
+
+  # Options that mean nothing together. Refused in words, so that another question is never answered instead
+  def refused_options
+    return "same_companies is for a total, average or median: pass combine too." if @same_companies && !@combine
+    return "same_companies keeps to the companies with a figure in every period: ask for two or more periods, or pass compare_with." if @same_companies && @periods == 1 && !@compare_with
+    # Each company's own dates never line up into periods to add up
+    return "latest each_company gives each company one date of its own: leave periods and same_companies out, or use latest same_period." if @each_latest && @combine && (@periods > 1 || @same_companies)
+
+    nil
+  end
 
   # The KPIs named, or every one of a single company's
   def kpis_asked
@@ -583,7 +611,7 @@ class PortfolioKpiComparison
   # ---- The rows ---------------------------------------------------------------------------------------------------------------
 
   def build_rows(name, actuals, budgets)
-    current = @target ? actuals.transform_values { |list| nearest(list, @target) }.compact : {}
+    current = current_figures(actuals)
     main_unit = @main_unit = current.values.map(&:signature).tally.max_by { |signature, n| [n, signature.to_s] }&.first
     reported = current.map { |id, latest| company_rows(name, id, latest, actuals[id], budgets[id].to_a, main_unit) }
     # Over several periods, or when the companies were named ("compare Sahaay with CareFirst"), a company that is behind still has its
@@ -598,9 +626,20 @@ class PortfolioKpiComparison
     combined = @combine ? combined_rows(name, reported.flatten + behind_rows, main_unit) : []
     rows = rank(reported, main_unit).flatten + behind_rows + combined + missing_rows(name, @companies.keys - current.keys - behind, actuals)
     # What the rows were built from is not part of the answer
-    rows.each { |built| built.except!(:signature, :point, :base) }
+    rows.each { |built| built.except!(:signature, :point, :base, :set_apart) }
     # Last of all: ranking and totals read what a row was built from, and a gap was built from nothing
     with_gaps(rows)
+  end
+
+  # The figure each company is judged by: the one for the period being compared, or its own newest
+  # @return [Hash{Integer => Point}]
+  def current_figures(actuals)
+    return {} unless @target
+    # With as_of, a company's newest figure is the newest by then
+    return actuals.transform_values { |list| list.rfind { |point| point.as_of <= @target + @tolerance } }.compact if @each_latest && @as_of
+    return actuals.transform_values(&:last) if @each_latest
+
+    actuals.transform_values { |list| nearest(list, @target) }.compact
   end
 
   # A row for each period skipped between two figures of one company. Sums over a year are left alone: they say themselves what they lack
@@ -626,7 +665,11 @@ class PortfolioKpiComparison
   def combined_rows(name, rows, main_unit)
     raise Refused, "#{name} is a rate, so a total of it means nothing. Use combine average or median." if @combine == "total" && (@formula.ratio? || @formula.runway? || main_unit&.first == "percentage")
 
-    PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held, *@no_share), tolerance: @tolerance, waiting: @pending.to_h).call(rows).map do |found|
+    # What is sold or a year old is no part of what the portfolio is at now
+    apart, rows = rows.partition { |row| row[:set_apart] }
+    combined = PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held, *@no_share, *apart.pluck(:portfolio_company_id)),
+                                        tolerance: @tolerance, waiting: @pending.to_h, any_date: @each_latest, same_companies: @same_companies, compared: @compare_with.present?)
+    combined.call(rows).map do |found|
       point = found[:point]
       now = point.dup.tap { |total| total.stored = found[:value] * point.scale }
       base = point.dup.tap { |total| total.stored = found[:base] * point.scale } if found[:base]
@@ -635,13 +678,15 @@ class PortfolioKpiComparison
         portfolio_company: found[:label], view_link: nil, as_of: I18n.l(found[:as_of]), as_of_date: found[:as_of].iso8601, period: point.period,
         value: short(now.value, point.unit), data_type: point.data_type, denomination: point.denomination, unit: point.unit, currency: point.currency,
         compared_with: (@compare_with if base), compared_value: (short(base.value, point.unit) if base), change:, change_unit: change_unit(point, change),
-        change_amount: change_amount(now, base), note: [found[:note], no_share_note, change_note, ("Not compared as a whole: not every company has the other figure." if @compare_with && base.nil?)].compact.join(" ").presence
+        change_amount: change_amount(now, base), note: [found[:note], no_share_note, apart_note(apart), change_note, ("Not compared as a whole: not every company has the other figure." if @compare_with && base.nil?)].compact.join(" ").presence
       )
     end
   end
 
   # Left out of a total of our shares for a reason of its own: it has reported, and we hold no cap table
   def no_share_note = ("Left out, no usable cap table: #{@companies.values_at(*@no_share).to_sentence.delete_suffix('.')}." if @no_share.any?)
+
+  def apart_note(apart) = ("Left out, sold or more than a year behind: #{apart.pluck(:portfolio_company).to_sentence.delete_suffix('.')}." if apart.any?)
 
   # How old a company's last figure may be and still stand in for the latest: the periods asked for, or for one period the one before it
   def behind_since = @target - ([@periods - 1, 1].max * @days) - @tolerance
@@ -651,16 +696,29 @@ class PortfolioKpiComparison
 
   # One company's figures for the periods asked for, oldest first
   def company_rows(name, id, latest, history, budget, main_unit)
-    figures = history.select { |point| point.as_of <= latest.as_of && point.as_of > window_start(@periods > 1 ? @target : latest.as_of) }
+    figures = history.select { |point| point.as_of <= latest.as_of && point.as_of > window_start(@periods > 1 && !@each_latest ? @target : latest.as_of) }
     rows = figures.map { |point| row(name, point, history, budget, main_unit) }
     # The newest approved figure is not the newest one there is: say so, or an old quarter is read out as the latest
     newer = @pending[id] if @pending[id] && @pending[id] > latest.as_of + @tolerance
     rows.last[:note] = [rows.last[:note], "A newer figure, for #{I18n.l(newer)}, is in but not approved yet."].compact.join(" ") if newer
     # Ahead of the others: its figure for the period they share is the one ranked
-    ahead = history.last if @as_of.nil? && history.last.as_of > latest.as_of + @tolerance
+    ahead = history.last if @as_of.nil? && !@each_latest && history.last.as_of > latest.as_of + @tolerance
     rows.last[:note] = [rows.last[:note], "It has already reported #{I18n.l(ahead.as_of)}: pass as_of #{ahead.as_of.iso8601} for that."].compact.join(" ") if ahead
     rows.last.merge!(growth_per_year(figures))
+    set_apart(rows.last, id, latest) if @each_latest
     rows
+  end
+
+  # Each company at its own date: a date unlike the others' is said on the row, and what says nothing about now is not ranked
+  def set_apart(row, id, latest)
+    return if same_period?(latest.as_of, @target)
+
+    why = if no_longer_held.include?(id) then "sold"
+          elsif (@target - latest.as_of).to_i > TOO_OLD then "more than a year behind"
+          end
+    @apart[id] = why if why
+    row[:set_apart] = why.present?
+    row[:note] = [row[:note], "Its own latest figure: most companies are at #{I18n.l(@target)}.", ("Not ranked: #{why}." if why)].compact.join(" ")
   end
 
   # Compound growth a year, from the earliest figure shown that is a whole number of years (two or more) before the latest. Nothing for a
@@ -722,7 +780,7 @@ class PortfolioKpiComparison
   # Each company's rows stay together, oldest first; the companies are ordered by their newest figure (or its change)
   def rank(groups, main_unit)
     key = @sort.start_with?("change") ? :change : :value
-    comparable, others = groups.partition { |rows| rows.last[:signature] == main_unit && !rows.last[:unit_doubtful] && rows.last[key] }
+    comparable, others = groups.partition { |rows| rows.last[:signature] == main_unit && !rows.last[:unit_doubtful] && !rows.last[:set_apart] && rows.last[key] }
     comparable = comparable.sort_by { |rows| rows.last[key] }
     comparable.reverse! if @sort.end_with?("desc")
     comparable.each.with_index(1) { |rows, place| rows.last[:rank] = place }

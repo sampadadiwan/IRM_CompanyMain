@@ -10,6 +10,11 @@ figure moved, why a paper and a record disagree, or what to ask at its next boar
 |---|---|
 | A KPI's trend, growth, margin, budget, ranking | `compare_portfolio_kpis` |
 | "Plot", "chart", "graph" | `compare_portfolio_kpis`, then draw_kpi_chart with the same KPIs |
+| One KPI against another across companies ("margin against growth") | `compare_kpi_against_kpi`, then draw_kpi_chart with the two KPIs and against true |
+| The latest figure of every company, whatever its date | `compare_portfolio_kpis` with latest each_company |
+| Whether the portfolio's total rose or fell | `compare_portfolio_kpis` with combine and same_companies |
+| How much of our value is loss making, behind budget, or without approved figures | `value_by_kpi_result` |
+| What boards across companies asked for, or keep worrying about | `board_requests` |
 | What one company has sent, what is missing, which papers there are | `company_submissions` |
 | Who is late or was chased, across companies; notes beside the figures | `list_kpi_reports` |
 | What a paper says | `find_in_company_documents` |
@@ -33,6 +38,9 @@ Find the company's id with `list_portfolio_companies` first.
 - A budget may start later than the figures. Say from when there is one.
 - For a quarter that fell, compare with a year ago as well as the quarter before: many businesses have a weak quarter every year.
 - reported_name is what the company itself calls a KPI. When it is there, use the company's name and give the standard one in brackets.
+- "Latest" across companies is the newest period most have reported: name it, and name who is behind. With latest each_company the dates
+  differ, so give each one's date.
+- A handful of points on a KPI-against-KPI chart shows where companies sit, never that one figure drives the other. Name who is not on it.
 - One KPI over another ("Revenue / Store Count") is a KPI you can ask for. Never divide or subtract yourself.
 
 ## Papers

@@ -32,6 +32,7 @@ module McpToolRegistry
     ListStockConversionsTool
     ListPortfolioKpisTool
     ComparePortfolioKpisTool
+    CompareKpiAgainstKpiTool
     ListKpiReportsTool
     CompanySubmissionsTool
     CheckPapersAgainstKpisTool
@@ -40,6 +41,8 @@ module McpToolRegistry
     PrepareBoardMeetingTool
     CompaniesNeedingAttentionTool
     CompareValueWithTradingTool
+    ValueByKpiResultTool
+    BoardRequestsTool
     ListValuationsTool
     GetCapTableTool
     GetInvestmentsInCapTableTool

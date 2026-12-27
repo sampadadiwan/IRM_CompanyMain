@@ -10,19 +10,16 @@
 #
 # It never says that a promise was kept or broken, and unusual wording is missed: the first row says which papers were read. Short quotes only.
 class PortfolioPromises
+  include PortfolioPaperWords
+
   QUOTE_LENGTH = 240
   MAX_ROWS = 40
-  REQUEST = /\b(?:management|the founders?|the ceo|the company) (?:was|were|is|has been) (?:asked|requested|directed) to\b|\b(?:asked|requested|directed) (?:the )?(?:management|founders?|company|ceo) (?:to|for)\b/i
   # A short line about what comes next, standing as the heading of a list
   PLANS = /\A(?:\d+\.\s*)?(?:what we are focused on|(?:our )?focus\b|priorities|(?:\w+ )?outlook|next quarter|turnaround priorities|plans? for|key priorities|targets?\b)/i
   HEADING_LENGTH = 70
-  NUMBERED = /\A\d+\.\s+\S/
-  BULLET = /\A\s*[•·▪◦*–-]\s+/
   # "… contribution margin above 31%"
   TARGET = /(?<before>(?:[\w&%-]+\s+){1,5})(?<word>above|below|over|under|at least|at most|to|of)\s+(?:rs\.?\s*|₹\s*)?(?<number>\d[\d,]*(?:\.\d+)?)\s*(?<unit>%|percent|crores?|cr|million|mn|lakhs?)?/i
   SLACK = 15
-  # What a deck, a letter and an outlook slide put between the same two halves of one plan
-  JOINING = %w[to address and the a of].freeze
 
   # @param as_of [String, nil] only what was said in the papers of this period end
   # @param reader [PortfolioPaperReader, nil] one that has read the papers already
@@ -70,34 +67,14 @@ class PortfolioPromises
   # @return [Array<Hash>] { kind:, words:, paper: }
   def statements(paper)
     listing = false
-    paper.pages.flat_map { |page| blocks(page) }.flat_map do |block|
+    paper_blocks(paper.pages).flat_map do |block|
       if block[:bullet]
         next listing ? [{ kind: "company plan", words: block[:text], paper: }] : []
       end
 
       listing = block[:text].length <= HEADING_LENGTH && block[:text].match?(PLANS)
-      # Sentence by sentence: the request, without the paragraph around it
-      block[:text].split(/(?<=[.!?])\s+(?=[A-Z])/).grep(REQUEST).map { |words| { kind: "board request", words:, paper: } }
+      sentences(block).grep(REQUEST).map { |words| { kind: "board request", words:, paper: } }
     end
-  end
-
-  # Paragraphs, points and headings, each whole. The text of a PDF breaks at every line's end, and a point's next line is indented
-  def blocks(page)
-    page.to_s.split(/\n\s*\n/).flat_map do |chunk|
-      chunk.lines.map(&:rstrip).compact_blank.each_with_object([]) do |line, found|
-        bullet = line.match?(BULLET)
-        text = line.sub(BULLET, "").squish
-        found << { text:, bullet:, heading: line.match?(NUMBERED) && !text.end_with?(".") } and next if bullet || line.match?(NUMBERED) || !joins?(found.last, line)
-
-        found.last[:text] = "#{found.last[:text]} #{text}"
-      end
-    end
-  end
-
-  def joins?(last, line)
-    return false if last.nil? || last[:heading]
-
-    last[:bullet] ? line.match?(/\A\s{2,}/) : true
   end
 
   # ---- What came of it --------------------------------------------------------------------------------------------------------------
@@ -108,9 +85,6 @@ class PortfolioPromises
     groups = said.group_by { |one| [one[:kind], same_words(one[:words]), (one[:paper].period_end if one[:target])] }.values
     groups.map { |same| row(same) }.sort_by { |row| [-Date.iso8601(row[:said_for]).jd, row[:kind], row[:target] ? 0 : 1] }
   end
-
-  # "Menu refresh, to address falling sales" and "Falling sales: Menu refresh" are one plan
-  def same_words(words) = (words.downcase.scan(/[a-z0-9%.]+/) - JOINING).map { |word| word.delete_suffix(".") }.uniq.sort
 
   def row(same)
     newest = same.max_by { |one| one[:paper].period_end }

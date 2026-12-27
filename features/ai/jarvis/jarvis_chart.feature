@@ -81,12 +81,12 @@ Feature: Jarvis charts
     When Jarvis draws a "bar" chart of "fc_k2" with x "as_of" and y "value" by "portfolio_company" in turn 4
     Then the answer says the chart is the first of its turn
 
-  # X104 — Error case: only line, bar and stacked_bar are drawn
+  # X104 — Error case: only line, bar, stacked_bar and scatter are drawn
   Scenario: Unknown chart kind
     Given Meera's lookup "fc_k2" holds the quarterly Revenue of the three companies
     When Jarvis draws a "pie" chart of "fc_k2" with x "as_of" and y "value"
     Then the answer has no screen
-    And the answer for the model says "chart kind must be line, bar or stacked_bar"
+    And the answer for the model says "chart kind must be line, bar, stacked_bar or scatter"
 
   # X105 — Error case: a column with no numbers cannot be the y axis
   Scenario: Nothing to plot

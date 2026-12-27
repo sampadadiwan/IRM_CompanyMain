@@ -45,6 +45,7 @@ module JarvisAnswerTable
   BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis
                      promises_and_results explain_margin_change prepare_board_meeting get_cap_table
                      compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
+                     value_by_kpi_result board_requests compare_kpi_against_kpi
                      find_in_company_documents list_fund_scenarios explain].freeze
   KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze
   NOT_ADDITIVE = /price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/

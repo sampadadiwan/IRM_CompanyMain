@@ -60,10 +60,11 @@ class JarvisToolDeclarations
 
   SHOW_CHART = {
     name: "show_chart",
-    description: "Draw a chart of an earlier lookup on screen: a line or bar chart. Pass the call_ref of that lookup, the column for the " \
+    description: "Draw a chart of an earlier lookup on screen: a line, bar or scatter chart. Pass the call_ref of that lookup, the column for the " \
                  "x axis, the numeric column for the y axis (or up to four numeric columns to plot together, e.g. realized and unrealized gains) " \
                  "and, to split one column into several lines or bars, the column that names them (series); several y columns and series cannot be combined. " \
                  "For KPIs: x as_of, y [\"value\"], series name (one company) or portfolio_company (one KPI). " \
+                 "To plot one KPI against another, a point for each company: kind scatter on a compare_kpi_against_kpi lookup, x x_value, y [\"y_value\"]. " \
                  "Amounts in several currencies are drawn as one chart per currency in the same card, automatically; pass currency only " \
                  "to show one. A second chart in the same answer replaces the first, so never call it twice for two currencies.",
     parameters: {
@@ -73,7 +74,7 @@ class JarvisToolDeclarations
         x: { type: "string", description: "The column on the x axis, e.g. as_of or investor" },
         y: { type: "array", items: { type: "string" }, description: "The numeric or money column on the y axis, e.g. [\"value\"]; up to four columns in the same currency to plot together" },
         series: { type: "string", description: "Optional column whose values become separate lines or bars, e.g. portfolio_company" },
-        kind: { type: "string", enum: %w[line bar stacked_bar], description: "line for a trend, bar to compare, stacked_bar to stack series" },
+        kind: { type: "string", enum: %w[line bar stacked_bar scatter], description: "line for a trend, bar to compare, stacked_bar to stack series, scatter for one KPI against another" },
         title: { type: "string", description: "A short title, a few words" },
         only: ONLY,
         currency: { type: "string", description: "Optional ISO code (e.g. INR, USD) to chart only that currency's rows" }

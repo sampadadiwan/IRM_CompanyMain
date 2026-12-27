@@ -36,9 +36,9 @@ class JarvisToolRunner
                        "The user has been told in this conversation that the currency is not recorded: do not say it again unless they ask."
   HOLDING_MONEY = %w[invested cost_of_remaining fmv unrealized_gain realized_gain sale_proceeds portfolio_income].freeze
   PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading company_submissions check_papers_against_kpis promises_and_results
-                         explain_margin_change prepare_board_meeting].freeze
+                         explain_margin_change prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
   WORDED = %w[companies_needing_attention find_in_company_documents company_submissions check_papers_against_kpis promises_and_results explain_margin_change
-              prepare_board_meeting list_notes].freeze
+              prepare_board_meeting list_notes value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
   SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
   # The figures of a KPI row that are in the KPI's own unit
   KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
@@ -46,7 +46,7 @@ class JarvisToolRunner
   # The papers' own links are for an assistant that writes them; Jarvis speaks
   SUBMISSION_SCREEN_ONLY = %w[view_link paper_links row_type].freeze
   # Lookups whose rows are each about a period, which must be said
-  BY_PERIOD = %w[company_submissions check_papers_against_kpis promises_and_results explain_margin_change prepare_board_meeting].freeze
+  BY_PERIOD = %w[company_submissions check_papers_against_kpis promises_and_results explain_margin_change prepare_board_meeting compare_kpi_against_kpi].freeze
   HOLDING_SCREEN_ONLY = %w[view_link as_of average_cost_per_unit_spoken price_per_unit_spoken previous_price_spoken].freeze
   # Money columns that say how big a row is, most telling first
   SIZE_COLUMNS = %w[outstanding overdue due_amount committed_amount call_amount amount fmv total net_payable collected_amount].freeze
@@ -454,7 +454,7 @@ class JarvisToolRunner
   # Holdings come as plain numbers in the fund's currency (/mcp clients add them up). Jarvis needs money as money: said in
   # crore or million, totalled, and drawn with its symbol instead of "143346024.0".
   def with_holding_money(data)
-    return data unless %w[list_portfolio_holdings companies_needing_attention].include?(@name) && data.is_a?(Array)
+    return data unless %w[list_portfolio_holdings companies_needing_attention value_by_kpi_result].include?(@name) && data.is_a?(Array)
 
     data.map { |row| row.is_a?(Hash) && row["currency"].present? ? row.merge(money_columns(row, HOLDING_MONEY, row["currency"])) : row }
   end
