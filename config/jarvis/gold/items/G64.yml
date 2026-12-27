@@ -1,6 +1,6 @@
 # Gold item G64 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G64
-status: ready
+status: draft
 source: synthetic
 area: kpis
 persona: analyst
@@ -8,7 +8,8 @@ kind: list
 question: Has Tandoor delivered the recovery plan the board asked for?
 firm: Demo Capital 1
 rationale: Follows one action across three sets of minutes
-notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+notes: 'Answer worked out on 27 December 2026 from the records and papers of Demo
+  Capital 1. Retired 27 December 2026: G96 asks the same.'
 expect:
   type: A
   facts:

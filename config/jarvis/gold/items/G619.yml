@@ -1,0 +1,19 @@
+# Gold item G619 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G619
+status: draft
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: Which companies haven't been valued in the last six months?
+firm: Demo Capital 1
+rationale: Old valuations
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Urban Loom, last valued on 30 September 2025
+  - Meridian Robotics, last valued on 4 June 2026
+  must_not:
+  - Aster Labs, valued on 30 June 2026

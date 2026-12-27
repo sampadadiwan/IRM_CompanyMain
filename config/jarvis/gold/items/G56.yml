@@ -7,8 +7,9 @@ persona: analyst
 kind: list
 question: What papers do we have from Tandoor for September?
 firm: Demo Capital 1
-rationale: Jarvis has no lookup that lists a company's papers; expected to fail until it has
-notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+rationale: The papers of one company for one quarter
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital
+  1.
 expect:
   type: A
   facts:

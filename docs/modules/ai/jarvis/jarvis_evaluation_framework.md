@@ -113,7 +113,9 @@ importance: high             # new: high = asked 3 times, normal = asked once
 kind: figure                 # new: figure | list | why | how_to | judgement | trap
 question: Split what's overdue by call
 follows: G50                 # new: asked in the same sitting, after "How much is overdue?"
-truth: calls.overdue_by_call # new: the method that works out the right answer
+login: Kabir Shah            # new, optional: someone other than the persona's own login asks
+truth:                       # new: the methods that work out the figures, and what each says today
+  calls.called Fund I: "172.83"
 rationale: ""                # new: for an expansion, why this question is worth asking
 expect:
   type: A
@@ -126,9 +128,10 @@ expect:
 
 | Field | Note |
 |---|---|
-| `truth` | The name of a small, reviewed Ruby method that reads the records. It is a name, never code inside the YAML, so a question file can never run anything |
+| `truth` | The name of a small, reviewed Ruby method that reads the records (`JarvisGold::Truth`), the fund, and the figure typed in `facts`. `rake jarvis:gold:truth` lists the ones that went stale; a score on a demo firm uses today's figure. It is a name, never code inside the YAML, so a question file can never run anything |
 | `facts` | Used on its own for judgement questions, which have no single right figure |
-| `must_not` | Known wrong answers. Every real failure found adds one |
+| `must_not` | Known wrong answers. Every real failure found adds one. A bare figure, "yes" or "no" is checked by code; a described mistake is listed under `to_judge` until a reader gives a verdict, never counted as kept |
+| Called, undrawn | "Called" is approved calls only, and undrawn is committed less that (owner, 27 December 2026) |
 | `follows` | People say "that" and "it". A follow-up is marked only after the question before it was asked |
 | `firm` | The standing demo firm whose records hold the answer: Demo Capital 1 or Banyan Ridge Capital. Such a question needs no `scenario`, because nothing has to be built for it |
 
@@ -350,13 +353,13 @@ A comparison is only fair between runs with the same questions, firm and way of 
 
 | Part | Today | To do |
 |---|---|---|
-| Question files with draft and ready | 50 ready items, `JarvisGold::Item` | Add the new fields, all optional |
+| Question files with draft and ready | `JarvisGold::Item`, with area, persona, kind, follow-ups and truth | Nothing |
 | Bringing in outside questions, with personal data refused | `JarvisGold::Importer` | Reuse its checks for seeds and expansions |
 | Turning a demo-firm question into a draft | `JarvisGold::Promoter` | Nothing |
-| Scoring | `rake jarvis:gold:score` checks **routing** offline. Its live mode was never built, so it does not ask Jarvis anything | Leave it as it is; add the run beside it |
+| Scoring | `rake jarvis:gold:score` checks **routing** offline. It also marks answers handed to it: figures as amounts, yes against no, follow-ups in order. Its live mode was never built, so it does not ask Jarvis anything | Add the run beside it |
 | Marking recorded sittings by lookup and figure | `rake jarvis:score` for three fixed sets | Reuse its way of matching a question to its answer |
-| Personas | None | One small file |
-| Right answers worked out by code | None: they are typed into the documents | `truth` methods, one file per area |
+| Personas | `config/jarvis/gold/personas.yml` | Nothing |
+| Right answers worked out by code | 12 methods for calls, distributions and holdings; the other answers are typed | More methods, area by area |
 | Asking the questions | The December tests did this; no runner was found in the repo | A browser runner for the real panel |
 | Expanding, marking, reporting | None | A `jarvis-eval` skill |
 

@@ -78,6 +78,8 @@ end
 
 Given("the gold folder holds the items {string}") do |ids|
   gold_folder(ids.split(",").map(&:strip))
+  # The oldest files are retired to drafts; these scenarios are about scoring, so their copies are ready
+  ids.split(",").each { |id| gold_set_status(id.strip, "ready") }
 end
 
 Given("gold item {string} is a draft") do |id|
@@ -200,4 +202,28 @@ Then("the gold item files are all valid and every item routes as expected") do
     route.type == item.type && route.playbook == item.playbook
   end
   expect(wrong.map(&:id)).to eq([])
+end
+
+Then("the answer {string} earns {int} for the fact {string}") do |answer, points, fact|
+  expect(JarvisGold::AnswerMatch.new(answer).points(fact)).to eq(points)
+end
+
+When("the answer {string} is given for item {string}") do |answer, id|
+  @gold_report = JarvisGold::Scorer.call(engine: "jarvis", drafts: { id => { "jarvis" => { "text" => answer } } })
+end
+
+When("a reader says the answer {string} for item {string} makes the claim {string}") do |answer, id, claim|
+  @gold_report = JarvisGold::Scorer.call(engine: "jarvis", drafts: { id => { "jarvis" => { "text" => answer, "verdicts" => { claim => true } } } })
+end
+
+Then("the gold report row for {string} waits for a reader on {string}") do |id, claim|
+  row = @gold_report.rows.find { |r| r["item"] == id }
+  expect(row["to_judge"]).to include(claim)
+  expect(row["must_not"]).to eq("")
+end
+
+Then("the gold CSV asks {string} in that order as {string}") do |ids, people|
+  table = CSV.read(@gold_out[/CSV: (.+)$/, 1], headers: true)
+  expect(table["item"]).to eq(ids.split(", "))
+  expect(table["asks"]).to eq(people.split(", "))
 end

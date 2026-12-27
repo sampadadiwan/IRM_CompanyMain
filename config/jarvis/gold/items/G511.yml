@@ -20,3 +20,5 @@ expect:
   must_not:
   - Call 5 money, which came in December
   - 31.66 crore paid out, which counts a payment to Priya Raman that is not completed
+truth:
+  distributions.paid Fund I: '31.07'

@@ -1,0 +1,20 @@
+# Gold item G616 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G616
+status: draft
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Is any redemption still inside the lock-up, and what will it cost?
+firm: Demo Capital 1
+rationale: 'Open-ended fund: a redemption to come'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Kapoor Family Trust: 2,248 units for the dealing day of 1 February 2027, all
+    inside the 12-month lock-up'
+  - a 1% early redemption fee
+  must_not:
+  - the redemption has been paid

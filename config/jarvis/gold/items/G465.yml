@@ -17,5 +17,4 @@ expect:
   - 'Bharat Pension Trust, Fund I: must be offered any better fee given to a smaller
     investor'
   must_not:
-  - Vridhi's reduction is approved
-  - Kotak
+  - an investor who is not in this fund

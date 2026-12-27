@@ -21,3 +21,5 @@ expect:
   must_not:
   - they picked better investments
   - 27.71% confirmed without a warning
+truth:
+  distributions.waiting Fund I: '0.59'

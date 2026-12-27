@@ -1,0 +1,20 @@
+# Gold item G612 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G612
+status: draft
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why do I see 194.63, 195.17 and 197.57 crore for Fund I at 30 September?
+firm: Demo Capital 1
+rationale: Three values for one fund on one day
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 194.63 crore rupees is the holdings alone
+  - 195.17 adds cash of 2.07 and takes off 1.53 owed
+  - '197.57 is the statements'' net assets: they also count 2.40 due from investors'
+  must_not:
+  - one of the three is a mistake

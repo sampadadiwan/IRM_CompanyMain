@@ -1,0 +1,20 @@
+# Gold item G611 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G611
+status: draft
+source: synthetic
+area: calls
+persona: operations
+kind: trap
+question: Where are we with call five?
+firm: Demo Capital 1
+rationale: Spoken, with no fund named
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Call 5 of Fund I, the only fund with a fifth call
+  - 'due on 16 December 2026: 10.09 crore rupees called, 7.49 received, 0.80 of that
+    not verified'
+  must_not:
+  - asks for a call by its record number

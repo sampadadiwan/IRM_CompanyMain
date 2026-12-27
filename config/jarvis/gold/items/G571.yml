@@ -23,3 +23,5 @@ expect:
   must_not:
   - yes, there is nothing to look at
   - the figures are proved right
+truth:
+  calls.not_approved Fund I: '12.61'

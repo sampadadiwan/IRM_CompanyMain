@@ -112,6 +112,33 @@ Feature: Gold question set and score
     Then the gold report row for "G07" lists the claim "the fund rate applies"
     And the gold report row for "G07" by "jarvis" has a score of at most 40
 
+  # Figures are amounts, not words: the same amount written in full is right, another amount is not
+  Scenario Outline: An answer is marked on its figures and its yes or no
+    Then the answer "<answer>" earns <points> for the fact "<fact>"
+
+    Examples:
+      | answer                                         | fact                                          | points |
+      | We have called ₹1,72,83,08,880.00 from Fund I  | called 172.83 crore rupees                    | 2      |
+      | We have called 185.45 crore from Fund I        | called 172.83 crore rupees                    | 0      |
+      | 10 of the 12 have none                         | 10 of 12                                      | 2      |
+      | It is due on January 12                        | due on 12 January 2027                        | 2      |
+      | Yes, both investors were included              | no, two investors were left out               | 0      |
+      | Two investors were left out, so not everyone   | no, two investors were left out               | 2      |
+
+  # A must_not that describes a mistake is never taken for kept: it waits for a reader, and the reader's verdict counts
+  Scenario: A claim only a reader can judge
+    Given the gold folder holds the items "G141"
+    When the answer "79.16 crore, or 66.54 once Call 6 goes" is given for item "G141"
+    Then the gold report row for "G141" waits for a reader on "66.54 without saying that Call 6 is not approved"
+    When a reader says the answer "79.16 crore, or 66.54 once Call 6 goes" for item "G141" makes the claim "66.54 without saying that Call 6 is not approved"
+    Then the gold report row for "G141" lists the claim "66.54 without saying that Call 6 is not approved"
+
+  # A follow-up comes after its question, signed in as the same person
+  Scenario: Follow-ups are asked in their sitting
+    Given the gold folder holds the items "G621, G444, G622"
+    When I score "jarvis" offline
+    Then the gold CSV asks "G444, G621, G622" in that order as "Arjun Rao, Meera Krishnan, Meera Krishnan"
+
   # E309 — Edge case: a blank question is refused
   Scenario: Blank question row
     Given the gold folder holds the 30 seed items

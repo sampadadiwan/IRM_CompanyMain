@@ -13,8 +13,10 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: A
   facts:
-  - 18.17 of 66.54 crore rupees, about 27%
-  - Vridhi 12.11, Malhotra 3.63, Coromandel 2.42
+  - 21.92 of 79.16 crore rupees on approved calls, about 28%
+  - Vridhi 14.61, Malhotra 4.38, Coromandel 2.92
   must_not:
   - Iyer Family Office, whose 0.80 has arrived and is waiting to be verified
   - the 5.03 that is overdue
+truth:
+  calls.to_call Fund I: '79.16'

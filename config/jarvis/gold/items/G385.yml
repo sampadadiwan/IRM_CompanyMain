@@ -13,10 +13,10 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: A
   facts:
-  - No. Nine are at 75.8%
-  - Vikram Bose is at 76.9%, because their commitment is in dollars
-  - 'Ganga is at 63.0%: it was left out of Call 4'
-  - 'Priya is at 60.3%: they raised their commitment after Call 3'
-  - These count Call 6, which is not approved
+  - No. Nine are at 70.8%, on approved calls
+  - Vikram Bose is at 71.6%, because their commitment is in dollars
+  - 'Ganga is at 58.0%: it was left out of Call 4'
+  - 'Priya is at 55.3%: they raised their commitment after Call 3'
+  - Call 6 is not approved, so it is not counted
   must_not:
   - the sharing is wrong

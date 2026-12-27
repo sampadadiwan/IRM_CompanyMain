@@ -1,0 +1,19 @@
+# Gold item G618 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G618
+status: draft
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: trap
+question: Whose KYC runs out before Call 6 is due?
+firm: Demo Capital 1
+rationale: KYC against a call
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - nobody else's between now and 12 January 2027
+  - Iyer Family Office's has already expired, on 1 December 2026
+  must_not:
+  - everyone's KYC is in order

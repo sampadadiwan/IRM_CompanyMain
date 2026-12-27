@@ -4,6 +4,7 @@
 #
 #   rake jarvis:gold:scenarios                          builds the records the ready items are about, on Demo Capital
 #   rake jarvis:gold:score ENGINE=both MODE=offline     scores Jarvis and/or the Support Assistant on the ready items
+#   rake jarvis:gold:truth                              works the changing answers out again from the records and lists what went stale (reads only)
 #   rake jarvis:gold:import FILE=tickets.csv [ENTITY_ID=1]   anonymised tickets -> DRAFT items (nothing depends on it)
 #   rake jarvis:gold:promote KIND=turn|run ID=123       a demo-firm staging question -> a DRAFT item
 #   rake jarvis:support_topics DAYS=90                  counts of skills and lookups the Support Assistant used (counts only)
@@ -24,6 +25,16 @@ namespace :jarvis do
       puts "CSV: #{report.csv_path}"
     rescue JarvisGold::Scorer::Refused => e
       abort e.message
+    end
+
+    desc "Work out the gold answers that have a truth method again and list the stale ones (reads only)"
+    task truth: :environment do
+      items = JarvisGold::Item.ready.select { |item| item.truth.any? }
+      firms = Entity.where(name: items.map(&:firm).uniq).index_by(&:name)
+      # One read per figure and firm, however many questions use it
+      now = Hash.new { |known, (firm, key)| known[[firm, key]] = JarvisGold::Truth.call(key, entity: firms.fetch(firm)) }
+      stale = items.flat_map { |item| item.truth.filter_map { |key, typed| "#{item.id} #{key}: says #{typed}, is #{now[[item.firm, key]]}" if now[[item.firm, key]] != typed } }
+      puts stale, "#{items.size} questions worked out again · #{stale.size} figures stale · #{JarvisGold::Item.ready.size - items.size} questions have typed answers only"
     end
 
     desc "Import anonymised tickets as draft gold items: FILE= [ENTITY_ID=]"

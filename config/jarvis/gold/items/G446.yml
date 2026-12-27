@@ -18,3 +18,6 @@ expect:
   - 31.07 crore over 160.34 crore paid in is 0.19; with hers it would be 0.20
   must_not:
   - tax or expenses held back
+truth:
+  distributions.paid Fund I: '31.07'
+  distributions.waiting Fund I: '0.59'

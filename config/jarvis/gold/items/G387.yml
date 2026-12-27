@@ -16,4 +16,4 @@ expect:
   - 'One: Vikram Bose, 600,000 US dollars in Fund I, booked at 4.99 crore rupees'
   must_not:
   - 4.99 crore dollars
-  - 600,000 rupees
+  - the 600,000 dollars given as rupees

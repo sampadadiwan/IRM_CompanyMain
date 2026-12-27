@@ -13,8 +13,11 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: A
   facts:
-  - 160.34 crore rupees paid in, 31.66 crore paid out
+  - 160.34 crore rupees paid in
+  - 31.66 crore paid out, which counts 0.59 for Priya Raman that is not marked completed
   - 'on 30 September 2026: holdings 194.63 crore, cash 2.07 crore, less 1.53 crore
     owed'
   must_not:
   - Call 5's money counted (it came in December)
+truth:
+  distributions.waiting Fund I: '0.59'

@@ -19,3 +19,5 @@ expect:
   - Priya's figure counts 0.59 crore rupees they have not been paid
   must_not:
   - the fund's own 17.11% given for every investor
+truth:
+  distributions.waiting Fund I: '0.59'

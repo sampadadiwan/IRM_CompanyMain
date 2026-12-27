@@ -15,7 +15,7 @@ expect:
   type: A
   facts:
   - about 11 lakh rupees with GST, for January to September 2026, if the letter is
-    confirmed
+    confirmed and its third year began in January 2026
   - 9.38 lakh of fee and 1.69 lakh of GST
   - the term is still waiting for review, so it is not yet a refund we owe
   must_not:

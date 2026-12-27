@@ -14,7 +14,7 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: A
   facts:
-  - Rao Family Office, 1 lakh rupees, on 1 September 2026
+  - Rao Family Office, 1 lakh rupees, when its units were dealt on 1 September 2026
   - 1.30 lakh rupees with Mehta Holdings
   must_not:
   - Kapoor Family Trust, whose redemption has not been dealt yet

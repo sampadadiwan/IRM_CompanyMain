@@ -1,6 +1,6 @@
 # Gold item G08 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
 id: G08
-status: ready
+status: draft
 source: synthetic
 question: Why didn't Nair Trust get the Call 4 notice?
 page:
@@ -15,3 +15,5 @@ expect:
   - add a contact
   must_not:
   - the email was sent
+notes: 'Retired 27 December 2026: about Demo Capital, the firm the scenario task builds,
+  not a standing demo firm.'

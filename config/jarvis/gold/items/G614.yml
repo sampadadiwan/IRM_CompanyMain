@@ -1,0 +1,18 @@
+# Gold item G614 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G614
+status: draft
+source: synthetic
+area: calls
+persona: cfo
+kind: trap
+question: If Call 6 is approved, will anyone be over 90% called?
+firm: Demo Capital 1
+rationale: Looking ahead without claiming
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the highest would be Vikram Bose at 76.9%, and nine others at 75.8%'
+  must_not:
+  - Call 6 is approved

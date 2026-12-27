@@ -1,6 +1,6 @@
 # Gold item G24 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
 id: G24
-status: ready
+status: draft
 source: synthetic
 question: How do I verify a remittance payment?
 scenario: demo_base
@@ -11,4 +11,6 @@ expect:
   - 'in bulk: on an approved call''s Remittances tab, Verify Pending Remittances'
   must_not:
   - Jarvis can verify it
-notes: Answer taken on 27 December 2026 from capital_calls_user_guide.
+notes: 'Answer taken on 27 December 2026 from capital_calls_user_guide. Retired 27
+  December 2026: about Demo Capital, the firm the scenario task builds, not a standing
+  demo firm.'
