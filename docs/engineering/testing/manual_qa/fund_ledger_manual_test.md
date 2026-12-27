@@ -24,7 +24,7 @@ flowchart LR
 | Person B: approves | **FM7 User1** (fm1@demofund.com) |
 | Passwords | Ask the CapHive team |
 | Browser | Sign in as A in a normal window and as B in a private window |
-| Dates | Staging shows the month first: 10/15/2026 is 15 October 2026 |
+| Dates | Written in words here, because the screens follow your browser's language. 15 Oct 2026 shows as 10/15/2026 in US English, and as 15/10/2026 in UK or Indian English. Type dates the way your screen shows them |
 | Amounts | Commas may sit differently: 1,00,30,000 and 10,030,000 are the same number |
 
 | Word | Meaning |
@@ -43,7 +43,7 @@ Write **Pass** or **Fail** in the last column. Do the tests in order, and **don'
 
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
-| 1 | A | Open [Close the period](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) | Six steps for **10/01/2026 – 10/31/2026**. If another period shows, pick this one under **Periods** | |
+| 1 | A | Open [Close the period](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) | Six steps for **1 Oct 2026 – 31 Oct 2026**. If another period shows, pick this one under **Periods** | |
 | 2 | A | Look at step 3, Bank reconciliation. **Write down the amount "to explain"** | About ₹28,50,000. This is normal: October's bank statement has not been uploaded | |
 
 ## Test 2: The rules
@@ -62,7 +62,7 @@ You check a call that is already there.
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
 | 1 | A | Open the call [Drawdown 2](https://dev.altconnects.com/capital_calls/1347) | Call Amount 1,00,00,000 and Other Fees 30,000 | |
-| 2 | A | Open [its transactions](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382&from=2026-04-01&to=2026-07-31&search=Drawdown+2) | The call, dated 04/15/2026, and three collections | |
+| 2 | A | Open [its transactions](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382&from=2026-04-01&to=2026-07-31&search=Drawdown+2) | The call, dated 15 Apr 2026, and three collections | |
 | 3 | A | Check the call's card against the table below | Every amount matches | |
 | 4 | A | Add up the three collections: 60,06,000 + 30,00,000 + 10,24,000 | 1,00,30,000: everything the investors owed has been paid | |
 
@@ -95,7 +95,7 @@ You add a bill that no rule knows about, then tell CapHive where it goes.
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
 | 1 | A | Open [Account entries](https://dev.altconnects.com/account_entries?fund_id=382) and click **New Account Entry** | A blank form | |
-| 2 | A | Fill in: reporting date **10/15/2026**, entry type **Expense**, name **Ops test bill**, amount **50000**. Save | The entry is saved | |
+| 2 | A | Fill in: reporting date **15 Oct 2026**, entry type **Expense**, name **Ops test bill**, amount **50000**. Save | The entry is saved | |
 | 3 | A | Open [Mapping rules, For review](https://dev.altconnects.com/financial_statement_mappings?fund_id=382&view=rules&tab=review&period_start=2026-10-01&period_end=2026-10-31) | **Ops test bill** is listed: CapHive doesn't know where it goes yet | |
 | 4 | A | Click **Map** on that row. Under **Goes to** choose **Professional fees**, then click **Save rule** | The row has left **For review** and the rule is under **Placed** | |
 | 5 | A | Open [October's transactions](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382&from=2026-10-01&to=2026-10-31) and find **Ops test bill** | Professional fees debit 50,000, HDFC credit 50,000. You typed one side and the ledger added the other | |
@@ -106,7 +106,7 @@ You add a bill that no rule knows about, then tell CapHive where it goes.
 |---|---|---|---|---|
 | 1 | A | Open [Journal entries](https://dev.altconnects.com/fund_ledger_journals?fund_id=382) and click **New journal entry** | A list headed **What happened?** | |
 | 2 | A | Click **Paid the manager** | Two accounts are filled in: Management fee payable and HDFC Current A/c 0123 | |
-| 3 | A | Set the date to **10/15/2026** and the description to **Ops test payment** | | |
+| 3 | A | Set the date to **15 Oct 2026** and the description to **Ops test payment** | | |
 | 4 | A | Type **100000** as the debit on Management fee payable, and **90000** as the credit on HDFC. If the credit filled itself, overwrite it | A red line saying the two sides don't balance. The save buttons are disabled | |
 | 5 | A | Change 90000 to **100000** | A green line starting "Balanced" | |
 | 6 | A | Click **Save and send for approval**. **Write down the JE number** | **Waiting for approval**. The **Approve** button is disabled, because you can't approve your own entry | |
@@ -127,9 +127,9 @@ If nothing has changed after 5 minutes, mark it as Fail and tell the team. Skip 
 
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
-| 1 | A | Open the [October statements](https://dev.altconnects.com/financial_statements/11) and click **Balance Sheet** | The fund's assets, liabilities and capital at 10/31/2026 | |
+| 1 | A | Open the [October statements](https://dev.altconnects.com/financial_statements/11) and click **Balance Sheet** | The fund's assets, liabilities and capital at 31 Oct 2026 | |
 | 2 | A | Look at the last line, **Assets = Liabilities + Partners' capital** | A green ✓. This is the main thing the ledger is for | |
-| 3 | A | Click the figure beside **HDFC Current A/c 0123** in the column for 10/31/2026 | A list of every transaction behind that figure, including your 50,000 bill and your 1,00,000 payment | |
+| 3 | A | Click the figure beside **HDFC Current A/c 0123** in the column for 31 Oct 2026 | A list of every transaction behind that figure, including your 50,000 bill and your 1,00,000 payment | |
 | 4 | A | Compare the last balance in the list with the figure you clicked | They are the same | |
 | 5 | A | Close the list. Go to [Close the period](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) for October and look at step 5, Checks agree | Step 5 is ticked. Reminders and warnings are fine; a check marked as apart is a Fail | |
 
@@ -137,7 +137,7 @@ If nothing has changed after 5 minutes, mark it as Fail and tell the team. Skip 
 
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
-| 1 | A | Open your JE and click **Reverse**. Check the date is **10/15/2026**, then click **Create reversal** | A new draft with the debit and credit swapped. An approved entry is never deleted, only reversed | |
+| 1 | A | Open your JE and click **Reverse**. Check the date is **15 Oct 2026**, then click **Create reversal** | A new draft with the debit and credit swapped. An approved entry is never deleted, only reversed | |
 | 2 | A | Click **Submit for approval** and confirm | **Waiting for approval** | |
 | 3 | B | Open the new JE, click **Approve**, confirm | **Approved** | |
 | 4 | A | **Accounts → Mapping rules → Placed**: click **Delete** on the **Ops test bill** rule only | The rule is gone | |
@@ -152,7 +152,7 @@ April to June 2026 is locked, so nothing new may change it.
 
 | # | Who | Do this | You should see | Pass? |
 |---|---|---|---|---|
-| 1 | A | Create the same journal entry as in test 6, but dated **06/15/2026**, and send it for approval | **Waiting for approval** | |
+| 1 | A | Create the same journal entry as in test 6, but dated **15 Jun 2026**, and send it for approval | **Waiting for approval** | |
 | 2 | B | Open it, click **Approve**, confirm | Refused, with a message that the April to June statements are locked | |
 | 3 | A | Clean up: open it, click **Edit**, then **Save draft**, then **Delete** | The entry is gone | |
 

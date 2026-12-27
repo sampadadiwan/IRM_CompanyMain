@@ -1,6 +1,6 @@
 # Phase 4 design change: loan ratios as definitions
 
-> **Status:** approved by the user on 26/12/2026: option A, the mock, hiding loan ratios from LPs (P6), and the changes to existing code in section 6. Not yet merged into the main documents (section 8).
+> **Status:** approved by the user on 26/12/2026: option A, the mock, hiding loan ratios from LPs (P6), and the changes to existing code in section 6. Merged into the main documents (section 8) and built in phase 4.
 > **Mock:** [mocks/ratios.html](mocks/ratios.html)
 > **Affects:** card ⑤ Credit, task 4.4 (`DebtRatioCalcs`), and one sentence in D3.
 > **Figures:** Alpha Credit Fund I at 31/03/2027, from the shared setup in [business-rules.md](business-rules.md).
