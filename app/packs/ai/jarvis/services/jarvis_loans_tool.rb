@@ -35,7 +35,7 @@ module JarvisLoansTool
   INTRO = "Look up the loans a debt fund has made to borrowers. Use it for any question about loans, borrowers, lending or the fund's bank line. " \
           "Leave fund_id out when only one fund has loans. Find loan_id with about list and the borrower's name. Say amounts and dates as they are returned: they are already " \
           "in the words to say. Never add amounts in different currencies, and never work out interest, shares or days yourself. A total is only the one returned. " \
-          "For three or more rows, say the main one and call show_table. It only reads: to approve, draw, receive or write off, say that it is done on the loan's page. " \
+          "For three or more rows, say the main one and call show_table. It only reads: to change something, use suggest_plan if you have it and it lists that action. Otherwise say that it is done on the loan's page. " \
           "For the fund's saved loan ratios (running yield, loss rate, at risk) use list_fund_ratios. about: "
   # Ids and links are for finding and opening a record; they are not said
   LINK_TAB = /\?.*\z/

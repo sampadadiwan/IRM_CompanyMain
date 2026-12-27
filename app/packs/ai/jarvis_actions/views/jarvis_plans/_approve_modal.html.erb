@@ -1,0 +1,42 @@
+<%# Approve a plan with a passkey. Same layout as distribution_action_proposals/_modal. Locals: plan, passkey (the person has one) %>
+<div class="modal fade" id="jarvis_plan_modal" tabindex="-1" aria-labelledby="jarvis_plan_modal_label" aria-hidden="true" data-controller="jarvis-plan-popup"
+     data-jarvis-plan-popup-id-value="<%= plan.id %>" data-jarvis-plan-popup-version-value="<%= plan.version %>"
+     data-jarvis-plan-popup-challenge-url-value="<%= challenge_jarvis_plan_path(plan) %>" data-jarvis-plan-popup-approve-url-value="<%= approve_jarvis_plan_path(plan) %>">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="jarvis_plan_modal_label"><i class="ti ti-circle-check me-1"></i>Approve <%= pluralize(plan.steps.size, "step") %>: <%= plan.title %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen, in this order, when you confirm. Nothing happens until you do.</div>
+        </div>
+        <div class="action-summary__list">
+          <% plan.steps.each do |step| %><%= render "jarvis_plans/step", plan:, step:, editable: false %><% end %>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+            <div><div class="action-summary__title">If a step fails, the plan stops</div>
+              <div class="action-summary__desc">Steps already done stay done. You are told what to fix.</div></div>
+          </div>
+        </div>
+        <div id="jarvis_plan_popup_message" data-jarvis-plan-popup-target="message" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer" id="jarvis_plan_popup_footer">
+        <% unless passkey %>
+          <span class="small me-auto" id="jarvis_plan_no_passkey">
+            <span class="text-danger"><%= JarvisPlan.words(ApprovalConfirmation::NOT_FOUND_METHOD) %></span><br>
+            <%= link_to passkeys_path, target: "_blank", rel: "noopener", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+            <span class="text-muted">(about 30 seconds), then open this card again.</span>
+          </span>
+        <% end %>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-outline-success" id="jarvis_plan_passkey" data-jarvis-plan-popup-target="button"
+                data-action="click->jarvis-plan-popup#confirm" <%= "disabled" unless passkey %>>
+          <i class="ti ti-fingerprint"></i> <%= jarvis_approve_label(plan) %>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

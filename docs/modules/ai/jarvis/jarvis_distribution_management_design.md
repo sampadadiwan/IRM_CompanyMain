@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Status | Built. Migration not run. Cucumber features pass with mocks |
-| Switch | `enable_jarvis`, the one switch for all of Jarvis |
+| Switch | `enable_jarvis` for all of Jarvis, and `jarvis_changes_allowed` for making changes (per firm, on by default; added Dec 27, 2026) |
 | Code | `app/packs/ai/distribution_actions/`, `app/packs/ai/jarvis/services/jarvis_distribution_tools.rb`, `app/packs/ai/mcp_server/ontology/capital_distribution_management.yml` |
 | Tests | `features/ai/jarvis/jarvis_distribution_management.feature`, `jarvis_distribution_panel.feature` |
 

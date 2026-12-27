@@ -147,3 +147,10 @@ distribution_tools:
   - distribution_options
   - propose_distribution_action
   - propose_new_distribution
+
+# Making changes (tasks and notes): Jarvis suggests a plan, the person approves it on the card. Declared and run only for the users
+# JarvisPlanPolicy allows (JarvisToolAllowlist). docs/modules/ai/jarvis/jarvis_actions_design.md
+plan_tools:
+  - suggest_plan
+  - revise_plan
+  - plan_status

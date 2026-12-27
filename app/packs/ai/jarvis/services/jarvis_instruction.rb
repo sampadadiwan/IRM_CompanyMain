@@ -27,10 +27,12 @@ module JarvisInstruction
     ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: today_words, financial_year: financial_year_words(entity),
-      # Phase 6: the firm's Outbox switch picks the rule about reminders; with it off Jarvis only reads (E251)
-      outbox: entity.permissions&.enable_agent_outbox? || false,
+      # Phase 6: the firm's Outbox switch (and JarvisChanges) picks the rule about reminders; with it off Jarvis only reads (E251)
+      outbox: (entity.permissions&.enable_agent_outbox? && JarvisChanges.on?(entity)) || false,
       # Managing distributions comes with Jarvis, but not for a user the policy refuses (no funds, an RM): they are told they can only look
       distributions: DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?,
+      # Tasks and notes, through a plan the person approves
+      plans: JarvisPlanPolicy.new(user, JarvisPlan).create?,
       # D46 — "N answers ready" is said at the start only when there are some (the badge's own count: one COUNT)
       ready_count: ready_count(user),
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),

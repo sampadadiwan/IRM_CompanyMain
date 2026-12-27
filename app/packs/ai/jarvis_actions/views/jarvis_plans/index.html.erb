@@ -1,0 +1,32 @@
+<%# My Jarvis plans: what the person was offered, approved, and what came of it. Looks like Jarvis activity (jarvis_turns/index) %>
+<div class="container-fluid" id="jarvis_plans_page" data-controller="scoring-tooltips">
+  <div class="d-sm-flex align-items-center justify-content-between mb-2">
+    <h1 class="h3 mb-0 text-gray-800">My Jarvis plans
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" title="Every change you asked Jarvis to make, whether you approved it, and what each step did. Only you see your plans."></i>
+    </h1>
+  </div>
+  <% if @plans.empty? %>
+    <div class="card shadow-sm border-0" id="jarvis_plans_empty">
+      <div class="card-body text-center text-muted py-5"><i class="ti ti-list-check fs-8 d-block mb-2"></i>No plans yet. Ask Jarvis to create a task or a note.</div>
+    </div>
+  <% else %>
+    <div class="table-responsive">
+      <table id="jarvis_plans" class="table table-bordered dataTable action_table hover">
+        <thead><tr><th>Asked</th><th>Plan</th><th>Status</th><th>Approved</th><th>With</th></tr></thead>
+        <tbody>
+          <% @plans.each do |plan| %>
+            <% words, colour = jarvis_plan_badge(plan) %>
+            <tr>
+              <td class="text-nowrap"><%= l(plan.created_at) %></td>
+              <td><%= link_to plan.title, jarvis_plan_path(plan) %></td>
+              <td><span class="badge <%= colour %>"><%= plan.draft? && !plan.lapsed? ? "Waiting for you" : words %></span></td>
+              <td class="text-nowrap"><%= plan.approved_at ? l(plan.approved_at) : "—" %></td>
+              <td><%= plan.approval_method&.humanize || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="d-flex justify-content-between align-items-center"><%= raw pagy_info(@pagy) %><%= raw pagy_bootstrap_nav(@pagy) %></div>
+    </div>
+  <% end %>
+</div>

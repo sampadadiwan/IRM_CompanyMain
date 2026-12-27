@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2672,6 +2672,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
     t.integer "support_questions_per_day"
     t.string "jarvis_slow_brain_model", limit: 80
     t.boolean "jarvis_stage_allowed", default: false, null: false
+    t.boolean "jarvis_changes_allowed", default: true, null: false
     t.integer "kpi_days_to_report"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
@@ -4644,6 +4645,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
     t.index ["jarvis_session_id", "call_ref"], name: "index_jarvis_lookups_on_jarvis_session_id_and_call_ref", unique: true
     t.index ["jarvis_session_id", "turn_seq"], name: "index_jarvis_lookups_on_jarvis_session_id_and_turn_seq"
     t.index ["user_id"], name: "index_jarvis_lookups_on_user_id"
+  end
+
+  create_table "jarvis_plan_steps", force: :cascade do |t|
+    t.string "action_key", limit: 40, null: false
+    t.datetime "created_at", null: false
+    t.datetime "finished_at"
+    t.string "fingerprint", limit: 64, null: false
+    t.json "inputs"
+    t.bigint "jarvis_plan_id", null: false
+    t.string "message", limit: 500
+    t.integer "position", null: false
+    t.json "preview"
+    t.bigint "record_id"
+    t.string "record_type", limit: 60
+    t.string "status", limit: 10, default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.index ["jarvis_plan_id", "position"], name: "index_jarvis_plan_steps_on_jarvis_plan_id_and_position", unique: true
+    t.index ["jarvis_plan_id"], name: "index_jarvis_plan_steps_on_jarvis_plan_id"
+  end
+
+  create_table "jarvis_plans", force: :cascade do |t|
+    t.string "approval_method", limit: 10
+    t.datetime "approved_at"
+    t.string "challenge", limit: 64
+    t.datetime "challenge_expires_at"
+    t.bigint "continues_plan_id"
+    t.datetime "created_at", null: false
+    t.string "digest", limit: 64, null: false
+    t.bigint "entity_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "finished_at"
+    t.string "ip", limit: 45
+    t.bigint "jarvis_session_id"
+    t.binary "nonce", limit: 32
+    t.string "outcome", limit: 500
+    t.string "status", limit: 12, default: "draft", null: false
+    t.datetime "stop_requested_at"
+    t.string "title", limit: 120, null: false
+    t.integer "turn_seq"
+    t.datetime "updated_at", null: false
+    t.string "user_agent", limit: 255
+    t.bigint "user_id", null: false
+    t.integer "version", default: 1, null: false
+    t.bigint "webauthn_credential_id"
+    t.index ["entity_id", "approved_at"], name: "index_jarvis_plans_on_entity_id_and_approved_at"
+    t.index ["entity_id"], name: "index_jarvis_plans_on_entity_id"
+    t.index ["user_id", "status"], name: "index_jarvis_plans_on_user_id_and_status"
+    t.index ["user_id"], name: "index_jarvis_plans_on_user_id"
+    t.index ["webauthn_credential_id"], name: "index_jarvis_plans_on_webauthn_credential_id"
   end
 
   create_table "jarvis_sessions", force: :cascade do |t|
@@ -7949,6 +7999,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
   add_foreign_key "jarvis_lookups", "entities"
   add_foreign_key "jarvis_lookups", "jarvis_sessions"
   add_foreign_key "jarvis_lookups", "users"
+  add_foreign_key "jarvis_plan_steps", "jarvis_plans"
+  add_foreign_key "jarvis_plans", "entities"
+  add_foreign_key "jarvis_plans", "users"
+  add_foreign_key "jarvis_plans", "webauthn_credentials", on_delete: :nullify
   add_foreign_key "jarvis_sessions", "entities"
   add_foreign_key "jarvis_sessions", "users"
   add_foreign_key "jarvis_turns", "entities"
