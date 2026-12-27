@@ -301,6 +301,7 @@ export default class extends Controller {
       return this.showMessage("Jarvis needs the microphone — allow it for this site and try again.")
     }
 
+    const startedOn = this.pagePathValue
     const response = await this.post(this.sessionsUrlValue, { ...this.pageParams(), surface: this.surfaceValue })
     if (!response.ok) {
       this.teardown({ tellServer: false })
@@ -327,6 +328,7 @@ export default class extends Controller {
     this.clearCaptions()
     this.setState("listening")
     this.focusQuestion()
+    this.catchUpWithPage(startedOn)
     // Space went down while connecting and is still held: that press starts the first turn now
     if (this.heldDuringConnect) {
       this.heldDuringConnect = false
@@ -340,6 +342,7 @@ export default class extends Controller {
   async startTyped() {
     this.showMessage("")
     this.setState("connecting")
+    const startedOn = this.pagePathValue
     const response = await this.post(this.sessionsUrlValue, this.pageParams())
     if (!response.ok) {
       this.teardown({ tellServer: false })
@@ -355,6 +358,7 @@ export default class extends Controller {
     this.clearCaptions()
     this.setState("listening")
     this.focusQuestion()
+    this.catchUpWithPage(startedOn)
   }
 
   // H320 — typed mode: the cursor is in the text box as soon as the panel is up (Space then types, it does not talk)
@@ -1378,6 +1382,11 @@ export default class extends Controller {
     this.pageTypeValue = ref.dataset.pageType || ""
     this.pageIdValue = ref.dataset.pageId || ""
     if (this.session) this.reportPage()
+  }
+
+  // A page that landed while the sitting was still starting had no session to report to: without this the sitting stays about the page left
+  catchUpWithPage(startedOn) {
+    if (this.pagePathValue !== startedOn) this.reportPage()
   }
 
   // The server re-points the "This page" limit at the new page's record (or drops it); the pill and the model follow
