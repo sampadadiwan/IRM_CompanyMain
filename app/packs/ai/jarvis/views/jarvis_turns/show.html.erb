@@ -37,7 +37,12 @@
         </div>
         <div class="col-md-6">
           <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Jarvis said</label>
-          <div class="fs-5"><%= @turn.spoken_text.presence || (@turn.outcome == "interrupted" ? "Interrupted" : "—") %></div>
+          <% if @turn.spoken_text.present? %>
+            <%# Written in Markdown (tables, lists, bold): laid out with the assistant's own answer styles %>
+            <div class="chat-markdown jv-said overflow-auto"><%= jarvis_answer_html(@turn.spoken_text) %></div>
+          <% else %>
+            <div class="fs-5"><%= @turn.outcome == "interrupted" ? "Interrupted" : "—" %></div>
+          <% end %>
         </div>
         <% if (run = @deep_runs[@turn.jarvis_deep_run_id]) %>
           <div class="col-12" id="jarvis_turn_run">
@@ -79,7 +84,7 @@
             <div class="mb-1"><span class="text-muted"><%= turn.input_mode == "text" ? "You typed:" : "You said:" %></span> <%= turn.heard_text %></div>
           <% end %>
           <div><span class="text-muted">Jarvis:</span>
-            <% if turn.spoken_text.present? %><%= turn.spoken_text %>
+            <% if turn.spoken_text.present? %><div class="chat-markdown jv-said overflow-auto"><%= jarvis_answer_html(turn.spoken_text) %></div>
             <% elsif turn.outcome == "interrupted" %><span class="badge bg-warning-subtle text-warning">Interrupted</span> <span class="text-muted small">cut off before Jarvis answered</span>
             <% else %>— (no answer recorded)<% end %></div>
           <% names = @conversation_lookups[turn.turn_seq] %>

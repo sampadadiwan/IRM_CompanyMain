@@ -188,3 +188,11 @@ body:has(.jarvis-stage) {
 @media (prefers-reduced-motion: reduce) {
   .jv-panel .jv-howto-btn { animation: none; }
 }
+
+// A kept answer on the turn page (jarvis_turns/show), with .chat-markdown. The theme removes list bullets and paints every table header
+// in its primary colour, where .chat-markdown's dark header text is hard to read: bullets back, header text white as in the app's tables.
+.jv-said {
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  table thead th { color: var(--bs-white); }
+}
