@@ -60,11 +60,12 @@ class LoanAttentionList
 
   def loan_scope = Pundit.policy_scope!(@user, Loan).where(fund_id: fund.id)
 
-  # Decided already: what is left is getting the money back. Instead of an overdue row, never as well
+  # Decided already: what is left is getting the money back. Instead of an overdue row, never as well. The page adds
+  # ", since <date>" to the detail: the oldest unpaid payment's, or when interest stopped counting if nothing is overdue
   def in_default
     loans.select { |loan| loan.in_default? && loan.status != "closed" }.map do |loan|
       row = late[loan.id]
-      item("in_default", loan, title: row ? "#{days(row.days)} overdue" : "In default", detail: row ? "Interest isn't counted" : "Nothing is overdue, but interest isn't counted",
+      item("in_default", loan, title: row ? "#{days(row.days)} overdue" : "In default", detail: row ? "Interest isn't counted; payments unpaid" : "Nothing is overdue, but interest isn't counted",
                                amount_cents: row ? row.cents : 0, date: row&.since || loan.non_accrual_from || on, action: credit_action(loan, "Review recovery"))
     end
   end

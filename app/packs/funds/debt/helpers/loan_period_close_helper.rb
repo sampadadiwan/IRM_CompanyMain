@@ -38,6 +38,28 @@ module LoanPeriodCloseHelper
     [owed.count(&:value_cents), owed.size]
   end
 
+  # Splits what stops the close: missing values are named under step 2, where they are entered; the rest under step 3
+  def loan_close_problems(blockers) = blockers.partition { |problem| problem.action&.fetch(:path).to_s.include?("/loan_period_closes/values") }
+
+  # "Orion Textiles needs a value", or for more "7 loans need a value: Kaveri Logistics, Mandovi Hotels, …"
+  def loan_close_missing_values(problems)
+    return problems.first.text if problems.one?
+
+    "#{problems.size} loans need a value: #{problems.map { |problem| problem.text.delete_suffix(' needs a value') }.join(', ')}"
+  end
+
+  # One row of the checklist: the number (a tick when done), the title with its status, and the step's own text from the block.
+  # The same number circles as the fund ledger's close page (FundLedgerCloseHelper#fl_close_step_title)
+  def loan_close_step_row(number, title, state, id:, tip: nil, actions: nil, &)
+    heading = tag.div(safe_join([tag.span(safe_join([tag.strong(title), (loan_tip(tip) if tip)].compact)), loan_check_badge(state)], " "), class: "d-flex flex-wrap align-items-center gap-2")
+    tag.li(class: "list-group-item px-0 py-3", id:) do
+      tag.div(class: "d-flex flex-wrap flex-md-nowrap align-items-start gap-3") do
+        safe_join([fl_step_badge(number, done: state == :done), tag.div(safe_join([heading, capture(&)]), class: "flex-grow-1"),
+                   (tag.div(actions, class: "flex-shrink-0") if actions.present?)].compact)
+      end
+    end
+  end
+
   def loan_journal_lines(built)
     accounts = LoanLedgerAccounts.new(@fund)
     built.lines.map { |key, cents| [accounts.name(key), cents] }

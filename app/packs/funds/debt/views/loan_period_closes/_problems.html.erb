@@ -1,0 +1,10 @@
+<%# What stops the close, or should be looked at first: one line each, with the button that puts it right beside it.
+    Locals: problems, id (of the list, or nil), icon (its classes), editor (whether the viewer can act) %>
+<%= tag.ul(class: "list-unstyled mb-0 mt-2 d-flex flex-column gap-2", id:) do %>
+  <% problems.each do |problem| %>
+    <li class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2">
+      <i class="ti <%= icon %>"></i><span><%= problem.text %></span>
+      <% if problem.action && editor %><%= link_to problem.action[:label], problem.action[:path], class: "btn btn-sm btn-outline-primary flex-shrink-0", data: { turbo_frame: "_top" } %><% end %>
+    </li>
+  <% end %>
+<% end %>

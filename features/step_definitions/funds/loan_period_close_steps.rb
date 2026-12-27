@@ -232,8 +232,9 @@ end
 
 Then('Approve is greyed out: {string}') do |reason|
   expect(find("#approve_close_disabled")["data-bs-title"] || find("#approve_close_disabled")["data-bs-original-title"]).to eq(reason)
-  expect(page).to have_css("#close_blockers li", text: reason)
-  expect(page).to have_css("#close_blockers a", text: "Enter value")
+  # A missing value is named under step 2, beside the button that enters it
+  expect(page).to have_css("#close_missing_values", text: reason)
+  expect(page).to have_css("#close_step_values #enter_values", text: "Enter values")
   expect(page).to have_no_css("#submit_close")
 end
 
