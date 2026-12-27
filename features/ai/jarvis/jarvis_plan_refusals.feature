@@ -12,17 +12,32 @@ Feature: Jarvis plan refusals
     And Meera uses Jarvis at Demo Capital
     And Meera has started Jarvis
 
-  # E3, E4, X1 and values an action does not take
+  # E3, E4, E14, X1 and values an action does not take
   Scenario: Requests that become a question or a refusal
     When Jarvis calls "suggest_plan" with {"steps": [{"action": "create_task", "values": {"details": "Call Arora", "assigned_to": "Arjun"}}]}
     Then the answer for the model says "Which Arjun: Arjun Mehta or Arjun Rao?"
     When Jarvis calls "suggest_plan" with {"steps": [{"action": "create_task", "values": {"assigned_to": "me"}}]}
-    Then the answer for the model says "What to do is needed. Ask the user"
+    Then the answer for the model says "What to do is needed. If a value is missing"
+    # Every gap in every step comes back together, so the user is asked once
+    When Jarvis calls "suggest_plan" with {"steps": [{"action": "create_task", "values": {"assigned_to": "Arjun"}}, {"action": "create_note", "values": {}}]}
+    Then the answer for the model says "What to do is needed. Which Arjun: Arjun Mehta or Arjun Rao? Step 2: "
+    And the answer for the model says "ask the user for ALL of it in ONE short question"
     When Jarvis calls "suggest_plan" with {"steps": [{"action": "delete_task", "values": {"task_id": "1"}}]}
     Then the answer for the model says "there is no action delete_task"
     When Jarvis calls "suggest_plan" with {"steps": [{"action": "create_task", "values": {"details": "Call Arora", "entity_id": "1"}}]}
     Then the answer for the model says "create_task does not take entity_id"
     And no plan exists
+
+  # H4, D3 — "step 2" goes on meaning the same step when others go, and a step that needs a removed one goes with it
+  Scenario: Steps that need another step
+    When Jarvis calls "suggest_plan" with {"steps": [{"action": "create_note", "values": {"details": "Note"}}, {"action": "background_task", "values": {"details": "Call Arora"}}, {"action": "background_task", "values": {"details": "Call Bluepeak"}}]}
+    And Jarvis calls "revise_plan" with {"remove": [1], "add": [{"action": "follow_up", "values": {"task_id": "step 2"}}]}
+    Then the plan says "3. Follow up | Follow up on Call Arora"
+    When Jarvis calls "revise_plan" with {"remove": [1], "changes": [{"step": 3, "values": {"task_id": "step 1"}}]}
+    Then the answer for the model says "Step 3 needs step 1, which would be removed."
+    When Jarvis calls "revise_plan" with {"remove": [1]}
+    Then the answer for the model says "Step 3 went too: it needed a step you removed."
+    And the plan says "1. Create a task | \"Call Bluepeak\""
 
   # X2 — blanking is removal
   Scenario: Clearing a value

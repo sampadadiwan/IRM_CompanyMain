@@ -21,7 +21,8 @@ Feature: Jarvis plans
       | create_task | Call Arora Holdings | Arjun       | 2027-02-01 |                  |
       | update_task |                     |             | 2027-01-31 | Send the Q3 pack |
       | create_note | The GP asked today  |             |            |                  |
-    Then Jarvis hears "You cannot approve it"
+    Then Jarvis hears "Now tell the user in one or two sentences what the steps will do"
+    And Jarvis hears "You cannot approve it"
     And there is no task "Call Arora Holdings"
     When Meera opens her plan
     Then the plan card shows "No investor is emailed"

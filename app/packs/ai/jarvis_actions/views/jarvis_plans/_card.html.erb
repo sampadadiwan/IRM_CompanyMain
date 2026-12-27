@@ -47,7 +47,7 @@
       <% if plan.stop_requested_at %>
         <span class="small text-muted">Stopping after this step.</span>
       <% else %>
-        <% if plan.undone_steps.size > 1 %>
+        <% if plan.steps.any?(&:pending?) %>
           <%= link_to confirm_stop_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", data: { turbo_stream: true } do %><i class="ti ti-player-stop me-1"></i>Stop after this step<% end %>
         <% end %>
         <span class="small text-muted">You can leave this page. You get an alert when it finishes.</span>
@@ -60,7 +60,7 @@
       <% if plan.undone_steps.any? %>
         <%= button_to finish_jarvis_plan_path(plan), class: "btn btn-success btn-sm", form_class: "d-inline" do %><i class="ti ti-player-play me-1"></i>Finish the rest<% end %>
       <% end %>
-      <% if plan.stopped? %><%= button_to "Dismiss", dismiss_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", form_class: "d-inline" %><% end %>
+      <%= button_to "Dismiss", dismiss_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", form_class: "d-inline" %>
       <span class="small text-muted">
         <%= "Finish the rest prepares what is left for you to approve." if plan.undone_steps.any? %> Dismissing changes no records.
       </span>

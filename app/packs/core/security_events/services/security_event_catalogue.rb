@@ -103,6 +103,8 @@ module SecurityEventCatalogue
     "jarvis_enabled" => { category: "credential", label: "Jarvis switched on", detail_keys: %w[entity], alert: true },
     # add-jarvis-wow D70, E424: CapHive support allowed or stopped full-screen "stage" Jarvis for a firm (real client data must not be shown on stage)
     "jarvis_stage_allowed" => { category: "credential", label: "Jarvis stage mode changed", detail_keys: %w[entity allowed] },
+    # JarvisChanges: CapHive support let Jarvis make changes for a firm, or stopped it
+    "jarvis_changes_allowed" => { category: "credential", label: "Jarvis making changes switched on or off", detail_keys: %w[entity allowed] },
     # debt-fund-management X30: a company admin switched one of the loan agents (e.g. Loan Setup) on or off for the firm
     "loan_agent_on" => { category: "credential", label: "Loan agent switched on", detail_keys: %w[name] },
     "loan_agent_off" => { category: "credential", label: "Loan agent switched off", detail_keys: %w[name] },
@@ -221,6 +223,8 @@ module SecurityEventCatalogue
                           act: "If nobody in your firm asked for it, #{SUPPORT_REPORT}." },
     "jarvis_stage_allowed" => { normal: "Expected when CapHive support allows (or stops) full-screen Jarvis demos for your firm, usually a demo firm.",
                                 act: "If your firm holds real client data and nobody asked for stage mode, #{SUPPORT_REPORT}." },
+    "jarvis_changes_allowed" => { normal: "Expected when CapHive support lets Jarvis make changes for your firm, or stops it, usually because your firm asked.",
+                                  act: "If nobody in your firm asked for it, #{SUPPORT_REPORT}." },
     "loan_agent_on" => { normal: "Expected when a company admin switches a loan agent on under AI Agents, so your team can use AI on the loan screens.",
                          act: "If your firm doesn’t want loan text sent to an AI provider, switch the agent off under AI Agents." },
     "loan_agent_off" => { normal: "Expected when a company admin switches a loan agent off. The loan screens work without it.", act: nil },

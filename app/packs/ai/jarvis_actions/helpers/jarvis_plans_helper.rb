@@ -23,6 +23,8 @@ module JarvisPlansHelper
     return { icon: shown["icon"], tone: shown["tone"], line: shown["desc"] } if plan.draft?
     return { icon: "circle-check", tone: "green", line: "Done." } if step.done?
     return { icon: "alert-triangle", tone: "red", line: step.message } if step.failed?
+    return { icon: "alert-triangle", tone: "amber", line: "Not finished. #{step.message}" } if step.waiting? && !plan.running?
+    return { icon: shown["icon"], tone: "blue", line: ["Saved. Its result is being checked.", step.message].compact.join(" "), working: true } if step.waiting?
     return { icon: "minus", tone: "grey", line: "Not run." } unless plan.running?
     return { icon: shown["icon"], tone: "blue", line: "Working on it.", working: true } if step.running?
 
@@ -46,6 +48,8 @@ module JarvisPlansHelper
     id = "jarvis_step_#{field.name}"
     case field.type
     when "text" then text_area_tag(name, value, id:, rows: 3, maxlength: JarvisActionInputs::MAX_TEXT, class: "form-control")
+    when "line" then text_field_tag(name, value, id:, maxlength: JarvisActionInputs::MAX_LINE, class: "form-control")
+    when "number" then text_field_tag(name, value, id:, inputmode: "decimal", class: "form-control")
     when "date" then date_field_tag(name, value, id:, class: "form-control")
     when "person" then select_tag(name, options_for_select(EntityStaff.picker_options(current_user.entity), value.to_i), id:, include_blank: value.blank?, class: "form-select")
     when "list" then select_tag(name, options_for_select(field.in, value), id:, include_blank: value.blank?, class: "form-select")

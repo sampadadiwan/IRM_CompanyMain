@@ -11,7 +11,7 @@ class JarvisSlowTask < JarvisCreateTask
   end
 
   # After the save, before the next step (SQLite would lock the whole test database during the save)
-  def difference(_record)
+  def difference(_record, _shown = {})
     deadline = 20.seconds.from_now
     # KEEP: bounded wait on the scenario's own signal
     sleep 0.05 while self.class.waiting && Time.current < deadline
@@ -31,12 +31,47 @@ class JarvisInterruptedTask < JarvisCreateTask
     attr_accessor :interrupted
   end
 
-  def difference(_record)
+  def difference(_record, _shown = {})
     return if self.class.interrupted
 
     self.class.interrupted = true
     raise Interrupt
   end
+end
+
+# Its work goes on after the save, until the scenario says it has finished
+class JarvisBackgroundTask < JarvisCreateTask
+  KEY = "background_task"
+  class << self
+    attr_accessor :finished
+
+    def creates = "Task"
+  end
+
+  def draft_record = task
+  def waiting_for(_record, _shown = {}) = self.class.finished ? nil : "1 of 2 notices made."
+end
+
+# The server goes down before the result is checked, and the result is not what the card said
+class JarvisDifferentTask < JarvisInterruptedTask
+  KEY = "different_task"
+  def difference(record, shown = {}) = super || "2 investors, not 3."
+end
+
+# About a task an earlier step makes
+class JarvisFollowUp < JarvisAction
+  KEY = "follow_up"
+  LABEL = "Follow up"
+  ABOUT = "stand-in."
+  FIELDS = [JarvisAction::Field.new(name: "task_id", type: "id", label: "Task", about: "stand-in", required: true)].freeze
+
+  def problem = ("That task was not found." unless found)
+  def preview = { "icon" => "note", "tone" => "blue", "title" => "Follow up", "desc" => "Follow up on #{found.display_details}", "sources" => [] }
+  def apply = save!(Note.new(entity_id: user.entity_id, user:, owner: user, details: "About #{found.display_details}", on: Time.zone.today))
+
+  private
+
+  def found = find_record("task_id", Task)
 end
 
 class JarvisRiskyTask < JarvisCreateTask
@@ -47,7 +82,8 @@ end
 
 module JarvisPlanWorld
   STAND_INS = { "slow_task" => "JarvisSlowTask", "failing_task" => "JarvisFailingTask", "risky_task" => "JarvisRiskyTask",
-                "interrupted_task" => "JarvisInterruptedTask" }.freeze
+                "interrupted_task" => "JarvisInterruptedTask", "different_task" => "JarvisDifferentTask",
+                "background_task" => "JarvisBackgroundTask", "follow_up" => "JarvisFollowUp" }.freeze
 
   def jp_plan = JarvisPlan.where(user_id: @outbox_meera.id).order(:id).last
 
@@ -56,6 +92,14 @@ module JarvisPlanWorld
   def jp_task(text) = jp_tasks(text).first || raise(ActiveRecord::RecordNotFound, text)
 
   def jp_card = "[data-jarvis-plan]"
+
+  # The page can show the saved task before the pretend crash has happened in the server's own thread
+  def jp_wait_for_crash
+    deadline = 10.seconds.from_now
+    # KEEP: bounded wait on the scenario's own signal
+    sleep 0.05 while @jp_down == false && Time.current < deadline
+    raise "The server never went down" if @jp_down == false
+  end
 end
 World(JarvisPlanWorld)
 
@@ -90,6 +134,8 @@ Before("@jarvis_plans") do
 
   stub_const("JarvisActionCatalogue::ACTIONS", JarvisActionCatalogue::ACTIONS.merge(JarvisPlanWorld::STAND_INS))
   JarvisInterruptedTask.interrupted = false
+  JarvisDifferentTask.interrupted = false
+  JarvisBackgroundTask.finished = false
 end
 
 After("@jarvis_plans") { JarvisSlowTask.waiting = false }
@@ -112,14 +158,27 @@ Given("the stand-in step waits after it is saved") do
 end
 
 Given("the server goes down while the plan runs") do
+  @jp_down = false
   allow(JarvisPlanRunJob).to receive(:perform_later) do |id|
     JarvisPlanRunJob.perform_now(id)
   rescue Interrupt
-    nil
+    @jp_down = true
   end
 end
 
-When("nothing has been heard from the plan for {int} minutes") { |minutes| jp_plan.update_columns(updated_at: minutes.minutes.ago) }
+# "Look again in a few seconds" does nothing by itself here: the scenario runs the job when it wants it to look
+Given("the background work takes a while") { allow(JarvisPlanRunJob).to receive(:set).and_return(double(perform_later: nil)) }
+
+When("the background work finishes") { JarvisBackgroundTask.finished = true }
+
+When("the background work has not moved for {int} minutes") { |minutes| jp_plan.steps.find_by!(status: "waiting").update_columns(updated_at: minutes.minutes.ago) }
+
+Then("the plan says {string}") { |text| expect(JarvisPlanWords.for_model(jp_plan.reload)).to include(text) }
+
+When("nothing has been heard from the plan for {int} minutes") do |minutes|
+  jp_wait_for_crash
+  jp_plan.update_columns(updated_at: minutes.minutes.ago)
+end
 
 When("step {int} of the plan is altered") { |step| jp_plan.steps.find_by!(position: step).update_columns(inputs: { "details" => "Pay someone else" }) }
 
@@ -215,7 +274,10 @@ When("the task {string} becomes due {string}") { |text, date| jp_task(text).upda
 
 When("the plan's stored step is altered") { jp_plan.steps.first.update_columns(inputs: { "details" => "Pay someone else" }) }
 
-When("the plan's job runs again") { JarvisPlanRunJob.perform_now(jp_plan.id) }
+When("the plan's job runs again") do
+  jp_wait_for_crash
+  JarvisPlanRunJob.perform_now(jp_plan.id)
+end
 
 # X8 — what a script on the page could send: the everyday approval, for a plan that isn't one
 When("a plain click is sent for the plan") do

@@ -36,6 +36,6 @@ class JarvisPlanStepsController < ApplicationController
   def planner = JarvisPlanner.new(current_user)
 
   def changed(result)
-    result.ok? ? render(turbo_stream: card_stream(result.plan)) : refuse(result.refusal, redraw: result.refusal == JarvisPlanApprove::OLD_VERSION)
+    result.ok? ? render(turbo_stream: card_stream(result.plan, problem: result.note)) : refuse(result.refusal, redraw: result.refusal == JarvisPlanApprove::OLD_VERSION)
   end
 end

@@ -9,6 +9,9 @@
 module JarvisToolAllowlist
   CONFIG = Rails.root.join("app/packs/ai/jarvis/config/jarvis_tools.yml")
 
+  # The distribution tools that lead to a change
+  DISTRIBUTION_CHANGES = %w[distribution_options propose_distribution_action propose_new_distribution].freeze
+
   module_function
 
   # @return [Array<String>] the names on the read list
@@ -49,15 +52,16 @@ module JarvisToolAllowlist
     offered = McpToolBridge.tools_for(user: user, entity: entity, recorder: recorder)
     mcp = offered.select { |tool| names.include?(tool.name) }.index_by(&:name)
     own = JarvisLookupTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)).slice(*jarvis_names)
-    # The firm's switch: with the outbox off the four tools are simply absent, so they are neither declared nor run (E250, X226)
-    outbox = entity&.permissions&.enable_agent_outbox? ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    # The outbox's own switch, and the one for making changes (JarvisChanges): with either off the four tools are simply absent, so they are neither declared nor run (E250, X226)
+    outbox = entity&.permissions&.enable_agent_outbox? && JarvisChanges.on?(entity) ? JarvisOutboxTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
     briefing = JarvisBriefingTool.for(user: user, session: session || JarvisSession.new(created_at: Time.current))
     # The one "why" lookup: it answers through lookups that are not on the read list themselves, and only those this user is offered
     explain = JarvisExplainTool.for(user: user, entity: entity, session: session || JarvisSession.new(created_at: Time.current), offered: offered.map(&:name))
-    # A user the policy refuses gets none of the five, so they are neither declared nor run
-    manages = DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?
-    mcp = mcp.except(*distribution_names) unless manages
-    distributions = manages ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    # A user the policy refuses gets none of the five, so they are neither declared nor run; where changes are switched off, only the questions
+    policy = DistributionActionProposalPolicy.new(user, DistributionActionProposal)
+    mcp = mcp.except(*distribution_names) unless policy.index?
+    distributions = policy.index? ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    distributions = distributions.except(*DISTRIBUTION_CHANGES) unless policy.create?
     plans = JarvisPlanPolicy.new(user, JarvisPlan).create? ? JarvisPlanTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
     mcp.merge(own).merge(explain).merge(briefing).merge(outbox).merge(distributions).merge(plans)
   end

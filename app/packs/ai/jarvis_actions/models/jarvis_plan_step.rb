@@ -2,7 +2,7 @@
 
 # One step of a JarvisPlan: an action from the catalogue, its values, what the person was shown, and what came of it.
 class JarvisPlanStep < ApplicationRecord
-  STATUSES = %w[pending running done failed].freeze
+  STATUSES = %w[pending running waiting done failed].freeze
 
   belongs_to :jarvis_plan, inverse_of: :steps
   # What it made or changed. Written only by JarvisPlanRunner; nil when it was deleted since
@@ -17,6 +17,9 @@ class JarvisPlanStep < ApplicationRecord
   # Still to be done. One left "running" by a restart saved nothing (the change and "done" are saved together), so it is done again
   def open? = pending? || running?
 
+  # Its change is saved, so it is never simply done again. waiting: its background work or its check has not finished
+  def saved? = done? || waiting?
+
   SWITCHED_OFF = "CapHive has switched this action off."
   CHANGED = "Something it depends on changed after you were shown it."
 
@@ -28,7 +31,16 @@ class JarvisPlanStep < ApplicationRecord
 
   # @param user [User] who it will be done as
   # @return [JarvisAction] built fresh, so it reads today's records
-  def action(user) = action_class.new(user, inputs.to_h)
+  def action(user) = action_class.new(user, inputs.to_h, earlier: earlier(user))
+
+  # The steps before this one, for a value like "step:1" (D3)
+  # @return [Hash{Integer => JarvisAction::Earlier}]
+  def earlier(user)
+    before = jarvis_plan.steps.select { |step| step.position < position && step.action_class }.sort_by(&:position)
+    before.each_with_object({}) do |step, done|
+      done[step.position] = JarvisAction::Earlier.new(action: step.action_class.new(user, step.inputs.to_h, earlier: done.dup), record: (step.record if step.saved?), saved: step.saved?)
+    end
+  end
 
   # Asked when the plan is approved and again just before the step runs
   # @return [String, nil] why it can't be done now as shown

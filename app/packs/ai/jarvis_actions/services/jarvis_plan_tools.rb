@@ -7,6 +7,10 @@
 #   revise_plan(changes?, remove?, add?)   the draft on screen, as a new version
 #   plan_status()                          the latest plan and what each step did
 module JarvisPlanTools
+  # Asked once, for everything, before there is a plan
+  ASK = "If a value is missing or unclear, ask the user for ALL of it in ONE short question, then call this again. Never make a value up."
+  # The summary is said as the card appears: the card is only a draft, so there is nothing to agree to first
+  SUMMARISE = "Now tell the user in one or two sentences what the steps will do, and any value they did not give (a default you or CapHive used), so they can correct it."
   NOT_YET = "It is on screen as a card. You cannot approve it: the user must press the button on the card. Nothing has been done yet."
 
   NAMES = %w[suggest_plan revise_plan plan_status].freeze
@@ -23,10 +27,11 @@ module JarvisPlanTools
     case name
     when "suggest_plan"
       { description: "Prepare one or more changes the user asked for, as ONE plan on a card. YOU CANNOT carry it out: the user approves it on screen. Put everything " \
-                     "from one request in one plan, in order. Nothing can be deleted or cleared. Actions:\n#{JarvisActionCatalogue.words}",
+                     "from one request in one plan, in order. Nothing can be deleted or cleared. " \
+                     "Where an id is needed for something an earlier step makes, write \"step 1\". Actions:\n#{JarvisActionCatalogue.words}",
         parameters: { type: "object", required: %w[steps], properties: { steps: { type: "array", items: step_schema, description: "1 to #{JarvisPlan::MAX_STEPS} steps, in order" } } } }
     when "revise_plan"
-      { description: "Change the plan waiting on screen when the user corrects it (\"make it the 15th\", \"leave out the note\"). The user must then approve the new version.",
+      { description: "Change the plan waiting on screen when the user corrects it (\"make it the 15th\", \"leave out the note\"). Step numbers are those on the card now. The user must then approve the new version.",
         parameters: { type: "object",
                       properties: { changes: { type: "array", description: "Steps to change, with only the values that change",
                                                items: { type: "object", required: %w[step values],
@@ -100,10 +105,10 @@ module JarvisPlanTools
     end
 
     def card(result, otherwise)
-      return said("#{result.refusal} #{otherwise}") unless result.ok?
+      return said("#{result.refusal} #{ASK} #{otherwise}") unless result.ok?
 
       passkey = "It needs the user's passkey." if result.plan.passkey_needed?
-      drawn(result.plan, [JarvisPlanWords.for_model(result.plan), passkey, NOT_YET].compact.join("\n"))
+      drawn(result.plan, [JarvisPlanWords.for_model(result.plan), result.note, passkey, SUMMARISE, NOT_YET].compact.join("\n"))
     end
 
     def drawn(plan, words)

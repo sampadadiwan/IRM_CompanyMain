@@ -35,6 +35,12 @@
         <% Array(shown["changes"]).each do |change| %>
           <div class="action-summary__desc text-break"><%= change["label"] %>: <%= change["before"] %> <i class="ti ti-arrow-right" aria-label="to"></i> <span class="fw-semibold"><%= change["after"] %></span></div>
         <% end %>
+        <% Array(shown["notes"]).each do |note| %><div class="action-summary__desc text-break"><%= note %></div><% end %>
+        <% if shown["split"].present? %>
+          <details class="action-summary__desc"><summary>See the split</summary>
+            <% shown["split"].each do |name, amount| %><div class="d-flex justify-content-between"><span class="text-break me-2"><%= name %></span><span class="text-nowrap"><%= amount %></span></div><% end %>
+          </details>
+        <% end %>
         <% if shown["sources"].present? %>
           <div class="action-summary__desc">
             <% shown["sources"].each_with_index do |source, index| %><%= " · " if index.positive? %><%= source["label"] %>: <span class="fst-italic"><%= source["from"] %></span><% end %>

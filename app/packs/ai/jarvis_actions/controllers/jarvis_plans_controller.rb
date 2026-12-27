@@ -62,11 +62,11 @@ class JarvisPlansController < ApplicationController
     render turbo_stream: card_stream
   end
 
-  # Changes no record: an unwanted draft goes, or a stopped plan is left as it is
+  # Changes no record: an unwanted draft goes, or one that stopped, or lost its job, is left as it is
   def dismiss
     @plan.with_lock do
       if @plan.draft? then @plan.update!(status: "dismissed")
-      elsif @plan.stopped? then @plan.update!(status: "closed")
+      elsif @plan.resumable? then @plan.update!(status: "closed")
       end
     end
     render turbo_stream: card_stream

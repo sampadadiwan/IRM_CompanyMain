@@ -18,7 +18,7 @@ module JarvisPlanWords
     lines = plan.steps.map do |step|
       state = plan.draft? ? nil : step.status
       problem = step.shown["problem"] || step.message
-      "#{step.position}. #{[step.title, step.shown['desc'], changes(step), state, problem].compact_blank.join(' | ')}"
+      "#{step.position}. #{[step.title, step.shown['desc'], changes(step), (Array(step.shown['notes']).join(' ') if plan.draft?), state, problem].compact_blank.join(' | ')}"
     end
     [head(plan), *lines].join("\n")
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2673,6 +2673,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_100000) do
     t.integer "support_questions_per_day"
     t.string "jarvis_slow_brain_model", limit: 80
     t.boolean "jarvis_stage_allowed", default: false, null: false
+    t.boolean "jarvis_changes_allowed", default: true, null: false
     t.integer "kpi_days_to_report"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"

@@ -5,6 +5,9 @@
 class JarvisActionInputs
   MAX_TEXT = 2_000
   MAX_NAMES = 5
+  MAX_LINE = 255
+  # Digits and a point only: "1,00,000" or "12abc" would be read as another number
+  NUMBER = /\A\d{1,15}(\.\d{1,8})?\z/
 
   def initialize(action_class, user, raw)
     @action_class = action_class
@@ -12,6 +15,7 @@ class JarvisActionInputs
     @raw = raw.respond_to?(:to_h) ? raw.to_h.stringify_keys : {}
   end
 
+  # Every problem at once, not the first: the person is then asked for all that is missing in one question
   # @return [Array(Hash, nil), Array(nil, String)]
   def read
     names = @action_class.fields.map(&:name)
@@ -19,24 +23,36 @@ class JarvisActionInputs
     return [nil, "#{@action_class.key} does not take #{unknown.join(', ')}. It takes: #{names.join(', ')}."] if unknown.any?
 
     values = {}
+    problems = []
     @action_class.fields.each do |field|
       given = @raw[field.name]
       if given.nil? || given.to_s.strip.empty?
-        return [nil, blank_words(field)] if field.required || @raw.key?(field.name)
-
+        problems << blank_words(field) if field.required || @raw.key?(field.name)
         next
       end
       value, problem = public_send(:"read_#{field.type}", field, given)
-      return [nil, problem] if problem
-
-      values[field.name] = value
+      problem ? problems << problem : values[field.name] = value
     end
-    [values, nil]
+    problems.any? ? [nil, problems.join(" ")] : [values, nil]
   end
 
   def read_text(field, given)
     text = given.to_s.strip
     text.length > MAX_TEXT ? [nil, "#{field.label} is too long (#{MAX_TEXT} letters at most)."] : [text, nil]
+  end
+
+  def read_line(field, given)
+    text = given.to_s.squish
+    text.length > MAX_LINE ? [nil, "#{field.label} is too long (#{MAX_LINE} letters at most)."] : [text, nil]
+  end
+
+  # Kept as text, so 10 and 10.0 are one value and nothing is rounded
+  def read_number(field, given)
+    text = given.to_s.strip
+    return [nil, "#{field.label} must be a plain number, such as 10 or 2500000.50."] unless text.match?(NUMBER)
+
+    number = text.to_d
+    [number.frac.zero? ? number.to_i.to_s : number.to_s("F"), nil]
   end
 
   def read_date(field, given)
@@ -50,7 +66,11 @@ class JarvisActionInputs
     found ? [found, nil] : [nil, "#{field.label} must be one of: #{field.in.join(', ')}."]
   end
 
+  # "step 1" is what that step of the same plan makes; its action checks that there is such a step
   def read_id(field, given)
+    number = JarvisAction.step_number(given)
+    return ["step:#{number}", nil] if number
+
     given.to_s.match?(/\A[1-9]\d{0,17}\z/) ? [given.to_s, nil] : [nil, "#{field.label} must be a number from a lookup."]
   end
 
@@ -85,7 +105,7 @@ class JarvisActionInputs
   end
 
   def blank_words(field)
-    return "#{field.label} is needed. Ask the user; never make one up." if field.required
+    return "#{field.label} is needed." if field.required
 
     "#{field.label} can't be cleared. Jarvis changes values, it never removes them."
   end

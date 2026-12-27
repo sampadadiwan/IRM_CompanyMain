@@ -13,6 +13,20 @@ Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**)
 
 Switching Jarvis on records a security event and alerts the firm's admins by email and bell, so it cannot be done quietly. Switching it off records nothing and takes effect at the next lookup: a session already open is refused on its next call.
 
+## Letting Jarvis answer but not change anything
+
+A firm can have Jarvis for questions only. A **super admin** opens [**Admin → Entities**](/admin/entities) → the firm → **Edit** → **AI & Jarvis** and switches **Jarvis changes allowed** off. It is on by default.
+
+| With it off | What happens |
+|---|---|
+| Questions | Answered as before |
+| Plans, distribution changes, Outbox reminders | Jarvis doesn't offer them and says it can only look things up |
+| A card already on screen | Approving it is refused: "Jarvis can't make changes for you." |
+| A plan that is running | It stops before its next step. Steps already done stay |
+| Reminders already in the Outbox | They stay there. A person can still approve or discard them |
+
+The switch is for the whole firm; there is none per fund. Each change of it is recorded as a security event.
+
 ## Setting a firm's allowances
 
 Four limits sit in Entity settings. Leave a box blank to use the default shown in grey.
@@ -241,6 +255,8 @@ A company admin opens [**Settings → Jarvis house rules**](/jarvis_house_rules/
 Ask for one thing or several in one sentence. Jarvis prepares them as one **plan**, a card with numbered steps, and you approve the whole plan with one click.
 
 Example: "Give Arjun a task to call Arora by 1 February, move the Q3 pack task to 31 January, and note that the GP asked today." The card shows three steps. Press **Approve 3 steps** and all three are done, in that order.
+
+If something needed is missing ("Give Arjun a task" with no task), or a name fits two people, Jarvis asks for all of it in one question before the card appears. As the card appears, Jarvis says in a sentence or two what it will do and any default it used, such as dating a note today. Say what to correct, or approve the card.
 
 | Jarvis can | Jarvis can't |
 |---|---|
